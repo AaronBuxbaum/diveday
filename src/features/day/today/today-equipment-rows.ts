@@ -35,27 +35,19 @@ import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";
 
-// length-ok: over the limit when the rule was set
-export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext): void {
-  const { todayTrips, todayLocal, shopSlug, timeZone, locale, t, now } = ctx;
-  const {
-    credentialRows,
-    overdueGear,
-    dueBackGear,
-    gearServiceDueRows,
-    fitAdjustedReturns,
-    boatSafety,
-    workOrdersNeedingAttention,
-  } = ctx.wave;
-  // The gear register's chase list (ADR 20260815-minimal-gear-register), read through the register's own readers so the two cannot disagree; no fleet, no rows.
-  // A calendar date's instant on the shop's own clock: midnight opening or closing the day.
-  const localMidnight = (day: string, plusDays = 0) => {
-    const [year, month, dayOfMonth] = day.split("-").map(Number);
-    return wallTimeToUtc(
-      { year: year ?? 0, month: month ?? 1, day: (dayOfMonth ?? 1) + plusDays, hour: 0, minute: 0 },
-      timeZone,
-    );
-  };
+// A calendar date's instant on the shop's own clock: midnight opening or closing the day.
+function localMidnight(day: string, timeZone: string, plusDays = 0): Date {
+  const [year, month, dayOfMonth] = day.split("-").map(Number);
+  return wallTimeToUtc(
+    { year: year ?? 0, month: month ?? 1, day: (dayOfMonth ?? 1) + plusDays, hour: 0, minute: 0 },
+    timeZone,
+  );
+}
+
+// A calendar date's instant on the shop's own clock: midnight opening or closing the day.
+function pushOverdueGearRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, timeZone, locale, t } = ctx;
+  const { overdueGear } = ctx.wave;
   // Several people share one count leading to Rentals; for one person the
   // detail still names each unit and distinguishes the two kinds of chase.
   const overduePeople = groupByPerson(overdueGear);
@@ -70,7 +62,7 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       detail: words.detail,
       actionLabel: openRentalsActionText(t),
       href: `/shop/${shopSlug}/gear?view=rentals`,
-      dueAt: localMidnight(overdueGear[0].reservedUntil, 1),
+      dueAt: localMidnight(overdueGear[0].reservedUntil, timeZone, 1),
     });
   }
   for (const rows of overduePeople.length === 1 ? overduePeople : []) {
@@ -103,14 +95,19 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       actionLabel: openRentalsActionText(t),
       href: `/shop/${shopSlug}/gear?view=rentals`,
       // The reader orders by `reservedUntil`, so the first row is the longest out.
-      dueAt: localMidnight(first.reservedUntil, 1),
+      dueAt: localMidnight(first.reservedUntil, timeZone, 1),
     });
   }
+}
+
+function pushGearDueRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, timeZone, locale, t, now } = ctx;
+  const { dueBackGear, gearServiceDueRows } = ctx.wave;
   // Returns due today share one row; overdue gear keeps a row per person when there is only one.
   const dueBackPeople = groupByPerson(dueBackGear).flatMap((rows) => rows.slice(0, 1));
   const [firstDueBack] = dueBackPeople;
   if (firstDueBack) {
-    const dueAt = localMidnight(firstDueBack.reservedUntil, 1);
+    const dueAt = localMidnight(firstDueBack.reservedUntil, timeZone, 1);
     actions.push({
       id: "gear-due-back",
       kind: "gear_due_back",
@@ -129,7 +126,7 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
   }
   for (const row of gearServiceDueRows) {
     if (row.state.state !== "overdue" && row.state.state !== "due_soon") continue;
-    const dueAt = localMidnight(row.state.nextDueOn);
+    const dueAt = localMidnight(row.state.nextDueOn, timeZone);
     actions.push({
       id: `gear-service:${row.gearItemId}`,
       kind: "gear_service_due",
@@ -147,6 +144,11 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       dueAt,
     });
   }
+}
+
+function pushBoatSafetyRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { todayTrips, shopSlug, timeZone, locale, t, now } = ctx;
+  const { boatSafety } = ctx.wave;
   // The boat and its emergency kit, two kinds of row from one read:
   // - On each departure sailing today, missing or expiring O2, AED or flares: danger, every role, at its Boat tab. Gates nothing.
   // - The owner's errands: papers inside their window, and kit run out ashore or on a boat not sailing today.
@@ -198,6 +200,11 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
           },
     );
   }
+}
+
+function pushBenchRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, timeZone, locale, t } = ctx;
+  const { workOrdersNeedingAttention } = ctx.wave;
   // The bench (ADR 20261008-work-order-follow-up): counter promises, not the register's service clocks, so one unit can carry both.
   for (const row of workOrdersNeedingAttention) {
     const late = row.reason === "past_promise";
@@ -216,9 +223,14 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
         row.benchClosed && row.fleetUnitId
           ? `/shop/${shopSlug}/gear/${row.fleetUnitId}`
           : `/shop/${shopSlug}/gear/work-orders/${row.workOrderId}`,
-      dueAt: localMidnight(row.since, late ? 1 : 0),
+      dueAt: localMidnight(row.since, timeZone, late ? 1 : 0),
     });
   }
+}
+
+function pushFitAdjustedRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { shopSlug, t } = ctx;
+  const { fitAdjustedReturns } = ctx.wave;
   // A question, not a problem: the swap was confirmed at the counter; this asks once whether to keep it.
   for (const row of fitAdjustedReturns) {
     actions.push({
@@ -238,7 +250,11 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       dueAt: row.tripEndsAt,
     });
   }
+}
 
+function pushStaffCredentialRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  const { todayLocal, shopSlug, locale, t, now } = ctx;
+  const { credentialRows } = ctx.wave;
   const credentialHorizon = now.getTime() + 30 * 24 * HOUR_MS;
   // One row per staffer; each credential keeps its own sentence and date.
   const credentialsByPerson = new Map<
@@ -285,6 +301,15 @@ export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext)
       dueAt: entry.dueAt,
     });
   }
+}
+
+export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext): void {
+  pushOverdueGearRows(actions, ctx);
+  pushGearDueRows(actions, ctx);
+  pushBoatSafetyRows(actions, ctx);
+  pushBenchRows(actions, ctx);
+  pushFitAdjustedRows(actions, ctx);
+  pushStaffCredentialRows(actions, ctx);
 }
 
 function groupByPerson<T extends { personId: string }>(rows: readonly T[]): T[][] {

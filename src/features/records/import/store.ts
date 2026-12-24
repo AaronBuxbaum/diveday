@@ -9,7 +9,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import { createPerson } from "@/db/people/people";
 import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -154,29 +154,11 @@ function fillBlank(column: AnyPgColumn, value: string) {
   return sql`coalesce(nullif(btrim(${column}), ''), ${value})`;
 }
 
-/** Worded by the caller: `src/db` returns codes. */
-export type DeclinedSizeNote = (
-  locale: string | null | undefined,
-  kind: RentalItemKind,
-  value: string,
-) => string;
-
-/** Returns the per-family tally the UI reports verbatim. */
-// length-ok: over the limit when the rule was set
-export async function commitContactImport(
-  db: AppDb,
-  shopId: string,
+function emptyImportSummary(
   prepared: PreparedImport,
-  importedByPersonId: string,
-  declinedSizeNote: DeclinedSizeNote,
-): Promise<ImportSummary> {
-  // `merge` rows are a diver's further cards (ADR 20260725-import-specialty-cards).
-  const preparedRows = prepared.rows.filter((row) => row.action !== "skip");
-  // An assisted column fills a missing contact, never replaces one (ADR 20261018-claude-assists).
-  const assistedContact = new Set(
-    prepared.mapping.filter((entry) => entry.assisted).map((entry) => entry.field),
-  );
-  const summary: ImportSummary = {
+  preparedRows: PreparedImport["rows"],
+): ImportSummary {
+  return {
     peopleCreated: 0,
     peopleUpdated: 0,
     rowsMerged: 0,
@@ -204,6 +186,179 @@ export async function commitContactImport(
       row.issues.some((issue) => issue.code === "manual_identity_conflict"),
     ).length,
   };
+}
+
+type ImportRows = Awaited<ReturnType<typeof resolveImportDocuments>>["rows"];
+
+/** The divers already on file for these rows, locked, with the emails the import must leave alone. */
+async function matchImportPeople(tx: AppTransaction, shopId: string, rows: ImportRows) {
+  // Matched by email, so a re-import updates rather than duplicates.
+  const emails = [...new Set(rows.map((row) => row.email).filter((v) => v !== null))];
+  const existingPeople = emails.length
+    ? await tx
+        .select({ id: people.id, email: people.email })
+        .from(people)
+        .where(and(eq(people.shopId, shopId), inArray(people.email, emails)))
+    : [];
+  // Hold the one-tap planner's person locks, in stable order, for the whole import.
+  const lockedPeople = existingPeople.length
+    ? await tx
+        .select({
+          id: peopleWithRemoved.id,
+          email: peopleWithRemoved.email,
+          fullName: peopleWithRemoved.fullName,
+        })
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shopId),
+            isNull(peopleWithRemoved.deletedAt),
+            inArray(
+              peopleWithRemoved.id,
+              existingPeople.map((person) => person.id),
+            ),
+          ),
+        )
+        .orderBy(asc(peopleWithRemoved.id))
+        .for("no key update")
+    : [];
+  const identityConflicts = importIdentityConflicts(rows, lockedPeople);
+  const lockedEmails = new Map(lockedPeople.map((person) => [person.id, person.email]));
+  // An erasure or removal may commit while the lock waits: skip that match entirely.
+  const unavailableEmails = new Set(
+    existingPeople.flatMap((person) =>
+      person.email && lockedEmails.get(person.id) !== person.email ? [person.email] : [],
+    ),
+  );
+  const personIdByEmail = new Map(
+    existingPeople.flatMap((p) => (p.email ? [[p.email, p.id] as const] : [])),
+  );
+  return { identityConflicts, unavailableEmails, personIdByEmail };
+}
+
+async function liveCardHolders(tx: AppTransaction, shopId: string) {
+  // Never touch a card on file. Each map is keyed like its unique index and carries the holder, so
+  // "already on this diver" and "live on another diver" stay apart.
+  const liveCerts = await tx
+    .select({
+      agency: cards.agency,
+      identifier: cards.identifier,
+      personId: cards.personId,
+    })
+    .from(cards)
+    .where(and(eq(cards.shopId, shopId), eq(cards.kind, "level"), isNull(cards.deletedAt)));
+  // A numberless row drops out of the dedupe map rather than keying on "".
+  const seenCerts = new Map(
+    liveCerts.flatMap(({ identifier, ...c }) =>
+      identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
+    ),
+  );
+
+  // Keyed on the specialty too, like its unique index: one number carries a diver's Deep and Wreck cards.
+  const liveSpecialty = await tx
+    .select({
+      agency: cards.agency,
+      specialty: specialtyCardSpecialty,
+      identifier: cards.identifier,
+      personId: cards.personId,
+    })
+    .from(cards)
+    .where(and(eq(cards.shopId, shopId), eq(cards.kind, "specialty"), isNull(cards.deletedAt)));
+  // A numberless row is no duplicate of a numbered one.
+  const seenSpecialty = new Map(
+    liveSpecialty.flatMap(({ identifier, ...c }) =>
+      identifier === null ? [] : [[specialtyKey(c.agency, c.specialty, identifier), c.personId]],
+    ),
+  );
+
+  const liveNitrox = await tx
+    .select({
+      agency: cards.agency,
+      identifier: cards.identifier,
+      personId: cards.personId,
+    })
+    .from(cards)
+    .where(and(eq(cards.shopId, shopId), eq(cards.kind, "nitrox"), isNull(cards.deletedAt)));
+  const seenNitrox = new Map(
+    liveNitrox.flatMap(({ identifier, ...c }) =>
+      identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
+    ),
+  );
+  return { seenCerts, seenSpecialty, seenNitrox };
+}
+
+async function updateImportedContact(
+  tx: AppTransaction,
+  input: {
+    shopId: string;
+    id: string;
+    row: ImportRows[number];
+    phone: ReturnType<typeof phoneForStorage>;
+    assistedContact: Set<string>;
+    now: Date;
+  },
+) {
+  const { shopId, id, row, phone, assistedContact, now } = input;
+  const [before] = phone
+    ? await freshEachTurn(
+        tx
+          .select({ phone: peopleWithRemoved.phone })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
+          .limit(1),
+      )
+    : [];
+  await tx
+    .update(peopleWithRemoved)
+    .set({
+      fullName: row.fullName,
+      ...(phone ? { phone } : {}),
+      ...(row.dateOfBirth ? { dateOfBirth: row.dateOfBirth } : {}),
+      ...(row.emergencyContactName
+        ? {
+            emergencyContactName: assistedContact.has("emergency_contact_name")
+              ? fillBlank(peopleWithRemoved.emergencyContactName, row.emergencyContactName)
+              : row.emergencyContactName,
+          }
+        : {}),
+      ...(row.emergencyContactPhone
+        ? {
+            emergencyContactPhone: assistedContact.has("emergency_contact_phone")
+              ? fillBlank(peopleWithRemoved.emergencyContactPhone, row.emergencyContactPhone)
+              : row.emergencyContactPhone,
+          }
+        : {}),
+      ...(row.diveInsurance ? { diveInsurance: row.diveInsurance } : {}),
+    })
+    .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)));
+  // A replaced phone takes the links texted to the old number, as a staff edit does.
+  if (before && contactReplaced({ email: null, phone: before.phone }, { email: null, phone })) {
+    await revokeLinksSentToOldContact(tx, { shopId, personId: id, now });
+  }
+}
+
+/** Worded by the caller: `src/db` returns codes. */
+export type DeclinedSizeNote = (
+  locale: string | null | undefined,
+  kind: RentalItemKind,
+  value: string,
+) => string;
+
+/** Returns the per-family tally the UI reports verbatim. */
+export async function commitContactImport(
+  db: AppDb,
+  shopId: string,
+  prepared: PreparedImport,
+  importedByPersonId: string,
+  declinedSizeNote: DeclinedSizeNote,
+): Promise<ImportSummary> {
+  // `merge` rows are a diver's further cards (ADR 20260725-import-specialty-cards).
+  const preparedRows = prepared.rows.filter((row) => row.action !== "skip");
+  // An assisted column fills a missing contact, never replaces one (ADR 20261018-claude-assists).
+  const assistedContact = new Set(
+    prepared.mapping.filter((entry) => entry.assisted).map((entry) => entry.field),
+  );
+  const summary = emptyImportSummary(prepared, preparedRows);
   if (preparedRows.length === 0) return summary;
 
   const [shop] = await db
@@ -229,95 +384,13 @@ export async function commitContactImport(
       ? await getCurrentWaiverTemplate(tx, shopId)
       : null;
 
-    // Matched by email, so a re-import updates rather than duplicates.
-    const emails = [...new Set(rows.map((row) => row.email).filter((v) => v !== null))];
-    const existingPeople = emails.length
-      ? await tx
-          .select({ id: people.id, email: people.email })
-          .from(people)
-          .where(and(eq(people.shopId, shopId), inArray(people.email, emails)))
-      : [];
-    // Hold the one-tap planner's person locks, in stable order, for the whole import.
-    const lockedPeople = existingPeople.length
-      ? await tx
-          .select({
-            id: peopleWithRemoved.id,
-            email: peopleWithRemoved.email,
-            fullName: peopleWithRemoved.fullName,
-          })
-          .from(peopleWithRemoved)
-          .where(
-            and(
-              eq(peopleWithRemoved.shopId, shopId),
-              isNull(peopleWithRemoved.deletedAt),
-              inArray(
-                peopleWithRemoved.id,
-                existingPeople.map((person) => person.id),
-              ),
-            ),
-          )
-          .orderBy(asc(peopleWithRemoved.id))
-          .for("no key update")
-      : [];
-    const identityConflicts = importIdentityConflicts(rows, lockedPeople);
-    const lockedEmails = new Map(lockedPeople.map((person) => [person.id, person.email]));
-    // An erasure or removal may commit while the lock waits: skip that match entirely.
-    const unavailableEmails = new Set(
-      existingPeople.flatMap((person) =>
-        person.email && lockedEmails.get(person.id) !== person.email ? [person.email] : [],
-      ),
-    );
-    const personIdByEmail = new Map(
-      existingPeople.flatMap((p) => (p.email ? [[p.email, p.id] as const] : [])),
+    const { identityConflicts, unavailableEmails, personIdByEmail } = await matchImportPeople(
+      tx,
+      shopId,
+      rows,
     );
 
-    // Never touch a card on file. Each map is keyed like its unique index and carries the holder, so
-    // "already on this diver" and "live on another diver" stay apart.
-    const liveCerts = await tx
-      .select({
-        agency: cards.agency,
-        identifier: cards.identifier,
-        personId: cards.personId,
-      })
-      .from(cards)
-      .where(and(eq(cards.shopId, shopId), eq(cards.kind, "level"), isNull(cards.deletedAt)));
-    // A numberless row drops out of the dedupe map rather than keying on "".
-    const seenCerts = new Map(
-      liveCerts.flatMap(({ identifier, ...c }) =>
-        identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
-      ),
-    );
-
-    // Keyed on the specialty too, like its unique index: one number carries a diver's Deep and Wreck cards.
-    const liveSpecialty = await tx
-      .select({
-        agency: cards.agency,
-        specialty: specialtyCardSpecialty,
-        identifier: cards.identifier,
-        personId: cards.personId,
-      })
-      .from(cards)
-      .where(and(eq(cards.shopId, shopId), eq(cards.kind, "specialty"), isNull(cards.deletedAt)));
-    // A numberless row is no duplicate of a numbered one.
-    const seenSpecialty = new Map(
-      liveSpecialty.flatMap(({ identifier, ...c }) =>
-        identifier === null ? [] : [[specialtyKey(c.agency, c.specialty, identifier), c.personId]],
-      ),
-    );
-
-    const liveNitrox = await tx
-      .select({
-        agency: cards.agency,
-        identifier: cards.identifier,
-        personId: cards.personId,
-      })
-      .from(cards)
-      .where(and(eq(cards.shopId, shopId), eq(cards.kind, "nitrox"), isNull(cards.deletedAt)));
-    const seenNitrox = new Map(
-      liveNitrox.flatMap(({ identifier, ...c }) =>
-        identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
-      ),
-    );
+    const { seenCerts, seenSpecialty, seenNitrox } = await liveCardHolders(tx, shopId);
 
     for (const row of rows) {
       const emailKey = row.email;
@@ -359,47 +432,8 @@ export async function commitContactImport(
       // Normalised to E.164 with the shop's country: an export's bare national number is the ordinary case.
       const phone = phoneForStorage(row.phone, shop?.country);
 
-      const applyUpdate = async (id: string) => {
-        const [before] = phone
-          ? await freshEachTurn(
-              tx
-                .select({ phone: peopleWithRemoved.phone })
-                .from(includingRemoved(peopleWithRemoved))
-                .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
-                .limit(1),
-            )
-          : [];
-        await tx
-          .update(peopleWithRemoved)
-          .set({
-            fullName: row.fullName,
-            ...(phone ? { phone } : {}),
-            ...(row.dateOfBirth ? { dateOfBirth: row.dateOfBirth } : {}),
-            ...(row.emergencyContactName
-              ? {
-                  emergencyContactName: assistedContact.has("emergency_contact_name")
-                    ? fillBlank(peopleWithRemoved.emergencyContactName, row.emergencyContactName)
-                    : row.emergencyContactName,
-                }
-              : {}),
-            ...(row.emergencyContactPhone
-              ? {
-                  emergencyContactPhone: assistedContact.has("emergency_contact_phone")
-                    ? fillBlank(peopleWithRemoved.emergencyContactPhone, row.emergencyContactPhone)
-                    : row.emergencyContactPhone,
-                }
-              : {}),
-            ...(row.diveInsurance ? { diveInsurance: row.diveInsurance } : {}),
-          })
-          .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)));
-        // A replaced phone takes the links texted to the old number, as a staff edit does.
-        if (
-          before &&
-          contactReplaced({ email: null, phone: before.phone }, { email: null, phone })
-        ) {
-          await revokeLinksSentToOldContact(tx, { shopId, personId: id, now });
-        }
-      };
+      const applyUpdate = (id: string) =>
+        updateImportedContact(tx, { shopId, id, row, phone, assistedContact, now });
 
       if (personId) {
         await applyUpdate(personId);

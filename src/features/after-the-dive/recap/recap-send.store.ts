@@ -213,19 +213,8 @@ export async function sendDueRecaps(
   return sendRecaps(db, options);
 }
 
-// length-ok: over the limit when the rule was set
-async function sendRecaps(
-  db: AppDb,
-  options: SendDueRecapsOptions,
-  scope: RecapScanScope = {},
-): Promise<RecapRunSummary> {
-  const now = options.now ?? nowDate();
-  const emailProvider = notificationProviderForDb(options.emailProvider);
-  const smsProvider = stopListedSmsProvider(
-    db,
-    options.smsProvider ?? smsProviderFromEnvironment(),
-  );
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+/** The seats a run is about: in the send window, and on a diver who dived and may hear from us. */
+async function recapRows(db: AppDb, scope: RecapScanScope, now: Date) {
   const since = new Date(now.getTime() - RECAP_LOOKBACK_HOURS * HOUR_MS);
   const eligibleBefore = new Date(now.getTime() - rungOffsetMs("recap_due"));
 
@@ -280,41 +269,13 @@ async function sendRecaps(
   // And nobody on a boat with somebody "not back aboard" is told "welcome
   // back". Not recorded as skipped: the recap is still owed.
   const waiting = await bookingsWaitingOnAMissingPerson(db, candidates, now);
-  const rows = candidates.filter(
-    (row) => !ashore.has(row.booking.id) && !waiting.has(row.booking.id),
-  );
-  const summary: RecapRunSummary = {
-    scanned: rows.length,
-    sent: 0,
-    skipped: 0,
-    held: 0,
-    failed: 0,
-    optedOut: 0,
-  };
-  if (rows.length === 0) return summary;
+  return candidates.filter((row) => !ashore.has(row.booking.id) && !waiting.has(row.booking.id));
+}
 
-  const whatsAppProviders =
-    options.whatsAppProviders ??
-    (await whatsAppProvidersForShops(
-      db,
-      rows.map((row) => row.shop.id),
-    ));
+type RecapRow = Awaited<ReturnType<typeof recapRows>>[number];
 
-  const bookingIds = rows.map((r) => r.booking.id);
-  const delivered = await db
-    .select({ bookingId: notificationDeliveries.bookingId })
-    .from(notificationDeliveries)
-    .where(
-      and(
-        inArray(notificationDeliveries.bookingId, bookingIds),
-        eq(notificationDeliveries.kind, "trip_recap"),
-        eq(notificationDeliveries.status, "sent"),
-      ),
-    );
-  const alreadySent = new Set(delivered.map((d) => d.bookingId));
-
-  // Group unsent, send-window-eligible work once. Delivered and held rows
-  // still reach the outcome loop below, preserving scanned/skipped/held counts.
+/** Unsent, send-window-eligible seats, grouped by departure. */
+function pendingRecapsByTrip(rows: RecapRow[], alreadySent: Set<string | null>, now: Date) {
   const pendingByTrip = new Map<string, [(typeof rows)[number], ...typeof rows]>();
   for (const row of rows) {
     if (alreadySent.has(row.booking.id) || !shopClock(row.shop, now).maySend("trip_recap"))
@@ -323,16 +284,14 @@ async function sendRecaps(
     if (group) group.push(row);
     else pendingByTrip.set(row.trip.id, [row]);
   }
+  return pendingByTrip;
+}
 
-  // A generated highlight is written to the trip before the first recap goes, so
-  // every diver and the page read the same words; never over a crew's own.
-  for (const [first] of pendingByTrip.values()) {
-    const { trip, shop } = first;
-    await autoFillRecapLine(db, trip, shop, options.marineLifeNamesIn);
-  }
-  // Read after the fill, so the email carries the line the page shows.
-  const highlightByTrip = await recapHighlights(db, [...pendingByTrip.keys()]);
-
+async function recapFlySafeByBooking(
+  db: AppDb,
+  pendingByTrip: ReturnType<typeof pendingRecapsByTrip>,
+  now: Date,
+) {
   // Answered per diver, not per boat: "dived on an earlier day" is about a
   // person, so this email and `getRecapPageData` agree.
   const flySafeByBooking = new Map<string, FlySafeResult | null>();
@@ -377,26 +336,45 @@ async function sendRecaps(
       }
     }),
   );
+  return flySafeByBooking;
+}
 
-  const emailWork: Array<{
-    bookingId: string;
-    shopId: string;
-    shopName: string;
-    phone: string | null;
-    smsBody: string;
-    locale: string;
-    notification: Notification;
-  }> = [];
-  const smsWork: Array<{
-    /** The email was refused for good and this text stands in for it. */
-    standsInForEmail?: boolean;
-    bookingId: string;
-    shopId: string;
-    shopName: string;
-    phone: string;
-    smsBody: string;
-    locale: string;
-  }> = [];
+type RecapEmail = {
+  bookingId: string;
+  shopId: string;
+  shopName: string;
+  phone: string | null;
+  smsBody: string;
+  locale: string;
+  notification: Notification;
+};
+
+type RecapText = {
+  /** The email was refused for good and this text stands in for it. */
+  standsInForEmail?: boolean;
+  bookingId: string;
+  shopId: string;
+  shopName: string;
+  phone: string;
+  smsBody: string;
+  locale: string;
+};
+
+type RecapWords = {
+  flySafeByBooking: Map<string, FlySafeResult | null>;
+  highlightByTrip: Awaited<ReturnType<typeof recapHighlights>>;
+};
+
+/** Which channel each seat's recap goes by; a seat with none is counted or recorded here. */
+async function composeRecaps(
+  db: AppDb,
+  rows: RecapRow[],
+  run: RecapWords & { alreadySent: Set<string | null>; origin: string | null; now: Date },
+  summary: RecapRunSummary,
+) {
+  const { alreadySent, origin, now, flySafeByBooking, highlightByTrip } = run;
+  const emailWork: RecapEmail[] = [];
+  const smsWork: RecapText[] = [];
 
   for (const { booking, person, trip, shop } of rows) {
     if (alreadySent.has(booking.id)) {
@@ -470,11 +448,27 @@ async function sendRecaps(
       summary.failed += 1;
     }
   }
+  return { emailWork, smsWork };
+}
 
+type RecapChannels = {
+  email: NotificationProvider;
+  sms: SmsProvider;
+  whatsApp: Map<string, CourtesyProvider>;
+};
+
+/** Sends the emails, appending to `smsWork` the texts that stand in for a dead address. */
+async function sendRecapEmails(
+  db: AppDb,
+  emailWork: RecapEmail[],
+  smsWork: RecapText[],
+  channels: RecapChannels,
+  summary: RecapRunSummary,
+) {
   const emailDeliveries = await sendNotificationBatch(
     db,
     emailWork.map((work) => work.notification),
-    emailProvider,
+    channels.email,
   );
   for (const [index, work] of emailWork.entries()) {
     const delivery = emailDeliveries[index] ?? { status: "failed" as const, retryable: true };
@@ -499,7 +493,7 @@ async function sendRecaps(
           locale: work.locale,
           shopName: work.shopName,
         },
-        { sms: smsProvider, whatsapp: whatsAppProviders.get(work.shopId) ?? null },
+        { sms: channels.sms, whatsapp: channels.whatsApp.get(work.shopId) ?? null },
       );
       if (courtesy.delivery.status !== "not_configured")
         await recordNotificationDelivery(db, {
@@ -513,7 +507,14 @@ async function sendRecaps(
     if (delivery.status === "sent") summary.sent += 1;
     else summary.failed += 1;
   }
+}
 
+async function sendRecapTexts(
+  db: AppDb,
+  smsWork: RecapText[],
+  channels: RecapChannels,
+  summary: RecapRunSummary,
+) {
   for (const work of smsWork) {
     // Phone-only diver: the courtesy text is the tracked channel, whichever of
     // WhatsApp or SMS carried it.
@@ -524,7 +525,7 @@ async function sendRecaps(
         locale: work.locale,
         shopName: work.shopName,
       },
-      { sms: smsProvider, whatsapp: whatsAppProviders.get(work.shopId) ?? null },
+      { sms: channels.sms, whatsapp: channels.whatsApp.get(work.shopId) ?? null },
     );
     // A stand-in that could not go leaves the email's refused row as the record.
     if (work.standsInForEmail && delivery.status === "not_configured") {
@@ -541,6 +542,73 @@ async function sendRecaps(
     if (delivery.status === "sent") summary.sent += 1;
     else summary.failed += 1;
   }
+}
+
+async function sendRecaps(
+  db: AppDb,
+  options: SendDueRecapsOptions,
+  scope: RecapScanScope = {},
+): Promise<RecapRunSummary> {
+  const now = options.now ?? nowDate();
+  const emailProvider = notificationProviderForDb(options.emailProvider);
+  const smsProvider = stopListedSmsProvider(
+    db,
+    options.smsProvider ?? smsProviderFromEnvironment(),
+  );
+  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const rows = await recapRows(db, scope, now);
+  const summary: RecapRunSummary = {
+    scanned: rows.length,
+    sent: 0,
+    skipped: 0,
+    held: 0,
+    failed: 0,
+    optedOut: 0,
+  };
+  if (rows.length === 0) return summary;
+
+  const whatsAppProviders =
+    options.whatsAppProviders ??
+    (await whatsAppProvidersForShops(
+      db,
+      rows.map((row) => row.shop.id),
+    ));
+
+  const bookingIds = rows.map((r) => r.booking.id);
+  const delivered = await db
+    .select({ bookingId: notificationDeliveries.bookingId })
+    .from(notificationDeliveries)
+    .where(
+      and(
+        inArray(notificationDeliveries.bookingId, bookingIds),
+        eq(notificationDeliveries.kind, "trip_recap"),
+        eq(notificationDeliveries.status, "sent"),
+      ),
+    );
+  const alreadySent = new Set(delivered.map((d) => d.bookingId));
+
+  const pendingByTrip = pendingRecapsByTrip(rows, alreadySent, now);
+
+  // A generated highlight is written to the trip before the first recap goes, so
+  // every diver and the page read the same words; never over a crew's own.
+  for (const [first] of pendingByTrip.values()) {
+    const { trip, shop } = first;
+    await autoFillRecapLine(db, trip, shop, options.marineLifeNamesIn);
+  }
+  // Read after the fill, so the email carries the line the page shows.
+  const highlightByTrip = await recapHighlights(db, [...pendingByTrip.keys()]);
+
+  const flySafeByBooking = await recapFlySafeByBooking(db, pendingByTrip, now);
+
+  const { emailWork, smsWork } = await composeRecaps(
+    db,
+    rows,
+    { alreadySent, origin, now, flySafeByBooking, highlightByTrip },
+    summary,
+  );
+  const channels = { email: emailProvider, sms: smsProvider, whatsApp: whatsAppProviders };
+  await sendRecapEmails(db, emailWork, smsWork, channels, summary);
+  await sendRecapTexts(db, smsWork, channels, summary);
 
   return summary;
 }

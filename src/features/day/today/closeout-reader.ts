@@ -86,14 +86,13 @@ function crewSubjectsAtClose(
 }
 
 /** Backwards-looking, like `listRollCallGaps`. */
-// length-ok: over the limit when the rule was set
-async function dayTrips(
+function closeoutTripRows(
   db: AppDb,
   shopId: string,
   bounds: { from: Date; to: Date },
-  options: { rehearsals?: boolean; tripId?: string } = {},
+  options: DayTripOptions,
 ) {
-  const rows = await db
+  return db
     .select({
       id: trips.id,
       title: trips.title,
@@ -118,164 +117,125 @@ async function dayTrips(
         lt(trips.startsAt, bounds.to),
       ),
     );
-  if (rows.length === 0) return [];
-  const tripIds = rows.map((row) => row.id);
-  const [
-    roster,
-    dockResults,
-    afterDiveReads,
-    photos,
-    crewPhotos,
-    recapDeliveries,
-    crewRoster,
-    crewResults,
-    planChangeRows,
-    loggedDiveRows,
-    stagesByTrip,
-    meetingWindows,
-  ] = await Promise.all([
-    // Two counts off one roster: `booked` (what the debrief subtracts from capacity) and `sailed` (who the
-    // day carried, via `seatSailed`, which needs the roll-call reads below).
-    db
-      .select({
-        tripId: bookings.tripId,
-        bookingId: bookings.id,
-        personId: bookings.personId,
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        status: bookings.status,
-      })
-      .from(bookings)
-      .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled)),
-    // The crew's own word, through the manifest's departure-pinned reader. At `departure`, `not_boarded`
-    // means "never left".
-    listDepartureRollCallByTrip(db, shopId, tripIds),
-    // A seat spoken for at sea; the two checkpoints' words mean opposite things ({@link seatSailed}).
-    readAfterDiveRollCallByTrip(db, shopId, tripIds),
-    listRecapPhotosForTrips(
-      db,
-      shopId,
-      rows.map((row) => row.id),
-    ),
-    listCrewRecapPhotosForTrips(
-      db,
-      shopId,
-      rows.map((row) => row.id),
-    ),
-    db
-      .select({
-        tripId: bookings.tripId,
-        bookingStatus: bookings.status,
-        deliveryStatus: notificationDeliveries.status,
-        attemptedAt: notificationDeliveries.attemptedAt,
-      })
-      .from(bookings)
-      .leftJoin(
-        notificationDeliveries,
-        and(
-          eq(notificationDeliveries.bookingId, bookings.id),
-          eq(notificationDeliveries.shopId, shopId),
-          eq(notificationDeliveries.kind, "trip_recap"),
-        ),
-      )
-      .where(
-        and(
-          eq(bookings.shopId, shopId),
-          inArray(
-            bookings.tripId,
-            rows.map((row) => row.id),
-          ),
-        ),
+}
+
+type CloseoutTripRow = Awaited<ReturnType<typeof closeoutTripRows>>[number];
+
+// Two counts off one roster: `booked` (what the debrief subtracts from capacity) and `sailed` (who the
+// day carried, via `seatSailed`, which needs the roll-call reads below).
+function closeoutRosterSeats(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({
+      tripId: bookings.tripId,
+      bookingId: bookings.id,
+      personId: bookings.personId,
+      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+      status: bookings.status,
+    })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled));
+}
+
+function closeoutRecapDeliveries(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({
+      tripId: bookings.tripId,
+      bookingStatus: bookings.status,
+      deliveryStatus: notificationDeliveries.status,
+      attemptedAt: notificationDeliveries.attemptedAt,
+    })
+    .from(bookings)
+    .leftJoin(
+      notificationDeliveries,
+      and(
+        eq(notificationDeliveries.bookingId, bookings.id),
+        eq(notificationDeliveries.shopId, shopId),
+        eq(notificationDeliveries.kind, "trip_recap"),
       ),
-    // `trip_assignments` has no `shop_id`: tenancy through `trips`.
-    db
-      .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
-      .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
-    // `listRollCallGaps`'s guard; oldest first, so the last row read stands.
-    db
-      .select({
-        event: getViewSelectedFields(crewMarks),
-        day: rollCallDayIndex(crewMarks),
-      })
-      .from(crewMarks)
-      .innerJoin(
-        tripAssignments,
-        and(
-          eq(tripAssignments.tripId, crewMarks.tripId),
-          eq(tripAssignments.personId, crewMarks.crewPersonId),
-        ),
-      )
-      .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
-      .orderBy(...oldestMarkFirst(crewMarks)),
-    // A dive with no planned site is not a change.
-    db
-      .select({
-        tripId: executedDives.tripId,
-        diveNumber: executedDives.diveNumber,
-        siteName: diveSites.name,
-        reasonCode: executedDives.planChangeReason,
-      })
-      .from(executedDives)
-      .innerJoin(trips, eq(trips.id, executedDives.tripId))
-      .innerJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
-      .innerJoin(
-        tripDives,
-        and(
-          eq(tripDives.tripId, executedDives.tripId),
-          eq(tripDives.diveNumber, executedDives.diveNumber),
-        ),
-      )
-      .where(
-        and(
-          eq(executedDives.shopId, shopId),
-          inArray(executedDives.tripId, tripIds),
-          isNull(executedDives.deletedAt),
-          isNotNull(tripDives.diveSiteId),
-          ne(tripDives.diveSiteId, executedDives.actualSiteId),
-        ),
-      )
-      .orderBy(asc(executedDives.diveNumber)),
-    // So an open count on an earlier dive never reads as one being taken.
-    db
-      .select({
-        tripId: executedDives.tripId,
-        loggedDives: max(executedDives.diveNumber),
-      })
-      .from(executedDives)
-      .where(
-        and(
-          eq(executedDives.shopId, shopId),
-          inArray(executedDives.tripId, tripIds),
-          isNull(executedDives.deletedAt),
-        ),
-      )
-      .groupBy(executedDives.tripId),
-    // One batched query: a Home tap can settle a station the return buffer calls out.
-    latestTripStagesByTrip(db, shopId, tripIds),
-    meetingWindowsByTrip(db, shopId, tripIds),
-  ]);
-  // One walk, one rule per seat, so the two numbers never disagree.
-  const countsAsSailed = closeoutSailedReader(dockResults, afterDiveReads);
-  const bookedByTrip = new Map<string, number>();
-  const sailedByTrip = new Map<string, number>();
-  for (const seat of roster) {
-    bookedByTrip.set(seat.tripId, (bookedByTrip.get(seat.tripId) ?? 0) + 1);
-    const sailed = countsAsSailed(seat);
-    if (sailed) sailedByTrip.set(seat.tripId, (sailedByTrip.get(seat.tripId) ?? 0) + 1);
-  }
-  const photosByTrip = new Map<string, typeof photos>();
-  for (const photo of photos) {
-    const list = photosByTrip.get(photo.tripId) ?? [];
-    list.push(photo);
-    photosByTrip.set(photo.tripId, list);
-  }
-  const crewPhotosByTrip = new Map<string, typeof crewPhotos>();
-  for (const photo of crewPhotos) {
-    const list = crewPhotosByTrip.get(photo.tripId) ?? [];
-    list.push(photo);
-    crewPhotosByTrip.set(photo.tripId, list);
-  }
+    )
+    .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds)));
+}
+
+// `trip_assignments` has no `shop_id`: tenancy through `trips`.
+function closeoutCrewAssignments(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
+    .from(tripAssignments)
+    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds)));
+}
+
+// `listRollCallGaps`'s guard; oldest first, so the last row read stands.
+function closeoutCrewMarks(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({
+      event: getViewSelectedFields(crewMarks),
+      day: rollCallDayIndex(crewMarks),
+    })
+    .from(crewMarks)
+    .innerJoin(
+      tripAssignments,
+      and(
+        eq(tripAssignments.tripId, crewMarks.tripId),
+        eq(tripAssignments.personId, crewMarks.crewPersonId),
+      ),
+    )
+    .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+    .orderBy(...oldestMarkFirst(crewMarks));
+}
+
+// A dive with no planned site is not a change.
+function closeoutPlanChanges(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({
+      tripId: executedDives.tripId,
+      diveNumber: executedDives.diveNumber,
+      siteName: diveSites.name,
+      reasonCode: executedDives.planChangeReason,
+    })
+    .from(executedDives)
+    .innerJoin(trips, eq(trips.id, executedDives.tripId))
+    .innerJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
+    .innerJoin(
+      tripDives,
+      and(
+        eq(tripDives.tripId, executedDives.tripId),
+        eq(tripDives.diveNumber, executedDives.diveNumber),
+      ),
+    )
+    .where(
+      and(
+        eq(executedDives.shopId, shopId),
+        inArray(executedDives.tripId, tripIds),
+        isNull(executedDives.deletedAt),
+        isNotNull(tripDives.diveSiteId),
+        ne(tripDives.diveSiteId, executedDives.actualSiteId),
+      ),
+    )
+    .orderBy(asc(executedDives.diveNumber));
+}
+
+// So an open count on an earlier dive never reads as one being taken.
+function closeoutLoggedDives(db: AppDb, shopId: string, tripIds: string[]) {
+  return db
+    .select({
+      tripId: executedDives.tripId,
+      loggedDives: max(executedDives.diveNumber),
+    })
+    .from(executedDives)
+    .where(
+      and(
+        eq(executedDives.shopId, shopId),
+        inArray(executedDives.tripId, tripIds),
+        isNull(executedDives.deletedAt),
+      ),
+    )
+    .groupBy(executedDives.tripId);
+}
+
+function recapStateByTripFrom(
+  recapDeliveries: Awaited<ReturnType<typeof closeoutRecapDeliveries>>,
+) {
   const recapStateByTrip = new Map<
     string,
     { total: number; sent: number; failed: number; latest: Date | null }
@@ -299,16 +259,17 @@ async function dayTrips(
     }
     recapStateByTrip.set(delivery.tripId, state);
   }
-  // Absence is awaiting, never accounted for (`crewIsAccountedFor`).
-  const crewByTrip = new Map<string, string[]>();
-  for (const row of crewRoster) {
-    const list = crewByTrip.get(row.tripId) ?? [];
-    list.push(row.personId);
-    crewByTrip.set(row.tripId, list);
-  }
+  return recapStateByTrip;
+}
+
+async function standingCrewResults(
+  db: AppDb,
+  crewResults: Awaited<ReturnType<typeof closeoutCrewMarks>>,
+  rehearsals: boolean | undefined,
+) {
   const standingCrewResult = new Map<string, "boarded" | "not_boarded">();
   const effectiveCrew =
-    options.rehearsals === false
+    rehearsals === false
       ? crewResults
       : await effectiveCausalRowsForDb(db, crewResults, { allSubjectEvents: true });
   for (const { event } of effectiveCrew) {
@@ -318,71 +279,169 @@ async function dayTrips(
     if (event.status === "cleared") standingCrewResult.delete(key);
     else standingCrewResult.set(key, event.status);
   }
-  const loggedDivesByTrip = new Map(
-    loggedDiveRows.map((row) => [row.tripId, row.loggedDives ?? 0] as const),
-  );
-  const planChangesByTrip = new Map<string, typeof planChangeRows>();
-  for (const change of planChangeRows) {
-    const list = planChangesByTrip.get(change.tripId) ?? [];
-    list.push(change);
-    planChangesByTrip.set(change.tripId, list);
-  }
+  return standingCrewResult;
+}
 
-  return rows.map((row) => {
-    const crew = crewSubjectsAtClose(
-      row.plannedDives,
-      crewByTrip.get(row.id) ?? [],
-      (personId, checkpoint) => standingCrewResult.get(`${row.id}\0${personId}\0${checkpoint}`),
-    );
-    const closing = rollCallCheckpoints(row.plannedDives).at(-1) ?? "departure";
-    const crewIds = crewByTrip.get(row.id) ?? [];
-    const physicalOverlap = closeoutRoleOverlap(
-      roster
-        .filter((seat) => seat.tripId === row.id)
-        .map((seat) => ({
-          personId: seat.personId,
-          confirmed: seat.identityUnconfirmedAt === null,
-          sailed: countsAsSailed(seat),
-          back:
-            afterDiveReads.checkpoints.get(row.id)?.get(closing)?.get(seat.bookingId) === "boarded",
-        })),
-      crew.map((member, index) => ({
-        personId: crewIds[index] ?? "",
-        ashore: isRecordedAshore(closing, member.rollCall),
-        back: member.rollCall?.state === "boarded",
+type CloseoutTallies = {
+  roster: Awaited<ReturnType<typeof closeoutRosterSeats>>;
+  countsAsSailed: ReturnType<typeof closeoutSailedReader>;
+  afterDiveReads: Awaited<ReturnType<typeof readAfterDiveRollCallByTrip>>;
+  bookedByTrip: Map<string, number>;
+  sailedByTrip: Map<string, number>;
+  stagesByTrip: Awaited<ReturnType<typeof latestTripStagesByTrip>>;
+  meetingWindows: Awaited<ReturnType<typeof meetingWindowsByTrip>>;
+  crewByTrip: Map<string, Awaited<ReturnType<typeof closeoutCrewAssignments>>>;
+  standingCrewResult: Awaited<ReturnType<typeof standingCrewResults>>;
+  loggedDivesByTrip: Map<string, number>;
+  planChangesByTrip: Map<string, Awaited<ReturnType<typeof closeoutPlanChanges>>>;
+  recapStateByTrip: ReturnType<typeof recapStateByTripFrom>;
+  photosByTrip: Map<string, Awaited<ReturnType<typeof listRecapPhotosForTrips>>>;
+  crewPhotosByTrip: Map<string, Awaited<ReturnType<typeof listCrewRecapPhotosForTrips>>>;
+};
+
+function closeoutTrip(row: CloseoutTripRow, tallies: CloseoutTallies) {
+  const {
+    roster,
+    countsAsSailed,
+    afterDiveReads,
+    bookedByTrip,
+    sailedByTrip,
+    stagesByTrip,
+    meetingWindows,
+    loggedDivesByTrip,
+    planChangesByTrip,
+    recapStateByTrip,
+    photosByTrip,
+    crewPhotosByTrip,
+  } = tallies;
+  const crew = crewSubjectsAtClose(
+    row.plannedDives,
+    (tallies.crewByTrip.get(row.id) ?? []).map((member) => member.personId),
+    (personId, checkpoint) =>
+      tallies.standingCrewResult.get(`${row.id}\0${personId}\0${checkpoint}`),
+  );
+  const closing = rollCallCheckpoints(row.plannedDives).at(-1) ?? "departure";
+  const crewIds = (tallies.crewByTrip.get(row.id) ?? []).map((member) => member.personId);
+  const physicalOverlap = closeoutRoleOverlap(
+    roster
+      .filter((seat) => seat.tripId === row.id)
+      .map((seat) => ({
+        personId: seat.personId,
+        confirmed: seat.identityUnconfirmedAt === null,
+        sailed: countsAsSailed(seat),
+        back:
+          afterDiveReads.checkpoints.get(row.id)?.get(closing)?.get(seat.bookingId) === "boarded",
       })),
-    );
-    return {
-      tripId: row.id,
-      title: row.title,
-      startsAt: row.startsAt,
-      endsAt: row.endsAt,
-      booked: bookedByTrip.get(row.id) ?? 0,
-      sailed: sailedByTrip.get(row.id) ?? 0,
-      capacity: row.capacity,
-      plannedDives: row.plannedDives,
-      stage: stagesByTrip.get(row.id) ?? null,
-      meetingWindows: meetingWindows.get(row.id),
-      crew,
-      physicalOverlap,
-      loggedDives: loggedDivesByTrip.get(row.id) ?? 0,
-      planChanges: (planChangesByTrip.get(row.id) ?? []).map((change) => ({
-        diveNumber: change.diveNumber,
-        siteName: change.siteName,
-        reasonCode: change.reasonCode,
-      })),
-      recapShoutout: row.recapShoutout,
-      recapAutoSendPaused: row.recapAutoSendPaused,
-      recapAutoSendAt: row.recapAutoSendAt,
-      recapFailed: (recapStateByTrip.get(row.id)?.failed ?? 0) > 0,
-      recapSentAt:
-        recapStateByTrip.get(row.id)?.total === recapStateByTrip.get(row.id)?.sent
-          ? (recapStateByTrip.get(row.id)?.latest ?? null)
-          : null,
-      photos: photosByTrip.get(row.id) ?? [],
-      crewPhotos: crewPhotosByTrip.get(row.id) ?? [],
-    };
-  });
+    crew.map((member, index) => ({
+      personId: crewIds[index] ?? "",
+      ashore: isRecordedAshore(closing, member.rollCall),
+      back: member.rollCall?.state === "boarded",
+    })),
+  );
+  return {
+    tripId: row.id,
+    title: row.title,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    booked: bookedByTrip.get(row.id) ?? 0,
+    sailed: sailedByTrip.get(row.id) ?? 0,
+    capacity: row.capacity,
+    plannedDives: row.plannedDives,
+    stage: stagesByTrip.get(row.id) ?? null,
+    meetingWindows: meetingWindows.get(row.id),
+    crew,
+    physicalOverlap,
+    loggedDives: loggedDivesByTrip.get(row.id) ?? 0,
+    planChanges: (planChangesByTrip.get(row.id) ?? []).map((change) => ({
+      diveNumber: change.diveNumber,
+      siteName: change.siteName,
+      reasonCode: change.reasonCode,
+    })),
+    recapShoutout: row.recapShoutout,
+    recapAutoSendPaused: row.recapAutoSendPaused,
+    recapAutoSendAt: row.recapAutoSendAt,
+    recapFailed: (recapStateByTrip.get(row.id)?.failed ?? 0) > 0,
+    recapSentAt:
+      recapStateByTrip.get(row.id)?.total === recapStateByTrip.get(row.id)?.sent
+        ? (recapStateByTrip.get(row.id)?.latest ?? null)
+        : null,
+    photos: photosByTrip.get(row.id) ?? [],
+    crewPhotos: crewPhotosByTrip.get(row.id) ?? [],
+  };
+}
+
+type DayTripOptions = { rehearsals?: boolean; tripId?: string };
+
+async function dayTrips(
+  db: AppDb,
+  shopId: string,
+  bounds: { from: Date; to: Date },
+  options: DayTripOptions = {},
+) {
+  const rows = await closeoutTripRows(db, shopId, bounds, options);
+  if (rows.length === 0) return [];
+  const tripIds = rows.map((row) => row.id);
+  const [
+    roster,
+    dockResults,
+    afterDiveReads,
+    photos,
+    crewPhotos,
+    recapDeliveries,
+    crewRoster,
+    crewResults,
+    planChangeRows,
+    loggedDiveRows,
+    stagesByTrip,
+    meetingWindows,
+  ] = await Promise.all([
+    closeoutRosterSeats(db, shopId, tripIds),
+    // The crew's own word, through the manifest's departure-pinned reader. At `departure`, `not_boarded`
+    // means "never left".
+    listDepartureRollCallByTrip(db, shopId, tripIds),
+    // A seat spoken for at sea; the two checkpoints' words mean opposite things ({@link seatSailed}).
+    readAfterDiveRollCallByTrip(db, shopId, tripIds),
+    listRecapPhotosForTrips(db, shopId, tripIds),
+    listCrewRecapPhotosForTrips(db, shopId, tripIds),
+    closeoutRecapDeliveries(db, shopId, tripIds),
+    closeoutCrewAssignments(db, shopId, tripIds),
+    closeoutCrewMarks(db, shopId, tripIds),
+    closeoutPlanChanges(db, shopId, tripIds),
+    closeoutLoggedDives(db, shopId, tripIds),
+    // One batched query: a Home tap can settle a station the return buffer calls out.
+    latestTripStagesByTrip(db, shopId, tripIds),
+    meetingWindowsByTrip(db, shopId, tripIds),
+  ]);
+  // One walk, one rule per seat, so the two numbers never disagree.
+  const countsAsSailed = closeoutSailedReader(dockResults, afterDiveReads);
+  const bookedByTrip = new Map<string, number>();
+  const sailedByTrip = new Map<string, number>();
+  for (const seat of roster) {
+    bookedByTrip.set(seat.tripId, (bookedByTrip.get(seat.tripId) ?? 0) + 1);
+    const sailed = countsAsSailed(seat);
+    if (sailed) sailedByTrip.set(seat.tripId, (sailedByTrip.get(seat.tripId) ?? 0) + 1);
+  }
+  const tallies: CloseoutTallies = {
+    roster,
+    countsAsSailed,
+    afterDiveReads,
+    bookedByTrip,
+    sailedByTrip,
+    stagesByTrip,
+    meetingWindows,
+    // Absence is awaiting, never accounted for (`crewIsAccountedFor`).
+    crewByTrip: Map.groupBy(crewRoster, (row) => row.tripId),
+    standingCrewResult: await standingCrewResults(db, crewResults, options.rehearsals),
+    loggedDivesByTrip: new Map(
+      loggedDiveRows.map((row) => [row.tripId, row.loggedDives ?? 0] as const),
+    ),
+    planChangesByTrip: Map.groupBy(planChangeRows, (change) => change.tripId),
+    recapStateByTrip: recapStateByTripFrom(recapDeliveries),
+    photosByTrip: Map.groupBy(photos, (photo) => photo.tripId),
+    crewPhotosByTrip: Map.groupBy(crewPhotos, (photo) => photo.tripId),
+  };
+
+  return rows.map((row) => closeoutTrip(row, tallies));
 }
 
 function closeoutSailedReader(

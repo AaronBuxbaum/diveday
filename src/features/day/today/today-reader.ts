@@ -104,31 +104,27 @@ export type TodayWork = {
 
 export type TodayWave = Awaited<ReturnType<typeof readTodayWave>>;
 
-// One wave: every read takes only the shop, the window and the clock, so none waits on another.
-// length-ok: over the limit when the rule was set
-async function readTodayWave(
-  db: AppDb,
-  shopId: string,
-  input: {
-    now: Date;
-    horizon: Date;
-    timeZone: string;
-    inWindow: HorizonReadinessEvidence["trips"];
-    todayTrips: HorizonReadinessEvidence["trips"];
-    meetingDays: HorizonReadinessEvidence["meetingDays"];
-    todayTripIds: string[];
-    todayLocal: string;
-    bookingIdsByTrip: Map<string, string[]>;
-    includeOpsAlerts: boolean;
-    personId: string | undefined;
-    viewerPersonId: string | undefined;
-    owingBookingIds: string[];
-    noOpenOrders: Map<string, { id: string; hostedInvoiceUrl: string | null }>;
-  },
-) {
+type TodayWaveInput = {
+  now: Date;
+  horizon: Date;
+  timeZone: string;
+  inWindow: HorizonReadinessEvidence["trips"];
+  todayTrips: HorizonReadinessEvidence["trips"];
+  meetingDays: HorizonReadinessEvidence["meetingDays"];
+  todayTripIds: string[];
+  todayLocal: string;
+  bookingIdsByTrip: Map<string, string[]>;
+  includeOpsAlerts: boolean;
+  personId: string | undefined;
+  viewerPersonId: string | undefined;
+  owingBookingIds: string[];
+  noOpenOrders: Map<string, { id: string; hostedInvoiceUrl: string | null }>;
+};
+
+/** What the departures in the window and on the water say. */
+async function readDepartureWave(db: AppDb, shopId: string, input: TodayWaveInput) {
   const {
     now,
-    horizon,
     timeZone,
     inWindow,
     todayTrips,
@@ -136,47 +132,24 @@ async function readTodayWave(
     todayTripIds,
     todayLocal,
     bookingIdsByTrip,
-    includeOpsAlerts,
     personId,
-    viewerPersonId,
-    owingBookingIds,
-    noOpenOrders,
   } = input;
-  // The Stripe account, read at most once per wave and shared with the render (`shopStripeAccountForRender`'s `cache()`).
-  let accountRead: ReturnType<typeof shopStripeAccountForRender> | undefined;
-  const stripeAccount = () => {
-    accountRead ??= shopStripeAccountForRender(db, shopId);
-    return accountRead;
-  };
   const [
     departureRollCall,
     departureCrewRollCall,
     boatWork,
     seatWanted,
     courseCrewCounts,
-    deliveryIssues,
-    lastMinuteWindows,
     rollCallGaps,
     stagesByTrip,
     crewClashState,
     boardedAnywhere,
     sharedWelcomeSeats,
     { open: helpRequests, handled: handledHelp },
-    rawStaff,
-    credentialRows,
     { diveIntents, boatNames, crewByTrip, meetingWindows, plannedSites },
     boatsOut,
-    opsAlerts,
-    reviewsAwaiting,
-    unanswered,
-    openDateRequests,
-    shopUnits,
-    [overdueGear, dueBackGear, gearServiceDueRows, fitAdjustedReturns],
     boatSafety,
-    workOrdersNeedingAttention,
     crewedAssignments,
-    openOrders,
-    unfiledIncidentDrafts,
     crewAway,
     boatSnags,
   ] = await Promise.all([
@@ -204,9 +177,6 @@ async function readTodayWave(
       shopId,
       inWindow.map((trip) => trip.id),
     ),
-    listNotificationDeliveryIssues(db, shopId, { from: now, until: horizon }),
-    // An entry is a standing date preference; which departures it covers is per trip (`lastMinuteEntryMatchesTripDate`).
-    listOpenAnytimeWindows(db, shopId),
     // Not from `inWindow`/`todayTrips`, which look only forward: a boat out or back is what this chases.
     listRollCallGaps(db, shopId, now),
     latestTripStagesByTrip(
@@ -224,10 +194,93 @@ async function readTodayWave(
     // Today's departures only: a welcome cue is permission for one day.
     sharedWelcomeSeatsByTrip(db, shopId, todayTripIds, now),
     listTodayHelpWork(db, shopId, todayTripIds, now),
-    listStaff(db, shopId),
-    listStaffCredentials(db, shopId),
     departureCardFacts(db, shopId, todayTrips, meetingDays),
     blockedAboardOnBoatsOut(db, shopId, timeZone, now, new Set(inWindow.map((trip) => trip.id))),
+    todayBoatSafety(db, shopId, {
+      todayLocal,
+      departures: todayTrips.flatMap((trip) =>
+        trip.boatId ? [{ tripId: trip.id, boatId: trip.boatId }] : [],
+      ),
+    }),
+    personId
+      ? readerCrewedTrips(db, shopId, personId, {
+          windowTripIds: inWindow.map((trip) => trip.id),
+          dayStart: shopDayBounds(now, timeZone).from,
+          now,
+        })
+      : null,
+    crewAwayByTrip(
+      db,
+      shopId,
+      inWindow.map((trip) => trip.id),
+      timeZone,
+    ),
+    openSnagsForShop(db, shopId, now),
+  ]);
+  return {
+    departureRollCall,
+    departureCrewRollCall,
+    boatWork,
+    seatWanted,
+    courseCrewCounts,
+    rollCallGaps,
+    stagesByTrip,
+    crewClashState,
+    boardedAnywhere,
+    sharedWelcomeSeats,
+    helpRequests,
+    handledHelp,
+    diveIntents,
+    boatNames,
+    crewByTrip,
+    meetingWindows,
+    plannedSites,
+    boatsOut,
+    boatSafety,
+    crewedAssignments,
+    crewAway,
+    boatSnags,
+  };
+}
+
+/** What the shop owes or is owed, whatever is sailing. */
+async function readShopWave(db: AppDb, shopId: string, input: TodayWaveInput) {
+  const {
+    now,
+    horizon,
+    timeZone,
+    todayLocal,
+    includeOpsAlerts,
+    viewerPersonId,
+    owingBookingIds,
+    noOpenOrders,
+  } = input;
+  // The Stripe account, read at most once per wave and shared with the render (`shopStripeAccountForRender`'s `cache()`).
+  let accountRead: ReturnType<typeof shopStripeAccountForRender> | undefined;
+  const stripeAccount = () => {
+    accountRead ??= shopStripeAccountForRender(db, shopId);
+    return accountRead;
+  };
+  const [
+    deliveryIssues,
+    lastMinuteWindows,
+    rawStaff,
+    credentialRows,
+    opsAlerts,
+    reviewsAwaiting,
+    unanswered,
+    openDateRequests,
+    shopUnits,
+    [overdueGear, dueBackGear, gearServiceDueRows, fitAdjustedReturns],
+    workOrdersNeedingAttention,
+    openOrders,
+    unfiledIncidentDrafts,
+  ] = await Promise.all([
+    listNotificationDeliveryIssues(db, shopId, { from: now, until: horizon }),
+    // An entry is a standing date preference; which departures it covers is per trip (`lastMinuteEntryMatchesTripDate`).
+    listOpenAnytimeWindows(db, shopId),
+    listStaff(db, shopId),
+    listStaffCredentials(db, shopId),
     includeOpsAlerts
       ? Promise.all([
           listUnfinished(db, shopId, "payment_operation", {
@@ -268,20 +321,7 @@ async function readTodayWave(
       // The shop's own day only: asked once, tonight, never a nag.
       listFitAdjustedReturns(db, shopId, shopDayBounds(now, timeZone)),
     ]),
-    todayBoatSafety(db, shopId, {
-      todayLocal,
-      departures: todayTrips.flatMap((trip) =>
-        trip.boatId ? [{ tripId: trip.id, boatId: trip.boatId }] : [],
-      ),
-    }),
     listWorkOrdersNeedingAttention(db, shopId, { todayLocal, timezone: timeZone }),
-    personId
-      ? readerCrewedTrips(db, shopId, personId, {
-          windowTripIds: inWindow.map((trip) => trip.id),
-          dayStart: shopDayBounds(now, timeZone).from,
-          now,
-        })
-      : null,
     // Invoice controls: the open order behind each owing seat, read only when the shop's Stripe account can charge; the seats are known before the wave.
     owingBookingIds.length === 0
       ? noOpenOrders
@@ -292,37 +332,12 @@ async function readTodayWave(
         ),
     // For a named reader only; owners and managers only, re-checked live. The digest gets none.
     viewerPersonId ? listUnfiledIncidentDrafts(db, shopId, viewerPersonId) : [],
-    crewAwayByTrip(
-      db,
-      shopId,
-      inWindow.map((trip) => trip.id),
-      timeZone,
-    ),
-    openSnagsForShop(db, shopId, now),
   ]);
   return {
-    departureRollCall,
-    departureCrewRollCall,
-    boatWork,
-    seatWanted,
-    courseCrewCounts,
     deliveryIssues,
     lastMinuteWindows,
-    rollCallGaps,
-    stagesByTrip,
-    crewClashState,
-    boardedAnywhere,
-    sharedWelcomeSeats,
-    helpRequests,
-    handledHelp,
     rawStaff,
     credentialRows,
-    diveIntents,
-    boatNames,
-    crewByTrip,
-    meetingWindows,
-    plannedSites,
-    boatsOut,
     opsAlerts,
     reviewsAwaiting,
     unanswered,
@@ -332,17 +347,186 @@ async function readTodayWave(
     dueBackGear,
     gearServiceDueRows,
     fitAdjustedReturns,
-    boatSafety,
     workOrdersNeedingAttention,
-    crewedAssignments,
     openOrders,
     unfiledIncidentDrafts,
-    crewAway,
-    boatSnags,
   };
 }
 
-// length-ok: over the limit when the rule was set
+// One wave: every read takes only the shop, the window and the clock, so none waits on another.
+async function readTodayWave(db: AppDb, shopId: string, input: TodayWaveInput) {
+  const [departureReads, shopReads] = await Promise.all([
+    readDepartureWave(db, shopId, input),
+    readShopWave(db, shopId, input),
+  ]);
+  return { ...departureReads, ...shopReads };
+}
+
+function withSwitchedOffRowsDropped(
+  waveRead: Awaited<ReturnType<typeof readTodayWave>>,
+  lostItemsFound: number,
+) {
+  // A switched-off feature raises no row; its data stays (`shop-features.ts`). Gear servicing off keeps the shop's own units' late tickets: fleet safety.
+  const wave =
+    waveRead.shopUnits?.workOrdersEnabled === false
+      ? {
+          ...waveRead,
+          workOrdersNeedingAttention: waveRead.workOrdersNeedingAttention
+            .filter((row) => row.fleetUnitId !== null)
+            .map((row) => ({ ...row, benchClosed: true as const })),
+        }
+      : waveRead;
+  const lostItemsWaiting = waveRead.shopUnits?.lostFoundEnabled === false ? 0 : lostItemsFound;
+  return { wave, lostItemsWaiting };
+}
+
+async function composeTodayActions(
+  db: AppDb,
+  shopId: string,
+  rows: TodayRowsContext,
+  lostItemsWaiting: number,
+) {
+  const { shopSlug, t } = rows;
+  const { shopUnits } = rows.wave;
+  const actions: TodayAction[] = [];
+  pushRollCallRows(actions, rows);
+  pushBoatClashRows(actions, rows);
+
+  pushCoverNeededRows(actions, rows);
+  pushCrewAwayRows(actions, rows);
+
+  pushBoatSnagRows(actions, rows);
+
+  pushDepartureRows(actions, rows);
+
+  const opsActionIds = pushShopRows(actions, rows);
+
+  // The one first-run question a trading shop can still have open: currency is what a diver's card is charged in, and the checklist stops at the first departure.
+  // Only once the checklist is gone, so it is never asked twice at once (`getShopHome` drops it otherwise). Answering empties it permanently.
+  if (shopUnits && !shopUnits.unitsConfirmedAt && (await countShopTrips(db, shopId)) > 0) {
+    actions.push({
+      id: "units:unconfirmed",
+      kind: "units_unconfirmed",
+      urgency: "later",
+      // The two derived values are the question, so the row states them.
+      subject: unitsUnconfirmedSubjectText(t, {
+        currency: shopUnits.currency.toUpperCase(),
+        depthUnit: shopUnits.depthUnit,
+        temperatureUnit: shopUnits.temperatureUnit,
+      }),
+      context: null,
+      detail: unitsUnconfirmedDetailText(t),
+      actionLabel: openUnitsActionText(t),
+      href: `/shop/${shopSlug}/settings#units`,
+      dueAt: null,
+    });
+  }
+
+  pushEquipmentRows(actions, rows);
+
+  pushDeskRows(actions, rows, {
+    emergencyCardHasNumbers: shopUnits
+      ? emergencyCardHasNumbers(shopUnits.emergencyReference)
+      : true,
+    lostItemsWaiting,
+  });
+
+  return { actions, opsActionIds };
+}
+
+function departuresWithWelcome(
+  wave: TodayWave,
+  input: {
+    todayTrips: HorizonReadinessEvidence["trips"];
+    readinessByTrip: HorizonReadinessEvidence["readinessByTrip"];
+    now: Date;
+    timeZone: string;
+  },
+): DepartureSummary[] {
+  const { todayTrips, readinessByTrip, now, timeZone } = input;
+  const {
+    departureRollCall,
+    departureCrewRollCall,
+    stagesByTrip,
+    diveIntents,
+    boatNames,
+    crewByTrip,
+    meetingWindows,
+    plannedSites,
+  } = wave;
+  // One welcome line per departure, gone an hour after the boat is home (`welcomeCueFor`).
+  return summarizeDepartures(
+    todayTrips,
+    {
+      readinessByTrip,
+      departureRollCall,
+      departureCrewRollCall,
+      stagesByTrip,
+      diveIntents,
+      boatNames,
+      crewByTrip,
+      meetingWindows,
+      plannedSites,
+    },
+    now,
+    timeZone,
+  ).map((departure) => ({
+    ...departure,
+    welcome: (wave.sharedWelcomeSeats.get(departure.tripId) ?? []).flatMap((seat) => {
+      const cue = welcomeCueFor({
+        sharedAt: seat.sharedAt,
+        lastDivedAt: seat.lastDivedAt,
+        nonDiver: seat.nonDiver,
+        diveDayCount: seat.diveDayCount,
+        tripEndsAt: departure.endsAt,
+        now,
+      });
+      return cue ? [{ name: seat.personName, cue }] : [];
+    }),
+  }));
+}
+
+/** The reader's own trips and course sessions; empty without a personId. */
+function crewedByReader(
+  wave: TodayWave,
+  input: {
+    inWindow: HorizonReadinessEvidence["trips"];
+    readinessByTrip: HorizonReadinessEvidence["readinessByTrip"];
+    personId: string | undefined;
+  },
+) {
+  const { inWindow, readinessByTrip, personId } = input;
+  const { crewedAssignments, crewAway } = wave;
+  let crewedTripIds: string[] = [];
+  let crewedSessions: CrewedSessionSummary[] = [];
+  if (crewedAssignments) {
+    const crewed = new Set(crewedAssignments.map((row) => row.tripId));
+    // Every crewed trip, not only the window's: the dawn boat still out is a card the window no longer holds.
+    crewedTripIds = [...crewed];
+    crewedSessions = inWindow
+      .filter((trip) => trip.course && crewed.has(trip.id))
+      .map((trip) => {
+        const departureRows = readinessByTrip.get(trip.id) ?? [];
+        return {
+          tripId: trip.id,
+          title: trip.title,
+          courseTitle: trip.course?.title ?? null,
+          startsAt: trip.startsAt,
+          booked: trip.booked,
+          ready: departureRows.filter((row) => row.readiness.status === "ready").length,
+          blocked: departureRows.filter((row) => row.readiness.status === "blocked").length,
+          away: crewAway.get(trip.id)?.find((entry) => entry.personId === personId)?.blocks ?? [],
+          coverAsked:
+            wave.courseCrewCounts
+              .get(trip.id)
+              ?.cover.some((entry) => entry.personId === personId) ?? false,
+        };
+      });
+  }
+
+  return { crewedTripIds, crewedSessions };
+}
+
 export async function getTodayWork(
   db: AppDb,
   {
@@ -440,35 +624,8 @@ export async function getTodayWork(
     }),
     countOpenLostItems(db, shopId, now),
   ]);
-  // A switched-off feature raises no row; its data stays (`shop-features.ts`). Gear servicing off keeps the shop's own units' late tickets: fleet safety.
-  const wave =
-    waveRead.shopUnits?.workOrdersEnabled === false
-      ? {
-          ...waveRead,
-          workOrdersNeedingAttention: waveRead.workOrdersNeedingAttention
-            .filter((row) => row.fleetUnitId !== null)
-            .map((row) => ({ ...row, benchClosed: true as const })),
-        }
-      : waveRead;
-  const lostItemsWaiting = waveRead.shopUnits?.lostFoundEnabled === false ? 0 : lostItemsFound;
-  const {
-    departureRollCall,
-    departureCrewRollCall,
-    stagesByTrip,
-    crewClashState,
-    helpRequests,
-    handledHelp,
-    rawStaff,
-    diveIntents,
-    boatNames,
-    crewByTrip,
-    meetingWindows,
-    plannedSites,
-    boatsOut,
-    shopUnits,
-    crewedAssignments,
-    crewAway,
-  } = wave;
+  const { wave, lostItemsWaiting } = withSwitchedOffRowsDropped(waveRead, lostItemsFound);
+  const { crewClashState, helpRequests, handledHelp, rawStaff, boatsOut } = wave;
 
   const helpRequestsByTrip = new Map<string, typeof helpRequests>();
   for (const request of helpRequests) {
@@ -483,7 +640,6 @@ export async function getTodayWork(
     roles: s.roles,
   }));
 
-  const actions: TodayAction[] = [];
   const rows: TodayRowsContext = {
     wave,
     inWindow,
@@ -499,107 +655,17 @@ export async function getTodayWork(
     helpRequestsByTrip,
   };
 
-  pushRollCallRows(actions, rows);
-  pushBoatClashRows(actions, rows);
+  const { actions, opsActionIds } = await composeTodayActions(db, shopId, rows, lostItemsWaiting);
 
-  pushCoverNeededRows(actions, rows);
-  pushCrewAwayRows(actions, rows);
-
-  pushBoatSnagRows(actions, rows);
-
-  pushDepartureRows(actions, rows);
-
-  const opsActionIds = pushShopRows(actions, rows);
-
-  // The one first-run question a trading shop can still have open: currency is what a diver's card is charged in, and the checklist stops at the first departure.
-  // Only once the checklist is gone, so it is never asked twice at once (`getShopHome` drops it otherwise). Answering empties it permanently.
-  if (shopUnits && !shopUnits.unitsConfirmedAt && (await countShopTrips(db, shopId)) > 0) {
-    actions.push({
-      id: "units:unconfirmed",
-      kind: "units_unconfirmed",
-      urgency: "later",
-      // The two derived values are the question, so the row states them.
-      subject: unitsUnconfirmedSubjectText(t, {
-        currency: shopUnits.currency.toUpperCase(),
-        depthUnit: shopUnits.depthUnit,
-        temperatureUnit: shopUnits.temperatureUnit,
-      }),
-      context: null,
-      detail: unitsUnconfirmedDetailText(t),
-      actionLabel: openUnitsActionText(t),
-      href: `/shop/${shopSlug}/settings#units`,
-      dueAt: null,
-    });
-  }
-
-  pushEquipmentRows(actions, rows);
-
-  pushDeskRows(actions, rows, {
-    emergencyCardHasNumbers: shopUnits
-      ? emergencyCardHasNumbers(shopUnits.emergencyReference)
-      : true,
-    lostItemsWaiting,
-  });
-
-  // One welcome line per departure, gone an hour after the boat is home (`welcomeCueFor`).
-  const departures = summarizeDepartures(
-    todayTrips,
-    {
-      readinessByTrip,
-      departureRollCall,
-      departureCrewRollCall,
-      stagesByTrip,
-      diveIntents,
-      boatNames,
-      crewByTrip,
-      meetingWindows,
-      plannedSites,
-    },
-    now,
-    timeZone,
-  ).map((departure) => ({
-    ...departure,
-    welcome: (wave.sharedWelcomeSeats.get(departure.tripId) ?? []).flatMap((seat) => {
-      const cue = welcomeCueFor({
-        sharedAt: seat.sharedAt,
-        lastDivedAt: seat.lastDivedAt,
-        nonDiver: seat.nonDiver,
-        diveDayCount: seat.diveDayCount,
-        tripEndsAt: departure.endsAt,
-        now,
-      });
-      return cue ? [{ name: seat.personName, cue }] : [];
-    }),
-  }));
+  const departures = departuresWithWelcome(wave, { todayTrips, readinessByTrip, now, timeZone });
 
   const next = todayTrips.length === 0 ? upcoming[0] : null;
 
-  let crewedTripIds: string[] = [];
-  let crewedSessions: CrewedSessionSummary[] = [];
-  if (crewedAssignments) {
-    const crewed = new Set(crewedAssignments.map((row) => row.tripId));
-    // Every crewed trip, not only the window's: the dawn boat still out is a card the window no longer holds.
-    crewedTripIds = [...crewed];
-    crewedSessions = inWindow
-      .filter((trip) => trip.course && crewed.has(trip.id))
-      .map((trip) => {
-        const departureRows = readinessByTrip.get(trip.id) ?? [];
-        return {
-          tripId: trip.id,
-          title: trip.title,
-          courseTitle: trip.course?.title ?? null,
-          startsAt: trip.startsAt,
-          booked: trip.booked,
-          ready: departureRows.filter((row) => row.readiness.status === "ready").length,
-          blocked: departureRows.filter((row) => row.readiness.status === "blocked").length,
-          away: crewAway.get(trip.id)?.find((entry) => entry.personId === personId)?.blocks ?? [],
-          coverAsked:
-            wave.courseCrewCounts
-              .get(trip.id)
-              ?.cover.some((entry) => entry.personId === personId) ?? false,
-        };
-      });
-  }
+  const { crewedTripIds, crewedSessions } = crewedByReader(wave, {
+    inWindow,
+    readinessByTrip,
+    personId,
+  });
 
   // Folded after the role filter, so a row names only the gaps its reader may see.
   const visibleActions = oneRowPerDiver(
