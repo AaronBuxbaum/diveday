@@ -121,7 +121,7 @@ describe("self-registration", () => {
     expect(card).toMatchObject({
       agency: "padi",
       level: "advanced_open_water",
-      // `reviewCertification` reads this before it will promote a row.
+      // `reviewCard` reads this before it will promote a row.
       selfDeclaredAt: now,
       status: "pending",
       // `identifier` is a unique key, so a typed number goes to `declared_identifier`.

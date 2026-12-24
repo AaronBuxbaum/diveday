@@ -352,6 +352,24 @@ async function targetsIn(
          where b.shop_id = '${shopId}' and b.status = 'booked'
          order by t.starts_at desc, t.title, ${seedOrder("bookings", "b", columns)} limit 200`),
   );
+  const {
+    rows: [reviewedCard],
+  } = await db.execute<{ id: string; reviewed_at: string }>(
+    sql.raw(`select c.id::text, c.reviewed_at::text from cards c
+         where c.shop_id = '${shopId}' and c.kind = 'level' and c.status = 'verified'
+           and c.reviewed_at is not null and c.agency_checked_at is null
+           and c.self_declared_at is null and c.issued_by_shop_at is null and c.deleted_at is null
+         order by ${seedOrder("cards", "c", columns)} limit 1`),
+  );
+  const {
+    rows: [student],
+  } = await db.execute<{ person_id: string; trip_id: string }>(
+    sql.raw(`select b.person_id::text, b.trip_id::text from bookings b
+         join trips t on t.id = b.trip_id join courses c on c.id = t.course_id
+         where b.shop_id = '${shopId}' and b.status = 'booked' and b.participant_type = 'diver'
+           and b.identity_unconfirmed_at is null and t.deleted_at is null
+         order by t.starts_at, ${seedOrder("bookings", "b", columns)} limit 1`),
+  );
   const siteIds = await many(
     db,
     sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
@@ -371,6 +389,10 @@ async function targetsIn(
     seriesId: await any("trip_series"),
     orderId: await any("orders"),
     certificationId: await any("cards"),
+    reviewedCardId: reviewedCard?.id,
+    reviewedCardAt: reviewedCard && new Date(reviewedCard.reviewed_at),
+    studentId: student?.person_id,
+    studentTripId: student?.trip_id,
     gearItemId: await any("gear_items"),
     packageId: await any("dive_packages"),
     formId: await any("course_forms"),

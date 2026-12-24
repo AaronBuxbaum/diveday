@@ -130,4 +130,26 @@ describe("readWaterToday", () => {
     }
     expect(await openPublicFunDives(ctx.db, [], window)).toEqual([]);
   });
+
+  it("never offers a private boat", async () => {
+    const shop = await listedShop(LISTED_SHOP_SLUGS[0]);
+    const startsAt = new Date(nowMs() + 30 * HOUR);
+    const boat = (title: string, isPrivate: boolean) => ({
+      shopId: shop.id,
+      title,
+      isPrivate,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR),
+      capacity: 12,
+      plannedDives: 1,
+      priceCents: 13000,
+    });
+    await ctx.db
+      .insert(tripsWithDeleted)
+      .values([boat("Open reef boat", false), boat("Chartered reef boat", true)]);
+    const window = { from: nowDate(), to: new Date(nowMs() + 48 * HOUR) };
+    const titles = (await openPublicFunDives(ctx.db, [shop.id], window)).map((trip) => trip.title);
+    expect(titles).toContain("Open reef boat");
+    expect(titles).not.toContain("Chartered reef boat");
+  });
 });

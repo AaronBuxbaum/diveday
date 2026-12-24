@@ -430,9 +430,8 @@
         "!**/*.test.tsx",
         "!src/db/boarding/aboard-at-sea.ts",
         "!src/db/boarding/boarding-certification-snapshot.ts",
-        "!src/db/boarding/manifests/crew-roll-call.ts",
         "!src/db/boarding/manifests/roll-call-gates.ts",
-        "!src/db/boarding/manifests/roll-call.ts",
+        "!src/db/boarding/manifests/roll-call-write.ts",
         "!src/db/boarding/missing-subject.ts",
         "!src/db/boarding/offline-roll-call-frontier.ts",
         "!src/db/boarding/roll-call-causal-store.ts",
@@ -592,6 +591,25 @@
         "!src/db/seed/**"
       ],
       "plugins": ["./scripts/lint-rules/buddyTeamWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/seed/**",
+        "!src/db/boarding/readiness/**",
+        "!src/db/certifications/self-declared-cards.ts",
+        "!src/features/certifications/agency-check.ts",
+        "!src/features/certifications/agency-processing.ts",
+        "!src/features/certifications/card-restore.ts",
+        "!src/features/certifications/certification-junior.ts",
+        "!src/features/records/anonymize/forms.ts",
+        "!src/features/records/import/import-evidence.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/cardWrite.grit"]
     },
     {
       "includes": [
@@ -859,6 +877,10 @@
       "plugins": ["./scripts/lint-rules/pagedOffset.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "!**/*.test.ts", "!src/db/platform/lease.ts"],
+      "plugins": ["./scripts/lint-rules/leaseColumn.grit"]
+    },
+    {
       "includes": [
         "src/app/shop/\\[shopSlug\\]/settings/**/*.tsx",
         "!src/app/shop/\\[shopSlug\\]/settings/**/*.test.tsx"
@@ -1061,6 +1083,16 @@
         "src/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
+        "!src/lib/trips/trips.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/seatsRemaining.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
         "!src/db/bookings/booking-capabilities.ts"
       ],
       "plugins": ["./scripts/lint-rules/bookingLinkDoor.grit"]
@@ -1104,6 +1136,7 @@
         "!src/test/**",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
         "!src/db/boarding/readiness/shop-issued.ts",
+        "!src/db/boarding/readiness/card-verbs.test-support.ts",
         "!src/db/boarding/readiness/index.ts"
       ],
       "plugins": ["./scripts/lint-rules/shopIssuedOneDoor.grit"]

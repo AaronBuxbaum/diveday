@@ -154,7 +154,7 @@ describe("IMPORT_HONESTY_TABLE", () => {
    *  - "marked imported" — `importedAt` on the row `prepareContactImport`
    *    builds, and the only marker `authorizesNitroxFill` reads.
    *  - "one-tap confirm" — an imported card confirms on one tap and carries no
-   *    separate card-sighting attestation (`reviewNitroxCertification`); only a
+   *    separate card-sighting attestation (`reviewCard`); only a
    *    still-unsighted self-declaration asks for the card in hand.
    *  - "plain air" — `authorizesNitroxFill` is `verified AND (importedAt is
    *    null OR reviewedAt is not null)`, so an imported, unconfirmed card is
