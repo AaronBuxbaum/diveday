@@ -5,8 +5,9 @@ import { leftAboardOpen } from "@/lib/trips/trip-phase";
 import type { TripStage } from "@/lib/trips/trip-stages";
 import { hasSailed } from "@/lib/trips/trips";
 import { addDockRiderAction } from "../dock-rider-actions";
-import { DockRiderForm } from "./DockRiderForm";
+
 import { dockRiderDoorOpen } from "./dock-rider-door";
+import { LazyDockRiderForm } from "./LazyDockRiderForm";
 import { LostItemsSection } from "./LostItemsSection";
 
 /**
@@ -62,7 +63,7 @@ export function DockDesk({
             timeZone={shop.timezone}
             namespaces={["desk.dockRider", "words.busy.adding"]}
           >
-            <DockRiderForm action={addDockRiderAction.bind(null, tripId)} />
+            <LazyDockRiderForm action={addDockRiderAction.bind(null, tripId)} />
           </StaffIntlProvider>
         </div>
       ) : null}
