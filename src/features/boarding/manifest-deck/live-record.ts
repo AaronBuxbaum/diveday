@@ -110,10 +110,10 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         observedEvidenceIds: tap.observedEvidenceIds,
         meetingDay: tap.context?.meetingDay,
       });
+  const { observedAt = nowDate().toISOString() } = tap;
   const receipt: OfflineRecordReceipt = {
     ok: true,
-    // mutation-ok: a typed time is a full instant, never an empty string
-    observedAt: kept?.ok ? kept.event.occurredAt : (tap.observedAt ?? nowDate().toISOString()),
+    observedAt: kept?.ok ? kept.event.occurredAt : observedAt,
     eventId: clientEventId,
     pending: true,
   };

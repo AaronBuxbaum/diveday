@@ -51,14 +51,14 @@ export function OnThisPhoneChip({
     let current = true;
     const read = () =>
       loadOfflineManifest(tripId)
+        .catch(() => null)
         .then((copy) => {
           if (!current) return;
           setNow(nowDate());
           setSaved(
             copy ? { savedAt: copy.snapshot.savedAt, expiresAt: copy.snapshot.expiresAt } : null,
           );
-        })
-        .catch(() => (current ? setSaved(null) : undefined));
+        });
     void read();
     const unsubscribe = subscribeOfflineManifestChanges((changed) => {
       if (changed === tripId) void read();

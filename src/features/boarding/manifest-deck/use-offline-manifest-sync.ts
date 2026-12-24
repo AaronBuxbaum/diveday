@@ -102,25 +102,27 @@ export interface OfflineManifestSyncCopy {
   refreshNoSignal: string;
 }
 
+/** What one read of the phone's queue holds; a phone with no copy holds nothing. */
+function queueCounts(envelope: OfflineManifestEnvelope | null) {
+  return {
+    pending: envelope ? sendableOfflineEventCount(envelope) : 0,
+    rejected: envelope ? rejectedOfflineEventCount(envelope) : 0,
+    cutoff: noteDispositionCount(envelope, "discarded_erasure_cutoff"),
+    unverified: noteDispositionCount(envelope, "discarded_unverified_snapshot"),
+  };
+}
+
 function recordReload(
   envelope: OfflineManifestEnvelope | null,
-  counters: {
-    pending: { current: number };
-    rejected: { current: number };
-    cutoff: { current: number };
-    unverified: { current: number };
-  },
+  counters: { current: ReturnType<typeof queueCounts> },
   copy: OfflineManifestSyncCopy,
   setMessage: React.Dispatch<React.SetStateAction<string>>,
   refresh: () => void,
   externalSync: boolean,
 ) {
-  const pending = envelope ? sendableOfflineEventCount(envelope) : 0;
-  const before = counters.pending.current;
-  counters.pending.current = pending;
-  counters.rejected.current = envelope ? rejectedOfflineEventCount(envelope) : 0;
-  counters.cutoff.current = noteDispositionCount(envelope, "discarded_erasure_cutoff");
-  counters.unverified.current = noteDispositionCount(envelope, "discarded_unverified_snapshot");
+  const { pending: before } = counters.current;
+  counters.current = queueCounts(envelope);
+  const { pending } = counters.current;
   if (!navigator.onLine) setMessage(envelope ? copy.offlineWithSavedCopy : copy.offlineNoSavedCopy);
   if (pending > 0) setMessage((current) => (current === copy.reconcileCaughtUp ? "" : current));
   if (envelope && navigator.onLine && (externalSync || (before > 0 && pending === 0))) refresh();
@@ -132,12 +134,7 @@ function useSavedAndCounters(
   setMessage: React.Dispatch<React.SetStateAction<string>>,
   refresh: () => void,
 ) {
-  const counters = useRef({
-    pending: { current: 0 },
-    rejected: { current: 0 },
-    cutoff: { current: 0 },
-    unverified: { current: 0 },
-  }).current;
+  const counters = useRef(queueCounts(null));
   const state = useOfflineManifestSaved(tripId, (envelope, externalSync) =>
     recordReload(envelope, counters, copy, setMessage, refresh, externalSync),
   );
@@ -183,38 +180,30 @@ export function useOfflineManifestSync(
       void requestBackgroundFlush();
       return;
     }
-    const pendingBefore = counters.pending.current;
-    const rejectedBefore = counters.rejected.current;
-    const cutoffNotesBefore = counters.cutoff.current;
-    const unverifiedNotesBefore = counters.unverified.current;
+    const before = counters.current;
     try {
       const tenantRound = await beginOfflineTenantVerificationRound();
       const expectedShopSlug = payloadRef.current.shop.slug;
       const identity = await fetchOfflineManifestIdentity();
-      if (!identity || !("shopSlug" in identity) || identity.shopSlug !== expectedShopSlug) {
-        setMessage(
-          identity && "signedOut" in identity ? copy.reconcileSignIn : copy.reconcileErrorFallback,
-        );
+      if (identity && "signedOut" in identity) {
+        setMessage(copy.reconcileSignIn);
+        return;
+      }
+      if (identity?.shopSlug !== expectedShopSlug) {
+        setMessage(copy.reconcileErrorFallback);
         return;
       }
       const envelope = await syncOfflineManifest(tripId, expectedShopSlug, tenantRound);
       if (envelope) {
         if (!setSaved(envelope, savedAtStart)) {
-          if (pendingBefore > 0) router.refresh();
+          if (before.pending > 0) router.refresh();
           return;
         }
-        const rejected = rejectedOfflineEventCount(envelope);
-        const pending = sendableOfflineEventCount(envelope);
-        const cutoffNotes = noteDispositionCount(envelope, "discarded_erasure_cutoff");
-        const unverifiedNotes = noteDispositionCount(envelope, "discarded_unverified_snapshot");
-        const noteWasDiscarded =
-          cutoffNotes > cutoffNotesBefore || unverifiedNotes > unverifiedNotesBefore;
-        counters.pending.current = pending;
-        counters.rejected.current = rejected;
-        counters.cutoff.current = cutoffNotes;
-        counters.unverified.current = unverifiedNotes;
+        counters.current = queueCounts(envelope);
+        const { pending, rejected, cutoff, unverified } = counters.current;
+        const noteWasDiscarded = cutoff > before.cutoff || unverified > before.unverified;
         // Only on a genuine transition this round.
-        if (pendingBefore > 0 || rejected > rejectedBefore || noteWasDiscarded) {
+        if (before.pending > 0 || rejected > before.rejected || noteWasDiscarded) {
           // Rejections get the pinned danger notice instead.
           setMessage(
             pending > 0
@@ -325,13 +314,7 @@ export function useOfflineManifestSync(
         const envelope = await saveOfflineManifest(claimed, { tenantRound });
         if (readKey) savedReads.add(readKey);
         if (!setSaved(envelope, savedAtStart)) return;
-        counters.pending.current = sendableOfflineEventCount(envelope);
-        counters.rejected.current = rejectedOfflineEventCount(envelope);
-        counters.cutoff.current = noteDispositionCount(envelope, "discarded_erasure_cutoff");
-        counters.unverified.current = noteDispositionCount(
-          envelope,
-          "discarded_unverified_snapshot",
-        );
+        counters.current = queueCounts(envelope);
         // Settled: the pills and the saved line already say it.
         setMessage("");
       } catch (error) {
@@ -347,8 +330,7 @@ export function useOfflineManifestSync(
     async (opts: { silent: boolean }) => {
       if (inFlight.current) {
         // A queued manual request outranks a queued silent one.
-        queuedSave.current =
-          queuedSave.current && !queuedSave.current.silent ? queuedSave.current : opts;
+        queuedSave.current = { silent: opts.silent && queuedSave.current?.silent !== false };
         return inFlight.current;
       }
       const run = (async () => {
@@ -388,15 +370,7 @@ export function useOfflineManifestSync(
       // The pills take over once there is an envelope.
       if (accepted && envelope) setMessage("");
       // Kept current even offline, so the first reconcile does not compare against a stale 0.
-      if (accepted) {
-        counters.pending.current = envelope ? sendableOfflineEventCount(envelope) : 0;
-        counters.rejected.current = envelope ? rejectedOfflineEventCount(envelope) : 0;
-        counters.cutoff.current = noteDispositionCount(envelope, "discarded_erasure_cutoff");
-        counters.unverified.current = noteDispositionCount(
-          envelope,
-          "discarded_unverified_snapshot",
-        );
-      }
+      if (accepted) counters.current = queueCounts(envelope);
       if (navigator.onLine) {
         const manual = manualRefreshPending.current;
         manualRefreshPending.current = false;

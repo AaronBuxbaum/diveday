@@ -94,7 +94,16 @@ describe("the Deck's home screen", () => {
   it("puts a report ahead of the complete line, and leads with Review", () => {
     deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.queryByText(t("manifest.deck.complete"))).toBeNull();
-    expect(screen.getByRole("button", { name: t("manifest.deck.review") })).toBeVisible();
+    const review = screen.getByRole("button", { name: t("manifest.deck.review") });
+    const start = screen.getByRole("button", { name: t("manifest.deck.start") });
+    expect(review).toBeVisible();
+    expect(start.className).not.toBe(review.className);
+    const lead = review.className;
+    cleanup();
+    deck([maya()]);
+    expect(screen.getByRole("button", { name: t("manifest.deck.start") }).className).toBe(lead);
+    cleanup();
+    deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 

@@ -60,7 +60,7 @@ type Revealed = { text: string; savedBy?: string };
  * Words revealed in this visit, by `keepAs`, so reopening a sheet needs no second read on the diver's
  * trail. `forgetThisDevice` empties it on sign-out.
  */
-const revealedThisVisit = new Map<string, Revealed>();
+const revealedThisVisit = new Map<string | undefined, Revealed>();
 
 export function forgetRevealedMedicalAlerts(): void {
   revealedThisVisit.clear();
@@ -68,19 +68,15 @@ export function forgetRevealedMedicalAlerts(): void {
 
 /** Words from a copy this device saved with them, or null. Never throws: the no-signal path. */
 async function savedWords(seat: { tripId: string; bookingId: string }): Promise<Revealed | null> {
-  try {
-    const envelope = await loadOfflineManifest(seat.tripId);
-    const savedBy = envelope?.medicalAlertsSavedBy;
-    // mutation-ok: past it, a missing copy or saver throws below and reads as nothing saved
-    if (!envelope || !savedBy) return null;
-    for (const manifest of envelope.snapshot.manifests) {
-      for (const diver of manifest.divers) {
-        const text = diver.bookingId === seat.bookingId ? diver.medicalAlert?.text : undefined;
-        if (text) return { text, savedBy: savedBy.name };
-      }
+  // No IndexedDB, or an unreadable record: nothing saved to show.
+  const envelope = await loadOfflineManifest(seat.tripId).catch(() => null);
+  if (!envelope) return null;
+  const savedBy = envelope.medicalAlertsSavedBy;
+  for (const manifest of envelope.snapshot.manifests) {
+    for (const diver of manifest.divers) {
+      const text = diver.bookingId === seat.bookingId ? diver.medicalAlert?.text : undefined;
+      if (text && savedBy) return { text, savedBy: savedBy.name };
     }
-  } catch {
-    // No IndexedDB, or an unreadable record: nothing saved to show.
   }
   return null;
 }
@@ -107,19 +103,11 @@ export function MedicalAlertReveal({
   /** Bound only for a staffer the crew rule refuses. Its words are never kept: every reopen records again. */
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
 }) {
-  const [revealed, setRevealed] = useState<Revealed | null>(() =>
-    // mutation-ok: nothing is kept under no key, and a kept entry is an object or nothing
-    keepAs ? (revealedThisVisit.get(keepAs) ?? null) : null,
-  );
-  const [problem, setProblem] = useState<{
-    reason: "failed" | "no_signal";
-    occurrence: number;
-  } | null>(null);
-  // mutation-ok: only a change of occurrence is read, never its value
-  const problemOccurrence = useRef(0);
-  const reportProblem = (reason: "failed" | "no_signal") => {
-    setProblem({ reason, occurrence: ++problemOccurrence.current });
-  };
+  const [revealed, setRevealed] = useState(() => revealedThisVisit.get(keepAs));
+  /** Every problem so far, so saying the same one again is a new toast. */
+  const [problems, setProblems] = useState<("failed" | "no_signal")[]>([]);
+  const problem = problems.at(-1);
+  const reportProblem = (reason: "failed" | "no_signal") => setProblems((all) => [...all, reason]);
   const [pending, startTransition] = useTransition();
 
   if (revealed) {
@@ -152,20 +140,21 @@ export function MedicalAlertReveal({
   }
 
   const keep = (words: Revealed) => {
-    // mutation-ok: a sheet with no key never reads the map, so a word kept under none is never shown
     if (keepAs) revealedThisVisit.set(keepAs, words);
     setRevealed(words);
   };
   const fromThisPhone = async () => {
-    // mutation-ok: a missing seat throws inside savedWords and reads as nothing saved
-    const saved = savedCopy ? await savedWords(savedCopy) : null;
+    if (!savedCopy) {
+      reportProblem("failed");
+      return;
+    }
+    const saved = await savedWords(savedCopy);
     if (saved) keep(saved);
-    else reportProblem(savedCopy && copy.noSignal ? "no_signal" : "failed");
+    else reportProblem(copy.noSignal ? "no_signal" : "failed");
   };
   const reveal = () =>
     startTransition(async () => {
-      // mutation-ok: this runs on a tap, where a navigator always exists
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (!navigator.onLine) {
         await fromThisPhone();
         return;
       }
@@ -192,8 +181,8 @@ export function MedicalAlertReveal({
       <p className="text-xs text-muted">{copy.showHint}</p>
       {problem ? (
         <ErrorToast
-          occurrenceKey={problem.occurrence}
-          message={problem.reason === "no_signal" ? copy.noSignal : copy.failed}
+          occurrenceKey={problems.length}
+          message={problem === "no_signal" ? copy.noSignal : copy.failed}
           durationMs={SAFETY_TOAST_MS}
         />
       ) : null}
@@ -218,73 +207,54 @@ function EmergencyRead({
   onRead: (text: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [problem, setProblem] = useState<{
-    reason: "not_yet" | "closed" | "no_signal";
-    occurrence: number;
-  } | null>(null);
-  // mutation-ok: only a change of occurrence is read, never its value
-  const problemOccurrence = useRef(0);
-  const reportProblem = (reason: "not_yet" | "closed" | "no_signal") => {
-    setProblem({ reason, occurrence: ++problemOccurrence.current });
-  };
+  /** Each problem raised and each time it was taken down, so a repeat is a new toast. */
+  const [problems, setProblems] = useState<("not_yet" | "closed" | "no_signal" | null)[]>([]);
+  const reportProblem = (reason: (typeof problems)[number]) =>
+    setProblems((all) => [...all, reason]);
   const [pending, setPending] = useState(false);
-  // Each confirm's number: a late answer to an earlier one, cancelled or timed
-  // out, finds a newer number here and is dropped.
-  // mutation-ok: only a change of attempt is read, never its value
-  const attempt = useRef(0);
-  const settle = (mine: number, outcome: () => void) => {
+  // The confirm still waiting. The answer, the timeout and a cancel each end it; whichever comes later
+  // finds another here and is dropped.
+  const attempt = useRef<symbol | null>(null);
+  const settle = (mine: symbol, outcome: () => void) => {
     if (attempt.current !== mine) return;
-    // mutation-ok: only a change of attempt is read, never its value
-    attempt.current += 1;
+    attempt.current = null;
     setPending(false);
     outcome();
   };
   const confirm = () => {
-    setProblem(null);
-    // mutation-ok: this runs on a tap, where a navigator always exists
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    reportProblem(null);
+    if (!navigator.onLine) {
       reportProblem("no_signal");
       return;
     }
-    // mutation-ok: only a change of attempt is read, never its value
-    attempt.current += 1;
-    const mine = attempt.current;
+    const mine = Symbol();
+    attempt.current = mine;
     setPending(true);
     // effect-ok: over the limit when the rule was set
-    const timer = setTimeout(
-      () => settle(mine, () => reportProblem("no_signal")),
-      EMERGENCY_READ_TIMEOUT_MS,
-    );
+    setTimeout(() => settle(mine, () => reportProblem("no_signal")), EMERGENCY_READ_TIMEOUT_MS);
     void show().then(
-      (result) => {
-        // mutation-ok: a timer left running finds a newer attempt and is dropped
-        clearTimeout(timer);
+      (result) =>
         settle(mine, () => {
           if (result.ok) onRead(result.text);
           else reportProblem(result.reason === "not_yet" ? "not_yet" : "closed");
-        });
-      },
-      () => {
-        // A server-action fetch that never reached the server.
-        // mutation-ok: a timer left running finds a newer attempt and is dropped
-        clearTimeout(timer);
-        settle(mine, () => reportProblem("no_signal"));
-      },
+        }),
+      // A server-action fetch that never reached the server.
+      () => settle(mine, () => reportProblem("no_signal")),
     );
   };
   const cancel = () => {
-    // mutation-ok: only a change of attempt is read, never its value
-    attempt.current += 1;
+    attempt.current = null;
     setPending(false);
     setConfirming(false);
-    setProblem(null);
+    reportProblem(null);
   };
+  const problem = problems.at(-1);
   const problemText =
-    problem?.reason === "no_signal"
+    problem === "no_signal"
       ? copy.noSignal
-      : problem?.reason === "not_yet"
+      : problem === "not_yet"
         ? copy.notYet
-        : problem?.reason === "closed"
+        : problem === "closed"
           ? copy.closed
           : null;
   return (
@@ -323,7 +293,7 @@ function EmergencyRead({
       )}
       {problemText ? (
         <ErrorToast
-          occurrenceKey={problem?.occurrence}
+          occurrenceKey={problems.length}
           message={problemText}
           durationMs={SAFETY_TOAST_MS}
         />

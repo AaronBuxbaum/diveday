@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -131,6 +131,12 @@ describe("MedicalAlertReveal's saved-copy fallback", () => {
 });
 
 describe("MedicalAlertReveal's tap", () => {
+  it("says the call failed when the page has no words for lost signal", async () => {
+    offline();
+    revealOffline({ copy: { ...copy, noSignal: undefined } });
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(copy.failed));
+  });
+
   it("names no saver on words the server sent", async () => {
     const show = vi.fn(async () => ({ ok: true as const, text: "Asthma" }));
     render(<MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} />);
@@ -188,6 +194,48 @@ describe("MedicalAlertReveal's emergency read", () => {
     expect(screen.getByRole("button", { name: "Show now" }).className).toContain(
       "disabled:cursor-wait",
     );
+  });
+
+  it("raises the same refusal again on a second confirm with no signal", async () => {
+    offline();
+    emergency(vi.fn());
+    const confirm = () => fireEvent.click(screen.getByRole("button", { name: "Show now" }));
+    confirm();
+    const first = screen.getByRole("alert");
+    confirm();
+    expect(screen.getByRole("alert")).toHaveTextContent("No signal right now");
+    expect(first.isConnected).toBe(false);
+  });
+
+  it("keeps the server's own refusal once the wait would have run out, and drops a late answer", async () => {
+    vi.useFakeTimers();
+    try {
+      const answers: ((answer: { ok: false; reason: "closed" }) => void)[] = [];
+      emergency(() => new Promise((resolve) => answers.push(resolve)));
+      const confirm = () => fireEvent.click(screen.getByRole("button", { name: "Show now" }));
+      confirm();
+      await act(async () => answers[0]({ ok: false, reason: "closed" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("Closed");
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      expect(screen.queryByText("No signal right now")).toBeNull();
+
+      confirm();
+      await act(async () => vi.advanceTimersByTimeAsync(14_999));
+      expect(screen.queryByRole("alert")).toBeNull();
+      await act(async () => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByRole("alert")).toHaveTextContent("No signal right now");
+      await act(async () => answers[1]({ ok: false, reason: "closed" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("No signal right now");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the words once the server allows the read", async () => {
+    emergency(async () => ({ ok: true, text: "Asthma" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show now" }));
+    expect(await screen.findByText("Asthma")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("takes a refusal down when the staffer confirms again", async () => {
