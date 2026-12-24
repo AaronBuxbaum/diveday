@@ -627,7 +627,9 @@
         "src/db/accounts/**/*.test.ts",
         "src/db/accounts/**/*.test.tsx",
         "src/db/demo/**/*.test.ts",
-        "src/db/demo/**/*.test.tsx"
+        "src/db/demo/**/*.test.tsx",
+        "src/db/export/**/*.test.ts",
+        "src/db/export/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },
