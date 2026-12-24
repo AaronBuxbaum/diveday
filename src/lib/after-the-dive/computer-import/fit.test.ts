@@ -105,6 +105,19 @@ describe("official FIT adapter", () => {
     expect(Object.getOwnPropertyDescriptors(Object.prototype)).toEqual(prototypeBefore);
   });
 
+  it("leaves the device unknown when the product name is stored as raw bytes", () => {
+    const bytes = encoded([
+      message("FILE_ID", { type: "activity", productName: "Perdix 2" }),
+      session,
+    ]);
+    // Field 8 is the product name; its definition is the number, the size, then the base type.
+    const at = bytes.findIndex((byte, i) => i > 14 && byte === 8 && bytes[i + 2] === 7);
+    bytes[at + 2] = 0x0d;
+    const crc = CrcCalculator.calculateCRC(bytes, 0, bytes.length - 2);
+    new DataView(bytes.buffer, bytes.byteOffset).setUint16(bytes.length - 2, crc, true);
+    expect(parseFit(bytes)[0]?.device).toBeNull();
+  });
+
   it("rejects a forged huge size before decoding", () => {
     const bytes = authentic();
     new DataView(bytes.buffer).setUint32(4, 0xffffffff, true);
