@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
+import { flySafeCorrectionLease, leaseCleared } from "@/db/platform/lease";
 import { bookings, people, peopleWithRemoved } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import type { Notification } from "@/lib/messages/notifications";
@@ -108,8 +109,7 @@ export async function rearmFailedFlySafeCorrection(
         ...(seat.flySafeCorrectionId === input.correctionId
           ? {
               flySafeCorrectionId: null,
-              flySafeCorrectionLeaseId: null,
-              flySafeCorrectionLeaseUntil: null,
+              ...leaseCleared(flySafeCorrectionLease),
             }
           : {}),
       })

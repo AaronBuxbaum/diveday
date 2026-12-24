@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
+import { leaseCleared, leaseHeldBy, notificationQueueLease } from "@/db/platform/lease";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
 import { bookings, notificationSendQueue, peopleWithRemoved, waiverRecords } from "@/db/schema";
@@ -42,6 +43,38 @@ export const LOCK_MS = 10 * 60 * 1_000;
 
 /** Slack on the lock before reclaiming a `processing` row: a lapsed worker is more likely mid-send than dead. */
 export const LOCK_GRACE_MS = 5 * 60 * 1_000;
+
+export type ClaimedRetry = typeof notificationSendQueue.$inferSelect & { lockToken: string };
+
+export const HANDLES_DROPPED = {
+  recipientEmail: null,
+  subjectEmail: null,
+  subjectPhone: null,
+  bookingId: null,
+  recipientPersonId: null,
+  recipientTripId: null,
+} as const;
+
+export async function settleClaimedRetry(
+  db: DbExecutor,
+  claimed: ClaimedRetry,
+  outcome: Omit<
+    Partial<typeof notificationSendQueue.$inferInsert>,
+    "lockedUntil" | "lockToken" | "updatedAt"
+  >,
+): Promise<boolean> {
+  const settled = await db
+    .update(notificationSendQueue)
+    .set({ ...outcome, ...leaseCleared(notificationQueueLease), updatedAt: nowDate() })
+    .where(
+      and(
+        eq(notificationSendQueue.id, claimed.id),
+        leaseHeldBy(notificationQueueLease, claimed.lockToken),
+      ),
+    )
+    .returning({ id: notificationSendQueue.id });
+  return settled.length > 0;
+}
 
 /**
  * How long a transient failure is retried before giving up: three daily passes (OPS-6), in days because only the

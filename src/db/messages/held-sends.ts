@@ -1,7 +1,8 @@
-import { and, asc, eq, isNotNull, lt, lte, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import type { SeatOffersOutcome } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
+import { leaseClaim, leaseCleared, leaseLapsed, notificationQueueLease } from "@/db/platform/lease";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { notificationSendQueue } from "@/db/schema";
 import type { ConditionsNoticeOutcome } from "@/db/trips/conditions-notices";
@@ -16,7 +17,7 @@ import {
   isHeldSendDue,
 } from "@/lib/messages/held-sends";
 import { log } from "@/lib/platform/log";
-import { nowDate, nowMs } from "@/lib/time/clock";
+import { nowDate } from "@/lib/time/clock";
 import { heldSendValues } from "./held-send-rows";
 
 /**
@@ -146,7 +147,7 @@ export async function claimRow(db: AppDb, where: SQL | undefined) {
     .set({
       status: "processing",
       attempts: sql`${notificationSendQueue.attempts} + 1`,
-      lockedUntil: new Date(nowMs() + HELD_SEND_CLAIM_MS),
+      ...leaseClaim(notificationQueueLease, nowDate(), HELD_SEND_CLAIM_MS).set,
       updatedAt: nowDate(),
     })
     .where(and(where, eq(notificationSendQueue.status, "queued")))
@@ -211,7 +212,7 @@ export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<
       status: "failed",
       intent: null,
       actorPersonId: null,
-      lockedUntil: null,
+      ...leaseCleared(notificationQueueLease),
       errorCode: "held_send_interrupted",
       updatedAt: nowDate(),
     })
@@ -219,7 +220,7 @@ export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<
       and(
         isNotNull(notificationSendQueue.intent),
         eq(notificationSendQueue.status, "processing"),
-        lt(notificationSendQueue.lockedUntil, now),
+        leaseLapsed(notificationQueueLease, now),
       ),
     )
     .returning({ id: notificationSendQueue.id });
@@ -239,7 +240,7 @@ export async function settleHeldSend(
       status,
       intent: null,
       actorPersonId: null,
-      lockedUntil: null,
+      ...leaseCleared(notificationQueueLease),
       errorCode,
       updatedAt: nowDate(),
     })
