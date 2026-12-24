@@ -58,7 +58,7 @@ const refundObjectSchema = z.object({
   status: z.string().catch(""),
   // Narrowed to Stripe's documented codes: the row is kept through an erasure
   // on the promise that it holds no free text.
-  failure_reason: z.unknown(),
+  failure_reason: z.unknown().optional(),
   payment_intent: z
     .union([z.string().min(1), z.object({ id: z.string().min(1) })])
     .nullable()
