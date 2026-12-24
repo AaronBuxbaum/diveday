@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, personRoles } from "@/db/schema/index";
+import { interests } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import { insertPerson, insertShop, insertTrip } from "@/test/rows";
+import { insertPerson, insertRoles, insertShop, insertTrip } from "@/test/rows";
 import { createInvitationUnderCooldown } from "./store";
 
 /**
@@ -35,10 +35,7 @@ describePostgres("createInvitationUnderCooldown under real concurrency", () => {
       fullName: "Asked Twice",
       email: `diver-${suffix}@example.com`,
     });
-    await db.insert(personRoles).values([
-      { personId: author.id, role: "owner" },
-      { personId: diver.id, role: "diver" },
-    ]);
+    await insertRoles(db, author.id, "owner");
     const departure = async (days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const row = await insertTrip(db, shop.id, {

@@ -8,7 +8,6 @@ import {
   bookingCapabilities,
   bookings,
   peopleWithRemoved,
-  personRoles,
   privatePersonPhotoUploads,
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
@@ -187,10 +186,6 @@ describePostgres("private photo lifecycle races", () => {
       "failed",
     );
     const survivor = await insertPerson(f.pg.db, f.shop.id, { fullName: "Photo Diver" });
-    await f.pg.db.insert(personRoles).values([
-      { personId: f.person.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
     const merged = await mergeDiverRecords({
       db: f.pg.db,
       shopId: f.shop.id,

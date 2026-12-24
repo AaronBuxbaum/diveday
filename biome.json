@@ -629,6 +629,8 @@
         "src/features/groups/**/*.test.tsx",
         "src/features/messages/**/*.test.ts",
         "src/features/messages/**/*.test.tsx",
+        "src/features/records/**/*.test.ts",
+        "src/features/records/**/*.test.tsx",
         "src/features/reports/**/*.test.ts",
         "src/features/reports/**/*.test.tsx",
         "src/features/safety/**/*.test.ts",
