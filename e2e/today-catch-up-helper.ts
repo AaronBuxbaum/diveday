@@ -1,7 +1,10 @@
 import type { Browser, Page } from "@playwright/test";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe } from "./fixtures";
 import { addDiverFormPath, signInAs } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 /** One staffer reads Today, another seats a walk-in, then the reader returns. */
 export async function todayCatchUpScenario(browser: Browser, owner: Page, workerBaseURL: string) {
@@ -31,7 +34,9 @@ export async function todayCatchUpScenario(browser: Browser, owner: Page, worker
     );
     await owner.goto(addDiverFormPath("blue-mantis", tripId));
     expect((await confirmed).status()).toBe(200);
-    await expect(owner.getByRole("alertdialog", { name: "Session paused" })).toHaveCount(0);
+    await expect(
+      owner.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+    ).toHaveCount(0);
     // A submit sent while the page hydrates can land without posting the seating, so the
     // form is filled only once React owns it (the same wait check-in.spec.ts makes).
     await expect(owner.locator("[data-identity-menu]")).toHaveAttribute("data-hydrated", "true");
@@ -51,7 +56,7 @@ export async function todayCatchUpScenario(browser: Browser, owner: Page, worker
         new URL(response.url()).pathname === "/shop/blue-mantis/divers" &&
         response.headers()["x-action-redirect"]?.includes(`/trips/${tripId}`) === true,
     );
-    await owner.getByRole("button", { name: "Add to trip" }).click();
+    await owner.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
     const seatResponse = await seated;
     expect(seatResponse.status()).toBe(200);
     const redirect = seatResponse.headers()["x-action-redirect"]?.split(";")[0];

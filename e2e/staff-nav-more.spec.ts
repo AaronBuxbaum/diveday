@@ -1,13 +1,24 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 test.describe("a new demo on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("keeps the bottom More menu usable after entering the demo", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Try the live demo" }).first().tap();
+    await page
+      .getByRole("button", { name: diver("marketing.common.tryDemo") })
+      .first()
+      .tap();
     await expect(page).toHaveURL(/\/shop\//);
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     const more = tabs.getByRole("button", { name: "More", exact: true });
     const money = tabs.getByRole("link", { name: "Money", exact: true });
     await more.tap();
@@ -35,9 +46,12 @@ test.describe("the phone", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis");
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
-    const more = tabs.getByRole("button", { name: "More", exact: true });
-    const money = tabs.getByRole("link", { name: "Money", exact: true });
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    const more = tabs.getByRole("button", { name: staff("shared.shopSections.more"), exact: true });
+    const money = tabs.getByRole("link", { name: staff("shared.shopSections.money"), exact: true });
 
     for (let cycle = 0; cycle < 3; cycle++) {
       await more.tap();
@@ -64,7 +78,7 @@ test.describe("the phone", () => {
     await expect(more).toHaveAttribute("aria-expanded", "false");
     await more.tap();
     await expect(money).toBeVisible();
-    await tabs.getByRole("link", { name: "Divers", exact: true }).tap();
+    await tabs.getByRole("link", { name: staff("shared.shopSections.divers"), exact: true }).tap();
     await expect(page).toHaveURL(/\/divers$/);
     await expect(more).toHaveAttribute("aria-expanded", "false");
     await page.goBack();
@@ -76,9 +90,12 @@ test.describe("the phone", () => {
 
   test("opens More with Enter and Space and returns focus on Escape", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
-    const more = tabs.getByRole("button", { name: "More", exact: true });
-    const money = tabs.getByRole("link", { name: "Money", exact: true });
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    const more = tabs.getByRole("button", { name: staff("shared.shopSections.more"), exact: true });
+    const money = tabs.getByRole("link", { name: staff("shared.shopSections.money"), exact: true });
     await more.focus();
     await page.keyboard.press("Enter");
     await expect(money).toBeVisible();

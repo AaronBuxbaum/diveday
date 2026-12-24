@@ -5,13 +5,11 @@ import {
   createTrip,
   daysFromNow,
   findTripOnBoard,
-  guestProfileHref,
-  openRosterDetails,
   openThreadStep,
-  rosterRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { guestProfileHref, openRosterDetails, rosterRow } from "./roster-helpers";
 
 const diver = diverTranslator("en-US");
 const note = "Please identify the boat clearly at the dock.";
@@ -47,7 +45,7 @@ for (const width of [1280, 390]) {
         page.getByRole("checkbox", { name: diver("ready.welcomeShareLabel") }),
       ).not.toBeChecked();
       await page.getByRole("radio", { name: diver("ready.helpFirstTimer") }).check();
-      await page.getByRole("button", { name: "Save day-of details" }).click();
+      await page.getByRole("button", { name: diver("ready.dayOfSave") }).click();
       await expect(
         page.getByRole("status").filter({ hasText: diver("ready.dayOfSaved") }),
       ).toBeVisible();

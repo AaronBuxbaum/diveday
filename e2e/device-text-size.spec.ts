@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody } from "./device-text-size-fixture";
@@ -14,6 +15,9 @@ import {
   openTripTab,
 } from "./helpers";
 import { INSTALL_SAFARI_UA } from "./home-screen-install-helper";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -129,9 +133,15 @@ test.describe("53px body capability input on the working manifest", () => {
   test("keeps blocked people, staff navigation and safety targets reachable", async ({ page }) => {
     await exposeDeviceBody(page, 53);
     await page.goto("/shop/blue-mantis/schedule/board");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav).toHaveAttribute("data-hydrated", "true");
-    const divers = nav.getByRole("link", { name: "Divers", exact: true });
+    const divers = nav.getByRole("link", {
+      name: staff("shared.shopSections.divers"),
+      exact: true,
+    });
     await divers.focus();
     await expect(divers).toBeFocused();
     const box = await divers.boundingBox();
@@ -142,7 +152,9 @@ test.describe("53px body capability input on the working manifest", () => {
     await expect(page.locator('[data-deck-screen="home"]')).toBeVisible();
     const blocked = await manifestRow(page, "Priya Sharma");
     await expect(blocked).toBeVisible();
-    await expect(blocked.getByRole("button", { name: "Mark boarded" })).toHaveCount(0);
+    await expect(
+      blocked.getByRole("button", { name: staff("shared.offlineManifest.single.markBoarded") }),
+    ).toHaveCount(0);
     const root = await page
       .locator("html")
       .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
@@ -204,7 +216,7 @@ test.describe("53px body capability input on the working manifest", () => {
     expect(navAir).toBe(true);
     await openDeckDetails(page);
     const stageFits = await page
-      .getByRole("region", { name: "Where the boat is", exact: true })
+      .getByRole("region", { name: staff("manifest.stage.legend"), exact: true })
       .getByRole("button")
       .evaluateAll((buttons) =>
         buttons.every((button) => {
@@ -264,7 +276,7 @@ test.describe("53px body capability on the public registration form", () => {
     await exposeDeviceBody(page, 53);
     await page.goto("/s/blue-mantis/register");
     // A min-content flex item must reserve whole words, not one-letter columns.
-    const recovery = page.getByRole("link", { name: "Find my booking", exact: true });
+    const recovery = page.getByRole("link", { name: diver("findMyBooking.link"), exact: true });
     const recoveryWords = await recovery.evaluate((element) => {
       const text = element.firstChild;
       if (!text) throw new Error("recovery text is missing");
@@ -405,7 +417,9 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     );
     const panel = page.locator("[data-roll-call-panel]");
     const review = async () => {
-      await page.getByRole("button", { name: "Needs attention", exact: true }).click();
+      await page
+        .getByRole("button", { name: staff("manifest.deck.attention"), exact: true })
+        .click();
       await expect(panel).toBeVisible();
       await expect(
         page.getByText(
@@ -430,7 +444,7 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     expect(zoomGeometry.panel + 4.5 * 16).toBeGreaterThan(zoomGeometry.viewport);
     await expect(panel).toHaveCSS("position", "static");
     // Keep navigation in keyboard modality while the visual viewport is zoomed.
-    const find = page.getByRole("button", { name: "Find a person", exact: true });
+    const find = page.getByRole("button", { name: staff("manifest.deck.find"), exact: true });
     await find.focus();
     await find.press("Enter");
     const list = page.locator('[data-deck-screen="find"]');
@@ -443,7 +457,7 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     await exception.focus();
     await exception.press("Enter");
     const boarding = page.locator('[data-deck-screen="person"]').getByRole("button", {
-      name: "Mark boarded",
+      name: staff("shared.offlineManifest.single.markBoarded"),
       exact: true,
     });
     await boarding.focus();
@@ -537,7 +551,7 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     expect(desktop.top).toBeGreaterThan(0);
     expect(desktop.height + desktop.top + 4.5 * 16).toBeGreaterThan(desktop.viewport);
     const next = (await manifestRow(page, "Bea Quill")).getByRole("button", {
-      name: "Mark boarded",
+      name: staff("shared.offlineManifest.single.markBoarded"),
       exact: true,
     });
     await next.focus();
@@ -570,7 +584,10 @@ test.describe("largest device body on a settings pane", () => {
     await page.goto("/shop/blue-mantis/safety-checklist");
     const editor = page.locator("#checklist-new");
     await editor.locator("summary").click();
-    const field = editor.getByRole("textbox", { name: "New line", exact: true });
+    const field = editor.getByRole("textbox", {
+      name: staff("settings.safetyChecklist.addLabel"),
+      exact: true,
+    });
     await field.fill("Large type check");
     const geometry = await field.evaluate((element) => ({
       width: element.getBoundingClientRect().width,

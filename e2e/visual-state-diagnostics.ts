@@ -1,5 +1,8 @@
 /** Read-only screenshot-time state; never focus, scroll, or alter the document. */
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
+
+const staff = staffTranslator("en-US");
 
 export async function logArrivalFocus(page: Page, phase: string) {
   const state = await page.locator("#arrival-search").evaluate((input) => {
@@ -31,7 +34,7 @@ export async function logArrivalFocus(page: Page, phase: string) {
 
 export async function logSettingsRail(page: Page, phase: string) {
   const state = await page
-    .getByRole("navigation", { name: "Settings sections" })
+    .getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") })
     .evaluate((rail) => {
       const rect = (box: DOMRect) => ({ x: box.x, y: box.y, width: box.width, height: box.height });
       const scroller = rail.querySelector<HTMLElement>("[data-settings-rail-scroller]");

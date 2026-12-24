@@ -1,4 +1,9 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * Issue #708 — recording which languages a staff member speaks, and the
@@ -30,7 +35,7 @@ test("an owner records a captain's languages, and the public schedule says so", 
   await captainCard.getByLabel("German").check();
   await captainCard.getByLabel("Japanese").check();
   await captainCard.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Languages saved")).toBeVisible();
+  await expect(page.getByText(staff("settings.team.notice.languagesSaved"))).toBeVisible();
 
   // The checkboxes stayed checked across the round trip — not just a
   // confirmation banner with nothing actually stored.
@@ -84,8 +89,8 @@ test("the public trip page names the crew who agreed, by first name only", async
   // The crew line moved behind the pitch's one door with the rest of the
   // "about the places" beats (ADR 20260904-reef-all-the-way-down, decision 1).
   // Nothing about the rule changed; where a diver taps to read it did.
-  await page.getByRole("heading", { name: "The rest of the briefing" }).click();
-  const crew = page.getByRole("heading", { name: "Who you’re diving with" });
+  await page.getByRole("heading", { name: diver("trip.pitchDoor") }).click();
+  const crew = page.getByRole("heading", { name: diver("trip.crewHeading") });
   await expect(crew).toBeVisible();
   const list = crew.locator("xpath=..").getByRole("list");
 

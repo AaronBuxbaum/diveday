@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 const BILLING = "/shop/blue-mantis/settings/billing";
 
@@ -28,11 +31,13 @@ test.describe("Billing settings on the demo shop, before billing is turned on", 
   }, async ({ page }) => {
     await page.goto(BILLING);
 
-    await expect(page.getByRole("heading", { name: "Your plan" })).toBeVisible();
-    await expect(page.getByText("A demo shop is never billed.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add a card" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Manage billing" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Cancel plan" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: staff("billing.plan.heading") })).toBeVisible();
+    await expect(page.getByText(staff("billing.demo"))).toBeVisible();
+    await expect(page.getByRole("button", { name: staff("billing.addCard.submit") })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("button", { name: staff("billing.manage.submit") })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: staff("billing.cancel.submit") })).toHaveCount(0);
   });
 });
 
@@ -45,6 +50,8 @@ test.describe("Billing settings, for anyone but the owner", () => {
     // FlashParams removes the one-shot notice from the address bar after the
     // streamed redirect; the destination and its specific refusal stay visible.
     await expect(page).toHaveURL(/\/shop\/blue-mantis(?:\?.*)?$/);
-    await expect(page.getByRole("status")).toContainText("Billing is limited to the owner.");
+    await expect(page.getByRole("status")).toContainText(
+      staff("shared.refusal.billingNotAuthorized"),
+    );
   });
 });

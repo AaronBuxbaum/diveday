@@ -4,6 +4,8 @@ import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDiverFileGroup, openSettingsRow } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const outdated11Copy = staffTranslator("en-US")("settings.main.certCheck.outdated", {
   version: "1.4.0",
   minimum: "1.10.0",
@@ -69,16 +71,27 @@ async function diverWithPendingCard(page: Page, agency: "gue" | "ssi" = "gue", o
   await page.getByRole("button", { name: "Add diver" }).click();
   await page.waitForURL(new RegExp(`/shop/${SHOP}/divers/[0-9a-f-]{36}`));
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
+    .locator("form", {
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption(agency);
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill(`${agency.toUpperCase()}-${stamp}`);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form
+    .getByLabel(staff("divers.certifications.cardNumber"))
+    .fill(`${agency.toUpperCase()}-${stamp}`);
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
   const cards = await openDiverFileGroup(page, "Certification records");
-  await expect(cards.getByRole("button", { name: "Mark certified" })).toBeVisible();
+  await expect(
+    cards.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toBeVisible();
   if (offersCheck)
     await expect(
       cards.getByRole("button", { name: `Check with ${agency.toUpperCase()}` }),
@@ -121,7 +134,9 @@ test("a page that does not read as a result writes nothing and offers the link",
     "href",
     "https://www.gue.com/verifycard",
   );
-  await expect(group.getByRole("button", { name: "Mark certified" })).toBeVisible();
+  await expect(
+    group.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toBeVisible();
 });
 
 test("a copy of the extension older than DiveDay needs is told to update, and checks fall back to the link", async ({
@@ -131,9 +146,12 @@ test("a copy of the extension older than DiveDay needs is told to update, and ch
   await installFakeExtension(page, "match", "1.4.0");
   await page.goto(`/shop/${SHOP}/settings`);
   await openSettingsRow(page, "Card checks");
-  const row = page
-    .locator("details")
-    .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
+  const row = page.locator("details").filter({
+    has: page.getByRole("heading", {
+      name: staff("settings.main.certCheck.heading"),
+      exact: true,
+    }),
+  });
   await expect(row.getByText(outdated11Copy)).toBeVisible();
 
   const group = await diverWithPendingCard(page, "ssi", false);
@@ -150,6 +168,8 @@ test("SSI opens a manual lookup and leaves the certification pending", async ({ 
   const group = await diverWithPendingCard(page, "ssi");
   await group.getByRole("button", { name: "Check with SSI" }).click();
   await expect(group.getByText(/Review SSI’s terms and complete the check/)).toBeVisible();
-  await expect(group.getByRole("button", { name: "Mark certified" })).toBeVisible();
+  await expect(
+    group.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toBeVisible();
   await expect(group.getByText(/^Checked with SSI by /)).toHaveCount(0);
 });

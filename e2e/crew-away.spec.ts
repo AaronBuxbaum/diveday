@@ -1,4 +1,5 @@
 import { weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -8,6 +9,8 @@ import {
   selectCrewByName,
   tripPathByTitle,
 } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -31,7 +34,10 @@ test("a crew member away on a day they are rostered is named on the board", asyn
 
   await page.goto(await tripPathByTitle(page, SHOP, title));
   await openTripAbout(page);
-  await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+    "data-hydrated",
+    "true",
+  );
   await selectCrewByName(page, "Marcus Webb");
   // Still assignable: a day away is somebody's note, not a refusal.
   await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
@@ -13,6 +14,8 @@ import {
   selectCrewByName,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
 
 const staff = staffTranslator("en-US");
 
@@ -39,16 +42,16 @@ test.describe("demo series", () => {
     }).format(new Date(`${startDate}T00:00:00Z`));
 
     await page.goto("/shop/blue-mantis/schedule/board?add=full");
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(startDate);
-    await page.getByLabel("Departs").fill("08:00");
-    await page.getByLabel("Returns").fill("11:00");
-    await page.getByLabel("Passenger places").fill("6");
-    await page.getByLabel("How often").selectOption("1");
+    await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staff("schedule.builder.date")).fill(startDate);
+    await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+    await page.getByLabel(staff("schedule.builder.returns")).fill("11:00");
+    await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+    await page.getByLabel(staff("schedule.builder.howOftenLabel")).selectOption("1");
 
     // The chosen date's own weekday is pre-checked, so the shop only adds the
     // second day it runs — "Monday and Thursday" is one repeating trip.
-    const repeatsOn = page.getByRole("group", { name: "Repeats on" });
+    const repeatsOn = page.getByRole("group", { name: staff("schedule.builder.repeatsOnLabel") });
     await expect(repeatsOn.getByRole("checkbox", { name: startWeekday })).toBeChecked();
     const secondDay = startWeekday === "Wed" ? "Sat" : "Wed";
     // Click the chip, not the checkbox: the input inside it is visually hidden
@@ -56,7 +59,7 @@ test.describe("demo series", () => {
     await repeatsOn.getByText(secondDay, { exact: true }).click();
     await expect(repeatsOn.getByRole("checkbox", { name: secondDay })).toBeChecked();
 
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toContainText(title);
 
     // Open the first instance and confirm the run reads as unlimited, on both days.
@@ -82,7 +85,7 @@ test.describe("demo series", () => {
       ["Mon", "Tue", "Thu"].find((day) => day !== startWeekday && day !== secondDay),
     );
     await series.getByText(thirdDay, { exact: true }).click();
-    await series.getByRole("button", { name: "Save the days" }).click();
+    await series.getByRole("button", { name: staff("tripSeries.panel.saveCadence") }).click();
     await expect(page.getByRole("status")).toContainText("Saved");
     // Scoped to the panel: the page header carries the same sentence.
     await expect(series.getByText(new RegExp(`Repeats weekly on .*${thirdDay}`))).toBeVisible();
@@ -91,7 +94,7 @@ test.describe("demo series", () => {
     // longer fit are listed, with head counts, and left on the board until asked.
     // Saving the cadence lands back on the run's page.
     await series.getByText(thirdDay, { exact: true }).click();
-    await series.getByRole("button", { name: "Save the days" }).click();
+    await series.getByRole("button", { name: staff("tripSeries.panel.saveCadence") }).click();
     await expect(series).toContainText("no longer part of this run");
     await expect(series.getByRole("button", { name: /^Cancel those \d+ dates$/ })).toBeVisible();
 
@@ -99,19 +102,23 @@ test.describe("demo series", () => {
     // run. It sits with the other series-wide acts on the run's page, and it is
     // the one of the three that needs no confirm, because the control opposite
     // it puts the run back.
-    await series.getByRole("button", { name: "Stop repeating" }).click();
+    await series.getByRole("button", { name: staff("tripSeries.panel.stopRepeating") }).click();
     await expect(page.getByRole("status")).toContainText("Stopped repeating");
 
     // Cancel every upcoming date at once through its confirm on the same fresh
     // page; the stop action has returned its updated state there.
     const moreAgain = series;
-    await moreAgain.getByRole("button", { name: "Cancel every upcoming date" }).click();
+    await moreAgain
+      .getByRole("button", { name: staff("tripSeries.panel.cancelAllUpcoming") })
+      .click();
     // The confirm says who it reaches before anybody taps it: every date goes
     // through the blow-out cascade, so booked divers are told and refunded.
     await expect(
       moreAgain.getByText(/and stops the repeat\. Nobody is booked on them\./),
     ).toBeVisible();
-    await moreAgain.getByRole("button", { name: "Yes, cancel every upcoming date" }).click();
+    await moreAgain
+      .getByRole("button", { name: staff("tripSeries.panel.cancelAllConfirm") })
+      .click();
     await expect(
       page.getByText(/Canceled every upcoming date and stopped the repeat/),
     ).toBeVisible();
@@ -134,13 +141,13 @@ test.describe("demo series", () => {
     test.setTimeout(30_000);
     const title = `Horizon Test ${e2eNow().getTime()}`;
     await page.goto("/shop/blue-mantis/schedule/board?add=full");
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(daysFromNow(5));
-    await page.getByLabel("Departs").fill("08:00");
-    await page.getByLabel("Returns").fill("11:00");
-    await page.getByLabel("Passenger places").fill("6");
-    await page.getByLabel("How often").selectOption("1");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(5));
+    await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+    await page.getByLabel(staff("schedule.builder.returns")).fill("11:00");
+    await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+    await page.getByLabel(staff("schedule.builder.howOftenLabel")).selectOption("1");
+    await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toContainText(title);
 
     // Follow the rail's "Next month" by address until it runs out.
@@ -156,7 +163,7 @@ test.describe("demo series", () => {
     await expect(page.getByText(new RegExp(`${title} runs every`))).toBeVisible();
     await expect(page.getByText(/Later dates open as the season goes\./)).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Planning further out? Ask us for a day" }),
+      page.getByRole("heading", { name: diver("schedule.horizon.requestHeading") }),
     ).toBeVisible();
   });
 });
@@ -196,13 +203,13 @@ test("applying a series' standing crew reaches later dates, and spares one a cre
 
   // A weekly run, open-ended: its dates a week apart are already on the board.
   await page.goto(`/shop/${privateShop.slug}/schedule/board?add=full`);
-  await page.getByLabel("What is it").fill(title);
-  await page.getByLabel("Date").fill(first);
-  await page.getByLabel("Departs").fill("05:00");
-  await page.getByLabel("Returns").fill("07:00");
-  await page.getByLabel("Passenger places").fill("6");
-  await page.getByLabel("How often").selectOption("1");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+  await page.getByLabel(staff("schedule.builder.date")).fill(first);
+  await page.getByLabel(staff("schedule.builder.departs")).fill("05:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("07:00");
+  await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+  await page.getByLabel(staff("schedule.builder.howOftenLabel")).selectOption("1");
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(title);
   await seedFacts(page.request, [{ name: "standingCrewShifts", title }], {
     slug: privateShop.slug,
@@ -219,7 +226,10 @@ test("applying a series' standing crew reaches later dates, and spares one a cre
   });
   await page.goto(await tripPathOn(page, second, busy, privateShop.slug));
   await openTripAbout(page);
-  await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+    "data-hydrated",
+    "true",
+  );
   await selectCrewByName(page, "Alex Series");
   await expect(page.getByRole("button", { name: "Unassign Alex Series" })).toBeVisible();
 
@@ -227,7 +237,10 @@ test("applying a series' standing crew reaches later dates, and spares one a cre
   const firstPath = await tripPathOn(page, first, title, privateShop.slug);
   await page.goto(firstPath);
   await openTripAbout(page);
-  await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+    "data-hydrated",
+    "true",
+  );
   for (const name of ["Alex Series", "Sam Series"]) {
     await selectCrewByName(page, name);
     await expect(page.getByRole("button", { name: `Unassign ${name}` })).toBeVisible();
@@ -238,7 +251,7 @@ test("applying a series' standing crew reaches later dates, and spares one a cre
   const more = page.locator("main");
   await more.getByRole("button", { name: /^Apply this date.s details/ }).click();
   await more.getByRole("checkbox", { name: /^Crew every upcoming date with/ }).check();
-  await more.getByRole("button", { name: "Yes, apply to every date" }).click();
+  await more.getByRole("button", { name: staff("tripSeries.panel.applyConfirm") }).click();
   // One date kept its own crew: the one Alex is busy on.
   await expect(
     page.getByRole("alert").filter({
@@ -261,7 +274,7 @@ test("applying a series' standing crew reaches later dates, and spares one a cre
   // The date Alex is busy on keeps its own crew, which is none.
   await page.goto(await tripPathOn(page, second, title, privateShop.slug));
   await openTripAbout(page);
-  await expect(page.getByLabel("Assign crew")).toBeVisible();
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toBeVisible();
   await expect(page.getByRole("button", { name: "Unassign Alex Series" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Unassign Sam Series" })).toHaveCount(0);
 });

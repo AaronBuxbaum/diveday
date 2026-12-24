@@ -1,4 +1,5 @@
 import type { Locator, Page, Route } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
@@ -7,19 +8,19 @@ import {
   createTrip,
   daysFromNow,
   e2eNow,
-  guestAction,
   HELD_SEND_TIMEOUT_MS,
   openAddAGuest,
   openCounterFor,
-  openGuestMenu,
   openPaperWaiverForm,
-  openRosterDetails,
   publicTripUrl,
-  rosterRow,
   seatFromRoster,
   seededTripId,
 } from "./helpers";
+import { guestAction, openGuestMenu, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const diverCopy = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
 
 const noShowConsequenceCopy = staffTranslator("en-US")("checkIn.noShow.consequence");
 
@@ -81,7 +82,7 @@ test("a dropped signal at the counter fails on the row, not on the page", async 
 
   // The connection is stated before the next tap, not only after it.
   await expect(
-    page.getByRole("status").filter({ hasText: "Offline — this board may be out of date" }),
+    page.getByRole("status").filter({ hasText: staffCopy("checkIn.offlineLabel") }),
   ).toBeVisible();
 
   await context.setOffline(false);
@@ -150,7 +151,9 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
     );
     // The boat is full, said by the page a diver reads — which is what makes
     // the wait list the form on offer rather than the booking one.
-    await expect(visitor.getByRole("heading", { name: "This boat’s full" })).toBeVisible();
+    await expect(
+      visitor.getByRole("heading", { name: diverCopy("booking.fullHeading") }),
+    ).toBeVisible();
     await expect(visitor.getByLabel("People", { exact: true })).toHaveAttribute(
       "data-hydrated",
       "true",
@@ -159,7 +162,7 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
     await visitor
       .getByRole("textbox", { name: "Email" })
       .fill(`waitlist-${e2eNow().getTime()}@example.com`);
-    await visitor.getByRole("button", { name: "Join the wait list" }).click();
+    await visitor.getByRole("button", { name: diverCopy("booking.waitlistHeading") }).click();
     await expect(
       visitor.getByRole("heading", { name: /You’re on the wait list, Nora/ }),
     ).toBeVisible();
@@ -185,7 +188,9 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
     .getByLabel("I have this diver’s signed release on file", { exact: false })
     .filter({ visible: true })
     .check();
-  await odile.getByRole("button", { name: "Record paper signature" }).click();
+  await odile
+    .getByRole("button", { name: staffCopy("shared.paperWaiver.recordPaperSignature") })
+    .click();
   await expect(odile.getByRole("button", { name: "Check in Odile Marchand" })).toBeVisible();
 
   // **The door, and one tap inside it.** Closed it is two words under the
@@ -222,7 +227,7 @@ test("the counter releases a no-show's seat, offers it to the wait list, and the
 
   // The door goes to the shipped control rather than growing a second sender
   // beside it.
-  await released.getByRole("link", { name: "See who wants in" }).click();
+  await released.getByRole("link", { name: staffCopy("checkIn.noShow.waitingDoor") }).click();
   await page.waitForURL(
     new RegExp(`/shop/blue-mantis/trips/${tripId}\\?phase=filling#who-wants-in$`),
   );
@@ -296,8 +301,12 @@ test("the desk turns a blocked diver away before the boat leaves, says why, and 
   await openRosterDetails(odile);
   await expect((await openGuestMenu(odile)).getByText("Not here", { exact: true })).toHaveCount(0);
   await guestAction(odile, "Turn away");
-  await expect(odile.getByRole("radio", { name: "Waiver" })).toBeChecked();
-  await expect(odile.getByRole("radio", { name: "Medical" })).toHaveCount(0);
+  await expect(
+    odile.getByRole("radio", { name: staffCopy("checkIn.turnAway.reason.waiver") }),
+  ).toBeChecked();
+  await expect(
+    odile.getByRole("radio", { name: staffCopy("checkIn.turnAway.reason.medical") }),
+  ).toHaveCount(0);
 
   // **The send fails on this row and leaves it ready to retry**: the browser
   // cannot tell whether a transport error happened before or after the server
@@ -317,7 +326,9 @@ test("the desk turns a blocked diver away before the boat leaves, says why, and 
   await odile.getByRole("button", { name: "Turn Odile Marchand away" }).click();
   await expect(odile.getByRole("alert")).toHaveText(staff("checkIn.sendFailedButton"));
   expect(interruptedAction).toBe(true);
-  await expect(odile.getByRole("radio", { name: "Waiver" })).toBeChecked();
+  await expect(
+    odile.getByRole("radio", { name: staffCopy("checkIn.turnAway.reason.waiver") }),
+  ).toBeChecked();
   await expect(odile.locator('[data-guest-sheet="turn-away"]')).toBeVisible();
   await page.unroute("**/*", failServerAction);
   await odile.getByRole("button", { name: "Turn Odile Marchand away" }).click();
@@ -333,9 +344,11 @@ test("the desk turns a blocked diver away before the boat leaves, says why, and 
   // It is a link to that row's Move panel (#2907), not a sentence pointing at it.
   await expect(released.getByText(/^Nothing was charged or refunded\./)).toBeVisible();
   await expect(
-    released.getByRole("link", { name: "Move the booking to another day" }),
+    released.getByRole("link", { name: staffCopy("checkIn.turnAway.moneyMoveDoor") }),
   ).toHaveAttribute("href", new RegExp(`/trips/${tripId}#move-booking-`));
-  await expect(released.getByRole("link", { name: "Open their orders" })).toHaveCount(0);
+  await expect(
+    released.getByRole("link", { name: staffCopy("checkIn.noShow.moneyDoor") }),
+  ).toHaveCount(0);
   await expect(released.getByRole("button", { name: /refund|charge/i })).toHaveCount(0);
   await expect(
     released.getByRole("button", { name: "Put Odile Marchand back on this boat’s list" }),
@@ -388,9 +401,9 @@ test("a diver turned away before the boat leaves is told the seat was released, 
 
   await diver.goto(readyPath);
   await expect(
-    diver.getByRole("heading", { name: "The shop released your seat on this departure" }),
+    diver.getByRole("heading", { name: diverCopy("ready.seatReleasedHeading") }),
   ).toBeVisible();
-  await expect(diver.getByText("Talk to the desk.")).toBeVisible();
+  await expect(diver.getByText(diverCopy("ready.seatReleasedBody"))).toBeVisible();
   await expect(diver.getByRole("button", { name: /pay/i })).toHaveCount(0);
   await diverContext.close();
 });

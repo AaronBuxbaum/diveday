@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { capturePrintPdfs } from "./print-pdf";
+
+const staff = staffTranslator("en-US");
 
 test.use({ privateShopSlug: "five-dive-print", privateShopFacts: ["fiveDivePrint"] });
 
@@ -16,10 +19,15 @@ test("five-dive departure log keeps the final head count on screen and paper", a
   );
   await page.goto(`/shop/${privateShop.slug}/trips/${tripId}/log`);
   expect((await sessionCheck).ok()).toBe(true);
-  await expect(page.getByRole("alertdialog", { name: "Session paused" })).toHaveCount(0);
+  await expect(
+    page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+  ).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "After dive 5" }).first()).toBeVisible();
   await expect(
-    page.getByRole("row").filter({ hasText: "Ari Vale" }).getByText("Not back aboard"),
+    page
+      .getByRole("row")
+      .filter({ hasText: "Ari Vale" })
+      .getByText(staff("shared.offlineManifest.single.notBackAboardActive")),
   ).toBeVisible();
   await page.getByRole("link", { name: "Print", exact: true }).click();
   await page.waitForURL(/\/log\/print$/);
@@ -56,7 +64,9 @@ test("five-dive departure log keeps the final head count on screen and paper", a
   }
   await page.route("**/api/staff-activity", (route) => route.fulfill({ status: 401 }));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.getByRole("alertdialog", { name: "Session paused" })).toBeVisible();
+  await expect(
+    page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Operational trust departure" })).toBeHidden();
   const lockedPath = testInfo.outputPath("locked.pdf");
   await page.pdf({ path: lockedPath, format: "Letter", printBackground: true });
@@ -66,8 +76,10 @@ test("five-dive departure log keeps the final head count on screen and paper", a
   expect(lockedText).not.toContain("+1-305-555-0148");
   expect(lockedText).not.toContain("Operational trust departure");
   await page.unroute("**/api/staff-activity");
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("alertdialog", { name: "Session paused" })).toHaveCount(0);
+  await page.getByRole("button", { name: staff("shared.sessionIdle.retry") }).click();
+  await expect(
+    page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+  ).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "After dive 5" }).first()).toBeVisible();
   const retryPath = testInfo.outputPath("retry.pdf");
   await page.pdf({ path: retryPath, format: "Letter", printBackground: true });

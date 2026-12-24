@@ -22,7 +22,7 @@ async function openSeatOrder(page: Page): Promise<string> {
   const row = page.locator('ul[aria-labelledby^="orders-day-"] > li');
   await row.filter({ visible: true }).first().waitFor();
   await row.locator('a[href*="/orders/"]').filter({ visible: true }).first().click();
-  await page.getByRole("link", { name: "Open the departure" }).waitFor();
+  await page.getByRole("link", { name: staff("orders.detail.openTrip") }).waitFor();
   return new URL(page.url()).pathname;
 }
 
@@ -90,7 +90,9 @@ test.describe("as a captain", () => {
   }, async ({ page }) => {
     const orderPath = await openSeatOrder(page);
     // Positive pair: the order did render, and the door is not on it.
-    await expect(page.getByRole("link", { name: "Diver record" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staff("orders.detail.diverRecord") }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: staff("orders.detail.more"), exact: true }),
     ).toHaveCount(0);

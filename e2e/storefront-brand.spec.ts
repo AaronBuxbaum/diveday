@@ -4,6 +4,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { deriveBrandTheme, deriveDarkBrandTheme } from "../src/lib/shop-setup/brand";
 import { expect, test } from "./fixtures";
 
+const diver = diverTranslator("en-US");
+
 /**
  * Harbor (ADR 20260901-diveday-reimagined, decision 2): the storefront and the
  * embed wear the shop's brand. The canonical demo, Blue Mantis, wears a full
@@ -43,7 +45,7 @@ test.describe("the storefront wears the shop's brand", () => {
         .filter({ hasText: t("brand.badges.padi_5_star") })
         .locator('img[src*="padi"]'),
     ).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "Bookings by DiveDay" })).toBeVisible();
+    await expect(page.getByRole("link", { name: diver("shopChrome.credit") })).toBeVisible();
   });
 
   /** #4928: the demo shows a person and a sentence in the owner's voice, not only a brand. */
@@ -105,7 +107,7 @@ test.describe("the storefront wears the shop's brand", () => {
       expect(primary).toBe(expected);
 
       await page.goto(`/s/${privateShop.slug}/embed/calendar`);
-      await expect(page.getByText("Bookings by DiveDay")).toBeVisible();
+      await expect(page.getByText(diver("shopChrome.credit"))).toBeVisible();
       await expect(page.getByText("Since 1998")).toHaveCount(0);
       const embedPrimary = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),

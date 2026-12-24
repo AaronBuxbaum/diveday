@@ -5,6 +5,9 @@ import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "../src/lib/people/
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import { openCopiedWaiverLink, openDiverFileGroup, waiverLinkFromToast } from "./helpers";
 
+const diver = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
+
 /**
  * **The counter's QR door** (issue #1236): a diver who has booked nothing puts
  * themselves on the shop's file, unauthenticated, at `/s/<slug>/register`.
@@ -26,10 +29,10 @@ async function submit(
   page: import("@playwright/test").Page,
   fields: { name: string; email?: string; phone?: string },
 ) {
-  await page.getByLabel("Your name").fill(fields.name);
-  if (fields.email) await page.getByLabel("Email").fill(fields.email);
-  if (fields.phone) await page.getByLabel("Phone").fill(fields.phone);
-  await page.getByRole("button", { name: "Send it to the shop" }).click();
+  await page.getByLabel(diver("register.nameLabel")).fill(fields.name);
+  if (fields.email) await page.getByLabel(diver("register.emailLabel")).fill(fields.email);
+  if (fields.phone) await page.getByLabel(diver("register.phoneLabel")).fill(fields.phone);
+  await page.getByRole("button", { name: diver("register.submit") }).click();
 }
 
 test("a walk-in registers, and the shop sees them on the roster", async ({ page }) => {
@@ -38,13 +41,13 @@ test("a walk-in registers, and the shop sees them on the roster", async ({ page 
   await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Register with");
 
-  await page.getByLabel("Agency").selectOption("padi");
-  await page.getByLabel("Level").selectOption("open_water");
-  await page.getByLabel("Card number").fill("PADI-778899");
-  await page.getByLabel("Wetsuit").fill("M");
+  await page.getByLabel(diver("register.agencyLabel")).selectOption("padi");
+  await page.getByLabel(diver("register.levelLabel")).selectOption("open_water");
+  await page.getByLabel(diver("register.identifierLabel")).fill("PADI-778899");
+  await page.getByLabel(diver("register.wetsuitLabel")).fill("M");
   await submit(page, { name: "Wanjiru Kamau", email });
 
-  await expect(page.getByRole("heading", { name: "You’re on file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("register.doneTitle") })).toBeVisible();
 });
 
 test("a returning diver's submission is indistinguishable from a new one's", async ({ page }) => {
@@ -54,13 +57,17 @@ test("a returning diver's submission is indistinguishable from a new one's", asy
   await page.goto(REGISTER);
   await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
   await submit(page, { name: "Wanjiru Kamau", email });
-  const first = await page.getByRole("heading", { name: "You’re on file" }).textContent();
+  const first = await page
+    .getByRole("heading", { name: diver("register.doneTitle") })
+    .textContent();
   const firstBody = await page.getByText("has your details").textContent();
 
   await page.goto(REGISTER);
   await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
   await submit(page, { name: "Wanjiru Kamau", email });
-  await expect(page.getByRole("heading", { name: "You’re on file" })).toHaveText(first ?? "");
+  await expect(page.getByRole("heading", { name: diver("register.doneTitle") })).toHaveText(
+    first ?? "",
+  );
   await expect(page.getByText("has your details")).toHaveText(firstBody ?? "");
 });
 
@@ -71,7 +78,7 @@ test("a submission with no way to reach the diver is refused, and says why", asy
   await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
   await submit(page, { name: "No Contact" });
   await expect(page.getByText("Leave an email or a phone number")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "You’re on file" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: diver("register.doneTitle") })).toHaveCount(0);
 });
 
 test("the page is not offered to search engines", async ({ page }) => {
@@ -105,13 +112,17 @@ test.describe("a diver whose release already stands", () => {
     await page.goto(REGISTER);
     await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
     await submit(page, { name, email });
-    const heading = await page.getByRole("heading", { name: "You’re on file" }).textContent();
+    const heading = await page
+      .getByRole("heading", { name: diver("register.doneTitle") })
+      .textContent();
     const body = await page.getByText("has your details").textContent();
 
     // Sign the release the registration issued, through the ordinary staff
     // route to the diver's own private link.
     await page.goto(`/shop/${DEMO_SHOP_SLUG}/divers`);
-    await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill(name);
     const diverLink = page.getByRole("link", { name, exact: true });
     // Kept for the check at the end, which opens this file directly rather
     // than loading and searching the roster a second time: that list and its
@@ -124,8 +135,8 @@ test.describe("a diver whose release already stands", () => {
     await waiverGroup.getByRole("button", { name: "Copy link" }).click();
     await openCopiedWaiverLink(page, await waiverLinkFromToast(page));
 
-    await page.getByLabel("Type your full name").fill(name);
-    await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+    await page.getByLabel(diver("waiver.typeFullName")).fill(name);
+    await page.getByLabel(diver("waiver.agreementCheckbox")).check();
     const noRadios = page.getByRole("radio", { name: "No" });
     await noRadios.first().waitFor();
     const questionCount = await noRadios.count();
@@ -143,7 +154,9 @@ test.describe("a diver whose release already stands", () => {
     await page.goto(REGISTER);
     await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
     await submit(page, { name, email });
-    await expect(page.getByRole("heading", { name: "You’re on file" })).toHaveText(heading ?? "");
+    await expect(page.getByRole("heading", { name: diver("register.doneTitle") })).toHaveText(
+      heading ?? "",
+    );
     await expect(page.getByText("has your details")).toHaveText(body ?? "");
 
     // And sign-once held: one release on this diver's record, still signed.
@@ -237,7 +250,9 @@ test("switching counter sign-up off refuses an open form and leaves a crew fallb
     // Subscribe before submitting: FlashParams removes the notice after rendering.
     await Promise.all([
       page.waitForURL(/\/settings\/features\?notice=feature-saved$/),
-      page.getByRole("button", { name: "Save", exact: true }).click(),
+      page
+        .getByRole("button", { name: staffCopy("settings.main.features.save"), exact: true })
+        .click(),
     ]);
     await expect(
       page.getByRole("status").filter({ hasText: staff("settings.main.features.saved") }),

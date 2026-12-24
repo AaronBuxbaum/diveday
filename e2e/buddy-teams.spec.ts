@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { deckReceipt } from "./deck-receipt";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
   openDeckPerson,
-  openIfClosed,
   openManifestPerson,
   openTripFromBoard,
   openTripPhase,
@@ -17,10 +17,13 @@ const t = staffTranslator("en-US");
 signedInAsOwner();
 
 async function openBuddyTeamBuilder(page: Page) {
-  const heading = page.getByRole("heading", { name: "Buddy teams" });
+  const heading = page.getByRole("heading", { name: t("manifest.buddyHeading") });
   const panel = page.locator("section", { has: heading }).first().locator(":scope > details");
   await openIfClosed(panel);
-  const builder = panel.locator("details").filter({ hasText: "New buddy team" }).first();
+  const builder = panel
+    .locator("details")
+    .filter({ hasText: t("manifest.buddyNewTeamHeading") })
+    .first();
   await openIfClosed(builder);
 }
 
@@ -51,7 +54,7 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   // two-body model could not express at all, with the divemaster marked as
   // crew rather than reading like one more diver.
   const teamPanel = page.locator("section", {
-    has: page.getByRole("heading", { name: "Buddy teams" }),
+    has: page.getByRole("heading", { name: t("manifest.buddyHeading") }),
   });
   // Scoped to the **membership** chips, not to any text in the row: a bare
   // `li hasText` is the over-loose shape this spec's own note below warns
@@ -71,7 +74,7 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   await openBuddyTeamBuilder(page);
   await page.getByRole("checkbox", { name: "Omar Haddad" }).check();
   await page.getByRole("checkbox", { name: "Sam Whitfield" }).check();
-  await page.getByRole("button", { name: "Form buddy team" }).click();
+  await page.getByRole("button", { name: t("manifest.buddyFormSubmit") }).click();
   // The form redirects back with `?buddies=open`; wait for that navigation to
   // land before touching a row, or the disclosure opened below is opened on a
   // DOM the redirect is about to replace.
@@ -95,15 +98,17 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   // Each exception is opened for its named person. A cached row belonging to
   // the previous person is never used after navigation.
   await openManifestPerson(await manifestRow(page, "Sam Whitfield"));
-  const samNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
+  const samNotBack = personPanel(page).getByRole("button", {
+    name: t("shared.offlineManifest.single.markNotBackAboard"),
+  });
   await samNotBack.click();
   const receipt = page.locator("[data-deck-receipt]");
   await expect(deckReceipt(page, "Sam Whitfield")).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedMissing"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
-  await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(
-    "Sam Whitfield",
-  );
+  await expect(
+    personPanel(page).getByRole("region", { name: t("manifest.personSheetBuddyTeam") }),
+  ).toContainText("Sam Whitfield");
   await expect(
     page.getByText("Sam not back aboard", { exact: true }).filter({ visible: true }).first(),
   ).toBeVisible();
@@ -118,9 +123,9 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   await expect(deckReceipt(page, "Sam Whitfield")).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedAboard"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
-  await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(
-    "Sam Whitfield",
-  );
+  await expect(
+    personPanel(page).getByRole("region", { name: t("manifest.personSheetBuddyTeam") }),
+  ).toContainText("Sam Whitfield");
   await expect(personPanel(page).getByText("Sam not back aboard")).toHaveCount(0);
   await expect(
     page.getByText("buddy team is split", { exact: false }).filter({ visible: true }),
@@ -134,11 +139,11 @@ test("a team grows, a member leaves, and dissolving is the explicit act", async 
   await openTripPhase(page, "ready");
   // Same collapsed-at-rest panel as the first test: open it once, and the
   // `?buddies=open` redirects keep it open across the acts below.
-  await expect(page.getByRole("heading", { name: "Buddy teams" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("manifest.buddyHeading") })).toBeVisible();
   await openBuddyTeamBuilder(page);
 
   const teamPanel = page.locator("section", {
-    has: page.getByRole("heading", { name: "Buddy teams" }),
+    has: page.getByRole("heading", { name: t("manifest.buddyHeading") }),
   });
   const tomLena = teamPanel
     .locator("li")
@@ -153,8 +158,12 @@ test("a team grows, a member leaves, and dissolving is the explicit act", async 
   // the per-member Remove control rather than the row's text: once Omar is off
   // the team he reappears in that same row's "Add to this team" picker, so
   // `not.toContainText("Omar Haddad")` would be asserting against an <option>.
-  await tomLena.getByLabel("Add to this team").selectOption({ label: "Omar Haddad" });
-  await tomLena.getByRole("button", { name: "Add", exact: true }).click();
+  await tomLena
+    .getByLabel(t("manifest.buddyAddMemberLabel"))
+    .selectOption({ label: "Omar Haddad" });
+  await tomLena
+    .getByRole("button", { name: t("manifest.buddyAddMemberSubmit"), exact: true })
+    .click();
   const grown = teamPanel
     .locator("li")
     .filter({ has: page.locator("li[data-buddy-member]", { hasText: "Lena Fischer" }) })
@@ -173,17 +182,17 @@ test("a team grows, a member leaves, and dissolving is the explicit act", async 
   // silent no-op.
   await openBuddyTeamBuilder(page);
   await page.getByRole("checkbox", { name: "Omar Haddad" }).check();
-  await page.getByRole("button", { name: "Form buddy team" }).click();
-  await expect(page.getByText("A buddy team needs at least two people.")).toBeVisible();
+  await page.getByRole("button", { name: t("manifest.buddyFormSubmit") }).click();
+  await expect(page.getByText(t("manifest.buddyErrorTooFew"))).toBeVisible();
 
   // Dissolve a seeded team; its divers return to the builder (an explicit
   // act, and the only path to re-teaming them). Two teams become one, and Lena
   // stops being a *member* — asserted on an anchored member name, because the
   // surviving team's "Add to this team" picker lists her as an <option> the
   // moment she is free, and a substring filter would match that instead.
-  await expect(teamPanel.getByRole("button", { name: "Dissolve team" })).toHaveCount(2);
-  await shrunk.getByRole("button", { name: "Dissolve team" }).click();
-  await expect(teamPanel.getByRole("button", { name: "Dissolve team" })).toHaveCount(1);
+  await expect(teamPanel.getByRole("button", { name: t("manifest.buddyDissolve") })).toHaveCount(2);
+  await shrunk.getByRole("button", { name: t("manifest.buddyDissolve") }).click();
+  await expect(teamPanel.getByRole("button", { name: t("manifest.buddyDissolve") })).toHaveCount(1);
   await expect(teamPanel.getByRole("listitem").filter({ hasText: /^Lena Fischer$/ })).toHaveCount(
     0,
   );

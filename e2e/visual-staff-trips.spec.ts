@@ -1,5 +1,6 @@
 /** Visual captures: a departure: the Trip surface, the deal panel, the manifest, the departure log, incidents and the prep list. */
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
@@ -8,23 +9,22 @@ import {
   counterPath,
   createTrip,
   daysFromNow,
-  guestAction,
   manifestRow,
   offlineCopySaved,
   openBoatCheck,
   openDeckPerson,
   openPaperWaiverForm,
-  openRosterDetails,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
   openTripPhase,
   openTripTab,
   reportTripIncident,
-  rosterRow,
   seatFromRoster,
   seededTripId,
 } from "./helpers";
+import { expectPrepGroupingReady } from "./prep-grouping-ready";
+import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capture,
@@ -41,6 +41,9 @@ import {
   waitForHashLanding,
 } from "./visual-harness";
 
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
+
 const openWaterBelowMinimumCopy = staffTranslator("en-US")(
   "shared.certificationSummary.belowRequirement",
   { value: "Open Water" },
@@ -51,87 +54,6 @@ async function rosterConfirmedOnScreen(page: Page) {
   await expect(
     page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
   ).toHaveCount(0);
-}
-
-/** The real grouping pill replaces the server-rendered selected fill after measurement. */
-async function expectPrepGroupingReady(page: Page, label: string) {
-  const grouping = page.getByRole("navigation", {
-    name: staffCopy("tripPrep.groupLabel"),
-    exact: true,
-  });
-  const current = grouping.getByRole("link", { name: label, exact: true });
-  await expect(current).toHaveAttribute("aria-current", "true");
-  await expect
-    .poll(() =>
-      grouping.evaluate((nav) => {
-        const pill = nav.querySelector<HTMLElement>(":scope > span[aria-hidden='true']");
-        return Boolean(
-          pill && getComputedStyle(pill).opacity === "1" && pill.getBoundingClientRect().width > 0,
-        );
-      }),
-    )
-    .toBe(true);
-  let alignmentFailed = false;
-  let alignmentError: unknown;
-  try {
-    await expect
-      .poll(() =>
-        grouping.evaluate((nav) => {
-          const pill = nav.querySelector<HTMLElement>(":scope > span[aria-hidden='true']");
-          const selected = nav.querySelector<HTMLElement>('[aria-current="true"]');
-          if (!pill || !selected) return false;
-          const box = selected.getBoundingClientRect();
-          const raised = pill.getBoundingClientRect();
-          const snap = (value: number) => Math.round(value * devicePixelRatio) / devicePixelRatio;
-          return (
-            Math.abs(raised.top - snap(box.top)) < 0.05 &&
-            Math.abs(raised.bottom - snap(box.bottom)) < 0.05
-          );
-        }),
-      )
-      .toBe(true);
-  } catch (error) {
-    alignmentFailed = true;
-    alignmentError = error;
-  }
-  try {
-    // Record only control geometry, to diagnose a future comparison without altering the screenshot.
-    const geometry = await grouping.evaluate((nav) => {
-      const pill = nav.querySelector<HTMLElement>(":scope > span[aria-hidden='true']");
-      const selected = nav.querySelector<HTMLElement>('[aria-current="true"]');
-      if (!pill || !selected) throw new Error("Prep grouping disappeared before capture");
-      const rect = (element: Element) => {
-        const box = element.getBoundingClientRect();
-        return { x: box.x, y: box.y, width: box.width, height: box.height };
-      };
-      const style = getComputedStyle(pill);
-      return {
-        viewport: {
-          width: innerWidth,
-          height: innerHeight,
-          scrollX,
-          scrollY,
-          dpr: devicePixelRatio,
-        },
-        nav: rect(nav),
-        selected: rect(selected),
-        pill: rect(pill),
-        pillTop: pill.style.top,
-        pillHeight: pill.style.height,
-        opacity: style.opacity,
-        transform: style.transform,
-        animations: pill.getAnimations().map((animation) => animation.playState),
-        selectedTransform: getComputedStyle(selected).transform,
-        selectedAnimations: selected.getAnimations().map((animation) => animation.playState),
-      };
-    });
-    console.log("diveday-prep-grouping-geometry", JSON.stringify({ label, ...geometry }));
-  } catch (error) {
-    // A detached page must not replace the original assertion failure.
-    if (!alignmentFailed) throw error;
-    console.log("diveday-prep-grouping-geometry unavailable");
-  }
-  if (alignmentFailed) throw alignmentError;
 }
 
 installVisualBuildGuard();
@@ -165,7 +87,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the plan editor stays with the dive plan (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         const plan = await openTripAboutRow(page, "Plan");
-        await expect(plan.getByLabel("Number of dives")).toBeVisible();
+        await expect(
+          plan.getByLabel(staff("shared.tripDiveFields.numberOfDivesLabel")),
+        ).toBeVisible();
         await capture(page, "departure-plan-editor", scheme);
       });
 
@@ -248,10 +172,12 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a canceled departure shows its reinstate band (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
         await page.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
-        await page.getByRole("button", { name: "Call the blow-out" }).click();
-        await page.getByRole("heading", { level: 1, name: "Cancellation record" }).waitFor();
+        await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
+        await page
+          .getByRole("heading", { level: 1, name: staff("blowout.record.title") })
+          .waitFor();
         await page.goto(`/shop/blue-mantis/trips/${tripId}`);
-        await page.getByRole("button", { name: "Reinstate trip" }).waitFor();
+        await page.getByRole("button", { name: staff("trips.detail.reinstate") }).waitFor();
         await page
           .getByRole("link", {
             name: staffTranslator("en-US")("trips.detail.viewBlowout", { cause: "weather" }),
@@ -339,16 +265,16 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/s/blue-mantis");
         const dealList = page.locator("#last-minute-list");
         await dealList.locator("summary").click();
-        await dealList.getByLabel("Name").fill("Tess Alvarez");
-        await dealList.getByLabel("Email").fill("tess.visual@example.com");
-        await dealList.getByLabel("Certification level").selectOption("open_water");
+        await dealList.getByLabel(diver("common.name")).fill("Tess Alvarez");
+        await dealList.getByLabel(diver("common.email")).fill("tess.visual@example.com");
+        await dealList.getByLabel(diver("common.certification.level")).selectOption("open_water");
         await expect(dealList.getByLabel("I’m certified for nitrox (enriched air)")).toHaveCount(0);
         await page
           .locator('input[name="availableFrom"]')
           .filter({ visible: true })
           .fill("2020-01-01");
-        await page.getByRole("button", { name: "Notify me" }).click();
-        await page.getByRole("heading", { name: "You’re on the list" }).waitFor();
+        await page.getByRole("button", { name: diver("lastMinute.submit") }).click();
+        await page.getByRole("heading", { name: diver("lastMinute.joinedHeading") }).waitFor();
 
         // `signedInAsOwner()` is describe-scoped, which is also why the public form renders the staff
         // preview bar; neither affects the surface.
@@ -370,15 +296,16 @@ for (const scheme of ["light", "dark"] as const) {
           await page.goto("/s/blue-mantis");
           const dealList = page.locator("#last-minute-list");
           await dealList.locator("summary").click();
-          await dealList.getByLabel("Name").fill(name);
-          await dealList.getByLabel("Email").fill(email);
-          if (level) await dealList.getByLabel("Certification level").selectOption(level);
+          await dealList.getByLabel(diver("common.name")).fill(name);
+          await dealList.getByLabel(diver("common.email")).fill(email);
+          if (level)
+            await dealList.getByLabel(diver("common.certification.level")).selectOption(level);
           await page
             .locator('input[name="availableFrom"]')
             .filter({ visible: true })
             .fill("2020-01-01");
-          await page.getByRole("button", { name: "Notify me" }).click();
-          await page.getByRole("heading", { name: "You’re on the list" }).waitFor();
+          await page.getByRole("button", { name: diver("lastMinute.submit") }).click();
+          await page.getByRole("heading", { name: diver("lastMinute.joinedHeading") }).waitFor();
         };
         // The optional question, skipped: the common answer, and the one a shop can weigh least.
         await join("Wes Toledo", "wes.visual@example.com");
@@ -388,8 +315,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`/shop/blue-mantis/trips/${tripId}`);
         await openTripAbout(page);
         await openTripAboutRow(page, "Who can book");
-        await page.getByLabel("Minimum certification").selectOption("rescue");
-        await page.getByRole("button", { name: "Save requirements" }).click();
+        await page
+          .getByLabel(staff("trips.requirements.minimumCertificationLabel"))
+          .selectOption("rescue");
+        await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
         // Raising the bar answers with the warning variant ("8 booked divers no longer meet them"); matching
         // the stem keeps this test about the deal panel.
         await expect(
@@ -438,8 +367,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`/shop/blue-mantis/trips/${tripId}`);
         await openTripAbout(page);
         await openTripAboutRow(page, "Who can book");
-        await page.getByLabel("Minimum certification").selectOption("advanced_open_water");
-        await page.getByRole("button", { name: "Save requirements" }).click();
+        await page
+          .getByLabel(staff("trips.requirements.minimumCertificationLabel"))
+          .selectOption("advanced_open_water");
+        await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
         // Matching the warning variant's stem keeps this test about the wait list.
         await expect(
           page.getByRole("alert").filter({ hasText: "Requirements updated." }),
@@ -480,16 +411,22 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("listitem")
           .filter({ has: page.getByRole("button", { name: "VHF radio checked" }) });
         // One "Note a problem" for the list, with an item picker (B07).
-        await page.getByText("Note a problem").click();
-        await page.getByLabel("Which item?").selectOption({ label: "VHF radio checked" });
-        await page.getByLabel("What’s wrong?").fill("VHF crackles on 16");
-        await page.getByRole("button", { name: "Save note" }).click();
+        await page.getByText(staff("trips.preDepartureCheck.noteProblem")).click();
+        await page
+          .getByLabel(staff("trips.preDepartureCheck.noteItemLabel"))
+          .selectOption({ label: "VHF radio checked" });
+        await page
+          .getByLabel(staff("trips.preDepartureCheck.noteLabel"))
+          .fill("VHF crackles on 16");
+        await page.getByRole("button", { name: staff("trips.preDepartureCheck.noteSave") }).click();
         await radio.getByText("VHF crackles on 16").waitFor();
         await page.goto("/shop/blue-mantis/schedule/board");
         await openTripFromBoard(page, "Night Dive — City of Washington");
         await openTripTab(page, "Manifest");
         await openBoatCheck(page);
-        await page.getByRole("region", { name: "Open on this boat" }).waitFor();
+        await page
+          .getByRole("region", { name: staff("trips.preDepartureCheck.snagsHeading") })
+          .waitFor();
         await offlineCopySaved(page);
         await capture(page, "manifest-snag-carried", scheme);
       });
@@ -511,7 +448,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
         await page.getByText("Training day drill").filter({ visible: true }).first().waitFor();
         await page
-          .getByText("Rehearsal", { exact: true })
+          .getByText(staff("trips.rehearsal.label"), { exact: true })
           .filter({ visible: true })
           .first()
           .waitFor();
@@ -531,7 +468,7 @@ for (const scheme of ["light", "dark"] as const) {
           .click();
         await page.getByText("Training day drill").filter({ visible: true }).first().waitFor();
         await page
-          .getByText("Rehearsal", { exact: true })
+          .getByText(staff("trips.rehearsal.label"), { exact: true })
           .filter({ visible: true })
           .first()
           .waitFor();
@@ -590,7 +527,9 @@ for (const scheme of ["light", "dark"] as const) {
         const blockedAboard = factValue(seeded, "blockedAboard");
         const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${blockedAboard.tripId}/manifest`);
-        await page.getByRole("button", { name: "Review reports", exact: true }).click();
+        await page
+          .getByRole("button", { name: staff("manifest.deck.review"), exact: true })
+          .click();
         await page.getByText("1 blocked person aboard").first().waitFor();
         await offlineCopySaved(page);
         await confirmed;
@@ -643,7 +582,9 @@ for (const scheme of ["light", "dark"] as const) {
             .getByLabel("I have this diver’s signed release on file", { exact: false })
             .filter({ visible: true })
             .check();
-          await row.getByRole("button", { name: "Record paper signature" }).click();
+          await row
+            .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+            .click();
           await expect(row.getByRole("button", { name: `Check in ${name}` })).toBeVisible();
         }
 
@@ -682,7 +623,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openReefTrip(page);
         const tripPath = new URL(page.url()).pathname;
         await page.goto(`${tripPath}/log`);
-        await page.getByRole("heading", { name: "Roll-call timeline" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("incidentExport.timelineHeading") })
+          .waitFor();
         await capture(page, "departure-log", scheme);
       });
 
@@ -692,7 +635,7 @@ for (const scheme of ["light", "dark"] as const) {
         await openReefTrip(page);
         await openTripPhase(page, "water");
         await reportTripIncident(page);
-        await page.getByRole("region", { name: "File the report" }).waitFor();
+        await page.getByRole("region", { name: staff("incidents.file.title") }).waitFor();
         await capture(page, "incident-report-draft", scheme);
       });
 
@@ -724,7 +667,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the Safety tab renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/safety");
         await page.getByRole("heading", { level: 1, name: "Safety" }).waitFor();
-        await page.getByRole("region", { name: "This month’s safety record" }).waitFor();
+        await page.getByRole("region", { name: staff("incidents.safety.figuresLabel") }).waitFor();
         await capture(page, "reports-safety", scheme);
       });
 
@@ -732,9 +675,11 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the Safety year renders true to the design (${scheme})`, async ({ page }) => {
         // Reached by its own link, so the year is the server clock's, not the runner's.
         await page.goto("/shop/blue-mantis/safety");
-        await page.getByRole("link", { name: "Year", exact: true }).click();
+        await page.getByRole("link", { name: staff("reports.year.thisYear"), exact: true }).click();
         await page.waitForURL(/\?year=\d{4}$/);
-        await page.getByRole("link", { name: "Print", exact: true }).waitFor();
+        await page
+          .getByRole("link", { name: staff("incidents.safety.print"), exact: true })
+          .waitFor();
         await capture(page, "reports-safety-year", scheme);
       });
 
@@ -744,7 +689,9 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto(await deepDiverLogPath(page));
-        await page.getByRole("heading", { name: "Roll-call timeline" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("incidentExport.timelineHeading") })
+          .waitFor();
         await capture(page, "departure-log-every-checkpoint", scheme);
       });
 
@@ -752,7 +699,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a trip's prep list renders true to the design (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripTab(page, "Prep");
-        await page.getByRole("heading", { name: "Tanks" }).waitFor();
+        await page.getByRole("heading", { name: staff("tripPrep.tanksHeading") }).waitFor();
         await capture(page, "prep", scheme);
       });
 
@@ -761,7 +708,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a trip's prep list groups by diver (${scheme})`, async ({ page }) => {
         await openReefTrip(page);
         await openTripTab(page, "Prep");
-        await page.getByRole("link", { name: "By diver" }).click();
+        await page.getByRole("link", { name: staff("tripPrep.groupByDiver") }).click();
         // The by-item grouping has no Diver column.
         await page.getByRole("columnheader", { name: "Diver" }).waitFor();
         await capture(page, "prep-by-diver", scheme, {
@@ -783,10 +730,10 @@ for (const scheme of ["light", "dark"] as const) {
 
         await openReefTrip(page);
         await openTripTab(page, "Prep");
-        await page.getByRole("link", { name: "By diver" }).click();
+        await page.getByRole("link", { name: staff("tripPrep.groupByDiver") }).click();
         await page.getByRole("columnheader", { name: "Diver" }).waitFor();
         // The marker itself: the right route in the wrong state catches nothing.
-        await expect(page.getByText("You no longer rent this")).toBeVisible();
+        await expect(page.getByText(staff("tripPrep.noLongerRented"))).toBeVisible();
         await capture(page, "prep-dropped-rental", scheme);
       });
 
@@ -797,7 +744,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
         await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);
-        await page.getByRole("heading", { name: "Rental assignments" }).waitFor();
+        await page.getByRole("heading", { name: staff("gear.prep.heading") }).waitFor();
         await capture(page, "prep-assignments", scheme, {
           beforeScreenshot: () => expectPrepGroupingReady(page, staffCopy("tripPrep.groupByItem")),
         });
@@ -814,7 +761,7 @@ for (const scheme of ["light", "dark"] as const) {
         const seeded = await seedFacts(request, ["troublePanels", "unitsNeedingCare"]);
         const unitsNeedingCare = factValue(seeded, "unitsNeedingCare");
         await page.goto(`/shop/blue-mantis/trips/${unitsNeedingCare.tripId}/prep`);
-        await page.getByRole("heading", { name: "Rental assignments" }).waitFor();
+        await page.getByRole("heading", { name: staff("gear.prep.heading") }).waitFor();
         // The labels themselves: the right route in the calm state catches nothing.
         await expect(
           page
@@ -862,20 +809,28 @@ for (const scheme of ["light", "dark"] as const) {
         const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
         await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);
         const assignments = page.locator('section[aria-labelledby="assignments-heading"]');
-        await assignments.getByRole("heading", { name: "Rental assignments" }).waitFor();
+        await assignments.getByRole("heading", { name: staff("gear.prep.heading") }).waitFor();
         const diverRow = assignments.locator("li").filter({ hasText: "Priya Sharma" });
-        await expect(diverRow.getByRole("button", { name: "All good" })).toHaveCount(0);
-        await diverRow.getByRole("button", { name: "Hand over" }).click();
+        await expect(
+          diverRow.getByRole("button", { name: staff("gear.prep.returnAllGood") }),
+        ).toHaveCount(0);
+        await diverRow.getByRole("button", { name: staff("gear.prep.handOver") }).click();
         const acknowledgement = page
           .getByRole("status")
           .filter({ hasText: staffCopy("gear.prep.notice.handedOver") });
         await expect(acknowledgement).toBeVisible();
         // Photograph the saved state after the acknowledgement leaves, not racing its four-second life.
-        await expect(diverRow.getByRole("button", { name: "All good" })).toBeVisible();
-        await expect(diverRow.getByRole("button", { name: "Hand over" })).toHaveCount(0);
+        await expect(
+          diverRow.getByRole("button", { name: staff("gear.prep.returnAllGood") }),
+        ).toBeVisible();
+        await expect(
+          diverRow.getByRole("button", { name: staff("gear.prep.handOver") }),
+        ).toHaveCount(0);
         await page.mouse.move(0, 0);
         await expect(acknowledgement).toBeHidden();
-        await expect(diverRow.getByRole("button", { name: "All good" })).toBeVisible();
+        await expect(
+          diverRow.getByRole("button", { name: staff("gear.prep.returnAllGood") }),
+        ).toBeVisible();
         await capture(page, "departure-load-out-handed-over", scheme);
       });
 
@@ -884,8 +839,11 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a diver's rental ticket renders true to the design (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
         await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);
-        await page.getByRole("link", { name: "Rental ticket" }).first().click();
-        await page.getByRole("heading", { name: "What you have" }).waitFor();
+        await page
+          .getByRole("link", { name: staff("gear.prep.ticketDoor") })
+          .first()
+          .click();
+        await page.getByRole("heading", { name: staff("gear.ticket.unitsHeading") }).waitFor();
         await capture(page, "rental-ticket", scheme);
       });
     });

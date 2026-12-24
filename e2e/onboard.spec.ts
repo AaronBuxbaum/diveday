@@ -4,6 +4,8 @@ import { expect, test } from "./fixtures";
 import { E2E_APP_HOST } from "./servers";
 import { mintOnboardFormPath } from "./setup-link";
 
+const diver = diverTranslator("en-US");
+
 /** The origin the fleet advertises, as the shop-link hint prints it: no scheme. */
 const STOREFRONT_HOST = new URL(E2E_APP_HOST).host;
 const staffCopy = staffTranslator("en-US");
@@ -38,23 +40,29 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
 
   // The setup ledger is the spine's leading group, under its own group label
   // (ADR 20260827-first-light, decision 6) — not a card standing where the
   // day's work would be.
-  await expect(page.getByRole("heading", { name: "First morning" })).toBeVisible();
-  await expect(page.getByText("Add your contact details")).toBeVisible();
-  await expect(page.getByText("Add your first dive site")).toBeVisible();
-  await expect(page.getByText("Add your first departure")).toBeVisible();
-  await expect(page.getByText("Share your public schedule")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staffCopy("shopHome.firstRun.groupLabel") }),
+  ).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.contactTitle"))).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.siteTitle"))).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.tripTitle"))).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.scheduleTitle"))).toBeVisible();
   await expect(page.getByText("Connect payments", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("0 of 10 done")).toBeVisible();
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveCount(1);
-  await expect(page.locator('[data-first-run-primary="true"]')).toHaveText("Add contact details");
+  await expect(page.locator('[data-first-run-primary="true"]')).toHaveText(
+    staffCopy("shopHome.firstRun.contactAction"),
+  );
   // A brand-new shop has completed none of the steps yet.
-  await expect(page.getByText("Done", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText(staffCopy("shopHome.firstRun.doneBadge"), { exact: true }),
+  ).toHaveCount(0);
 
   // Regression: the "No boats out today" card used to render here with its
   // heading and nothing else — an empty bordered box as the owner's first
@@ -69,7 +77,9 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
   // step telling it to schedule its first trip (issue #711). The header
   // sentence went with it — "No boats out today" is a quiet Tuesday, not a
   // shop with no board.
-  await expect(page.getByRole("heading", { name: "Nothing is waiting on you" })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: staffCopy("today.todayQueue.emptyHeading") }),
+  ).toHaveCount(0);
   await expect(page.getByText(/surface interval/i)).toHaveCount(0);
   await expect(page.getByText(/No boats out today/)).toHaveCount(0);
 
@@ -77,11 +87,13 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
   // form — not a flag the checklist sets itself — then confirm it reflects.
   // The checklist deep-links to the contact row's fragment, which opens the
   // row — the settings hub keeps its forms behind summary rows.
-  await page.getByRole("link", { name: "Add contact details" }).click();
+  await page.getByRole("link", { name: staffCopy("shopHome.firstRun.contactAction") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}/settings#contact$`));
-  await page.getByLabel("Contact email").fill("hello@firstrun.example.com");
-  await page.getByRole("button", { name: "Save contact details" }).click();
-  await expect(page.getByText("Contact details saved")).toBeVisible();
+  await page
+    .getByLabel(staffCopy("settings.main.contact.emailLabel"))
+    .fill("hello@firstrun.example.com");
+  await page.getByRole("button", { name: staffCopy("settings.main.contact.submit") }).click();
+  await expect(page.getByText(staffCopy("settings.main.notice.contactSaved"))).toBeVisible();
 
   await page.goto(`/shop/${unique}`);
   await expect(
@@ -89,39 +101,43 @@ test("a freshly onboarded shop sees a first-run checklist on Today, and a step c
   ).toBeVisible();
   await expect(page.getByText("1 of 10 done")).toBeVisible();
   await expect(page.locator('[data-first-run-primary="true"]')).toHaveCount(1);
-  await expect(page.locator('[data-first-run-primary="true"]')).toHaveText("Set up profile");
-  await expect(page.getByText("Add your first dive site")).toBeVisible();
+  await expect(page.locator('[data-first-run-primary="true"]')).toHaveText(
+    staffCopy("shopHome.firstRun.profileAction"),
+  );
+  await expect(page.getByText(staffCopy("shopHome.firstRun.siteTitle"))).toBeVisible();
 
   // Every open step that is not the next one is the row itself — its
   // destination named on the stretched link, no button (principle 10). The
   // site step points at the **library**, whose two-door empty state is where a
   // shop chooses between writing a site and copying a published one.
-  await expect(page.getByRole("link", { name: "Add a dive site" })).toHaveAttribute(
-    "href",
-    `/shop/${unique}/dive-sites`,
-  );
+  await expect(
+    page.getByRole("link", { name: staffCopy("shopHome.firstRun.siteAction") }),
+  ).toHaveAttribute("href", `/shop/${unique}/dive-sites`);
 
   // The schedule-link step always offers the link, independent of "done" state.
   await expect(page.getByText(`/s/${unique}`).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: staffCopy("shopHome.firstRun.scheduleCopy") }),
+  ).toBeVisible();
 
   // **The emergency reference is a step of its own** (fifth loop, item 3): a
   // new shop's is blank, and its door lands on the form that fills it.
-  await expect(page.getByRole("link", { name: "Add the numbers" })).toHaveAttribute(
-    "href",
-    `/shop/${unique}/settings/emergency-reference`,
-  );
+  await expect(
+    page.getByRole("link", { name: staffCopy("shopHome.firstRun.emergencyAction") }),
+  ).toHaveAttribute("href", `/shop/${unique}/settings/emergency-reference`);
 
   // **Sign-up published DiveDay's sample release, and the shop is told so**
   // (third UX review, item 30). The checklist asks for it to be read before
   // the first departure lists, and the Waivers page says at rest that divers
   // are signing the sample, with the editor open on arrival.
-  await page.getByRole("link", { name: "Read the release" }).click();
+  await page.getByRole("link", { name: staffCopy("shopHome.firstRun.releaseAction") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}/settings/waivers#release$`));
   await expect(
     page.getByText(staffCopy("waiversStaff.releaseDescription.sampleLive"), { exact: false }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Release text" })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: staffCopy("waiversStaff.fieldLabel") }),
+  ).toBeVisible();
 });
 
 // Sign-up used to offer sixteen hand-listed zones, so a shop in Raja Ampat,
@@ -157,7 +173,7 @@ test("a shop outside the curated dive regions can pick its own timezone", async 
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
 
   // The zone was accepted (an invalid one bounces back to the form) and is
   // persisted on the new shop. First-run intentionally leads with its setup
@@ -167,7 +183,7 @@ test("a shop outside the curated dive regions can pick its own timezone", async 
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
   // The home's heading is the date now, so first-run's "Your shop is live." is the line under it rather than
   // the page's name.
-  await expect(page.getByText("Your shop is live.")).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.pageTitle"))).toBeVisible();
   await page.goto(`/shop/${unique}/settings#timezone`);
   await expect(page.locator('select[name="timezone"]')).toHaveValue("Asia/Jayapura");
 });
@@ -196,14 +212,16 @@ test("a shop that typed a boat at sign-up still sees the checklist, and its depa
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
 
-  await expect(page.getByRole("heading", { name: "First morning" })).toBeVisible();
-  await expect(page.getByText("Add your contact details")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staffCopy("shopHome.firstRun.groupLabel") }),
+  ).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.contactTitle"))).toBeVisible();
   await expect(page.getByText("Put Sea Turtle on sale")).toBeVisible();
-  await expect(page.getByText("Bring your divers over")).toBeVisible();
-  await expect(page.getByText("Invite your team")).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.diversTitle"))).toBeVisible();
+  await expect(page.getByText(staffCopy("shopHome.firstRun.teamTitle"))).toBeVisible();
 
   // Private until priced: the public schedule does not list it.
   await page.goto(`/s/${unique}`);
@@ -236,30 +254,33 @@ test("a freshly onboarded shop finds a way forward on its empty Divers and Order
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
 
   // Divers: nobody on file. The roster's search is also the quick-add door;
   // typing a name and choosing Add diver creates the record and opens it.
   await page.goto(`/shop/${unique}/divers`);
-  await expect(page.getByText("No divers on file yet")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Import your divers" })).toHaveAttribute(
-    "href",
-    `/shop/${unique}/settings/import`,
-  );
-  await page.getByRole("searchbox", { name: "Search divers" }).fill("First Empty Diver");
-  await page.getByRole("button", { name: "Add diver", exact: true }).click();
+  await expect(page.getByText(staffCopy("divers.list.noDiversOnFile"))).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: staffCopy("divers.list.emptyImportAction") }),
+  ).toHaveAttribute("href", `/shop/${unique}/settings/import`);
+  await page
+    .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+    .fill("First Empty Diver");
+  await page
+    .getByRole("button", { name: staffCopy("divers.list.addDiverAction"), exact: true })
+    .click();
   // `?edit=1` opens the one-shot disclosure and FlashParams removes it after
   // the detail page paints, so the settled URL may or may not retain it.
   await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "First Empty Diver" })).toBeVisible();
-  await expect(page.getByLabel("Date of birth")).toBeVisible();
+  await expect(page.getByLabel(staffCopy("divers.page.party.dob"))).toBeVisible();
 
   // Orders: no orders and no connected account. Connecting is a setup step,
   // so it is a card above the list rather than the page's standing primary
   // (UX audit item 20), and the empty state says only what is true.
   await page.goto(`/shop/${unique}/orders`);
-  await expect(page.getByText("No orders yet", { exact: true })).toBeVisible();
+  await expect(page.getByText(staffCopy("orders.index.emptyAll"), { exact: true })).toBeVisible();
   // One door, once: the header holds no primary without an account to send
   // an order from, and the empty state does not repeat the card's door
   // (docs/design/principles.md #8).
@@ -311,13 +332,13 @@ test.describe("a shop signing up from the Caribbean", () => {
       .locator('input[name="ownerPassword"]')
       .filter({ visible: true })
       .fill("pass-123-abc");
-    await page.getByRole("button", { name: "Create your shop" }).click();
+    await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
     await page.waitForURL(new RegExp(`/shop/${unique}$`));
 
     // The checklist names the guess rather than only inviting a look — a step
     // saying "check your units" without saying what they are makes a shop
     // navigate to find out whether it needs to.
-    await expect(page.getByText("Check your currency and depth unit")).toBeVisible();
+    await expect(page.getByText(staffCopy("shopHome.firstRun.unitsTitle"))).toBeVisible();
     await expect(page.getByText(/MXN, meters and Celsius/)).toBeVisible();
 
     // ...and the shop row itself agrees, which is the assertion that the
@@ -349,7 +370,7 @@ test("a setup link opens the form once, and says it no longer works after", asyn
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
 
   await page.goto(link);

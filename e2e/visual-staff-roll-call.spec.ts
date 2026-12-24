@@ -2,6 +2,7 @@ import { factValue } from "./fact-values";
 /** Visual captures: the roster gate and the manifest at sea: roll call, buddy teams and roster refusals. */
 
 import { AT_SEA_DAY_TITLE } from "../src/db/seed/identifiers";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -12,16 +13,14 @@ import {
   openDeckPerson,
   openDiveLog,
   openManifestPerson,
-  openRosterDetails,
-  openRosterNotes,
   openTripAboutRow,
   openTripFromBoard,
   openTripPhase,
   openTripTab,
   personPanel,
-  rosterRow,
   seededTripId,
 } from "./helpers";
+import { openRosterDetails, openRosterNotes, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   ADVANCED_CHARTER,
@@ -37,6 +36,9 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const levelRefusalCopy = staffTranslator("en-US")("shared.tripAdmission.level", {
   level: "Advanced Open Water",
@@ -125,7 +127,9 @@ for (const scheme of ["light", "dark"] as const) {
         // lives in the person's panel, never on the row.
         const missingRow = await manifestRow(page, "Diego Alvarez");
         await openManifestPerson(missingRow);
-        const markNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
+        const markNotBack = personPanel(page).getByRole("button", {
+          name: staff("shared.offlineManifest.single.markNotBackAboard"),
+        });
         await markNotBack.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await markNotBack.click();
         await expect(page.locator("[data-deck-receipt]")).toContainText(
@@ -201,7 +205,7 @@ for (const scheme of ["light", "dark"] as const) {
           const log = await openDiveLog(page, boatOnTheWater.tripId, 1);
           // Waits on a control the open form renders and the closed one does not.
           await log.getByLabel("Actual site").fill("French Reef");
-          await log.getByLabel("Why the plan changed").waitFor();
+          await log.getByLabel(staff("manifest.planChange.reasonLabel")).waitFor();
           await page.mouse.move(0, 0);
           await capture(page, "manifest-plan-change", scheme);
         });
@@ -228,15 +232,23 @@ for (const scheme of ["light", "dark"] as const) {
         await openDeckDetails(page);
         await confirmed;
         const seen = page.getByRole("region", { name: "Seen" });
-        const chip = seen.getByRole("button", { name: "Southern stingray", exact: true });
+        const chip = seen.getByRole("button", {
+          name: diver("marineLife.species.southern-stingray.name"),
+          exact: true,
+        });
         await chip.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await chip.click();
         // Wait on what the write renders: the click resolves when the request leaves.
-        const tally = seen.getByRole("listitem").filter({ hasText: "Southern stingray" });
+        const tally = seen
+          .getByRole("listitem")
+          .filter({ hasText: diver("marineLife.species.southern-stingray.name") });
         await expect(tally).toContainText("1");
         await chip.click();
         await expect(tally).toContainText("2");
-        const grouper = seen.getByRole("button", { name: "Goliath grouper", exact: true });
+        const grouper = seen.getByRole("button", {
+          name: diver("marineLife.species.goliath-grouper.name"),
+          exact: true,
+        });
         await expect(grouper).toBeEnabled();
         await grouper.click();
         await expect(seen.getByRole("listitem")).toHaveCount(2);
@@ -274,7 +286,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openManifestPerson(row);
         // Painted before the shot. Scoped to the row: the print-only copy of the facts carries the heading too.
         await expect(personPanel(page).getByText("Emergency contact")).toBeVisible();
-        await expect(personPanel(page).getByLabel("Add a note only staff can see")).toBeVisible();
+        await expect(
+          personPanel(page).getByLabel(staff("trips.roster.addNoteLabel")),
+        ).toBeVisible();
         // The click leaves the pointer on the summary, which would bank a hover underline.
         await page.mouse.move(0, 0);
         await capture(page, "manifest-person-panel", scheme);
@@ -322,7 +336,10 @@ for (const scheme of ["light", "dark"] as const) {
         await openManifestPerson(await manifestRow(page, "Lena Fischer"));
         const lenaConfirmed = liveRosterConfirmation(page, { tripId, checkpoint: "after_dive_1" });
         await personPanel(page)
-          .getByRole("button", { name: "Mark not back aboard", exact: true })
+          .getByRole("button", {
+            name: staff("shared.offlineManifest.single.markNotBackAboard"),
+            exact: true,
+          })
           .click();
         await expect(page.locator("[data-deck-receipt]")).toContainText(
           staffCopy("manifest.deck.savedMissing"),
@@ -358,7 +375,7 @@ for (const scheme of ["light", "dark"] as const) {
         const boarding = page.getByRole("button", { name: "Boarding", exact: true });
         const home = page
           .locator('form:has(input[name="stage"][value="home"])')
-          .getByRole("button", { name: "Home", exact: true });
+          .getByRole("button", { name: staff("manifest.deck.home"), exact: true });
         await expect(boarding).toBeVisible();
         await expect(home).toBeVisible();
 
@@ -467,7 +484,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(siteHref);
         await page.getByLabel(/Maximum depth/).fill("105");
         await page.getByRole("button", { name: "Save", exact: true }).click();
-        await expect(page.getByText("Dive site saved")).toBeVisible();
+        await expect(page.getByText(staff("diveSites.edit.savedNotice"))).toBeVisible();
         await page.goto(siteHref);
         await expect(page.getByLabel(/Maximum depth/)).toHaveValue("105");
 
@@ -499,15 +516,15 @@ for (const scheme of ["light", "dark"] as const) {
         const row = await rosterRow(page, "Priya Sharma");
         const noteBody = "Visual regression seed note for the undo toast.";
         await openRosterNotes(row);
-        await row.getByLabel("Add a note only staff can see").fill(noteBody);
-        await row.getByRole("button", { name: "Add private note" }).click();
+        await row.getByLabel(staff("trips.roster.addNoteLabel")).fill(noteBody);
+        await row.getByRole("button", { name: staff("trips.roster.addPrivateNote") }).click();
         // Adding a note does not navigate: the note appearing is the confirmation.
         await row.getByText(noteBody).waitFor();
 
         // The disclosure is still open, hence the helper, which checks before clicking.
         await openRosterNotes(row);
-        await row.getByRole("button", { name: "Delete" }).click();
-        await page.getByText("Private note deleted").waitFor();
+        await row.getByRole("button", { name: staff("trips.roster.delete") }).click();
+        await page.getByText(staff("trips.roster.noteDeletedToast")).waitFor();
         await capture(page, "trip-guests-note-undo", scheme);
       });
 

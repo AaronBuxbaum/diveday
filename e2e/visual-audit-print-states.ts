@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { signedInAsOwner, test } from "./fixtures";
 import type { AuditPrintCapture } from "./visual-audit-capture";
+
+const staff = staffTranslator("en-US");
 
 export function registerPrintAuditCaptures(capturePrint: AuditPrintCapture) {
   test.describe("print — additional document states", () => {
@@ -12,9 +15,9 @@ export function registerPrintAuditCaptures(capturePrint: AuditPrintCapture) {
         .getByRole("link", { name: /Breathes wet at depth/ })
         .first()
         .click();
-      await page.getByRole("link", { name: "Print claim tag" }).click();
+      await page.getByRole("link", { name: staff("workOrders.detail.claimTag") }).click();
       // This printable document deliberately has no main landmark.
-      await page.getByRole("heading", { name: "What we have" }).waitFor();
+      await page.getByRole("heading", { name: staff("workOrders.tag.piecesHeading") }).waitFor();
       await capturePrint(page, "work-order-claim-tag");
     });
   });

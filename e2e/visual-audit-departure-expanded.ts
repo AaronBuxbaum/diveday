@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
 import {
@@ -11,9 +12,7 @@ import {
   openBoatCheck,
   openDeckDetails,
   openDeckPerson,
-  openIfClosed,
   openManifestPerson,
-  openRosterNotes,
   openRosterRow,
   openTripAboutRow,
   openTripActivity,
@@ -27,6 +26,7 @@ import {
   tripPathByTitle,
   writeCourseForm,
 } from "./helpers";
+import { openRosterNotes } from "./roster-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 import { liveRosterConfirmation } from "./visual-harness";
 

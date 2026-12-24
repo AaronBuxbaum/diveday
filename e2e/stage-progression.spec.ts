@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, seededTripId } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 test("the stage strip keeps repeat and backward taps available", async ({ page }, testInfo) => {
@@ -7,7 +10,7 @@ test("the stage strip keeps repeat and backward taps available", async ({ page }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/shop/blue-mantis/trips/${id}/manifest`);
   await openDeckDetails(page);
-  const strip = page.getByRole("region", { name: "Where the boat is" });
+  const strip = page.getByRole("region", { name: staff("manifest.stage.legend") });
   await expect(strip).toBeVisible();
   await offlineCopySaved(page);
   await strip.screenshot({ path: testInfo.outputPath("stage-phone.png") });

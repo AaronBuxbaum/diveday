@@ -6,6 +6,8 @@ import { expect, makeActivitySafe, READ_ONLY, test } from "./fixtures";
 import { STAFF_DAY_HEADING, signOut } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const diver = diverTranslator("en-US");
+
 /**
  * A session is a database row under Better Auth (`account_sessions`, the `session` model in
  * `src/db/accounts/auth.ts`): a live sign-in through the form inserts one and signing out deletes it.
@@ -17,7 +19,7 @@ import { seedFacts } from "./shop-facts";
 test("unauthenticated /shop redirects to sign-in", { tag: READ_ONLY }, async ({ page }) => {
   await page.goto("/shop");
   await expect(page).toHaveURL(/\/sign-in/);
-  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("account.signIn.title") })).toBeVisible();
 });
 
 // story: OWN-01
@@ -27,9 +29,9 @@ test("wrong password shows a friendly error and stays signed out", { tag: READ_O
   await page.goto("/sign-in");
   // Sign-in is for staff; the demo playground entry stays on the homepage only.
   await expect(page.getByRole("button", { name: "Explore the demo shop" })).toHaveCount(0);
-  await page.getByLabel("Email").fill(DEV_STAFF_LOGINS.owner.email);
-  await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel(diver("account.common.email")).fill(DEV_STAFF_LOGINS.owner.email);
+  await page.getByLabel(diver("account.common.password")).fill("wrong-password");
+  await page.getByRole("button", { name: diver("account.signIn.submit"), exact: true }).click();
   // Filtered because Next's route announcer is also role="alert".
   await expect(page.getByRole("alert").filter({ hasText: "don’t match" })).toBeVisible();
   await page.goto("/shop");
@@ -39,9 +41,9 @@ test("wrong password shows a friendly error and stays signed out", { tag: READ_O
 // story: OWN-01
 test("staff sign-in lands on the shop dashboard and sign-out locks it again", async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(DEV_STAFF_LOGINS.owner.email);
-  await page.getByLabel("Password").fill(DEV_STAFF_LOGINS.owner.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel(diver("account.common.email")).fill(DEV_STAFF_LOGINS.owner.email);
+  await page.getByLabel(diver("account.common.password")).fill(DEV_STAFF_LOGINS.owner.password);
+  await page.getByRole("button", { name: diver("account.signIn.submit"), exact: true }).click();
 
   // Straight to the staffer's own shop, not through the bare /shop.
   await expect(page).toHaveURL(/\/shop\/blue-mantis$/);
@@ -67,9 +69,9 @@ test("/shop opens a signed-in staffer's shop even when the edge cannot decide", 
   tag: READ_ONLY,
 }, async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(DEV_STAFF_LOGINS.owner.email);
-  await page.getByLabel("Password").fill(DEV_STAFF_LOGINS.owner.password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel(diver("account.common.email")).fill(DEV_STAFF_LOGINS.owner.email);
+  await page.getByLabel(diver("account.common.password")).fill(DEV_STAFF_LOGINS.owner.password);
+  await page.getByRole("button", { name: diver("account.signIn.submit"), exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
 
   await page.context().clearCookies({ name: "better-auth.session_data" });
@@ -120,14 +122,18 @@ test.describe("pending second-factor sign-in", () => {
   }) => {
     await enrollSignInChallenge(page, privateShop.slug);
     const pending = await startSignInChallenge(page, privateShop.ownerEmail);
-    await page.getByRole("button", { name: "Back to sign in", exact: true }).click();
+    await page
+      .getByRole("button", { name: diver("account.common.backToSignIn"), exact: true })
+      .click();
     await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    await expect(page.getByLabel(diver("account.common.password"), { exact: true })).toBeVisible();
     if (!pending) throw new Error("pending cookie missing");
     await page.context().addCookies([pending]);
     await page.goto("/sign-in?error=two-factor");
-    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Sign-in code" })).toHaveCount(0);
+    await expect(page.getByLabel(diver("account.common.password"), { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: diver("account.signIn.twoFactorCode") }),
+    ).toHaveCount(0);
     await expect(
       page
         .getByRole("alert")
@@ -142,10 +148,12 @@ test.describe("pending second-factor sign-in", () => {
     const enrolled = await enrollSignInChallenge(page, privateShop.slug);
     await startSignInChallenge(page, privateShop.ownerEmail);
     await seedFacts(page.request, ["authChallengeExpired"], { slug: privateShop.slug });
-    await page.getByRole("textbox", { name: "Sign-in code" }).fill(enrolled.recoveryCodes[0]);
-    await page.getByRole("button", { name: "Verify", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: diver("account.signIn.twoFactorCode") })
+      .fill(enrolled.recoveryCodes[0]);
+    await page.getByRole("button", { name: diver("account.signIn.verify"), exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in\?error=restart$/);
-    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    await expect(page.getByLabel(diver("account.common.password"), { exact: true })).toBeVisible();
     expect(
       (await page.context().cookies()).some((cookie) => cookie.name.endsWith("session_token")),
     ).toBe(false);
@@ -160,8 +168,8 @@ test.describe("pending second-factor sign-in", () => {
     const refusal = page
       .getByRole("alert")
       .filter({ hasText: diverTranslator("en-US")("account.signIn.invalidCode") });
-    await page.getByRole("textbox", { name: "Sign-in code" }).fill("AAAAAA");
-    await page.getByRole("button", { name: "Verify", exact: true }).click();
+    await page.getByRole("textbox", { name: diver("account.signIn.twoFactorCode") }).fill("AAAAAA");
+    await page.getByRole("button", { name: diver("account.signIn.verify"), exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in\?error=invalid-code$/);
     await expect(refusal).toBeVisible();
     let release!: () => void;
@@ -180,16 +188,22 @@ test.describe("pending second-factor sign-in", () => {
       } else await route.continue();
     });
     try {
-      await page.getByRole("textbox", { name: "Sign-in code" }).fill("BBBBBB");
-      await page.getByRole("button", { name: "Verify", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Signing in…", exact: true })).toBeDisabled();
+      await page
+        .getByRole("textbox", { name: diver("account.signIn.twoFactorCode") })
+        .fill("BBBBBB");
+      await page.getByRole("button", { name: diver("account.signIn.verify"), exact: true }).click();
+      await expect(
+        page.getByRole("button", { name: diver("account.signIn.signingIn"), exact: true }),
+      ).toBeDisabled();
       await expect(refusal).toBeHidden();
     } finally {
       release();
       await delivered;
       await page.unroute("**/sign-in*");
     }
-    await expect(page.getByRole("button", { name: "Verify", exact: true })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: diver("account.signIn.verify"), exact: true }),
+    ).toBeEnabled();
     await expect(refusal).toBeVisible();
   });
 
@@ -203,24 +217,30 @@ test.describe("pending second-factor sign-in", () => {
       `@${privateShop.slug}.demo.invalid`,
     );
     await page.goto("/sign-in");
-    await page.getByLabel("Email", { exact: true }).fill(captainEmail);
-    await page.getByLabel("Password", { exact: true }).fill(DEMO_BYPASS_PASSWORD);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel(diver("account.common.email"), { exact: true }).fill(captainEmail);
+    await page
+      .getByLabel(diver("account.common.password"), { exact: true })
+      .fill(DEMO_BYPASS_PASSWORD);
+    await page.getByRole("button", { name: diver("account.signIn.submit"), exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}$`));
     expect(
       (await page.context().cookies()).some((cookie) => cookie.name.endsWith("session_token")),
     ).toBe(true);
-    await page.getByRole("button", { name: "Switch role", exact: true }).click();
+    await page.getByRole("button", { name: diver("demo.switchRole"), exact: true }).click();
     await page.getByRole("button", { name: "Switch to Owner", exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in\?error=two-factor$/);
-    await expect(page.getByRole("textbox", { name: "Sign-in code" })).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: diver("account.signIn.twoFactorCode") }),
+    ).toBeVisible();
     expect(
       (await page.context().cookies()).some(
         (cookie) => cookie.name.endsWith("session_token") || cookie.name.endsWith("session_data"),
       ),
     ).toBe(false);
-    await page.getByRole("button", { name: "Back to sign in", exact: true }).click();
-    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    await page
+      .getByRole("button", { name: diver("account.common.backToSignIn"), exact: true })
+      .click();
+    await expect(page.getByLabel(diver("account.common.password"), { exact: true })).toBeVisible();
     expect(
       (await page.context().cookies()).some((cookie) => cookie.name.endsWith("session_token")),
     ).toBe(false);
@@ -240,18 +260,28 @@ test.describe("pending second-factor sign-in", () => {
     try {
       const nativePage = makeActivitySafe(await native.newPage());
       await nativePage.goto("/sign-in");
-      await expect(nativePage.getByLabel("Email", { exact: true })).toBeVisible();
-      await nativePage.getByLabel("Email", { exact: true }).fill(privateShop.ownerEmail);
-      await nativePage.getByLabel("Password", { exact: true }).fill(DEMO_BYPASS_PASSWORD);
-      await nativePage.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(
+        nativePage.getByLabel(diver("account.common.email"), { exact: true }),
+      ).toBeVisible();
+      await nativePage
+        .getByLabel(diver("account.common.email"), { exact: true })
+        .fill(privateShop.ownerEmail);
+      await nativePage
+        .getByLabel(diver("account.common.password"), { exact: true })
+        .fill(DEMO_BYPASS_PASSWORD);
+      await nativePage
+        .getByRole("button", { name: diver("account.signIn.submit"), exact: true })
+        .click();
       await expect(nativePage).toHaveURL(/\/sign-in\?error=two-factor$/);
       await expect(nativePage.locator('input[name="password"], input[name="email"]')).toHaveCount(
         0,
       );
       await nativePage
-        .getByRole("textbox", { name: "Sign-in code" })
+        .getByRole("textbox", { name: diver("account.signIn.twoFactorCode") })
         .fill(enrolled.recoveryCodes[0]);
-      await nativePage.getByRole("button", { name: "Verify", exact: true }).click();
+      await nativePage
+        .getByRole("button", { name: diver("account.signIn.verify"), exact: true })
+        .click();
       await expect(nativePage).toHaveURL(new RegExp(`/shop/${privateShop.slug}$`));
     } finally {
       await native.close();

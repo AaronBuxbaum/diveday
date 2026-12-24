@@ -14,8 +14,8 @@ import {
   openOnThisPhone,
   openTripFromBoard,
   openTripTab,
-  rosterRow,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 
 const staff = staffTranslator("en-US");
 
@@ -145,7 +145,9 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     await offlineCopySaved(page);
     await page.goto(`/offline-manifest?trip=${DEMO_TODAY_TRIP_ID}&checkpoint=after_dive_1`);
     await openDeckDetails(page);
-    await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staff("shared.offlineManifest.single.eyebrow"), { exact: true }),
+    ).toBeVisible();
     await expect
       .poll(() => activeShellState(page, oldVersion, currentCache))
       .toEqual({ version: oldVersion, shellCached: true, priorCachePresent: false });
@@ -153,7 +155,7 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     await context.setOffline(true);
     await page.reload();
     await openDeckDetails(page);
-    await expect(page.getByText("No signal · device copy")).toBeVisible();
+    await expect(page.getByText(staff("shared.connectivity.offlineWithCopy"))).toBeVisible();
     await expect(page.getByRole("button", { name: "After dive 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -198,14 +200,14 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     await context.setOffline(true);
     await page.reload();
     await openDeckDetails(page);
-    await expect(page.getByText("No signal · device copy")).toBeVisible();
+    await expect(page.getByText(staff("shared.connectivity.offlineWithCopy"))).toBeVisible();
     await expect(page.getByRole("button", { name: "After dive 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     const preservedCrewRow = await savedPersonDetails(page, CAPTAIN_NAME);
     await expect(
-      preservedCrewRow.getByRole("button", { name: "Aboard — tap again to undo" }),
+      preservedCrewRow.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
     ).toBeVisible();
   } finally {
     await context.setOffline(false);
@@ -280,7 +282,7 @@ test("a captain who lost the saved copy to storage eviction still lands on a pag
   // Asserted against the whole shell so a failure prints what the captain saw: still opening, a roster
   // that survived, or the error boundary.
   await expect(page.locator("main").filter({ visible: true })).toContainText(
-    "Nothing saved on this phone yet",
+    staff("shared.offlineManifest.single.emptyHeading"),
   );
 
   await context.setOffline(false);
@@ -369,7 +371,9 @@ test("the offline shell asks who it is signed in as without pulling the roster t
   // The shell is outside the staff layout that mounts `OfflineManifestAutoSave`, so its tenant lookup is
   // the only offline-manifest request this navigation makes.
   await page.goto("/offline-manifest");
-  await expect(page.getByRole("heading", { name: "Saved on this device" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("shared.offlineManifest.list.headingWithTrips") }),
+  ).toBeVisible();
   await expect.poll(() => offlineApiPaths.includes("/api/offline-manifests/identity")).toBe(true);
   expect(offlineApiPaths).not.toContain("/api/offline-manifests/upcoming");
 });
@@ -421,7 +425,9 @@ test("a copy opened because DiveDay was slow says so from the list on, and offer
   await context.setOffline(true);
   await expect(page.getByText(/Count heads on the boat/)).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByText("Fresh copy")).toHaveCount(0);
+  await expect(page.getByText(staff("shared.offlineManifest.freshnessPill.current"))).toHaveCount(
+    0,
+  );
   await expect(page.getByText(staff("shared.connectivity.online"), { exact: true })).toHaveCount(0);
   // Reconnect verifies the tenant before remounting the saved trip, and its Details disclosure closes:
   // await the recovery message, then reopen it to take the live route.
@@ -485,7 +491,9 @@ test("visiting any shop page auto-saves the near-term board without opening a ma
   // The root path's failed navigation redirects here, naming why (`fallback=failed`), and the list keeps
   // that on the trip it opens.
   await expect(page).toHaveURL(/\/offline-manifest\?fallback=failed$/);
-  await expect(page.getByRole("heading", { name: "Saved on this device" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("shared.offlineManifest.list.headingWithTrips") }),
+  ).toBeVisible();
   await expect(page.getByText("Two-Tank Reef — Molasses & French")).toBeVisible();
   await page.getByText("Two-Tank Reef — Molasses & French").click();
   await expect(page).toHaveURL(/\/offline-manifest\?trip=[^&]+&fallback=failed$/);
@@ -507,20 +515,26 @@ test("a checklist tap made offline queues, then syncs once signal returns", asyn
 
   await offlineCopySaved(page);
   await openOnThisPhone(page);
-  await page.getByRole("button", { name: "Refresh now" }).click();
+  await page
+    .getByRole("button", { name: staff("shared.offlineManifest.shellVersion.refreshButton") })
+    .click();
   await expect(
     page.getByText(staff("trips.offlineManifestManager.freshnessCurrent")),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Open offline roll call" }).click();
+  await page
+    .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+    .click();
   await openDeckDetails(page);
-  await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(staff("shared.offlineManifest.single.eyebrow"), { exact: true }),
+  ).toBeVisible();
 
   // Only an activated worker catches the reload; otherwise it reaches the network and fails.
   await waitForShellPrimed(page);
   await context.setOffline(true);
   await page.reload();
   await openDeckDetails(page);
-  await expect(page.getByText("No signal · device copy")).toBeVisible();
+  await expect(page.getByText(staff("shared.connectivity.offlineWithCopy"))).toBeVisible();
 
   // The offline viewer, its checklist still standing open.
   const item = page.getByRole("button", { name: "Fire extinguisher aboard and charged" });
@@ -556,22 +570,30 @@ test("a counter check-in made offline queues, then syncs and lands on the live c
 
   await offlineCopySaved(page);
   await openOnThisPhone(page);
-  await page.getByRole("button", { name: "Refresh now" }).click();
+  await page
+    .getByRole("button", { name: staff("shared.offlineManifest.shellVersion.refreshButton") })
+    .click();
   await expect(
     page.getByText(staff("trips.offlineManifestManager.freshnessCurrent")),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Open offline roll call" }).click();
+  await page
+    .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+    .click();
   await openDeckDetails(page);
-  await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(staff("shared.offlineManifest.single.eyebrow"), { exact: true }),
+  ).toBeVisible();
 
   // Only an activated worker catches the reload; otherwise it reaches the network and fails.
   await waitForShellPrimed(page);
   await context.setOffline(true);
   await page.reload();
   await openDeckDetails(page);
-  await expect(page.getByText("No signal · device copy")).toBeVisible();
+  await expect(page.getByText(staff("shared.connectivity.offlineWithCopy"))).toBeVisible();
 
-  const counter = page.getByRole("region", { name: "At the counter" });
+  const counter = page.getByRole("region", {
+    name: staff("shared.offlineManifest.single.counter.heading"),
+  });
   await expect(counter).toBeVisible();
   // Blocked divers get no control, as on the live counter: the row says what is in the way.
   await expect(counter.getByRole("button", { name: /Priya Sharma/ })).toHaveCount(0);
@@ -579,7 +601,9 @@ test("a counter check-in made offline queues, then syncs and lands on the live c
 
   // The row says which question it answers, in the live counter's words.
   const diego = counter.getByRole("button", { name: /Diego Alvarez/ });
-  await expect(diego).toContainText("Check in");
+  await expect(diego).toContainText(
+    staff("shared.offlineManifest.single.counter.notCheckedInLabel"),
+  );
   await expect(diego).toHaveAttribute("aria-pressed", "false");
   await diego.click();
   await expect(diego).toHaveAttribute("aria-pressed", "true");
@@ -634,5 +658,7 @@ test("a failed reload of the counter lands on this device's saved copy", async (
   // The redirect carries the focus across and says why (`fallback=failed`).
   await expect(page).toHaveURL(new RegExp(`/offline-manifest\\?trip=${tripId}&fallback=failed$`));
   await openDeckDetails(page);
-  await expect(page.getByRole("region", { name: "At the counter" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: staff("shared.offlineManifest.single.counter.heading") }),
+  ).toBeVisible();
 });

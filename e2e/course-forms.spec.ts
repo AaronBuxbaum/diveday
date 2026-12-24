@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
 import { expect, signedInAsOwner, test } from "./fixtures";
@@ -6,12 +7,14 @@ import {
   e2eNow,
   openThreadStep,
   requireCourseForm,
-  rosterRow,
   scheduleCrewedOpenWaterSession,
   signInAsOwner,
   signOut,
   writeCourseForm,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
 
 const staffCopy = staffTranslator("en-US");
 
@@ -79,12 +82,12 @@ test.describe("course forms", () => {
     // 4. The student signs it on the prep link's own forms page.
     await page.goto(readyPath);
     const sign = await openThreadStep(page, "sign");
-    await sign.getByRole("link", { name: "Sign course forms" }).click();
+    await sign.getByRole("link", { name: diver("ready.signCourseForms") }).click();
     await expect(page.getByRole("heading", { level: 1, name: formTitle })).toBeVisible();
-    await page.getByLabel("Type your full name").fill(student);
+    await page.getByLabel(diver("waiver.typeFullName")).fill(student);
     await page.getByRole("checkbox", { name: /I have read this form/ }).check();
-    await page.getByRole("button", { name: "Sign form" }).click();
-    await expect(page.getByText("Course forms signed")).toBeVisible();
+    await page.getByRole("button", { name: diver("courseForms.signButton") }).click();
+    await expect(page.getByText(diver("courseForms.doneTitle"))).toBeVisible();
 
     // 5. The roster clears.
     await signInAsOwner(page);
@@ -146,7 +149,9 @@ test.describe("course-form disclosure anchors", () => {
       node.noValidate = true;
     });
     const refused = page.waitForURL(/notice=course-form-invalid/);
-    await form.getByRole("button", { name: "Add form", exact: true }).click();
+    await form
+      .getByRole("button", { name: staffCopy("waiversStaff.courseForms.create"), exact: true })
+      .click();
     await refused;
     await expect(parent).toHaveAttribute("open", "");
     await expect(form).toHaveAttribute("open", "");

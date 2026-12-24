@@ -1,4 +1,7 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, READ_ONLY, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
 
 function instant(event: string, field: string): Date {
   const value = new RegExp(`${field}:(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z`).exec(
@@ -24,11 +27,14 @@ for (const course of [
     page,
   }) => {
     await page.goto(`/s/blue-mantis/courses/${course.slug}`);
-    await page.getByRole("link", { name: "Enroll on this date", exact: true }).first().click();
+    await page
+      .getByRole("link", { name: diver("course.enrollOnThisDate"), exact: true })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}/);
     await expect(page.getByRole("heading", { name: course.title, exact: true })).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Add to calendar" }).click();
+    await page.getByRole("link", { name: diver("trip.addToCalendar") }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe("blue-mantis-trip.ics");
     const stream = await download.createReadStream();

@@ -3,6 +3,8 @@ import { totpCode } from "../src/lib/accounts/totp";
 import { expect, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const staffCopy = staffTranslator("en-US");
+
 const recoveryWarningCopy = staffTranslator("en-US")("settings.security.recoveryWarning");
 
 const enrollmentStartedCopy = staffTranslator("en-US")(
@@ -34,11 +36,13 @@ test.describe("account security settings", () => {
     privateShop,
   }) => {
     await page.goto(`/shop/${privateShop.slug}/me/security`);
-    await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toBeVisible();
-    await expect(page.getByText("Not enabled")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staffCopy("settings.security.title") }),
+    ).toBeVisible();
+    await expect(page.getByText(staffCopy("settings.security.notEnabled"))).toBeVisible();
 
-    await page.getByText("Set up two-factor", { exact: true }).click();
-    await page.getByRole("button", { name: "Start setup" }).click();
+    await page.getByText(staffCopy("settings.security.setupDisclosure"), { exact: true }).click();
+    await page.getByRole("button", { name: staffCopy("settings.security.start") }).click();
     await expect(page.getByText(enrollmentStartedCopy)).toBeVisible();
 
     // The secret is what an authenticator app would be given; the code below is
@@ -49,15 +53,19 @@ test.describe("account security settings", () => {
     const secret = (await page.locator("code").first().innerText()).trim();
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
     await page
-      .getByRole("textbox", { name: "Authenticator code" })
+      .getByRole("textbox", { name: staffCopy("settings.security.codeLabel") })
       .fill(totpCode(secret, Date.parse(E2E_FROZEN_CLOCK)));
-    await page.getByRole("button", { name: "Enable", exact: true }).click();
+    await page
+      .getByRole("button", { name: staffCopy("settings.security.enable"), exact: true })
+      .click();
 
-    await expect(page.getByText("Two-factor authentication enabled")).toBeVisible();
+    await expect(page.getByText(staffCopy("settings.security.notice.enabled"))).toBeVisible();
     // The status badge carries a tone glyph beside its word, so the button is
     // the unambiguous read on the state.
-    await expect(page.getByRole("button", { name: "Disable two-factor" })).toBeVisible();
-    await expect(page.getByText("Not enabled")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staffCopy("settings.security.disable") }),
+    ).toBeVisible();
+    await expect(page.getByText(staffCopy("settings.security.notEnabled"))).toHaveCount(0);
 
     // A narrow keyboard walk checks that the server-identified session's
     // device is labeled and its sessions, with their technical fingerprint,
@@ -78,13 +86,17 @@ test.describe("account security settings", () => {
 
     // The reveal, which is the only moment ten usable codes exist anywhere: the
     // shop is told to save them because DiveDay keeps only their hashes.
-    await expect(page.getByText("Recovery codes", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staffCopy("settings.security.recoveryHeading"), { exact: true }),
+    ).toBeVisible();
     await expect(page.locator("code")).toHaveCount(10);
     await expect(page.getByText(recoveryWarningCopy)).toBeVisible();
 
     // Enrolment is durable, not a rendering of the form that just submitted.
     await page.reload();
-    await expect(page.getByRole("button", { name: "Disable two-factor" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: staffCopy("settings.security.disable") }),
+    ).toBeVisible();
 
     // Revoking the device you are reading on is the honest end of this flow —
     // a freshly minted shop has exactly one session, and taking it away has to
@@ -94,22 +106,33 @@ test.describe("account security settings", () => {
     // The Revoke sits inside the device row's "Show sessions"; the reload
     // closed it, so it opens again first.
     await sessions.first().click();
-    await page.getByRole("button", { name: "Revoke", exact: true }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toHaveCount(0);
+    await page
+      .getByRole("button", { name: staffCopy("settings.security.revoke"), exact: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staffCopy("settings.security.title") }),
+    ).toHaveCount(0);
     await page.goto(`/shop/${privateShop.slug}/me/security`);
-    await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 1, name: staffCopy("settings.security.title") }),
+    ).toHaveCount(0);
   });
 
   test("refuses a code that is not the current one", async ({ page, privateShop }) => {
     await page.goto(`/shop/${privateShop.slug}/me/security`);
-    await page.getByText("Set up two-factor", { exact: true }).click();
-    await page.getByRole("button", { name: "Start setup" }).click();
+    await page.getByText(staffCopy("settings.security.setupDisclosure"), { exact: true }).click();
+    await page.getByRole("button", { name: staffCopy("settings.security.start") }).click();
     await expect(page.getByText(enrollmentStartedCopy)).toBeVisible();
 
-    await page.getByRole("textbox", { name: "Authenticator code" }).fill("000000");
-    await page.getByRole("button", { name: "Enable", exact: true }).click();
+    await page
+      .getByRole("textbox", { name: staffCopy("settings.security.codeLabel") })
+      .fill("000000");
+    await page
+      .getByRole("button", { name: staffCopy("settings.security.enable"), exact: true })
+      .click();
 
-    await expect(page.getByText("That code was not accepted.")).toBeVisible();
-    await expect(page.getByText("Not enabled")).toBeVisible();
+    await expect(page.getByText(staffCopy("settings.security.notice.codeInvalid"))).toBeVisible();
+    await expect(page.getByText(staffCopy("settings.security.notEnabled"))).toBeVisible();
   });
 });

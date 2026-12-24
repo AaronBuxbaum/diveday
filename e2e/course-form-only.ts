@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * Take every form off a course, on its page, and wait for the save. The demo's
@@ -18,5 +21,5 @@ export async function clearCourseForms(page: Page, courseSlug: string): Promise<
     if (await box.isChecked()) await box.uncheck();
   }
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Course page saved")).toBeVisible();
+  await expect(page.getByText(staff("courses.edit.noticeSaved"))).toBeVisible();
 }

@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 /**
  * Per-shop Stripe Tax (issue #959, ADR
@@ -107,19 +110,25 @@ test.describe("Stripe Tax opt-in", () => {
 
     const newOrder = `/shop/${privateShop.slug}/orders?add=1`;
     await page.goto(newOrder);
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Customer billing address" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: staff("orders.new.title") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: staff("orders.new.taxLocationLegend") }),
+    ).toHaveCount(0);
 
     await setTax(page, privateShop.slug, true);
 
     await page.goto(newOrder);
-    const billing = page.getByRole("group", { name: "Customer billing address" });
+    const billing = page.getByRole("group", { name: staff("orders.new.taxLocationLegend") });
     await expect(billing).toBeVisible();
     // The field that actually picks the jurisdiction, and the one the domain
     // layer refuses to send without (`isUsableInvoiceCustomerAddress`). Exact,
     // because a substring "Address" also matches "Address line 2" beside it.
-    await expect(billing.getByLabel("Address", { exact: true })).toHaveAttribute("required", "");
-    await expect(billing.getByLabel("Country code", { exact: true })).toHaveAttribute(
+    await expect(
+      billing.getByLabel(staff("orders.new.addressLine1"), { exact: true }),
+    ).toHaveAttribute("required", "");
+    await expect(billing.getByLabel(staff("orders.new.country"), { exact: true })).toHaveAttribute(
       "required",
       "",
     );

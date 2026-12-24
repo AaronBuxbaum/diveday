@@ -5,6 +5,8 @@ import { DEMO_EMAIL_DOMAIN } from "../src/lib/demo/demo-identity";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { signInAs } from "./helpers";
 
+const diver = diverTranslator("en-US");
+
 const sessionEndedCopy = diverTranslator("en-US")("account.signIn.sessionEnded");
 
 const disabledCopy = staffTranslator("en-US")("settings.team.notice.disabled");
@@ -87,7 +89,9 @@ test.describe("a disabled staff account loses its live session", () => {
     // merely not-yet-observed.
     await captainPage.goto("/sign-in?session=ended");
     await expect(captainPage).toHaveURL(/\/sign-in\?session=ended$/);
-    await expect(captainPage.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+    await expect(
+      captainPage.getByRole("heading", { name: diver("account.signIn.title") }),
+    ).toBeVisible();
 
     await captainContext.close();
   });

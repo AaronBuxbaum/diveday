@@ -1,10 +1,13 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 test("the diver search keeps its initial focus after session verification", async ({ page }) => {
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/divers");
-  const search = page.getByPlaceholder("Search people");
+  const search = page.getByPlaceholder(staff("divers.list.searchPlaceholder"));
   await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
   await expect(search).toBeFocused();
 });
@@ -15,7 +18,7 @@ test("the new departure field keeps its initial focus after session verification
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/schedule/board?add=full");
   await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
-  await expect(page.getByLabel("What is it")).toBeFocused();
+  await expect(page.getByLabel(staff("schedule.builder.whatIsIt"))).toBeFocused();
 });
 
 test("real staff input renews the session; an expired warm cookie reaches sign-in", async ({
@@ -40,7 +43,7 @@ test("real staff input renews the session; an expired warm cookie reaches sign-i
     (await page.request.post("/api/test/age-staff-session", { data: { age: "idle" } })).status(),
   ).toBe(204);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  const locked = page.getByRole("alertdialog", { name: "Session paused" });
+  const locked = page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") });
   await expect(locked).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(locked.locator(":focus")).toHaveCount(1);
@@ -61,7 +64,7 @@ test("a staff 404 locks its open search results when the session expires", async
     (await page.request.post("/api/test/age-staff-session", { data: { age: "idle" } })).status(),
   ).toBe(204);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  const locked = page.getByRole("alertdialog", { name: "Session paused" });
+  const locked = page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") });
   await expect(locked).toBeVisible();
   const result = page.getByRole("option", { name: "Priya Sharma", exact: true });
   expect(await result.evaluate((option) => Boolean(option.closest("[inert]")))).toBe(true);

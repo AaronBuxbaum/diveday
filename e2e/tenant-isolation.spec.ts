@@ -1,7 +1,11 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * Cross-shop tenant isolation on `/shop/[shopSlug]/**`.
@@ -85,12 +89,14 @@ test("a second shop's owner reaches none of Blue Mantis's staff surfaces", async
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
   // Staff chrome does render — for their *own* shop. Without this the 404s
   // below could just as well mean "this account is not staff anywhere": the
   // section nav is chrome that only a shop's own staff ever see.
-  await expect(page.getByRole("navigation", { name: "Main", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true }),
+  ).toBeVisible();
 
   // The public schedule stays public, for this signed-in outsider as much as
   // for an anonymous visitor. It lives at
@@ -108,7 +114,9 @@ test("a second shop's owner reaches none of Blue Mantis's staff surfaces", async
   // …and they get the *visitor's* chrome on it: the shop's own public header,
   // never Blue Mantis's staff nav or its pending-work counts.
   await expect(page.getByRole("link", { name: OTHER_SHOP_NAME }).first()).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Not ready" })).toHaveCount(0);
 
   // A real Blue Mantis trip id, read off that same public page — the strongest
@@ -135,7 +143,7 @@ test("a second shop's owner reaches none of Blue Mantis's staff surfaces", async
     // argument to `expect` names the path in the failure message, since every
     // iteration of this loop asserts the same thing.
     await expect(
-      page.getByRole("heading", { name: "We couldn’t find that page" }),
+      page.getByRole("heading", { name: staff("shared.notFound.heading") }),
       path,
     ).toBeVisible();
     // Nothing of the other tenant leaks onto it: not the shop's identity
@@ -143,13 +151,19 @@ test("a second shop's owner reaches none of Blue Mantis's staff surfaces", async
     // not a single row of its roster.
     await expect(page.getByText(OTHER_SHOP_NAME), path).toHaveCount(0);
     await expect(page.getByText(OTHER_SHOP_DIVER), path).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Main", exact: true }), path).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", {
+        name: staff("shared.shopSections.navAriaLabel"),
+        exact: true,
+      }),
+      path,
+    ).toHaveCount(0);
     // The one door is the reader's own day, off their session, never the
     // shop the URL claimed (UX audit 2026-10-07, item 13).
-    await expect(page.getByRole("link", { name: "Back to Today" }), path).toHaveAttribute(
-      "href",
-      `/shop/${unique}`,
-    );
+    await expect(
+      page.getByRole("link", { name: staff("shared.notFound.backToToday") }),
+      path,
+    ).toHaveAttribute("href", `/shop/${unique}`);
   }
 
   // A hand-supplied x-diveday-path claiming a public route must not soften
@@ -218,14 +232,14 @@ test("a mistyped id in a staff path segment is a 404, never a 500", async ({ pag
     const response = await page.goto(path);
     expect(response?.status(), path).toBeLessThan(500);
     await expect(
-      page.getByRole("heading", { name: "We couldn’t find that page" }),
+      page.getByRole("heading", { name: staff("shared.notFound.heading") }),
       path,
     ).toBeVisible();
     // A staffer's miss goes back to their day, never to the sales site.
-    await expect(page.getByRole("link", { name: "Back to Today" }), path).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis",
-    );
+    await expect(
+      page.getByRole("link", { name: staff("shared.notFound.backToToday") }),
+      path,
+    ).toHaveAttribute("href", "/shop/blue-mantis");
   }
 });
 
@@ -247,5 +261,5 @@ test("a mistyped trip id on a shop's public page is a 404 for an anonymous visit
   // The *shop's* refusal, not DiveDay's app-wide one: a `notFound()` in this
   // namespace renders inside the shop's chrome and offers its schedule (issue
   // #765).
-  await expect(page.getByRole("heading", { name: "That page isn’t here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("notFound.shop.heading") })).toBeVisible();
 });

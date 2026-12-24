@@ -4,6 +4,8 @@ import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openAddAGuest, openTripFromBoard } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const replyCopy = staffTranslator("en-US")("calls.notice.reply");
 
 /**
@@ -27,7 +29,7 @@ const ADD_BOOKING = "/shop/blue-mantis?call=1";
 async function openCallForm(page: Page): Promise<Locator> {
   await page.goto(`${ADD_BOOKING}#call`);
   const call = page.locator("details#call");
-  await expect(call.getByRole("heading", { name: "Log a call" })).toBeVisible();
+  await expect(call.getByRole("heading", { name: staff("calls.title") })).toBeVisible();
   await expect(call).toHaveJSProperty("open", true);
   return call;
 }
@@ -52,11 +54,14 @@ async function fullDeparture(page: Page): Promise<string> {
   const find = await openAddAGuest(page);
   await find.fill("Fills The Boat");
   await find.press("Enter");
-  await page.getByRole("link", { name: "Add a guest", exact: true }).first().click();
+  await page
+    .getByRole("link", { name: staff("trips.addDiver.addDiver"), exact: true })
+    .first()
+    .click();
   await page.waitForURL(/\/divers\?add=1/);
   await page.getByLabel("Full name").fill("Fills The Boat");
   await page.getByLabel("Email").fill(`call-fills-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
   const added = staffTranslator("en-US")("trips.notices.diverAdded");
   await expect(page.getByRole("alert").filter({ hasText: added })).toContainText(added);
@@ -64,7 +69,7 @@ async function fullDeparture(page: Page): Promise<string> {
 }
 
 async function chooseDeparture(call: Locator, title: string) {
-  const select = call.getByLabel("Which departure");
+  const select = call.getByLabel(staff("calls.departureLabel"));
   const option = select.locator("option").filter({ hasText: title });
   const value = await option.getAttribute("value");
   expect(value, `the call form offers no full departure named ${title}`).toBeTruthy();
@@ -78,14 +83,14 @@ test.describe("took a call", () => {
     const call = await openCallForm(page);
     await call.getByLabel("Full name").fill("Marisol Cabrera E2E");
     await call.getByLabel("Phone").fill("+1 305 555 0184");
-    await call.getByLabel("A day that isn’t on the board").check();
-    await call.getByLabel("What they asked about").fill("A night dive over the holidays");
-    await call.getByLabel("How many divers").fill("3");
-    await call.getByRole("button", { name: "Log the call" }).click();
+    await call.getByLabel(staff("calls.outcome.dateRequest")).check();
+    await call.getByLabel(staff("calls.interestLabel")).fill("A night dive over the holidays");
+    await call.getByLabel(staff("calls.diversLabel")).fill("3");
+    await call.getByRole("button", { name: staff("calls.submit") }).click();
 
     // Lands where the interest now lives, saying so once.
     await page.waitForURL(/\/shop\/blue-mantis\/requests\?notice=call-logged/);
-    await expect(page.getByText("Call logged")).toBeVisible();
+    await expect(page.getByText(staff("calls.notice.logged"))).toBeVisible();
     await expect(
       page.getByText(
         staffTranslator("en-US")("requests.aboutDive", {
@@ -113,12 +118,12 @@ test.describe("took a call", () => {
     const call = await openCallForm(page);
     await call.getByLabel("Full name").fill("Tobias Fenn E2E");
     await call.getByLabel("Email").fill("tobias.fenn.e2e@example.com");
-    await call.getByLabel("A seat on a full departure").check();
+    await call.getByLabel(staff("calls.outcome.waitlist")).check();
     await chooseDeparture(call, title);
-    await call.getByRole("button", { name: "Log the call" }).click();
+    await call.getByRole("button", { name: staff("calls.submit") }).click();
 
     await page.waitForURL(/\/trips\/[0-9a-f-]{36}\?phase=filling&notice=diver-waitlisted/);
-    await expect(page.getByText("Diver added to the wait list")).toBeVisible();
+    await expect(page.getByText(staff("trips.notices.diverWaitlisted"))).toBeVisible();
     await expect(page.locator("#who-wants-in").getByText("Tobias Fenn E2E").first()).toBeVisible();
   });
 
@@ -127,9 +132,9 @@ test.describe("took a call", () => {
   }) => {
     const call = await openCallForm(page);
     await call.getByLabel("Full name").fill("Nobody Reachable E2E");
-    await call.getByLabel("A day that isn’t on the board").check();
-    await call.getByLabel("What they asked about").fill("Anything in June");
-    await call.getByRole("button", { name: "Log the call" }).click();
+    await call.getByLabel(staff("calls.outcome.dateRequest")).check();
+    await call.getByLabel(staff("calls.interestLabel")).fill("Anything in June");
+    await call.getByRole("button", { name: staff("calls.submit") }).click();
 
     await page.waitForURL(/\/shop\/blue-mantis\?call=1&.*notice=call-reply/);
     // The refusal reopens the disclosure on its own: a shut one would hide the
@@ -139,7 +144,7 @@ test.describe("took a call", () => {
     await expect(refused.getByText(replyCopy)).toBeVisible();
     // The branch the staffer chose survives the refusal: they are not asked to
     // re-read the options with somebody on the line.
-    await expect(refused.getByLabel("What they asked about")).toBeVisible();
+    await expect(refused.getByLabel(staff("calls.interestLabel"))).toBeVisible();
   });
 
   /**
@@ -156,9 +161,9 @@ test.describe("took a call", () => {
     const call = await openCallForm(page);
     await call.getByLabel("Full name").fill("Phone Only E2E");
     await call.getByLabel("Phone").fill("+1 305 555 0199");
-    await call.getByLabel("A seat on a full departure").check();
+    await call.getByLabel(staff("calls.outcome.waitlist")).check();
     await chooseDeparture(call, title);
-    await call.getByRole("button", { name: "Log the call" }).click();
+    await call.getByRole("button", { name: staff("calls.submit") }).click();
 
     await page.waitForURL(/\/shop\/blue-mantis\?call=1&.*notice=call-email/);
     await expect(

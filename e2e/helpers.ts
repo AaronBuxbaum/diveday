@@ -4,9 +4,14 @@ import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { disclosureSettled, escapeRegExp, openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { offlineStorageAnswered } from "./offline-storage-answer";
+import { openRosterDetails, rosterRow, unfoldGuestGroups } from "./roster-helpers";
 import { E2E_FROZEN_CLOCK, E2E_STRIPE_TEST_WEBHOOK_SECRET } from "./servers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
 
@@ -16,7 +21,7 @@ let staffStorageStateGeneration = 0;
 
 /** Select one named crew member whether their option also names a day-off warning. */
 export async function selectCrewByName(page: Page, name: string): Promise<void> {
-  const select = page.getByLabel("Assign crew");
+  const select = page.getByLabel(staff("trips.crew.assignLabel"));
   const labels = await select.locator("option").allTextContents();
   const matching = labels
     .map((label) => label.trim())
@@ -38,8 +43,8 @@ function invalidateStaffStorageState(): void {
 /** Sign in through the dev credential form as the seeded owner. */
 export async function signInAsOwner(page: Page) {
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(DEV_STAFF_LOGINS.owner.email);
-  await page.getByLabel("Password").fill(DEV_STAFF_LOGINS.owner.password);
+  await page.getByLabel(diver("account.common.email")).fill(DEV_STAFF_LOGINS.owner.email);
+  await page.getByLabel(diver("account.common.password")).fill(DEV_STAFF_LOGINS.owner.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/shop/);
 }
@@ -52,8 +57,10 @@ export async function signOut(page: Page) {
   const identityMenu = page.locator("[data-identity-menu]");
   await expect(identityMenu).toHaveAttribute("data-hydrated", "true");
   await identityMenu.click();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await page.getByRole("button", { name: "Sign out? Confirm", exact: true }).click();
+  await page.getByRole("button", { name: staff("shared.shopNav.signOut"), exact: true }).click();
+  await page
+    .getByRole("button", { name: staff("shared.shopNav.signOutConfirm"), exact: true })
+    .click();
   await expect(page).toHaveURL(/\/$/);
   invalidateStaffStorageState();
 }
@@ -71,7 +78,7 @@ export async function acceptAgeAttestation(page: Page) {
  * keep their existing radio/select control.
  */
 export async function choosePartySize(page: Page, count: number) {
-  const control = page.getByLabel("People", { exact: true });
+  const control = page.getByLabel(diver("party.numberOfDivers"), { exact: true });
   await expect(control).toHaveAttribute("data-hydrated", "true");
   if ((await control.evaluate((node: Element) => node.tagName)) === "SELECT") {
     await control.selectOption(String(count));
@@ -81,7 +88,7 @@ export async function choosePartySize(page: Page, count: number) {
     const field = control.locator('input[name="partySize"]');
     const current = Number(await field.inputValue());
     const button = control.getByRole("button", {
-      name: count > current ? "More people" : "Fewer people",
+      name: count > current ? diver("party.morePeople") : diver("party.fewerPeople"),
       exact: true,
     });
     for (let step = 0; step < Math.abs(count - current); step += 1) await button.click();
@@ -97,8 +104,8 @@ export async function choosePartySize(page: Page, count: number) {
 /** Save the diver's Day-of dive intent and wait for the action's status. */
 export async function saveDiveIntent(page: Page, label: string) {
   const step = await openThreadStep(page, "dayof");
-  await step.getByLabel("What’s this dive for?").selectOption({ label });
-  await step.getByRole("button", { name: "Save day-of details" }).click();
+  await step.getByLabel(diver("ready.intentHeading")).selectOption({ label });
+  await step.getByRole("button", { name: diver("ready.dayOfSave") }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Saved. The crew will see your answers" }),
   ).toBeVisible();
@@ -307,53 +314,6 @@ export async function openTripTab(page: Page, tab: "Trip" | "Manifest" | "Prep")
   await page.waitForURL(
     tab === "Trip" ? TRIP_ROOT_URL : new RegExp(`/${tab.toLowerCase()}(\\?|#|$)`),
   );
-}
-
-/**
- * **A diver's row in a departure's roster ledger**, scoped to the ledger: a diver with no fit on
- * file is also named in "Sizes still missing", and a page-wide match is a strict-mode violation.
- */
-export async function openGuestFolio(page: Page, diverName: string): Promise<void> {
-  // A departure with nobody booked draws its roster empty, and so invisible.
-  await expect(
-    page.locator("#roster").filter({ visible: true }).or(page.locator("#roster:not(:has(li))")),
-  ).toHaveCount(1);
-  const folios = page.locator("[data-guest-folios]").filter({ visible: true });
-  if (!(await folios.count())) return;
-  await unfoldGuestGroups(folios);
-  const name = guestOpenButton(page, folios, diverName);
-  // A caller may be asserting that a cancelled or moved person is absent.
-  if ((await name.count()) === 0) return;
-  if ((await name.getAttribute("aria-expanded")) !== "true") await name.click();
-  await expect(name).toHaveAttribute("aria-expanded", "true");
-}
-
-/** The fix list folds everyone fine into one line; open every fold. */
-async function unfoldGuestGroups(folios: Locator): Promise<void> {
-  const folded = folios.locator('button[data-fix-fold][aria-expanded="false"]');
-  while (await folded.count()) await folded.first().click();
-}
-
-/** The button that opens a guest in place, found by the name it labels. */
-function guestOpenButton(page: Page, folios: Locator, diverName: string): Locator {
-  return folios.locator("button[data-guest-open]").filter({
-    has: page.locator('span[id^="guest-name-"]', {
-      hasText: new RegExp(`^${escapeRegExp(diverName)}$`),
-    }),
-  });
-}
-
-export async function rosterRow(page: Page, diverName: string): Promise<Locator> {
-  await openGuestFolio(page, diverName);
-  const folios = page.locator("[data-guest-folios]").filter({ visible: true });
-  const name = (await folios.count()) ? guestOpenButton(page, folios, diverName) : null;
-  const bookingId =
-    name && (await name.count()) ? await name.getAttribute("data-guest-open") : null;
-  if (bookingId) {
-    const row = page.locator(`#roster li[id="booking-${bookingId}"]`);
-    return row;
-  }
-  return page.locator('#roster li[id^="booking-"]').filter({ hasText: diverName });
 }
 
 const TRIP_ROOT_URL = /\/trips\/[^/?#]+(?:[?#]|$)/;
@@ -569,10 +529,10 @@ export async function createTrip(
     // By name, not label: board rows carry aria-labels naming their departure.
     await page.locator('select[name="courseId"]').selectOption({ label: options.course });
   }
-  await page.getByLabel("What is it").fill(options.title);
-  await page.getByLabel("Date").fill(options.date);
-  await page.getByLabel("Departs").fill(options.departsAt);
-  await page.getByLabel("Returns").fill(options.returnsAt);
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(options.title);
+  await page.getByLabel(staff("schedule.builder.date")).fill(options.date);
+  await page.getByLabel(staff("schedule.builder.departs")).fill(options.departsAt);
+  await page.getByLabel(staff("schedule.builder.returns")).fill(options.returnsAt);
   if (options.diveMode !== undefined)
     await page.locator('select[name="diveMode"]').selectOption(options.diveMode);
   if (options.boat !== undefined) {
@@ -585,21 +545,27 @@ export async function createTrip(
     await select.selectOption(value);
   }
   if (options.capacity !== undefined) {
-    await page.getByLabel("Passenger places").fill(String(options.capacity));
+    await page.getByLabel(staff("schedule.builder.seats")).fill(String(options.capacity));
   }
   if (options.price !== undefined) {
     await page.getByLabel(/Price per diver/).fill(String(options.price));
   }
   if (options.cancellationWindowHours !== undefined) {
-    await page.getByLabel("Free cancellation until").fill(String(options.cancellationWindowHours));
+    await page
+      .getByLabel(staff("schedule.builder.cancellationWindowLabel"))
+      .fill(String(options.cancellationWindowHours));
   }
   if (options.minimumBookings !== undefined) {
-    await page.getByLabel("Minimum to run").fill(String(options.minimumBookings));
+    await page
+      .getByLabel(staff("schedule.builder.minimumBookingsLabel"))
+      .fill(String(options.minimumBookings));
   }
   if (options.minimumDecisionHours !== undefined) {
-    await page.getByLabel("Decide by").fill(String(options.minimumDecisionHours));
+    await page
+      .getByLabel(staff("schedule.builder.minimumDecisionLabel"))
+      .fill(String(options.minimumDecisionHours));
   }
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(options.title);
 }
 
@@ -721,7 +687,7 @@ export async function waiverLinkFromToast(page: Page): Promise<string> {
 /** Open a copied waiver link on this browser; it opens straight to its form. */
 export async function openCopiedWaiverLink(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await expect(page.getByLabel("Type your full name")).toBeVisible();
+  await expect(page.getByLabel(diver("waiver.typeFullName"))).toBeVisible();
 }
 
 /** Bound the board crawl to 13 weekly hops (about a quarter year). */
@@ -818,10 +784,6 @@ export async function seatFromRoster(page: Page, tripId: string, name: string): 
   await page.waitForURL(new RegExp(`/trips/${tripId}\\?notice=diver-added`));
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /** A seeded departure's trip id; `daysOut` is the seed's own offset, so the board opens on that week. */
 export async function seededTripId(
   page: Page,
@@ -837,7 +799,7 @@ export async function seededTripId(
 
 /** Get the same settings rail at any viewport width. */
 export async function openSettingsRail(page: Page): Promise<Locator> {
-  const rail = page.getByRole("navigation", { name: "Settings sections" });
+  const rail = page.getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") });
   await expect(rail).toBeVisible();
   // A row clicked while the rail still moves lands on its neighbour.
   await expect(rail.locator("[data-settings-rail-scroller][data-rail-settled]")).toHaveCount(1);
@@ -847,7 +809,8 @@ export async function openSettingsRail(page: Page): Promise<Locator> {
 export async function openSettingsRow(page: Page, heading: string) {
   const rail = await openSettingsRail(page);
   const row = rail.getByRole("link", { name: heading, exact: true });
-  if (!(await row.count())) await rail.getByRole("button", { name: "Everything else" }).click();
+  if (!(await row.count()))
+    await rail.getByRole("button", { name: staff("settings.main.everythingElse") }).click();
   await row.click();
   const details = page
     .locator("details")
@@ -855,82 +818,6 @@ export async function openSettingsRow(page: Page, heading: string) {
     .first();
   await expect(details).toBeVisible();
   await expect(details).toHaveAttribute("open", "");
-}
-
-/** The booking operations are the opened guest's More menu (`guestAction`); this opens the guest. */
-export async function openBookingActions(row: Locator): Promise<void> {
-  await openRosterDetails(row);
-}
-
-export async function openRosterDetails(row: Locator): Promise<void> {
-  // The row's own disclosure, by its mark: the desk's "Not here" door is also a direct `<details>`.
-  const disclosure = row
-    .locator(":scope > details")
-    .filter({ has: row.page().locator('summary[aria-label^="Details for "]') });
-  if (await disclosure.count()) await openIfClosed(disclosure);
-  // The opened guest's private details: a flagged medical answer, a held
-  // seat's matched record.
-  const privateDetails = row.locator("[data-opened-guest] details.group\\/private");
-  if (await privateDetails.count()) await openIfClosed(privateDetails.first());
-}
-
-/** Open the opened guest's More menu, beside Close. Returns its panel. */
-export async function openGuestMenu(row: Locator): Promise<Locator> {
-  const menu = row.locator("[data-guest-more]");
-  const trigger = menu.locator("button[aria-expanded]").first();
-  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
-  const panel = menu.locator("[data-more-menu-panel]");
-  await expect(panel).toBeVisible();
-  return panel;
-}
-
-/** Where the opened guest's "Open guest profile" row goes; the menu is closed again after. */
-export async function guestProfileHref(row: Locator): Promise<string | null> {
-  const panel = await openGuestMenu(row);
-  const href = await panel
-    .getByRole("link", { name: staffTranslator("en-US")("trips.folio.openProfile"), exact: true })
-    .getAttribute("href");
-  await row.page().keyboard.press("Escape");
-  await expect(panel).toBeHidden();
-  return href;
-}
-
-/** One row of the opened guest's facts list, by its label; its word opens the form under it. */
-export function guestFact(row: Locator, label: string | RegExp): Locator {
-  return row.locator("details").filter({
-    has: row.page().locator(":scope > summary[data-guest-fact]", { hasText: label }),
-  });
-}
-
-/**
- * Choose one of the guest's More rows by name: a link follows; a row that asks a question opens its
- * sheet. On a row with no menu (a finished departure) it is the control itself.
- */
-export async function guestAction(row: Locator, name: string): Promise<void> {
-  if ((await row.locator("[data-guest-more]").count()) === 0) {
-    await row.getByText(name, { exact: true }).first().click();
-    return;
-  }
-  const panel = await openGuestMenu(row);
-  await panel
-    .locator("a, button")
-    .filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
-    .click();
-}
-
-/**
- * Open a Trip roster card's private-notes disclosure. Checked before clicking: adding a note does not
- * navigate, so the disclosure is still open when a spec comes back to delete one.
- */
-export async function openRosterNotes(row: Locator): Promise<void> {
-  await openRosterDetails(row);
-  await openIfClosed(
-    row.locator("details").filter({
-      has: row.page().locator(":scope > summary", {
-        hasText: /Private notes/,
-      }),
-    }),
-  );
 }
 
 /** One person open on the Deck, by name; a no-op when they are already there. */
@@ -1071,40 +958,12 @@ export async function openDiverFileGroup(page: Page, label: string): Promise<Loc
  */
 export async function openCantFillASize(page: Page): Promise<void> {
   const gear = await openDiverFileGroup(page, "Gear and sizes");
-  await openIfClosed(gear.locator("details").filter({ hasText: "Can’t fill a size?" }).first());
-}
-
-/**
- * Native `open` is DOM state React never touches, so check before toggling. `> summary`: a nested
- * disclosure's summary would be ambiguous, or the wrong one.
- */
-export async function openIfClosed(details: Locator): Promise<void> {
-  const isOpen = await details.evaluate((el) => el instanceof HTMLDetailsElement && el.open);
-  if (!isOpen) await details.locator("> summary").click();
-  await disclosureSettled(details);
-}
-
-/**
- * **Wait for a disclosure's body to finish arriving, not merely to be open**: `content-visibility`
- * transitions discretely, so for a frame after `open` flips the panel has no height. Opacity reaches
- * `1` only once the arrival has run.
- */
-export async function disclosureSettled(details: Locator): Promise<void> {
-  const arrived = () =>
-    details.evaluate((el) => {
-      const transitioning = el.getAnimations().some((animation) => {
-        const effect = animation.effect;
-        return (
-          effect instanceof KeyframeEffect &&
-          effect.pseudoElement === "::details-content" &&
-          animation.playState !== "finished" &&
-          animation.playState !== "idle"
-        );
-      });
-      return getComputedStyle(el, "::details-content").opacity === "1" && !transitioning;
-    });
-  const samplesWithinOneMotionBase = { intervals: [25] };
-  await expect.poll(arrived, samplesWithinOneMotionBase).toBe(true);
+  await openIfClosed(
+    gear
+      .locator("details")
+      .filter({ hasText: staff("divers.rentalFit.cantFillHeading") })
+      .first(),
+  );
 }
 
 /**
@@ -1115,7 +974,7 @@ export async function disclosureSettled(details: Locator): Promise<void> {
 export async function openTripInEmbed(page: Page, title: string | RegExp): Promise<void> {
   const [fullSchedule] = await Promise.all([
     page.waitForEvent("popup"),
-    page.getByRole("link", { name: "See the full schedule" }).click(),
+    page.getByRole("link", { name: diver("schedule.embedSeeFullSchedule") }).click(),
   ]);
   await fullSchedule
     .locator("li, a")
@@ -1136,7 +995,9 @@ export async function openTripInEmbed(page: Page, title: string | RegExp): Promi
 
 /** Open the "Mark signed on paper" form inside `scope` once React owns the trigger; a click before hydration is swallowed. */
 export async function openPaperWaiverForm(scope: Page | Locator) {
-  const trigger = scope.getByRole("button", { name: "Mark signed on paper" });
+  const trigger = scope.getByRole("button", {
+    name: staff("shared.paperWaiver.markSignedOnPaper"),
+  });
   await expect(trigger).toHaveAttribute("data-hydrated", "true");
   await trigger.click();
 }
@@ -1153,7 +1014,7 @@ export async function writeCourseForm(page: Page, title: string, body: string): 
   await disclosureSettled(newForm);
   await page.locator("#course-form-title-new").fill(title);
   await page.locator("#course-form-body-new").fill(body);
-  await page.getByRole("button", { name: "Add form" }).click();
+  await page.getByRole("button", { name: staff("waiversStaff.courseForms.create") }).click();
   // The exact title: `hasText` substring-matched a seeded form before the save landed.
   await expect(
     page.locator("#course-forms summary").getByText(title, { exact: true }),
@@ -1172,7 +1033,7 @@ export async function requireCourseForm(
   await forms.locator("> summary").click();
   await forms.getByRole("checkbox", { name: title, exact: true }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Course page saved")).toBeVisible();
+  await expect(page.getByText(staff("courses.edit.noticeSaved"))).toBeVisible();
 }
 
 /**
@@ -1197,8 +1058,11 @@ export async function scheduleCrewedOpenWaterSession(
   // The refusal line is server-rendered, so the Details tab has painted; the picker is controlled, so a
   // pick before hydration no-ops.
   await expect(page.getByText(courseNeedsInstructorCopy)).toBeVisible();
-  await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-  await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+    "data-hydrated",
+    "true",
+  );
+  await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: "Marcus Webb" });
   await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
   return tripPath;
 }
@@ -1213,7 +1077,10 @@ export async function bookOpenWaterSession(
   email: string,
 ): Promise<string> {
   await page.goto("/s/blue-mantis/courses/open-water-diver");
-  await page.getByRole("link", { name: "Enroll on this date" }).last().click();
+  await page
+    .getByRole("link", { name: diver("course.enrollOnThisDate") })
+    .last()
+    .click();
   await expect(page.getByLabel("People", { exact: true })).toHaveAttribute("data-hydrated", "true");
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Email", { exact: true }).fill(email);

@@ -6,9 +6,14 @@ import { expect, settleStaffHydration, test } from "./fixtures";
 import { openSettingsRow, STAFF_DAY_HEADING } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
 
+const diverCopy = diverTranslator("en-US");
+
 test("landing demo CTA drops a visitor into the staff shop", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Try the live demo" }).first().click();
+  await page
+    .getByRole("button", { name: diverCopy("marketing.common.tryDemo") })
+    .first()
+    .click();
 
   await expect(page).toHaveURL(/\/shop/);
   await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
@@ -16,7 +21,7 @@ test("landing demo CTA drops a visitor into the staff shop", async ({ page }) =>
   // the dismiss click below is a no-op on a page that has not hydrated.
   await settleStaffHydration(page);
   // The demo banner rides above every /shop surface.
-  await expect(page.getByText("Demo shop")).toBeVisible();
+  await expect(page.getByText(diverCopy("demo.shopLabel"))).toBeVisible();
 
   // **No credential pair anywhere in the chrome** (issue #806; visual review
   // 2026-10-24, A41). The fallback sign-in lives in the demo docs, not in a
@@ -57,7 +62,7 @@ test("landing demo CTA drops a visitor into the staff shop", async ({ page }) =>
   const trigger = page.getByRole("button", { name: /^Switch role/ });
   await trigger.click();
   const picker = page.locator("#demo-role-picker");
-  await expect(picker.getByText("Current", { exact: true })).toBeVisible();
+  await expect(picker.getByText(diverCopy("demo.current"), { exact: true })).toBeVisible();
   await expect(picker.getByText(/Session expired|password/)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
@@ -69,7 +74,10 @@ test("a new demo shows its example brand and images in settings", async ({ page 
   const staff = staffTranslator("en-US");
   const diver = diverTranslator("en-US");
   await page.goto("/");
-  await page.getByRole("button", { name: "Try the live demo" }).first().click();
+  await page
+    .getByRole("button", { name: diverCopy("marketing.common.tryDemo") })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
   const slug = new URL(page.url()).pathname.split("/")[2];
   if (!slug) throw new Error("Demo shop slug missing");
@@ -134,7 +142,10 @@ for (const start of [
   test(`demo starting place ${start.key} opens its working screen`, async ({ page }) => {
     await page.goto("/");
     const openedAt = performance.now();
-    await page.getByRole("button", { name: "Try the live demo" }).first().click();
+    await page
+      .getByRole("button", { name: diverCopy("marketing.common.tryDemo") })
+      .first()
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
     test.info().annotations.push({
       type: "demo-open-ms",
@@ -142,7 +153,7 @@ for (const start of [
     });
     await page.getByRole("button", { name: diverTranslator("en-US")(start.key) }).click();
     await expect(page).toHaveURL(start.destination);
-    await expect(page.getByText("Demo shop", { exact: true })).toBeVisible();
+    await expect(page.getByText(diverCopy("demo.shopLabel"), { exact: true })).toBeVisible();
   });
 }
 
@@ -153,17 +164,24 @@ test("demo role switcher moves from owner to instructor and back", async ({ page
   // each half would mint its own shop.
   test.setTimeout(30_000);
   await page.goto("/");
-  await page.getByRole("button", { name: "Try the live demo" }).first().click();
+  await page
+    .getByRole("button", { name: diverCopy("marketing.common.tryDemo") })
+    .first()
+    .click();
   // The homepage mockup also says “Demo shop”; wait for the real staff
   // destination before using that text as the banner assertion.
   await expect(page).toHaveURL(/\/shop\/[^/?]+\/?$/);
-  await expect(page.getByText("Demo shop")).toBeVisible();
-  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText("Owner");
+  await expect(page.getByText(diverCopy("demo.shopLabel"))).toBeVisible();
+  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText(
+    diverCopy("demo.roles.owner.title"),
+  );
 
   // Switch to the instructor seeded in this shop, then back to the owner.
   await page.getByRole("button", { name: /^Switch role/ }).click();
   await page.getByRole("button", { name: "Switch to Instructor" }).click();
-  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText("Instructor");
+  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText(
+    diverCopy("demo.roles.instructor.title"),
+  );
   // The banner updates with the layout, before the instructor's Today has
   // streamed in; switching back mid-stream raced that navigation. A visitor
   // switches back from a page, so the test does too.
@@ -171,7 +189,9 @@ test("demo role switcher moves from owner to instructor and back", async ({ page
 
   await page.getByRole("button", { name: /^Switch role/ }).click();
   await page.getByRole("button", { name: "Switch to Owner" }).click();
-  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText("Owner");
+  await expect(page.locator("p", { hasText: /Viewing as/ })).toContainText(
+    diverCopy("demo.roles.owner.title"),
+  );
 });
 
 // The homepage's pre-entry role picker is deliberately gone: it put five more
@@ -202,10 +222,10 @@ test("an onboarded shop is a real shop, not demo mode", async ({ page }) => {
     .fill("owner-pass-123");
   // A real shop is never seeded — there's no sample-data option to toggle. It
   // starts clean and must not be a demo playground (ADR 20260724).
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diverCopy("account.onboard.submit") }).click();
 
   await expect(page).toHaveURL(new RegExp(`/shop/${slug}`));
   // An onboarded shop is a real shop: no Demo shop banner, no destructive reset.
-  await expect(page.getByText("Demo shop")).toHaveCount(0);
+  await expect(page.getByText(diverCopy("demo.shopLabel"))).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reset demo data" })).toHaveCount(0);
 });

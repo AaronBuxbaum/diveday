@@ -3,6 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, test } from "./fixtures";
 import { openSettingsRail, openSettingsRow } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 /**
  * Settings used to be the longest page in the staff app — three groups of
  * cards past eight phone screens; it is a compact answers-first directory
@@ -56,19 +58,36 @@ test.describe("as owner", () => {
     await page.goto(`/shop/${SHOP}/settings`);
     const main = page.getByRole("main");
     const rail = await openSettingsRail(page);
-    await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Basics", "Everything else"]);
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+      staff("settings.main.groups.basics"),
+      staff("settings.main.everythingElse"),
+    ]);
     await expect(main.getByRole("heading", { level: 3, name: "Contact" })).toBeVisible();
-    await expect(main.getByText("Search listing", { exact: true })).toBeHidden();
+    await expect(
+      main.getByText(staff("settings.main.searchListing.heading"), { exact: true }),
+    ).toBeHidden();
     await expect(rail.getByRole("link", { name: "Diver messages" })).toHaveCount(0);
 
-    await main.getByRole("link", { name: "Website", exact: true }).click();
+    await main
+      .getByRole("link", { name: staff("settings.main.groups.website"), exact: true })
+      .click();
     await expect(page).toHaveURL(`/shop/${SHOP}/settings#website`);
-    await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Website"]);
-    await expect(rail.getByRole("link", { name: "Shop photos" })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+      staff("settings.main.groups.website"),
+    ]);
+    await expect(
+      rail.getByRole("link", { name: staff("settings.main.shopPhotos.heading") }),
+    ).toBeVisible();
 
-    await rail.getByRole("link", { name: "Overview", exact: true }).click();
-    await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Basics");
-    await expect(rail.getByRole("link", { name: "Shop photos" })).toHaveCount(0);
+    await rail
+      .getByRole("link", { name: staff("settings.main.rail.overview"), exact: true })
+      .click();
+    await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText(
+      staff("settings.main.groups.basics"),
+    );
+    await expect(
+      rail.getByRole("link", { name: staff("settings.main.shopPhotos.heading") }),
+    ).toHaveCount(0);
   });
 
   test("a settings sub-page keeps the map beside it, and its own way back", async ({ page }) => {
@@ -76,7 +95,7 @@ test.describe("as owner", () => {
     // horizontal section bar on a phone (ADR 20260827-clearwater-surface-language,
     // decision 6).
     await page.goto(`/shop/${SHOP}/settings/team`);
-    const rail = page.getByRole("navigation", { name: "Settings sections" });
+    const rail = page.getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") });
     await expect(rail).toBeVisible();
     // Sub-route rows select by pathname — the half of the selection model the
     // scroll-spy must never touch.
@@ -90,13 +109,18 @@ test.describe("as owner", () => {
 
     // Scoped to `main`: the nav's "Set up" group carries its own Settings
     // link, and this assertion is about the page's own eyebrow.
-    await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: staff("settings.main.eyebrow"), exact: true })
+      .click();
     await expect(page).toHaveURL(`/shop/${SHOP}/settings`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Settings", exact: true }),
+      page.getByRole("heading", { level: 1, name: staff("settings.main.eyebrow"), exact: true }),
     ).toBeVisible();
     // The hub retains the same rail and shows the selected setting.
-    await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Timezone", exact: true })).toBeVisible();
   });
 
@@ -157,13 +181,18 @@ test.describe("as owner", () => {
     await page.goto(`/shop/${SHOP}/settings`);
     const rail = await openSettingsRail(page);
     await expect(rail.locator("[data-settings-rail-scroller]")).toBeVisible();
-    await expect(rail.getByRole("button", { name: "Settings sections" })).toHaveCount(0);
-    await rail.getByRole("link", { name: "Units", exact: true }).click();
-    await expect(page.getByLabel("Show depths in", { exact: true })).toBeVisible();
-    await expect(rail.getByRole("link", { name: "Units", exact: true })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await expect(
+      rail.getByRole("button", { name: staff("settings.main.rail.ariaLabel") }),
+    ).toHaveCount(0);
+    await rail
+      .getByRole("link", { name: staff("settings.main.units.heading"), exact: true })
+      .click();
+    await expect(
+      page.getByLabel(staff("settings.main.units.depthLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      rail.getByRole("link", { name: staff("settings.main.units.heading"), exact: true }),
+    ).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("heading", { name: "Timezone", exact: true })).toHaveCount(0);
     await rail.getByRole("link", { name: "Team", exact: true }).click();
     await expect(page).toHaveURL(`/shop/${SHOP}/settings/team`);
@@ -179,14 +208,18 @@ test.describe("as owner", () => {
     await openSettingsRow(page, "Units");
     await openSettingsRow(page, "Shop address");
     await page.goBack();
-    await expect(page.getByLabel("Show depths in", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel(staff("settings.main.units.depthLabel"), { exact: true }),
+    ).toBeVisible();
     await expect(
       page
-        .getByRole("navigation", { name: "Settings sections" })
-        .getByRole("link", { name: "Units", exact: true }),
+        .getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") })
+        .getByRole("link", { name: staff("settings.main.units.heading"), exact: true }),
     ).toHaveAttribute("aria-current", "true");
     await page.goForward();
-    await expect(page.getByRole("heading", { name: "Shop address", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("settings.main.address.heading"), exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -218,7 +251,7 @@ test.describe("settings that change the shop", () => {
       // The row states which way it is set at rest, and the switch round-trips.
       await page.goto(`/shop/${privateShop.slug}/settings`);
       await openSettingsRow(page, "Search listing");
-      const listed = page.getByLabel("List my public pages in search engines");
+      const listed = page.getByLabel(staff("settings.main.searchListing.label"));
       await expect(listed).toBeChecked();
 
       // Listed: the agent-facing availability document answers (issue #1427).
@@ -231,7 +264,7 @@ test.describe("settings that change the shop", () => {
       await expect(
         page.getByRole("status").filter({ hasText: "hidden from search engines" }),
       ).toBeVisible();
-      await expect(page.getByLabel("List my public pages in search engines")).not.toBeChecked();
+      await expect(page.getByLabel(staff("settings.main.searchListing.label"))).not.toBeChecked();
       // Hidden from search is hidden from an agent too: the document is a 404,
       // not an empty list (ADR 20260813-search-listing-is-a-choice).
       expect((await page.request.get(`/s/${privateShop.slug}/availability.json`)).status()).toBe(
@@ -239,7 +272,7 @@ test.describe("settings that change the shop", () => {
       );
 
       // And back on again — the round trip is the claim, not the one-way switch.
-      await page.getByLabel("List my public pages in search engines").check();
+      await page.getByLabel(staff("settings.main.searchListing.label")).check();
       await page.getByRole("button", { name: "Save" }).first().click();
       await expect(
         page.getByRole("status").filter({ hasText: "listed in search engines" }),
@@ -261,32 +294,32 @@ test.describe("settings that change the shop", () => {
     // From inside a setting: on the hub itself the page is the map.
     await page.goto(`/shop/${privateShop.slug}/settings/features`);
     const rail = await openSettingsRail(page);
-    await rail.getByRole("link", { name: "Shop profile & branding" }).click();
+    await rail.getByRole("link", { name: staff("settings.main.profile.heading") }).click();
     await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}/settings/profile$`));
     // The rail belongs to desktop; the profile and saved-page keyboard path
     // below exercise the phone after that real rail navigation has landed.
     await page.setViewportSize({ width: 390, height: 844 });
 
-    const tagline = page.getByLabel("Tagline");
+    const tagline = page.getByLabel(staff("settings.main.profile.tagline"));
     await expect(tagline).toBeVisible();
     const savedTagline = "Reef and wreck diving";
     await tagline.fill(savedTagline);
-    await page.getByLabel("Welcome note").fill("Welcome, {diver}.");
-    await page.getByLabel("Signer name").fill("Ana");
-    await page.getByRole("button", { name: "Save profile" }).click();
+    await page.getByLabel(staff("settings.main.profile.welcomeText")).fill("Welcome, {diver}.");
+    await page.getByLabel(staff("settings.main.profile.welcomeSigner")).fill("Ana");
+    await page.getByRole("button", { name: staff("settings.main.profile.submit") }).click();
 
     // Saved, and the page comes back with its notice: the action's redirect
     // lands on the profile page rather than at the top of the hub.
     await expect(
-      page.getByRole("status").filter({ hasText: "Shop profile and branding saved" }),
+      page.getByRole("status").filter({ hasText: staff("settings.main.notice.profileSaved") }),
     ).toBeVisible();
-    await expect(page.getByLabel("Tagline")).toHaveValue(savedTagline);
+    await expect(page.getByLabel(staff("settings.main.profile.tagline"))).toHaveValue(savedTagline);
 
     // Opening the saved page in another tab keeps the unsaved draft in this
     // form, while the public route continues to show the last saved value.
     const draftTagline = "Unpublished draft";
     await tagline.fill(draftTagline);
-    await page.getByLabel("Welcome note").fill("Draft welcome.");
+    await page.getByLabel(staff("settings.main.profile.welcomeText")).fill("Draft welcome.");
     const savedPagePromise = page.context().waitForEvent("page");
     const savedPageLink = page.getByRole("link", {
       name: staffTranslator("en-US")("settings.main.profile.viewStorefront"),
@@ -300,7 +333,9 @@ test.describe("settings that change the shop", () => {
     await expect(savedPage.getByText(savedTagline)).toBeVisible();
     await expect(savedPage.getByText("Welcome, {diver}.")).toBeVisible();
     await expect(savedPage.getByText("Ana", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Welcome note")).toHaveValue("Draft welcome.");
+    await expect(page.getByLabel(staff("settings.main.profile.welcomeText"))).toHaveValue(
+      "Draft welcome.",
+    );
     await expect(tagline).toHaveValue(draftTagline);
     await expect(
       page.getByText(staffTranslator("en-US")("settings.main.profile.brandPreview")),
@@ -322,15 +357,19 @@ test.describe("settings that change the shop", () => {
     await expect(zone).toHaveValue("America/New_York");
 
     await zone.selectOption("America/Cancun");
-    await page.getByRole("button", { name: "Save timezone" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Timezone saved" })).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.main.timezone.submit") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("settings.main.notice.timezoneSaved") }),
+    ).toBeVisible();
     await expect(page.getByLabel("Timezone", { exact: true })).toHaveValue("America/Cancun");
 
     // And back, which is the other half of the claim: the picker is not a
     // one-way door a shop can strand itself behind.
     await page.getByLabel("Timezone", { exact: true }).selectOption("America/New_York");
-    await page.getByRole("button", { name: "Save timezone" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Timezone saved" })).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.main.timezone.submit") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("settings.main.notice.timezoneSaved") }),
+    ).toBeVisible();
   });
 });
 
@@ -346,6 +385,8 @@ test.describe("as divemaster", () => {
 
     await expect(page).toHaveURL(new RegExp(`/shop/${SHOP}(\\?|$)`));
     await expect(page.getByText(/managed by the owner or a manager/i)).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") }),
+    ).toHaveCount(0);
   });
 });

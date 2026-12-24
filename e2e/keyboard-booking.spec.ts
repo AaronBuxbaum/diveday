@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { instance } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -268,7 +271,9 @@ test("a booking can be seated with the keyboard alone, and says so out loud", as
   await page.keyboard.press("Enter");
   await expect(palette).toBeVisible();
   await page.keyboard.type("Add a booking");
-  await expect(palette.getByRole("option", { name: "Add a booking" })).toBeVisible();
+  await expect(
+    palette.getByRole("option", { name: staff("divers.bookActivity.bookDeparture") }),
+  ).toBeVisible();
 
   // The live counter is the only way a screen-reader user learns the list changed.
   expect(
@@ -278,7 +283,9 @@ test("a booking can be seated with the keyboard alone, and says so out loud", as
 
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/shop\/blue-mantis\?call=1$/);
-  await expect(page.getByRole("heading", { level: 2, name: "Add a booking" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: staff("divers.bookActivity.bookDeparture") }),
+  ).toBeVisible();
 
   await beginWalk(page);
   // A date input is four stops in Chromium (three segments and the calendar button).
@@ -288,13 +295,17 @@ test("a booking can be seated with the keyboard alone, and says so out loud", as
   });
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/trips\/[^/?]+\?add=1/);
-  await expect(page.getByRole("searchbox", { name: "Find a returning diver" })).toBeFocused();
+  await expect(
+    page.getByRole("searchbox", { name: staff("trips.addDiver.findLabel") }),
+  ).toBeFocused();
 
   await beginWalk(page);
   await tabUntil(page, /"Add a guest"/, { limit: 25, where: "diver search" });
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/divers\?add=1&/);
-  await expect(page.getByRole("heading", { level: 2, name: "Add a diver" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") }),
+  ).toBeFocused();
 
   await beginWalk(page);
   await recordAnnouncements(page);

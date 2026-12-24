@@ -5,6 +5,9 @@ import { text } from "../src/test/narrow";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow, openTripAbout, openTripAboutRow } from "./helpers";
 
+const diver = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
+
 signedInAsOwner();
 
 const SHOP = "blue-mantis";
@@ -34,15 +37,15 @@ test.describe("schedule builder", () => {
       const originalDate = daysFromNow(3);
       const newDate = daysFromNow(4);
       await page.goto(`${BOARD}?add=1`);
-      await page.getByLabel("What is it").fill(title);
-      await page.getByLabel("Date", { exact: true }).fill(originalDate);
-      await page.getByLabel("Departs").fill("09:00");
-      await page.getByLabel("Returns").fill("13:00");
-      await page.getByLabel("Passenger places").fill("8");
-      await page.getByRole("button", { name: "Put it on the board" }).click();
+      await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
+      await page.getByLabel(staffCopy("schedule.builder.date"), { exact: true }).fill(originalDate);
+      await page.getByLabel(staffCopy("schedule.builder.departs")).fill("09:00");
+      await page.getByLabel(staffCopy("schedule.builder.returns")).fill("13:00");
+      await page.getByLabel(staffCopy("schedule.builder.seats")).fill("8");
+      await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
       await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
-      const date = page.getByLabel("New date", { exact: true });
+      const date = page.getByLabel(staffCopy("schedule.builder.newDate"), { exact: true });
       const time = page.getByLabel(/^New departure time/);
       await chooseRowAction(page, "Move", title);
       await date.fill(newDate);
@@ -51,7 +54,9 @@ test.describe("schedule builder", () => {
       await time.blur();
       await expect(date).toHaveValue(newDate);
       await expect(time).toHaveValue("10:00 AM");
-      await page.getByRole("button", { name: "Move it", exact: true }).click();
+      await page
+        .getByRole("button", { name: staffCopy("schedule.builder.moveIt"), exact: true })
+        .click();
       const movedDay = page.locator(`[data-week-day="${newDate}"]`);
       await expect(
         movedDay.getByRole("button", {
@@ -71,7 +76,9 @@ test.describe("schedule builder", () => {
     await page.goto(`${BOARD}?week=2026-10-26&builder=moved&result=fabricated-result`);
     // An invented token cannot authorize the warning; result params are still consumed.
     await expect(page.getByText(message, { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Moved", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staffCopy("schedule.notices.moved"), { exact: true }),
+    ).toBeVisible();
     await expect
       .poll(() => {
         const url = new URL(page.url());
@@ -94,14 +101,14 @@ test.describe("schedule builder", () => {
   }) => {
     const title = "Wreck Trip — Spiegel Grove";
     await page.goto(BOARD);
-    await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }).waitFor();
 
     const row = rowActions(page, title).first();
     await expect(row).toBeVisible();
     await chooseRowAction(page, "Move", title);
 
     // The seeded confirmations and kit name this departure's dates, so both lines are earned.
-    await expect(page.getByText("If you move it")).toBeVisible();
+    await expect(page.getByText(staffCopy("schedule.builder.impactTitle"))).toBeVisible();
     await expect(page.getByText(/divers? (?:has|have) already been told this date/)).toBeVisible();
     await expect(page.getByText(/reserved units? travels? with it/)).toBeVisible();
 
@@ -111,12 +118,14 @@ test.describe("schedule builder", () => {
     await expect(page.locator("[data-move-impact] [role='alert']")).toContainText(
       "already counted heads",
     );
-    await expect(page.getByRole("button", { name: "Move it" })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }),
+    ).toBeEnabled();
 
     // Nothing sent and nothing moved: only `?builder=moved` puts a status on this page.
     await expect(page.getByRole("status")).toHaveCount(0);
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByLabel("New date")).toHaveCount(0);
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
+    await expect(page.getByLabel(staffCopy("schedule.builder.newDate"))).toHaveCount(0);
     await expect(rowActions(page, title).first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${BOARD}$`));
   });
@@ -131,18 +140,18 @@ test.describe("schedule builder", () => {
     const isAction = (response: { request(): { headers(): Record<string, string> } }) =>
       "next-action" in response.request().headers();
     await page.goto(BOARD);
-    await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }).waitFor();
 
     const first = page.waitForResponse(isAction);
     await chooseRowAction(page, "Move", title);
     await first;
-    await expect(page.getByText("If you move it")).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText(staffCopy("schedule.builder.impactTitle"))).toBeVisible();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
 
     const second = page.waitForResponse(isAction);
     await chooseRowAction(page, "Move", title);
     const response = await second;
-    await expect(page.getByText("If you move it")).toBeVisible();
+    await expect(page.getByText(staffCopy("schedule.builder.impactTitle"))).toBeVisible();
     expect(await response.headerValue("x-action-revalidated")).toBeNull();
     expect(await response.headerValue("set-cookie")).toBeNull();
   });
@@ -154,7 +163,7 @@ test.describe("schedule builder", () => {
    */
   test("says who is already out at the hours a departure would move to", async ({ page }) => {
     await page.goto(BOARD);
-    await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }).waitFor();
 
     const rows = page.getByRole("button", { name: /^Move, copy, or remove / });
     const titles = await rows.evaluateAll((nodes) =>
@@ -170,22 +179,24 @@ test.describe("schedule builder", () => {
 
     // Where the other boat sits, in the fields' own values.
     await chooseRowAction(page, "Move", text(host));
-    const landingDate = await page.getByLabel("New date").inputValue();
+    const landingDate = await page.getByLabel(staffCopy("schedule.builder.newDate")).inputValue();
     const landingTime = await page.getByLabel(/^New departure time/).inputValue();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
 
     await chooseRowAction(page, "Move", text(mover));
     // Nothing is claimed about the crew until the fields move.
     await expect(page.getByText(/is already scheduled on .+ at that time\./)).toHaveCount(0);
 
-    await page.getByLabel("New date").fill(landingDate);
+    await page.getByLabel(staffCopy("schedule.builder.newDate")).fill(landingDate);
     await page.getByLabel(/^New departure time/).fill(landingTime);
 
     // Matched by shape, not name: which staff member clashes is the seed's business.
     await expect(page.getByText(/is already scheduled on .+ at that time\./).first()).toBeVisible();
 
     // Still a preview, not a gate.
-    await expect(page.getByRole("button", { name: "Move it" })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }),
+    ).toBeEnabled();
     await expect(page.getByRole("status")).toHaveCount(0);
   });
 
@@ -196,7 +207,7 @@ test.describe("schedule builder", () => {
   test("moving a booked departure holds a notice to its divers, with Undo", async ({ page }) => {
     test.setTimeout(30_000);
     await page.goto(BOARD);
-    await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }).waitFor();
     const titles = await page
       .getByRole("button", { name: /^Move, copy, or remove / })
       .evaluateAll((nodes) =>
@@ -216,7 +227,7 @@ test.describe("schedule builder", () => {
       const preview = page.waitForResponse((r) => "next-action" in r.request().headers());
       await chooseRowAction(page, "Move", title);
       await preview;
-      await page.getByLabel("New date").waitFor();
+      await page.getByLabel(staffCopy("schedule.builder.newDate")).waitFor();
       // The preview's response is not the panel showing it: count the refusal line only once the panel has
       // drawn its read, or a sailed departure reads as movable.
       await page.locator("[data-move-preflight]").waitFor({ state: "attached" });
@@ -224,16 +235,18 @@ test.describe("schedule builder", () => {
         booked = title;
         break;
       }
-      await page.getByRole("button", { name: "Cancel" }).click();
+      await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
     }
     expect(booked).toBeTruthy();
-    const date = await page.getByLabel("New date").inputValue();
+    const date = await page.getByLabel(staffCopy("schedule.builder.newDate")).inputValue();
     const next = new Date(`${date}T12:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
-    await page.getByLabel("New date").fill(next.toISOString().slice(0, 10));
-    await page.getByRole("button", { name: "Move it" }).click();
+    await page
+      .getByLabel(staffCopy("schedule.builder.newDate"))
+      .fill(next.toISOString().slice(0, 10));
+    await page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }).click();
 
-    await expect(page.getByText("Moved")).toBeVisible();
+    await expect(page.getByText(staffCopy("schedule.notices.moved"))).toBeVisible();
     const staff = staffTranslator("en-US");
     await expect(page.getByText(staff("shared.rescheduleHold.telling"))).toBeVisible();
     await expect
@@ -269,16 +282,20 @@ test.describe("schedule builder", () => {
     const copyDay = daysFromNow(4);
 
     await page.goto(BOARD);
-    await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }),
+    ).toBeVisible();
 
     // The control is a link in the page header's action cluster (?add=1).
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(addDay);
-    await page.getByLabel("Departs").fill("09:00");
-    await page.getByLabel("Returns").fill("13:00");
-    await page.getByLabel("Passenger places").fill("8");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page
+      .getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staffCopy("schedule.builder.date")).fill(addDay);
+    await page.getByLabel(staffCopy("schedule.builder.departs")).fill("09:00");
+    await page.getByLabel(staffCopy("schedule.builder.returns")).fill("13:00");
+    await page.getByLabel(staffCopy("schedule.builder.seats")).fill("8");
+    await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
     // Named, so a staffer adding several in a row can read which one landed.
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
     const row = page.getByRole("listitem").filter({ hasText: title });
@@ -286,14 +303,14 @@ test.describe("schedule builder", () => {
     await expect(row.getByText("0 of 8")).toBeVisible();
     // No price was typed, so the row carries its own "No price set" pill: every seeded departure is
     // priced, so the flag stays per-row.
-    await expect(row.getByText("No price set")).toBeVisible();
+    await expect(row.getByText(staffCopy("schedule.builder.noPriceSet"))).toBeVisible();
 
     // Move — the departure slides to another day, keeping its length.
     await chooseRowAction(page, "Move", title);
-    await page.getByLabel("New date").fill(moveDay);
+    await page.getByLabel(staffCopy("schedule.builder.newDate")).fill(moveDay);
     await page.getByLabel(/^New departure time/).fill("07:15");
-    await page.getByRole("button", { name: "Move it" }).click();
-    await expect(page.getByRole("status")).toContainText("Moved");
+    await page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }).click();
+    await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.moved"));
     // The row leads with the hour it leaves; the move shows as the new time on the titled row.
     await expect(
       page.getByRole("listitem").filter({ hasText: title }).getByText("7:15 AM"),
@@ -301,17 +318,19 @@ test.describe("schedule builder", () => {
 
     // Copy — a second departure, same shape, nobody on it.
     await chooseRowAction(page, "Copy", title);
-    await page.getByLabel("Copy to").fill(copyDay);
-    await page.getByRole("button", { name: "Copy it" }).click();
-    await expect(page.getByRole("status")).toContainText("Copied");
+    await page.getByLabel(staffCopy("schedule.builder.copyTo")).fill(copyDay);
+    await page.getByRole("button", { name: staffCopy("schedule.builder.copyIt") }).click();
+    await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.copied"));
     await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(2);
 
     // Remove is a two-step confirm in a panel rendered once for the whole board, outside the grid, so
     // it is scoped to the page.
     for (let remaining = 2; remaining > 0; remaining -= 1) {
       await chooseRowAction(page, "Remove", title);
-      await page.getByRole("button", { name: "Yes, remove the trip" }).click();
-      await expect(page.getByRole("status")).toContainText("Taken off the board");
+      await page
+        .getByRole("button", { name: staffCopy("schedule.builder.removeConfirmButton") })
+        .click();
+      await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.removed"));
       await expect(page.getByRole("listitem").filter({ hasText: title })).toHaveCount(
         remaining - 1,
       );
@@ -322,18 +341,20 @@ test.describe("schedule builder", () => {
     // Priced in the same breath, there is nothing to flag.
     const title = `Priced Trip ${e2eNow().getTime()}`;
     await page.goto(BOARD);
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(daysFromNow(4));
-    await page.getByLabel("Passenger places").fill("6");
+    await page
+      .getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staffCopy("schedule.builder.date")).fill(daysFromNow(4));
+    await page.getByLabel(staffCopy("schedule.builder.seats")).fill("6");
     await page.getByLabel(/Price per diver/).fill("129");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
     // Named, so a staffer adding several in a row can read which one landed.
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     const row = page.getByRole("listitem").filter({ hasText: title });
     await expect(row).toHaveCount(1);
-    await expect(row.getByText("No price set")).toHaveCount(0);
+    await expect(row.getByText(staffCopy("schedule.builder.noPriceSet"))).toHaveCount(0);
     // The figure landed on the trip: Edit trip's Price row states it, and its form is pre-filled.
     await row.getByRole("link", { name: title }).click();
     const about = await openTripAbout(page);
@@ -346,30 +367,35 @@ test.describe("schedule builder", () => {
     await page.goto(`${BOARD}?week=${daysFromNow(21)}`);
     const addDay = page.getByRole("link", { name: /^Add a departure on / }).first();
     await addDay.click();
-    await expect(page.getByLabel("What is it")).toBeVisible();
+    await expect(page.getByLabel(staffCopy("schedule.builder.whatIsIt"))).toBeVisible();
     // The panel opens on the board itself (#2737); closing it keeps the week.
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByLabel("What is it")).not.toBeVisible();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
+    await expect(page.getByLabel(staffCopy("schedule.builder.whatIsIt"))).not.toBeVisible();
     await expect(page).toHaveURL(/[?&]week=/);
     await expect(page).not.toHaveURL(/[?&]add=/);
   });
 
   test("opening and canceling the add/move panels manages keyboard focus", async ({ page }) => {
     await page.goto(BOARD);
-    await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }),
+    ).toBeVisible();
 
     // Opening the add panel moves focus into its first field.
-    const addToggle = page.getByRole("link", { name: "Add a departure", exact: true });
+    const addToggle = page.getByRole("link", {
+      name: staffCopy("schedule.builder.addDeparture"),
+      exact: true,
+    });
     await addToggle.click();
-    await expect(page.getByLabel("What is it")).toBeFocused();
+    await expect(page.getByLabel(staffCopy("schedule.builder.whatIsIt"))).toBeFocused();
 
     // Cancelling hands focus back to the header link and clears ?add, so the link works again.
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByLabel("What is it")).not.toBeVisible();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
+    await expect(page.getByLabel(staffCopy("schedule.builder.whatIsIt"))).not.toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${BOARD}$`));
     await addToggle.click();
-    await expect(page.getByLabel("What is it")).toBeFocused();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel(staffCopy("schedule.builder.whatIsIt"))).toBeFocused();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
 
     // Same contract for a row's Move panel, through the "⋯" action list.
     const trigger = rowActions(page, "Two-Tank Reef — Molasses & French").first();
@@ -377,9 +403,9 @@ test.describe("schedule builder", () => {
     const moveItem = control(page, "Move", "Two-Tank Reef — Molasses & French");
     await expect(moveItem).toBeFocused();
     await moveItem.click();
-    await expect(page.getByLabel("New date")).toBeFocused();
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByLabel("New date")).not.toBeVisible();
+    await expect(page.getByLabel(staffCopy("schedule.builder.newDate"))).toBeFocused();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.cancel") }).click();
+    await expect(page.getByLabel(staffCopy("schedule.builder.newDate"))).not.toBeVisible();
     await expect(trigger).toBeFocused();
   });
 
@@ -394,7 +420,9 @@ test.describe("schedule builder", () => {
     await expect(booked).toBeVisible();
     // Page-scoped from the "⋯" on: the action strip and confirm render once, outside the row.
     await chooseRowAction(page, "Remove", "Two-Tank Reef — Molasses & French");
-    await page.getByRole("button", { name: "Yes, remove the trip" }).click();
+    await page
+      .getByRole("button", { name: staffCopy("schedule.builder.removeConfirmButton") })
+      .click();
 
     await expect(page.getByRole("status")).toContainText("Divers have booked this departure");
     // Still on the board, roster intact.
@@ -580,19 +608,21 @@ test.describe("schedule builder", () => {
     const addDay = daysFromNow(3);
 
     await page.goto(BOARD);
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
+    await page
+      .getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
     await page.getByLabel("Date").fill(addDay);
     await page.getByLabel("Departs").fill("11:30");
     await page.getByLabel("Returns").fill("15:00");
     await page.getByLabel("Passenger places").fill("12");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     // `?week=` normalises any date to its week's Monday, so the departure's day addresses its week.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BOARD}?week=${addDay}`);
-    const week = page.getByRole("region", { name: "The week" });
+    const week = page.getByRole("region", { name: staffCopy("schedule.week.ariaLabel") });
     // `exact`: the cell also carries a "Set a price for {title}, …" link.
     await expect(week.getByRole("link", { name: title, exact: true })).toBeVisible();
 
@@ -609,7 +639,7 @@ test.describe("schedule builder", () => {
     await page.goto(`${BOARD}?week=${addDay}`);
     const entry = week.getByRole("listitem").filter({ hasText: title });
     await expect(entry).toHaveCount(1);
-    await expect(entry.getByText("No price set")).toHaveCount(0);
+    await expect(entry.getByText(staffCopy("schedule.builder.noPriceSet"))).toHaveCount(0);
   });
 
   /** **Move and remove from the week grid's own "⋯"**, at desktop width. */
@@ -622,50 +652,56 @@ test.describe("schedule builder", () => {
     const moveDay = daysFromNow(4);
 
     await page.goto(BOARD);
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(addDay);
-    await page.getByLabel("Departs").fill("08:00");
-    await page.getByLabel("Returns").fill("12:00");
-    await page.getByLabel("Passenger places").fill("10");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page
+      .getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staffCopy("schedule.builder.date")).fill(addDay);
+    await page.getByLabel(staffCopy("schedule.builder.departs")).fill("08:00");
+    await page.getByLabel(staffCopy("schedule.builder.returns")).fill("12:00");
+    await page.getByLabel(staffCopy("schedule.builder.seats")).fill("10");
+    await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BOARD}?week=${addDay}`);
-    const week = page.getByRole("region", { name: "The week" });
+    const week = page.getByRole("region", { name: staffCopy("schedule.week.ariaLabel") });
     await expect(week.getByRole("link", { name: title, exact: true })).toBeVisible();
 
     await chooseRowAction(page, "Move", title);
-    await page.getByLabel("New date").fill(moveDay);
+    await page.getByLabel(staffCopy("schedule.builder.newDate")).fill(moveDay);
     await page.getByLabel(/^New departure time/).fill("06:45");
-    await page.getByRole("button", { name: "Move it" }).click();
-    await expect(page.getByRole("status")).toContainText("Moved");
+    await page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }).click();
+    await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.moved"));
 
     await page.goto(`${BOARD}?week=${moveDay}`);
     await expect(week.getByRole("link", { name: title, exact: true })).toBeVisible();
 
     await chooseRowAction(page, "Remove", title);
-    await page.getByRole("button", { name: "Yes, remove the trip" }).click();
-    await expect(page.getByRole("status")).toContainText("Taken off the board");
+    await page
+      .getByRole("button", { name: staffCopy("schedule.builder.removeConfirmButton") })
+      .click();
+    await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.removed"));
     await expect(week.getByRole("link", { name: title, exact: true })).toHaveCount(0);
   });
 
   test("the board pages by week, and by nothing else", async ({ page }) => {
     // The stream's `?after=` cursor is gone: nothing on the board links with `after=`.
     await page.goto(`${BOARD}?week=2026-01-05`);
-    const week = page.getByRole("region", { name: "The week" });
+    const week = page.getByRole("region", { name: staffCopy("schedule.week.ariaLabel") });
     await expect(week).toBeVisible();
 
-    await expect(page.getByRole("link", { name: "Show later departures" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: diver("schedule.showLater") })).toHaveCount(0);
     await expect(page.locator('a[href*="after="]')).toHaveCount(0);
 
     // The pager's own steps move the window.
-    const next = week.getByRole("link", { name: "Next week" });
+    const next = week.getByRole("link", { name: staffCopy("schedule.week.next") });
     await expect(next).toHaveAttribute("href", /week=/);
     await next.click();
     await page.waitForURL(/week=/);
-    await expect(page.getByRole("region", { name: "The week" })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: staffCopy("schedule.week.ariaLabel") }),
+    ).toBeVisible();
   });
 
   test("staff add a private charter, and verify its private charter badge in schedule and details", async ({
@@ -675,18 +711,20 @@ test.describe("schedule builder", () => {
     const addDay = daysFromNow(2);
 
     await page.goto(BOARD);
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(addDay);
-    await page.getByLabel("Departs").fill("10:00");
-    await page.getByLabel("Returns").fill("14:00");
-    await page.getByLabel("Passenger places").fill("12");
+    await page
+      .getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staffCopy("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staffCopy("schedule.builder.date")).fill(addDay);
+    await page.getByLabel(staffCopy("schedule.builder.departs")).fill("10:00");
+    await page.getByLabel(staffCopy("schedule.builder.returns")).fill("14:00");
+    await page.getByLabel(staffCopy("schedule.builder.seats")).fill("12");
 
     // Expand the form to access "More options" and check "Private charter"
     await page.getByRole("button", { name: /More options/i }).click();
     await page.locator("input[name='isPrivate']").check();
 
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByRole("button", { name: staffCopy("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
     // Private charters are intentionally hidden from the public schedule.
@@ -704,7 +742,9 @@ test.describe("schedule builder, as the daily crew", () => {
     // day from each trip's own page.
     await page.goto(BOARD);
     await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add a departure", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: staffCopy("schedule.builder.addDeparture"), exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Add a departure/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Move, copy, or remove / })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);

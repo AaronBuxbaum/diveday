@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -8,6 +9,8 @@ import {
   publicTripUrl,
   tripPathByTitle,
 } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 const SHOP = "blue-mantis";
 
@@ -55,9 +58,9 @@ test.describe("the day's weather call", () => {
     // From the departure's own "More", beside the single-trip blow-out.
     await page.goto(morningPath);
     await openTripMore(page);
-    await page.getByRole("link", { name: "Call off the whole day for weather" }).click();
+    await page.getByRole("link", { name: staff("trips.detail.dayBlowout") }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Call a blow-out for the day?" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.day.title") }),
     ).toBeVisible();
     const morningBox = page.getByRole("checkbox", { name: new RegExp(morning) });
     const afternoonBox = page.getByRole("checkbox", { name: new RegExp(afternoon) });
@@ -68,7 +71,7 @@ test.describe("the day's weather call", () => {
     await expect(page.getByText("1 booked")).toBeVisible();
 
     // The "before noon" preset leaves the afternoon boat alone…
-    await page.getByRole("link", { name: "Before noon" }).click();
+    await page.getByRole("link", { name: staff("blowout.day.pickMorning") }).click();
     await expect(page).toHaveURL(/pick=morning/);
     await expect(afternoonBox).not.toBeChecked();
     await expect(morningBox).toBeChecked();
@@ -81,9 +84,9 @@ test.describe("the day's weather call", () => {
     await afternoonBox.check();
 
     // The review says exactly what the call will do, and only its button does it.
-    await page.getByRole("button", { name: "Review the call" }).click();
+    await page.getByRole("button", { name: staff("blowout.day.review") }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancel these departures?" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.day.confirmTitle") }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Cancel 2 departures, 1 diver" }).click();
     await expect(page.getByRole("status")).toContainText("Blow-out called on 2 departures");
@@ -92,15 +95,15 @@ test.describe("the day's weather call", () => {
     await expect(morningBox).toHaveCount(0);
     await expect(afternoonBox).toHaveCount(0);
     const row = (title: string) => page.getByRole("listitem").filter({ hasText: title });
-    await expect(row(afternoon)).toContainText("Already called");
-    await expect(row(morning)).toContainText("Already called");
+    await expect(row(afternoon)).toContainText(staff("blowout.day.called"));
+    await expect(row(morning)).toContainText(staff("blowout.day.called"));
     // The record is a link away: "Finish sending" while a message is still
     // unsent (a test server sends no mail), "View cancellation record" once all went.
     await row(morning)
       .getByRole("link", { name: /^(Finish sending|View cancellation record)$/ })
       .click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Harbour Closed" })).toBeVisible();
     // The afternoon boat, cancelled by the same call, is offered to nobody.
@@ -124,10 +127,10 @@ test.describe("the day's weather call, for a divemaster", () => {
     const path = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${path}?view=edit`);
     const more = await openTripMore(page);
-    await expect(more.getByRole("link", { name: "Call it off for weather" })).toBeVisible();
     await expect(
-      more.getByRole("link", { name: "Call off the whole day for weather" }),
-    ).toHaveCount(0);
+      more.getByRole("link", { name: staff("trips.clock.ready.callOff") }),
+    ).toBeVisible();
+    await expect(more.getByRole("link", { name: staff("trips.detail.dayBlowout") })).toHaveCount(0);
   });
 
   test("turns the address away with a reason", async ({ page }) => {

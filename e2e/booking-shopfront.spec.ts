@@ -52,7 +52,7 @@ test("a tampered readiness token reveals nothing, and ?booking= no longer opens 
   // and no unframed booking mints a `confirm` token in the first place.
   await page.goto(`${tripUrl}?booking=${realToken}`);
   await expect(page.getByRole("heading", { name: /You’ve got a seat/ })).not.toBeVisible();
-  await expect(page.getByRole("heading", { name: "Grab a seat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("booking.heading") })).toBeVisible();
 });
 
 /**
@@ -73,7 +73,7 @@ test.describe("the shopfront on a phone", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Schedule");
     await expect(page.getByText(DEMO_SHOP_BRAND.tagline)).toBeVisible();
 
-    const list = page.getByRole("list", { name: "Upcoming trips" });
+    const list = page.getByRole("list", { name: diver("schedule.tripListLabel") });
     await expect(list.locator("summary").first()).toBeVisible();
     await openFirstBookableScheduleTrip(page);
 
@@ -132,13 +132,15 @@ test("a dead departure link keeps the diver at the shop they were trying to reac
   const response = await page.goto(dead);
   expect(response?.status(), dead).toBe(404);
 
-  await expect(page.getByRole("heading", { name: "That page isn’t here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("notFound.shop.heading") })).toBeVisible();
   // The shop's own chrome, from the namespace layout: whose page this is, and
   // the nav a diver can carry on browsing from.
-  await expect(page.getByRole("banner").getByText("Blue Mantis Divers")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Find your booking" })).toHaveCount(0);
+  await expect(
+    page.getByRole("banner").getByText(diver("notifications.whatsappTemplate.exampleShopName")),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: diver("notFound.findBooking") })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "See what’s coming up" }).click();
+  await page.getByRole("link", { name: diver("ready.cancelledSeeSchedule") }).click();
   await expect(page).toHaveURL(/\/s\/blue-mantis$/);
   await expect(page.getByRole("heading", { name: "Schedule" })).toBeVisible();
 });
@@ -156,13 +158,14 @@ test("a mistyped page under a shop keeps the diver at that shop", async ({ page 
   const response = await page.goto(dead);
   expect(response?.status(), dead).toBe(404);
 
-  await expect(page.getByRole("heading", { name: "That page isn’t here" })).toBeVisible();
-  await expect(page.getByRole("banner").getByText("Blue Mantis Divers")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Find your booking" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "See what’s coming up" })).toHaveAttribute(
-    "href",
-    "/s/blue-mantis",
-  );
+  await expect(page.getByRole("heading", { name: diver("notFound.shop.heading") })).toBeVisible();
+  await expect(
+    page.getByRole("banner").getByText(diver("notifications.whatsappTemplate.exampleShopName")),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: diver("notFound.findBooking") })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: diver("ready.cancelledSeeSchedule") }),
+  ).toHaveAttribute("href", "/s/blue-mantis");
 });
 
 /**

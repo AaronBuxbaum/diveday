@@ -1,6 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, test } from "./fixtures";
-import { createTrip, daysFromNow, openIfClosed, tripPathByTitle } from "./helpers";
+import { createTrip, daysFromNow, tripPathByTitle } from "./helpers";
 
 const t = staffTranslator("en-US");
 

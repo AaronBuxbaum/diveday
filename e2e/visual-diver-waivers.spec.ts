@@ -4,17 +4,20 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { RSTC_QUESTIONNAIRE } from "../src/lib/waivers/medical";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   daysFromNow,
-  guestProfileHref,
   openCopiedWaiverLink,
   openDiverFileGroup,
   openFirstRosterRowWith,
   waiverLinkFromToast,
   waiverRequestLinkAfterSend,
 } from "./helpers";
+import { guestProfileHref } from "./roster-helpers";
 import {
   capture,
   capturePrint,
@@ -25,6 +28,9 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -73,7 +79,7 @@ for (const scheme of ["light", "dark"] as const) {
         await staffContext.close();
 
         await page.goto(waiverHref);
-        await page.getByRole("heading", { name: "A quick step before the dock" }).waitFor();
+        await page.getByRole("heading", { name: diver("waiver.beforeDockTitle") }).waitFor();
         await capture(page, "waiver-active", scheme);
 
         /**
@@ -162,13 +168,13 @@ for (const scheme of ["light", "dark"] as const) {
           .nth(2)
           .getByRole("radio", { name: "Yes" })
           .check();
-        await page.getByLabel("Type your full name").fill("Priya Sharma");
-        await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+        await page.getByLabel(diver("waiver.typeFullName")).fill("Priya Sharma");
+        await page.getByLabel(diver("waiver.agreementCheckbox")).check();
         await page.getByRole("button", { name: "Sign waiver" }).click();
         await expect(page.getByText(diverCopy("waiver.signedBody"))).toBeVisible();
 
         await page.goto(waiverHref);
-        await page.getByRole("link", { name: "Take this to your doctor" }).waitFor();
+        await page.getByRole("link", { name: diver("waiver.doctor.title") }).waitFor();
         await page.mouse.move(0, 0);
         await expect(page.getByText(diverCopy("waiver.medicalReferralNext"))).toBeVisible();
         await capture(page, "waiver-medical-held", scheme);
@@ -182,16 +188,23 @@ for (const scheme of ["light", "dark"] as const) {
         });
         const reviewPage = makeActivitySafe(await reviewContext.newPage());
         await reviewPage.goto(profileHref);
-        const waiverGroup = reviewPage.getByRole("region", { name: "Waiver", exact: true });
-        await expect(waiverGroup.getByRole("button", { name: "Email waiver" })).toBeVisible();
-        await expect(waiverGroup.getByRole("button", { name: "Copy link" })).toBeVisible();
-        await expect(waiverGroup.getByRole("button", { name: "Mark signed on paper" })).toHaveCount(
-          0,
-        );
+        const waiverGroup = reviewPage.getByRole("region", {
+          name: staff("divers.stats.waiver"),
+          exact: true,
+        });
+        await expect(
+          waiverGroup.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+        ).toBeVisible();
+        await expect(
+          waiverGroup.getByRole("button", { name: staff("divers.stats.copyWaiverLink") }),
+        ).toBeVisible();
+        await expect(
+          waiverGroup.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+        ).toHaveCount(0);
         await capture(reviewPage, "waiver-open-referral-person-release", scheme);
         await reviewContext.close();
 
-        await page.getByRole("link", { name: "Take this to your doctor" }).click();
+        await page.getByRole("link", { name: diver("waiver.doctor.title") }).click();
         await page.getByTestId("doctor-evaluation-form").waitFor();
         await page.mouse.move(0, 0);
         await expect(
@@ -234,17 +247,24 @@ for (const scheme of ["light", "dark"] as const) {
         // page prints the diver's name in the guardian card's opening line, so
         // a per-run stamp would change the picture on every run. Pinned words.
         await staffPage.goto("/shop/blue-mantis/divers?add=1");
-        await staffPage.getByLabel("Full name").fill("Robin Delgado");
-        await staffPage.getByLabel("Email").fill("robin.delgado@example.com");
+        await staffPage.getByLabel(staff("divers.header.fullNameLabel")).fill("Robin Delgado");
+        await staffPage
+          .getByLabel(staff("divers.header.emailLabel"))
+          .fill("robin.delgado@example.com");
         await staffPage.getByRole("button", { name: "Add diver" }).click();
         await staffPage.waitForURL(/\/shop\/blue-mantis\/divers\/[0-9a-f-]{36}/);
         // Thirteen against the frozen e2e clock, so the rendered page is the
         // same picture on every run. `?edit=1` names the disclosure the date of
         // birth lives behind rather than relying on where a fresh record lands.
         await staffPage.goto(`${new URL(staffPage.url()).pathname}?edit=1`);
-        await staffPage.getByLabel("Date of birth").fill(daysFromNow(-365 * 13));
-        await staffPage.getByRole("button", { name: "Save details" }).click();
-        await staffPage.getByRole("status").getByText("Diver details updated").waitFor();
+        await staffPage
+          .getByLabel(staff("divers.header.dateOfBirthLabel"))
+          .fill(daysFromNow(-365 * 13));
+        await staffPage.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+        await staffPage
+          .getByRole("status")
+          .getByText(staff("divers.notices.personSaved"))
+          .waitFor();
         // Back to the record's own URL first: the save lands on a `?notice=`,
         // whose banner is a second `role="status"` beside the copy toast
         // `waiverLinkFromToast` reads.
@@ -254,12 +274,14 @@ for (const scheme of ["light", "dark"] as const) {
         await staffPage.getByRole("button", { name: "Copy link" }).click();
         // A minor's release with no seat waits on the desk's word that a
         // parent is at the counter (#4019).
-        await staffPage.getByRole("button", { name: "Yes, copy the link" }).click();
+        await staffPage
+          .getByRole("button", { name: staff("shared.waiverSend.guardianConfirm") })
+          .click();
         const waiverHref = await waiverLinkFromToast(staffPage);
         await staffContext.close();
 
         await openCopiedWaiverLink(page, waiverHref);
-        await page.getByRole("heading", { name: "Parent or guardian" }).waitFor();
+        await page.getByRole("heading", { name: diver("waiver.guardianHeading") }).waitFor();
         await capture(page, "waiver-guardian", scheme);
       });
     });

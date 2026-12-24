@@ -6,6 +6,7 @@ import type {
   seedOperationalTrust,
 } from "../src/test/shop-facts/operational-trust";
 import { deckReceipt } from "./deck-receipt";
+import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
@@ -13,7 +14,6 @@ import {
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
-  openIfClosed,
   openManifestPerson,
   openOnThisPhone,
   openTripAboutRow,
@@ -58,7 +58,9 @@ async function openOffline(page: Page, manifest: string) {
     )
     .toBe(true);
   await openOnThisPhone(page);
-  await page.getByRole("link", { name: "Open offline roll call" }).click();
+  await page
+    .getByRole("link", { name: copy("trips.offlineManifestManager.openOfflineRollCall") })
+    .click();
   await page.waitForURL(/offline-manifest/);
   await expect(
     page.getByRole("heading", { name: copy("manifest.deck.title"), exact: true }),
@@ -216,7 +218,7 @@ test("a manual junior team retains blocked readiness and ashore advice clears wh
   ).toHaveCount(0);
   await expect(
     (await manifestRow(page, "Ari Vale")).getByRole("button", {
-      name: "Mark boarded",
+      name: copy("shared.offlineManifest.single.markBoarded"),
       exact: true,
     }),
   ).toHaveCount(0);
@@ -310,7 +312,10 @@ test("an intro team's caution informs and a recorded nonreturn outranks a carrie
   let adult = await manifestRow(page, "Bea Quill");
   await expect(adult.getByText(ashore, { exact: true })).toBeVisible();
   await (await openBuddyReference(page, "Ari Vale"))
-    .getByRole("button", { name: "Mark not back aboard", exact: true })
+    .getByRole("button", {
+      name: copy("shared.offlineManifest.single.markNotBackAboard"),
+      exact: true,
+    })
     .click();
   await expectReceipt(page, "Ari Vale", "savedMissing");
   adult = await manifestRow(page, "Bea Quill");

@@ -9,6 +9,8 @@ import {
   signOut,
 } from "./helpers";
 
+const diver = diverTranslator("en-US");
+
 /**
  * **The card earns its place only when it says something the first row does
  * not** (visual review 2026-10-24, B17). On the seeded board the week's first
@@ -45,7 +47,9 @@ test.describe("a full boat ahead of the board", () => {
     await bookASeatAndOpenThread(page, "Fenna First");
 
     await page.goto("/s/blue-mantis");
-    const rows = page.getByRole("list", { name: "Upcoming trips" }).getByRole("listitem");
+    const rows = page
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
+      .getByRole("listitem");
     await expect(rows.filter({ hasText: full })).toContainText(
       diverTranslator("en-US")("fallback.full"),
     );
@@ -53,7 +57,7 @@ test.describe("a full boat ahead of the board", () => {
     // **The card is a pin, not a removal** (ADR
     // 20260827-clearwater-surface-language, decision 8): it names the next boat
     // with space, and the week below still lists that boat in its place.
-    const card = page.getByRole("region", { name: "Next boat with space" });
+    const card = page.getByRole("region", { name: diver("schedule.nextWithSpace.eyebrow") });
     await expect(card).toBeVisible();
     const title = await card.getByRole("heading", { level: 2 }).textContent();
     expect(title?.trim()).toBeTruthy();
@@ -62,11 +66,11 @@ test.describe("a full boat ahead of the board", () => {
     // **And it says why it is not the earlier boat** (issue #1374).
     await expect(card.getByText(/boats? (before it are|is) full/)).toBeVisible();
 
-    const list = page.getByRole("list", { name: "Upcoming trips" });
+    const list = page.getByRole("list", { name: diver("schedule.tripListLabel") });
     await expect(list.getByRole("listitem").filter({ hasText: title ?? "" })).not.toHaveCount(0);
 
     // The page's one primary, and where it goes.
-    const book = card.getByRole("link", { name: "Book this boat" });
+    const book = card.getByRole("link", { name: diver("schedule.shopfront.bookThisBoat") });
     await expect(book).toHaveAttribute("href", /^\/s\/blue-mantis\/trips\/[0-9a-f-]{36}#book$/);
     await book.click();
     await expect(page).toHaveURL(/\/s\/blue-mantis\/trips\/[0-9a-f-]{36}#book$/);
@@ -76,9 +80,9 @@ test.describe("a full boat ahead of the board", () => {
     // early boat is a fun dive, so the fun-dive filter keeps it first and the
     // card's name says the boat is the next one *in this view*.
     await page.goto("/s/blue-mantis?tripType=fun_dive");
-    await expect(page.getByRole("region", { name: "Next boat with space" })).toHaveAccessibleName(
-      "Next boat with space in this view",
-    );
+    await expect(
+      page.getByRole("region", { name: diver("schedule.nextWithSpace.eyebrow") }),
+    ).toHaveAccessibleName(diver("schedule.nextWithSpace.eyebrowFiltered"));
   });
 });
 
@@ -86,7 +90,7 @@ test("on the seeded board departed trips are marked and no card repeats the next
   tag: READ_ONLY,
 }, async ({ page }) => {
   await page.goto("/s/blue-mantis");
-  const list = page.getByRole("list", { name: "Upcoming trips" });
+  const list = page.getByRole("list", { name: diver("schedule.tripListLabel") });
   const fold = list.locator("details").first();
   // Today's boats that have left are one quiet line, shut; the list starts at
   // the first boat still open to booking (#4929).
@@ -100,13 +104,18 @@ test("on the seeded board departed trips are marked and no card repeats the next
     fold.getByText(diverTranslator("en-US")("booking.sailedHeading")).first(),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: /Next boat with space/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Book this boat" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: diver("schedule.shopfront.bookThisBoat") }),
+  ).toHaveCount(0);
 });
 
 test("a week row is a link into its own departure", { tag: READ_ONLY }, async ({ page }) => {
   await page.goto("/s/blue-mantis");
 
-  const fold = page.getByRole("list", { name: "Upcoming trips" }).locator("details").first();
+  const fold = page
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
+    .locator("details")
+    .first();
   await fold.locator("summary").click();
   const firstRow = fold.getByRole("listitem").first();
   await expect(firstRow).toContainText(diverTranslator("en-US")("booking.sailedHeading"));

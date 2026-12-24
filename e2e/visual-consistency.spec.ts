@@ -1,3 +1,5 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -9,6 +11,9 @@ import {
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
+
 const TABLET_WIDTH = 768;
 
 for (const width of [390, 1280]) {
@@ -19,7 +24,7 @@ for (const width of [390, 1280]) {
     test("the walk-in name and its remove action share a control size", async ({ page }) => {
       const tripId = await openCounterFor(page, "blue-mantis", "Priya Sharma");
       await page.goto(addDiverFormPath("blue-mantis", tripId));
-      await page.getByRole("button", { name: "Add another person" }).click();
+      await page.getByRole("button", { name: staff("divers.page.party.add") }).click();
       const person = page.getByRole("group", { name: "Person 2" });
       const input = person.getByLabel("Full name");
       const remove = person.getByRole("button", { name: "Remove person 2" });
@@ -37,7 +42,11 @@ for (const width of [390, 1280]) {
     test("the coming-as editor keeps its select and save action level", async ({ page }) => {
       await openCounterFor(page, "blue-mantis", "Priya Sharma");
       await openRosterRow(page, "Priya Sharma");
-      await page.locator("summary[data-guest-fact]:visible", { hasText: "Coming as" }).click();
+      await page
+        .locator("summary[data-guest-fact]:visible", {
+          hasText: staff("participants.roster.typeLabel"),
+        })
+        .click();
       const select = page.locator('select[name="participantType"]:visible');
       // Measure in one frame: the containing sheet can still be entering,
       // so separate boundingBox calls would compare two animation frames.
@@ -74,7 +83,9 @@ for (const width of [390, 1280]) {
         expect(Math.round(box.height * 64) / 64).toBeGreaterThanOrEqual(44);
         await summary.focus();
         await page.keyboard.press("Enter");
-        await expect(page.getByRole("button", { name: "Run the checks" })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: staff("settings.certChecks.run") }),
+        ).toBeVisible();
       });
     }
 
@@ -119,7 +130,7 @@ for (const width of [390, 1280]) {
     test("the email correction is a touch target and applies only on intent", async ({ page }) => {
       await page.goto("/s/blue-mantis");
       await page
-        .getByRole("list", { name: "Upcoming trips" })
+        .getByRole("list", { name: diver("schedule.tripListLabel") })
         .getByRole("link", { name: "Two-Tank Reef — Molasses & French" })
         .click();
       const email = page.getByLabel("Email", { exact: true });
