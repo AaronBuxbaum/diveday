@@ -3,12 +3,13 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import type { RetainedTable } from "@/db/schema";
 import { notificationSendQueue, retentionPruneState, stripeWebhookEvents } from "@/db/schema/index";
 import { keysOf } from "@/lib/platform/typed-record";
 import { unseededTestDb } from "@/test/db";
 import { instance } from "@/test/narrow";
 import { insertShop } from "@/test/rows";
-import { RETENTION_DAYS, type RetainedTable } from "./rules";
+import { RETENTION_DAYS } from "./rules";
 import { PRUNE_ARMS, PRUNE_TIME_BUDGET_MS, pruneExpiredRecords } from "./store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

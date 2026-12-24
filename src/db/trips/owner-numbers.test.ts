@@ -155,6 +155,7 @@ describe("each departure's net (item 26)", () => {
         currency: "usd",
         provider: "stripe",
         providerRef: "cs_net",
+        receiptSource: { checkoutId: checkout.id },
       }),
     );
 

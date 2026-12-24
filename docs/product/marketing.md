@@ -406,7 +406,7 @@ views in Vercel Analytics count the email's taps and nothing else.
   margin notes went in the 2026-10-24 visual review, B10). But it is only true of the shop's **records**: the bundle also leaves out
   notification retry queues, provider linkage, DiveDay's own reconciliation ledgers, and the
   close-out and buddy-team trails, which is why the real Settings screen names all of them
-  (`settings.export.notIncluded.text`, and `EXCLUDED_TABLES` in `src/db/export/index.test.ts`). So the
+  (`settings.export.notIncluded.text`, and the `excluded` tables in `src/db/schema/facts/`). So the
   marketing sentence carries its scope and the mockup lists without claiming to be the whole list —
   "the only thing held back is credentials", said flat, would be a fabricated-proof failure wearing
   a security badge. `src/lib/public-site/marketing.test.ts` pins the scope; the Settings screen's own wording is

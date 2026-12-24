@@ -151,7 +151,7 @@ Two additions carry the argument of a row above. `shop_contact_email_confirmatio
 `expires_at`, as `account_tokens` is. For `booking_capabilities` the end of that window is visible to
 a diver: a dead link stops naming its shop
 ([capability runbook](../../engineering/capability-telemetry-runbook.md#after-the-prune-a-dead-link-names-no-shop)).
-The trails left unbounded on purpose are named in `UNBOUNDED_BY_DECISION` in the same file.
+The trails left unbounded on purpose are `"unbounded"` in `src/db/schema/facts/`, each argued in that file's docblock.
 No window changed in this amendment; the numbers stay HD-11's and H-20260916-far-deletion-promise-reach's.
 
 ## Amendment 2026-10-13 — a run drains, under a time budget

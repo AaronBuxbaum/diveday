@@ -125,8 +125,8 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   the average never counts a held review or rounds up; `netOfPercentDiscount` mirrors Stripe's
   rounding; a redemption counts once per paid checkout; a last-minute promo's `max_redemptions` is
   capped at the open seats.
-- **Export and import**: every table and every exported column is exported, folded or excluded
-  (the coverage test); access is re-checked against the database on each request; an imported card
+- **Export and import**: every table states its export in `src/db/schema/facts/` (`file`, `foldedInto` or
+  `excluded`), every exported column is exported or excluded (the coverage test); access is re-checked against the database on each request; an imported card
   lands verified and flagged, and a number another diver holds is reported, never reassigned; an
   imported waiver never overrides a live medical hold; imported prior visits write inert,
   deduplicated history and never an operational table.
@@ -144,6 +144,6 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   after `SETUP_LINK_TTL_MS`; spent by a conditional update in the transaction that creates the shop;
   a bounce carries the token in an HttpOnly, SameSite=Strict cookie scoped to `/onboard`, never a
   URL; every bad link draws the same closed door.
-- **Retention**: every append-only table is in exactly one of `RETENTION_DAYS`,
-  `UNBOUNDED_BY_DECISION` or `OUTSIDE_RETENTION`; retention prunes trails, never people (Biome rule `personDelete`); the
+- **Retention**: every table states its fate in `src/db/schema/facts/` (`window`, `unbounded` or
+  `outside` with a reason), and a `window` needs its days in `RETENTION_DAYS`; retention prunes trails, never people (Biome rule `personDelete`); the
   windows are a human decision (HD-11); one pass is bounded.

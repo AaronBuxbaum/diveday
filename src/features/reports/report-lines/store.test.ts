@@ -20,7 +20,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
 import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
 

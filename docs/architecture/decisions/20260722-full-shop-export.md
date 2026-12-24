@@ -57,9 +57,8 @@ the strategy criticizes), tenant-scoped by the session's shop, and boringly dete
 
 Easy: the documented CSV schemas become the contract the planned importer, scheduled backups, and
 read API reuse; tests can unzip and assert the exact bundle. Hard: every schema change now has an
-export decision to make — the schema-coverage test in `src/db/export/index.test.ts` enumerates every
-table and fails until a new one is exported, folded into another file, or added to the explicit
-exclusion list. Commits us to fflate; escape hatch is swapping the ZIP seam in
+export decision to make — a new table does not compile until its entry in
+`src/db/schema/facts/` says it is exported, folded into another file, or excluded with a reason. Commits us to fflate; escape hatch is swapping the ZIP seam in
 `src/lib/records/export.ts` (one function), cost near zero.
 > Revised by [20260724-export-bundled-photos](20260724-export-bundled-photos.md): the bundle now
 > fetches and includes every DiveDay-stored image as a real file under `photos/`, not only a URL
