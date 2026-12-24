@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createCard, reviewCard } from "@/db/boarding/readiness";
-import { cards, peopleWithRemoved, shops } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { chosenLevel } from "@/test/admission-refusals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   clearNoCertificationDeclaration,
   listCertificationSummaries,
@@ -403,11 +404,11 @@ describe("recordSelfDeclaredCards", () => {
 
     it("never reaches a person at another shop", async () => {
       const { db, shop, person } = await joiner();
-      const [rival] = await db
-        .insert(shops)
-        .values({ name: "Rival Reef", slug: "rival-reef", timezone: "America/New_York" })
-        .returning();
-      if (!rival) throw new Error("setup: rival shop not created");
+      const rival = await insertShop(db, {
+        name: "Rival Reef",
+        slug: "rival-reef",
+        timezone: "America/New_York",
+      });
 
       const outcome = await recordSelfDeclaredCards(db, {
         shopId: rival.id,
@@ -541,10 +542,7 @@ describe("clearNoCertificationDeclaration", () => {
 
   it("refuses a person at another shop", async () => {
     const { db, shop, person } = await stamped();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other shop", slug: "other-shop", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, { name: "Other shop", slug: "other-shop", timezone: "UTC" });
 
     const cleared = await clearNoCertificationDeclaration(db, {
       shopId: other?.id ?? "",

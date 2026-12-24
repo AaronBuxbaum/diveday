@@ -5,6 +5,7 @@ import { cards } from "@/db/schema";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { recordSelfDeclaredCards } from "./self-declared-cards";
 import { bornAtCounter, liveCards } from "./self-declared-cards.test-support";
 
@@ -236,17 +237,19 @@ describe('the SQL and TypeScript spellings of "a real card" agree', () => {
   for (const shape of shapes) {
     it(`treats a nitrox card that is ${shape.name} as ${shape.real ? "real" : "a claim"}`, async () => {
       const { db, shop, person } = await joiner();
-      await db.insert(cards).values({
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: person.id,
-        agency: "padi",
-        identifier: `EAN-${shape.status}-${shape.declared}`,
-        status: shape.status,
-        selfDeclaredAt: shape.declared ? new Date("2026-08-14T00:00:00Z") : null,
-        reviewedAt: shape.status === "verified" ? new Date("2026-08-14T00:00:00Z") : null,
-        reviewedByPersonId: shape.status === "verified" ? person.id : null,
-      });
+      await insertCard(
+        db,
+        { shopId: shop.id, personId: person.id },
+        {
+          kind: "nitrox",
+          agency: "padi",
+          identifier: `EAN-${shape.status}-${shape.declared}`,
+          status: shape.status,
+          selfDeclaredAt: shape.declared ? new Date("2026-08-14T00:00:00Z") : null,
+          reviewedAt: shape.status === "verified" ? new Date("2026-08-14T00:00:00Z") : null,
+          reviewedByPersonId: shape.status === "verified" ? person.id : null,
+        },
+      );
 
       // The TypeScript side, over the row itself.
       const [row] = await db

@@ -650,7 +650,11 @@
         "src/db/boarding/**/*.test.tsx",
         "src/db/bookings/**/*.test.ts",
         "src/db/bookings/**/*.test.tsx",
-        "!src/db/bookings/bookings-trip-shop.postgres.test.ts"
+        "src/db/certifications/**/*.test.ts",
+        "src/db/certifications/**/*.test.tsx",
+        "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
+        "!src/db/certifications/cards-ledger.test.ts",
+        "!src/db/certifications/self-declared-cards.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

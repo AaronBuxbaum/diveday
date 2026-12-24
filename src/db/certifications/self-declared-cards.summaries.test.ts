@@ -4,6 +4,7 @@ import { createCard } from "@/db/boarding/readiness";
 import { cards } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { listCertificationSummaries, recordSelfDeclaredCards } from "./self-declared-cards";
 import { bornAtCounter } from "./self-declared-cards.test-support";
 
@@ -105,17 +106,19 @@ describe("listCertificationSummaries", () => {
       (await listCertificationSummaries(db, shop.id, [person.id])).get(person.id),
     ).toMatchObject({ level: "open_water", levelSelfDeclared: false, verifiedLevel: null });
 
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: person.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: person.id,
-      agency: "ssi",
-      level: "advanced_open_water",
-      identifier: "AOW-12",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: person.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
+        kind: "level",
+        agency: "ssi",
+        level: "advanced_open_water",
+        identifier: "AOW-12",
+        status: "verified",
+      },
+    );
     await createCard(db, {
       kind: "level",
       shopId: shop.id,

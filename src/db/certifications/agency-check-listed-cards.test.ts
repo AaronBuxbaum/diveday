@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { reviewCard, unreviewCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved, shops } from "@/db/schema";
+import { cards, shops } from "@/db/schema";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
@@ -12,6 +12,7 @@ import {
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { instance } from "@/test/narrow";
+import { insertCard, insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
@@ -26,11 +27,7 @@ const ctx = fileScopedShopContext();
  */
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth: "1990-04-12" });
   return person.id;
 }
 
@@ -40,20 +37,17 @@ async function nitrox(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [row] = await db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind: "nitrox",
-        shopId,
-        personId,
-        agency: "ssi",
-        identifier: "N-4471",
-        ...values,
-      }),
-    )
-    .returning();
-  if (!row) throw new Error("failed to insert a nitrox card");
+  const row = await insertCard(
+    db,
+    wholeCard({
+      kind: "nitrox",
+      shopId,
+      personId,
+      agency: "ssi",
+      identifier: "N-4471",
+      ...values,
+    }),
+  );
   return row;
 }
 
@@ -63,21 +57,18 @@ async function specialty(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [row] = await db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind: "specialty",
-        shopId,
-        personId,
-        agency: "ssi",
-        specialty: "deep",
-        identifier: "N-4471",
-        ...values,
-      }),
-    )
-    .returning();
-  if (!row) throw new Error("failed to insert a specialty card");
+  const row = await insertCard(
+    db,
+    wholeCard({
+      kind: "specialty",
+      shopId,
+      personId,
+      agency: "ssi",
+      specialty: "deep",
+      identifier: "N-4471",
+      ...values,
+    }),
+  );
   return row;
 }
 
@@ -91,17 +82,11 @@ describe("listAgencyCheckableCards with the other card kinds", () => {
   it("offers a pending nitrox and a pending specialty card after the level ladder, only when asked", async () => {
     const { db, shop } = ctx;
     const personId = await diver(db, shop.id, "Lena Ortiz");
-    const [level] = await db
-      .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "ssi",
-        level: "open_water",
-        identifier: "N-4471",
-      })
-      .returning();
+    const level = await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      { kind: "level", agency: "ssi", level: "open_water", identifier: "N-4471" },
+    );
     const gas = await nitrox(db, shop.id, personId);
     const deep = await specialty(db, shop.id, personId);
 
@@ -133,20 +118,19 @@ describe("listAgencyCheckableCards with the other card kinds", () => {
   it("offers nothing a card sighting should confirm, and nothing already settled", async () => {
     const { db, shop } = ctx;
     const personId = await diver(db, shop.id, "Mara Quinn");
-    const [level] = await db
-      .insert(cards)
-      .values({
+    const level = await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      {
         reviewedByPersonId: personId,
         kind: "level",
-        shopId: shop.id,
-        personId,
         agency: "ssi",
         level: "open_water",
         identifier: "L-9",
         status: "verified",
         reviewedAt: new Date("2026-10-01T00:00:00Z"),
-      })
-      .returning();
+      },
+    );
     const refused = [
       // The diver's own tick: a claim, not a card.
       await nitrox(db, shop.id, personId, { selfDeclaredAt: new Date("2026-10-01T00:00:00Z") }),
@@ -454,17 +438,11 @@ describe("an agency check's review of a nitrox or specialty card", () => {
   it("puts an imported card back to waiting for its confirm, and keeps a listed card's agency words", async () => {
     const { db, shop } = ctx;
     const personId = await diver(db, shop.id, "Ines Vega");
-    const [level] = await db
-      .insert(cards)
-      .values({
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "ssi",
-        level: "open_water",
-        identifier: "L-1",
-      })
-      .returning();
+    const level = await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      { kind: "level", agency: "ssi", level: "open_water", identifier: "L-1" },
+    );
     const imported = await nitrox(db, shop.id, personId, {
       status: "verified",
       importedAt: new Date("2026-09-01T00:00:00Z"),
@@ -553,22 +531,20 @@ describe("an id names a card of one kind (issue #2722)", () => {
   it("never checks, offers or undoes a card of another kind through a path keyed on its id", async () => {
     const { db, shop } = ctx;
     const personId = await diver(db, shop.id, "Ines Kind");
-    const [level] = await db
-      .insert(cards)
-      .values({
+    const level = await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      {
         reviewedByPersonId: personId,
         kind: "level",
-        shopId: shop.id,
-        personId,
         agency: "ssi",
         level: "open_water",
         identifier: "K-1",
         status: "verified",
         reviewedAt: new Date("2026-10-01T00:00:00Z"),
         agencyCheckedAt: new Date("2026-10-01T00:00:00Z"),
-      })
-      .returning();
-    if (!level) throw new Error("failed to insert a level card");
+      },
+    );
     const gas = await nitrox(db, shop.id, personId, {
       identifier: "K-2",
       status: "verified",
