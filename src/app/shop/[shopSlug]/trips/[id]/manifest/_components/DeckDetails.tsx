@@ -8,13 +8,13 @@ import { CatchUpStrip } from "./CatchUpStrip";
 import { DeckCountPanel } from "./DeckCount";
 import { DockDesk } from "./DockDesk";
 import type { deckCountView } from "./deck-count-view";
-import { LazySeenGroup } from "./LazySeenGroup";
 import { ManifestDeviceSettings } from "./ManifestDeviceSettings";
 import { ManifestMilestones } from "./ManifestMilestones";
 import { catchUpStripView, offlineManifestManagerCopy } from "./manifest-copy";
 import type { manifestSpecies } from "./manifest-species";
 import type { readManifestView } from "./manifest-view";
 import { PreDepartureCheckList } from "./PreDepartureCheckList";
+import { SeenGroup } from "./SeenGroup";
 import { StageStrip } from "./StageStrip";
 import { seenGroupView } from "./seen-group-view";
 import { TripPlanSection } from "./TripPlanSection";
@@ -88,7 +88,7 @@ export function DeckDetails({
       ) : null}
       {/* Each dive's log is written on the Trip page, On the water, beside
           the dive (one form, one place); the paper above still prints it. */}
-      {!isDeparture && seen ? <LazySeenGroup {...seen} /> : null}
+      {!isDeparture && seen ? <SeenGroup {...seen} /> : null}
       <OfflineManifestManager
         locale={locale}
         payload={payload}
