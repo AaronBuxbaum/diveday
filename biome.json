@@ -12,7 +12,11 @@
       "!drizzle",
       "!screenshots",
       "!docs/design/canvases",
-      "!public/badges/*.svg"
+      "!public/badges/*.svg",
+      "!.agents/skills/poteto-mode/scripts",
+      "!.agents/skills/statechart/scripts",
+      "!.claude/skills/poteto-mode/scripts",
+      "!.claude/skills/statechart/scripts"
     ]
   },
   "formatter": {

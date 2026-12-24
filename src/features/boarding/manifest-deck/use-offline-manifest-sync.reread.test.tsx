@@ -16,6 +16,7 @@ import {
   OfflineManifestError,
   primeOfflineManifestShell,
   saveOfflineManifest,
+  syncOfflineManifest,
 } from "@/features/boarding/offline";
 import {
   fetchOfflineManifestShopSlug,
@@ -438,5 +439,133 @@ describe("useOfflineManifestSync when a save is refused", () => {
     vi.mocked(saveOfflineManifest).mockRejectedValue(new Error("QuotaExceededError: disk"));
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(result.current.message).toBe("save failed"));
+  });
+});
+
+describe("what makes the open manifest ask the server again", () => {
+  const settledHook = async () => {
+    vi.mocked(syncOfflineManifest).mockResolvedValue(null);
+    const hook = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(hook.result.current.settled).toBe(true));
+    await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
+    router.refresh.mockClear();
+    return hook;
+  };
+  const goOffline = () =>
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+
+  it("follows the service worker's word about this trip, and no other message", async () => {
+    const worker = new EventTarget();
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        ready: new Promise(() => {}),
+        addEventListener: worker.addEventListener.bind(worker),
+        removeEventListener: worker.removeEventListener.bind(worker),
+      },
+    });
+    await settledHook();
+    const say = (data: unknown) =>
+      act(() => {
+        worker.dispatchEvent(new MessageEvent("message", { data }));
+      });
+    say({ type: "SOMETHING_ELSE", tripId: TRIP_ID });
+    say({ type: "MANIFEST_CHANGED", tripId: "another-trip" });
+    expect(router.refresh).not.toHaveBeenCalled();
+    say({ type: "MANIFEST_CHANGED", tripId: TRIP_ID });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    say({ type: "MANIFEST_CHANGED" });
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+    goOffline();
+    say({ type: "MANIFEST_CHANGED", tripId: TRIP_ID });
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows the live event stream while online and closes it when the page goes", async () => {
+    const streams: { url: string; closed: boolean; events: EventTarget }[] = [];
+    class TestStream extends EventTarget {
+      private readonly entry: (typeof streams)[number];
+      constructor(url: string) {
+        super();
+        this.entry = { url, closed: false, events: this };
+        streams.push(this.entry);
+      }
+      close() {
+        this.entry.closed = true;
+      }
+    }
+    vi.stubGlobal("EventSource", TestStream);
+    const { unmount } = await settledHook();
+    expect(streams.at(-1)?.url).toBe(`/api/trips/${TRIP_ID}/manifest-events`);
+    const push = () =>
+      act(() => streams.at(-1)?.events.dispatchEvent(new Event("manifest-changed")));
+    push();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    goOffline();
+    push();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(streams.every((stream) => stream.closed)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("asks when the crew comes back to the page, and not while it is hidden or offline", async () => {
+    await settledHook();
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const change = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
+    change();
+    expect(router.refresh).not.toHaveBeenCalled();
+    visibility.mockReturnValue("visible");
+    change();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    goOffline();
+    change();
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    visibility.mockRestore();
+  });
+
+  it("asks on its timer, and lets the timer pass while offline", async () => {
+    const timers = vi.spyOn(globalThis, "setInterval");
+    await settledHook();
+    const ticks = timers.mock.calls
+      .filter(([, delay]) => delay === 5 * 60 * 1000)
+      .map(([tick]) => tick)
+      .filter((tick) => typeof tick === "function");
+    expect(ticks.length).toBeGreaterThan(0);
+    act(() => ticks.at(-1)?.());
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    goOffline();
+    act(() => ticks.at(-1)?.());
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    timers.mockRestore();
+  });
+
+  it("says there is no signal when a refresh is pressed offline, and stays quiet on its own", async () => {
+    const { result } = await settledHook();
+    goOffline();
+    act(() => result.current.refresh({ manual: false }));
+    expect(result.current.message).not.toBe("no signal");
+    act(() => result.current.refresh({ manual: true }));
+    expect(result.current.message).toBe("no signal");
+    expect(result.current.busy).toBe(false);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("says there is no copy on this phone when it opens offline without one", async () => {
+    goOffline();
+    vi.mocked(loadOfflineManifest).mockResolvedValue(null);
+    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(result.current.message).toBe("offline no copy"));
+    expect(result.current.saved).toBeNull();
+  });
+
+  it("does nothing for a payload that names no trip", async () => {
+    const empty = { ...payload, manifests: [] };
+    const { result } = renderHook(() => useOfflineManifestSync(empty, copy));
+    await act(async () => result.current.refresh({ manual: false }));
+    expect(result.current.tripId).toBe("");
+    expect(syncOfflineManifest).not.toHaveBeenCalled();
+    expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 });

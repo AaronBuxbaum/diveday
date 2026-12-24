@@ -58,3 +58,23 @@ export function lineWithoutReceipt(from: NoReceiptKind, seat: SeatAfter): SeatSo
     seat.status === "deposit_paid" && seat.amountCents === null ? null : seat.manualHeldCents;
   return { ...noReceipt, sourceKind: "hand", sourceHeldCents };
 }
+
+export type SeatSourceEntry = Omit<SeatSourceLine, "sourceKind"> & {
+  sourceKind: SeatSourceKind | null;
+};
+
+export function heldBySeatSource(newestFirst: readonly SeatSourceEntry[]): Map<string, number> {
+  const held = new Map<string, number>();
+  for (const { sourceKind, checkoutId, orderId, sourceHeldCents } of newestFirst) {
+    if (sourceKind === "decision") break;
+    const source = checkoutId ?? orderId ?? sourceKind ?? "unnamed";
+    if (!held.has(source)) held.set(source, sourceHeldCents ?? 0); // mutation-ok: a held 0 and an unstated amount both count as 0
+  }
+  return held;
+}
+
+export function seatHeldCents(newestFirst: readonly SeatSourceEntry[]): number {
+  let cents = 0;
+  for (const held of heldBySeatSource(newestFirst).values()) cents += held;
+  return cents;
+}

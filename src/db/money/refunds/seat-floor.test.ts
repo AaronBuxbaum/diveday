@@ -143,17 +143,15 @@ async function staffHandleTheHeldInvoice() {
   expect(handled).toBe(1);
 }
 
-it("leaves the other seat's half to match when the invoice was paid before the deposit", async () => {
+it("takes each seat's half when the invoice was paid before the deposit", async () => {
   await samPaysAnInvoice("trip_fee", BALANCE);
   await depositSettles();
   expect(await heldBySam()).toBe(PRICE);
-  expect(await dashboardRefund(2 * DEPOSIT)).toBe("checkout_unattributed");
-
-  await matchParkedTo(sam);
+  expect(await dashboardRefund(2 * DEPOSIT)).toBe("checkout_refunded");
 
   expect(await heldBySam()).toBe(BALANCE);
-  const stillToMatch = (await listUnattributedRefunds(ctx.db, ctx.shop.id))[0]?.amountCents ?? 0;
-  expect((await heldByPat()) ?? 0).toBe(stillToMatch);
+  expect(await heldByPat()).toBe(0);
+  expect(await listUnattributedRefunds(ctx.db, ctx.shop.id)).toEqual([]);
 });
 
 it("takes the rest of a deposit off a seat whose paid invoice waits apart from it", async () => {

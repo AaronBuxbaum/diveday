@@ -269,6 +269,15 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
   ],
   [
+    "money/parked-refunds.ts:giveBackEmptiedCheckout",
+    (p) => [
+      p.shop.id,
+      { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+      [{ bookingId: p.values.checkoutBookingId }, { bookingId: p.values.depositBookingId }],
+      [],
+    ],
+  ],
+  [
     "money/seat-checkouts.ts:stripeHeldAfterRefund",
     (p) => [
       p.shop.id,
@@ -309,6 +318,18 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
         source: { from: "hand" },
       },
     ],
+  ],
+  [
+    "money/parked-refunds.ts:takeParkedRefundOffSeat",
+    (p) => [
+      { shopId: p.shop.id, bookingId: p.values.emptiedBookingId },
+      { id: p.values.emptiedCheckoutId, stripeSessionId: "cs_swept_emptied" },
+      { id: p.values.parkedRefundId, amountCents: 1 },
+    ],
+  ],
+  [
+    "money/parked-refunds.ts:spendParkedRefund",
+    (p) => [p.shop.id, { id: p.values.parkedRefundId, amountCents: 1 }, 1],
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,

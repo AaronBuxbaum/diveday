@@ -173,11 +173,13 @@ and most of December's money faults were that step missing one.
 - **One writer, `setSeatSource`** (was `setBookingPayment`). A caller says what its own payment did:
   it `holds` an amount, it `gaveBack` an amount, or it `tookBack` a refund that failed. A receipt is
   named by checkout or order, and the type requires it.
-- **Nothing reads the new columns yet.** The total is still written and still the only thing a
-  screen, a report or a refund reads. The money tests compare the two after every test and fail
-  when they differ, except where a named fault makes the written total wrong.
-- **The columns are nullable** so the release before can still write during a deploy. Entries written
-  before this say nothing about their payment, and are not converted. The change that starts reading
-  the sum has to deal with them first.
+- **A receipt that `holds` an amount writes the seat's total as the sum.** `setSeatSource` adds up the
+  seat's sources, the new one included, and ignores the total the caller gives. The sum is stored by
+  that one writer, not computed by the `booking_payments` view, so no screen's read got slower.
+  Refunds, hand money, packages and trip credit still write a total their caller worked out; the
+  money tests compare it with the sum after every test, except where a named fault makes it wrong.
+- **The columns are nullable, and an older entry has none.** The sum counts money on such an entry as
+  nothing. DiveDay has no users yet, so nothing is converted: demo data is seeded again, and any
+  other database with older entries needs a reset or a backfill first.
 - **DiveDay's own seat refund now locks the seat, then the checkout, before it writes.** Naming the
   checkout takes a share lock on it, and two seats of one party refunded together would deadlock.

@@ -636,6 +636,9 @@ export const peopleWithRemoved = pgTable(
   (table) => [
     index("people_shop_idx").on(table.shopId),
     uniqueIndex("people_shop_id_id_unique").on(table.shopId, table.id),
+    index("people_merged_into_idx")
+      .on(table.mergedIntoPersonId)
+      .where(sql`${table.mergedIntoPersonId} is not null`),
     check(
       "people_anonymized_stays_removed",
       sql`${table.anonymizedAt} is null or ${table.deletedAt} is not null`,

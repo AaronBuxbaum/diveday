@@ -11,7 +11,11 @@ export async function tripCreditBookingOptions(
   { shopId, personId, bookingId }: { shopId: string; personId: string; bookingId?: string },
 ) {
   const rows = await db
-    .select({ booking: bookings, trip: getViewSelectedFields(trips) })
+    .select({
+      booking: bookings,
+      trip: getViewSelectedFields(trips),
+      passThroughFee: shops.passThroughFee,
+    })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -34,7 +38,6 @@ export async function tripCreditBookingOptions(
         eq(trips.isRehearsal, false),
         gt(trips.startsAt, nowDate()),
         eq(shops.taxEnabled, false),
-        isNull(shops.passThroughFee),
         or(
           isNull(bookingPayments.id),
           and(eq(bookingPayments.status, "unpaid"), isNull(bookingPayments.provider)),
@@ -44,8 +47,8 @@ export async function tripCreditBookingOptions(
     )
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(bookings.id))
     .limit(20);
-  return rows.flatMap(({ booking, trip }) => {
-    if (booking.paidRentalKinds.length) return [];
+  return rows.flatMap(({ booking, trip, passThroughFee }) => {
+    if (passThroughFee || booking.paidRentalKinds.length) return [];
     const charge = seatCheckoutCharge(trip, null, booking.participantType);
     return charge
       ? [

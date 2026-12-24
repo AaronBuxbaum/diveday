@@ -263,7 +263,7 @@ describe("attributeUnattributedRefund", () => {
         providerRef: checkout.stripeSessionId,
         method: "cash",
       }),
-    ).toBeNull();
+    ).toMatchObject({ status: "paid", manualHeldCents: 8_000 });
   });
 
   it("writes the refund onto the seat staff picked and clears the queue", async () => {

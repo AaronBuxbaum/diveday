@@ -531,15 +531,14 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
     ).toMatchInlineSnapshot(`
       {
         "faults": {
-          "a desk invoice misses the seat": 17,
-          "a parked refund is taken off early": 27,
+          "a desk invoice misses the seat": 28,
+          "a failed group refund stays listed after it is made again": 2,
           "a repeated group refund is not parked": 2,
           "a repeated payment message lands a waiting payment twice": 2,
-          "a waiting invoice is counted on the seat too": 2,
           "a waiting payment is still listed whole after its refund": 14,
         },
-        "states": 719,
-        "steps": 1350,
+        "states": 730,
+        "steps": 1335,
       }
     `);
   }, 120_000);
@@ -551,12 +550,6 @@ const GROUP_FAULTS: readonly {
   wrong: string;
   sourcesSay: number;
 }[] = [
-  {
-    fault: "a parked refund is taken off early",
-    order: ["pay deposit", "refund deposit rest", "pay balance"],
-    wrong: "shop holds 7000, app says 4000",
-    sourcesSay: 7_000,
-  },
   {
     fault: "a repeated group refund is not parked",
     order: ["pay deposit", "refund deposit 2000", "refund of deposit fails", "refund deposit 2000"],
@@ -574,18 +567,6 @@ const GROUP_FAULTS: readonly {
     ],
     wrong: "shop holds 4000, app says 6000",
     sourcesSay: 6_000,
-  },
-  {
-    fault: "a parked refund outlives the money",
-    order: [
-      "cancel ana",
-      "cancel ben",
-      "pay deposit",
-      "refund deposit 2000",
-      "refund deposit rest",
-    ],
-    wrong: "shop holds 0, app says -2000",
-    sourcesSay: -2_000,
   },
 ];
 

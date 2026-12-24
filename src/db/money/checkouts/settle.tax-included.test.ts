@@ -163,15 +163,25 @@ it("saves an answer that matches the country as no answer, so a later address st
   expect(shop && shopPricesIncludeTax(shop)).toBe(false);
 });
 
+async function taxOnEachSeat(checkoutId: string) {
+  const rows = await ctx.db
+    .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId));
+  return rows.map((row) => row.taxCents);
+}
+
 it("records no tax on any seat when Stripe reports none", async () => {
   const { checkout } = await opened();
   await markCheckoutPaidBySessionId(ctx.db, {
     stripeSessionId: checkout.stripeSessionId,
     settledTotalCents: ASKED,
   });
-  const rows = await ctx.db
-    .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
-    .from(checkoutBookingsOfEitherPurpose)
-    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
-  expect(rows.map((row) => row.taxCents)).toEqual([0, 0]);
+  expect(await taxOnEachSeat(checkout.id)).toEqual([0, 0]);
+});
+
+it("records each seat's own part of the tax", async () => {
+  const { checkout } = await opened();
+  await paid(checkout.stripeSessionId, ASKED, VAT);
+  expect(await taxOnEachSeat(checkout.id)).toEqual([VAT / 2, VAT / 2]);
 });

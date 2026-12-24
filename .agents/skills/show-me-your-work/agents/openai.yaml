@@ -1,0 +1,5 @@
+interface:
+  display_name: "show-me-your-work"
+  short_description: "pstack: show me your work"
+policy:
+  allow_implicit_invocation: false
