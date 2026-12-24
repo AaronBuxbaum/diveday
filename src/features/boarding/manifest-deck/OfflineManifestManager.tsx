@@ -13,6 +13,7 @@ import {
   type OfflineManifestPayload,
   type OfflineRollCallEvent,
   offlineManifestFreshness,
+  offlineRollCallReference,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
@@ -135,9 +136,7 @@ export function OfflineManifestManager({
   const removedNoteEvents = noteEvents.filter((event) => event.noteDisposition !== undefined);
   const noteEntry = (event: OfflineRollCallEvent | OfflineChecklistEvent) => {
     const isChecklist = "checklistItemId" in event;
-    const subjectId = isChecklist
-      ? event.checklistItemId
-      : (event.bookingId ?? event.crewPersonId ?? "");
+    const subjectId = isChecklist ? event.checklistItemId : offlineRollCallReference(event);
     const subject = isChecklist
       ? fill(copy.reconcileNoteChecklistReference, { reference: subjectId.slice(-8) })
       : event.bookingId

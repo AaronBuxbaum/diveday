@@ -320,6 +320,13 @@ export type OfflineRollCallEvent = {
   syncedAtRevision?: number;
 };
 
+/** The id a reader can quote for one mark: its seat, its crew member, or the mark itself. */
+export function offlineRollCallReference(
+  event: Pick<OfflineRollCallEvent, "bookingId" | "crewPersonId" | "clientEventId">,
+): string {
+  return event.bookingId ?? event.crewPersonId ?? event.clientEventId;
+}
+
 /**
  * Who one queued event is about, or null for neither or both: guessing would record a result
  * against the wrong person. `appendOfflineRollCall` and the sync route both refuse null.
@@ -696,7 +703,7 @@ export function serializeManifests({
   snags?: OfflineManifestPayload["snags"];
   /** One resolved sentence per depth advisory, for confirmed seats only; never gates. */
   resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string;
-}): OfflineManifestPayload {
+}): OfflineManifestPayload & { rollCallMeetingDay: number } {
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
   return {

@@ -48,10 +48,12 @@ export function offlineReviewControls({
   dispatchSaved: Dispatch<SavedCopyAction>;
 }) {
   return {
+    /** Rejects unless the shop on screen is the one signed in. */
     async reviewTenant() {
       const shopSlug = await resolveTenant();
       const round = getTenantRound();
-      if (!shopSlug || round === null || shopSlug !== verifiedTenantSlugRef.current) return null;
+      if (!shopSlug || round === null || shopSlug !== verifiedTenantSlugRef.current)
+        throw new Error("no verified tenant");
       return { shopSlug, round };
     },
     onReviewEnvelope(next: OfflineManifestEnvelope) {

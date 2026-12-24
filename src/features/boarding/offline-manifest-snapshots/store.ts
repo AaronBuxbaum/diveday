@@ -6,10 +6,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asInteger } from "@/db/platform/sql-values";
 import {
-  bookings,
   includingDeleted,
   offlineManifestSnapshotRevisions,
-  tripAssignments,
   tripScheduleDays,
   trips,
   tripsWithDeleted,
@@ -17,11 +15,9 @@ import {
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { asDayWindows } from "@/db/trips/trip-meeting-windows";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import {
-  offlineRollCallWitnessEnabled,
-  signRollCallWitness,
-} from "@/lib/boarding/offline-roll-call-witness";
+import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
 import type { DayWindow } from "@/lib/trips/trip-days";
+import { offerLiveRecounts, readRosterAssignments } from "./roster-witnesses";
 
 /** Validate and lock the tenant's trip before its counter, so a foreign id causes no write. */
 async function lockOwnedTrip(db: DbExecutor, shopId: string, tripId: string): Promise<boolean> {
@@ -86,7 +82,6 @@ export async function nextOfflineManifestSnapshotWithWindows(
         ),
       meetingWindows: meetingWindowsJson(tripId),
     });
-  if (!row) throw new Error("offline manifest snapshot revision was not returned");
   return row;
 }
 
@@ -197,86 +192,18 @@ export async function readOfflineManifestRosterWithWindows(
         )
         .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
         .limit(1);
-      if (!state) return null;
       await options?.afterScheduleRead?.();
       const manifests = await getTripManifests(tx, shopId, tripId);
-      if (!manifests) return null;
-      if (
-        offlineRollCallWitnessEnabled() &&
-        manifests.some(
-          (manifest) =>
-            manifest.divers.some(
-              (diver) => diver.recountRequired || diver.historicalReviewRequired,
-            ) || manifest.crew.length > 0,
-        )
-      ) {
-        const seats = await tx
-          .select({ id: bookings.id, generation: bookings.offlineAssignmentGeneration })
-          .from(bookings)
-          .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId)));
-        const generations = new Map(seats.map((seat) => [seat.id, seat.generation]));
-        const crewRows = await tx
-          .select({
-            personId: tripAssignments.personId,
-            incarnation: tripAssignments.offlineIncarnation,
-          })
-          .from(tripAssignments)
-          .where(eq(tripAssignments.tripId, tripId));
-        const crewIncarnations = new Map(crewRows.map((crew) => [crew.personId, crew.incarnation]));
-        const snapshotId = randomUUID();
-        for (const manifest of manifests)
-          for (const diver of manifest.divers) {
-            const context = diver.rollCallContext;
-            const generation = generations.get(diver.bookingId);
-            if (
-              (!diver.recountRequired && !diver.historicalReviewRequired) ||
-              !diver.personId ||
-              !context ||
-              context.unknownMeetingDay ||
-              generation === undefined
-            )
-              continue;
-            context.liveRecountProof = {
-              snapshotId,
-              meetingDay: context.meetingDay,
-              witness: signRollCallWitness({
-                shopId,
-                tripId,
-                snapshotId,
-                subjectKind: "seat",
-                subjectId: diver.bookingId,
-                checkpoint: manifest.checkpoint,
-                meetingDay: context.meetingDay,
-                meetingGeneration: state.meetingGeneration,
-                assignmentGeneration: generation,
-                originalPersonId: diver.personId,
-                frontier: context.observedEvidenceIds,
-              }),
-            };
-          }
-        for (const manifest of manifests)
-          for (const crew of manifest.crew) {
-            const context = crew.rollCallContext;
-            const incarnation = crewIncarnations.get(crew.id);
-            if (!context || context.unknownMeetingDay || !incarnation) continue;
-            context.liveRecountProof = {
-              snapshotId,
-              meetingDay: context.meetingDay,
-              witness: signRollCallWitness({
-                shopId,
-                tripId,
-                snapshotId,
-                subjectKind: "crew",
-                subjectId: crew.id,
-                checkpoint: manifest.checkpoint,
-                meetingDay: context.meetingDay,
-                meetingGeneration: state.meetingGeneration,
-                assignmentGeneration: 0,
-                originalPersonId: incarnation,
-                frontier: context.observedEvidenceIds,
-              }),
-            };
-          }
+      if (!state || !manifests) return null;
+      if (offlineRollCallWitnessEnabled()) {
+        const assignments = await readRosterAssignments(tx, shopId, tripId);
+        const copy = {
+          shopId,
+          tripId,
+          snapshotId: randomUUID(),
+          meetingGeneration: state.meetingGeneration,
+        };
+        offerLiveRecounts(copy, manifests, assignments);
       }
 
       return {

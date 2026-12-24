@@ -35,9 +35,9 @@ export function ReviewObservation({
 }) {
   const { t, reviewTenant, onReviewEnvelope } = controls;
   const [current, setCurrent] = useState<OfflineManifestPayload | null>(null);
-  const [originalName, setOriginalName] = useState<string | null>(null);
-  // mutation-ok: every read resets it before a roster can appear
-  const [sameAssignment, setSameAssignment] = useState(false);
+  const [original, setOriginal] = useState<{ name: string | null; sameAssignment: boolean } | null>(
+    null,
+  );
   const [status, setStatus] = useState<"boarded" | "not_boarded" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -48,16 +48,13 @@ export function ReviewObservation({
   const loadCurrent = async () => {
     setBusy(true);
     setError(false);
-    setOriginalName(null);
-    setSameAssignment(false);
+    setOriginal(null);
     try {
       const tenant = await reviewTenant();
-      if (!tenant) throw new Error("tenant unavailable");
       setCurrent(
-        await readReviewContext(event, tenant, reviewTenant, (name, matches) => {
-          setOriginalName(name);
-          setSameAssignment(matches);
-        }),
+        await readReviewContext(event, tenant, reviewTenant, (name, sameAssignment) =>
+          setOriginal({ name, sameAssignment }),
+        ),
       );
     } catch {
       setError(true);
@@ -78,8 +75,7 @@ export function ReviewObservation({
     setError(false);
     try {
       const tenant = await reviewTenant();
-      if (!tenant || (current && current.shop.slug !== tenant.shopSlug))
-        throw new Error("tenant changed");
+      if (current && current.shop.slug !== tenant.shopSlug) throw new Error("tenant changed");
       const prepared = await prepare(tenant);
       const response = await fetch("/api/offline-manifests/review", {
         method: "POST",
@@ -114,7 +110,7 @@ export function ReviewObservation({
         );
         setCurrent(null);
         setStatus(null);
-        setOriginalName(null);
+        setOriginal(null);
         throw new Error("confirmation refused");
       }
       if (!response.ok || (named !== "applied" && named !== "duplicate"))
@@ -155,8 +151,6 @@ export function ReviewObservation({
     setError(false);
     try {
       const tenant = await reviewTenant();
-      // mutation-ok: without it the missing tenant throws on its first read all the same
-      if (!tenant) throw new Error("tenant unavailable");
       onReviewEnvelope(
         await discardOfflineRollCallReview(
           event.tripId,
@@ -179,7 +173,7 @@ export function ReviewObservation({
   // witness and meeting day.
   const target =
     person &&
-    sameAssignment &&
+    original?.sameAssignment &&
     current?.snapshotId &&
     current.rollCallMeetingDay !== undefined &&
     witness
@@ -192,6 +186,7 @@ export function ReviewObservation({
           },
         }
       : null;
+  const confirmChoice = status && target ? () => void confirm(status, target.context) : undefined;
   return (
     <div className="mt-2 space-y-2 text-foreground">
       <button
@@ -202,8 +197,10 @@ export function ReviewObservation({
       >
         {t("shared.offlineManifest.single.reviewLoad")}
       </button>
-      {originalName && (
-        <p>{t("shared.offlineManifest.single.reviewOriginalNameOnline", { name: originalName })}</p>
+      {original?.name && (
+        <p>
+          {t("shared.offlineManifest.single.reviewOriginalNameOnline", { name: original.name })}
+        </p>
       )}
       {current && manifest && (
         <div className="space-y-4">
@@ -254,11 +251,8 @@ export function ReviewObservation({
                 <button
                   type="button"
                   className={buttonClass({ size: "boat" })}
-                  disabled={busy || !status}
-                  onClick={() => {
-                    // mutation-ok: the button is disabled until a status is chosen
-                    if (status) void confirm(status, target.context);
-                  }}
+                  disabled={busy || !confirmChoice}
+                  onClick={confirmChoice}
                 >
                   {t("shared.offlineManifest.single.reviewConfirm")}
                 </button>

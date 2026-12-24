@@ -31,7 +31,6 @@ import { formatDateTimeTz } from "@/lib/time/format";
 
 /** The copy carries no brand colour, so the sheet wears DiveDay's own. */
 
-// mutation-ok: a millisecond either way is the same cadence
 export const SHEET_EXPIRY_CHECK_MS = 15_000;
 
 function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
@@ -240,10 +239,7 @@ export function OfflineManifestSheet({
                       </span>
                       {diver.fullName}
                     </p>
-                    <p
-                      // mutation-ok: ink only; data-print-critical on the row carries the meaning
-                      className={`font-semibold ${critical ? "text-danger" : ""}`}
-                    >
+                    <p className={`font-semibold ${critical ? "text-danger" : ""}`}>
                       {facts.statusLine}
                     </p>
                     {!facts.withheld && diver.safetyAdvisoryText ? (

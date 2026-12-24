@@ -1,4 +1,5 @@
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
+import { offlineRollCallReference } from "@/lib/boarding/offline-manifests";
 import { ReviewObservation } from "./ReviewObservation";
 
 /** Each refused or unsent mark by name and checkpoint; its references wait behind Details. */
@@ -62,7 +63,7 @@ export function MissingRollCallRefusals({
                 </summary>
                 <p className="mt-2">
                   {controls.t("shared.offlineManifest.single.reviewReference", {
-                    reference: event.bookingId ?? event.crewPersonId ?? event.clientEventId,
+                    reference: offlineRollCallReference(event),
                   })}{" "}
                   {originalManifest
                     ? controls.t("shared.offlineManifest.single.reviewSavedTrip", {

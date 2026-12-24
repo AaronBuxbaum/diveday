@@ -187,7 +187,6 @@ function OfflineManifestScreen() {
     },
   };
   const view = offlineTripView(displayEnvelope, checkpoint);
-  if (!view) return null;
   const { record, recordChecklistCheck, recordArrival } = offlineRecorders({
     t,
     tripId,

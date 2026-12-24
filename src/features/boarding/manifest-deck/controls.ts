@@ -72,6 +72,6 @@ export type OfflineTripControls = {
   ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | void>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
-  reviewTenant?: () => Promise<{ shopSlug: string; round: number } | null>;
+  reviewTenant?: () => Promise<{ shopSlug: string; round: number }>;
   onReviewEnvelope?: (envelope: OfflineManifestEnvelope) => void;
 };

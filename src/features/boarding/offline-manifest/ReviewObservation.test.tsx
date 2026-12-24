@@ -418,7 +418,7 @@ it("does not display a delayed identity response after the verified tenant chang
       event={event}
       controls={{
         ...controls(),
-        reviewTenant: async () => (tenantCurrent ? { shopSlug: "blue-mantis", round: 1 } : null),
+        reviewTenant: async () => ({ shopSlug: tenantCurrent ? "blue-mantis" : "reef", round: 1 }),
         onReviewEnvelope: vi.fn(),
       }}
     />,

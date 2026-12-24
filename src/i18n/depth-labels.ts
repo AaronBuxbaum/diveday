@@ -43,6 +43,13 @@ export function depthWarningText(t: StaffTranslator, finding: DepthAdvisory): st
   return messages.join(" ");
 }
 
+/** The advisory's one sentence on a saved copy, which has no room to name each missing check. */
+export function savedCopyDepthText(t: StaffTranslator, advisory: DepthAdvisory): string {
+  return advisory.params.verificationReasons?.length
+    ? t("shared.offlineManifest.juniorCheckRequired")
+    : depthWarningText(t, advisory);
+}
+
 /** The advisory's visible text, or null when there is none. */
 export function depthWarningOrNull(
   t: StaffTranslator,

@@ -57,10 +57,10 @@ export function useTripPendingManifestInventory({
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
-    // mutation-ok: only a change of request number is read, never its value
-    let latestRequest = 0;
+    let latestRequest = Symbol();
     const refresh = () => {
-      const request = ++latestRequest;
+      const request = Symbol();
+      latestRequest = request;
       // Until this tenant's latest read settles, the pending queue may hold another shop's work.
       inventoryReadyRef.current = false;
       void listOfflineManifests()
@@ -85,8 +85,7 @@ export function useTripPendingManifestInventory({
     const unsubscribe = subscribeOfflineManifestChanges(() => refresh());
     window.addEventListener("online", refresh);
     return () => {
-      // mutation-ok: only a change of request number is read, never its value
-      latestRequest += 1;
+      latestRequest = Symbol();
       inventoryReadyRef.current = false;
       unsubscribe();
       window.removeEventListener("online", refresh);
