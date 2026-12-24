@@ -130,6 +130,45 @@ describe("a release read as of a past instant (#3002)", () => {
     expect(today).toBe(referral);
   });
 
+  it("forgets a physician's no recorded after the cutoff", () => {
+    const refusedLater = completedWaiver({
+      id: "refused-later",
+      status: "medical_review",
+      signedAt: before,
+      completedAt: before,
+      medicalClearanceDeclinedAt: after,
+      medicalClearanceDeclinedByPersonId: "staff-1",
+      medicalClearanceEvaluatedOn: "2026-06-30",
+      medicalClearancePhysicianName: "Dr. Ana Ruiz",
+    });
+    const atCutoff = effectiveWaiverForBooking(args({ personSignedWaivers: [refusedLater] }));
+    expect(atCutoff?.id).toBe("refused-later");
+    expect(atCutoff?.medicalClearanceDeclinedAt).toBeNull();
+    expect(atCutoff?.medicalClearanceDeclinedByPersonId).toBeNull();
+    expect(atCutoff?.medicalClearancePhysicianName).toBeNull();
+    expect(atCutoff && isUnresolvedMedicalHold(atCutoff)).toBe(true);
+  });
+
+  it("keeps a physician's no given before the cutoff when a yes came after it", () => {
+    const refusedThenCleared = completedWaiver({
+      id: "refused-then-cleared",
+      status: "medical_review",
+      signedAt: before,
+      completedAt: before,
+      medicalClearanceDeclinedAt: before,
+      medicalClearanceDeclinedByPersonId: "staff-1",
+      medicalClearedAt: after,
+      medicalClearedByPersonId: "staff-2",
+      medicalClearancePhysicianName: "Dr. Ana Ruiz",
+    });
+    const atCutoff = effectiveWaiverForBooking(args({ personSignedWaivers: [refusedThenCleared] }));
+    expect(atCutoff?.medicalClearedAt).toBeNull();
+    expect(atCutoff?.medicalClearanceDeclinedAt).toEqual(before);
+    expect(atCutoff?.medicalClearanceDeclinedByPersonId).toBe("staff-1");
+    expect(atCutoff?.medicalClearancePhysicianName).toBe("Dr. Ana Ruiz");
+    expect(atCutoff && isUnresolvedMedicalHold(atCutoff)).toBe(true);
+  });
+
   it("changes nothing for a reader at the live clock", () => {
     const live = args({ now: SIGN_NOW, asOf: undefined });
     expect(effectiveWaiverForBooking(live)).toBe(signedLater);
