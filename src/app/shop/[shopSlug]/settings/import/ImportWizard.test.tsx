@@ -11,6 +11,7 @@ import "@/test/client-navigation";
 
 // The wizard's own server action — never invoked in this test, and its
 // module pulls in the DB layer, so it's stubbed rather than imported for real.
+const CSV_COLUMN = "Guest";
 vi.mock("./actions", () => ({
   importContactsAction: vi.fn(),
   previewContactImportAction: vi.fn(),
@@ -199,8 +200,7 @@ describe("manual mapping without an assist", () => {
     );
     const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(input, "Guest,Mailbox\nLocal Diver,local@example.com");
-    // unit-words-ok: the column of the CSV typed above
-    await userEvent.selectOptions(await screen.findByLabelText("Guest"), "full_name");
+    await userEvent.selectOptions(await screen.findByLabelText(CSV_COLUMN), "full_name");
     await userEvent.selectOptions(screen.getByLabelText("Mailbox"), "email");
     expect(screen.getByText("Local Diver")).toBeInTheDocument();
     expect(screen.getByText("local@example.com")).toBeInTheDocument();
@@ -209,8 +209,7 @@ describe("manual mapping without an assist", () => {
     );
     expect(screen.getByText(t("settings.import.wizard.manualEvidenceNotice"))).toBeInTheDocument();
     await chooseFile(input, CSV, "corrected.csv");
-    // unit-words-ok: the column of the CSV typed above
-    await waitFor(() => expect(screen.queryByLabelText("Guest")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByLabelText(CSV_COLUMN)).not.toBeInTheDocument());
     expect(document.querySelector('input[name="manual"]')).toBeNull();
     expect(screen.getByText("Jane Diver")).toBeInTheDocument();
   });

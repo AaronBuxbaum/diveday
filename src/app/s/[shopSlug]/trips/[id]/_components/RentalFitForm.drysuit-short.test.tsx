@@ -69,8 +69,7 @@ describe("RentalFitForm approved short cuts (issue #4221)", () => {
     const { container } = renderDrysuit();
     const select = drysuitSelect(container);
     const indicator = screen.getByTestId("gear-status-indicator");
-    // unit-words-ok: the start of rental's own unsure option
-    expect(select.options[0]).toHaveTextContent("Not sure");
+    expect(select.options[0]).toHaveTextContent(diver("rental.notSure"));
     for (const size of ["MS", "LS", "XLS"]) {
       fireEvent.change(select, { target: { value: size } });
       expect(submitted(container, "drysuitSize")).toBe(size);

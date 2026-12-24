@@ -73,7 +73,7 @@ describe("a diver with no earlier boarding, after a dive", () => {
     });
     const flags = container.querySelector("[data-deck-flags]");
     expect(flags).not.toHaveTextContent("Blocked");
-    expect(flags).not.toHaveTextContent(staff("shared.birthday.label"));
+    expect(flags).not.toHaveTextContent("Birthday");
   });
 
   it("keeps the split buddy team's alert beside a diver recorded not back aboard", () => {
