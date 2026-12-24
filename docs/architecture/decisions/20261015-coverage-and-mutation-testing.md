@@ -2,7 +2,7 @@
 
 - **Status:** Accepted, its mutation half replaced by [20261122-diff-mutation-testing](20261122-diff-mutation-testing.md); the coverage-floor half stands
 - **Date:** 2026-10-15
-- **Amended:** 2026-12-24: no floor is stored. A changed line may not leave a branch untested, and every safety file keeps 80% of its branches tested (`docs/agents/repo-checks/coverage-floors.md`).
+- **Amended:** 2026-12-24: no floor is stored. A changed line may not leave a branch untested, no file may have more untested branches than `main`, and every safety file keeps 80% of its branches tested (`docs/agents/repo-checks/coverage-floors.md`).
 
 ## Context
 

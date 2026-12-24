@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { compareExcuses, countExcuses, isHeld } from "./check-excuses.mjs";
+import { excuseKinds, isHeld, judgeExcuses } from "./check-excuses.mjs";
 
-const DECISIONS = new Set(["20260815-no-legacy"]);
-const count = (lines, file = "src/lib/a.ts") => countExcuses(lines.join("\n"), file, DECISIONS);
+const DECISION = "H-20260815-no-legacy";
+const readDecision = (id) => (id === DECISION ? "Allowed: one `length-ok` on that page." : "");
+const kinds = (lines, file = "src/lib/a.ts") => excuseKinds(lines.join("\n"), file, readDecision);
+const count = (...args) => kinds(...args).length;
 
 describe("what counts as an excuse", () => {
   it("counts every tool's way of switching a rule off", () => {
@@ -35,9 +37,24 @@ describe("what counts as an excuse", () => {
     ).toBe(0);
   });
 
-  it("lets through an excuse whose line names a decision that exists, and no other", () => {
-    expect(count(["// length-ok: H-20260815-no-legacy keeps this whole"])).toBe(0);
-    expect(count(["// length-ok: H-20990101-made-up keeps this whole"])).toBe(1);
+  it("lets through only the excuse the named decision itself names", () => {
+    expect(count([`// length-ok: ${DECISION} keeps this whole`])).toBe(0);
+    expect(count([`// effect-ok: ${DECISION} keeps this whole`])).toBe(1);
+    expect(count(["// length-ok: H-20260925-many-colour-schemes-check keeps this whole"])).toBe(1);
+  });
+
+  it("tells one lint rule's ignore from another's", () => {
+    expect(
+      kinds([
+        "// biome-ignore lint/performance/noImgElement: a blob",
+        "// biome-ignore lint/a11y/useAltText: decorative",
+        "// diveday:allow-e2e-hygiene sleep: no signal",
+      ]),
+    ).toEqual([
+      "biome-ignore lint/performance/noImgElement",
+      "biome-ignore lint/a11y/useAltText",
+      "diveday:allow-e2e-hygiene",
+    ]);
   });
 
   it("reads @ts-expect-error in a test as an assertion, and @ts-ignore there as an excuse", () => {
@@ -54,17 +71,26 @@ describe("what counts as an excuse", () => {
 });
 
 describe("what a change may do", () => {
+  const change = (file, before, after, added = false) => ({ file, before, after, added });
+
   it("refuses one more excuse, and says who can allow it", () => {
-    const [problem] = compareExcuses([{ file: "src/a.ts", before: 1, after: 2, added: false }]);
-    expect(problem).toMatch(/src\/a\.ts: 2 excuses from a rule, 1 more than before/);
+    const [problem] = judgeExcuses([change("src/a.ts", ["effect-ok"], ["effect-ok", "effect-ok"])]);
+    expect(problem).toMatch(/src\/a\.ts: 2 `effect-ok` excuses, 1 more than before/);
     expect(problem).toMatch(/ask Aaron/);
+  });
+
+  it("does not let one kind of excuse pay for another", () => {
+    const problems = judgeExcuses([
+      change("src/a.ts", ["mutation-ok", "mutation-ok"], ["@ts-ignore"]),
+    ]);
+    expect(problems[0]).toMatch(/`@ts-ignore`/);
   });
 
   it("lets a move carry its excuses along and a removal pass", () => {
     expect(
-      compareExcuses([
-        { file: "src/a.ts", before: 3, after: 0, added: false },
-        { file: "src/b.ts", before: 0, after: 2, added: true },
+      judgeExcuses([
+        change("src/a.ts", ["length-ok", "effect-ok"], []),
+        change("src/b.ts", [], ["length-ok"], true),
       ]),
     ).toEqual([]);
   });

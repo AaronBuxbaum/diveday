@@ -80,6 +80,27 @@ describe("a safety file's branches", () => {
     expect(problem).toContain("line 9, 10, 11");
   });
 
+  it("refuses a file nobody edited once a test stops taking a branch main's tests took", () => {
+    const now = [...tenRan, missed(20), missed(30)];
+    const [problem] = judgeFile({
+      file: FILE,
+      branches: now,
+      was: [...tenRan, missed(20), ran(30)],
+    });
+    expect(problem).toContain("2 branches no test takes, 1 more than on main");
+    expect(judgeFile({ file: FILE, branches: now, was: now })).toEqual([]);
+    expect(judgeFile({ file: FILE, branches: now, was: [...now, missed(40)] })).toEqual([]);
+  });
+
+  it("compares each file with its own branches on main, and a file new to main with none", () => {
+    const report = {
+      [FILE]: entry([{ line: 4, sides: [4, 5, 6, 7, 8], counts: [1, 1, 1, 1, 0] }]),
+    };
+    const main = { [FILE]: entry([{ line: 4, sides: [4, 5, 6, 7, 8], counts: [1, 1, 1, 1, 1] }]) };
+    expect(judgeCoverage({ report, files: [FILE], mainReport: main })).toHaveLength(1);
+    expect(judgeCoverage({ report, files: [FILE], mainReport: {} })).toEqual([]);
+  });
+
   it("passes a file with no branches and refuses one with no coverage", () => {
     expect(judgeCoverage({ report: { [FILE]: entry([]) }, files: [FILE] })).toEqual([]);
     expect(judgeCoverage({ report: {}, files: [FILE] })[0]).toContain("no coverage recorded");

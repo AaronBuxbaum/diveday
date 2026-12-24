@@ -667,7 +667,8 @@ files: every non-test `src/lib` and `src/db` file the `dive-domain-expert` patte
 `refunds`, `promo-caps` and `account-security` (`scripts/coverage-safety-files.mjs`). CI's six unit shards run with
 `--coverage.enabled --reporter=blob`; the `coverage-floors` job merges the blobs (`vitest run
 --merge-reports --coverage.enabled`, no second test run) and runs `node scripts/coverage-floors.mjs`.
-It fails when a changed line leaves a branch no test takes, or when a file has fewer than 80% of its
+It fails when a changed line leaves a branch no test takes, when a file has more untested branches than
+`main` recorded, or when a file has fewer than 80% of its
 branches tested ([the check](../agents/repo-checks/coverage-floors.md)). No number is stored and no tag
 excuses a branch. On a pull request that changed none of the safety files, their tests or the shared
 harness (`scripts/coverage-relevant.mjs`, the `changes` job's `safety` output) the shards run without
