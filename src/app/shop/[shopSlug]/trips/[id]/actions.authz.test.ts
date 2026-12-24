@@ -485,7 +485,7 @@ describe("who may run each action on the trip page", () => {
     "updateTripCrewAction",
     "moveTripCrewAction",
     "withdrawCrewAwayAcknowledgementAction",
-    // Same H-20260814-may-sight-card trust boundary as reviewCertification (any active staff
+    // Same H-20260814-may-sight-card trust boundary as reviewCard (any active staff
     // role, not instructor-only) — scoped to the surface rather than the role: the tap only
     // ever lands beside a name on that session's own roster.
     "certifyDiverFromRosterAction",

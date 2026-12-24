@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  getBookingReadiness,
-  upsertTripRequirements,
-} from "@/db/boarding/readiness";
+import { createCard, getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -50,7 +46,8 @@ describe("saved certification feedback", () => {
     const before = liveSeat(await getReadyPageData(db, bookingId));
     if (!before) throw new Error("missing ready page");
     expect(before.detail.readiness.blockers).toContainEqual({ code: "certification_missing" });
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",

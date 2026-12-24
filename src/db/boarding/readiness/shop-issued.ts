@@ -1,13 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import type {
-  Certification,
-  CertificationAgency,
-  DiveSpecialty,
-  NitroxCertification,
-  SpecialtyCertification,
-} from "@/db/schema";
+import type { CertificationAgency } from "@/db/schema";
 import {
   bookings,
   cards,
@@ -19,11 +13,11 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { activeCertificationReviewerId } from "./certifications";
+import { CARD_RULES, type CardKind, type CardOfKind } from "./card-rules";
+import { activeCertificationReviewerId, type CardSubject, subjectColumns } from "./certifications";
 
 /**
  * `courses.agency` is shop-typed free text (`normalizeAgency` in
@@ -42,66 +36,6 @@ function agencyFromCourseAgency(courseAgency: string | null): CertificationAgenc
   return isOneOf(certificationAgency.enumValues, normalized) ? normalized : "other";
 }
 
-export type NewShopIssuedCertification = {
-  shopId: string;
-  personId: string;
-  /** The course session that earned this card. Must be a live course trip of this shop. */
-  tripId: string;
-  /**
-   * Picked by the instructor at the moment of the tap, never derived from
-   * `courses.minimumCertificationLevel` — that field is the course's
-   * *prerequisite* ("what do you need to get in"), not its *outcome* ("what
-   * do you get for finishing"). The outcome is `courses.certifies_level`,
-   * which only pre-selects the roster's choice; the tap decides.
-   * Deriving one from the other would silently mint an Advanced Open Water
-   * graduate an Open Water card (`minimumCertificationLevel` on an AOW
-   * session), or fail outright on an entry-level course, whose prerequisite
-   * is null.
-   */
-  level: CertificationLevel;
-  /** The instructor (or any active staff member — the same H-20260814-may-sight-card trust boundary `reviewCertification` uses) whose tap this is. */
-  issuedByPersonId: string;
-};
-
-/**
- * **This shop's own instructor certifies a diver, from the course session's
- * own roster** — the one path from "this shop taught and ran
- * this course" to "this shop's booking gate stops treating its own graduate
- * like a stranger's."
- *
- * Lands `verified` immediately, with no card number required —
- * `cards.issuedByShopAt`'s doc comment carries the full reasoning
- * and the dive-domain-expert sign-off. A card number, when the agency's own
- * processing produces one, has no path back onto this row yet — this only
- * ever inserts, and today's other capture path (`createCertification`) only
- * ever inserts its own new row too, so a later-typed number lands as a
- * second, separate live card at the same level rather than completing this
- * one. Harmless for gating (either satisfies `validVerifiedCertification`)
- * but worth knowing before assuming this row grows a number in place.
- *
- * **Never automatic.** This is the only writer of `issuedByShopAt`, and it
- * is reached from exactly one place: an explicit per-student tap on that
- * session's own roster. A trip's status changing, a roll call closing, or
- * any other lifecycle event must never call this.
- *
- * Refuses (returns `null`) rather than throwing for every way the request
- * could be describing something other than what its own roster shows:
- * `issuedByPersonId` is not a live staff member of this shop, `tripId` does
- * not name a live course session of this shop, or `personId` does not hold a
- * live, non-cancelled booking on it. The last check is what ties this to the
- * *roster* rather than to any person id a caller might supply — the surface
- * this is reached from already only ever shows the tap beside a name on the
- * session's own list, and the write proves that rather than trusting it.
- * Also refuses a level the diver already holds a live `verified` card for
- * (any provenance) — a numberless row is invisible to the unique index that
- * would otherwise catch a repeat tap. That guard is a plain read inside the
- * same transaction as the write, serialized by locking the person's own row
- * `for("no key update")` first, which still conflicts with itself — without
- * it, two genuinely concurrent taps (a second tab, a retried submit over flaky
- * boat wifi) could both pass the check before either insert commits, since a
- * numberless row has no unique index to catch the duplicate the way every
- * other write to this table does.
- */
 /**
  * Whether a trip's course can certify anyone: `not_a_certifying_course` for a
  * live course session whose course is an intro (a DSD, a Try Scuba, a
@@ -162,29 +96,55 @@ export async function holdsVerifiedLevel(
   db: DbExecutor,
   shopId: string,
   personId: string,
-  level: NewShopIssuedCertification["level"],
+  level: CertificationLevel,
 ): Promise<boolean> {
   const [existing] = await db
     .select({ id: cards.id })
     .from(cards)
-    .where(
-      and(
-        eq(cards.kind, "level"),
-        eq(cards.shopId, shopId),
-        eq(cards.personId, personId),
-        eq(cards.level, level),
-        eq(cards.status, "verified"),
-        isNull(cards.deletedAt),
-      ),
-    )
+    .where(and(sameCard({ kind: "level", level, shopId, personId }), eq(cards.status, "verified")))
     .limit(1);
   return Boolean(existing);
 }
 
-export async function issueShopCertification(
+/** The live cards of one kind that certify the same thing, at this shop, for this diver. */
+function sameCard(input: CardSubject & { shopId: string; personId: string }) {
+  return and(
+    eq(cards.kind, input.kind),
+    eq(cards.shopId, input.shopId),
+    eq(cards.personId, input.personId),
+    isNull(cards.deletedAt),
+    input.kind === "level" ? eq(cards.level, input.level) : undefined,
+    input.kind === "specialty" ? eq(cards.specialty, input.specialty) : undefined,
+  );
+}
+
+/**
+ * **This shop's own instructor certifies a diver, from the course session's own roster.** A level
+ * card lands `verified`: the instructor is the evidence
+ * (ADR 20260824-shop-issued-certification-is-verified). A specialty or nitrox card lands `pending`
+ * and clears nothing until a staffer reads the plastic.
+ *
+ * Why, at length: `docs/engineering/code-notes/db-boarding-readiness.md`, "issueShopCard".
+ *
+ * **Never automatic.** This is the only writer of `issuedByShopAt`, reached from one explicit
+ * per-student tap on that session's roster, never from a trip's status or a roll call closing.
+ *
+ * `null` on every refusal: the issuer is not live staff here, the trip is not a live course session
+ * of this shop, the person holds no diver's seat on it, or they already hold this card.
+ */
+export async function issueShopCard<K extends CardKind>(
   db: AppDb,
-  input: NewShopIssuedCertification,
-): Promise<Certification | null> {
+  input: CardSubject & {
+    kind: K;
+    shopId: string;
+    personId: string;
+    /** The course session that earned this card. */
+    tripId: string;
+    /** The staff member whose tap this is (H-20260814-may-sight-card). */
+    issuedByPersonId: string;
+  },
+): Promise<CardOfKind[K] | null> {
+  const rule = CARD_RULES[input.kind];
   const issuedByPersonId = await activeCertificationReviewerId(
     db,
     input.shopId,
@@ -192,97 +152,39 @@ export async function issueShopCertification(
   );
   if (!issuedByPersonId) return null;
   return db.transaction(async (tx) => {
-    // Locked first and held for the rest of this transaction: two concurrent
-    // calls for the same person now serialize here, so the "already holds
-    // this level" check below and the insert that follows it act as one
-    // atomic unit rather than a race either could win.
-    // `no key update`, as `recordSelfDeclaredCards` takes it: a booking insert
-    // naming this diver holds a `KEY SHARE` here, and `update` would conflict.
-    const [person] = await tx
-      .select({ id: peopleWithRemoved.id })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-      )
-      .limit(1)
-      .for("no key update");
-    if (!person) return null;
-    const [trip] = await tx
-      .select({ id: trips.id, courseId: trips.courseId })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
-      .limit(1);
-    if (!trip?.courseId) return null;
-    const [course] = await tx
-      .select({ agency: courses.agency, isIntroCourse: courses.isIntroCourse })
-      .from(courses)
-      .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, input.shopId)))
-      .limit(1);
-    // An intro session issues no card, whatever level the caller names.
-    if (!course || course.isIntroCourse) return null;
-    const [booking] = await tx
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.tripId, input.tripId),
-          eq(bookings.personId, input.personId),
-          eq(bookings.shopId, input.shopId),
-          seatNotCancelled,
-          // A student's seat: a passenger is never certified, and a seat held
-          // over who is on it certifies nobody.
-          eq(bookings.participantType, "diver"),
-          isNull(bookings.identityUnconfirmedAt),
-        ),
-      )
-      .limit(1);
-    if (!booking) return null;
-    // A numberless row is invisible to the unique index (CR-009's own "nulls
-    // never collide" reasoning) — a second tap would otherwise mint a second
-    // live row at the same level rather than refusing, unlike every other
-    // path into this table. Checked by level alone, any provenance: re-issuing
-    // a rung the diver already holds — verified, imported, or shop-issued
-    // earlier — is redundant regardless of how the existing one arrived.
+    const course = await shopIssuedCourse(tx, input);
+    if (!course || (course.isIntroCourse && rule.issueRefusesIntroCourse)) return null;
+    // A numberless row is invisible to the unique index, so nothing else would
+    // stop a second tap minting a second live row.
     const [existing] = await tx
       .select({ id: cards.id })
       .from(cards)
       .where(
-        and(
-          eq(cards.kind, "level"),
-          eq(cards.shopId, input.shopId),
-          eq(cards.personId, input.personId),
-          eq(cards.level, input.level),
-          eq(cards.status, "verified"),
-          isNull(cards.deletedAt),
-        ),
+        and(sameCard(input), rule.issuesOverPending ? eq(cards.status, "verified") : undefined),
       )
       .limit(1);
     if (existing) return null;
     const now = nowDate();
     try {
-      const [certification] = await tx
+      const [row] = await tx
         .insert(cards)
         .values({
-          kind: "level",
+          ...subjectColumns(input),
           shopId: input.shopId,
           personId: input.personId,
           agency: agencyFromCourseAgency(course.agency),
-          level: input.level,
           identifier: null,
-          status: "verified",
+          status: rule.issuedStatus,
           issuedByShopAt: now,
           issuedFromTripId: input.tripId,
           issuedByPersonId,
-          // The instructor's own tap is the review — see issuedByShopAt's doc
-          // comment. Stamping these too is what makes "Certified by {name} on
-          // {date}" (the same line every other verified card carries) true for
-          // this one rather than blank.
-          reviewedAt: now,
-          reviewedByPersonId: issuedByPersonId,
+          // "Certified by {name} on {date}" reads these, so a pending card has none.
+          ...(rule.issuedStatus === "verified"
+            ? { reviewedAt: now, reviewedByPersonId: issuedByPersonId }
+            : undefined),
         })
-        .returning()
-        .then((rows) => rows.map(asLevelCard));
-      return certification ?? null;
+        .returning();
+      return row ? rule.asCard(row) : null;
     } catch (error) {
       if (isUniqueConstraintViolation(error)) return null;
       throw error;
@@ -291,155 +193,8 @@ export async function issueShopCertification(
 }
 
 /**
- * What a shop-issued **specialty or nitrox** card needs, beside the level
- * card's own {@link NewShopIssuedCertification}.
- *
- * No `identifier`, deliberately: the whole point is that the agency number has
- * not arrived yet. No `agency` either — it is read off the course the session
- * teaches, exactly as the level card's is, so an instructor cannot type one.
- */
-export type NewShopIssuedSpecialty = {
-  shopId: string;
-  personId: string;
-  /** The course session that earned this card. Must be a live course trip of this shop. */
-  tripId: string;
-  /** Which specialty this shop's class certifies. Chosen at the tap, never derived. */
-  specialty: DiveSpecialty;
-  /** The staff member whose tap this is — same H-20260814-may-sight-card trust boundary as `reviewCertification`. */
-  issuedByPersonId: string;
-};
-
-/**
- * **This shop's own instructor records a specialty they just taught** — and the row lands
- * `pending`, clearing nothing.
- *
- * Why, at length: `docs/engineering/code-notes/db-boarding-readiness.md`, "issueShopSpecialtyCertification".
- */
-export async function issueShopSpecialtyCertification(
-  db: AppDb,
-  input: NewShopIssuedSpecialty,
-): Promise<SpecialtyCertification | null> {
-  const issuedByPersonId = await activeCertificationReviewerId(
-    db,
-    input.shopId,
-    input.issuedByPersonId,
-  );
-  if (!issuedByPersonId) return null;
-  return db.transaction(async (tx) => {
-    const context = await shopIssuedCourseContext(tx, input);
-    if (!context) return null;
-    // Any live row for this specialty, whatever its provenance or status:
-    // re-issuing one the diver already has is redundant, and a second pending
-    // row would give a staffer two identical things to confirm.
-    const [existing] = await tx
-      .select({ id: cards.id })
-      .from(cards)
-      .where(
-        and(
-          eq(cards.kind, "specialty"),
-          eq(cards.shopId, input.shopId),
-          eq(cards.personId, input.personId),
-          eq(cards.specialty, input.specialty),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (existing) return null;
-    try {
-      const [certification] = await tx
-        .insert(cards)
-        .values({
-          kind: "specialty",
-          shopId: input.shopId,
-          personId: input.personId,
-          agency: agencyFromCourseAgency(context.courseAgency),
-          specialty: input.specialty,
-          identifier: null,
-          // **Not `verified`.** See this function's own doc comment; the
-          // database's check constraint enforces the pairing from underneath,
-          // so a future edit that flips this to `verified` fails the insert
-          // rather than silently opening a depth gate.
-          status: "pending",
-          issuedByShopAt: nowDate(),
-          issuedFromTripId: input.tripId,
-          issuedByPersonId,
-          // Deliberately **not** stamped `reviewedAt`/`reviewedByPersonId`,
-          // unlike the level card's twin. Nobody has reviewed this; a staffer
-          // still has to, and those columns are what "Confirmed by {name} on
-          // {date}" reads from.
-        })
-        .returning()
-        .then((rows) => rows.map(asSpecialtyCard));
-      return certification ?? null;
-    } catch (error) {
-      if (isUniqueConstraintViolation(error)) return null;
-      throw error;
-    }
-  });
-}
-
-/**
- * The nitrox twin of {@link issueShopSpecialtyCertification}, with the same
- * `pending` landing and for the sharper version of the same reason: a
- * `verified` nitrox card authorizes an enriched-air fill, and nothing an
- * instructor taps is a substitute for somebody reading a card.
- */
-export async function issueShopNitroxCertification(
-  db: AppDb,
-  input: Omit<NewShopIssuedSpecialty, "specialty">,
-): Promise<NitroxCertification | null> {
-  const issuedByPersonId = await activeCertificationReviewerId(
-    db,
-    input.shopId,
-    input.issuedByPersonId,
-  );
-  if (!issuedByPersonId) return null;
-  return db.transaction(async (tx) => {
-    const context = await shopIssuedCourseContext(tx, input);
-    if (!context) return null;
-    const [existing] = await tx
-      .select({ id: cards.id })
-      .from(cards)
-      .where(
-        and(
-          eq(cards.kind, "nitrox"),
-          eq(cards.shopId, input.shopId),
-          eq(cards.personId, input.personId),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (existing) return null;
-    try {
-      const [certification] = await tx
-        .insert(cards)
-        .values({
-          kind: "nitrox",
-          shopId: input.shopId,
-          personId: input.personId,
-          agency: agencyFromCourseAgency(context.courseAgency),
-          identifier: null,
-          status: "pending",
-          issuedByShopAt: nowDate(),
-          issuedFromTripId: input.tripId,
-          issuedByPersonId,
-        })
-        .returning()
-        .then((rows) => rows.map(asNitroxCard));
-      return certification ?? null;
-    } catch (error) {
-      if (isUniqueConstraintViolation(error)) return null;
-      throw error;
-    }
-  });
-}
-
-/**
- * The four facts a shop-issued card's write needs to establish, shared by the
- * specialty and nitrox paths so neither can drift from the other or from
- * `issueShopCertification`: the person is this shop's, the trip is a live
- * course session of this shop, the diver holds a live booking on it, and the
- * course names the agency the card will carry.
+ * The course a live session of this shop teaches, when this person holds a live diver's seat on it:
+ * the write proves the roster rather than trusting it.
  *
  * The person row is locked and stays locked for the rest of the caller's
  * transaction, so two concurrent taps for the same diver serialize and the
@@ -448,10 +203,10 @@ export async function issueShopNitroxCertification(
  * `recordSelfDeclaredCards` takes it, so a foreign key naming the diver is
  * never queued behind it.
  */
-async function shopIssuedCourseContext(
+async function shopIssuedCourse(
   tx: DbExecutor,
   input: { shopId: string; personId: string; tripId: string },
-): Promise<{ courseAgency: string | null } | null> {
+): Promise<{ agency: string | null; isIntroCourse: boolean } | null> {
   const [person] = await tx
     .select({ id: peopleWithRemoved.id })
     .from(includingRemoved(peopleWithRemoved))
@@ -468,7 +223,7 @@ async function shopIssuedCourseContext(
     .limit(1);
   if (!trip?.courseId) return null;
   const [course] = await tx
-    .select({ agency: courses.agency })
+    .select({ agency: courses.agency, isIntroCourse: courses.isIntroCourse })
     .from(courses)
     .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, input.shopId)))
     .limit(1);
@@ -488,5 +243,5 @@ async function shopIssuedCourseContext(
     )
     .limit(1);
   if (!booking) return null;
-  return { courseAgency: course.agency };
+  return course;
 }

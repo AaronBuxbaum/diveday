@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
-import { issueShopCertification } from "@/db/boarding/readiness";
+import { issueShopCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -31,7 +31,7 @@ import { sendADepartureOut } from "./send-a-departure-out";
  * point: each line appears *because somebody wrote it down*.
  *
  * Every write goes through the product's own writer (`upsertExecutedDive`,
- * `issueShopCertification`, `submitRecapPulse`), so the row is one the product
+ * `issueShopCard`, `submitRecapPulse`), so the row is one the product
  * could have produced, and every read carries the shop on the pinned booking,
  * not only the demo gate in front of it. They exist only on the
  * canonical demo, whose recap booking id is a seed constant.
@@ -90,7 +90,8 @@ export async function certifyTheRecapDiver(db: AppDb, shopId: string) {
     .update(tripsWithDeleted)
     .set({ courseId: course.id })
     .where(and(eq(tripsWithDeleted.id, booking.tripId), eq(tripsWithDeleted.shopId, shopId)));
-  const card = await issueShopCertification(db, {
+  const card = await issueShopCard(db, {
+    kind: "level",
     shopId,
     personId: booking.personId,
     tripId: booking.tripId,

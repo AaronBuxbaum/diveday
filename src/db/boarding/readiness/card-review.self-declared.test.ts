@@ -6,7 +6,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { instance } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
-import { reverseCertificationReview, reviewCertification } from "./card-review";
+import { reverseCardReview, reviewCard } from "./card-review";
 
 const ctx = fileScopedShopContext();
 const MATCH = { agency: "padi", level: "open_water", number: " P-9 " } as const;
@@ -45,9 +45,10 @@ async function claimed() {
   return (await level()).id;
 }
 
-type Answer = Partial<Parameters<typeof reviewCertification>[1]>;
+type Answer = Partial<Parameters<typeof reviewCard>[1]>;
 const review = (certificationId: string, answer: Answer) =>
-  reviewCertification(ctx.db, {
+  reviewCard(ctx.db, {
+    kind: "level",
     shopId: ctx.shop.id,
     certificationId,
     status: "verified",
@@ -100,7 +101,8 @@ describe("a diver's own claim", () => {
     const checked = await level();
     expect(checked).toMatchObject({ status: "verified", identifier: "P-9" });
 
-    const undone = await reverseCertificationReview(ctx.db, {
+    const undone = await reverseCardReview(ctx.db, {
+      kind: "level",
       shopId: ctx.shop.id,
       certificationId: id,
       reviewedAt: instance(checked.reviewedAt, Date),
@@ -135,7 +137,8 @@ it("a card staff captured keeps its own facts through a review and its Undo", as
   const kept = { agency: "naui", level: "open_water", identifier: "N-1" };
   const reviewed = await level();
   expect(reviewed).toMatchObject({ ...kept, status: "verified" });
-  await reverseCertificationReview(ctx.db, {
+  await reverseCardReview(ctx.db, {
+    kind: "level",
     shopId: ctx.shop.id,
     certificationId: card.id,
     reviewedAt: instance(reviewed.reviewedAt, Date),

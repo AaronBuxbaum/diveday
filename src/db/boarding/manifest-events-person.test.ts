@@ -1,11 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  createNitroxCertification,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/gear/nitrox";
 import { bookings, cards } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
@@ -15,14 +10,7 @@ import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { subscribeManifestEvents } from "./manifest-events";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  reviewCertification,
-  reviewSpecialtyCertification,
-  unreviewCertification,
-  unreviewSpecialtyCertification,
-} from "./readiness";
+import { createCard, reviewCard, unreviewCard } from "./readiness";
 
 /**
  * **A change to a diver's readiness evidence tells every manifest they are on
@@ -121,7 +109,8 @@ function ids(...trips: readonly { id: string }[]) {
 describe("a change to a diver's readiness evidence signals their manifests", () => {
   it("undoing a card review signals each upcoming departure they hold a seat on, and no other", async () => {
     const { db, shop, personId, first, second, elsewhere, cancelledBoat, sailed } = await scene();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -129,7 +118,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-UNDO",
     });
     if (!card) throw new Error("card insert failed");
-    const reviewed = await reviewCertification(db, {
+    const reviewed = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -141,7 +131,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     const heard = await heardDuring(
       shop.id,
       [first, second, elsewhere, cancelledBoat, sailed],
-      () => unreviewCertification(db, { shopId: shop.id, certificationId: card.id, reviewedAt }),
+      () =>
+        unreviewCard(db, { kind: "level", shopId: shop.id, certificationId: card.id, reviewedAt }),
     );
 
     expect(heard).toEqual(ids(first, second));
@@ -149,21 +140,24 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
 
   it("signals the same departures for a review, a specialty review and a nitrox review", async () => {
     const { db, shop, personId, first, second, elsewhere } = await scene();
-    const level = await createCertification(db, {
+    const level = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
       level: "rescue",
       identifier: "PADI-EVENT-LEVEL",
     });
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
       specialty: "deep",
       identifier: "PADI-EVENT-DEEP",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -177,9 +171,9 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     } as const;
 
     for (const review of [
-      () => reviewCertification(db, { ...base, certificationId: level.id }),
-      () => reviewSpecialtyCertification(db, { ...base, certificationId: specialty.id }),
-      () => reviewNitroxCertification(db, { ...base, certificationId: nitrox.id }),
+      () => reviewCard(db, { kind: "level", ...base, certificationId: level.id }),
+      () => reviewCard(db, { kind: "specialty", ...base, certificationId: specialty.id }),
+      () => reviewCard(db, { kind: "nitrox", ...base, certificationId: nitrox.id }),
     ]) {
       const heard = await heardDuring(shop.id, [first, second, elsewhere], review);
       expect(heard).toEqual(ids(first, second));
@@ -188,14 +182,16 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
 
   it("signals when a specialty or nitrox review is undone", async () => {
     const { db, shop, personId, first, second, elsewhere } = await scene();
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
       specialty: "wreck",
       identifier: "PADI-EVENT-WRECK",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -207,11 +203,12 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       status: "verified",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
     } as const;
-    const wreck = await reviewSpecialtyCertification(db, {
+    const wreck = await reviewCard(db, {
+      kind: "specialty",
       ...base,
       certificationId: specialty.id,
     });
-    const eanx = await reviewNitroxCertification(db, { ...base, certificationId: nitrox.id });
+    const eanx = await reviewCard(db, { kind: "nitrox", ...base, certificationId: nitrox.id });
     if (
       !wreck.ok ||
       !eanx.ok ||
@@ -225,7 +222,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
 
     expect(
       await heardDuring(shop.id, [first, second, elsewhere], () =>
-        unreviewSpecialtyCertification(db, {
+        unreviewCard(db, {
+          kind: "specialty",
           shopId: shop.id,
           certificationId: specialty.id,
           reviewedAt: wreckAt,
@@ -234,7 +232,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     ).toEqual(ids(first, second));
     expect(
       await heardDuring(shop.id, [first, second, elsewhere], () =>
-        unreviewNitroxCertification(db, {
+        unreviewCard(db, {
+          kind: "nitrox",
           shopId: shop.id,
           certificationId: nitrox.id,
           reviewedAt: eanxAt,
@@ -245,7 +244,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
 
   it("says nothing when the write was refused", async () => {
     const { db, shop, personId, first, second } = await scene();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -253,7 +253,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-REFUSED",
     });
     if (!card) throw new Error("card insert failed");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -261,7 +262,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     });
 
     const heard = await heardDuring(shop.id, [first, second], () =>
-      unreviewCertification(db, {
+      unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         // Not the review on the row: a stale Undo.
@@ -275,7 +277,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
   it("signals the diver's boats when the agency check's own Undo takes a review back, after it commits", async () => {
     const { db, shop, personId, first, second, elsewhere } = await scene();
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -283,7 +286,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
       identifier: "PADI-EVENT-AGENCY",
     });
     if (!card) throw new Error("card insert failed");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -338,7 +342,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
 
   it("never reaches another shop's subscribers", async () => {
     const { db, shop, personId, first } = await scene();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -349,7 +354,8 @@ describe("a change to a diver's readiness evidence signals their manifests", () 
     const heard: string[] = [];
     const unsubscribe = subscribeManifestEvents("another-shop", first.id, () => heard.push("x"));
     try {
-      await reviewCertification(db, {
+      await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,

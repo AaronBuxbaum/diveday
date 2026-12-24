@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { loadDiverExportBundleInput } from "@/db/export";
 import { cards, certificationJuniorReviews, peopleWithRemoved } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
@@ -21,7 +21,8 @@ async function setup() {
       and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
     );
   if (!staff) throw new Error("staff missing");
-  const card = await createCertification(db, {
+  const card = await createCard(db, {
+    kind: "level",
     shopId: shop.id,
     personId: diver.id,
     agency: "naui",
@@ -46,7 +47,8 @@ describe("junior card sighting", () => {
     });
     expect(
       (
-        await reviewCertification(db, {
+        await reviewCard(db, {
+          kind: "level",
           shopId: shop.id,
           certificationId: card.id,
           status: "verified",
@@ -109,7 +111,8 @@ describe("junior card sighting", () => {
 
   it("erases the diver's card-status history with their data", async () => {
     const { db, shop, diver, staff, card } = await setup();
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -143,7 +146,8 @@ describe("junior card sighting", () => {
     const { db, shop, diver, staff, card } = await setup();
     const other = await createDiver(db, { shopId: shop.id, fullName: "Another Junior" });
     if (!other) throw new Error("other diver missing");
-    const otherCard = await createCertification(db, {
+    const otherCard = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: other.id,
       agency: "sdi",
@@ -152,7 +156,8 @@ describe("junior card sighting", () => {
     });
     if (!otherCard) throw new Error("other card missing");
     for (const cert of [card, otherCard]) {
-      await reviewCertification(db, {
+      await reviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: cert.id,
         status: "verified",

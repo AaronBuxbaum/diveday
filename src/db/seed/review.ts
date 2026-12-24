@@ -5,7 +5,7 @@ import { at } from "./clock";
  * certification carries.
  *
  * The columns have always existed and the app has always written them: a
- * staffer tapping "Mark certified" reaches `reviewCertification`, which records
+ * staffer tapping "Mark certified" reaches `reviewCard`, which records
  * `reviewedByPersonId` from their own session. The seed never did, so every
  * carded diver in the demo read back as "Certified — reviewer not recorded" on
  * the departure log — the page a shop reaches for when something has gone wrong

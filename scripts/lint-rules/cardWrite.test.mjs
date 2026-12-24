@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+
+import { refusals } from "./lint-fixtures.mjs";
+
+const FILE = "src/db/gear/nitrox.ts";
+const lint = (body, file = FILE) =>
+  refusals({ [file]: `import { cards } from "@/db/schema";\n${body}\n` }, "cardWrite");
+const UPDATE = "export const f = (tx) => tx.update(cards).set({ status: null });";
+
+describe("cardWrite", () => {
+  it.each([
+    ["a card filed", "export const f = (tx, row) => tx.insert(cards).values(row);"],
+    ["a card certified", UPDATE],
+    ["a card dropped", "export const f = (tx) => tx.delete(cards);"],
+    ["a card written through the namespace", "export const f = (tx) => tx.delete(schema.cards);"],
+  ])("refuses %s outside the card verbs", (_name, body) => {
+    expect(lint(body)).toEqual([`${FILE}:2`]);
+  });
+
+  it("leaves a read alone", () => {
+    expect(lint("export const f = (db) => db.select().from(cards);")).toEqual([]);
+  });
+
+  it.each([
+    "src/db/boarding/readiness/card-review.ts",
+    "src/features/certifications/card-restore.ts",
+    "src/db/seed/nitrox.ts",
+    "src/db/gear/nitrox.test.ts",
+  ])("leaves %s alone", (file) => {
+    expect(lint(UPDATE, file)).toEqual([]);
+  });
+});

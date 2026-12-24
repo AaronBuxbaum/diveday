@@ -1,11 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  reviewCertification,
-} from "@/db/boarding/readiness";
-import { createNitroxCertification } from "@/db/gear/nitrox";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { chosenLevel } from "@/test/admission-refusals";
@@ -123,7 +118,8 @@ describe("recordSelfDeclaredCards", () => {
      */
     it("writes nothing when the shop holds a real level card", async () => {
       const { db, shop, person } = await joiner();
-      const card = await createCertification(db, {
+      const card = await createCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -147,7 +143,8 @@ describe("recordSelfDeclaredCards", () => {
 
     it("writes nothing when the shop holds a specialty card and nothing else", async () => {
       const { db, shop, person } = await joiner();
-      await createSpecialtyCertification(db, {
+      await createCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -167,7 +164,8 @@ describe("recordSelfDeclaredCards", () => {
 
     it("writes nothing when the shop holds a real nitrox card and no level card", async () => {
       const { db, shop, person } = await joiner();
-      await createNitroxCertification(db, {
+      await createCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -198,7 +196,8 @@ describe("recordSelfDeclaredCards", () => {
       });
       const [claim] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!claim) throw new Error("setup: declaration not recorded");
-      const sighted = await reviewCertification(db, {
+      const sighted = await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
@@ -274,7 +273,8 @@ describe("recordSelfDeclaredCards", () => {
         personId: person.id,
         noCertification: true,
       });
-      const card = await createCertification(db, {
+      const card = await createCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -343,7 +343,8 @@ describe("recordSelfDeclaredCards", () => {
         personId: person.id,
         noCertification: true,
       });
-      await createNitroxCertification(db, {
+      await createCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -367,7 +368,8 @@ describe("recordSelfDeclaredCards", () => {
         personId: person.id,
         noCertification: true,
       });
-      await createSpecialtyCertification(db, {
+      await createCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",

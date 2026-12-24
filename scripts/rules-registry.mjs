@@ -161,6 +161,7 @@ export const RULE_FILES = {
   ],
   db: [
     "buddyTeamWrite",
+    "cardWrite",
     "demoIdentity",
     "deskLinesStayStaff",
     "deskTableReader",

@@ -5,6 +5,7 @@ import { applyFormFields } from "@/components/apply-form-fields";
 import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { PersonExtras } from "./PersonExtras";
@@ -29,6 +30,7 @@ export function PartyRows({
   restore: boolean;
 }) {
   const t = useStaffTranslations();
+  const hydrated = useHydrated();
   const anchor = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<number[]>([]);
   const next = useRef(1);
@@ -121,6 +123,7 @@ export function PartyRows({
           <button
             type="button"
             onClick={add}
+            disabled={!hydrated}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             {t("divers.page.party.add")}

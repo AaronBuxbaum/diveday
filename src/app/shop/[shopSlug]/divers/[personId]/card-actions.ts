@@ -4,24 +4,14 @@ import { z } from "zod";
 import {
   type CardSighting,
   type CertificationReviewRefusal,
-  createCertification,
-  createSpecialtyCertification,
-  deleteCertification,
-  deleteSpecialtyCertification,
+  createCard,
+  deleteCard,
   type LevelCardSighting,
-  reviewCertification,
-  reviewSpecialtyCertification,
-  unreviewCertification,
-  unreviewSpecialtyCertification,
+  reviewCard,
+  unreviewCard,
 } from "@/db/boarding/readiness";
 import { clearNoCertificationDeclaration } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import {
-  createNitroxCertification,
-  deleteNitroxCertification,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/gear/nitrox";
 import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
@@ -95,15 +85,19 @@ export const addCardAction = defineAction({
     // to (ADR 20260804-card-evidence-is-the-number).
     let saved: unknown;
     if (card === "nitrox") {
-      saved = await createNitroxCertification(db, common);
+      saved = await createCard(db, { ...common, kind: "nitrox" });
     } else if (card.startsWith("level:")) {
       const level = levelSchema.safeParse(card.slice("level:".length));
       if (!level.success) return land(backTo(base, "invalid", "cards"));
-      saved = await createCertification(db, { ...common, level: level.data });
+      saved = await createCard(db, { ...common, kind: "level", level: level.data });
     } else if (card.startsWith("specialty:")) {
       const specialty = specialtyOnlySchema.safeParse(card.slice("specialty:".length));
       if (!specialty.success) return land(backTo(base, "invalid", "cards"));
-      saved = await createSpecialtyCertification(db, { ...common, specialty: specialty.data });
+      saved = await createCard(db, {
+        ...common,
+        kind: "specialty",
+        specialty: specialty.data,
+      });
     } else {
       return land(backTo(base, "invalid", "cards"));
     }
@@ -150,7 +144,8 @@ export const reviewAction = defineAction({
     // Only the sighting form posts these fields; absence is not a sighting.
     const sighting = levelSightingFromForm(ctx.form);
     const outcome = certificationId
-      ? await reviewCertification(db, {
+      ? await reviewCard(db, {
+          kind: "level",
           shopId: staff.user.shopId,
           certificationId,
           status: "verified",
@@ -194,6 +189,11 @@ function reviewNotice(
   return "invalid";
 }
 
+/** The one form a specialty and a nitrox card share says which it is. */
+function listedCardKind(posted: unknown): "nitrox" | "specialty" {
+  return posted === "nitrox" ? "nitrox" : "specialty";
+}
+
 export const reviewSpecialtyAction = defineAction({
   gate: "staff",
   bound: diverBound,
@@ -210,23 +210,14 @@ export const reviewSpecialtyAction = defineAction({
     // Self-declared nitrox requires a physical-card sighting; specialty
     // verification controls depth, while nitrox verification controls gas fill.
     const outcome = certificationId
-      ? fields.cardType === "nitrox"
-        ? await reviewNitroxCertification(db, {
-            shopId: staff.user.shopId,
-            certificationId,
-            status: "verified",
-            sighting: sightingFromForm(ctx.form),
-            reviewedByPersonId: staff.user.personId,
-          })
-        : await reviewSpecialtyCertification(db, {
-            shopId: staff.user.shopId,
-            certificationId,
-            status: "verified",
-            // Self-declared specialty cards require a sighting; verification
-            // controls the specialty depth gate.
-            sighting: sightingFromForm(ctx.form),
-            reviewedByPersonId: staff.user.personId,
-          })
+      ? await reviewCard(db, {
+          kind: listedCardKind(fields.cardType),
+          shopId: staff.user.shopId,
+          certificationId,
+          status: "verified",
+          sighting: sightingFromForm(ctx.form),
+          reviewedByPersonId: staff.user.personId,
+        })
       : ({ ok: false, reason: "not_found" } as const);
     return land(await successUrl(context, reviewNotice(outcome), "cards", outcome.ok));
   },
@@ -323,7 +314,8 @@ export const deleteCertificationAction = defineAction({
     const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
     const deleted = certificationId
-      ? await deleteCertification(db, {
+      ? await deleteCard(db, {
+          kind: "level",
           shopId: staff.user.shopId,
           certificationId,
           deletedByPersonId: staff.user.personId,
@@ -359,19 +351,14 @@ export const deleteSpecialtyAction = defineAction({
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
-    const cardType = fields.cardType === "nitrox" ? "nitrox" : "specialty";
+    const cardType = listedCardKind(fields.cardType);
     const deleted = certificationId
-      ? cardType === "nitrox"
-        ? await deleteNitroxCertification(db, {
-            shopId: staff.user.shopId,
-            certificationId,
-            deletedByPersonId: staff.user.personId,
-          })
-        : await deleteSpecialtyCertification(db, {
-            shopId: staff.user.shopId,
-            certificationId,
-            deletedByPersonId: staff.user.personId,
-          })
+      ? await deleteCard(db, {
+          kind: cardType,
+          shopId: staff.user.shopId,
+          certificationId,
+          deletedByPersonId: staff.user.personId,
+        })
       : false;
     const removedBy = deleted
       ? await liveStaffName(db, staff.user.shopId, staff.user.personId)
@@ -430,7 +417,7 @@ export const markCertifiedAction = defineAnswer({
     const certificationId = cardIdFromForm(ctx.form);
     const cardType = cardTypeSchema.safeParse(fields.cardType);
     if (!certificationId || !cardType.success) return { ok: false, reason: "invalid" };
-    const input = { shopId: staff.user.shopId, certificationId };
+    const input = { kind: cardType.data, shopId: staff.user.shopId, certificationId };
 
     if (fields.intent === "undo") {
       // Undo applies only to the review timestamp it was offered for.
@@ -438,29 +425,17 @@ export const markCertifiedAction = defineAnswer({
       if (!offered || Number.isNaN(offered.getTime())) {
         return { ok: false, reason: "not-undoable" };
       }
-      const undoInput = { ...input, reviewedAt: offered };
-      const undone =
-        cardType.data === "level"
-          ? await unreviewCertification(db, undoInput)
-          : cardType.data === "specialty"
-            ? await unreviewSpecialtyCertification(db, undoInput)
-            : await unreviewNitroxCertification(db, undoInput);
+      const undone = await unreviewCard(db, { ...input, reviewedAt: offered });
       ctx.revalidate(base);
       return undone.ok ? { ok: true, effect: "undone" } : { ok: false, reason: "not-undoable" };
     }
 
-    // No `sighting` on any branch: this action is the one-tap path only.
-    const reviewed = {
+    // No `sighting`: this action is the one-tap path only.
+    const outcome = await reviewCard(db, {
       ...input,
       status: "verified",
       reviewedByPersonId: staff.user.personId,
-    } as const;
-    const outcome =
-      cardType.data === "level"
-        ? await reviewCertification(db, reviewed)
-        : cardType.data === "specialty"
-          ? await reviewSpecialtyCertification(db, reviewed)
-          : await reviewNitroxCertification(db, reviewed);
+    });
     ctx.revalidate(base);
     if (!outcome.ok) {
       return {

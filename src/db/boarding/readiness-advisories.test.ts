@@ -6,12 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  createCertification,
-  listTripReadiness,
-  reviewCertification,
-  upsertTripRequirements,
-} from "./readiness";
+import { createCard, listTripReadiness, reviewCard, upsertTripRequirements } from "./readiness";
 
 /**
  * **Advisories never gate boarding** (ADR 20261103-advisory-is-a-finding): at
@@ -38,7 +33,8 @@ async function fixture({ card }: { card: boolean }) {
         and(eq(cards.kind, "level"), eq(cards.shopId, shop.id), eq(cards.personId, seat.person.id)),
       );
   } else {
-    const created = await createCertification(db, {
+    const created = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: seat.person.id,
       agency: "padi",
@@ -46,7 +42,8 @@ async function fixture({ card }: { card: boolean }) {
       identifier: "PADI-ADVISORY-OW",
     });
     if (!created) throw new Error("card missing");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: created.id,

@@ -2,7 +2,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -13,15 +12,12 @@ import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {
-  createCertification,
-  createSpecialtyCertification,
-  deleteCertification,
-  deleteSpecialtyCertification,
+  createCard,
+  deleteCard,
   getBookingReadiness,
   getBookingReadinessDetail,
   listTripReadiness,
-  reviewCertification,
-  reviewSpecialtyCertification,
+  reviewCard,
   upsertTripRequirements,
 } from "./readiness";
 
@@ -155,7 +151,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       requiresNitrox: false,
       requiresPayment: false,
     });
-    const pending = await createCertification(db, {
+    const pending = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -168,7 +165,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     expect(before?.blockers).toContainEqual(
       expect.objectContaining({ code: "certification_pending" }),
     );
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
@@ -208,14 +206,16 @@ describe("trip readiness (in-memory PGlite)", () => {
     }
     if (!subject) throw new Error("expected a diver short both a specialty and a nitrox card");
 
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: subject.person.id,
       agency: "padi",
       specialty: "deep",
       identifier: "PADI-DEEP-TYPED",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: subject.person.id,
       agency: "padi",
@@ -240,7 +240,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     // invented number to `verified` — the state that clears a depth gate past
     // 18 m.
     const { db, shop, rosterEntry } = await readinessContext();
-    const typed = await createSpecialtyCertification(db, {
+    const typed = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -252,7 +253,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
     // The bare tap a staff-captured card gets is refused here.
     expect(
-      await reviewSpecialtyCertification(db, {
+      await reviewCard(db, {
+        kind: "specialty",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: typed.id,
@@ -262,7 +264,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
     // With the card in the staffer's hand, it goes through — and the number
     // they read off the plastic replaces what the diver typed.
-    const sighted = await reviewSpecialtyCertification(db, {
+    const sighted = await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: typed.id,
@@ -283,7 +286,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     // was right while nothing diver-writable could reach the table. A claim that
     // counted as evidence would suppress the diver's own level declaration.
     const { db, shop, rosterEntry } = await readinessContext();
-    await createSpecialtyCertification(db, {
+    await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -341,7 +345,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     // The confirm is one tap, the same as the level card's
     // (ADR 20260814-one-tap-imported-card-confirm) — what still holds the gate
     // is that a staffer has to make it, per card.
-    const confirmed = await reviewSpecialtyCertification(db, {
+    const confirmed = await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: imported.id,
@@ -375,7 +380,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       expect.objectContaining({ code: "specialty_missing" }),
     );
 
-    const pending = await createSpecialtyCertification(db, {
+    const pending = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -389,7 +395,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
     // A card this shop captured itself needs no attestation — "Mark certified"
     // already means a staffer looked the number up with the agency (H-20260725-two-findings-dive-domain).
-    const reviewed = await reviewSpecialtyCertification(db, {
+    const reviewed = await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
@@ -430,7 +437,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       expect.objectContaining({ code: "nitrox_missing" }),
     );
 
-    const pending = await createNitroxCertification(db, {
+    const pending = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: entry.person.id,
       agency: "padi",
@@ -441,7 +449,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       expect.objectContaining({ code: "nitrox_pending" }),
     );
 
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
@@ -456,7 +465,8 @@ describe("trip readiness (in-memory PGlite)", () => {
   it("does not leak specialty certifications across shops", async () => {
     const { db, rosterEntry } = await readinessContext();
     expect(
-      await createSpecialtyCertification(db, {
+      await createCard(db, {
+        kind: "specialty",
         shopId: "00000000-0000-4000-8000-000000000000",
         personId: rosterEntry.person.id,
         agency: "padi",
@@ -472,7 +482,8 @@ describe("trip readiness (in-memory PGlite)", () => {
   it("does not leak certifications across shops", async () => {
     const { db, rosterEntry } = await readinessContext();
     expect(
-      await createCertification(db, {
+      await createCard(db, {
+        kind: "level",
         shopId: "00000000-0000-4000-8000-000000000000",
         personId: rosterEntry.person.id,
         agency: "padi",
@@ -494,7 +505,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       requiresNitrox: false,
       requiresPayment: false,
     });
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -502,7 +514,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       identifier: "PADI-RESCUE-DELETE",
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -514,7 +527,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     });
 
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
@@ -530,7 +544,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     // It leaves the active shop list…
     expect(await activeCertificationIds(db, shop.id)).not.toContain(card.id);
     // …but the archived slot is freed, so the same card number can be recaptured.
-    const recaptured = await createCertification(db, {
+    const recaptured = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -542,7 +557,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
   it("refuses a level card whose identifier only differs by case from a live one (CR-009)", async () => {
     const { db, shop, rosterEntry } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -550,7 +566,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       identifier: "ab1234",
     });
     expect(card).not.toBeNull();
-    const duplicate = await createCertification(db, {
+    const duplicate = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -562,7 +579,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
   it("refuses a specialty card whose identifier only differs by case from a live one (CR-009)", async () => {
     const { db, shop, rosterEntry } = await readinessContext();
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -570,7 +588,8 @@ describe("trip readiness (in-memory PGlite)", () => {
       identifier: "wr9999",
     });
     expect(card).not.toBeNull();
-    const duplicate = await createSpecialtyCertification(db, {
+    const duplicate = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -582,7 +601,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
   it("refuses to archive a level card through another shop's id", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -591,7 +611,8 @@ describe("trip readiness (in-memory PGlite)", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: "00000000-0000-4000-8000-000000000000",
         certificationId: card.id,
         deletedByPersonId: staffId,
@@ -602,7 +623,8 @@ describe("trip readiness (in-memory PGlite)", () => {
 
   it("archives a specialty card, shop-scoped", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -611,14 +633,16 @@ describe("trip readiness (in-memory PGlite)", () => {
     });
     if (!card) throw new Error("expected specialty certification to insert");
     expect(
-      await deleteSpecialtyCertification(db, {
+      await deleteCard(db, {
+        kind: "specialty",
         shopId: "00000000-0000-4000-8000-000000000000",
         certificationId: card.id,
         deletedByPersonId: staffId,
       }),
     ).toBe(false);
     expect(
-      await deleteSpecialtyCertification(db, {
+      await deleteCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,

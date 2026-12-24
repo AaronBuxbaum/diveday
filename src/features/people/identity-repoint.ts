@@ -11,7 +11,6 @@ import { recordDiverActivity, recordTripActivity } from "@/db/platform/operation
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
-  gearReservations,
   includingDeleted,
   includingRemoved,
   lostItems,
@@ -454,12 +453,6 @@ async function repointInTransaction(
       eq(notificationSendQueue.status, "queued"),
     ),
   );
-  await tx
-    .update(gearReservations)
-    .set({ personId: input.toPersonId })
-    .where(
-      and(eq(gearReservations.shopId, input.shopId), inArray(gearReservations.bookingId, seatIds)),
-    );
   // A found item copies its owner from the seat; it follows the seat.
   await tx
     .update(lostItems)
