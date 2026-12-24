@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { releaseHeldSendAction, undoHeldSendAction } from "@/app/actions/held-sends";
 import { type HeldTicket, SendHold } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
+import { useLeaving } from "@/components/use-leaving";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type HoldCounterPaymentResult, settledCounterPaymentHrefAction } from "../counter-actions";
 
@@ -71,33 +72,14 @@ export function CounterPaymentHold({
   // The hold this screen still owns: set by the tap (or the reload), cleared
   // by Undo, an outcome, or a hold found gone. What a leave commits.
   const pending = useRef<string | null>(initialHold?.ticket.id ?? null);
-  const mounted = useRef(false);
   const labelId = `record-payment-${orderId}`;
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const leave = () => {
-      const id = pending.current;
-      if (!id) return;
-      pending.current = null;
-      sendLeave(leaveUrl, id);
-    };
-    const hidden = () => {
-      if (document.visibilityState === "hidden") leave();
-    };
-    mounted.current = true;
-    window.addEventListener("pagehide", leave);
-    document.addEventListener("visibilitychange", hidden);
-    return () => {
-      mounted.current = false;
-      window.removeEventListener("pagehide", leave);
-      document.removeEventListener("visibilitychange", hidden);
-      // effect-ok: over the limit when the rule was set
-      setTimeout(() => {
-        if (!mounted.current) leave();
-      }, 0);
-    };
-  }, [leaveUrl]);
+  useLeaving(() => {
+    const id = pending.current;
+    if (!id) return;
+    pending.current = null;
+    sendLeave(leaveUrl, id);
+  });
 
   const tooLate = () => {
     pending.current = null;

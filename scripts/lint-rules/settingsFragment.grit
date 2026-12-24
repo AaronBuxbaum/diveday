@@ -1,0 +1,11 @@
+// @rule surfaces
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateExpression()
+} as $link where {
+  $link <: r"(?s).*/settings#[A-Za-z].*",
+  register_diagnostic(span=$link, message="settingsFragment: a link to a row of Settings is built by settingsFragmentHref or settingsFragmentPath (src/lib/platform/settings-fragments.ts), never spelled by hand. The settings page's test opens every fragment in that list, so a hand-spelled one can point at a row that is gone. Use the helper.", severity="error")
+}

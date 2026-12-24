@@ -1,37 +1,8 @@
 import type { ReactNode } from "react";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
 import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
-
-/** Every word the blank release prints that is DiveDay's, in the reader's language. */
-export type BlankReleaseCopy = {
-  // copy-type-ok: there when the rule was set
-  version: string;
-  // copy-type-ok: there when the rule was set
-  medicalHeading: string;
-  // copy-type-ok: there when the rule was set
-  yes: string;
-  // copy-type-ok: there when the rule was set
-  no: string;
-  // copy-type-ok: there when the rule was set
-  followUp: string;
-  // copy-type-ok: there when the rule was set
-  shopHeading: string;
-  // copy-type-ok: there when the rule was set
-  signatureHeading: string;
-  // copy-type-ok: there when the rule was set
-  printedName: string;
-  // copy-type-ok: there when the rule was set
-  diverSignature: string;
-  // copy-type-ok: there when the rule was set
-  guardianName: string;
-  // copy-type-ok: there when the rule was set
-  guardianSignature: string;
-  // copy-type-ok: there when the rule was set
-  guardianNote: string;
-  // copy-type-ok: there when the rule was set
-  date: string;
-};
 
 /** An empty box. Never ticked: this page prints a form, not an answer. */
 function Box({ label }: { label: string }) {
@@ -51,11 +22,11 @@ function Line({ label }: { label: string }) {
   );
 }
 
-function YesNo({ copy }: { copy: Pick<BlankReleaseCopy, "yes" | "no"> }) {
+function YesNo({ t }: { t: StaffTranslator }) {
   return (
     <span className="flex shrink-0 gap-4 text-sm">
-      <Box label={copy.yes} />
-      <Box label={copy.no} />
+      <Box label={t("waiversStaff.blank.yes")} />
+      <Box label={t("waiversStaff.blank.no")} />
     </span>
   );
 }
@@ -63,18 +34,18 @@ function YesNo({ copy }: { copy: Pick<BlankReleaseCopy, "yes" | "no"> }) {
 function MedicalRow({
   number,
   question,
-  copy,
+  t,
 }: {
   number: string;
   question: MedicalQuestion;
-  copy: BlankReleaseCopy;
+  t: StaffTranslator;
 }) {
   return (
     <li className="flex break-inside-avoid items-start justify-between gap-4 py-2">
       <p className="min-w-0 text-sm">
         <span className="font-medium">{number}</span> {question.prompt}
       </p>
-      <YesNo copy={copy} />
+      <YesNo t={t} />
     </li>
   );
 }
@@ -82,15 +53,15 @@ function MedicalRow({
 function ShopQuestionRow({
   number,
   question,
-  copy,
+  t,
 }: {
   number: number;
   question: ShopQuestion;
-  copy: BlankReleaseCopy;
+  t: StaffTranslator;
 }) {
   let answer: ReactNode;
   if (question.kind === "yes_no") {
-    answer = <YesNo copy={copy} />;
+    answer = <YesNo t={t} />;
   } else if (question.kind === "choice") {
     answer = (
       <ul className="mt-2 space-y-1 text-sm">
@@ -133,13 +104,15 @@ export function BlankRelease({
   body,
   questionnaire,
   shopQuestions,
-  copy,
+  shopName,
+  t,
 }: {
   version: number;
   body: string;
   questionnaire: MedicalQuestionnaire;
   shopQuestions: readonly ShopQuestion[];
-  copy: BlankReleaseCopy;
+  shopName: string;
+  t: StaffTranslator;
 }) {
   const primary = questionnaire.questions.filter((question) => question.section === "primary");
   return (
@@ -155,7 +128,7 @@ export function BlankRelease({
         <thead>
           <tr>
             <th scope="col" className="pb-4 text-start text-sm font-medium text-muted">
-              {copy.version.replace("{version}", String(version))}
+              {t("waiversStaff.blank.version", { version: String(version) })}
             </th>
           </tr>
         </thead>
@@ -165,7 +138,7 @@ export function BlankRelease({
               <div className="wrap-anywhere whitespace-pre-wrap text-base leading-7">{body}</div>
 
               <section className="mt-10 break-before-page">
-                <h2 className={SECTION_TITLE_CLASS}>{copy.medicalHeading}</h2>
+                <h2 className={SECTION_TITLE_CLASS}>{t("waiversStaff.blank.medicalHeading")}</h2>
                 <p className="mt-1 text-sm text-muted">{questionnaire.intro}</p>
                 <ol className="mt-3 divide-y divide-border">
                   {primary.map((question, index) => (
@@ -173,7 +146,7 @@ export function BlankRelease({
                       key={question.id}
                       number={`${index + 1}.`}
                       question={question}
-                      copy={copy}
+                      t={t}
                     />
                   ))}
                 </ol>
@@ -188,7 +161,7 @@ export function BlankRelease({
                     <div key={boxed.section} className="mt-6 break-inside-avoid">
                       <h3 className="text-sm font-semibold">{boxed.title}</h3>
                       <p className="text-xs text-muted">
-                        {copy.followUp.replace("{number}", String(parentIndex + 1))}
+                        {t("waiversStaff.blank.followUp", { number: String(parentIndex + 1) })}
                       </p>
                       <ol className="mt-1 divide-y divide-border">
                         {items.map((question, index) => (
@@ -196,7 +169,7 @@ export function BlankRelease({
                             key={question.id}
                             number={`${index + 1}.`}
                             question={question}
-                            copy={copy}
+                            t={t}
                           />
                         ))}
                       </ol>
@@ -207,14 +180,16 @@ export function BlankRelease({
 
               {shopQuestions.length > 0 ? (
                 <section className="mt-10 break-inside-avoid">
-                  <h2 className={SECTION_TITLE_CLASS}>{copy.shopHeading}</h2>
+                  <h2 className={SECTION_TITLE_CLASS}>
+                    {t("waiversStaff.blank.shopHeading", { shop: shopName })}
+                  </h2>
                   <ol className="mt-3 divide-y divide-border">
                     {shopQuestions.map((question, index) => (
                       <ShopQuestionRow
                         key={question.id}
                         number={index + 1}
                         question={question}
-                        copy={copy}
+                        t={t}
                       />
                     ))}
                   </ol>
@@ -222,14 +197,14 @@ export function BlankRelease({
               ) : null}
 
               <section className="mt-10 break-inside-avoid">
-                <h2 className={SECTION_TITLE_CLASS}>{copy.signatureHeading}</h2>
-                <Line label={copy.printedName} />
-                <Line label={copy.diverSignature} />
-                <Line label={copy.date} />
-                <p className="mt-8 text-sm text-muted">{copy.guardianNote}</p>
-                <Line label={copy.guardianName} />
-                <Line label={copy.guardianSignature} />
-                <Line label={copy.date} />
+                <h2 className={SECTION_TITLE_CLASS}>{t("waiversStaff.blank.signatureHeading")}</h2>
+                <Line label={t("waiversStaff.blank.printedName")} />
+                <Line label={t("waiversStaff.blank.diverSignature")} />
+                <Line label={t("waiversStaff.blank.date")} />
+                <p className="mt-8 text-sm text-muted">{t("waiversStaff.blank.guardianNote")}</p>
+                <Line label={t("waiversStaff.blank.guardianName")} />
+                <Line label={t("waiversStaff.blank.guardianSignature")} />
+                <Line label={t("waiversStaff.blank.date")} />
               </section>
             </td>
           </tr>

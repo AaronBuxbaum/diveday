@@ -980,6 +980,16 @@
       "plugins": ["./scripts/lint-rules/menuPanel.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/settings-fragments.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/settingsFragment.grit"]
+    },
+    {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/RemovablePhoto.tsx"],
       "plugins": ["./scripts/lint-rules/removablePhoto.grit"]
     },

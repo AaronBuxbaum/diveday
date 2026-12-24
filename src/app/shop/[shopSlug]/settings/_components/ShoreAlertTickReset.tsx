@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useFormFieldInput } from "@/components/use-form-field-input";
 import { toEmail } from "@/lib/people/email";
 
 /**
@@ -18,22 +19,16 @@ import { toEmail } from "@/lib/people/email";
  */
 export function ShoreAlertTickReset() {
   const anchor = useRef<HTMLSpanElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    const email = form?.querySelector<HTMLInputElement>('input[name="shoreAlertEmail"]');
-    const consent = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsent"]');
-    const consentFor = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsentFor"]');
-    if (!email || !consent || !consentFor) return;
-    const drawnFor = toEmail(consentFor.value);
-    if (drawnFor.length === 0) return;
-    const onInput = () => {
-      if (toEmail(email.value) === drawnFor) return;
-      consent.checked = false;
-      consentFor.value = "";
-    };
-    email.addEventListener("input", onInput);
-    return () => email.removeEventListener("input", onInput);
-  }, []);
+  const drawnFor = useRef<string | undefined>(undefined);
+  useFormFieldInput(anchor, ["shoreAlertEmail"], ([email], form, typed) => {
+    const consent = form.elements.namedItem("shoreAlertConsent");
+    const consentFor = form.elements.namedItem("shoreAlertConsentFor");
+    if (!(consent instanceof HTMLInputElement) || !(consentFor instanceof HTMLInputElement)) return;
+    drawnFor.current ??= toEmail(consentFor.value);
+    if (!typed || !drawnFor.current) return;
+    if (toEmail(email ?? "") === drawnFor.current) return;
+    consent.checked = false;
+    consentFor.value = "";
+  });
   return <span ref={anchor} hidden />;
 }

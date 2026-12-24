@@ -27,6 +27,7 @@ import {
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { FORM_DRAFT_LABEL_KEYS, type FormDraftKind } from "@/lib/platform/form-drafts";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import { formatMoneyScanned, formatMonthDay, formatShortDate, formatTime } from "@/lib/time/format";
 import { AllClearLine } from "./AllClearLine";
 import { ClosingStation, LastRollCall } from "./ClosingStation";
@@ -259,7 +260,7 @@ function DeskPaymentsRow({ shopSlug, t }: { shopSlug: string; t: StaffTranslator
       icon="orders"
       kind={t("shopHome.spine.deskPaymentsKind")}
       door={{
-        href: `/shop/${shopSlug}/settings#stripe`,
+        href: settingsFragmentHref(shopSlug, "stripe"),
         linkLabel: t("shopHome.spine.deskPaymentsAction"),
       }}
     >
