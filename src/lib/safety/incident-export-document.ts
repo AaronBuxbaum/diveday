@@ -338,3 +338,20 @@ export type IncidentExportDocument = {
    */
   contentHash: string;
 };
+
+/** The stated absence: no waiver stands for this seat. */
+export const NOT_SENT_WAIVER: IncidentWaiverStatus = {
+  state: "not_sent",
+  signedAt: null,
+  templateTitle: null,
+  templateVersion: null,
+  signatureMethod: null,
+  recordedByName: null,
+  medicalClearedAt: null,
+  medicalClearedByName: null,
+  medicalClearanceDeclinedAt: null,
+  medicalClearanceDeclinedByName: null,
+  medicalClearanceEvaluatedOn: null,
+  medicalClearancePhysicianName: null,
+  medicalClearanceDocumentOnFile: false,
+};

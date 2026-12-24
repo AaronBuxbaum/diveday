@@ -1,12 +1,9 @@
-import { createHash } from "node:crypto";
-import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   isTurnedAwayOffBoat,
   type RollCallCheckpoint,
   rollCallLabel,
 } from "@/lib/boarding/manifests";
-import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { countParticipants } from "@/lib/bookings/participant-types";
@@ -14,7 +11,6 @@ import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
 import { type ActivityCode, activityParams } from "@/lib/records/activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { isUnclearedReferral, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
 import {
   type BoatChecklistAnswer,
   type BoatPaperRecord,
@@ -24,21 +20,25 @@ import {
 } from "./boat-safety";
 import {
   INCIDENT_EXPORT_HASH_VERSION,
-  INCIDENT_WAIVER_CODES,
   type IncidentBuddyPairing,
-  type IncidentCertificationEvidence,
   type IncidentCrewEntry,
   type IncidentExecutedDive,
   type IncidentExportDocument,
-  type IncidentExportHashVersion,
   type IncidentLogReport,
   type IncidentRollCallResult,
   type IncidentRosterChangeAction,
   type IncidentRosterEntry,
   type IncidentTimelineEntry,
   type IncidentTurnedAwayEntry,
-  type IncidentWaiverStatus,
 } from "./incident-export-document";
+import {
+  certificationEvidence,
+  type IncidentDiverEvidenceInput,
+  iso,
+  isSupersededHold,
+  waiverStatus,
+} from "./incident-export-evidence";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /**
  * Incident-ready export: one departure's recorded safety evidence, assembled
@@ -129,24 +129,6 @@ export function rosterChangeFromActivity(row: {
   };
 }
 
-type IncidentDiverEvidenceInput = {
-  bookingId: string;
-  certificationsStartedAt?: string | null;
-  certificationsCapturedAt?: string | null;
-  certificationsAtCapture?: IncidentCertificationEvidence[] | null;
-  certifications: readonly (Certification & { reviewedByName?: string | null })[];
-  specialtyCertifications: readonly (SpecialtyCertification & { reviewedByName?: string | null })[];
-  nitroxCertifications: readonly (NitroxCertification & { reviewedByName?: string | null })[];
-  /** The governing record after the sign-once rule (`effectiveWaiverForBooking`), or null. */
-  waiver: WaiverStateFields | null;
-  /** The staff member who attested the governing paper waiver, if any. */
-  waiverRecordedByName?: string | null;
-  /** The staff member who recorded a physician's clearance on the governing record, if any. */
-  waiverMedicalClearedByName?: string | null;
-  /** The staff member who recorded a physician's refusal on it, if any. */
-  waiverMedicalClearanceDeclinedByName?: string | null;
-};
-
 export type IncidentExportInput = {
   shop: { name: string; slug: string; timezone: string; depthUnit?: DepthUnit };
   /** Every checkpoint's manifest for the trip, in sailing order (`getTripManifests`). */
@@ -229,129 +211,6 @@ export type IncidentBuddyTeamEventInput = {
   createdAt: Date;
 };
 
-function iso(value: Date | null | undefined): string | null {
-  return value ? value.toISOString() : null;
-}
-
-function certificationEvidence(input: IncidentDiverEvidenceInput): IncidentCertificationEvidence[] {
-  return [
-    ...input.certifications.map((card) => ({
-      kind: "level" as const,
-      agency: card.agency,
-      level: card.level,
-      specialty: null,
-      identifier: card.identifier,
-      status: card.status,
-      reviewedAt: iso(card.reviewedAt),
-      reviewedByName: card.reviewedByName ?? null,
-      imported: card.importedAt !== null,
-      selfDeclared: isUnsightedSelfDeclaration(card),
-    })),
-    ...input.specialtyCertifications.map((card) => ({
-      kind: "specialty" as const,
-      agency: card.agency,
-      level: null,
-      specialty: card.specialty,
-      identifier: card.identifier,
-      status: card.status,
-      reviewedAt: iso(card.reviewedAt),
-      reviewedByName: card.reviewedByName ?? null,
-      imported: card.importedAt !== null,
-      // A Deep claim typed on /ready is as much a claim as a typed rung.
-      selfDeclared: isUnsightedSelfDeclaration(card),
-    })),
-    ...input.nitroxCertifications.map((card) => ({
-      kind: "nitrox" as const,
-      agency: card.agency,
-      level: null,
-      specialty: null,
-      identifier: card.identifier,
-      status: card.status,
-      reviewedAt: iso(card.reviewedAt),
-      reviewedByName: card.reviewedByName ?? null,
-      imported: card.importedAt !== null,
-      selfDeclared: isUnsightedSelfDeclaration(card),
-    })),
-  ];
-}
-
-function waiverStatus(
-  record: WaiverStateFields | null,
-  recordedByName: string | null | undefined,
-  medicalClearedByName: string | null | undefined,
-  medicalClearanceDeclinedByName: string | null | undefined,
-): IncidentWaiverStatus {
-  // The same fail-closed derivation readiness uses. A record parked in medical
-  // review reads `medical_review` — a status, never the answers behind it.
-  //
-  // Defense in depth on supersession: the db layer already resolves the
-  // governing record through `effectiveWaiverForBooking`, which never returns
-  // a superseded completion — but if a caller ever hands one in anyway, it is
-  // a signature that no longer stands and must read as the stated absence, not
-  // as signed evidence on a document handed to an insurer.
-  //
-  // A superseded referral no physician cleared is not that: superseding moved
-  // the hold off a seat and answered nothing, so it still governs (a retired
-  // refusal) and prints as the hold, with its evidence.
-  const state =
-    record?.supersededAt && !isUnclearedReferral(record)
-      ? "not_sent"
-      : INCIDENT_WAIVER_CODES[waiverStanding(record)];
-  if (!record || state === "not_sent") return NOT_SENT_WAIVER;
-  return {
-    state,
-    signedAt: iso(record.signedAt ?? record.completedAt),
-    templateTitle: record.templateTitle,
-    templateVersion: record.templateVersion,
-    signatureMethod: record.signatureMethod,
-    recordedByName:
-      record.signatureMethod === "in_person_attested" ? (recordedByName ?? null) : null,
-    medicalClearedAt: iso(record.medicalClearedAt),
-    medicalClearedByName: record.medicalClearedAt ? (medicalClearedByName ?? null) : null,
-    medicalClearanceDeclinedAt: iso(record.medicalClearanceDeclinedAt),
-    medicalClearanceDeclinedByName: record.medicalClearanceDeclinedAt
-      ? (medicalClearanceDeclinedByName ?? null)
-      : null,
-    // Keyed off *either* answer, so a refusal prints its evidence. Narrowing
-    // these to `medicalClearedAt` would have left the packet stating "not
-    // cleared" with no date, no clinician and no document beside it.
-    medicalClearanceEvaluatedOn: answered(record)
-      ? (record.medicalClearanceEvaluatedOn ?? null)
-      : null,
-    medicalClearancePhysicianName: answered(record)
-      ? (record.medicalClearancePhysicianName ?? null)
-      : null,
-    medicalClearanceDocumentOnFile: Boolean(answered(record) && record.medicalClearanceDocumentUrl),
-  };
-}
-
-/** The stated absence: no waiver stands for this seat. */
-const NOT_SENT_WAIVER: IncidentWaiverStatus = {
-  state: "not_sent",
-  signedAt: null,
-  templateTitle: null,
-  templateVersion: null,
-  signatureMethod: null,
-  recordedByName: null,
-  medicalClearedAt: null,
-  medicalClearedByName: null,
-  medicalClearanceDeclinedAt: null,
-  medicalClearanceDeclinedByName: null,
-  medicalClearanceEvaluatedOn: null,
-  medicalClearancePhysicianName: null,
-  medicalClearanceDocumentOnFile: false,
-};
-
-/** A superseded referral no physician cleared: what versions 1 to 3 printed as `not_sent`. */
-function isSupersededHold(record: WaiverStateFields | null | undefined): boolean {
-  return record?.supersededAt ? isUnclearedReferral(record) : false;
-}
-
-/** A physician answered this record, either way. The evidence columns hang off this, not off the verdict. */
-function answered(record: WaiverStateFields): boolean {
-  return Boolean(record.medicalClearedAt || record.medicalClearanceDeclinedAt);
-}
-
 /** One roll-call line per checkpoint — a checkpoint with no result states `awaiting`. */
 function rollCallResults(
   manifests: readonly TripManifest[],
@@ -428,16 +287,11 @@ export function rosterCutoff(
     );
 }
 
-// length-ok: over the limit when the rule was set
-export function buildIncidentExport(input: IncidentExportInput): IncidentExportDocument {
-  const departure = input.manifests[0];
-  if (!departure) throw new Error("buildIncidentExport: no departure manifest");
-  const evidenceByBooking = new Map(input.diverEvidence.map((entry) => [entry.bookingId, entry]));
-
+/** Each team's number on this document, and what the roster and crew sections print of it. */
+function numberTeams(teams: readonly IncidentBuddyTeamInput[]) {
   // Teams number from their own list order, 1-based, and every surface on this
   // document reads the number off the same map — so the roster, the crew
   // section, and the timeline can never disagree about which team is which.
-  const teams = input.buddyTeams ?? [];
   const teamNumberById = new Map(teams.map((team, index) => [team.teamId, index + 1] as const));
   const teamByBooking = new Map<string, IncidentBuddyTeamInput>();
   const teamNumbersByCrewId = new Map<string, number[]>();
@@ -472,97 +326,76 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
       pairedAt: iso(team.recordedAt),
     };
   };
+  return { teamNumberById, teamNumbersByCrewId, pairingFor };
+}
 
-  // Every diver on the departure manifest is on this document — the manifest
-  // derivation already refuses to filter anyone away, and so does this.
-  //
-  // A held seat is on it too, as the seat: named as booked, its roll call and
-  // its team, and nothing of the matched person's, whose contact, cards and
-  // release are facts about somebody else (the manifest's rule).
-  // `identityWithheld` says so, so the page states it rather
-  // than printing "no cards on file" or "not sent", which would be wrong facts.
-  // A seat the desk turned away is off the boat at a checkpoint where nobody
-  // recorded a result for it (`isTurnedAwayOffBoat`). Only one
-  // that is off the boat at **every** checkpoint leaves the table: a result
-  // anybody at the boat recorded, at any count, is a fact this document keeps.
-  const offBoatEverywhere = (bookingId: string) =>
-    input.manifests.every((manifest) => {
-      const row = manifest.divers.find((entry) => entry.bookingId === bookingId);
-      return row !== undefined && isTurnedAwayOffBoat(row);
-    });
-  const seats = departure.divers.map(withholdHeldSeatParticulars);
-  const turnedAway: IncidentTurnedAwayEntry[] = seats
-    .filter((diver) => offBoatEverywhere(diver.bookingId))
-    .map((diver) => ({
+/** One seat on the roster: a held seat as the seat alone, any other with its evidence. */
+function rosterEntry(
+  diver: TripManifest["divers"][number],
+  {
+    manifests,
+    evidence,
+    buddy,
+  }: {
+    manifests: readonly TripManifest[];
+    evidence: IncidentDiverEvidenceInput | undefined;
+    buddy: IncidentBuddyPairing | null;
+  },
+): IncidentRosterEntry {
+  if (diver.identityWithheld) {
+    return {
       bookingId: diver.bookingId,
       fullName: diver.fullName,
-      reason: diver.turnedAwayReason ?? null,
-    }));
-  const roster: IncidentRosterEntry[] = seats
-    .filter((diver) => !offBoatEverywhere(diver.bookingId))
-    .map((diver) => {
-      if (diver.identityWithheld) {
-        return {
-          bookingId: diver.bookingId,
-          fullName: diver.fullName,
-          identityWithheld: true as const,
-          emergencyContactName: null,
-          emergencyContactPhone: null,
-          buddy: pairingFor(diver.bookingId),
-          rollCall: rollCallResults(
-            input.manifests,
-            (manifest) =>
-              manifest.divers.find((entry) => entry.bookingId === diver.bookingId) ?? null,
-          ),
-          certifications: [],
-          certificationsStartedAt: null,
-          certificationsCapturedAt: null,
-          certificationsAtCapture: null,
-          // Null, not `not_sent`: the hashed document states no waiver fact
-          // about a seat whose waiver read is somebody else's.
-          waiver: null,
-        };
-      }
-      const evidence = evidenceByBooking.get(diver.bookingId);
-      return {
-        bookingId: diver.bookingId,
-        fullName: diver.fullName,
-        emergencyContactName: diver.emergencyContactName,
-        emergencyContactPhone: diver.emergencyContactPhone,
-        buddy: pairingFor(diver.bookingId),
-        rollCall: rollCallResults(
-          input.manifests,
-          (manifest) =>
-            manifest.divers.find((entry) => entry.bookingId === diver.bookingId) ?? null,
-        ),
-        // No evidence entry at all reads the same as empty evidence: an
-        // explicit "nothing on file", never a crash and never a filtered row.
-        certifications: evidence ? certificationEvidence(evidence) : [],
-        certificationsStartedAt: evidence?.certificationsStartedAt ?? null,
-        certificationsCapturedAt: evidence?.certificationsCapturedAt ?? null,
-        certificationsAtCapture: evidence?.certificationsAtCapture ?? null,
-        waiver: waiverStatus(
-          evidence?.waiver ?? null,
-          evidence?.waiverRecordedByName,
-          evidence?.waiverMedicalClearedByName,
-          evidence?.waiverMedicalClearanceDeclinedByName,
-        ),
-        ...(isSupersededHold(evidence?.waiver) ? { waiverSupersededHold: true as const } : {}),
-      };
-    });
-
-  const crew: IncidentCrewEntry[] = departure.crew.map((member) => ({
-    fullName: member.fullName,
-    roles: member.roles,
-    currentRatings: member.standingRatings,
+      identityWithheld: true as const,
+      emergencyContactName: null,
+      emergencyContactPhone: null,
+      buddy,
+      rollCall: rollCallResults(
+        manifests,
+        (manifest) => manifest.divers.find((entry) => entry.bookingId === diver.bookingId) ?? null,
+      ),
+      certifications: [],
+      certificationsStartedAt: null,
+      certificationsCapturedAt: null,
+      certificationsAtCapture: null,
+      // Null, not `not_sent`: the hashed document states no waiver fact
+      // about a seat whose waiver read is somebody else's.
+      waiver: null,
+    };
+  }
+  return {
+    bookingId: diver.bookingId,
+    fullName: diver.fullName,
+    emergencyContactName: diver.emergencyContactName,
+    emergencyContactPhone: diver.emergencyContactPhone,
+    buddy,
     rollCall: rollCallResults(
-      input.manifests,
-      (manifest) => manifest.crew.find((entry) => entry.id === member.id) ?? null,
+      manifests,
+      (manifest) => manifest.divers.find((entry) => entry.bookingId === diver.bookingId) ?? null,
     ),
-    buddyTeamNumbers: [...(teamNumbersByCrewId.get(member.id) ?? [])].sort((a, b) => a - b),
-  }));
+    // No evidence entry at all reads the same as empty evidence: an
+    // explicit "nothing on file", never a crash and never a filtered row.
+    certifications: evidence ? certificationEvidence(evidence) : [],
+    certificationsStartedAt: evidence?.certificationsStartedAt ?? null,
+    certificationsCapturedAt: evidence?.certificationsCapturedAt ?? null,
+    certificationsAtCapture: evidence?.certificationsAtCapture ?? null,
+    waiver: waiverStatus(
+      evidence?.waiver ?? null,
+      evidence?.waiverRecordedByName,
+      evidence?.waiverMedicalClearedByName,
+      evidence?.waiverMedicalClearanceDeclinedByName,
+    ),
+    ...(isSupersededHold(evidence?.waiver) ? { waiverSupersededHold: true as const } : {}),
+  };
+}
 
-  const timeline: IncidentTimelineEntry[] = [
+/** Every recorded act on this departure, oldest first. */
+function buildTimeline(
+  input: IncidentExportInput,
+  departure: TripManifest,
+  teamNumberById: ReadonlyMap<string, number>,
+): IncidentTimelineEntry[] {
+  return [
     ...input.events.map((event) => ({
       entry: {
         kind: event.subjectKind,
@@ -617,27 +450,29 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
   ]
     .sort(timelineOrder)
     .map(({ entry }) => entry);
+}
 
-  /**
-   * A surface interval is only stated when the dive before it is actually on
-   * the log, and only when the two profiles do not overlap.
-   *
-   * `dives[index - 1]` is the previous *recorded* dive, not the dive numbered
-   * one lower, and `listExecutedDives` returns only what staff saved. On a
-   * three-tank day where dive 2 was never written up, dive 3's interval was
-   * measured from dive 1's exit -- out at 09:40, in at 14:10, "270 minutes" --
-   * and rendered into the Surface interval column of a SHA-256-sealed document
-   * handed to an investigator or a treating physician, with nothing saying
-   * dive 2 was missing. The real interval was much shorter, so the profile
-   * read more conservative than the diver's day actually was, which is the one
-   * direction a decompression-incident record must never err.
-   *
-   * `Math.max(0, ...)` had the same shape of problem at the other end: two
-   * recorded dives that overlap in time (nothing validates ordering *across*
-   * dives) rendered as a measured zero-minute interval rather than as the bad
-   * data it is. Null in both cases -- the page already renders "not recorded".
-   */
-  const executedDives = [...(input.executedDives ?? [])]
+/**
+ * A surface interval is only stated when the dive before it is actually on
+ * the log, and only when the two profiles do not overlap.
+ *
+ * `dives[index - 1]` is the previous *recorded* dive, not the dive numbered
+ * one lower, and `listExecutedDives` returns only what staff saved. On a
+ * three-tank day where dive 2 was never written up, dive 3's interval was
+ * measured from dive 1's exit -- out at 09:40, in at 14:10, "270 minutes" --
+ * and rendered into the Surface interval column of a SHA-256-sealed document
+ * handed to an investigator or a treating physician, with nothing saying
+ * dive 2 was missing. The real interval was much shorter, so the profile
+ * read more conservative than the diver's day actually was, which is the one
+ * direction a decompression-incident record must never err.
+ *
+ * `Math.max(0, ...)` had the same shape of problem at the other end: two
+ * recorded dives that overlap in time (nothing validates ordering *across*
+ * dives) rendered as a measured zero-minute interval rather than as the bad
+ * data it is. Null in both cases -- the page already renders "not recorded".
+ */
+function withSurfaceIntervals(executedDives: readonly IncidentExecutedDive[]) {
+  return [...executedDives]
     .sort((a, b) => a.diveNumber - b.diveNumber)
     .map((dive, index, dives) => {
       const previous = dives[index - 1];
@@ -652,6 +487,87 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
           : null;
       return { ...dive, surfaceIntervalMinutes };
     });
+}
+
+/** The boat as it was photographed at departure, or null when nothing was kept. */
+function boatSafetySection(input: IncidentExportInput): IncidentExportDocument["boatSafety"] {
+  return input.boatSafety
+    ? {
+        boatName: input.boatSafety.boatName,
+        boatChanged: input.boatSafety.boatId !== (input.departureBoatId ?? null),
+        judgedOn: input.boatSafety.judgedOn,
+        capturedAt: input.boatSafety.capturedAt.toISOString(),
+        papers: input.boatSafety.papers,
+        ...(boatRadioRecorded(input.boatSafety.radio) && input.boatSafety.radio
+          ? { radio: input.boatSafety.radio }
+          : {}),
+        notices: [...input.boatSafety.notices],
+        ...(input.boatSafety.checklist
+          ? {
+              checklist: {
+                itemCount: input.boatSafety.checklist.itemCount,
+                unchecked: [...input.boatSafety.checklist.unchecked],
+              },
+            }
+          : {}),
+      }
+    : null;
+}
+
+export function buildIncidentExport(input: IncidentExportInput): IncidentExportDocument {
+  const departure = input.manifests[0];
+  if (!departure) throw new Error("buildIncidentExport: no departure manifest");
+  const evidenceByBooking = new Map(input.diverEvidence.map((entry) => [entry.bookingId, entry]));
+
+  const { teamNumberById, teamNumbersByCrewId, pairingFor } = numberTeams(input.buddyTeams ?? []);
+
+  // Every diver on the departure manifest is on this document — the manifest
+  // derivation already refuses to filter anyone away, and so does this.
+  //
+  // A held seat is on it too, as the seat: named as booked, its roll call and
+  // its team, and nothing of the matched person's, whose contact, cards and
+  // release are facts about somebody else (the manifest's rule).
+  // `identityWithheld` says so, so the page states it rather
+  // than printing "no cards on file" or "not sent", which would be wrong facts.
+  // A seat the desk turned away is off the boat at a checkpoint where nobody
+  // recorded a result for it (`isTurnedAwayOffBoat`). Only one
+  // that is off the boat at **every** checkpoint leaves the table: a result
+  // anybody at the boat recorded, at any count, is a fact this document keeps.
+  const offBoatEverywhere = (bookingId: string) =>
+    input.manifests.every((manifest) => {
+      const row = manifest.divers.find((entry) => entry.bookingId === bookingId);
+      return row !== undefined && isTurnedAwayOffBoat(row);
+    });
+  const seats = departure.divers.map(withholdHeldSeatParticulars);
+  const turnedAway: IncidentTurnedAwayEntry[] = seats
+    .filter((diver) => offBoatEverywhere(diver.bookingId))
+    .map((diver) => ({
+      bookingId: diver.bookingId,
+      fullName: diver.fullName,
+      reason: diver.turnedAwayReason ?? null,
+    }));
+  const roster: IncidentRosterEntry[] = seats
+    .filter((diver) => !offBoatEverywhere(diver.bookingId))
+    .map((diver) =>
+      rosterEntry(diver, {
+        manifests: input.manifests,
+        evidence: evidenceByBooking.get(diver.bookingId),
+        buddy: pairingFor(diver.bookingId),
+      }),
+    );
+
+  const crew: IncidentCrewEntry[] = departure.crew.map((member) => ({
+    fullName: member.fullName,
+    roles: member.roles,
+    currentRatings: member.standingRatings,
+    rollCall: rollCallResults(
+      input.manifests,
+      (manifest) => manifest.crew.find((entry) => entry.id === member.id) ?? null,
+    ),
+    buddyTeamNumbers: [...(teamNumbersByCrewId.get(member.id) ?? [])].sort((a, b) => a - b),
+  }));
+
+  const timeline = buildTimeline(input, departure, teamNumberById);
 
   const body = {
     meta: {
@@ -679,7 +595,7 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
     roster,
     turnedAway,
     crew,
-    executedDives,
+    executedDives: withSurfaceIntervals(input.executedDives ?? []),
     preDepartureCheck: (input.preDepartureCheck ?? []).map((item) => ({
       label: item.label,
       checked: item.check !== undefined,
@@ -692,27 +608,7 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
       notedByName: snag.notedByName,
       notedAt: snag.notedAt.toISOString(),
     })),
-    boatSafety: input.boatSafety
-      ? {
-          boatName: input.boatSafety.boatName,
-          boatChanged: input.boatSafety.boatId !== (input.departureBoatId ?? null),
-          judgedOn: input.boatSafety.judgedOn,
-          capturedAt: input.boatSafety.capturedAt.toISOString(),
-          papers: input.boatSafety.papers,
-          ...(boatRadioRecorded(input.boatSafety.radio) && input.boatSafety.radio
-            ? { radio: input.boatSafety.radio }
-            : {}),
-          notices: [...input.boatSafety.notices],
-          ...(input.boatSafety.checklist
-            ? {
-                checklist: {
-                  itemCount: input.boatSafety.checklist.itemCount,
-                  unchecked: [...input.boatSafety.checklist.unchecked],
-                },
-              }
-            : {}),
-        }
-      : null,
+    boatSafety: boatSafetySection(input),
     boatSafetyAbsence: input.boatSafety ? null : input.departureBoatId ? "not_kept" : "no_boat",
     timeline,
     incidentReports: (input.incidentReports ?? []).map((report) => ({ ...report })),
@@ -720,116 +616,4 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
   } satisfies Omit<IncidentExportDocument, "contentHash">;
 
   return { ...body, contentHash: incidentExportContentHash(body, body.hashVersion) };
-}
-
-/** The document's header without the two facts version 2 prints and does not seal. */
-function unsealedMeta<T extends { generatedAt: string; generatedByName: string }>(
-  meta: T,
-): Omit<T, "generatedAt" | "generatedByName"> {
-  const { generatedAt: _at, generatedByName: _by, ...rest } = meta;
-  return rest;
-}
-
-/**
- * Whether a log holds anything no version-1 code could seal (ADR
- * 20261016-departure-log-code-v2): a seat or crew line from when the boat was
- * due out, an incident report, a seat turned away at the desk, or a
- * timeline line later than the log says it was made, which only a backdated
- * `generatedAt` produces.
- */
-function holdsVersion2Facts(
-  body: Pick<IncidentExportDocument, "meta" | "timeline" | "turnedAway"> &
-    Partial<Pick<IncidentExportDocument, "incidentReports">>,
-): boolean {
-  const madeAt = Date.parse(body.meta.generatedAt);
-  return (
-    (body.incidentReports ?? []).length > 0 ||
-    body.turnedAway.length > 0 ||
-    body.timeline.some(
-      (entry) => entry.kind === "roster_change" || Date.parse(entry.occurredAt) > madeAt,
-    )
-  );
-}
-
-/**
- * SHA-256 over the document's canonical JSON — the facts, not the rendered
- * words, so the same records hash identically in every locale. Field order is
- * fixed by construction above (`JSON.stringify` preserves insertion order),
- * which is what makes the hash reproducible.
- *
- * Why, at length: `docs/engineering/code-notes/lib-safety-incident-export.md`, "incidentExportContentHash".
- */
-export function incidentExportContentHash(
-  body: Omit<IncidentExportDocument, "contentHash" | "incidentReports" | "hashVersion"> &
-    Partial<Pick<IncidentExportDocument, "incidentReports">>,
-  version: IncidentExportHashVersion = INCIDENT_EXPORT_HASH_VERSION,
-): string {
-  if (version < 3 && body.roster.some((entry) => entry.certificationsAtCapture != null)) {
-    throw new Error("A log with boarding certification evidence has no earlier integrity code.");
-  }
-  const { tripId: _tripId, shopSlug: _shopSlug, ...meta } = body.meta;
-  const facts = {
-    meta: version === 1 ? meta : unsealedMeta(meta),
-    departureSummary: body.departureSummary,
-    roster: body.roster.map((row) => {
-      const {
-        bookingId: _bookingId,
-        waiverSupersededHold,
-        certificationsStartedAt,
-        certificationsCapturedAt,
-        certificationsAtCapture,
-        ...current
-      } = row;
-      // Versions 1 to 3 printed a retired refusal's seat as the absence. The
-      // flag is not sealed, so it rewrites only a seat that prints a hold.
-      const printsHold =
-        current.waiver?.state === "medical_review" ||
-        current.waiver?.state === "medical_not_cleared";
-      const entry =
-        version < 4 && waiverSupersededHold && printsHold
-          ? { ...current, waiver: NOT_SENT_WAIVER }
-          : current;
-      if (version < 3) return entry;
-      const { certifications: _currentCards, ...historical } = entry;
-      return {
-        ...historical,
-        certificationsStartedAt,
-        certificationsCapturedAt,
-        certificationsAtCapture,
-      };
-    }),
-    // Only when there is one, like the snags below.
-    ...(body.turnedAway.length > 0
-      ? { turnedAway: body.turnedAway.map(({ bookingId: _bookingId, ...entry }) => entry) }
-      : {}),
-    crew: body.crew.map(({ currentRatings: _currentRatings, ...entry }) => entry),
-    executedDives: body.executedDives,
-    preDepartureCheck: body.preDepartureCheck,
-    // Only when there is one: an empty list leaves every earlier hash as it was.
-    ...(body.sailedWithSnags.length > 0 ? { sailedWithSnags: body.sailedWithSnags } : {}),
-    // Only when one was taken, so a log printed before snapshots existed (or
-    // for a departure with none) keeps the code it was printed with.
-    ...(body.boatSafety ? { boatSafety: body.boatSafety } : {}),
-  };
-  if (version === 1) {
-    if (holdsVersion2Facts(body)) {
-      throw new Error("A log holding what version 2 added has no version 1 code.");
-    }
-    const timeline = body.timeline.filter((entry) => entry.kind !== "roster_change");
-    return createHash("sha256")
-      .update(JSON.stringify({ ...facts, timeline }))
-      .digest("hex");
-  }
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        hashVersion: version,
-        ...facts,
-        timeline: body.timeline,
-        incidentReports: (body.incidentReports ?? []).map(
-          ({ reportId: _reportId, ...report }) => report,
-        ),
-      }),
-    )
-    .digest("hex");
 }
