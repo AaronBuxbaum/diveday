@@ -15,6 +15,7 @@ import {
   SHOP_QUESTIONS_MAX,
   type ShopQuestion,
   shopAnswerField,
+  shopQuestionProblem,
   shopQuestionsEqual,
 } from "./waiver-questions";
 
@@ -296,6 +297,25 @@ describe("readShopAnswer", () => {
   });
 });
 
+describe("a choice stored without its options", () => {
+  const { options: _options, ...bare } = heard;
+
+  it("is a problem to save, and holds no answer", () => {
+    expect(shopQuestionProblem({ ...bare, options: undefined })).toBe("options_count");
+    expect(readShopAnswer(bare, "A friend")).toBe("invalid");
+    expect(restoreDraftShopAnswers([bare], { [bare.id]: "A friend" })).toEqual({});
+    expect(buildShopAnswers([bare], () => null)).toEqual({
+      ok: true,
+      snapshot: [{ ...bare, options: [], answer: null }],
+    });
+  });
+
+  it("is not the question that offered some", () => {
+    expect(shopQuestionsEqual([bare], [heard])).toBe(false);
+    expect(questionsNotAskedBy([bare], [heard])).toEqual([heard]);
+  });
+});
+
 describe("control characters in answers (security review L1)", () => {
   const note: ShopQuestion = {
     id: "notetext01",
@@ -398,6 +418,27 @@ describe("drafts", () => {
       ),
     ).toEqual({ [dives.id]: 40 });
     expect(draftShopAnswersFrom([], reader({}))).toBeNull();
+    expect(draftShopAnswersFrom([dives, insured], reader({}))).toEqual({});
+  });
+
+  it("restores a date that is a day and drops one that is not", () => {
+    const date: ShopQuestion = {
+      id: "lastdive001",
+      kind: "date",
+      prompt: "When?",
+      required: false,
+    };
+    const restore = (value: unknown) => restoreDraftShopAnswers([date], { [date.id]: value });
+    expect(restore("2028-02-29")).toEqual({ [date.id]: "2028-02-29" });
+    expect(restore("2026-02-29")).toEqual({});
+    expect(restore(20280229)).toEqual({});
+  });
+
+  it("reads only what the draft itself holds", () => {
+    expect(restoreDraftShopAnswers([dives, insured], { [insured.id]: true })).toEqual({
+      [insured.id]: true,
+    });
+    expect(restoreDraftShopAnswers([dives], Object.create({ [dives.id]: 40 }))).toEqual({});
   });
 
   it("drops a value whose question vanished, changed kind or lost its option", () => {
@@ -431,6 +472,11 @@ describe("health words", () => {
     expect(promptHealthWord("Do you carry dive accident insurance (DAN)?", words)).toBeNull();
     expect(promptHealthWord("How did you hear about us?", words)).toBeNull();
     expect(promptHealthWord("Your sweetheart's name", words)).toBeNull();
+  });
+
+  it("skips a word that is only a star, which would match every prompt", () => {
+    expect(promptHealthWord("Do you have asthma?", ["*", "asthma"])).toBe("asthma");
+    expect(promptHealthWord("Your sweetheart's name", ["*", "asthma"])).toBeNull();
   });
 
   it("folds accents, so a Spanish list matches either spelling", () => {

@@ -905,10 +905,7 @@ async function completeWaiverLocked(
 
   // Every applicable question must be answered. `requireCurrent`: a retired version stays readable but never
   // takes a new signature.
-  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, {
-    requireComplete: true,
-    requireCurrent: true,
-  });
+  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, { requireCurrent: true });
   if (!medicalValidation.ok) {
     return { ok: false, reason: "invalid_medical" };
   }

@@ -32,6 +32,10 @@ export type ShopQuestion = {
   options?: string[];
 };
 
+function optionsOf(question: { options?: readonly string[] | undefined }): readonly string[] {
+  return question.options ?? [];
+}
+
 /** What a diver can answer: yes/no, a string (text, date, choice) or a whole number. */
 export type ShopAnswerValue = string | boolean | number;
 
@@ -143,7 +147,7 @@ export function shopQuestionProblem(question: {
   if (prompt === "") return "prompt_empty";
   if (prompt.length > SHOP_QUESTION_PROMPT_MAX) return "prompt_too_long";
   if (question.kind !== "choice") return null;
-  const options = question.options ?? [];
+  const options = optionsOf(question);
   if (options.length < SHOP_CHOICE_OPTIONS_MIN || options.length > SHOP_CHOICE_OPTIONS_MAX) {
     return "options_count";
   }
@@ -239,7 +243,7 @@ function canonicalQuestion(question: ShopQuestion): string {
     question.kind,
     normalizeShopText(question.prompt),
     question.required,
-    question.kind === "choice" ? (question.options ?? []).map(normalizeShopText) : null,
+    question.kind === "choice" ? optionsOf(question).map(normalizeShopText) : null,
   ]);
 }
 
@@ -265,7 +269,7 @@ function askedAs(question: ShopQuestion): string {
   return JSON.stringify([
     question.kind,
     oneLine(question.prompt),
-    question.kind === "choice" ? (question.options ?? []).map(oneLine) : null,
+    question.kind === "choice" ? optionsOf(question).map(oneLine) : null,
   ]);
 }
 
@@ -314,7 +318,7 @@ export function readShopAnswer(
     case "date":
       return isValidCalendarDate(value) ? value : "invalid";
     case "choice":
-      return (question.options ?? []).includes(value) ? value : "invalid";
+      return optionsOf(question).includes(value) ? value : "invalid";
   }
 }
 
@@ -341,7 +345,7 @@ function holdsShopAnswer(question: ShopQuestion, value: unknown): value is ShopA
     case "date":
       return typeof value === "string" && isValidCalendarDate(value);
     case "choice":
-      return typeof value === "string" && (question.options ?? []).includes(value);
+      return typeof value === "string" && optionsOf(question).includes(value);
   }
 }
 
@@ -388,7 +392,7 @@ export function buildShopAnswers(
       kind: question.kind,
       prompt: question.prompt,
       required: question.required,
-      ...(question.kind === "choice" ? { options: [...(question.options ?? [])] } : {}),
+      ...(question.kind === "choice" ? { options: [...optionsOf(question)] } : {}),
       answer,
     });
   }
@@ -424,11 +428,11 @@ export function draftShopAnswersFrom(
   if (questions.length === 0) return null;
   const draft: DraftShopAnswers = {};
   for (const question of questions) {
-    const raw = read(question.id);
+    const raw = read(question.id) ?? "";
     const answer = readShopAnswer(question, raw);
     if (answer !== null && answer !== "invalid") draft[question.id] = answer;
     else if (answer === "invalid" && question.kind === "number") {
-      const typed = normalizeShopText(raw ?? "");
+      const typed = normalizeShopText(raw);
       if (isNumberAsTyped(typed)) draft[question.id] = typed;
     }
   }
