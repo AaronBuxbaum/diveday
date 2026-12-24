@@ -37,9 +37,9 @@ export const NITROX_PLANNING_MIXES = [32] as const;
 const MIN_O2 = 22;
 const MAX_O2 = 40;
 
-/** Feet per metre, as a ratio of integers: 3.28084. */
-const FEET_NUMERATOR = 328_084;
-const FEET_DENOMINATOR = 100_000;
+/** Feet per metre as a ratio of integers, exact: a foot is 0.3048 m, so 1 / 0.3048 = 1250 / 381. */
+const FEET_NUMERATOR = 1250;
+const FEET_DENOMINATOR = 381;
 
 export type NitroxMod = { o2Percent: number; meters: number; feet: number };
 

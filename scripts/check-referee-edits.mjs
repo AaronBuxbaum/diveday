@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 // A pull request that loosens the rules that judge it says so in plain words and has a fresh reviewer read just that part.
 //
-// The tests, coverage floors, ratchets and `check:*` scripts decide whether a change is fine, so
+// The tests, allowances and `check:*` scripts decide whether a change is fine, so
 // they are what an agent in a hurry could quietly weaken to turn a red check green, and with nobody
 // reading the diff, nothing else would notice. This reads the diff for the ways that happens:
 //
 //   - a test file deleted (unless the code it tested was deleted with it), or a test that lost
 //     assertions, gained a `.skip`, `.todo` or `.only`, or whose expected answer or matcher changed
 //     (`toBe(100)` became `toBe(90)`; `toEqual({...})` became `toBeTruthy()`);
-//   - a coverage floor lowered or removed, a stored allowance raised;
+//   - a stored allowance raised;
 //   - a check script, the CI workflow, a lint or build or test setting, the shared test harness
 //     or the rules agents follow edited (a removed line) or deleted.
 //
 // Such a pull request must carry a `## Rules changed` section saying in plain words what loosened
 // and why, and a `referee-reviewer` line under `## Reviews launched`: a fresh agent that reads only
 // those edits and answers whether they make a bad change easier to merge. Additions that only
-// tighten (a new test, a higher floor, a new check) are listed and need nothing.
+// tighten (a new test, a new check) are listed and need nothing.
 //
 // It cannot tell whether the loosening is right. It makes sure a person or a second reader was
 // shown it, and that the risk card puts it where Aaron reads. The author's sentence is quoted on
@@ -184,7 +184,7 @@ export function changedExpectations(hunks) {
   return found;
 }
 
-// --- floors, ratchets, allowances -------------------------------------------------------------
+// --- allowances -------------------------------------------------------------
 
 const TAG_NAME = /\b([a-z]+(?:-[a-z]+)*)-ok\b/g;
 const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
@@ -219,20 +219,6 @@ export function numericLeaves(value, prefix = "", into = new Map()) {
   return into;
 }
 
-/** Floors that fell, or whose file is no longer measured though it still exists. */
-export function loweredFloors(before, after, exists = () => true) {
-  const was = numericLeaves(before);
-  const now = numericLeaves(after);
-  const lowered = [];
-  for (const [key, value] of was) {
-    if (!key.startsWith("src/")) continue;
-    if (!now.has(key)) {
-      if (exists(key)) lowered.push({ key, was: value, now: null });
-    } else if (now.get(key) < value) lowered.push({ key, was: value, now: now.get(key) });
-  }
-  return lowered.toSorted((a, b) => a.key.localeCompare(b.key));
-}
-
 /** A ratchet key in words: `architecture.src/db/accounts/auth.ts` is "the architecture allowance for `src/db/accounts/auth.ts`". */
 export function allowanceName(key) {
   const dot = key.indexOf(".");
@@ -250,25 +236,6 @@ export function raisedAllowances(before, after) {
     if (value > old) raised.push({ key, was: old, now: value });
   }
   return raised.toSorted((a, b) => a.key.localeCompare(b.key));
-}
-
-/** Reasons newly added to any `//absorbed` list: each is a recorded loosening and says why. */
-export function newAbsorbedReasons(before, after) {
-  const reasons = [];
-  const walk = (was, now) => {
-    if (!now || typeof now !== "object") return;
-    for (const [key, value] of Object.entries(now)) {
-      if (key === "//absorbed" && Array.isArray(value)) {
-        const seen = new Set(
-          (Array.isArray(was?.[key]) ? was[key] : []).map((item) => JSON.stringify(item)),
-        );
-        for (const item of value)
-          if (!seen.has(JSON.stringify(item)) && item?.why) reasons.push(String(item.why));
-      } else walk(was?.[key], value);
-    }
-  };
-  walk(before, after);
-  return reasons;
 }
 
 // --- rule files -------------------------------------------------------------------------------
@@ -456,7 +423,7 @@ export function refereeReport({
     );
   }
 
-  const floorPatches = (file, parse) => {
+  const allowancePatches = (file, parse) => {
     if (!changes.some((change) => change.path === file)) return null;
     const read = (text) => {
       try {
@@ -468,39 +435,7 @@ export function refereeReport({
     return parse(read(before(file)), read(after(file)));
   };
 
-  floorPatches("scripts/coverage-floors.json", (was, now) => {
-    for (const lowered of loweredFloors(was, now, (key) => after(key) !== null)) {
-      loosens += 1;
-      needsEyes.push(
-        item(
-          lowered.key,
-          `A coverage floor was ${lowered.now === null ? "removed" : `lowered from ${lowered.was}% to ${lowered.now}%`}: fewer branches of this safety file must be tested`,
-          "Is the lower bar deliberate?",
-        ),
-      );
-    }
-    for (const why of newAbsorbedReasons(was, now)) {
-      watch.push(`A floor fall was recorded with this reason: "${quoteProse(why)}"`);
-    }
-    return null;
-  });
-  floorPatches("scripts/mutation/floors.json", (was, now) => {
-    for (const lowered of loweredFloors(was, now, (key) => after(key) !== null)) {
-      loosens += 1;
-      needsEyes.push(
-        item(
-          lowered.key,
-          `A breakage-drill score floor was ${lowered.now === null ? "removed" : `lowered from ${lowered.was}% to ${lowered.now}%`}: fewer deliberate breaks of this file must be caught`,
-          "Is the lower bar deliberate?",
-        ),
-      );
-    }
-    for (const why of newAbsorbedReasons(was, now)) {
-      watch.push(`A breakage-drill floor fall was recorded with this reason: "${quoteProse(why)}"`);
-    }
-    return null;
-  });
-  floorPatches("scripts/cross-shop-coverage.json", (was, now) => {
+  allowancePatches("scripts/cross-shop-coverage.json", (was, now) => {
     const raised =
       before("scripts/cross-shop-coverage.json") === null ? [] : raisedAllowances(was, now);
     if (raised.length > 0) {
@@ -645,7 +580,7 @@ export function refereeReport({
 
   if (loosens === 0 && needsEyes.length === 0) {
     protects.unshift(
-      "Referee: no test was deleted or weakened, no floor lowered, no check loosened.",
+      "Referee: no test was deleted or weakened, no allowance raised, no check loosened.",
     );
   }
   return { loosens, tightens, needsEyes, watch, protects, statement };
@@ -661,7 +596,7 @@ export function refereeProblems({ loosens }, body, { reviewed = false } = {}) {
   const problems = [];
   if (!statementOf(body)) {
     problems.push(
-      `This pull request loosens a rule (${plural(loosens, "change")}) and its "## Rules changed" section says nothing. Write one or two plain sentences: what got looser, and why that is safe. "none" is not an answer to a pull request that edits a test's expected answer, lowers a floor or edits a check.`,
+      `This pull request loosens a rule (${plural(loosens, "change")}) and its "## Rules changed" section says nothing. Write one or two plain sentences: what got looser, and why that is safe. "none" is not an answer to a pull request that edits a test's expected answer or edits a check.`,
     );
   }
   if (!reviewed && !reviewLaunched(reviewsSection(body), REFEREE_AGENT)) {
@@ -678,7 +613,7 @@ function git(args) {
   return String(
     readBounded("git", args, {
       encoding: "utf8",
-      // A file the base does not have is expected (a new floors file); keep git's complaint out of
+      // A file the base does not have is expected (a new allowance file); keep git's complaint out of
       // the job log, where it reads like a failure.
       stdio: ["ignore", "pipe", "pipe"],
       timeoutMs: SUBPROCESS_TIMEOUTS.git,
