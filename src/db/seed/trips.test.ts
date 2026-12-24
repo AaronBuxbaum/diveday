@@ -18,7 +18,7 @@ import { listUpcomingSessionsForCourse } from "@/db/trips/trips-sessions";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { utcToWallTime } from "@/lib/time/zoned";
-import { seededShopContext } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { createDemoShop, resetDemoSchedule } from ".";
 import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";
@@ -38,9 +38,11 @@ import { DEMO_TODAY_TRIP_TITLE } from "./trips";
  * about Talia: drop her, rename the session, or "tidy" her role to divemaster
  * on `person_roles`, and the combination silently stops being demonstrated.
  */
+const ctx = fileScopedShopContext();
+
 describe("seeded crew — every shop role × trip role combination", () => {
   it("rosters the second instructor as a session's divemaster", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
 
     const staff = await db
       .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
@@ -99,7 +101,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
     // `where role = 'instructor' limit 1` has no ordering and would pick either
     // one. A third instructor is fine to add — but it has to be named there
     // too, and this is where that gets noticed.
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const instructors = await db
       .select({ fullName: peopleWithRemoved.fullName })
       .from(peopleWithRemoved)
@@ -126,7 +128,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
  */
 describe("seeded charters share their crew", () => {
   it("puts the same two people on the wreck charter and the Christ of the Abyss reef day", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const titles = ["Wreck Trip — Spiegel Grove", "Two-Tank Reef — Christ of the Abyss"];
 
     const rows = await db
@@ -170,7 +172,7 @@ describe("seeded charters share their crew", () => {
  */
 describe("the seeded board holds no standing crew clash", () => {
   it("rosters nobody onto two overlapping departures", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
 
     const board = await db
       .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
@@ -206,7 +208,7 @@ describe("the seeded board holds no standing crew clash", () => {
  */
 describe("every seeded crew passes the product's own crew writer", () => {
   it("accepts each seeded roster, unchanged, through setTripCrew", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
 
     const rows = await db
       .select({
@@ -249,7 +251,7 @@ describe("every seeded crew passes the product's own crew writer", () => {
  */
 describe("seeded Open Water session — what its course-page row names", () => {
   it("has a site and a named instructor the public read returns", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [openWater] = await db
       .select({ courseId: tripsWithDeleted.courseId, priceCents: tripsWithDeleted.priceCents })
       .from(tripsWithDeleted)
@@ -277,7 +279,7 @@ describe("seeded Open Water session — what its course-page row names", () => {
 
 describe("public print fixture identity", () => {
   it("pins only the canonical reef departure across resets, leaving private demo IDs independent", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const reefIds = async (shopId: string) =>
       (
         await db
@@ -325,7 +327,7 @@ describe("public print fixture identity", () => {
 
 describe("demo course promises match dated sessions", () => {
   it("matches the Open Water plan hours and four dives", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [course] = await db
       .select()
       .from(courses)
@@ -352,7 +354,7 @@ describe("demo course promises match dated sessions", () => {
   });
 
   it("gives every Discover Scuba session one dive and a named instructor", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [course] = await db
       .select()
       .from(courses)
@@ -377,7 +379,7 @@ describe("demo course promises match dated sessions", () => {
   });
 
   it("allows four hours for the refresher promised in the catalog", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [trip] = await db
       .select()
       .from(tripsWithDeleted)

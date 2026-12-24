@@ -388,6 +388,215 @@ export const WEEK_GRID = {
 /** Closing rule for actions below the week and its loading skeleton. */
 export const weekTailRowClass = `${ledgerRowRoomClass} border-b border-border`;
 
+function weekByDay(week: StaffWeek, dayFaces: ReturnType<typeof weekDayFaces>) {
+  return dayFaces.map((day, index) => {
+    const rows = week.people.flatMap((person) => {
+      const cell = person.days[index];
+      return cell && (cell.shifts.length > 0 || cell.crewing.length > 0 || cell.away.length > 0)
+        ? [{ person, cell }]
+        : [];
+    });
+    const gaps = week.gapDays[index]?.gaps ?? [];
+    const count = (pick: (cell: (typeof rows)[number]["cell"]) => number) =>
+      rows.reduce((sum, { cell }) => sum + pick(cell), 0);
+    return {
+      day,
+      rows,
+      gaps,
+      departures: mobileDepartureGroups(week.people, index, gaps),
+      strip: {
+        ...day,
+        shifts: count((cell) => cell.shifts.length),
+        crewing: count((cell) => cell.crewing.length),
+        away: count((cell) => cell.away.length),
+        gaps: gaps.length,
+      },
+    };
+  });
+}
+
+function WeekGrid({
+  week,
+  dayFaces,
+  locale,
+  timeZone,
+  shopSlug,
+  deleteShiftAction,
+  canManage,
+  canDecide,
+  requestAction,
+  decideRequestAction,
+  t,
+}: {
+  week: StaffWeek;
+  dayFaces: ReturnType<typeof weekDayFaces>;
+  locale: string;
+  timeZone: string;
+  shopSlug: string;
+  deleteShiftAction: (formData: FormData) => void;
+  canManage: boolean;
+  canDecide: boolean;
+  requestAction: (formData: FormData) => void;
+  decideRequestAction: (formData: FormData) => void;
+  t: StaffTranslator;
+}) {
+  return (
+    <table className="mt-4 hidden w-full xl:block">
+      <StaffingWeekHeader days={dayFaces} t={t} grid={WEEK_GRID} />
+
+      <tbody className="block">
+        {week.hasGaps ? (
+          <tr className={WEEK_GRID.row}>
+            <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
+              <p className="text-sm font-semibold text-muted">{t("staffing.week.needsCrew")}</p>
+            </th>
+            {week.gapDays.map((cell) => (
+              <td key={cell.date} className={WEEK_GRID.day}>
+                {cell.gaps.map((gap) => (
+                  <GapChip
+                    key={gap.tripId}
+                    gap={gap}
+                    shopSlug={shopSlug}
+                    locale={locale}
+                    timeZone={timeZone}
+                    t={t}
+                    canManage={canManage}
+                    canDecide={canDecide}
+                    requestAction={requestAction}
+                    decideRequestAction={decideRequestAction}
+                  />
+                ))}
+              </td>
+            ))}
+          </tr>
+        ) : null}
+        {week.people.map((person) => (
+          <tr key={person.personId} className={WEEK_GRID.row}>
+            <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
+              <PersonFace person={person} totals={personTotalsLine(person, t)} />
+            </th>
+            {person.days.map((cell, index) => {
+              const day = week.days[index];
+              return (
+                <td
+                  key={cell.date}
+                  className={week.people.length === 1 ? WEEK_GRID.dayTall : WEEK_GRID.day}
+                >
+                  {cell.shifts.map((shift) => (
+                    <ShiftChip
+                      key={shift.id}
+                      shift={shift}
+                      personName={person.name}
+                      dayLabel={dayFaces[index]?.label ?? cell.date}
+                      locale={locale}
+                      timeZone={timeZone}
+                      isPast={day?.isPast ?? false}
+                      canManage={canManage}
+                      t={t}
+                      deleteShiftAction={deleteShiftAction}
+                    />
+                  ))}
+                  {cell.crewing.map((trip) => (
+                    <CrewChip
+                      key={trip.tripId}
+                      trip={trip}
+                      shopSlug={shopSlug}
+                      locale={locale}
+                      timeZone={timeZone}
+                      t={t}
+                    />
+                  ))}
+                  {cell.away.map((block) => (
+                    <AwayChip key={block.id} block={block} t={t} />
+                  ))}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function DepartureGapDetail({
+  gap,
+  canManage,
+  canDecide,
+  requestAction,
+  decideRequestAction,
+  t,
+}: {
+  gap: StaffWeek["gapDays"][number]["gaps"][number];
+  canManage: boolean;
+  canDecide: boolean;
+  requestAction: (formData: FormData) => void;
+  decideRequestAction: (formData: FormData) => void;
+  t: StaffTranslator;
+}) {
+  return (
+    <>
+      <p
+        className={`text-base font-medium ${
+          GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
+        }`}
+      >
+        {gap.ratingUnverified
+          ? t("today.actionKind.crewRatingUnverified")
+          : t(STAFF_GAP_KEYS[gap.gap])}
+      </p>
+      {gap.ratingLapsed && !gap.ratingUnverified ? (
+        <p
+          className={`text-base ${
+            GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
+          }`}
+        >
+          {t("staffing.week.ratingLapsed")}
+        </p>
+      ) : null}
+      <GapCoverLines cover={gap.cover} t={t} className="text-base text-warning-strong" />
+      {gap.requests.map((request) => (
+        <div key={request.id} className="mt-1 text-base text-muted">
+          {request.state === "pending"
+            ? t("staffing.week.requested", { person: request.personName })
+            : `${request.personName} · ${
+                request.state === "approved"
+                  ? t("staffing.week.requestApproved")
+                  : t("staffing.week.requestDeclined")
+              }`}
+          {canDecide && request.askWontClose ? (
+            <span className="block text-warning-strong">{t("staffing.week.requestWontClose")}</span>
+          ) : null}
+          {canDecide && request.state === "pending" ? (
+            <DecideRequestForms
+              layout="expanded"
+              requestId={request.id}
+              cover={request.takesPlaceOf}
+              t={t}
+              decideRequestAction={decideRequestAction}
+            />
+          ) : null}
+        </div>
+      ))}
+      {gapAct(gap, canManage) === "request" ? (
+        <form action={requestAction} className="mt-1">
+          <input type="hidden" name="tripId" value={gap.tripId} />
+          <SubmitButton
+            pendingLabel={t("staffing.week.requesting")}
+            ariaLabel={t("staffing.week.requestAria", { trip: gap.title })}
+            className={buttonClass({ variant: "link", size: "sm" })}
+          >
+            {t("staffing.week.request")}
+          </SubmitButton>
+        </form>
+      ) : null}
+      {gap.viewerAskWontClose ? (
+        <p className="mt-1 text-base text-warning-strong">{t("staffing.week.askWontClose")}</p>
+      ) : null}
+    </>
+  );
+}
+
 export function StaffingWeek({
   week,
   t,
@@ -423,30 +632,7 @@ export function StaffingWeek({
   // Preserve calendar-day labels; shift instants are formatted in shop time.
   const dayFaces = weekDayFaces(week.days, locale);
   // Below desktop the week is a calendar strip with one day opened under it.
-  const perDay = dayFaces.map((day, index) => {
-    const rows = week.people.flatMap((person) => {
-      const cell = person.days[index];
-      return cell && (cell.shifts.length > 0 || cell.crewing.length > 0 || cell.away.length > 0)
-        ? [{ person, cell }]
-        : [];
-    });
-    const gaps = week.gapDays[index]?.gaps ?? [];
-    const count = (pick: (cell: (typeof rows)[number]["cell"]) => number) =>
-      rows.reduce((sum, { cell }) => sum + pick(cell), 0);
-    return {
-      day,
-      rows,
-      gaps,
-      departures: mobileDepartureGroups(week.people, index, gaps),
-      strip: {
-        ...day,
-        shifts: count((cell) => cell.shifts.length),
-        crewing: count((cell) => cell.crewing.length),
-        away: count((cell) => cell.away.length),
-        gaps: gaps.length,
-      },
-    };
-  });
+  const perDay = weekByDay(week, dayFaces);
   const open =
     perDay.find(({ day }) => day.date === dayParam) ??
     perDay.find(({ day }) => day.isToday) ??
@@ -472,81 +658,19 @@ export function StaffingWeek({
         {picker}
       </div>
 
-      <table className="mt-4 hidden w-full xl:block">
-        <StaffingWeekHeader days={dayFaces} t={t} grid={WEEK_GRID} />
-
-        <tbody className="block">
-          {week.hasGaps ? (
-            <tr className={WEEK_GRID.row}>
-              <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
-                <p className="text-sm font-semibold text-muted">{t("staffing.week.needsCrew")}</p>
-              </th>
-              {week.gapDays.map((cell) => (
-                <td key={cell.date} className={WEEK_GRID.day}>
-                  {cell.gaps.map((gap) => (
-                    <GapChip
-                      key={gap.tripId}
-                      gap={gap}
-                      shopSlug={shopSlug}
-                      locale={locale}
-                      timeZone={timeZone}
-                      t={t}
-                      canManage={canManage}
-                      canDecide={canDecide}
-                      requestAction={requestAction}
-                      decideRequestAction={decideRequestAction}
-                    />
-                  ))}
-                </td>
-              ))}
-            </tr>
-          ) : null}
-          {week.people.map((person) => (
-            <tr key={person.personId} className={WEEK_GRID.row}>
-              <th scope="row" className={`${WEEK_GRID.person} text-start font-normal`}>
-                <PersonFace person={person} totals={personTotalsLine(person, t)} />
-              </th>
-              {person.days.map((cell, index) => {
-                const day = week.days[index];
-                return (
-                  <td
-                    key={cell.date}
-                    className={week.people.length === 1 ? WEEK_GRID.dayTall : WEEK_GRID.day}
-                  >
-                    {cell.shifts.map((shift) => (
-                      <ShiftChip
-                        key={shift.id}
-                        shift={shift}
-                        personName={person.name}
-                        dayLabel={dayFaces[index]?.label ?? cell.date}
-                        locale={locale}
-                        timeZone={timeZone}
-                        isPast={day?.isPast ?? false}
-                        canManage={canManage}
-                        t={t}
-                        deleteShiftAction={deleteShiftAction}
-                      />
-                    ))}
-                    {cell.crewing.map((trip) => (
-                      <CrewChip
-                        key={trip.tripId}
-                        trip={trip}
-                        shopSlug={shopSlug}
-                        locale={locale}
-                        timeZone={timeZone}
-                        t={t}
-                      />
-                    ))}
-                    {cell.away.map((block) => (
-                      <AwayChip key={block.id} block={block} t={t} />
-                    ))}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <WeekGrid
+        week={week}
+        dayFaces={dayFaces}
+        t={t}
+        locale={locale}
+        timeZone={timeZone}
+        shopSlug={shopSlug}
+        canManage={canManage}
+        canDecide={canDecide}
+        deleteShiftAction={deleteShiftAction}
+        requestAction={requestAction}
+        decideRequestAction={decideRequestAction}
+      />
 
       {/* Mobile presents the same work and actions as a day list; empty days
           are omitted, while away-only days remain visible (ADR
@@ -599,73 +723,14 @@ export function StaffingWeek({
                       <span>{trip.title}</span>
                     </Link>
                     {gap ? (
-                      <>
-                        <p
-                          className={`text-base font-medium ${
-                            GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
-                          }`}
-                        >
-                          {gap.ratingUnverified
-                            ? t("today.actionKind.crewRatingUnverified")
-                            : t(STAFF_GAP_KEYS[gap.gap])}
-                        </p>
-                        {gap.ratingLapsed && !gap.ratingUnverified ? (
-                          <p
-                            className={`text-base ${
-                              GAP_TONE[gap.gap] === "warning" ? "text-warning-strong" : "text-muted"
-                            }`}
-                          >
-                            {t("staffing.week.ratingLapsed")}
-                          </p>
-                        ) : null}
-                        <GapCoverLines
-                          cover={gap.cover}
-                          t={t}
-                          className="text-base text-warning-strong"
-                        />
-                        {gap.requests.map((request) => (
-                          <div key={request.id} className="mt-1 text-base text-muted">
-                            {request.state === "pending"
-                              ? t("staffing.week.requested", { person: request.personName })
-                              : `${request.personName} · ${
-                                  request.state === "approved"
-                                    ? t("staffing.week.requestApproved")
-                                    : t("staffing.week.requestDeclined")
-                                }`}
-                            {canDecide && request.askWontClose ? (
-                              <span className="block text-warning-strong">
-                                {t("staffing.week.requestWontClose")}
-                              </span>
-                            ) : null}
-                            {canDecide && request.state === "pending" ? (
-                              <DecideRequestForms
-                                layout="expanded"
-                                requestId={request.id}
-                                cover={request.takesPlaceOf}
-                                t={t}
-                                decideRequestAction={decideRequestAction}
-                              />
-                            ) : null}
-                          </div>
-                        ))}
-                        {gapAct(gap, canManage) === "request" ? (
-                          <form action={requestAction} className="mt-1">
-                            <input type="hidden" name="tripId" value={gap.tripId} />
-                            <SubmitButton
-                              pendingLabel={t("staffing.week.requesting")}
-                              ariaLabel={t("staffing.week.requestAria", { trip: gap.title })}
-                              className={buttonClass({ variant: "link", size: "sm" })}
-                            >
-                              {t("staffing.week.request")}
-                            </SubmitButton>
-                          </form>
-                        ) : null}
-                        {gap.viewerAskWontClose ? (
-                          <p className="mt-1 text-base text-warning-strong">
-                            {t("staffing.week.askWontClose")}
-                          </p>
-                        ) : null}
-                      </>
+                      <DepartureGapDetail
+                        gap={gap}
+                        canManage={canManage}
+                        canDecide={canDecide}
+                        requestAction={requestAction}
+                        decideRequestAction={decideRequestAction}
+                        t={t}
+                      />
                     ) : null}
                     <StaffingDepartureCrew
                       crew={crew}

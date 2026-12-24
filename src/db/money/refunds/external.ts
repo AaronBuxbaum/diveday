@@ -448,11 +448,12 @@ async function applyStripeChargeRefund(
       current.id,
       delta,
     );
-    const shareCents = await shareNotReturnedToSeat(tx, {
+    const paidSeat = {
       shopId: current.shopId,
       bookingId: seat.bookingId,
       checkoutId: current.id,
-    });
+    };
+    const shareCents = await shareNotReturnedToSeat(tx, paidSeat);
     const remaining = stripeRemaining + manualHeldCents;
     await setSeatSource(tx, {
       source: { from: { checkoutId: current.id }, gaveBack: delta },
@@ -469,11 +470,7 @@ async function applyStripeChargeRefund(
       providerRef: seat.providerRef,
       operation: "stripe_dashboard_refund",
     });
-    await countRefundToSeat(
-      tx,
-      { shopId: current.shopId, bookingId: seat.bookingId, checkoutId: current.id },
-      Math.min(delta, shareCents),
-    );
+    await countRefundToSeat(tx, paidSeat, Math.min(delta, shareCents));
     await recordCheckoutCollection(tx, current.shopId, current.id);
     return { status: "checkout_refunded" };
   });

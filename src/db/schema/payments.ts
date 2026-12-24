@@ -18,12 +18,12 @@ import {
 } from "drizzle-orm/pg-core";
 import { LAST_MINUTE_DISCOUNT_MAX, LAST_MINUTE_DISCOUNT_MIN } from "@/lib/money/last-minute-list";
 import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/money/promo-codes";
-import { SEAT_SOURCE_KINDS } from "@/lib/money/seat-source";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
+import { paymentEventChecks, seatSourceColumns } from "./seat-source";
 import { tripsWithDeleted } from "./trips";
 
 /** What a shop-wide promo code may be spent on; `all` is both. */
@@ -271,8 +271,6 @@ export const paymentEventOperation = pgEnum("payment_event_operation", [
   "refund_failed",
 ]);
 
-export const seatSourceKind = pgEnum("seat_source_kind", SEAT_SOURCE_KINDS);
-
 /**
  * A booking's money as append-only transitions (ADR 20260803-booking-payment-events): the
  * newest row by `seq` is the state, folded by `booking_payments`; a refund appends a row.
@@ -311,10 +309,7 @@ export const bookingPaymentEvents = pgTable(
     /** The provider object this transition points at (session, invoice, refund). */
     providerRef: text("provider_ref"),
     operation: paymentEventOperation("operation").notNull(),
-    sourceKind: seatSourceKind("source_kind"),
-    checkoutId: uuid("checkout_id"),
-    orderId: uuid("order_id"),
-    sourceHeldCents: integer("source_held_cents"),
+    ...seatSourceColumns(),
     note: text("note"),
     /**
      * Set by a staffer's manual mark that took money; null on provider writes.
@@ -338,26 +333,7 @@ export const bookingPaymentEvents = pgTable(
       table.occurredAt,
       table.seq,
     ),
-    check(
-      "booking_payment_events_manual_held_check",
-      sql`${table.manualHeldCents} >= 0 and (${table.amountCents} is null or ${table.manualHeldCents} <= ${table.amountCents})`,
-    ),
-    check(
-      "booking_payment_events_amount_nonnegative",
-      sql`${table.amountCents} is null or ${table.amountCents} >= 0`,
-    ),
-    check(
-      "booking_payment_events_stripe_capture_evidence",
-      sql`${table.provider} is distinct from 'stripe' or ${table.status} not in ('deposit_paid', 'paid', 'partly_refunded') or (${table.amountCents} is not null and ${table.providerRef} is not null)`,
-    ),
-    check(
-      "booking_payment_events_source_named",
-      sql`(${table.checkoutId} is not null) = (${table.sourceKind} is not distinct from 'checkout') and (${table.orderId} is not null) = (${table.sourceKind} is not distinct from 'order')`,
-    ),
-    check(
-      "booking_payment_events_source_held",
-      sql`case when ${table.sourceKind} is null then ${table.sourceHeldCents} is null when ${table.sourceKind} in ('checkout', 'order') then ${table.sourceHeldCents} is not null and ${table.sourceHeldCents} >= 0 when ${table.sourceKind} = 'hand' then coalesce(${table.sourceHeldCents}, 0) >= 0 else ${table.sourceHeldCents} is not distinct from 0 end`,
-    ),
+    ...paymentEventChecks(table),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.bookingId, bookings, { onDelete: "cascade" }),
     sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose, { onDelete: "cascade" }),

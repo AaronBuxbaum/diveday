@@ -123,7 +123,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "created private, unpriced and outside any series",
   },
   {
-    file: "src/db/trips/trips-record.ts",
+    file: "src/db/trips/trip-definition-edit.ts",
     holds: "unlessRehearsal(",
     why: "an edit can never price a rehearsal or make it public",
   },

@@ -301,6 +301,14 @@ export async function listTripGearAssignments(
   shopId: string,
   tripId: string,
 ): Promise<Map<string, TripGearAssignment[]>> {
+  return listGearAssignmentsOnTrips(db, shopId, [tripId]);
+}
+
+export async function listGearAssignmentsOnTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<Map<string, TripGearAssignment[]>> {
   const rows = await db
     .select({
       reservationId: gearReservations.id,
@@ -323,7 +331,7 @@ export async function listTripGearAssignments(
     .where(
       and(
         eq(gearReservations.shopId, shopId),
-        eq(bookings.tripId, tripId),
+        inArray(bookings.tripId, [...tripIds]),
         openGearReservation(),
         liveGearItem(),
       ),

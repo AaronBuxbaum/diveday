@@ -9,6 +9,7 @@ export {
   editDiver,
   findLiveDiverIdByEmail,
   findSimilarDivers,
+  findSimilarDiversFor,
   getBookableDiver,
   isDiverRemoved,
   isSeatedOnTrip,

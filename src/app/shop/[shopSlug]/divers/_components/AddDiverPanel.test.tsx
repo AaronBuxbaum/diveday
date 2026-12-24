@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findSimilarDivers } from "@/features/people/divers/store";
+import { findSimilarDiversFor } from "@/features/people/divers/store";
 import { AddDiverPanel, addDiverCloseHref } from "./AddDiverPanel";
 import "@/test/harness";
 import { createTranslator } from "next-intl";
@@ -27,7 +27,7 @@ vi.mock("@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions", () => ({
 }));
 vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
-  findSimilarDivers: vi.fn(),
+  findSimilarDiversFor: vi.fn(),
 }));
 vi.mock("@/features/platform/form-drafts", () => ({
   discardFormDraft: vi.fn(),
@@ -81,7 +81,9 @@ function panel(search: Record<string, string>, personId = "staff") {
 }
 
 async function renderPage(search: Record<string, string>, matches: SimilarDiver[] = [MATCH]) {
-  vi.mocked(findSimilarDivers).mockResolvedValue(matches);
+  vi.mocked(findSimilarDiversFor).mockImplementation(async (_db, _shop, names) =>
+    names.map(() => matches),
+  );
   return render(await panel(search));
 }
 

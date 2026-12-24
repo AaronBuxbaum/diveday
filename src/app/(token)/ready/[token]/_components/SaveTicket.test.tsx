@@ -25,12 +25,11 @@ let clicked: HTMLAnchorElement[];
 beforeEach(() => {
   clicked = [];
   vi.mocked(drawPostcard).mockClear();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    scale: () => {},
-  } as unknown as CanvasRenderingContext2D);
+  const canvas: { getContext(kind: string): object | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas, "getContext").mockReturnValue({ scale: () => {} });
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,QUJD");
-  delete (navigator as Partial<Navigator>).share;
-  delete (navigator as Partial<Navigator>).canShare;
+  Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(navigator, "canShare");
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
     this: HTMLAnchorElement,
   ) {

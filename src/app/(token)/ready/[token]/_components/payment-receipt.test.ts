@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { getDb } from "@/db/client";
 import { aLiveReadyPage, type LiveReadyPageOverrides } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { resolvePaymentReceipt } from "./payment-receipt";
 
 const db = vi.hoisted(() => ({
@@ -19,7 +19,7 @@ vi.mock("@/db/money/checkouts", () => ({
   refreshCheckoutFromStripe: db.refreshCheckoutFromStripe,
 }));
 
-const handle = {} as Awaited<ReturnType<typeof getDb>>;
+const handle = EMPTY_DB;
 
 async function receiptFor(
   returnedFromCheckout: boolean,

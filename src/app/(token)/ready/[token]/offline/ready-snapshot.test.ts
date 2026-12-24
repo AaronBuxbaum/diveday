@@ -189,7 +189,7 @@ describe("buildReadySnapshot", () => {
       person: { email: "diver@example.com", emergencyContact: "Sam 555-0199" },
       shop: { ...f.shop, stripeAccount: "acct_secret", rentalItems: ["secret rental"] },
       trip: { ...f.trip, seatPriceCents: 987654, id: "trip-uuid-secret" },
-    } as ReadySnapshotFacts;
+    };
     const documents = allDocuments(buildReadySnapshot(smuggled));
     for (const secret of [
       TOKEN,

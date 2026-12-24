@@ -10,11 +10,12 @@ import {
 } from "../src/test/relocated-test-origins.ts";
 
 describe("relocated test ownership", () => {
-  it("keeps every moved test in exactly its original project", () => {
+  it("keeps every moved test in its original project, sharing a database worker where it can", () => {
     expect(Object.keys(RELOCATED_TEST_ORIGINS).length).toBeGreaterThan(0);
     for (const [file, project] of Object.entries(RELOCATED_TEST_PROJECTS)) {
       const source = readFileSync(resolve(file), "utf8");
-      expect(classifyTestFile(file, source), file).toBe(project);
+      const allowed = project === "db" ? ["db", "dbShared"] : [project];
+      expect(allowed, file).toContain(classifyTestFile(file, source));
     }
   });
 

@@ -28,16 +28,21 @@ import { issueAccountToken } from "./account-tokens";
 
 /**
  * Each FK regression of `deleteDemoShopCascade`: the exact dependent row the
- * cascade once tripped on, inserted into a freshly minted lean demo, then the
+ * cascade once tripped on, inserted into the file's one lean demo, then the
  * cascade. Split out of reap-demos.test.ts, and on one database for
- * the file: every case mints and deletes its own shop inside its own rolled-back
+ * the file: every case deletes that shop inside its own rolled-back
  * transaction (`fileScopedShopContext`), so the cases cannot see each other's
- * rows, and the file pays one hydration instead of one per case. Its assertions
+ * rows, and the file pays one hydration and one mint instead of one per case. Its assertions
  * are all scoped to the shop, its people or its owner's account. The full
  * cascade of a full-history shop stays in reap-demos.test.ts on a database of
  * its own.
  */
-const ctx = fileScopedShopContext();
+let leanDemo: { slug: string; ownerEmail: string };
+const ctx = fileScopedShopContext({
+  committedBeforeTests: async (db) => {
+    leanDemo = await createDemoShop(db, { shape: "lean" });
+  },
+});
 
 type Db = typeof ctx.db;
 
@@ -57,7 +62,7 @@ async function requireShop(db: Db, slug: string) {
 describe("deleteDemoShopCascade", () => {
   it("still removes a demo after the retired saved answers table has been dropped", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     await db.execute(sql`drop table if exists inbox_saved_answers`);
 
@@ -67,7 +72,7 @@ describe("deleteDemoShopCascade", () => {
 
   it("deletes invoiced counter rentals before their orders", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -105,7 +110,7 @@ describe("deleteDemoShopCascade", () => {
 
   it("deletes crew requests before their departures", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -133,7 +138,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes sold package dives instead of FK-violating on the order they came from", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -177,7 +182,7 @@ describe("deleteDemoShopCascade", () => {
 
   it("deletes a booking's tip instead of FK-violating on the booking it references", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [booking] = await db.select().from(bookings).where(eq(bookings.shopId, shop.id)).limit(1);
     if (!booking) throw new Error("test setup: demo shop has no bookings");
@@ -207,7 +212,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes a last-minute unsubscribe token instead of FK-violating on its interest", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -248,7 +253,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes a blow-out cascade instead of FK-violating on its trip", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -306,7 +311,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes the buddy-team trail instead of FK-violating on its trip", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -350,7 +355,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes a courtesy-email unsubscribe token instead of FK-violating on its person", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -389,7 +394,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes the activity trail instead of FK-violating on its shop", async () => {
     const { db } = ctx;
-    const { slug } = await createDemoShop(db, { shape: "lean" });
+    const { slug } = leanDemo;
     const shop = await requireShop(db, slug);
     const [person] = await db
       .select()
@@ -415,7 +420,7 @@ describe("deleteDemoShopCascade", () => {
 
   it("deletes an owner's outstanding account token instead of FK-violating (security review finding)", async () => {
     const { db } = ctx;
-    const { slug, ownerEmail } = await createDemoShop(db, { shape: "lean" });
+    const { slug, ownerEmail } = leanDemo;
     const shop = await requireShop(db, slug);
     const [ownerAccount] = await db
       .select()
@@ -445,7 +450,7 @@ describe("deleteDemoShopCascade", () => {
    */
   it("deletes an owner's provider login instead of FK-violating (issue #1594)", async () => {
     const { db } = ctx;
-    const { slug, ownerEmail } = await createDemoShop(db, { shape: "lean" });
+    const { slug, ownerEmail } = leanDemo;
     const shop = await requireShop(db, slug);
     const [ownerAccount] = await db
       .select()

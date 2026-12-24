@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { aShop } from "@/test/shop";
+import { aTrip } from "@/test/trip";
 import { PayStepBody } from "./PayStepBody";
 
 vi.mock("../booking-actions", () => ({ payFromReady: async () => {} }));
@@ -10,8 +13,8 @@ vi.mock("@/app/s/[shopSlug]/trips/[id]/_components/TripTerms", () => ({
 }));
 
 const t = diverTranslator("en-US");
-const shop = {} as Parameters<typeof PayStepBody>[0]["fullShop"];
-const trip = {} as Parameters<typeof PayStepBody>[0]["fullTrip"];
+const shop = aShop();
+const trip = aTrip();
 
 afterEach(cleanup);
 

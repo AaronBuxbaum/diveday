@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
-import type { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { aCancelledReadyPage, aLiveReadyPage } from "@/test/ready-page";
 import { readyDeadLink } from "./dead-link";
@@ -62,7 +63,7 @@ const CANCELLED_PAGE = aCancelledReadyPage({
 const STRANDED_PAGE = aLiveReadyPage({ departureCancelled: true, shop: SHOP });
 
 const t = diverTranslator("en-US");
-const handle = {} as Awaited<ReturnType<typeof getDb>>;
+const handle = EMPTY_DB;
 
 beforeEach(() => {
   db.resolveExpiredGroupHoldOrganizer.mockResolvedValue(null);

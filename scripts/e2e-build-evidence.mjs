@@ -38,6 +38,7 @@ export function buildFingerprint(root = process.cwd()) {
     "scripts/build-service-worker.mjs",
     "scripts/e2e-build.mjs",
     "scripts/e2e-build-env.mjs",
+    "scripts/e2e-db-snapshot.ts",
   ]) {
     if (existsSync(path.join(root, file))) files.push(file);
   }

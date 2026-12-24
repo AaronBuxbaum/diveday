@@ -9,6 +9,7 @@ import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { asText } from "@/db/platform/sql-values";
 import {
+  type BookingPayment,
   bookingCapabilities,
   bookings,
   shops,
@@ -204,6 +205,12 @@ type RedeemAuthority =
   | { kind: "readiness"; token: string }
   | { kind: "diver_session"; token: string };
 
+const untouched = (payment: BookingPayment) =>
+  payment.status === "unpaid" &&
+  !payment.provider &&
+  (payment.amountCents ?? 0) === 0 &&
+  payment.manualHeldCents === 0;
+
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },
@@ -337,14 +344,7 @@ async function redeemWithAuthority(
       )
         return refused("unavailable");
       const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
-      if (
-        payment &&
-        (payment.status !== "unpaid" ||
-          payment.provider ||
-          (payment.amountCents ?? 0) !== 0 ||
-          payment.manualHeldCents !== 0)
-      )
-        return refused("unavailable");
+      if (payment && !untouched(payment)) return refused("unavailable");
       if (await unsupportedCreditSource(tx, input.shopId, input.bookingId))
         return refused("unavailable");
       if (balance < input.expectedFareCents) return refused("insufficient");

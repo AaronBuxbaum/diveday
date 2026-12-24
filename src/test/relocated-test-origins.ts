@@ -757,8 +757,3 @@ export function originalTestPath(file: string): string {
   const relative = relativeTestPath(file);
   return RELOCATED_TEST_ORIGINS[relative] ?? relative;
 }
-
-/** A move's explicit project contract takes precedence over worker-sharing heuristics. */
-export function relocatedTestProject(file: string): string | undefined {
-  return RELOCATED_TEST_PROJECTS[relativeTestPath(file)];
-}

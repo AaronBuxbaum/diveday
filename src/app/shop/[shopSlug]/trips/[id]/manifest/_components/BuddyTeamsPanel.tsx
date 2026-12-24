@@ -28,6 +28,33 @@ const MEMBER_CHIP_CLASS =
 /** One person the builder can offer: the form's flat member token plus a name. */
 export type BuddyMemberOption = { token: string; label: string };
 
+type PartyLines = {
+  together: string;
+  alone: string | null;
+  /** One line per party the tap leaves for the divemaster, with why. */
+  left: string[];
+  teamable: number;
+  /**
+   * One tick box per party the tap teams only once a staffer confirms
+   * everyone in it is 18 or over: its seats' key and its words.
+   */
+  confirmAdults: { key: string; label: string }[];
+};
+
+type FormAction = (formData: FormData) => Promise<void>;
+
+type BuddyMember = TripBuddyTeam["members"][number];
+
+const memberToken = (member: BuddyMember) =>
+  member.kind === "diver" ? `diver:${member.bookingId}` : `crew:${member.personId}`;
+
+function memberName(member: BuddyMember, t: StaffTranslator) {
+  if (member.kind === "crew") return t("manifest.buddyCrewName", { name: member.fullName });
+  return member.cancelled
+    ? t("manifest.buddyCancelledName", { name: member.fullName })
+    : member.fullName;
+}
+
 /**
  * Buddy teams (ADR 20260804-buddy-teams). Management controls only, so the panel is never on the
  * Boat tab's sheet; the team itself prints on each member's row.
@@ -90,25 +117,14 @@ export function BuddyTeamsPanel({
    * "Came together: … / Came alone: …" over the divers still to team, and how many parties one tap
    * would team.
    */
-  partyLines?: {
-    together: string;
-    alone: string | null;
-    /** One line per party the tap leaves for the divemaster, with why. */
-    left: string[];
-    teamable: number;
-    /**
-     * One tick box per party the tap teams only once a staffer confirms
-     * everyone in it is 18 or over: its seats' key and its words.
-     */
-    confirmAdults: { key: string; label: string }[];
-  } | null;
+  partyLines?: PartyLines | null;
   /** Informational course, age and readiness cautions, already localized. */
   teamWarnings?: Readonly<Record<string, readonly string[]>>;
-  teamUpPartiesAction?: (formData: FormData) => Promise<void>;
-  formBuddyTeamAction: (formData: FormData) => Promise<void>;
-  addBuddyTeamMemberAction: (formData: FormData) => Promise<void>;
-  removeBuddyTeamMemberAction: (formData: FormData) => Promise<void>;
-  dissolveBuddyTeamAction: (formData: FormData) => Promise<void>;
+  teamUpPartiesAction?: FormAction;
+  formBuddyTeamAction: FormAction;
+  addBuddyTeamMemberAction: FormAction;
+  removeBuddyTeamMemberAction: FormAction;
+  dissolveBuddyTeamAction: FormAction;
   t: StaffTranslator;
 }) {
   // The builder only renders when there are two people left to tick. A
@@ -117,16 +133,6 @@ export function BuddyTeamsPanel({
   const showBuilder = diverOptions.length + crewOptions.length >= 2;
   const builderError = buddyErrorForm === "builder" && showBuilder ? buddyErrorText : null;
   const panelError = builderError ? null : buddyErrorText;
-  const memberNames = (team: TripBuddyTeam) =>
-    team.members
-      .map((member) =>
-        member.kind === "crew"
-          ? t("manifest.buddyCrewName", { name: member.fullName })
-          : member.cancelled
-            ? t("manifest.buddyCancelledName", { name: member.fullName })
-            : member.fullName,
-      )
-      .join(", ");
   return (
     <section aria-labelledby={scopedId(idPrefix, "buddy-teams-heading")}>
       {/* The heading leads, then the teams that carry a caution and the one
@@ -138,7 +144,10 @@ export function BuddyTeamsPanel({
       <BuddyWarnings
         teams={buddyTeamsList.map((team, index) => ({
           ...{ id: team.teamId, label: t("manifest.buddyTeamLabel", { number: index + 1 }) },
-          ...{ names: memberNames(team), warnings: teamWarnings[team.teamId] ?? [] },
+          ...{
+            names: team.members.map((member) => memberName(member, t)).join(", "),
+            warnings: teamWarnings[team.teamId] ?? [],
+          },
         }))}
         label={t("manifest.buddyHeading")}
       />
@@ -161,77 +170,132 @@ export function BuddyTeamsPanel({
             budget's rule 8). It informs a conversation and decides nothing —
             a team that ignores it still forms. */}
         {intentLine ? <p className="mt-2 text-sm text-muted">{intentLine}</p> : null}
-        {/* Who booked together, from the party on each seat (item 50): what
-            the divemaster pairs from. One tap teams each party of two or
-            three; a bigger party, and everyone who came alone, stays theirs
-            to pair. A suggestion the crew confirms, never automatic. */}
         {partyLines ? (
-          <div className="mt-2 text-sm text-muted">
-            <p>{partyLines.together}</p>
-            {partyLines.alone ? <p>{partyLines.alone}</p> : null}
-            {partyLines.left.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-            {(partyLines.teamable > 0 || partyLines.confirmAdults.length > 0) &&
-            teamUpPartiesAction ? (
-              <form action={teamUpPartiesAction} className="mt-2">
-                {partyLines.confirmAdults.length > 0 ? (
-                  <fieldset className="mb-2">
-                    <legend className="text-sm text-muted">
-                      {t("manifest.buddyPartyConfirmHint")}
-                    </legend>
-                    {partyLines.confirmAdults.map((party) => (
-                      <ChoiceRow
-                        key={party.key}
-                        type="checkbox"
-                        name="adultParty"
-                        value={party.key}
-                        className="text-sm text-foreground"
-                      >
-                        {party.label}
-                      </ChoiceRow>
-                    ))}
-                  </fieldset>
-                ) : null}
-                <SubmitButton
-                  pendingLabel={t("manifest.buddyTeamUpParties")}
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
-                >
-                  {t("manifest.buddyTeamUpParties")}
-                </SubmitButton>
-              </form>
-            ) : null}
-          </div>
+          <PartySummary partyLines={partyLines} teamUpPartiesAction={teamUpPartiesAction} t={t} />
         ) : null}
         <FormStatus className="mt-2">{panelError}</FormStatus>
-        {/* No empty state when there are no teams. The one this used to render
-            — a 200px dashed card reading "No buddy teams yet. Tick two or more
-            people below to make one." — said, for the third time on four
-            consecutive lines, what the summary already says ("No teams yet · 3
-            divers not on a team") and what the description under it already
-            asks for. A panel opened on an empty roster instead goes straight to
-            the builder, which is the only thing there is to do here. */}
         {buddyTeamsList.length > 0 ? (
-          // Rows on the card's text column, a hairline between teams.
           <ul className="mt-3 divide-y divide-border border-y border-border">
-            {buddyTeamsList.map((team, index) => {
-              // Members of *this* team can't join another, and neither can a diver already on one —
-              // so the "add" picker offers whoever is left, plus any crew not already on this team.
-              const onThisTeam = new Set(
-                team.members.map((member) =>
-                  member.kind === "diver" ? `diver:${member.bookingId}` : `crew:${member.personId}`,
-                ),
-              );
-              const free = (options: BuddyMemberOption[]) =>
-                options.filter((option) => !onThisTeam.has(option.token));
-              const addableDivers = free(diverOptions);
-              const addableCrew = free(crewOptions);
-              return (
-                <li key={team.teamId} className="py-3">
-                  <p className={groupLabelClass()}>
-                    {t("manifest.buddyTeamLabel", { number: index + 1 })}
-                  </p>
-                  {/* **"Dissolve team" is the chip row's last item, at the
+            {buddyTeamsList.map((team, index) => (
+              <BuddyTeamRow
+                key={team.teamId}
+                team={team}
+                number={index + 1}
+                diverOptions={diverOptions}
+                crewOptions={crewOptions}
+                addBuddyTeamMemberAction={addBuddyTeamMemberAction}
+                removeBuddyTeamMemberAction={removeBuddyTeamMemberAction}
+                dissolveBuddyTeamAction={dissolveBuddyTeamAction}
+                t={t}
+              />
+            ))}
+          </ul>
+        ) : null}
+        {showBuilder ? (
+          <NewTeamBuilder
+            // Its own refusal, or an empty panel above it, leaves nothing for the fold to hide.
+            open={Boolean(builderError) || buddyTeamsList.length === 0}
+            error={builderError}
+            diverOptions={diverOptions}
+            crewOptions={crewOptions}
+            formBuddyTeamAction={formBuddyTeamAction}
+            t={t}
+          />
+        ) : unteamedDivers.length === 1 && unteamedDivers[0] ? (
+          // An odd roster is normal, never an error — say so instead of rendering a builder that
+          // can only fail.
+          <p className="mt-3 text-sm text-muted">
+            {t("manifest.buddyUnteamedOne", { name: unteamedDivers[0].fullName })}
+          </p>
+        ) : unteamedDivers.length === 0 && buddyTeamsList.length > 0 ? (
+          // The shared empty-section grammar rather than a bare `<p>` (design/principles.md, "Empty
+          // states follow one rule"): nobody is left to team up, so the builder's slot has nothing
+          // in it.
+          <EmptyState title={t("manifest.buddyEveryoneTeamed")} icon={false} className="mt-3" />
+        ) : null}
+      </details>
+    </section>
+  );
+}
+
+/**
+ * Who booked together, from the party on each seat: what the divemaster pairs from. One tap teams
+ * each party of two or three; a bigger party, and everyone who came alone, stays theirs to pair.
+ */
+function PartySummary({
+  partyLines,
+  teamUpPartiesAction,
+  t,
+}: {
+  partyLines: PartyLines;
+  teamUpPartiesAction?: FormAction;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="mt-2 text-sm text-muted">
+      <p>{partyLines.together}</p>
+      {partyLines.alone ? <p>{partyLines.alone}</p> : null}
+      {partyLines.left.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {(partyLines.teamable > 0 || partyLines.confirmAdults.length > 0) && teamUpPartiesAction ? (
+        <form action={teamUpPartiesAction} className="mt-2">
+          {partyLines.confirmAdults.length > 0 ? (
+            <fieldset className="mb-2">
+              <legend className="text-sm text-muted">{t("manifest.buddyPartyConfirmHint")}</legend>
+              {partyLines.confirmAdults.map((party) => (
+                <ChoiceRow
+                  key={party.key}
+                  type="checkbox"
+                  name="adultParty"
+                  value={party.key}
+                  className="text-sm text-foreground"
+                >
+                  {party.label}
+                </ChoiceRow>
+              ))}
+            </fieldset>
+          ) : null}
+          <SubmitButton
+            pendingLabel={t("manifest.buddyTeamUpParties")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("manifest.buddyTeamUpParties")}
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function BuddyTeamRow({
+  team,
+  number,
+  diverOptions,
+  crewOptions,
+  addBuddyTeamMemberAction,
+  removeBuddyTeamMemberAction,
+  dissolveBuddyTeamAction,
+  t,
+}: {
+  team: TripBuddyTeam;
+  number: number;
+  diverOptions: BuddyMemberOption[];
+  crewOptions: BuddyMemberOption[];
+  addBuddyTeamMemberAction: FormAction;
+  removeBuddyTeamMemberAction: FormAction;
+  dissolveBuddyTeamAction: FormAction;
+  t: StaffTranslator;
+}) {
+  const onThisTeam = new Set(team.members.map(memberToken));
+  const free = (options: BuddyMemberOption[]) =>
+    options.filter((option) => !onThisTeam.has(option.token));
+  const addableDivers = free(diverOptions);
+  const addableCrew = free(crewOptions);
+  return (
+    <li className="py-3">
+      <p className={groupLabelClass()}>{t("manifest.buddyTeamLabel", { number })}</p>
+      {/* **"Dissolve team" is the chip row's last item, at the
                       row's size** (pixel-craft class 1). Beside the whole
                       label-and-chips block, a 48px `md` button topped against
                       it set its words 15px off the chips' centre on a team of
@@ -250,36 +314,73 @@ export function BuddyTeamsPanel({
                       `danger` button per row framed the panel's calm content
                       in warnings, so it is the quieter `danger-ghost`: the hue
                       stays, the box waits for hover. */}
-                  <ul className="mt-1.5 flex flex-wrap items-center gap-2">
-                    {team.members.map((member) => {
-                      const token =
-                        member.kind === "diver"
-                          ? `diver:${member.bookingId}`
-                          : `crew:${member.personId}`;
-                      const name =
-                        member.kind === "crew"
-                          ? t("manifest.buddyCrewName", { name: member.fullName })
-                          : member.cancelled
-                            ? t("manifest.buddyCancelledName", { name: member.fullName })
-                            : member.fullName;
-                      // Only a team of three or more can lose a member and stay a team; at two the
-                      // act is a dissolve, which has its own button and its own entry on the trail.
-                      const removable = team.members.length > 2;
-                      return (
-                        <li
-                          key={token}
-                          // A team row carries two lists of names — who is *on* the team, and who
-                          // its divers must dive with — so "the row with Omar in it" is not a
-                          // question the DOM can answer.
-                          data-buddy-member=""
-                          className={`${MEMBER_CHIP_CLASS} ${removable ? "pe-1" : "pe-4"}`}
-                        >
-                          <span className="min-w-0">{name}</span>
-                          {removable ? (
-                            <form action={removeBuddyTeamMemberAction} className="flex">
-                              <input type="hidden" name="teamId" value={team.teamId} />
-                              <input type="hidden" name="member" value={token} />
-                              {/* A real target, not a bare "×" glyph: this
+      <ul className="mt-1.5 flex flex-wrap items-center gap-2">
+        {team.members.map((member) => (
+          <MemberChip
+            key={memberToken(member)}
+            member={member}
+            teamId={team.teamId}
+            // At two, losing a member is a dissolve, which has its own button.
+            removable={team.members.length > 2}
+            removeBuddyTeamMemberAction={removeBuddyTeamMemberAction}
+            t={t}
+          />
+        ))}
+        <li>
+          <form action={dissolveBuddyTeamAction} className="flex">
+            <input type="hidden" name="teamId" value={team.teamId} />
+            <SubmitButton
+              pendingLabel={t("manifest.buddyDissolve")}
+              className={buttonClass({ variant: "danger-ghost", size: "sm" })}
+            >
+              {t("manifest.buddyDissolve")}
+            </SubmitButton>
+          </form>
+        </li>
+      </ul>
+      <p className="mt-1 text-sm text-muted">
+        {t("manifest.buddyRecordedBy", { name: team.recordedByName })}
+      </p>
+      {addableDivers.length + addableCrew.length > 0 ? (
+        <AddMemberForm
+          teamId={team.teamId}
+          addableDivers={addableDivers}
+          addableCrew={addableCrew}
+          addBuddyTeamMemberAction={addBuddyTeamMemberAction}
+          t={t}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function MemberChip({
+  member,
+  teamId,
+  removable,
+  removeBuddyTeamMemberAction,
+  t,
+}: {
+  member: BuddyMember;
+  teamId: string;
+  removable: boolean;
+  removeBuddyTeamMemberAction: FormAction;
+  t: StaffTranslator;
+}) {
+  return (
+    <li
+      // A team row carries two lists of names — who is *on* the team, and who
+      // its divers must dive with — so "the row with Omar in it" is not a
+      // question the DOM can answer.
+      data-buddy-member=""
+      className={`${MEMBER_CHIP_CLASS} ${removable ? "pe-1" : "pe-4"}`}
+    >
+      <span className="min-w-0">{memberName(member, t)}</span>
+      {removable ? (
+        <form action={removeBuddyTeamMemberAction} className="flex">
+          <input type="hidden" name="teamId" value={teamId} />
+          <input type="hidden" name="member" value={memberToken(member)} />
+          {/* A real target, not a bare "×" glyph: this
                                 panel is worked on a moving deck, and the
                                 chip shape is what makes the control read
                                 as a control rather than a typo. `size-11`
@@ -309,150 +410,122 @@ export function BuddyTeamsPanel({
                                 (`focus-ring-inset`): the global ring's
                                 5px reach put its left arm on the last
                                 letter of the name 4px before it. */}
-                              <SubmitButton
-                                pendingLabel={<DiveDayIcon name="close" className="size-4" />}
-                                ariaLabel={t("manifest.buddyRemoveMember", {
-                                  name: member.fullName,
-                                })}
-                                className="flex size-11 cursor-pointer items-center justify-center rounded-full text-muted disabled:cursor-wait disabled:opacity-70 hover:bg-danger-tint hover:text-danger focus-visible:focus-ring-inset"
-                              >
-                                <DiveDayIcon name="close" className="size-4" />
-                              </SubmitButton>
-                            </form>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                    <li>
-                      <form action={dissolveBuddyTeamAction} className="flex">
-                        <input type="hidden" name="teamId" value={team.teamId} />
-                        <SubmitButton
-                          pendingLabel={t("manifest.buddyDissolve")}
-                          className={buttonClass({ variant: "danger-ghost", size: "sm" })}
-                        >
-                          {t("manifest.buddyDissolve")}
-                        </SubmitButton>
-                      </form>
-                    </li>
-                  </ul>
-                  <p className="mt-1 text-sm text-muted">
-                    {t("manifest.buddyRecordedBy", { name: team.recordedByName })}
-                  </p>
-                  {addableDivers.length + addableCrew.length > 0 ? (
-                    <form
-                      action={addBuddyTeamMemberAction}
-                      className="mt-3 flex flex-wrap items-end gap-2"
-                    >
-                      <input type="hidden" name="teamId" value={team.teamId} />
-                      {/* `markRequired={false}`: this is a one-field form
+          <SubmitButton
+            pendingLabel={<DiveDayIcon name="close" className="size-4" />}
+            ariaLabel={t("manifest.buddyRemoveMember", {
+              name: member.fullName,
+            })}
+            className="flex size-11 cursor-pointer items-center justify-center rounded-full text-muted disabled:cursor-wait disabled:opacity-70 hover:bg-danger-tint hover:text-danger focus-visible:focus-ring-inset"
+          >
+            <DiveDayIcon name="close" className="size-4" />
+          </SubmitButton>
+        </form>
+      ) : null}
+    </li>
+  );
+}
+
+function AddMemberForm({
+  teamId,
+  addableDivers,
+  addableCrew,
+  addBuddyTeamMemberAction,
+  t,
+}: {
+  teamId: string;
+  addableDivers: BuddyMemberOption[];
+  addableCrew: BuddyMemberOption[];
+  addBuddyTeamMemberAction: FormAction;
+  t: StaffTranslator;
+}) {
+  return (
+    <form action={addBuddyTeamMemberAction} className="mt-3 flex flex-wrap items-end gap-2">
+      <input type="hidden" name="teamId" value={teamId} />
+      {/* `markRequired={false}`: this is a one-field form
                           whose submit button is "Add", so the asterisk
                           distinguishes nothing — and two or three open teams
                           put two or three red marks into a panel whose only
                           meaningful warning colour is the dissolve control. The
                           `<select>` keeps `required`; the server refusal it
                           pairs with is real. */}
-                      <Field label={t("manifest.buddyAddMemberLabel")} markRequired={false}>
-                        <select name="member" required defaultValue="" className={controlClass}>
-                          <option value="" disabled>
-                            {t("manifest.buddySelectPlaceholder")}
-                          </option>
-                          <optgroup label={t("manifest.buddyDiverGroupLabel")}>
-                            {addableDivers.map((option) => (
-                              <option key={option.token} value={option.token}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label={t("manifest.buddyCrewGroupLabel")}>
-                            {addableCrew.map((option) => (
-                              <option key={option.token} value={option.token}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </optgroup>
-                        </select>
-                      </Field>
-                      <SubmitButton
-                        pendingLabel={t("manifest.buddyAddMemberSubmit")}
-                        className={buttonClass({ variant: "secondary" })}
-                      >
-                        {t("manifest.buddyAddMemberSubmit")}
-                      </SubmitButton>
-                    </form>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-        {/*
-         * The builder: tick two or more. A multi-select checkbox list rather
-         * than N paired dropdowns, because a team has no fixed size and the
-         * old two-select form could only ever express the one case the model
-         * no longer restricts us to.
-         */}
-        {showBuilder ? (
-          // Behind a native disclosure: forming a team happens a handful of
-          // times per departure, but the open checkbox grid used to stand at
-          // full height on every manifest visit — the rare path at permanent
-          // weight (principle 8). The roll call above is the page's job;
-          // the builder opens when asked and costs nothing when it isn't.
-          // A submit that came back refused must not hide its own answer behind
-          // the fold — the disclosure arrives open whenever there is a worded
-          // refusal to read. It also arrives open when there are no teams yet:
-          // the panel above it is empty then, so a second closed line is a fold
-          // in front of the only content this section has.
-          <details
-            className="group/buddies mt-4"
-            open={builderError || buddyTeamsList.length === 0 ? true : undefined}
-          >
-            <summary className="-mx-2 flex min-h-11 w-fit cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-3 text-sm font-semibold select-none [&::-webkit-details-marker]:hidden">
-              <SummaryCaret className="group-open/buddies:rotate-90" />
-              {t("manifest.buddyNewTeamHeading")}
-            </summary>
-            <form action={formBuddyTeamAction} className="mt-2 max-w-4xl">
-              <fieldset className={sectionCardClass()}>
-                <p className="max-w-prose text-sm text-muted">{t("manifest.buddyNewTeamHint")}</p>
-                <BuddyDragGroups
-                  groups={[
-                    { heading: t("manifest.buddyDiverGroupLabel"), options: diverOptions },
-                    { heading: t("manifest.buddyCrewGroupLabel"), options: crewOptions },
-                  ].filter((group) => group.options.length > 0)}
-                  copy={{
-                    hint: t("manifest.buddyDragHint"),
-                    holding: t.raw("manifest.buddyDragHolding"),
-                    over: t.raw("manifest.buddyDragOver"),
-                  }}
-                />
-                {/* The action row is where this form's own answer lands — a
+      <Field label={t("manifest.buddyAddMemberLabel")} markRequired={false}>
+        <select name="member" required defaultValue="" className={controlClass}>
+          <option value="" disabled>
+            {t("manifest.buddySelectPlaceholder")}
+          </option>
+          <optgroup label={t("manifest.buddyDiverGroupLabel")}>
+            {addableDivers.map((option) => (
+              <option key={option.token} value={option.token}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={t("manifest.buddyCrewGroupLabel")}>
+            {addableCrew.map((option) => (
+              <option key={option.token} value={option.token}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+      </Field>
+      <SubmitButton
+        pendingLabel={t("manifest.buddyAddMemberSubmit")}
+        className={buttonClass({ variant: "secondary" })}
+      >
+        {t("manifest.buddyAddMemberSubmit")}
+      </SubmitButton>
+    </form>
+  );
+}
+
+function NewTeamBuilder({
+  open,
+  error,
+  diverOptions,
+  crewOptions,
+  formBuddyTeamAction,
+  t,
+}: {
+  open: boolean;
+  error: string | null;
+  diverOptions: BuddyMemberOption[];
+  crewOptions: BuddyMemberOption[];
+  formBuddyTeamAction: FormAction;
+  t: StaffTranslator;
+}) {
+  return (
+    <details className="group/buddies mt-4" open={open ? true : undefined}>
+      <summary className="-mx-2 flex min-h-11 w-fit cursor-pointer list-none items-start gap-2 rounded-lg px-2 py-3 text-sm font-semibold select-none [&::-webkit-details-marker]:hidden">
+        <SummaryCaret className="group-open/buddies:rotate-90" />
+        {t("manifest.buddyNewTeamHeading")}
+      </summary>
+      <form action={formBuddyTeamAction} className="mt-2 max-w-4xl">
+        <fieldset className={sectionCardClass()}>
+          <p className="max-w-prose text-sm text-muted">{t("manifest.buddyNewTeamHint")}</p>
+          <BuddyDragGroups
+            groups={[
+              { heading: t("manifest.buddyDiverGroupLabel"), options: diverOptions },
+              { heading: t("manifest.buddyCrewGroupLabel"), options: crewOptions },
+            ].filter((group) => group.options.length > 0)}
+            copy={{
+              hint: t("manifest.buddyDragHint"),
+              holding: t.raw("manifest.buddyDragHolding"),
+              over: t.raw("manifest.buddyDragOver"),
+            }}
+          />
+          {/* The action row is where this form's own answer lands — a
                 single tick is a worded refusal beside the button that earned
                 it, not a floating line at the top of the panel. */}
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <SubmitButton
-                    pendingLabel={t("manifest.buddyFormSubmit")}
-                    className={buttonClass()}
-                  >
-                    {t("manifest.buddyFormSubmit")}
-                  </SubmitButton>
-                  <FormStatus>{builderError}</FormStatus>
-                </div>
-              </fieldset>
-            </form>
-          </details>
-        ) : unteamedDivers.length === 1 && unteamedDivers[0] ? (
-          // An odd roster is normal, never an error — say so instead of rendering a builder that
-          // can only fail.
-          <p className="mt-3 text-sm text-muted">
-            {t("manifest.buddyUnteamedOne", { name: unteamedDivers[0].fullName })}
-          </p>
-        ) : unteamedDivers.length === 0 && buddyTeamsList.length > 0 ? (
-          // The shared empty-section grammar rather than a bare `<p>` (design/principles.md, "Empty
-          // states follow one rule"): nobody is left to team up, so the builder's slot has nothing
-          // in it.
-          <EmptyState title={t("manifest.buddyEveryoneTeamed")} icon={false} className="mt-3" />
-        ) : null}
-      </details>
-    </section>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <SubmitButton pendingLabel={t("manifest.buddyFormSubmit")} className={buttonClass()}>
+              {t("manifest.buddyFormSubmit")}
+            </SubmitButton>
+            <FormStatus>{error}</FormStatus>
+          </div>
+        </fieldset>
+      </form>
+    </details>
   );
 }
 

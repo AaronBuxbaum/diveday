@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import { diverTranslator } from "@/i18n/messages";
+import { instance } from "@/test/narrow";
 import { ChangedFacts, type FitRecall } from "./ChangedFacts";
 
 /**
@@ -141,7 +143,7 @@ describe("a fact's value keeps its units whole", () => {
   function factValue(label: string): HTMLElement {
     const value = screen.getByText(label).nextElementSibling;
     expect(value, `the ${label} row has a value`).not.toBeNull();
-    return value as HTMLElement;
+    return instance(value, HTMLElement);
   }
 
   it("sets each sized item whole, and lets the list break between them", () => {

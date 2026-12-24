@@ -262,201 +262,25 @@ export function WeekBoard({
         {weekRows(week.days, (day) => day.entries.length === 0 && !spansByDay.has(day.dateIso)).map(
           (row) => {
             if (row.kind === "quiet") {
-              // **Days gone by with nothing on them, said once**: "MON–FRI · No boats" rather than
-              // five rows to scroll past on a Saturday.
-              const first = row.days[0];
-              const last = row.days[row.days.length - 1];
-              if (!first || !last) return null;
-              return (
-                <div
-                  key={`quiet:${first.dateIso}`}
-                  data-week-quiet-days=""
-                  className="border-b border-border"
-                >
-                  <div className={WEEK_DAY_GRID_CLASS}>
-                    <h2 className="py-2">
-                      <span className="sr-only">
-                        {t("schedule.week.quietDays", { first: first.label, last: last.label })}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className={`${groupLabelClass("muted")} flex min-h-8 items-center whitespace-nowrap`}
-                      >
-                        {first.weekday}–{last.weekday}
-                      </span>
-                    </h2>
-                    <div className="min-w-0">
-                      <div className={WEEK_EMPTY_DAY_CLASS}>
-                        <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
+              return <QuietDays key={`quiet:${row.days[0]?.dateIso}`} days={row.days} />;
             }
             const { day } = row;
-            const spans = spansByDay.get(day.dateIso) ?? [];
-            const empty = day.entries.length === 0 && spans.length === 0;
-            // Never on a day that has already been: a departure is put on the
-            // board, and the board is ahead.
-            const addButton =
-              canConfigure && !day.isPast ? (
-                <Link
-                  href={`/shop/${shopSlug}/schedule/board?add=1&date=${encodeURIComponent(day.dateIso)}&week=${encodeURIComponent(day.dateIso)}`}
-                  aria-label={t("schedule.builder.addDepartureOnDay", { day: day.label })}
-                  className={buttonClass({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "shrink-0",
-                  })}
-                >
-                  <span aria-hidden="true">+</span> {t("schedule.builder.add")}
-                </Link>
-              ) : null;
-            const panelUnder = (tripId: string) =>
-              panel?.under === "departure" && panel.tripId === tripId ? panel.node : null;
-            const boatRow = (
-              departure: WeekDeparture,
-              entry: Pick<WeekEntry, "seats" | "seatsLabel" | "meta"> & {
-                time: string | null;
-                runs: string | null;
-                crewLine: { names: string } | null;
-              },
-            ) => (
-              <li key={departure.tripId}>
-                <WeekBoat
-                  departure={departure}
-                  seats={entry.seats}
-                  seatsLabel={entry.seatsLabel}
-                  meta={entry.meta}
-                  time={entry.time}
-                  runs={entry.runs}
-                  crewLine={entry.crewLine}
-                  board={board}
-                />
-                {panelUnder(departure.tripId) ? (
-                  <div className="px-2 pb-3">{panelUnder(departure.tripId)}</div>
-                ) : null}
-              </li>
-            );
             return (
-              <div data-week-day={day.dateIso} key={day.dateIso} className="border-b border-border">
-                <div className={`${WEEK_DAY_GRID_CLASS}`}>
-                  <h2
-                    id={`week-day-${day.dateIso}`}
-                    className="sticky top-(--chrome-h) z-10 self-start bg-background py-2"
-                  >
-                    <span className="sr-only">{day.label}</span>
-                    <span aria-hidden="true" className="flex min-h-8 items-center gap-1.5">
-                      <span
-                        className={`${groupLabelClass(day.isToday ? "primary" : "muted")} w-8 shrink-0`}
-                      >
-                        {day.weekday}
-                      </span>
-                      <span
-                        className={`${FIGURE_INLINE_CLASS} ${
-                          day.isToday
-                            ? "flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                            : day.isPast
-                              ? "text-muted"
-                              : ""
-                        }`}
-                      >
-                        {day.dayNumber}
-                      </span>
-                    </span>
-                  </h2>
-                  <div className="min-w-0">
-                    {day.boatWarning ? (
-                      <p className="flex items-start gap-1.5 px-2 pt-2 text-xs font-medium text-warning">
-                        <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
-                        <span>{day.boatWarning}</span>
-                      </p>
-                    ) : null}
-                    <ul aria-labelledby={`week-day-${day.dateIso}`} className="flex flex-col">
-                      {spans.map((span) =>
-                        boatRow(span, {
-                          seats: span.seats,
-                          seatsLabel: span.seatsLabel,
-                          meta: span.meta,
-                          time: span.time,
-                          runs: span.runsLabel,
-                          crewLine: null,
-                        }),
-                      )}
-                      {day.entries.map((entry) =>
-                        boatRow(entry, {
-                          seats: entry.seats,
-                          seatsLabel: entry.seatsLabel,
-                          meta: entry.meta,
-                          time: entry.time,
-                          runs: null,
-                          crewLine:
-                            entry.crew === null || isUsualCrew(entry.crew, usualCrew)
-                              ? null
-                              : { names: entry.crew.join(", ") },
-                        }),
-                      )}
-                    </ul>
-                    {empty ? (
-                      <div className={WEEK_EMPTY_DAY_CLASS}>
-                        <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
-                        {addButton ? <div className="-my-1.5 -me-2">{addButton}</div> : null}
-                      </div>
-                    ) : addButton ? (
-                      <div className="px-2 pb-1">
-                        <div className="-ms-3">{addButton}</div>
-                      </div>
-                    ) : null}
-                    {panel?.under === "day" && panel.dateIso === day.dateIso ? (
-                      <div className="px-2 pb-3">{panel.node}</div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+              <WeekDayRow
+                key={day.dateIso}
+                day={day}
+                spans={spansByDay.get(day.dateIso) ?? []}
+                usualCrew={usualCrew}
+                board={board}
+                panel={panel}
+              />
             );
           },
         )}
       </div>
 
       {week.asked.length > 0 ? (
-        <section aria-labelledby="week-asked" className="mt-8">
-          <div className="border-b border-border pb-2">
-            <GroupLabel id="week-asked" meta={week.askedCount}>
-              {t("schedule.week.asked")}
-            </GroupLabel>
-          </div>
-          <ul className="flex flex-col">
-            {week.asked.map((ask) => (
-              <li
-                key={ask.dateIso}
-                // On the section's own edges: the row paints no fill, so it keeps no room for one,
-                // and its words start where "ASKED FOR" does.
-                className="flex items-center gap-3 border-b border-border py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-snug font-semibold">{ask.lead}</p>
-                  <p className="mt-0.5 text-sm text-muted line-clamp-2">{ask.who}</p>
-                </div>
-                {canConfigure ? (
-                  <Link
-                    href={ask.href}
-                    // `flush`: its word ends on the column, under the count
-                    // it answers, not 12px inside it.
-                    className={buttonClass({
-                      variant: "ghost",
-                      size: "sm",
-                      flush: true,
-                      className: "shrink-0",
-                    })}
-                  >
-                    {t("requests.addDeparture")}
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <AskedDays asked={week.asked} count={week.askedCount} canConfigure={canConfigure} />
       ) : null}
 
       <CopyLastYear copy={canConfigure ? week.copyLastYear : null} />
@@ -467,6 +291,226 @@ export function WeekBoard({
           </Link>
         </p>
       ) : null}
+    </section>
+  );
+}
+
+function QuietDays({ days }: { days: readonly WeekDay[] }) {
+  const t = useStaffTranslations();
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (!first || !last) return null;
+  return (
+    <div data-week-quiet-days="" className="border-b border-border">
+      <div className={WEEK_DAY_GRID_CLASS}>
+        <h2 className="py-2">
+          <span className="sr-only">
+            {t("schedule.week.quietDays", { first: first.label, last: last.label })}
+          </span>
+          <span
+            aria-hidden="true"
+            className={`${groupLabelClass("muted")} flex min-h-8 items-center whitespace-nowrap`}
+          >
+            {first.weekday}–{last.weekday}
+          </span>
+        </h2>
+        <div className="min-w-0">
+          <div className={WEEK_EMPTY_DAY_CLASS}>
+            <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WeekDayRow({
+  day,
+  spans,
+  usualCrew,
+  board,
+  panel,
+}: {
+  day: WeekDay;
+  spans: readonly WeekSpan[];
+  usualCrew: ReturnType<typeof mostCommonCrew>;
+  board: WeekBoatBoard;
+  panel: WeekPanel | null;
+}) {
+  const t = useStaffTranslations();
+  const { canConfigure, shopSlug } = board;
+  const empty = day.entries.length === 0 && spans.length === 0;
+  // Never on a day that has already been: a departure is put on the
+  // board, and the board is ahead.
+  const addButton =
+    canConfigure && !day.isPast ? (
+      <Link
+        href={`/shop/${shopSlug}/schedule/board?add=1&date=${encodeURIComponent(day.dateIso)}&week=${encodeURIComponent(day.dateIso)}`}
+        aria-label={t("schedule.builder.addDepartureOnDay", { day: day.label })}
+        className={buttonClass({
+          variant: "ghost",
+          size: "sm",
+          className: "shrink-0",
+        })}
+      >
+        <span aria-hidden="true">+</span> {t("schedule.builder.add")}
+      </Link>
+    ) : null;
+  const panelUnder = (tripId: string) =>
+    panel?.under === "departure" && panel.tripId === tripId ? panel.node : null;
+  const boatRow = (
+    departure: WeekDeparture,
+    entry: Pick<WeekEntry, "seats" | "seatsLabel" | "meta"> & {
+      time: string | null;
+      runs: string | null;
+      crewLine: { names: string } | null;
+    },
+  ) => (
+    <li key={departure.tripId}>
+      <WeekBoat
+        departure={departure}
+        seats={entry.seats}
+        seatsLabel={entry.seatsLabel}
+        meta={entry.meta}
+        time={entry.time}
+        runs={entry.runs}
+        crewLine={entry.crewLine}
+        board={board}
+      />
+      {panelUnder(departure.tripId) ? (
+        <div className="px-2 pb-3">{panelUnder(departure.tripId)}</div>
+      ) : null}
+    </li>
+  );
+  return (
+    <div data-week-day={day.dateIso} className="border-b border-border">
+      <div className={`${WEEK_DAY_GRID_CLASS}`}>
+        <DayHeading day={day} />
+        <div className="min-w-0">
+          {day.boatWarning ? (
+            <p className="flex items-start gap-1.5 px-2 pt-2 text-xs font-medium text-warning">
+              <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
+              <span>{day.boatWarning}</span>
+            </p>
+          ) : null}
+          <ul aria-labelledby={`week-day-${day.dateIso}`} className="flex flex-col">
+            {spans.map((span) =>
+              boatRow(span, {
+                seats: span.seats,
+                seatsLabel: span.seatsLabel,
+                meta: span.meta,
+                time: span.time,
+                runs: span.runsLabel,
+                crewLine: null,
+              }),
+            )}
+            {day.entries.map((entry) =>
+              boatRow(entry, {
+                seats: entry.seats,
+                seatsLabel: entry.seatsLabel,
+                meta: entry.meta,
+                time: entry.time,
+                runs: null,
+                crewLine:
+                  entry.crew === null || isUsualCrew(entry.crew, usualCrew)
+                    ? null
+                    : { names: entry.crew.join(", ") },
+              }),
+            )}
+          </ul>
+          {empty ? (
+            <div className={WEEK_EMPTY_DAY_CLASS}>
+              <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
+              {addButton ? <div className="-my-1.5 -me-2">{addButton}</div> : null}
+            </div>
+          ) : addButton ? (
+            <div className="px-2 pb-1">
+              <div className="-ms-3">{addButton}</div>
+            </div>
+          ) : null}
+          {panel?.under === "day" && panel.dateIso === day.dateIso ? (
+            <div className="px-2 pb-3">{panel.node}</div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayHeading({ day }: { day: WeekDay }) {
+  return (
+    <h2
+      id={`week-day-${day.dateIso}`}
+      className="sticky top-(--chrome-h) z-10 self-start bg-background py-2"
+    >
+      <span className="sr-only">{day.label}</span>
+      <span aria-hidden="true" className="flex min-h-8 items-center gap-1.5">
+        <span className={`${groupLabelClass(day.isToday ? "primary" : "muted")} w-8 shrink-0`}>
+          {day.weekday}
+        </span>
+        <span
+          className={`${FIGURE_INLINE_CLASS} ${
+            day.isToday
+              ? "flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+              : day.isPast
+                ? "text-muted"
+                : ""
+          }`}
+        >
+          {day.dayNumber}
+        </span>
+      </span>
+    </h2>
+  );
+}
+
+function AskedDays({
+  asked,
+  count,
+  canConfigure,
+}: {
+  asked: readonly WeekAsk[];
+  count: string;
+  canConfigure: boolean;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <section aria-labelledby="week-asked" className="mt-8">
+      <div className="border-b border-border pb-2">
+        <GroupLabel id="week-asked" meta={count}>
+          {t("schedule.week.asked")}
+        </GroupLabel>
+      </div>
+      <ul className="flex flex-col">
+        {asked.map((ask) => (
+          <li
+            key={ask.dateIso}
+            // On the section's own edges: the row paints no fill, so it keeps no room for one,
+            // and its words start where "ASKED FOR" does.
+            className="flex items-center gap-3 border-b border-border py-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-sm leading-snug font-semibold">{ask.lead}</p>
+              <p className="mt-0.5 text-sm text-muted line-clamp-2">{ask.who}</p>
+            </div>
+            {canConfigure ? (
+              <Link
+                href={ask.href}
+                // `flush`: its word ends on the column, under the count
+                // it answers, not 12px inside it.
+                className={buttonClass({
+                  variant: "ghost",
+                  size: "sm",
+                  flush: true,
+                  className: "shrink-0",
+                })}
+              >
+                {t("requests.addDeparture")}
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

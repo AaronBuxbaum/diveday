@@ -6,7 +6,7 @@ import {
   listDiveSiteCreatures,
   listUpcomingTripsForSite,
 } from "@/db/sites/dive-sites";
-import { listTripDives } from "@/db/trips/trips";
+import { listTripDivesFor } from "@/db/trips/trips";
 
 /**
  * The dive site page's question in one call: the site, its upcoming
@@ -30,8 +30,13 @@ export async function getDiveSitePage(
     canPerson(db, shopId, options.personId, "editDiveSites"),
   ]);
   const tideTrips = site.tideStationId ? upcomingTrips.slice(0, options.tideDepartures) : [];
-  const tideDives = await Promise.all(
-    tideTrips.map(async (trip) => ({ trip, dives: await listTripDives(db, shopId, trip.tripId) })),
-  );
+  const divesByTrip = tideTrips.length
+    ? await listTripDivesFor(
+        db,
+        shopId,
+        tideTrips.map((trip) => trip.tripId),
+      )
+    : null;
+  const tideDives = tideTrips.map((trip) => ({ trip, dives: divesByTrip?.get(trip.tripId) ?? [] }));
   return { site, upcomingTrips, creatures, templateUpdate, tideDives, mayEdit };
 }
