@@ -18,7 +18,6 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import {
@@ -51,7 +50,6 @@ import {
   decideCourseAdmission,
 } from "@/lib/training/course-admission";
 import { inTrainingBefore } from "@/lib/training/in-training";
-import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requirement";
 
@@ -217,7 +215,7 @@ export async function tripAdmissionFor(
   tx: DbExecutor,
   seat: {
     shopId: string;
-    trip: { id: string; courseId: string | null };
+    trip: { id: string; courseId: string | null; startsAt: Date };
     person: { id: string } | undefined;
     identityUnconfirmed: boolean;
     /** What the booker said about themselves on this submission, if the form asked. */
@@ -263,8 +261,11 @@ export async function tripAdmissionFor(
     person && !identityUnconfirmed && demandsSomething
       ? {
           ...(await readCertificationEvidence(tx, shopId, person.id)),
-          levelsInTraining: await levelsInTrainingBefore(tx, shopId, person.id, tripId),
-          trainingDives: await trainingDivesOn(tx, shopId, person.id, tripId),
+          levelsInTraining: await levelsInTrainingBefore(tx, shopId, person.id, seat.trip),
+          // What a staff training mark could make this departure answer to, by
+          // the modeled training room. Neither the plan nor this estimate
+          // proves actual underwater groups or assistant supervision.
+          trainingDives: await markableTrainingDives(tx, shopId, person.id, seat.trip),
           // How far a mark lowers here, as readiness reads it.
           trainingDiveReach: (await trainingDiveReachOn(tx, shopId, tripId)) ?? "site",
         }
@@ -349,40 +350,10 @@ async function levelsInTrainingBefore(
   tx: DbExecutor,
   shopId: string,
   personId: string,
-  tripId: string,
+  trip: { id: string; startsAt: Date },
 ): Promise<CertificationLevel[]> {
-  const [[trip], seats] = await queryAll(tx, [
-    () =>
-      tx
-        .select({ id: trips.id, startsAt: trips.startsAt })
-        .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-        .limit(1),
-    () => listCourseSeatsInTraining(tx, shopId, [personId]),
-  ]);
-  return trip ? inTrainingBefore(seats, trip, nowDate()).map((course) => course.level) : [];
-}
-
-/**
- * The courses a staff training mark could make this departure answer to,
- * with room for the candidate under the shared modeled training room
- *. Admission may consider this
- * candidate-room data at sale time; readiness resolves a saved mark again at
- * boarding. Neither the plan nor this estimate proves actual underwater
- * groups or assistant supervision.
- */
-async function trainingDivesOn(
-  tx: DbExecutor,
-  shopId: string,
-  personId: string,
-  tripId: string,
-): Promise<TrainingDiveCourse[]> {
-  const [trip] = await tx
-    .select({ id: trips.id, startsAt: trips.startsAt })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-    .limit(1);
-  return trip ? markableTrainingDives(tx, shopId, personId, trip) : [];
+  const seats = await listCourseSeatsInTraining(tx, shopId, [personId]);
+  return inTrainingBefore(seats, trip, nowDate()).map((course) => course.level);
 }
 
 /** What a diver this shop knows nothing about has on file — and what an unread evidence lookup stands in for. */

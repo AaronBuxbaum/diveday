@@ -18,6 +18,7 @@ import { seatName } from "@/lib/bookings/held-seat";
 import { normalizeEmailAddress } from "@/lib/messages/inbox";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { releasePackageCoverageForBooking } from "./packages";
@@ -100,7 +101,7 @@ export async function cancelBookingRow(
     // What the seat was before this, read under the row's lock: only a seat
     // that was `booked` becomes a diver's "your booking is canceled" email, and
     // a roster removal of a checked-in or no-show row is not one.
-    const [prior] = await seat.seatRows(
+    const locked = await seat.seatRows(
       tx
         .select({
           status: bookings.status,
@@ -110,7 +111,7 @@ export async function cancelBookingRow(
         .from(bookings)
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
     );
-    if (!prior) return { ok: false, reason: "not_found" };
+    const prior = firstRow(locked, "the seat under its departure's lock");
     if (expireHold) {
       if (prior.status !== "booked" || !prior.groupHoldUntil || prior.groupHoldUntil > now)
         return { ok: false, reason: "not_found" };
@@ -147,7 +148,7 @@ export async function cancelBookingRow(
     const atSea = await aboardAtSeaBookingIds(tx, { shopId, tripId, now, bookingIds: [bookingId] });
     const hold = atSea.get(bookingId);
     if (hold) return { ok: false, reason: "aboard_at_sea", hold };
-    const [updated] = await tx
+    const cancelled = await tx
       .update(bookings)
       .set({
         status: "cancelled",
@@ -157,8 +158,10 @@ export async function cancelBookingRow(
       })
       .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
       .returning();
-    if (!updated) return { ok: false, reason: "not_found" };
-    const booking = { ...updated, previousStatus: prior.status };
+    const booking = {
+      ...firstRow(cancelled, "the locked seat just cancelled"),
+      previousStatus: prior.status,
+    };
     // Belt-and-suspenders: verifyBookingCapability already fails closed on a
     // cancelled booking, but revoking outright keeps the capability table's
     // own audit trail honest and stops relying solely on that join. Both
@@ -322,18 +325,10 @@ export async function selfCancelBooking(
     });
     if (atSea.has(input.bookingId)) return { ok: false, reason: "trip_departed" };
 
-    const [cancelled] = await tx
+    await tx
       .update(bookings)
       .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-        ),
-      )
-      .returning({ id: bookings.id });
-    if (!cancelled) return { ok: false, reason: "not_cancellable" };
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
     await releaseSelfCancelledSeat(tx, {
       shopId: input.shopId,
       bookingId: input.bookingId,
