@@ -130,6 +130,7 @@ export const RULE_FILES = {
     "tripActionGates",
     "medicalAlertsHand",
     "seatsOnSale",
+    "seatsRemaining",
     "buttonClassOverride",
     "bareUnderline",
     "personRowsFormatNothing",

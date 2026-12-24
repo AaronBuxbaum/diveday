@@ -2,12 +2,12 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/test/fake-i18n-request";
+import "@/test/fake-next-server";
 import { getDayPrintPage } from "@/features/day/today";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { ShopDayPrintPageBody } from "./page-body";
 
-vi.mock("next/server", () => ({ after: () => {} }));
-vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
 vi.mock("@/features/day/today", () => ({
   getDayPrintPage: vi.fn(),
   tomorrowNoon: () => new Date("2026-12-24T17:00:00Z"),
