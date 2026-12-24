@@ -67,12 +67,11 @@ export async function insertHeldRow(
 ): Promise<HeldRow> {
   const [row] = await db.insert(notificationSendQueue).values(heldSendValues(input)).returning();
   if (!row) throw new Error("held row was not written");
-  const payload = intentOf(row);
   return {
     id: row.id,
     shopId: row.shopId,
-    kind: payload.kind,
-    payload,
+    kind: input.payload.kind,
+    payload: input.payload,
     actorPersonId: row.actorPersonId,
     runAt: row.nextAttemptAt,
   };
