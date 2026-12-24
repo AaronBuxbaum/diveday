@@ -493,7 +493,7 @@
         "!src/features/shop-setup/integration-backfill.ts",
         "!src/test/shop-facts/collection-billing.ts",
         "!src/test/shop-facts/operational-trust.ts",
-        "!src/test/seat-paid-by-two-checkouts.ts",
+        "!src/test/seat-checkout.ts",
         "!src/test/shop-facts/seed-paid-after-close.ts",
         "!src/test/tips.ts"
       ],

@@ -11,7 +11,7 @@ import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { ReceiptSource } from "@/lib/money/seat-source";
 import { heldBySeatSource } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 
 type Receipt = {
   shopId: string;
