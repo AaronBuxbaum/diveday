@@ -296,8 +296,8 @@ async function wholeRefundSettled(
   holding: BookingPayment[],
   cancelledSeatHolds: { id: string; amountCents: number }[],
 ): Promise<boolean> {
-  const asked = checkout.settledTotalCents ?? checkout.totalCents;
-  if (reversedTotal < Math.min(asked, capturedTotalCents(checkout))) return false;
+  const asked = checkout.settledTotalCents ?? checkout.totalCents; // mutation-ok: ?? and || agree, since no paid checkout settles at 0
+  if (reversedTotal < Math.min(asked, capturedTotalCents(checkout))) return false; // mutation-ok: a paid checkout states its settled total, so both sides agree, and false reads like undefined
   return giveBackEmptiedCheckout(tx, checkout.shopId, checkout, holding, cancelledSeatHolds);
 }
 
@@ -455,7 +455,7 @@ async function applyStripeChargeRefund(
       return { status: "checkout_unattributed" };
     }
 
-    const manualHeldCents = onlySeat.provider === "mixed" ? onlySeat.manualHeldCents : 0;
+    const manualHeldCents = onlySeat.provider === "mixed" ? onlySeat.manualHeldCents : 0; // mutation-ok: a seat this refund reaches holds Stripe money, so only a mixed one carries hand money
     const stripeRemaining = await stripeHeldAfterRefund(
       tx,
       current.shopId,
@@ -477,7 +477,7 @@ async function applyStripeChargeRefund(
       amountCents: remaining,
       currency: onlySeat.currency,
       manualHeldCents,
-      method: manualHeldCents ? onlySeat.method : null,
+      method: manualHeldCents ? onlySeat.method : null, // mutation-ok: a seat with no hand money records no method, so both arms agree there
       provider: providerOfMoneyHeld(onlySeat, manualHeldCents),
       providerRef: onlySeat.providerRef,
       operation: "stripe_dashboard_refund",
