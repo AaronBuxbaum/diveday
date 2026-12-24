@@ -24,7 +24,7 @@ meet:
 | Never ask; decide and move on | The same for anything reversible. A human-owned call is filed as [issue-tracker.md](issue-tracker.md) says |
 | `/deslop`, `control-ui`, `control-cli` from `cursor-team-kit` | Not installed. Reread the diff against the **engineering-principles** skill; drive the app with **run** and **e2e-and-visual** |
 | Generate a `verify-<app>` skill | **verify** and **run** exist: extend them |
-| The **tdd** skill | This repository's own **tdd** skill, and a bug fix always starts with a failing test |
+| **tdd** lets a bug fix skip its test when one is impractical | A bug fix always starts with a failing test, at the cheapest layer in [testing.md](../engineering/testing.md) that can show the bug |
 | Comment exceptions listed by Comment Sicko | `.claude/rules/comments.md` decides; `pnpm check:repo comments` holds it |
 | **unslop** and **technical-writing** for prose | Yes for docs, PRs and replies. Copy a diver or a shop reads follows `docs/design/brand.md` and the **brand-voice** skill |
 | Prune worktrees and simulators with `rm -rf` | `pnpm agent:gc --apply`, and only checkouts and processes your own session made |
@@ -75,7 +75,6 @@ Vendored from `harness/pstack/claude-code` at version 0.15.51, commit
 `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1`. pstack ships no hooks and no MCP servers. Each skill gained an
 `agents/openai.yaml`, which keeps Codex from loading it unasked. Left out:
 
-- **tdd**: this repository has a skill of that name.
 - **setup-pstack**: it writes a model file to one machine; the table above replaces it.
 - **make-bot-ui**: it builds pages for Cursor's Grok bots.
 - The test suites of the **statechart** and **poteto-mode** scripts, and the guide's pictures.

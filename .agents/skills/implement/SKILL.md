@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implement the work described by the user in the spec or tickets.
 
-Follow `.agents/skills/tdd/SKILL.md` where possible, at pre-agreed seams.
+Write the failing test first, one behavior at a time, through the public interface. For a bug, follow `.agents/skills/tdd/SKILL.md`.
 
 Run typechecking regularly, and one focused test file per change; CI runs the full suite.
 

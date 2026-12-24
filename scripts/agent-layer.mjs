@@ -36,7 +36,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     required: "disable-model-invocation: true",
     skills: ["wizard", "tdd"],
-    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
+    fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and pstack's tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
   },
   {
     phrase: "docs/harness/claude-code.md",
@@ -116,7 +116,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   },
   {
     phrase: "Skill tool",
-    skills: ["wayfinder", "tdd"],
+    skills: ["wayfinder"],
     fix: "name the skill to load and leave the mechanism to the host; Claude Code uses the Skill tool (#3302)",
   },
   {
@@ -128,11 +128,6 @@ export const VENDORED_SKILL_OVERRIDES = [
     phrase: "Spin up a **background agent** to do the research",
     skills: ["research"],
     fix: 'research in this context by default; delegate only for a reason in working-rules "Delegating" (#3302)',
-  },
-  {
-    phrase: "(the reviewer agents in `.claude/agents/`)",
-    skills: ["tdd"],
-    fix: "name the `verify` skill and the reviewer agents AGENTS.md requires (#3302)",
   },
   {
     phrase: "the full test suite once at the end",
