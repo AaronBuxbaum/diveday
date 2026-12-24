@@ -1,8 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
-import { reverseCardReview } from "@/db/boarding/readiness";
-import { CARD_RULES } from "@/db/boarding/readiness/card-rules";
+import { CARD_RULES, reverseCardReview } from "@/db/boarding/readiness";
 import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll, violatesUniqueIndex } from "@/db/platform/query-helpers";

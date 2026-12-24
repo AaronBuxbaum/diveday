@@ -120,7 +120,6 @@ async function activeCount(tx: DbExecutor, shopId: string, activityId: string) {
 }
 function catchBusy(error: unknown): ActivityResult {
   if (isLockWaitRefusal(error)) return fail("busy");
-  // An attempt id already spent elsewhere.
   if (
     violatesUniqueIndex(
       error,

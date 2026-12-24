@@ -287,7 +287,6 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
     // A pinned slug collision is a leftover fixture: surface it, never rename.
     const identity = pinnedSlug ? pinnedDemoShopIdentity(pinnedSlug) : generateDemoShopIdentity();
     try {
-      // Own savepoint: a taken slug would otherwise abort the caller's transaction and the retry with it.
       const [shop] = await db.transaction((savepoint) =>
         savepoint
           .insert(shops)

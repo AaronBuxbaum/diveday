@@ -754,11 +754,6 @@ function chosen<T>(
   return survivorValue ?? sourceValue;
 }
 
-/**
- * The unique indexes a move from one person to another can collide on: each one over a moved
- * table's `person_id`, and the kept record taking an address. `diver-merge.collisions.test.ts`
- * reads them back from the schema.
- */
 export const MERGE_COLLISION_INDEXES: readonly UniqueIndexName[] = [
   "bookings_trip_person_unique",
   "capabilities_live_person_purpose_idx",
