@@ -102,7 +102,7 @@ jobs:
           path: .vitest/blob
           merge-multiple: true
       - run: pnpm exec vitest run --merge-reports --reporter=dot --coverage.enabled
-      - run: node scripts/coverage-floors.mjs coverage/coverage-summary.json
+      - run: node scripts/coverage-floors.mjs
 
   compare:
     needs: [trial, floors]

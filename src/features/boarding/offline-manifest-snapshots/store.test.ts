@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { offlineManifestSnapshotRevisions, tripScheduleDays } from "@/db/schema/index";
+import {
+  bookingArrivalEvents,
+  offlineManifestSnapshotRevisions,
+  tripScheduleDays,
+} from "@/db/schema/index";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug, getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -84,6 +88,32 @@ describe("offline manifest snapshot ordering", () => {
   it("returns no stored instants for an empty retry request", async () => {
     const { db, shop } = context;
     expect(await offlineSyncInstants(db, shop.id, [])).toEqual(new Map());
+  });
+
+  it("returns the committed instant for a retried event, and only to the shop that owns it", async () => {
+    const { db, shop } = context;
+    const [staffer] = await listStaff(db, shop.id);
+    const trip = await tripTitled("Two-Tank Reef");
+    const [seat] = await getTripRoster(db, shop.id, trip.id);
+    if (!staffer || !seat) throw new Error("staffer or seat missing");
+    const clientEventId = crypto.randomUUID();
+    const occurredAt = new Date("2099-11-01T08:30:00.000Z");
+    await db.insert(bookingArrivalEvents).values({
+      shopId: shop.id,
+      tripId: trip.id,
+      bookingId: seat.booking.id,
+      recordedByPersonId: staffer.person.id,
+      status: "arrived",
+      source: "offline",
+      clientEventId,
+      occurredAt,
+    });
+
+    const asked = [clientEventId, crypto.randomUUID()];
+    expect(await offlineSyncInstants(db, shop.id, asked)).toEqual(
+      new Map([[clientEventId, occurredAt.toISOString()]]),
+    );
+    expect(await offlineSyncInstants(db, crypto.randomUUID(), asked)).toEqual(new Map());
   });
 
   it("reads the roster, the erasure epoch and the snapshot revision it was read at, writing nothing (issue #4391)", async () => {

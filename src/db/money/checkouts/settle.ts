@@ -296,38 +296,22 @@ export async function markCheckoutPaidBySessionId(
     await recordCheckoutCollection(tx, updated.shopId, updated.id);
     firstCompletion = checkout.status === "pending";
 
-    const linked = await tx
-      .select({
-        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-        tripCents: checkoutBookingsOfEitherPurpose.tripCents,
-        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-        passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
-      })
-      .from(checkoutBookingsOfEitherPurpose)
-      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
+    const linked = await linkedSeats(tx, checkout.id);
 
     const shares = seatAsks(checkout, linked);
     const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
     const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-    // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
-    // (ADR 20260821-the-diver-may-release-their-own-seat).
-    for (const [bookingId, amountCents] of allocation) {
-      await tx
-        .update(checkoutBookingsOfEitherPurpose)
-        .set({ taxCents: taxAllocation.get(bookingId) ?? 0 })
-        .where(
-          and(
-            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
-            eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
-          ),
-        );
+    // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
+    for (const [bookingId, shareCents] of allocation) {
+      await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
+      const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
+      const wholeShareWentBack = shareCents > 0 && amountCents === 0; // mutation-ok: > 1 differs only for a one-cent share, which no fare produces
+      if (wholeShareWentBack) continue;
       await setBookingPaymentIfNotFinal(tx, {
         shopId: checkout.shopId,
         bookingId,
-        // A deposit checkout clears the readiness gate as deposit_paid; the
-        // balance is collected later (staff order or a full checkout).
+        // `deposit_paid` clears the readiness gate; the balance is collected later.
         status: checkout.isDeposit ? "deposit_paid" : "paid",
-        // This diver's share of what the session captured, which a refund may later reverse.
         amountCents,
         currency: checkout.currency,
         provider: "stripe",
@@ -351,6 +335,47 @@ export async function markCheckoutPaidBySessionId(
     outcome.reportedOverCeiling = reportedOverCeiling;
   }
   return result;
+}
+
+async function recordSeatTax(
+  tx: AppTransaction,
+  checkoutId: string,
+  bookingId: string,
+  taxCents: number,
+): Promise<void> {
+  await tx
+    .update(checkoutBookingsOfEitherPurpose)
+    .set({ taxCents })
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
+      ),
+    );
+}
+
+function linkedSeats(tx: AppTransaction, checkoutId: string) {
+  return tx
+    .select({
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
+      refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId));
+}
+
+function shareLeftAfterRefund(
+  linked: readonly { bookingId: string; refundedToSeatCents: number }[],
+  bookingId: string,
+  shareCents: number,
+): number {
+  const refundedCents = linked
+    .filter((row) => row.bookingId === bookingId)
+    .reduce((sum, row) => sum + row.refundedToSeatCents, 0);
+  return Math.max(0, shareCents - refundedCents);
 }
 
 /**

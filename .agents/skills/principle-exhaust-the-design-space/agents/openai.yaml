@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-exhaust-the-design-space"
+  short_description: "pstack: principle exhaust the design space"
+policy:
+  allow_implicit_invocation: false

@@ -932,12 +932,12 @@ async function liveCapabilityRow(
 export async function resolveRevokedBookingCapability(
   db: DbExecutor,
   input: { token: string; purpose: CapabilityPurpose; now?: Date },
-): Promise<{ bookingId: string } | null> {
+): Promise<{ shopId: string; bookingId: string } | null> {
   const now = input.now ?? nowDate();
   const matches = rowMatchingToken(input.token, input.purpose);
   if (!matches) return null;
   const [row] = await db
-    .select({ bookingId: bookingCapabilities.bookingId })
+    .select({ shopId: bookingCapabilities.shopId, bookingId: bookingCapabilities.bookingId })
     .from(bookingCapabilities)
     .where(and(matches, gt(bookingCapabilities.expiresAt, now)))
     .limit(1);

@@ -20,8 +20,7 @@ A's rows (a `shop_id` of A's, or a foreign key reaching one). Discovery parses `
 `oxc-parser` (a caret-ranged devDependency; it reads parameter names and the object types
 they carry, through imports, which runtime source text cannot). Every exported function whose first
 parameter is `db` or `tx` is one of: **swept** (takes a shop and every required parameter has a
-name the fixture fills), **not shop-scoped by design** (`no-shop-ok: <why>` above it, or
-`caller-checked-ok: <why>` for one that trusts its caller, the set a security reviewer greps for), or
+name the fixture fills), **not shop-scoped by design** (`no-shop-ok: <why>` above it; one that trusts its caller to have checked an id takes the shop instead), or
 **not fillable yet** (a banked count in
 `scripts/cross-shop-coverage.json` that may only fall). Anything else fails.
 
@@ -43,8 +42,7 @@ A throw or an empty answer passes. Planted leaky and safe functions prove the or
 
 A new database function that leaks is caught on the pull request that adds it, with no test written
 for it, in under a minute. The sweep cannot see: a function whose parameters it cannot fill
-(listed, banked), a function that takes no shop and trusts its caller to have checked an id (the
-`caller-checked-ok` tags), leaks in routes, server actions and features that do not go through
+(listed, banked), leaks in routes, server actions and features that do not go through
 `src/db`, a count or flag computed over another shop's rows, and a join that returns a foreign value
 the fixture neither marked nor keys. A branch reached only by other data is not tried.
 

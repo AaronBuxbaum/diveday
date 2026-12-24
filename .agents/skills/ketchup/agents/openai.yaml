@@ -1,0 +1,5 @@
+interface:
+  display_name: "ketchup"
+  short_description: "pstack: ketchup"
+policy:
+  allow_implicit_invocation: false

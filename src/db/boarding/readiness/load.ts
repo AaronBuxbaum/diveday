@@ -191,10 +191,10 @@ export type BookingReadinessDetail = {
   readiness: NonNullable<Awaited<ReturnType<typeof getBookingReadiness>>>;
 };
 
-/** The no-login readiness page's data by booking id alone (the signed link is the capability); null when anything is missing. */
-// caller-checked-ok: reads by an id the caller has matched to the signed-in shop
+/** The no-login readiness page's data (the signed link names the shop and the booking); null when anything is missing. */
 export async function getBookingReadinessDetail(
   db: DbExecutor,
+  shopId: string,
   bookingId: string,
 ): Promise<BookingReadinessDetail | null> {
   const [row] = await db
@@ -210,17 +210,17 @@ export async function getBookingReadinessDetail(
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(eq(bookings.id, bookingId))
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!row) return null;
 
-  const readinessRows = await listTripReadiness(db, row.shopId, row.tripId);
+  const readinessRows = await listTripReadiness(db, shopId, row.tripId);
   const match = readinessRows.find((entry) => entry.booking.id === bookingId);
   // A cancelled booking still resolves (so the page can say so plainly) but the
   // readiness engine only knows non-cancelled roster rows; fail closed if it's
   // gone from the roster for any other reason.
   const readiness = match?.readiness ?? unavailableReadiness();
-  const requirement = match?.requirement ?? (await getTripRequirements(db, row.shopId, row.tripId));
+  const requirement = match?.requirement ?? (await getTripRequirements(db, shopId, row.tripId));
 
   return {
     shop: { name: row.shopName, timezone: row.timezone },

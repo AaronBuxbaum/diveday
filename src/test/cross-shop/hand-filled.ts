@@ -19,6 +19,7 @@ import {
   depositBalancesFor,
   startBalanceCheckout,
 } from "@/db/money/checkouts/balance";
+import { giveBackEmptiedCheckout } from "@/db/money/parked-refunds";
 import { setSeatSource } from "@/db/money/payments";
 import {
   seatHeldFromCheckout,
@@ -281,6 +282,15 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<unknown, Hand
   ],
   [capRefundsToSeats, (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0]],
   [
+    giveBackEmptiedCheckout,
+    (p) => [
+      p.shop.id,
+      { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+      [{ bookingId: p.values.checkoutBookingId }, { bookingId: p.values.depositBookingId }],
+      [],
+    ],
+  ],
+  [
     stripeHeldAfterRefund,
     (p) => [
       p.shop.id,
@@ -321,6 +331,18 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<unknown, Hand
         source: { from: "hand" },
       },
     ],
+  ],
+  [
+    "money/parked-refunds.ts:takeParkedRefundOffSeat",
+    (p) => [
+      { shopId: p.shop.id, bookingId: p.values.emptiedBookingId },
+      { id: p.values.emptiedCheckoutId, stripeSessionId: "cs_swept_emptied" },
+      { id: p.values.parkedRefundId, amountCents: 1 },
+    ],
+  ],
+  [
+    "money/parked-refunds.ts:spendParkedRefund",
+    (p) => [p.shop.id, { id: p.values.parkedRefundId, amountCents: 1 }, 1],
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,

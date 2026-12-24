@@ -33,7 +33,7 @@ import { insertTrip } from "@/test/rows";
  * changed, or if shop B is left a row whose foreign key points at one of A's.
  * Each is also called as shop A, so the sweep is seen to find A's data
  * when it is meant to. A function that takes no shop carries `no-shop-ok: <why>`
- * or `caller-checked-ok: <why>` above it; one that is neither fails here.
+ * above it; one that is neither fails here.
  */
 
 const ROOT = process.cwd();
@@ -144,7 +144,7 @@ describe("the cross-shop sweep", () => {
     const unclassified = of("unclassified").map((verdict) => functionKey(verdict.fn));
     expect(
       unclassified,
-      "takes no shop: give it one, or write `// no-shop-ok: <why>` (or `// caller-checked-ok: <why>`) above it",
+      "takes no shop: give it one, or write `// no-shop-ok: <why>` above it",
     ).toEqual([]);
 
     const stale = of("staleTag").map((verdict) => functionKey(verdict.fn));

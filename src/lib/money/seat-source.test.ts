@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lineWithoutReceipt, namesReceipt, receiptColumns, receiptHeldCents } from "./seat-source";
+import {
+  lineWithoutReceipt,
+  namesReceipt,
+  receiptColumns,
+  receiptHeldCents,
+  type SeatSourceLine,
+  seatHeldCents,
+} from "./seat-source";
 
 const CHECKOUT = { checkoutId: "checkout-1" };
 const ORDER = { orderId: "order-1" };
@@ -87,4 +94,32 @@ describe("lineWithoutReceipt", () => {
       });
     },
   );
+});
+
+describe("seatHeldCents", () => {
+  const hand = (sourceHeldCents: number | null): SeatSourceLine => ({
+    sourceKind: "hand",
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents,
+  });
+  const receipt = (from: typeof CHECKOUT | typeof ORDER, sourceHeldCents: number) => ({
+    ...receiptColumns(from),
+    sourceHeldCents,
+  });
+
+  it("adds the newest line of each source", () => {
+    const newestFirst = [receipt(CHECKOUT, 2_000), hand(500), receipt(ORDER, 7_000)];
+    expect(seatHeldCents([...newestFirst, receipt(CHECKOUT, 3_000), hand(900)])).toBe(9_500);
+  });
+
+  it("counts nothing from before a decision", () => {
+    const decision = { ...hand(0), sourceKind: "decision" as const };
+    expect(seatHeldCents([receipt(ORDER, 7_000), decision, receipt(CHECKOUT, 3_000)])).toBe(7_000);
+  });
+
+  it("counts an unstated hand amount, and an entry that names no source, as nothing", () => {
+    const unnamed = { ...hand(null), sourceKind: null };
+    expect(seatHeldCents([hand(null), unnamed, receipt(ORDER, 7_000)])).toBe(7_000);
+  });
 });

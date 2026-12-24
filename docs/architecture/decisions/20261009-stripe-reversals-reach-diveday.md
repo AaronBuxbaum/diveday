@@ -43,6 +43,13 @@ the `order.refunded` the shop's books needed. A dispute was invisible until the 
   matched, no DiveDay refund runs against any seat of that checkout (`needs_reconciliation`): the
   money may already be that seat's. When no seat of the checkout still holds money from it, the
   refund is counted on the checkout and not held: there is no seat to offer. `src/features/money/unattributed-refunds.ts`.
+  *Amended 2026-12-24 (product owner):* a **whole** refund of the checkout, in one refund or several,
+  is not held. Nothing is left to attribute, so in the transaction that records it every seat still
+  holding money from it gives its share back, every canceled seat's hold on it closes, and any earlier
+  held amount closes with them, leaving staff nothing to match (`giveBackEmptiedCheckout`,
+  `src/db/money/parked-refunds.ts`). A seat that paid only from it reads refunded and is blocked from
+  boarding at once; a seat with other money keeps what that money covers. A partial refund still waits
+  for staff and changes no seat.
 - **Stripe is asked only what it can answer.** The lookup runs with a key of the event's own mode,
   and a 4xx from it is read as "not DiveDay's" (logged, 200); only the network, a 429 or a 5xx is
   retried. A tip's PaymentIntent is recorded as its session completes, so a tip's refund or dispute
@@ -78,12 +85,15 @@ the `order.refunded` the shop's books needed. A dispute was invisible until the 
   reverses the recorded refund on the order or checkout (and on a seat DiveDay refunded itself),
   and the diver shows as owed on the Orders index until a new refund brings `refunded_cents`
   back. Nothing is re-issued automatically, and the accounting integrations are not told.
-- A party checkout's dashboard refund is counted on the checkout but on no seat, so Reports still
+- A party checkout's partial dashboard refund is counted on the checkout but on no seat, so Reports still
   shows those seats in full until staff pick the right one on the Orders index; automatic refunds
   of that checkout's seats wait with it. Today still counts it among the payments that need a
   check.
 - DiveDay's own refund write still adds its amount rather than setting Stripe's cumulative
   figure: setting it would swallow a dashboard refund made in the same minutes, which then never
   reaches the books. A confirmed-but-unrecorded own refund is held off by the deferral instead.
+- If a whole refund of a party checkout later fails at the bank, its seats stay blocked until the
+  desk takes money for them: Stripe names no seat for the returned amount. That open row does not stop
+  a hand mark, and a hand mark does not close it, because the whole amount is still at Stripe.
 - A tip's refund or dispute is not recorded anywhere.
 - Leaving costs one migration: drop the PaymentIntent columns, `refunded_cents` and the table.

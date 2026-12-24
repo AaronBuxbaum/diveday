@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   changedExpectations,
   excuses,
-  loweredFloors,
-  newAbsorbedReasons,
   parseExpect,
   parseHunks,
   raisedAllowances,
@@ -120,19 +118,7 @@ describe("reading tests", () => {
   });
 });
 
-describe("reading floors and allowances", () => {
-  it("finds a lowered or removed floor and ignores a rise", () => {
-    const before = { "//": "x", "src/a.ts": 90, "src/b.ts": 80, "src/c.ts": 70, "src/d.ts": 60 };
-    const after = { "//": "x", "src/a.ts": 85, "src/b.ts": 95, "src/d.ts": 60 };
-    expect(loweredFloors(before, after, () => true)).toEqual([
-      { key: "src/a.ts", was: 90, now: 85 },
-      { key: "src/c.ts", was: 70, now: null },
-    ]);
-    expect(loweredFloors(before, after, (key) => key !== "src/c.ts")).toEqual([
-      { key: "src/a.ts", was: 90, now: 85 },
-    ]);
-  });
-
+describe("reading allowances", () => {
   it("finds a ratchet allowance that rose or appeared", () => {
     const before = { architecture: { "src/a.ts": 1 }, copy: { "//": "x" } };
     const after = { architecture: { "src/a.ts": 3, "src/b.ts": 2 }, copy: { "//": "x" } };
@@ -142,12 +128,6 @@ describe("reading floors and allowances", () => {
     ]);
     expect(raisedAllowances(after, before)).toEqual([]);
   });
-
-  it("quotes only reasons newly recorded as absorbed", () => {
-    const before = { "//absorbed": [{ why: "old" }] };
-    const after = { "//absorbed": [{ why: "old" }, { why: "dead code deleted" }] };
-    expect(newAbsorbedReasons(before, after)).toEqual(["dead code deleted"]);
-  });
 });
 
 describe("rule files and the author's statement", () => {
@@ -156,10 +136,13 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/check-tenant-gates.test.mjs")).toBeNull();
     expect(ruleFileKind(".github/workflows/ci.yml")?.kind).toBe("ci");
     expect(ruleFileKind("biome.json")?.kind).toBe("lint");
-    expect(ruleFileKind("scripts/mutation/floors.json")?.kind).toBe("floors");
+    expect(ruleFileKind("scripts/mutation/weekly-files.json")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/mutation/policy.json")?.kind).toBe("policy");
     expect(ruleFileKind("scripts/mutation/run.mjs")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/ci-merge-verdict.mjs")?.kind).toBe("verdict");
+    for (const judge of ["reviews-status", "review-receipt", "review-proof"]) {
+      expect(ruleFileKind(`scripts/${judge}.mjs`)?.kind).toBe("verdict");
+    }
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
     expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");
@@ -254,35 +237,7 @@ describe("the referee's report", () => {
     expect(result.needsEyes[0].ask).toContain("rounded down to the cent");
   });
 
-  it("raises a lowered coverage floor and lists a recorded fall", () => {
-    const floors = (value, absorbed = []) =>
-      JSON.stringify({ "//absorbed": absorbed, "src/lib/boarding/readiness.ts": value });
-    const result = report({
-      changes: [change("scripts/coverage-floors.json")],
-      before: () => floors(99),
-      after: () => floors(90, [{ why: "dead branch deleted" }]),
-    });
-    expect(result.needsEyes[0].what).toContain("lowered from 99% to 90%");
-    expect(result.watch.join("\n")).toContain("dead branch deleted");
-  });
-
-  it("raises a lowered breakage-drill floor and a rise in what the sweep cannot check", () => {
-    const drillFloors = (value) =>
-      JSON.stringify({ "//": "x", "src/lib/boarding/readiness.ts": value });
-    const lowered = report({
-      changes: [change("scripts/mutation/floors.json")],
-      before: () => drillFloors(93),
-      after: () => drillFloors(80),
-    });
-    expect(lowered.needsEyes[0].what).toContain(
-      "breakage-drill score floor was lowered from 93% to 80%",
-    );
-    const raisedFloor = report({
-      changes: [change("scripts/mutation/floors.json")],
-      before: () => drillFloors(80),
-      after: () => drillFloors(93),
-    });
-    expect(raisedFloor.loosens).toBe(0);
+  it("raises a rise in what the sweep cannot check", () => {
     const sweep = (count) => JSON.stringify({ "//": "x", notFillable: count });
     const worse = report({
       changes: [change("scripts/cross-shop-coverage.json")],

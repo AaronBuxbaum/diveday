@@ -44,12 +44,12 @@ export type TypedFill =
  */
 export type Param = Slot & { fields?: Slot[]; each?: true };
 
-/** `<kind>-ok: <why>` directly above a function that takes no shop (ADR 20261122-cross-shop-sweep). */
-export type NoShopTag = { kind: string; why: string };
+/** `no-shop-ok: <why>` directly above a function that takes no shop (ADR 20261122-cross-shop-sweep). */
+export type NoShopTag = { why: string };
 
 export type DbFunction = { file: string; name: string; params: Param[]; tag?: NoShopTag };
 
-const NO_SHOP_TAG = /^\s*(?:\/\/|\/\*\*?)?[\s*]*(no-shop|caller-checked)-ok:[ \t]*(\S.*?)[ \t]*$/m;
+const NO_SHOP_TAG = /^\s*(?:\/\/|\/\*\*?)?[\s*]*no-shop-ok:[ \t]*(\S.*?)[ \t]*$/m;
 
 function tagInCommentsAbove(
   text: string,
@@ -61,7 +61,7 @@ function tagInCommentsAbove(
     if (comment.end > from || text.slice(comment.end, from).trim() !== "") continue;
     from = comment.start;
     const found = NO_SHOP_TAG.exec(comment.value);
-    if (found) return { kind: found[1] ?? "", why: found[2] ?? "" };
+    if (found) return { why: found[1] ?? "" };
   }
   return undefined;
 }

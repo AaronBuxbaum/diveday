@@ -38,7 +38,7 @@ ${LINE} no-shop-ok: a token names its own shop
 export async function tagged(db: AppDb, token: string) {}
 ${BLOCK}
   Says more first.
-  caller-checked-ok: the caller matched the id
+  no-shop-ok: runs for every shop
 ${END}
 export const taggedArrow = async (db: AppDb, id: string) => {};
 ${LINE} no-shop-ok:
@@ -166,7 +166,7 @@ describe("classification", () => {
     expect(classify(fn, fillable).kind).toBe("unclassified");
     expect(classify(fn, fillable, () => [{ shopId: "shop-b" }])).toMatchObject({ kind: "swept" });
     // Swept by hand and excused at once is a contradiction, and fails.
-    const excused = { ...fn, tag: { kind: "no-shop", why: "stale" } as const };
+    const excused = { ...fn, tag: { why: "stale" } };
     expect(classify(excused, fillable, () => []).kind).toBe("staleTag");
   });
 
@@ -191,10 +191,7 @@ describe("classification", () => {
     expect(kind("noShop").kind).toBe("unclassified");
     expect(kind("noReason").kind).toBe("unclassified");
     expect(kind("tagged")).toMatchObject({ reason: "a token names its own shop" });
-    expect(kind("taggedArrow").fn.tag).toEqual({
-      kind: "caller-checked",
-      why: "the caller matched the id",
-    });
+    expect(kind("taggedArrow").fn.tag).toEqual({ why: "runs for every shop" });
   });
 
   it("fails a tagged function that has since gained a shop", () => {

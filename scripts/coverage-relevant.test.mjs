@@ -13,7 +13,7 @@ describe("coverageRelevant", () => {
     "src/db/bookings/bookings/create.test.ts",
     "vitest.config.ts",
     "src/test/db.ts",
-    "scripts/coverage-floors.json",
+    "scripts/coverage-floors.mjs",
     "pnpm-lock.yaml",
     ".github/workflows/ci.yml",
   ])("keeps coverage for %s", (file) => {

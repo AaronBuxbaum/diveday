@@ -59,13 +59,9 @@ const RULE_FILES = [
   [
     "registry",
     "the list of repository checks",
-    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant)\.mjs$/,
+    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant|fetch-base-coverage|diff-counts)\.mjs$/,
   ],
-  [
-    "floors",
-    "a coverage floor or allowance",
-    /^scripts\/(?:coverage-floors|cross-shop-coverage|mutation\/floors)\.json$/,
-  ],
+  ["floors", "a stored allowance", /^scripts\/cross-shop-coverage\.json$/],
   [
     "policy",
     "the setting that makes an uncaught breakage drill block or only warn",
@@ -80,7 +76,7 @@ const RULE_FILES = [
   [
     "verdict",
     "what makes CI fail or the risk card speak",
-    /^scripts\/(?:ci-merge-verdict|risk-card|guardrail-areas)\.mjs$/,
+    /^scripts\/(?:ci-merge-verdict|reviews-status|review-receipt|review-proof|risk-card|guardrail-areas)\.mjs$/,
   ],
   ["lint", "a lint rule", /^(?:biome\.json|scripts\/lint-rules\/.*)$/],
   ["types", "the type checker's settings", /^(?:src\/worker\/)?tsconfig(?:\.product)?\.json$/],
@@ -210,7 +206,7 @@ export const AREAS = [
   {
     id: "rules",
     label: "The rules that judge changes",
-    sentence: "tests, checks, floors, CI settings and the rules agents follow",
+    sentence: "tests, checks, allowances, CI settings and the rules agents follow",
     weighty: false,
     match: (file) => ruleFileKind(file) !== null,
   },
