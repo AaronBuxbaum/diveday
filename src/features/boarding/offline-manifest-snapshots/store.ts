@@ -16,6 +16,7 @@ import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { asDayWindows } from "@/db/trips/trip-meeting-windows";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
+import { firstRow } from "@/lib/platform/must-exist";
 import type { DayWindow } from "@/lib/trips/trip-days";
 import { offerLiveRecounts, readRosterAssignments } from "./roster-witnesses";
 
@@ -67,7 +68,7 @@ export async function nextOfflineManifestSnapshotWithWindows(
   if (!(await lockOwnedTrip(db, shopId, tripId))) return null;
   const revisions = offlineManifestSnapshotRevisions;
   // A later statement: under READ COMMITTED one that waited for the lock keeps its earlier snapshot.
-  const [row] = await db
+  const rows = await db
     .insert(revisions)
     .values({ shopId, tripId, revision: 1 })
     .onConflictDoUpdate({
@@ -82,7 +83,7 @@ export async function nextOfflineManifestSnapshotWithWindows(
         ),
       meetingWindows: meetingWindowsJson(tripId),
     });
-  return row;
+  return firstRow(rows, "the snapshot revision just written");
 }
 
 async function currentOfflineManifestSnapshotRevision(

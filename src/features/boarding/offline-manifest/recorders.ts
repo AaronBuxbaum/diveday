@@ -16,6 +16,7 @@ import {
   type OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
+import { mustExist } from "@/lib/platform/must-exist";
 import type { SavedCopyAction } from "./saved-copy";
 
 function refusalMessage(t: OfflineManifestTranslator, error: unknown): string {
@@ -99,7 +100,7 @@ export function offlineRecorders({
       dispatchSaved({ type: "loaded", envelope: next });
       setMessage(t("shared.offlineManifest.single.record.saved"));
       if (navigator.onLine) void reconcile();
-      const saved = next.events[next.events.length - 1];
+      const saved = mustExist(next.events.at(-1), "the tap just saved");
       return {
         ok: true as const,
         observedAt: saved.occurredAt,
