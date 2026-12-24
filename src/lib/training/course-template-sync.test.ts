@@ -52,6 +52,12 @@ describe("course template synchronization", () => {
     }
   });
 
+  it("keeps a day's meeting place through the stored baseline", () => {
+    const scheduleDays = [{ title: "Pool", meetingPlace: "The back gate", items: [] }];
+    const baseline = { ...courseTemplateSnapshot(template()), scheduleDays };
+    expect(parseCourseTemplateSnapshot(baseline)?.scheduleDays).toEqual(scheduleDays);
+  });
+
   it("identifies shop edits separately from untouched fields", () => {
     const baseline = courseTemplateSnapshot(template());
     const current = { ...baseline, overview: "The shop’s own explanation." };

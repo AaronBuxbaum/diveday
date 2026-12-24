@@ -7,7 +7,6 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   pgView,
@@ -24,13 +23,16 @@ import {
   DIVE_SPECIALTIES,
 } from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
-import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
+import { rentalPricingShape } from "@/lib/gear/rental-pricing-shape";
+import { DEFAULT_SHOP_RENTAL_ITEMS } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { passThroughFeeShape } from "@/lib/money/pass-through-fee";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
-import type { EmergencyReference } from "@/lib/safety/emergency-reference";
+import { publicStaffProfileSchema } from "@/lib/public-site/public-staff-profile";
+import { emergencyReferenceShape } from "@/lib/safety/emergency-reference-shape";
 import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
-import type { TripDefaults } from "@/lib/trips/trip-defaults";
+import { tripDefaultsShape } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { currencyCode } from "./currency";
 import { jsonOf, textList } from "./json";
@@ -82,14 +84,12 @@ export const shops = pgTable(
      * `shop_stripe_accounts.default_currency` is advisory.
      */
     currency: currencyCode("currency").notNull().default("usd"),
-    tripDefaults: jsonb("trip_defaults").$type<TripDefaults | null>(),
+    tripDefaults: jsonOf("trip_defaults", tripDefaultsShape),
     taxEnabled: boolean("tax_enabled").notNull().default(false),
     /** The shop's own answer; null follows its country (`shopPricesIncludeTax`). */
     pricesIncludeTax: boolean("prices_include_tax"),
     /** Conservation/park fee passed through per diver. */
-    passThroughFee: jsonb("pass_through_fee")
-      .$type<{ name: string; amountCents: number } | null>()
-      .default(null),
+    passThroughFee: jsonOf("pass_through_fee", passThroughFeeShape.nullable()).default(null),
     jurisdiction: medicalJurisdiction("jurisdiction").notNull().default("rstc"),
     /**
      * Display and entry only; `dive_sites.max_depth_meters` is always metres.
@@ -224,8 +224,7 @@ export const shops = pgTable(
       .notNull()
       .default([...DEFAULT_SHOP_RENTAL_ITEMS]),
     /** Minor units; unpriced reads "ask the shop". */
-    rentalPricing: jsonb("rental_pricing")
-      .$type<RentalPricing>()
+    rentalPricing: jsonOf("rental_pricing", rentalPricingShape)
       .notNull()
       .default({ setCents: null, perItemCents: {}, nitroxCents: null }),
     /**
@@ -246,8 +245,7 @@ export const shops = pgTable(
      * **The numbers a crew reaches for during, not after**, carried in the encrypted offline
      * snapshot. DiveDay ships no values: a default would be a confidently wrong number.
      */
-    emergencyReference: jsonb("emergency_reference")
-      .$type<EmergencyReference>()
+    emergencyReference: jsonOf("emergency_reference", emergencyReferenceShape)
       .notNull()
       .default({ lines: [], vessel: "", shoreContact: "", plan: "" }),
     /**
@@ -595,10 +593,10 @@ export const peopleWithRemoved = pgTable(
      */
     crewPublicName: text("crew_public_name"),
     publicStaffProfileEnabled: boolean("public_staff_profile_enabled").notNull().default(false),
-    publicStaffProfile:
-      jsonb("public_staff_profile").$type<
-        import("@/lib/public-site/public-staff-profile").PublicStaffProfile
-      >(),
+    publicStaffProfile: jsonOf(
+      "public_staff_profile",
+      z.strictObject(publicStaffProfileSchema.shape),
+    ),
     /**
      * Opted out of courtesy email (`courtesy-email.ts`); never suppresses confirmations, waiver
      * requests, reminders or a conditions hold.

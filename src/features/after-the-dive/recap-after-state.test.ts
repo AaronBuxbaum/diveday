@@ -108,8 +108,7 @@ describe("buildAfterStateProps", () => {
           durationSeconds: 1800,
           maxDepthMeters: 12,
           sourceId: "private-source-id",
-          // @ts-expect-error a gas shaped as no parser writes it, to prove none is read
-          gases: [{ private: "not for recap" }],
+          gases: [{ id: "private-gas-id", oxygenFraction: 0.32, heliumFraction: null }],
         }),
       });
     }
@@ -139,7 +138,7 @@ describe("buildAfterStateProps", () => {
       data.personId,
       "private annotation",
       "private-source-id",
-      "not for recap",
+      "private-gas-id",
     ])
       expect(text).not.toContain(secret);
     expect(morning.sheet).not.toHaveProperty("computerDives");

@@ -22,15 +22,15 @@ export function canonicalAgency(agency: string): string {
  * One block of a course's day plan; `startTime`/`endTime` are "HH:mm" wall clock (nothing schedules
  * against them), `timeNote` the fallback for a day with no fixed clock.
  */
-export type CourseScheduleDay = {
-  title: string;
-  startTime?: string;
-  endTime?: string;
-  timeNote?: string;
-  /** The shop-authored meeting place for this day of the course outline. */
-  meetingPlace?: string;
-  items: string[];
-};
+export const courseScheduleDay = z.strictObject({
+  title: z.string(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  timeNote: z.string().optional(),
+  meetingPlace: z.string().optional(),
+  items: z.array(z.string()),
+});
+export type CourseScheduleDay = z.infer<typeof courseScheduleDay>;
 
 /** A full run may use its authored outline; a partial session has no day mapping. */
 export function courseDaysForMeetings(
@@ -246,19 +246,19 @@ export function resolveCourseContentDepths<
   };
 }
 
-export type CourseFaq = { question: string; answer: string };
+export const courseFaq = z.strictObject({ question: z.string(), answer: z.string() });
+export type CourseFaq = z.infer<typeof courseFaq>;
 
 /**
  * One thing a student works through before day one (ADR 20261008-course-learning-materials): a link the
  * shop pasted; nothing claims enrolment (H-20261007-request-supported-c-card). Optional keys are omitted.
  */
-export type CourseLearningMaterial = {
-  name: string;
-  /** An `https:` link, always — it lands in an email and on a page a diver taps. */
-  url?: string;
-  /** One short line: "Finish before day 1", "Bring it to the pool". */
-  note?: string;
-};
+export const courseLearningMaterial = z.strictObject({
+  name: z.string(),
+  url: z.string().optional(),
+  note: z.string().optional(),
+});
+export type CourseLearningMaterial = z.infer<typeof courseLearningMaterial>;
 
 const learningMaterialInputSchema = z.object({
   name: z.string().max(LEARNING_MATERIAL_LIMITS.name).optional().default(""),
@@ -326,10 +326,8 @@ export function readLearningMaterials(value: unknown): CourseLearningMaterial[] 
 }
 
 /** One gallery photo and its own caption, so captions cannot slide; `alt` "" means none yet (`resolveImageAlt`). */
-export type CourseGalleryPhoto = {
-  url: string;
-  alt: string;
-};
+export const courseGalleryPhoto = z.strictObject({ url: z.string(), alt: z.string() });
+export type CourseGalleryPhoto = z.infer<typeof courseGalleryPhoto>;
 
 /** A course's marketing surface: render-only fields; operational ones live on the row. */
 export type CourseContent = {

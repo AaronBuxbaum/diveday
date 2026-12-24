@@ -4,20 +4,21 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type {
-  RecoveryActivityEventCode,
-  RecoveryActivitySnapshot,
+import { z } from "zod";
+import {
+  type RecoveryActivityEventCode,
+  recoveryActivitySnapshot,
 } from "@/lib/trips/recovery-activities";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { tripBlowoutDivers, tripBlowouts } from "./dive-day";
+import { jsonOf } from "./json";
 
 /** A complimentary, non-diving activity, arranged after a departure is cancelled. */
 export const recoveryActivities = pgTable(
@@ -92,7 +93,7 @@ export const recoveryActivityOffers = pgTable(
     actorPersonId: uuid("actor_person_id")
       .notNull()
       .references(() => peopleWithRemoved.id),
-    snapshot: jsonb("snapshot").$type<RecoveryActivitySnapshot>().notNull(),
+    snapshot: jsonOf("snapshot", recoveryActivitySnapshot).notNull(),
     preparedAt: appNowTimestamp("prepared_at").notNull(),
   },
   (t) => [
@@ -192,15 +193,16 @@ export const recoveryActivityEvents = pgTable(
     requestHash: text("request_hash").notNull(),
     resultRevision: integer("result_revision").notNull(),
     code: text("code").$type<RecoveryActivityEventCode>().notNull(),
-    transition: jsonb("transition")
-      .$type<{
-        expectedRevision: number;
-        capacity?: number;
-        blowoutDiverId?: string;
-        priorPersonId?: string;
-        canonicalPersonId?: string;
-      }>()
-      .notNull(),
+    transition: jsonOf(
+      "transition",
+      z.strictObject({
+        expectedRevision: z.number(),
+        capacity: z.number().optional(),
+        blowoutDiverId: z.string().optional(),
+        priorPersonId: z.string().optional(),
+        canonicalPersonId: z.string().optional(),
+      }),
+    ).notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
   },
   (t) => [

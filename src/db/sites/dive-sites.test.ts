@@ -107,6 +107,11 @@ describe("dive-site library", () => {
     const [updated] = await db.select().from(diveSites).where(eq(diveSites.id, imported.id));
     expect(updated?.sourceTemplateVersion).toBe(next);
     expect(updated?.description).toBe("Our local briefing for this boat.");
+    const kept = updated?.templateUpdateUndo?.snapshot;
+    expect(kept).toMatchObject({ description: "Our local briefing for this boat." });
+    for (const field of ["id", "shopId", "planningNoteByPersonId", "templateUpdateUndo"]) {
+      expect(kept).not.toHaveProperty(field);
+    }
     // **A pull is a second writer of the prose the editor owns**, so it moves
     // the edit generation like any other. If it did not, a briefing opened
     // before the pull would silently revert it on its next save — the
