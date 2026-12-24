@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   pgTable,
@@ -107,6 +108,7 @@ export const groupListDivers = pgTable(
     uniqueIndex("group_list_divers_one_per_email_idx")
       .on(table.groupListId, table.email)
       .where(sql`${table.deletedAt} is null`),
+    check("group_list_divers_email_lower", sql`${table.email} = lower(${table.email})`),
     emailCheck("group_list_divers_email_canonical", table.email),
   ],
 );

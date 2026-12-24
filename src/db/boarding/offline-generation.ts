@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, tripsWithDeleted } from "@/db/schema";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /**
  * A generation is a fingerprint of one state of a meeting or seat, not a counter: `next_offline_generation`
@@ -33,12 +34,14 @@ export async function keepingSeatGeneration<T>(
   write: () => Promise<T>,
 ): Promise<T> {
   const seat = and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId));
-  const [held] = await tx
-    .select({ offlineAssignmentGeneration: bookings.offlineAssignmentGeneration })
-    .from(bookings)
-    .where(seat);
+  const held = firstRow(
+    await tx
+      .select({ offlineAssignmentGeneration: bookings.offlineAssignmentGeneration })
+      .from(bookings)
+      .where(seat),
+    "the locked seat",
+  );
   const written = await write();
-  // mutation-ok: the caller holds the seat's lock, so its row is there
-  if (held) await tx.update(bookings).set(held).where(seat);
+  await tx.update(bookings).set(held).where(seat);
   return written;
 }

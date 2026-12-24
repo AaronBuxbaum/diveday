@@ -16,7 +16,6 @@ export const DIVER_PHONE_MAX = 40;
 
 export const diverNameSchema = z.string().trim().min(1).max(DIVER_NAME_MAX);
 export const blankableDiverNameSchema = z.string().trim().max(DIVER_NAME_MAX);
-/** Forms and messages share it: an address the app stored is one it can send to. 320 is RFC 5321's practical limit. */
 export const emailSchema = z.email().max(DIVER_EMAIL_MAX);
 export const diverPhoneSchema = z.string().trim().max(DIVER_PHONE_MAX);
 

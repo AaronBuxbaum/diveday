@@ -25,7 +25,7 @@ import {
 } from "@/lib/accounts/capabilities";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { inStoredForm } from "./email-check";
+import { emailCheck } from "./email-check";
 import { setupRequests } from "./funnel";
 import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
@@ -148,7 +148,7 @@ export const capabilities = pgTable(
               SUBJECT_COLUMNS.map(([other, otherColumn]) =>
                 other === subject
                   ? subject === "shop_address"
-                    ? sql`${table[otherColumn]} is not null and ${inStoredForm(table.sentTo)}`
+                    ? sql`${table[otherColumn]} is not null and ${table.sentTo} = lower(${table.sentTo})`
                     : sql`${table[otherColumn]} is not null`
                   : sql`${table[otherColumn]} is null`,
               ),
@@ -158,6 +158,7 @@ export const capabilities = pgTable(
         sql` or `,
       ),
     ),
+    emailCheck("capabilities_sent_to_canonical", table.sentTo),
     check(
       "capabilities_scope_by_purpose",
       sql`(${table.shopId} is null) = (${table.purpose}::text in (${sqlList(platformPurposes())}))`,

@@ -17,8 +17,7 @@ async function constraintBroken(query: SQL): Promise<string | undefined> {
     );
 }
 
-/** An insert of one row; PostgreSQL judges a CHECK before a foreign key, so an id may name nobody. */
-const inserted = (table: string, row: Record<string, string>) =>
+const insertWhoseIdsNameNobody = (table: string, row: Record<string, string>) =>
   sql`insert into ${sql.identifier(table)} (${sql.join(
     Object.keys(row).map((column) => sql.identifier(column)),
     sql`, `,
@@ -34,8 +33,7 @@ const group = {
   place: "Key Largo",
 };
 const shop = { shop_id: ID };
-/** Every other column a row of the table needs, by `table.column`. */
-const REST: Record<string, Record<string, string>> = {
+const OTHER_NEEDED_COLUMNS: Record<string, Record<string, string>> = {
   "people.email": { ...shop, full_name: "Ana" },
   "user_accounts.email": { person_id: ID },
   "bookings.delivery_email": { ...shop, trip_id: ID, person_id: ID, booked_as: "diver" },
@@ -79,6 +77,7 @@ const REST: Record<string, Record<string, string>> = {
   },
   "notification_send_queue.recipient_email": { ...shop, idempotency_key: "k", next_attempt_at: AT },
   "notification_send_queue.subject_email": { ...shop, idempotency_key: "k", next_attempt_at: AT },
+  "capabilities.sent_to": { purpose: "shore_alert_stop", ...shop, token_hash: "h" },
   "shop_contact_email_confirmation_tokens.email": { ...shop, token_hash: "h", expires_at: AT },
   "waiver_records.guardian_email": {
     ...shop,
@@ -90,10 +89,7 @@ const REST: Record<string, Record<string, string>> = {
   },
 };
 
-/** Held by another CHECK: `capabilities_subject_by_purpose` (`capabilities.test.ts`). */
-const HELD_ELSEWHERE = ["capabilities.sent_to"];
-/** Shown back as typed. */
-const AS_TYPED = [
+const SHOWN_AS_TYPED = [
   "shops.contact_email",
   "shops.shore_alert_email",
   "shops.bookkeeper_email",
@@ -114,24 +110,26 @@ const emailColumns = Object.values(schema).flatMap((table) =>
 
 it("covers every column that holds an email address", () => {
   expect([...new Set(emailColumns)].sort()).toEqual(
-    [...Object.keys(REST), ...HELD_ELSEWHERE, ...AS_TYPED].sort(),
+    [...Object.keys(OTHER_NEEDED_COLUMNS), ...SHOWN_AS_TYPED].sort(),
   );
 });
 
-describe.each(Object.entries(REST))("%s", (name, rest) => {
+describe.each(Object.entries(OTHER_NEEDED_COLUMNS))("%s", (name, rest) => {
   const [table = "", column = ""] = name.split(".");
   it.each(["Ana@Example.com", " ana@example.com", "ana@example.com "])(
     "refuses %j",
     async (raw) => {
-      expect(await constraintBroken(inserted(table, { ...rest, [column]: raw }))).toBe(
-        `${table}_${column}_canonical`,
-      );
+      expect(
+        await constraintBroken(insertWhoseIdsNameNobody(table, { ...rest, [column]: raw })),
+      ).toBe(`${table}_${column}_canonical`);
     },
   );
 
   it("takes the stored form", async () => {
     expect(
-      await constraintBroken(inserted(table, { ...rest, [column]: "ana@example.com" })),
+      await constraintBroken(
+        insertWhoseIdsNameNobody(table, { ...rest, [column]: "ana@example.com" }),
+      ),
     ).not.toBe(`${table}_${column}_canonical`);
   });
 });

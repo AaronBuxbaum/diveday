@@ -2,30 +2,12 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "87992d9e-b77f-4a64-86ee-ccb66baa9206",
+  "id": "b9eaa9cb-4a9b-4fae-af70-81e38540fc7d",
   "prevIds": [
+    "621d925a-078a-44d7-9c8b-ab44ce679b73",
     "39bbbcbb-22ca-46bf-bf83-57d9aa23b0ea"
   ],
   "footprints": [
-    {
-      "statementType": "drop_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "group_list_divers"
-      ],
-      "writes": [
-        "s|ck|public.group_list_divers.group_list_divers_email_lower",
-        "n|ck|public.group_list_divers.group_list_divers_email_lower",
-        "e|ck|public.group_list_divers.group_list_divers_email_lower",
-        "n|con|public.group_list_divers.group_list_divers_email_lower"
-      ],
-      "reads": [
-        "n|tbl|public.group_list_divers",
-        "n|sch|public",
-        "e|col|public.group_list_divers.email"
-      ]
-    },
     {
       "statementType": "add_check",
       "statementTarget": [
@@ -43,6 +25,25 @@
         "n|tbl|public.bookings",
         "n|sch|public",
         "n|col|public.bookings.delivery_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_sent_to_canonical",
+        "n|ck|public.capabilities.capabilities_sent_to_canonical",
+        "e|ck|public.capabilities.capabilities_sent_to_canonical",
+        "n|con|public.capabilities.capabilities_sent_to_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.sent_to"
       ]
     },
     {
@@ -291,40 +292,6 @@
         "n|sch|public",
         "n|col|public.waiver_records.guardian_email"
       ]
-    },
-    {
-      "statementType": "alter_check",
-      "statementTarget": [
-        "table",
-        "public",
-        "capabilities"
-      ],
-      "writes": [
-        "s|ck|public.capabilities.capabilities_subject_by_purpose"
-      ],
-      "reads": [
-        "n|tbl|public.capabilities",
-        "n|sch|public",
-        "n|col|public.capabilities.purpose",
-        "n|col|public.capabilities.interest_id",
-        "n|col|public.capabilities.person_id",
-        "n|col|public.capabilities.sent_to",
-        "n|col|public.capabilities.user_account_id",
-        "n|col|public.capabilities.setup_request_id",
-        "n|col|public.capabilities.waiver_record_id",
-        "n|col|public.capabilities.group_list_id",
-        "n|col|public.capabilities.group_list_diver_id",
-        "e|col|public.capabilities.purpose",
-        "e|col|public.capabilities.interest_id",
-        "e|col|public.capabilities.person_id",
-        "e|col|public.capabilities.sent_to",
-        "e|col|public.capabilities.user_account_id",
-        "e|col|public.capabilities.setup_request_id",
-        "e|col|public.capabilities.waiver_record_id",
-        "e|col|public.capabilities.group_list_id",
-        "e|col|public.capabilities.group_list_diver_id"
-      ],
-      "sqlHash": "c3ceef8035237bed"
     }
   ],
   "deltas": [
@@ -335,6 +302,16 @@
         "table": "bookings",
         "name": "bookings_delivery_email_canonical",
         "value": "\"delivery_email\" = lower(btrim(\"delivery_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "capabilities",
+        "name": "capabilities_sent_to_canonical",
+        "value": "\"sent_to\" = lower(btrim(\"sent_to\"))",
         "entityType": "checks"
       }
     },
@@ -466,17 +443,6 @@
         "name": "waiver_records_guardian_email_canonical",
         "value": "\"guardian_email\" = lower(btrim(\"guardian_email\"))",
         "entityType": "checks"
-      }
-    },
-    {
-      "op": "drop",
-      "key": "checks\u0000[\"public\",\"group_list_divers\",\"group_list_divers_email_lower\"]"
-    },
-    {
-      "op": "alter",
-      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_subject_by_purpose\"]",
-      "set": {
-        "value": "(\"purpose\"::text in ('interest_unsubscribe') and \"interest_id\" is not null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('courtesy_email_unsubscribe', 'weekly_digest_unsubscribe', 'calendar_assignments', 'calendar_shop_trips', 'diver_sign_in', 'diver_session', 'dock_board') and \"interest_id\" is null and \"person_id\" is not null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shore_alert_stop', 'bookkeeper_stop', 'shore_alert_confirm') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is not null and \"sent_to\" = lower(btrim(\"sent_to\")) and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('email_verification', 'password_reset', 'magic_sign_in', 'demo_sign_in', 'invite') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is not null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shop_setup') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is not null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('waiver_link', 'release_link') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is not null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_leader', 'group_join', 'group_boat') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is not null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_diver') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is not null)"
       }
     }
   ]
