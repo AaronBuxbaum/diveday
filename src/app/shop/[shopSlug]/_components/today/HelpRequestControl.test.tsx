@@ -289,7 +289,6 @@ const CREW = [
   { personId: "person-2", fullName: "Ana Lopez" },
 ];
 
-/** Two divers on Today who asked for help, under the one provider the page draws. */
 function renderTwoDivers() {
   return renderStaff(
     <HelpRequestProvider>
