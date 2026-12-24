@@ -743,7 +743,8 @@ export async function addAgencyListedCards(
       return { ok: true, added: input.cards.map((card) => card.kind) } as const;
     });
   } catch (error) {
-    if (violatesUniqueIndex(error, CARD_RULES.nitrox.numberIndex, CARD_RULES.specialty.numberIndex)) return { ok: false };
+    if (violatesUniqueIndex(error, CARD_RULES.nitrox.numberIndex, CARD_RULES.specialty.numberIndex))
+      return { ok: false };
     throw error;
   }
 }

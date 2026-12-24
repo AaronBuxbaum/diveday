@@ -31,7 +31,10 @@ describe("claimPartySeat and the indexes on bookings", () => {
     if (!party.ok) throw new Error(`party booking failed: ${party.reason}`);
     const [lead, member] = party.bookings;
     if (!lead || !member) throw new Error("party booking incomplete");
-    const seats = await issuePartySeatClaims(db, { shopId: shop.id, leadBookingId: lead.bookingId });
+    const seats = await issuePartySeatClaims(db, {
+      shopId: shop.id,
+      leadBookingId: lead.bookingId,
+    });
     const token = seats.find((seat) => seat.bookingId === member.bookingId)?.claim?.token;
     if (!token) throw new Error("expected a claim link");
     const claim = () =>

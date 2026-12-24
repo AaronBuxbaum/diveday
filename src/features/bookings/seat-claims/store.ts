@@ -412,7 +412,8 @@ export async function claimPartySeatRecord(
     .transaction((tx) => claimSeatRecord(tx, input))
     .catch((error: unknown): ClaimSeatResult => {
       // Two concurrent new-email claims on two seats both pass the serial check; the unique index catches the second, reported as the serial refusal.
-      if (violatesUniqueIndex(error, "bookings_trip_person_unique")) return { ok: false, reason: "already_booked" };
+      if (violatesUniqueIndex(error, "bookings_trip_person_unique"))
+        return { ok: false, reason: "already_booked" };
       throw error;
     });
 }

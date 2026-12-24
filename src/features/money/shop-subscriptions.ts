@@ -293,7 +293,8 @@ export async function applyBillingEffect(
     }
   } catch (error) {
     // Another shop's row holds the id: retrying cannot change that.
-    if (violatesUniqueIndex(error, "shop_subscriptions_stripe_subscription_unique")) return "subscription_claimed_elsewhere";
+    if (violatesUniqueIndex(error, "shop_subscriptions_stripe_subscription_unique"))
+      return "subscription_claimed_elsewhere";
     throw error;
   }
 }

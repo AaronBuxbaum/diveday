@@ -290,57 +290,57 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
       // Own savepoint: a taken slug would otherwise abort the caller's transaction and the retry with it.
       const [shop] = await db.transaction((savepoint) =>
         savepoint
-        .insert(shops)
-        .values({
-          name: identity.name,
-          slug: identity.slug,
-          timezone: DEMO_SHOP_TIMEZONE,
-          ...DEMO_SHOP_UNITS,
-          // Units and front-desk address left unconfirmed: the one fixture that can honestly show those states.
-          contactEmail: identity.emailFor("hello"),
-          contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
-          contactPhone: "+1 305 555 0142",
-          // A minted shop needs an address, or the catalog's distance sort renders "Shop location required".
-          // The shop's own detail, so `/api/test/reset` keeps it (`RESET_KEEPS`).
-          addressStreet: "100 Ocean Drive",
-          addressLocality: "Key Largo",
-          addressRegion: "FL",
-          addressPostalCode: "33037",
-          addressCountry: "US",
-          latitude: 25.0865,
-          longitude: -80.4473,
-          rentalItems: [
-            "bcd",
-            "regulator",
-            "wetsuit",
-            "mask",
-            "fins",
-            "weights",
-            "dive_computer",
-            "gopro",
-            "nitrox",
-          ],
-          rentalPricing: {
-            setCents: 4500,
-            perItemCents: {
-              bcd: 1500,
-              regulator: 1500,
-              wetsuit: 1200,
-              mask: 400,
-              fins: 400,
-              weights: 500,
-              dive_computer: 1000,
-              gopro: 2000,
+          .insert(shops)
+          .values({
+            name: identity.name,
+            slug: identity.slug,
+            timezone: DEMO_SHOP_TIMEZONE,
+            ...DEMO_SHOP_UNITS,
+            // Units and front-desk address left unconfirmed: the one fixture that can honestly show those states.
+            contactEmail: identity.emailFor("hello"),
+            contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
+            contactPhone: "+1 305 555 0142",
+            // A minted shop needs an address, or the catalog's distance sort renders "Shop location required".
+            // The shop's own detail, so `/api/test/reset` keeps it (`RESET_KEEPS`).
+            addressStreet: "100 Ocean Drive",
+            addressLocality: "Key Largo",
+            addressRegion: "FL",
+            addressPostalCode: "33037",
+            addressCountry: "US",
+            latitude: 25.0865,
+            longitude: -80.4473,
+            rentalItems: [
+              "bcd",
+              "regulator",
+              "wetsuit",
+              "mask",
+              "fins",
+              "weights",
+              "dive_computer",
+              "gopro",
+              "nitrox",
+            ],
+            rentalPricing: {
+              setCents: 4500,
+              perItemCents: {
+                bcd: 1500,
+                regulator: 1500,
+                wetsuit: 1200,
+                mask: 400,
+                fins: 400,
+                weights: 500,
+                dive_computer: 1000,
+                gopro: 2000,
+              },
+              nitroxCents: 1200,
             },
-            nitroxCents: 1200,
-          },
-          isDemo,
-          ...demoShopSwitches(),
-          hasShoreDiving: true,
-          hasPoolDiving: true,
-          ...(brand ? MINTED_DEMO_BRAND : {}),
-        })
-        .returning(),
+            isDemo,
+            ...demoShopSwitches(),
+            hasShoreDiving: true,
+            hasPoolDiving: true,
+            ...(brand ? MINTED_DEMO_BRAND : {}),
+          })
+          .returning(),
       );
       if (!shop) throw new Error("createDemoShop: failed to insert shop");
       return { shop, identity };

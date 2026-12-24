@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
-import type { AppDb } from "@/db/client";
 import { CARD_RULES } from "@/db/boarding/readiness/card-rules";
+import type { AppDb } from "@/db/client";
 import { recordActivityRow } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { cards, includingRemoved, people, peopleWithRemoved } from "@/db/schema/index";

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
 import { thrownViolation, whileViolating } from "@/test/unique-violation";
-import { CARD_RULES, type CardKind } from "./card-rules";
 import { reviewCard } from "./card-review";
+import { CARD_RULES, type CardKind } from "./card-rules";
 import { createCard } from "./certifications";
 
 const KINDS = ["level", "specialty", "nitrox"] as const satisfies readonly CardKind[];

@@ -197,7 +197,8 @@ async function retryTeamMutation<T extends FormBuddyTeamOutcome | BuddyTeamMutat
     try {
       return await db.transaction(run);
     } catch (error) {
-      if (violatesUniqueIndex(error, "buddy_team_members_booking_unique")) return { ok: false, reason: "already_teamed" };
+      if (violatesUniqueIndex(error, "buddy_team_members_booking_unique"))
+        return { ok: false, reason: "already_teamed" };
       if (!isLockWaitRefusal(error)) throw error;
       if (attempt === 2) return { ok: false, reason: "busy" };
       await new Promise((resolve) => setTimeout(resolve, 25));

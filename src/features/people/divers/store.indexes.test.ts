@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seededShopContext } from "@/test/db";
 import { thrownViolation, whileViolating } from "@/test/unique-violation";
-import { createDiver, deleteDiver, restoreDiver, editDiver } from "./store";
+import { createDiver, deleteDiver, editDiver, restoreDiver } from "./store";
 
 const EMAIL = "people_shop_email_unique";
 const OTHER = "people_shop_id_id_unique";

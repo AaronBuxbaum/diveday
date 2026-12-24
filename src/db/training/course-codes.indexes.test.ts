@@ -27,9 +27,9 @@ describe("issueCourseCode and the indexes on codes", () => {
         bookingId: seat.bookingId,
         staffPersonId: staff.person.id,
       });
-    await expect(
-      whileViolating(db, "course_elearning_codes", TEXT, issue),
-    ).rejects.toMatchObject(thrownViolation(TEXT));
+    await expect(whileViolating(db, "course_elearning_codes", TEXT, issue)).rejects.toMatchObject(
+      thrownViolation(TEXT),
+    );
     expect(await whileViolating(db, "course_elearning_codes", BOOKING, issue)).toEqual({
       ok: false,
       reason: "none_left",

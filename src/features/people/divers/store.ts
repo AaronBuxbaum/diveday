@@ -283,7 +283,8 @@ export async function editDiver(
     // Same race as the check above, closed instead of just narrowed
     // (people_shop_email_unique, CR-008): a concurrent write claimed this
     // email between the read and this write.
-    if (violatesUniqueIndex(error, "people_shop_email_unique")) return { ok: false, reason: "email_in_use" };
+    if (violatesUniqueIndex(error, "people_shop_email_unique"))
+      return { ok: false, reason: "email_in_use" };
     throw error;
   }
 }

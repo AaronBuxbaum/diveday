@@ -1,7 +1,6 @@
-import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { freshEachTurn } from "@/db/platform/query-helpers";
+import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";

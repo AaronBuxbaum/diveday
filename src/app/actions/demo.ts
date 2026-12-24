@@ -1,6 +1,5 @@
 "use server";
 
-import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,6 +10,7 @@ import { getDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
 import { demoRoleEmail } from "@/db/people/people";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { resetDemoSchedule } from "@/db/seed";
 import { dismissDemoStarts, getShopBySlug } from "@/db/shop-setup/shops";
 import {
