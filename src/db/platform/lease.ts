@@ -2,6 +2,7 @@ import { eq, isNull, lte, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import {
   bookings,
+  incidentReports,
   notificationSendQueue,
   platformBackupProgress,
   shopBackupDeliveryClaims,
@@ -72,5 +73,23 @@ export const shopBackupDeliveryLease = {
   columns: (until: Date | null, token: string | null) => ({
     leaseUntil: until,
     leaseToken: token,
+  }),
+};
+
+export const missingAlertLease = {
+  until: incidentReports.missingAlertLeaseUntil,
+  token: incidentReports.missingAlertLeaseToken,
+  columns: (until: Date | null, token: string | null) => ({
+    missingAlertLeaseUntil: until,
+    missingAlertLeaseToken: token,
+  }),
+};
+
+export const missingAllClearLease = {
+  until: incidentReports.missingAllClearLeaseUntil,
+  token: incidentReports.missingAllClearLeaseToken,
+  columns: (until: Date | null, token: string | null) => ({
+    missingAllClearLeaseUntil: until,
+    missingAllClearLeaseToken: token,
   }),
 };
