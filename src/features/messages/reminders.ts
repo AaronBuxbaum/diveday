@@ -223,6 +223,7 @@ async function reminderClockAndCorrections(db: AppDb, options: SendDueRemindersO
  * Idempotent: one `notification_deliveries` row per (booking, cadence kind)
  * suppresses both channels next run (ADR 20260721-scheduled-reminder-cadence).
  */
+// length-ok: over the limit when the rule was set
 export async function sendDueReminders(
   db: AppDb,
   options: SendDueRemindersOptions = {},

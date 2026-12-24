@@ -296,6 +296,7 @@ async function postPendingEvents(batch: {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
+    // effect-ok: over the limit when the rule was set
     timer = setTimeout(() => {
       controller.abort();
       reject(new OfflineManifestError("sync_unreachable"));
@@ -375,6 +376,7 @@ async function discardSyncReceiptNotes(
   });
 }
 
+// length-ok: over the limit when the rule was set
 export async function syncOfflineManifest(
   tripId: string,
   expectedShopSlug?: string,

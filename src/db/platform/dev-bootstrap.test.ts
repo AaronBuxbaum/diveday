@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { unseededTestDb } from "@/test/db";
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/seed", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/seed")>();
   return {
@@ -10,6 +11,7 @@ vi.mock("@/db/seed", async (importOriginal) => {
   };
 });
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/demo/demo-refresh", () => ({
   refreshCanonicalDemoSchedule: vi.fn(async () => ({
     found: true,

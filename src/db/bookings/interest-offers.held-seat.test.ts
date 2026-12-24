@@ -7,6 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };

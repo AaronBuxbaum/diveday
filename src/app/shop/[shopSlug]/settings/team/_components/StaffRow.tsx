@@ -46,6 +46,7 @@ const roleLabels = staffRoleLabelRecord;
 
 const EMPTY_PRINT_ROW_CLASS = "mt-4";
 
+// length-ok: over the limit when the rule was set
 export function StaffRow({
   member,
   credentials,

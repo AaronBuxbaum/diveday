@@ -215,6 +215,7 @@ type RepointOutcome =
     };
 
 /** The re-point's reads, refusals and writes, in the caller's transaction. */
+// length-ok: over the limit when the rule was set
 async function repointInTransaction(
   tx: DbExecutor,
   input: RepointHeldBookingInput,

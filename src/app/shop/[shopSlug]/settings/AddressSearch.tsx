@@ -63,6 +63,7 @@ function setField(form: HTMLFormElement, name: string, value: string) {
 }
 
 /** The shop's address: one search box, and the address it found. */
+// length-ok: over the limit when the rule was set
 export function AddressSearch({
   initial,
   enabled,

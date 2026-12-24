@@ -195,6 +195,7 @@ export async function moveBooking(
  * one difference (see {@link moveParty}): the seat keeps its party link and
  * the lead is not refused for the followers who are moving with it.
  */
+// length-ok: over the limit when the rule was set
 async function moveBookingIn(
   tx: DbExecutor,
   input: {

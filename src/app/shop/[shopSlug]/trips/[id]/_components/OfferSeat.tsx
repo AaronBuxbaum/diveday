@@ -18,16 +18,25 @@ import { useOfferDiscountBlank } from "./OfferDiscount";
 export type OfferSeatCopy = {
   /** The held send's undo row (ADR 20260906-before-you-ask, decision 2). */
   hold: SendHoldCopy;
+  // copy-type-ok: there when the rule was set
   offerSeat: string;
+  // copy-type-ok: there when the rule was set
   sent: string;
+  // copy-type-ok: there when the rule was set
   couldntSend: string;
   /** "Write to {name}" */
+  // copy-type-ok: there when the rule was set
   writeTo: string;
   /** "Copy message for {name}" */
+  // copy-type-ok: there when the rule was set
   copyFor: string;
+  // copy-type-ok: there when the rule was set
   copied: string;
+  // copy-type-ok: there when the rule was set
   copyFailed: string;
+  // copy-type-ok: there when the rule was set
   emailSubject: string;
+  // copy-type-ok: there when the rule was set
   emailBody: string;
 };
 
@@ -40,6 +49,7 @@ export type OfferSeatResult = { interestId: string; delivery: string };
 type Fallback = { interest: OfferSeatInterest; mailto: string | null; message: string };
 
 /** One held `seat_offer` send for the supplied interests, with Undo. */
+// length-ok: over the limit when the rule was set
 export function OfferSeat({
   formId,
   tripId,
@@ -110,6 +120,7 @@ export function OfferSeat({
   async function copyMessage(fallback: Fallback) {
     const ok = await copyToClipboard(fallback.message);
     setCopied((now) => ({ ...now, [fallback.interest.interestId]: ok ? "copied" : "failed" }));
+    // effect-ok: over the limit when the rule was set
     setTimeout(
       () =>
         setCopied((now) => {
@@ -134,6 +145,7 @@ export function OfferSeat({
     setFallbacks(next);
     if (!once && failed.length < results.length) {
       setEmailed(true);
+      // effect-ok: over the limit when the rule was set
       setTimeout(() => setEmailed(false), 4000);
     }
     if (once) setSpent(true);

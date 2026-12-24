@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

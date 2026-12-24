@@ -167,6 +167,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
  * first, then one list of facts (`GuestFact`: card, waiver, gear, last dive, who to call, pickup,
  * lunch, coming as, notes), each changed from the word at its row's end.
  */
+// length-ok: over the limit when the rule was set
 export function OpenedGuest({
   seat,
   context,

@@ -88,10 +88,12 @@ export function SiteFormShell({
   const submitting = useRef(false);
 
   // A refused submission stays on this page and remains a draft.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (state.attempt) submitting.current = false;
   }, [state.attempt]);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!leaveWarning) return;
     const warn = () => dirty.current && !submitting.current;
@@ -150,6 +152,7 @@ export function SiteFormShell({
     };
   }, [leaveWarning]);
 
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     const form = formRef.current;
     if (!form || !state.values) return;

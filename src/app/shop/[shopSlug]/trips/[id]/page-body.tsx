@@ -43,6 +43,7 @@ import { readStaffGates } from "./_lib/staff-gates";
  * one sentence, then one phase's panel, picked by `?phase=` or, absent it, the phase the trip is in
  * now; `?view=edit` is Edit trip.
  */
+// length-ok: over the limit when the rule was set
 export async function ManageTripPageBody({
   surface: { session, db, shop },
   params: { shopSlug, id: tripId },

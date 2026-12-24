@@ -19,6 +19,7 @@ import { reviewedBy } from "./review";
  * The people the story names come back as `Cast` handles (`cast.hana`), found
  * by name, not position.
  */
+// length-ok: over the limit when the rule was set
 export async function seedDivers(
   db: DbExecutor,
   shopId: string,

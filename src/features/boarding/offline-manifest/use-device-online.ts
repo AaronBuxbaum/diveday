@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 export function useDeviceOnline(): boolean {
   const [online, setOnline] = useState(() => navigator.onLine);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
     window.addEventListener("online", sync);

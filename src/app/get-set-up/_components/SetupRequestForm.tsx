@@ -19,21 +19,36 @@ import { submitSetupRequestAction } from "../actions";
 
 /** Every word the form shows, resolved on the server in the reader's language. */
 export type SetupRequestFormWords = {
+  // copy-type-ok: there when the rule was set
   shopName: string;
+  // copy-type-ok: there when the rule was set
   region: string;
+  // copy-type-ok: there when the rule was set
   currentSystem: string;
+  // copy-type-ok: there when the rule was set
   notSpecified: string;
   current: Record<SetupCurrentSystem, string>;
+  // copy-type-ok: there when the rule was set
   whichSystem: string;
+  // copy-type-ok: there when the rule was set
   anotherSystem: string;
+  // copy-type-ok: there when the rule was set
   contactName: string;
+  // copy-type-ok: there when the rule was set
   email: string;
+  // copy-type-ok: there when the rule was set
   phone: string;
+  // copy-type-ok: there when the rule was set
   optional: string;
+  // copy-type-ok: there when the rule was set
   website: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   errors: { required: string; invalid: string; email: string };
+  // copy-type-ok: there when the rule was set
   rateLimited: string;
 };
 

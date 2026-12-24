@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

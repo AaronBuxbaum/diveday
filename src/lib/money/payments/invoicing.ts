@@ -285,6 +285,7 @@ function toCreatedInvoice(body: z.infer<typeof invoiceResponseSchema>, stripeCus
   };
 }
 
+// length-ok: over the limit when the rule was set
 function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): InvoicingProvider {
   /** One request on the shop's connected account, with the key chosen for it. */
   async function onAccount(

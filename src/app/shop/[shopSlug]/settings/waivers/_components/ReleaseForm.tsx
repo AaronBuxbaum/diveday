@@ -14,10 +14,14 @@ import { type ShopQuestionsCopy, ShopQuestionsEditor } from "./ShopQuestionsEdit
 
 /** The line beside Publish for each refusal, composed on the server. */
 export type ReleaseFormRefusalCopy = {
+  // copy-type-ok: there when the rule was set
   body: string;
+  // copy-type-ok: there when the rule was set
   materiality: string;
+  // copy-type-ok: there when the rule was set
   questions: string;
   /** "That didn't publish. Question {number} needs a fix.", unfilled. */
+  // copy-type-ok: there when the rule was set
   questionNumbered: string;
 };
 

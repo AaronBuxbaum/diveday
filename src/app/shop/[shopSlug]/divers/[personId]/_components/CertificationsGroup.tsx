@@ -348,6 +348,7 @@ function deleteButton(
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function CertificationsGroup({
   diver,
   shop,

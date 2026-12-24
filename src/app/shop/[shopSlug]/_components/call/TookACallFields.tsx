@@ -18,16 +18,26 @@ import {
 } from "@/lib/messages/took-a-call";
 
 export type TookACallCopy = {
+  // copy-type-ok: there when the rule was set
   outcomeHeading: string;
   outcome: Record<CallOutcome, string>;
+  // copy-type-ok: there when the rule was set
   departureLabel: string;
+  // copy-type-ok: there when the rule was set
   departureUnchosen: string;
+  // copy-type-ok: there when the rule was set
   noDepartures: string;
+  // copy-type-ok: there when the rule was set
   interestLabel: string;
+  // copy-type-ok: there when the rule was set
   interestPlaceholder: string;
+  // copy-type-ok: there when the rule was set
   preferredDateLabel: string;
+  // copy-type-ok: there when the rule was set
   diversLabel: string;
+  // copy-type-ok: there when the rule was set
   noteLabel: string;
+  // copy-type-ok: there when the rule was set
   optionalHint: string;
 };
 

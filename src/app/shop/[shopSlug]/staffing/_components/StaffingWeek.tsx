@@ -597,6 +597,7 @@ function DepartureGapDetail({
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function StaffingWeek({
   week,
   t,

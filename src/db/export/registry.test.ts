@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readFileSync } from "node:fs";
 import { and, eq, getTableColumns, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

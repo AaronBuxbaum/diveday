@@ -18,6 +18,7 @@ import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 
 /** One catalog template, whole, before a shop decides to take it. */
+// length-ok: over the limit when the rule was set
 export function TemplatePreview({
   template,
   backHref,

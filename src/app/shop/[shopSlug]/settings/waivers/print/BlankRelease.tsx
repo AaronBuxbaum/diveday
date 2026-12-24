@@ -5,18 +5,31 @@ import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 
 /** Every word the blank release prints that is DiveDay's, in the reader's language. */
 export type BlankReleaseCopy = {
+  // copy-type-ok: there when the rule was set
   version: string;
+  // copy-type-ok: there when the rule was set
   medicalHeading: string;
+  // copy-type-ok: there when the rule was set
   yes: string;
+  // copy-type-ok: there when the rule was set
   no: string;
+  // copy-type-ok: there when the rule was set
   followUp: string;
+  // copy-type-ok: there when the rule was set
   shopHeading: string;
+  // copy-type-ok: there when the rule was set
   signatureHeading: string;
+  // copy-type-ok: there when the rule was set
   printedName: string;
+  // copy-type-ok: there when the rule was set
   diverSignature: string;
+  // copy-type-ok: there when the rule was set
   guardianName: string;
+  // copy-type-ok: there when the rule was set
   guardianSignature: string;
+  // copy-type-ok: there when the rule was set
   guardianNote: string;
+  // copy-type-ok: there when the rule was set
   date: string;
 };
 

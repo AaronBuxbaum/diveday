@@ -29,6 +29,7 @@ export type YearMoney = {
   counterTaxIncludedCents?: number;
 };
 
+// length-ok: over the limit when the rule was set
 export function YearReport({
   year,
   lastYear,

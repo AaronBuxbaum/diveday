@@ -52,6 +52,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
+// length-ok: over the limit when the rule was set
 export default async function OnboardPage({
   searchParams,
 }: {

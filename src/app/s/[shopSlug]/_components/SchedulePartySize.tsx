@@ -9,6 +9,7 @@ export function SchedulePartySize({
   submit,
 }: {
   value: number | null;
+  // copy-type-ok: there when the rule was set
   copy: { partySize: string; anyPartySize: string };
   submit: () => void;
 }) {

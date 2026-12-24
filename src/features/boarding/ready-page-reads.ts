@@ -41,6 +41,7 @@ export const meetingDayRows = sql`(
   .nullable();
 
 /** Everything `getReadyPageData` reads beside the readiness detail. Null when the booking or trip is gone. */
+// length-ok: over the limit when the rule was set
 export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
   const [row] = await db
     .select({

@@ -43,6 +43,7 @@ export type SiteMapProps = {
   shopAnchor?: ShopAnchor | null;
   pins: MapPin[];
   loadPinDetails?: (id: string) => Promise<MapPinDetails | null>;
+  // copy-type-ok: there when the rule was set
   pinDetailsWords?: { loading: string; unavailable: string };
   selectedPinId?: string | null;
   onSelectPin?: (id: string | null) => void;
@@ -64,6 +65,7 @@ type FittedOverview = {
   zoom: number;
 };
 
+// length-ok: over the limit when the rule was set
 export default function SiteMap({
   center,
   zoom = 11,

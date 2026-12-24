@@ -44,6 +44,7 @@ export function LearningMaterialsEditor({
 
   // A return to unsaved work restores the rows as the writer left them, in an
   // effect so the server and the first client render agree (see FaqEditor).
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "learningMaterialsJson");
     if (!draft) return;

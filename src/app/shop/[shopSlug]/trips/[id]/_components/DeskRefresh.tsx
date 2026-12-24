@@ -11,6 +11,7 @@ export function DeskRefresh({
   children,
 }: {
   open: boolean;
+  // copy-type-ok: there when the rule was set
   copy: { pulling: string; release: string; refreshing: string };
   children: ReactNode;
 }) {

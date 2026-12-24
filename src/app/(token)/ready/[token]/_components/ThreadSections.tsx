@@ -91,6 +91,7 @@ function readyNitroxPlan(data: ReadyThreadData): NitroxMod[] {
  * carries a top margin of its own (K-233). Under the run, the page's paper
  * (`ReadyDaySheet`): on a printer the thread is that sheet and nothing else.
  */
+// length-ok: over the limit when the rule was set
 export function ThreadSections({ context }: { context: ReadyThreadSectionsContext }) {
   const {
     token,

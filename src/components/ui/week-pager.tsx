@@ -19,6 +19,7 @@ export function WeekPager({
   nextHref: string;
   /** Null on the current week: absent, not disabled. */
   thisWeekHref: string | null;
+  // copy-type-ok: there when the rule was set
   words: { previous: string; next: string; thisWeek: string };
   className?: string;
 }) {

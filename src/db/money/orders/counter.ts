@@ -92,6 +92,7 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
  * and `tax_cents` is what the staffer typed. Any active staff may record one (H-20260724-initial-gear-policy-sizing);
  * every refusal is `invalid`. Emits `order.paid` under a settled invoice's key.
  */
+// length-ok: over the limit when the rule was set
 export async function recordCounterOrder(
   db: AppDb,
   input: NewCounterOrderInput,

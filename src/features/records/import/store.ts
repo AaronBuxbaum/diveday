@@ -162,6 +162,7 @@ export type DeclinedSizeNote = (
 ) => string;
 
 /** Returns the per-family tally the UI reports verbatim. */
+// length-ok: over the limit when the rule was set
 export async function commitContactImport(
   db: AppDb,
   shopId: string,

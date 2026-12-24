@@ -17,6 +17,7 @@ vi.mock("pg", () => ({
   },
 }));
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/push-subscriptions", () => ({
   pushManifestChanged: async () => undefined,
 }));

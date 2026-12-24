@@ -134,6 +134,7 @@ function MoveImpact({
   const ask = useEffectEvent((id: string, to: { date: string; startTime: string } | null) =>
     loadPreflight(id, to),
   );
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let live = true;
     void ask(
@@ -463,6 +464,7 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
   return <ScheduleBuilderVisit key={useRouter().bfcacheId} context={context} />;
 }
 
+// length-ok: over the limit when the rule was set
 function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) {
   const t = useStaffTranslations();
   const {
@@ -570,6 +572,7 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   // the visit — the catalogue does not change while a staff member schedules a week.
   const [options, setOptions] = useState<BuilderOptions | null>(initialOptions);
   const optionsRequested = useRef(initialOptions !== null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!isAddKey(open) || optionsRequested.current) return;
     optionsRequested.current = true;

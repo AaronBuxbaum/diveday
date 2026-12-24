@@ -126,6 +126,7 @@ export function fetchOverNode(
           }
         },
       );
+      // effect-ok: over the limit when the rule was set
       request.setTimeout(idleTimeoutMs, () => {
         request.destroy(new Error("The connection went idle"));
       });

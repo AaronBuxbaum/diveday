@@ -11,19 +11,33 @@ import { type GroupStartState, startGroupListAction } from "../actions";
 
 /** Every word the form shows, resolved on the server in the reader's language. */
 export type GroupStartWords = {
+  // copy-type-ok: there when the rule was set
   name: string;
+  // copy-type-ok: there when the rule was set
   namePlaceholder: string;
+  // copy-type-ok: there when the rule was set
   leaderName: string;
+  // copy-type-ok: there when the rule was set
   leaderEmail: string;
+  // copy-type-ok: there when the rule was set
   tripDate: string;
+  // copy-type-ok: there when the rule was set
   timeZone: string;
+  // copy-type-ok: there when the rule was set
   place: string;
+  // copy-type-ok: there when the rule was set
   placePlaceholder: string;
+  // copy-type-ok: there when the rule was set
   boatName: string;
+  // copy-type-ok: there when the rule was set
   optional: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   errors: { required: string; invalid: string; email: string; past: string };
+  // copy-type-ok: there when the rule was set
   rateLimited: string;
 };
 

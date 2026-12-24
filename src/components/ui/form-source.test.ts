@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // Source-policy contracts run in the guards project, never in the jsdom behavior suite.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

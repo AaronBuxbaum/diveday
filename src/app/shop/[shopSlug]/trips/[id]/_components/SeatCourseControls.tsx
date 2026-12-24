@@ -20,6 +20,7 @@ export type ReferralControls = {
 };
 
 /** The course session's two acts of teaching: certify this student, and what they do next. */
+// length-ok: over the limit when the rule was set
 export function SeatCourseControls({
   bookingId,
   personId,

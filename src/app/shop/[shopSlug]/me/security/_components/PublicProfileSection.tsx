@@ -17,6 +17,7 @@ import { MAX_IMAGE_MB } from "@/lib/platform/storage";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { saveCrewPublicConsentAction } from "../profile-actions";
 import { saveStaffProfileAction } from "../staff-profile-actions";
+// length-ok: over the limit when the rule was set
 export function PublicProfileSection({
   person,
   t,

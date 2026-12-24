@@ -29,6 +29,7 @@ const DRILL_ICONS = {
  * drills held in the month being read, and the form to log one. On the printed sheet (`paper`) it
  * is the lines and the month's drills, with no form and no control.
  */
+// length-ok: over the limit when the rule was set
 export function DrillLog({ view, paper = false }: { view: DrillLogView; paper?: boolean }) {
   const { form } = view;
   const hasHeld = view.held.length !== 0;

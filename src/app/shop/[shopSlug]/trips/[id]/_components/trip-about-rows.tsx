@@ -210,6 +210,7 @@ function bookingTermsFor(
   return bookingTerms;
 }
 
+// length-ok: over the limit when the rule was set
 function departureDefinitionRows(context: TripAboutRowsContext) {
   const {
     overview,

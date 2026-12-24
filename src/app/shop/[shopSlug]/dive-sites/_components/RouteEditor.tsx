@@ -19,6 +19,7 @@ import {
 } from "@/lib/sites/dive-site-route";
 
 /** Draw a route on the site's terrain view. */
+// length-ok: over the limit when the rule was set
 export function RouteEditor({
   initialPoints,
   initialLabel,
@@ -47,6 +48,7 @@ export function RouteEditor({
 
   // Read the sibling uncontrolled coordinate fields so new sites can draw
   // before saving; SiteFormShell restores them after a refused submit.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const form = rootRef.current?.closest("form");
     if (!form) return;

@@ -89,6 +89,7 @@ export async function generateMetadata({
 }
 
 /** **One dive site, as the shop already wrote it** (N-48). */
+// length-ok: over the limit when the rule was set
 export default async function DiveSitePage({
   params,
 }: {

@@ -12,28 +12,42 @@ export type MedicalAlertResult =
   | { ok: false; reason?: "not_yet" | "closed" };
 
 export type MedicalAlertRevealCopy = {
+  // copy-type-ok: there when the rule was set
   show: string;
+  // copy-type-ok: there when the rule was set
   showing: string;
+  // copy-type-ok: there when the rule was set
   showHint: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
   /** The diver's words, unreviewed, never a gate. */
+  // copy-type-ok: there when the rule was set
   notReviewed: string;
+  // copy-type-ok: there when the rule was set
   noSignal?: string;
+  // copy-type-ok: there when the rule was set
   fromSavedCopy?: string;
 };
 
 /** Offered under `unreadable` to a staffer the crew rule refuses, until the trip's days are over. */
 export type MedicalAlertEmergencyCopy = {
+  // copy-type-ok: there when the rule was set
   offer: string;
+  // copy-type-ok: there when the rule was set
   confirmBody: string;
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   cancel: string;
   /**
    * No signal right now, offline or after {@link EMERGENCY_READ_TIMEOUT_MS}:
    * try again, or the printed sheet or a crew phone with the alerts saved.
    */
+  // copy-type-ok: there when the rule was set
   noSignal: string;
+  // copy-type-ok: there when the rule was set
   notYet: string;
+  // copy-type-ok: there when the rule was set
   closed: string;
 };
 
@@ -88,6 +102,7 @@ export function MedicalAlertReveal({
   unreadable: string;
   copy: MedicalAlertRevealCopy;
   keepAs?: string;
+  // copy-type-ok: there when the rule was set
   savedCopy?: { tripId: string; bookingId: string };
   /** Bound only for a staffer the crew rule refuses. Its words are never kept: every reopen records again. */
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
@@ -235,6 +250,7 @@ function EmergencyRead({
     attempt.current += 1;
     const mine = attempt.current;
     setPending(true);
+    // effect-ok: over the limit when the rule was set
     const timer = setTimeout(
       () => settle(mine, () => reportProblem("no_signal")),
       EMERGENCY_READ_TIMEOUT_MS,

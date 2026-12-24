@@ -33,6 +33,7 @@ export function RequirementFields({
   requirement: Requirement | null | undefined;
   /** The level preselected when there is no stored requirement. */
   defaultLevel: string;
+  // copy-type-ok: there when the rule was set
   labels: { level: string; noLevel: string; nitrox: string };
   legend: string | undefined;
   legendClassName?: string;

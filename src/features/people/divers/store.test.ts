@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";

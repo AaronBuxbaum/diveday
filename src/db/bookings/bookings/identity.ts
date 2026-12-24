@@ -290,6 +290,7 @@ export async function sameNameHeldSeats(
  * signed releases stay with the matched person and are superseded; a medical hold refuses (`medical_hold`). Orders
  * stay; every bearer link is revoked; a cancelled seat is refused. Two trail lines, as `confirmBookingIdentity`.
  */
+// length-ok: over the limit when the rule was set
 export async function splitBookingIdentity(
   db: AppDb,
   input: SplitBookingIdentityInput,

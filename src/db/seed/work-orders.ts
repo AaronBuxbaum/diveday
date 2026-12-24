@@ -30,6 +30,7 @@ import { nowDate } from "@/lib/time/clock";
  * and nothing here is a trouble state: those are seeded per test through
  * a fact through `/api/test/shop`.
  */
+// length-ok: over the limit when the rule was set
 export async function seedWorkOrders(
   db: DbExecutor,
   shopId: string,

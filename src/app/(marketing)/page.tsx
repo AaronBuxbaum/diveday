@@ -90,6 +90,7 @@ async function LocalizedHomeBody() {
  * steps follow one booking to the boat and home again, then the compact origin account gives the
  * roll call its context.
  */
+// length-ok: over the limit when the rule was set
 async function HomeBody({ locale }: { locale: DiverLocale }) {
   "use cache";
   cacheLife("max");

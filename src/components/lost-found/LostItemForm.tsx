@@ -6,12 +6,19 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid, FormStatus } from "@/components/ui/form";
 
 export type LostItemFormCopy = {
+  // copy-type-ok: there when the rule was set
   description: string;
+  // copy-type-ok: there when the rule was set
   seat: string;
+  // copy-type-ok: there when the rule was set
   noSeat: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   pending: string;
+  // copy-type-ok: there when the rule was set
   recorded: string;
+  // copy-type-ok: there when the rule was set
   refusals: Record<string, string> & { other: string };
 };
 

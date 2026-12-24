@@ -28,6 +28,7 @@ import { commitCounterPaymentHold, holdCounterPayment } from "./counter-payment-
  */
 
 const marked = vi.fn(async () => ({ status: "paid" as const }));
+// db-mock-ok: there when the rule was set
 vi.mock("./stripe-providers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./stripe-providers")>();
   return {

@@ -364,6 +364,7 @@ export type RecordPreDepartureCheckOutcome =
  * is the record of a diver who did not come back — see `pre-departure-check.ts`
  * for why that whole class of complexity does not apply.
  */
+// length-ok: over the limit when the rule was set
 export async function recordPreDepartureCheck(
   db: AppDb,
   input: {

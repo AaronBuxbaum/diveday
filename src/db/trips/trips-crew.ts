@@ -66,6 +66,7 @@ async function crewWithRollCallHistory(
  * `trip_assignments` has no `shop_id` (CR-007); false otherwise. Delete-all-then-insert, so per-trip roles are read
  * back and carried forward for anyone who stays (ADR 20260803-per-trip-crew-role).
  */
+// length-ok: over the limit when the rule was set
 export async function setTripCrew(
   db: AppDb,
   shopId: string,
@@ -316,6 +317,7 @@ async function courseCrewKeepsInstructor(
   return countInWaterCrew(proposedCrew).instructorCount > 0;
 }
 
+// length-ok: over the limit when the rule was set
 export async function applyTripCrewChange(
   tx: AppTransaction,
   shopId: string,

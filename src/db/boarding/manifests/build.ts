@@ -45,6 +45,7 @@ import { trainingDiveOf } from "./aboard-reads";
 import { listLatestRollCallsByCheckpoint } from "./checkpoint-reads";
 import { listTripCrew } from "./crew";
 
+// length-ok: over the limit when the rule was set
 export async function getTripManifests(
   db: DbExecutor,
   shopId: string,

@@ -37,6 +37,7 @@ function sameOriginPath(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
+// length-ok: over the limit when the rule was set
 export function EmbedGenerator({
   origin,
   shopSlug,
@@ -121,6 +122,7 @@ export function EmbedGenerator({
   // A same-origin frame can finish before this Client Component hydrates,
   // before React has attached its onLoad handler. Check once after hydration
   // and listen natively for loads that finish after the effect runs.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const frame = previewFrameRef.current;
     if (!frame || !frameUrl) return;
@@ -312,6 +314,7 @@ export function EmbedGenerator({
 function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
   const t = useStaffTranslations();
   const [qr, setQr] = useState<string | null>(null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let cancelled = false;
     void import("qrcode").then(async (QRCode) => {

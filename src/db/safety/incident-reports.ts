@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";

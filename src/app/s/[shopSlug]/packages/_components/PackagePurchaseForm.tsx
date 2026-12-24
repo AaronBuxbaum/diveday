@@ -25,6 +25,7 @@ export type PackageOffer = {
 const INITIAL_STATE: PackagePurchaseState = {};
 
 /** Pick a package, say who it is for, and go to Stripe's payment page. */
+// length-ok: over the limit when the rule was set
 export function PackagePurchaseForm({
   shopSlug,
   offers,

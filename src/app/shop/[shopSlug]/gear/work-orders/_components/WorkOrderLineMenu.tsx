@@ -45,12 +45,14 @@ export function WorkOrderLineMenu({
   const t = useStaffTranslations();
   const [editing, setEditing] = useState(Boolean(refusal));
   const [open, setOpen] = useState(Boolean(refusal));
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (refusal) {
       setEditing(true);
       setOpen(true);
     }
   }, [refusal]);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (notice === "line-saved") forgetKeptTyped("work-order-edit-line", scope);
   }, [notice, scope]);
@@ -172,6 +174,7 @@ function EditLineOutcome({
 }) {
   const { pending } = useFormStatus();
   const submitted = useRef(false);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (pending) submitted.current = true;
     else if (submitted.current && notice === "line-saved") {

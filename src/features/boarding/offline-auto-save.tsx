@@ -70,6 +70,7 @@ export const MIN_TRIGGERED_GAP_MS = 90 * 1000;
  * Saves a device copy of every trip in the shop's rolling window, whichever staff page is open.
  * Overlap with the per-trip save is fine: `saveOfflineManifest` is idempotent.
  */
+// copy-type-ok: there when the rule was set
 export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string } }) {
   const [savingToApp, setSavingToApp] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);
@@ -137,6 +138,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
     return task;
   }, []);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (navigator.onLine && installedNeedsFirstSave()) setSavingToApp(true);
     void run();
@@ -153,6 +155,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
         void run();
     };
     // A hidden tab waits: becoming visible again starts a run of its own.
+    // effect-ok: over the limit when the rule was set
     const interval = setInterval(() => {
       if (navigator.onLine && document.visibilityState !== "hidden") void run();
     }, AUTO_SAVE_INTERVAL_MS);

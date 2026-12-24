@@ -222,6 +222,7 @@ export type ClaimSeatResult =
  * - Revoke every capability on the booking: claims are one-shot, and older links must not reach the claimant's data.
  * Identity follows the public booking form (H-20260724-one-person-per-email): another name on a known address gets its own record with no address, so typing an email never inherits verified evidence.
  */
+// length-ok: over the limit when the rule was set
 async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<ClaimSeatResult> {
   const now = input.now ?? nowDate();
   const capability = await verifyBookingCapability(tx, {

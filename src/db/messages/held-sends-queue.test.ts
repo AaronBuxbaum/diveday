@@ -24,6 +24,7 @@ import { drainNotificationRetries } from "./notifications";
  * replaced by a counter, so "twice" is a number, not a guess.
  */
 const sendDepartureNote = vi.hoisted(() => vi.fn());
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/trips/departure-notes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/trips/departure-notes")>()),
   sendDepartureNote,

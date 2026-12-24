@@ -18,6 +18,7 @@ import { recordDemoPaymentOnOpenOrder } from "./orders";
  */
 
 // Any reach for Stripe from this path fails the test outright.
+// db-mock-ok: there when the rule was set
 vi.mock("./stripe-providers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./stripe-providers")>();
   return {

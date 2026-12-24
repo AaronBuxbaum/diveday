@@ -97,6 +97,7 @@ export function addDiverCloseHref(shopSlug: string, search: AddDiverSearch): str
  * diver", or a seat flow (`surface` + `tripId`, and `waitlist` from a full trip) that sent the
  * staffer here to type someone the search did not find.
  */
+// length-ok: over the limit when the rule was set
 export async function AddDiverPanel({
   surface: { db, shop, session },
   shopSlug,

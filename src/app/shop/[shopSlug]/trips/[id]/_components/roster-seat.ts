@@ -128,6 +128,7 @@ function rowBlockerTexts(
  * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
  * take.
  */
+// length-ok: over the limit when the rule was set
 export function rosterSeat(entry: RosterEntry, settled: boolean, context: RosterRowContext) {
   const settledRow = settled;
   const { booking, person } = entry;

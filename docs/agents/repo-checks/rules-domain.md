@@ -69,7 +69,7 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
 
 `app → features → lib/db`, one way, enforced by `pnpm check:architecture`: `src/lib`/`src/db` may
 import neither `src/app` nor `src/features`. Routes stay thin; the rules live here. Five seams
-inside that direction are enforced too (ratcheted in `scripts/ratchets.json`): `src/lib` takes only
+inside that direction are enforced too (see `scripts/check-architecture.mjs`): `src/lib` takes only
 *types* from `src/db` (a loader that reads belongs in `src/db` or a feature module), nothing under
 `src/app` imports `drizzle-orm` (a query is a named `src/db` function), `src/lib` takes only
 *types* from `drizzle-orm` (its query half is the `src/db` twin), `src/db` takes no translator value

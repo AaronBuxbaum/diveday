@@ -107,6 +107,7 @@ export function CloudWatchRum() {
   const pathname = usePathname();
   const client = useRef<PageViewRecorder | null>(null);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const config = rumConfig();
     if (!config || looksAutomated(navigator) || !sessionSampled(config.sessionSampleRate)) return;
@@ -149,6 +150,7 @@ export function CloudWatchRum() {
 
   // Recorded on every navigation, soft or hard, and always through the
   // redaction — this is the only place a URL reaches RUM.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const pageId = redactCapabilityUrl(`${pathname}${window.location.search}`);
     try {

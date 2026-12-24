@@ -78,6 +78,7 @@ export const SAFETY_LIST_IDS = {
  * any, the departures that sailed with no crew on record; then the lapsed
  * sailings and the crew who sailed with nothing on file.
  */
+// length-ok: over the limit when the rule was set
 export function SafetyLists({
   month,
   incidents,

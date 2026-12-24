@@ -34,6 +34,7 @@ export function useOfflineManifestSaved(
   );
   const saved = savedState?.snapshot.manifests[0]?.trip.id === tripId ? savedState : null;
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;

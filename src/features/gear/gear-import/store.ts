@@ -5,6 +5,7 @@ import { gearItems, gearServiceEvents, people, priorGearAssignments } from "@/db
 import { nowDate } from "@/lib/time/clock";
 import type { PreparedGearImport } from "./rules";
 
+// length-ok: over the limit when the rule was set
 export async function commitGearImport(
   db: AppDb,
   shopId: string,

@@ -48,6 +48,7 @@ export type PartyClaimSeat = {
  * Server component; `Copyable` carries its words in as props, so no
  * `DiverIntlProvider` namespace is required for this subtree.
  */
+// length-ok: over the limit when the rule was set
 export function PartyClaimPanel({
   locale,
   readOnly = false,

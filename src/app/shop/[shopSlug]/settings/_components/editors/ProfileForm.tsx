@@ -33,6 +33,7 @@ import { PickField } from "./PickField";
 /**
  * **The storefront's profile and branding**, on a page of its own (`/settings/profile`).
  */
+// length-ok: over the limit when the rule was set
 export function ProfileForm({
   shop,
   t,

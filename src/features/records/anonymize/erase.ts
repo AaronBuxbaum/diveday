@@ -178,6 +178,7 @@ async function linkedToHeldIncident(
  * Erase one diver. Idempotent. Phase 1, one transaction: every local table and the processor obligations.
  * Phase 2, after commit: Stripe customer deletes; a failure leaves an `owed` row and never undoes phase 1.
  */
+// length-ok: over the limit when the rule was set
 export async function anonymizeDiver(
   db: AppDb,
   input: {

@@ -32,9 +32,13 @@ export type FeedTrip = {
  * shop's captain should not get an English "Crew" line in their calendar.
  */
 export type FeedLabels = {
+  // copy-type-ok: there when the rule was set
   calendarName: string;
+  // copy-type-ok: there when the rule was set
   crew: string;
+  // copy-type-ok: there when the rule was set
   course: string;
+  // copy-type-ok: there when the rule was set
   day: (dayNumber: number) => string;
 };
 

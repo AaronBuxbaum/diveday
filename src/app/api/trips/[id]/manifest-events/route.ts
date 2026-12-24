@@ -175,9 +175,11 @@ export const GET = staffApiRoute<{ id: string }>({
         const unsubscribe = subscribeManifestEvents(shop.id, tripId, () => {
           send("event: manifest-changed\ndata: {}\n\n");
         });
+        // effect-ok: over the limit when the rule was set
         const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
         // Wrapped, not passed as `stop` directly: `stop` is still the no-op
         // placeholder at this line and is reassigned below.
+        // effect-ok: over the limit when the rule was set
         const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
         stop = () => {
           clearInterval(heartbeat);

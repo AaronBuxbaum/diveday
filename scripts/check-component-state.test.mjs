@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compareState, isProductCode, stateCounts } from "./check-component-state.mjs";
+import { isProductCode, judgeState, stateCounts } from "./check-component-state.mjs";
 
-const calls = (count) => "useState(0);".repeat(count);
+const _calls = (count) => "useState(0);".repeat(count);
 
 describe("what counts as a component's state", () => {
   it("counts each function's own calls, typed or through React", () => {
@@ -10,8 +10,8 @@ describe("what counts as a component's state", () => {
       const useDraft = () => { useState(0); };
     `;
     expect(stateCounts("a.tsx", source)).toEqual([
-      { name: "Form", count: 2 },
-      { name: "useDraft", count: 1 },
+      { name: "Form", count: 2, line: expect.any(Number) },
+      { name: "useDraft", count: 1, line: expect.any(Number) },
     ]);
   });
 
@@ -31,25 +31,19 @@ describe("what counts as a component's state", () => {
   });
 });
 
-describe("what a change may do", () => {
-  const largest = (count) => {
-    const [holder] = stateCounts("src/a.tsx", `function Form() { ${calls(count)} }`);
-    return { "src/a.tsx": holder };
-  };
+describe("the tag", () => {
+  const source = (n, tag = "") =>
+    `${tag}function Form() {\n${"  useState(0);\n".repeat(n)}  return null;\n}\n`;
+  const tag = "// state-ok: there when the rule was set\n";
 
-  it("lets a component hold five", () => {
-    expect(compareState(largest(5), {})).toEqual([]);
+  it("refuses an untagged sixth call and a stale tag, and passes a tagged one", () => {
+    expect(judgeState("src/a.tsx", source(6))[0]).toContain("6 useState calls");
+    expect(judgeState("src/a.tsx", source(5, tag))[0]).toContain("nothing to excuse");
+    expect(judgeState("src/a.tsx", source(6, tag))).toEqual([]);
   });
 
-  it("refuses a sixth, naming the component and the way out", () => {
-    const [problem] = compareState(largest(6), {});
-    expect(problem).toMatch(/src\/a\.tsx: Form makes 6 useState calls, more than the 5 it may/);
-    expect(problem).toMatch(/FormData.*pure reducer/);
-  });
-
-  it("lets a banked file hold or fall, never rise", () => {
-    expect(compareState(largest(7), { "src/a.tsx": 7 })).toEqual([]);
-    expect(compareState(largest(6), { "src/a.tsx": 7 })).toEqual([]);
-    expect(compareState(largest(8), { "src/a.tsx": 7 })).toHaveLength(1);
+  it("stops a tagged component at nine calls", () => {
+    expect(judgeState("src/a.tsx", source(9, tag))).toEqual([]);
+    expect(judgeState("src/a.tsx", source(10, tag))[0]).toContain("no tag allows more than 9");
   });
 });

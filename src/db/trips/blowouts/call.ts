@@ -469,6 +469,7 @@ export type SendSummary = {
  * Per-row failures are contained: an exception settles nothing (the row stays
  * `pending` for the next resume) and never stops the rest of the roster.
  */
+// length-ok: over the limit when the rule was set
 async function sendPendingBlowoutMessages(
   db: AppDb,
   input: {

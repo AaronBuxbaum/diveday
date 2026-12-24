@@ -11,16 +11,27 @@ import {
 } from "@/features/platform/home-screen-install";
 
 export type HomeScreenInstallCopy = {
+  // copy-type-ok: there when the rule was set
   body: string;
+  // copy-type-ok: there when the rule was set
   install: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
+  // copy-type-ok: there when the rule was set
   stepsLabel: string;
+  // copy-type-ok: there when the rule was set
   openSafari: string;
+  // copy-type-ok: there when the rule was set
   share: string;
+  // copy-type-ok: there when the rule was set
   scroll: string;
+  // copy-type-ok: there when the rule was set
   add: string;
+  // copy-type-ok: there when the rule was set
   chromeMenu: string;
+  // copy-type-ok: there when the rule was set
   chromeAdd: string;
+  // copy-type-ok: there when the rule was set
   promptFailed: string;
 };
 
@@ -46,6 +57,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
   const [showSteps, setShowSteps] = useState(false);
   const inFlight = useRef(false);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const displayModes = ["standalone", "fullscreen", "minimal-ui"].map((mode) =>
       window.matchMedia(`(display-mode: ${mode})`),

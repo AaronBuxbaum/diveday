@@ -28,6 +28,7 @@ export function HapticsToggle({
   copy,
   className = "",
 }: {
+  // copy-type-ok: there when the rule was set
   copy: { label: string };
   className?: string;
 }) {

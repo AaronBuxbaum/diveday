@@ -111,7 +111,4 @@ would refuse *advise*, *promise*, *four* and *your*.
 
 A short label separator is deliberately not a hit: "Boarded — tap again to undo" and "Checked in —
 2" are not sentences, and the tell is the dash that replaced a full stop or a comma in running
-prose. Ratcheted per file (`scripts/ratchets.json`'s `voice` section) exactly like `check:copy` (`--write`
-banks a fall and refuses a rise, `--absorb` records growth arriving from a merge, `--report
-[prefix]` lists every hit with its key and rule). It landed at zero, so it behaves as a full gate
-today; the ratchet is there for the branch cut before the sweep.
+prose. A tell fails. A TypeScript file whose words are a proper noun's own spelling says `// voice-ok: <why>`; a bundle holds no comment and takes none. `--report` prints every hit.

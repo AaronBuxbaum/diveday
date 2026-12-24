@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { createHash } from "node:crypto";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
@@ -758,6 +759,7 @@ function chosen<T>(
  * collisions into one refusal. Activity events stay with the original person. `choices` settle disagreements;
  * `acknowledged` is {@link diverMergeAcknowledgement}.
  */
+// length-ok: over the limit when the rule was set
 export async function mergeDiverRecords(input: {
   db: DbExecutor;
   shopId: string;

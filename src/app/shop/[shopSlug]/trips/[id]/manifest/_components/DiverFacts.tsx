@@ -40,6 +40,7 @@ export function diverBlockerText(
  * aboard, so paper says they wait for confirmation, exactly as the screen does.
  * A wrong next of kin on the coastguard's sheet is worse than none.
  */
+// length-ok: over the limit when the rule was set
 export function DiverFacts({
   diver,
   locale,

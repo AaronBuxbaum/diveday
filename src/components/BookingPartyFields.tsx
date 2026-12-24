@@ -45,6 +45,7 @@ export type BookingFieldErrors = Record<string, string>;
  * of three read as four nested frames; they are hairline-separated now and the
  * card is the only edge on the page.
  */
+// length-ok: over the limit when the rule was set
 export function BookingPartyFields({
   maxPartySize,
   initialSize = 1,

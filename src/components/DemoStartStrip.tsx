@@ -13,7 +13,9 @@ const EYEBROW_CLASS =
   "text-[0.6875rem] leading-normal font-bold tracking-[0.16em] uppercase text-primary";
 
 export interface DemoStartCopy {
+  // copy-type-ok: there when the rule was set
   startTitle: string;
+  // copy-type-ok: there when the rule was set
   dismissStarts: string;
 }
 

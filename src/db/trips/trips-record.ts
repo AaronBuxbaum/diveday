@@ -519,6 +519,7 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
   return existing ?? null;
 }
 
+// length-ok: over the limit when the rule was set
 async function updateTripRecord(
   db: AppDb,
   shopId: string,

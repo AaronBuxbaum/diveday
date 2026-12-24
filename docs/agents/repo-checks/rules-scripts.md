@@ -19,14 +19,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
 - **A guard is spawned by `scripts/check-repo.mjs`** or it never runs; `pnpm check:agents` fails on
   one that is not in the table, and on any of `AGENTS.md`, `docs/agents/working-rules.md` or this
   file's opening line naming a different count than the table holds (`scripts/agent-layer.mjs`).
-- **Ratchets turn one way.** `--write` banks a fall and refuses a rise; `--absorb "<why>"` records a
-  deliberate rise with its reason in the baseline diff. `copy` (its domain half), `architecture`, `voice`, `bundle-reach`, `route-coverage` and
-  `context-budget` all work this way. Every count but `route-coverage`'s lives in
-  `scripts/ratchets.json`, one section per counter, read and banked through `scripts/ratchet.mjs`;
-  `route-coverage.json` and `image-sizes.json` stay their own files because they are data a guard
-  checks against, not counters that only fall. `locale` is a flat gate: an es-ES value
-  identical to the English fails unless it is exactly a name in `src/i18n/proper-names.ts` or `DELIBERATELY_IDENTICAL` names its key with a reason
-  ([docs/agents/repo-checks.md](../repo-checks.md)).
+- **Limits are fixed.** No guard stores a count in a shared file. A place that breaks a limit says so in its own file, `// <name>-ok: <why>`, read by `scripts/exception-tags.mjs`; a tag with no reason or with nothing to excuse is refused.
 - **The agent layer is checked** (`scripts/check-agents.mjs`): every skill has frontmatter whose
   `name` matches its directory and a `description` (the only part every session pays for), a skill
   linked in from `.agents/skills/` included; every local skill is in `.claude/skills/README.md` and

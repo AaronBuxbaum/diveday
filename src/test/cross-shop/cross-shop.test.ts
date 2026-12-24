@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { describe, expect, it } from "vitest";
 import { readFunctions, takesShop, UNSEEN } from "./discover";
 import { findShopAValues, LEAK_MARKER, shapeOf, stringsIn } from "./oracle";

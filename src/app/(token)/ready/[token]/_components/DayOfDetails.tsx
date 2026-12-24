@@ -62,6 +62,7 @@ function RadioRow({
  * one answer. `saveDayOfDetailsFromReady` writes only the answers that changed,
  * each to its own column, so answering one still cannot blank another.
  */
+// length-ok: over the limit when the rule was set
 export function DayOfDetails({
   token,
   data,

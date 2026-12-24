@@ -74,6 +74,7 @@ export function PasteListPanel({
   );
 }
 
+// length-ok: over the limit when the rule was set
 function PasteListRound({
   action,
   choiceField,

@@ -32,6 +32,7 @@ import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./acti
  * its own door (`can(…, "readMedicalClearanceDocument")`), which this page only links
  * to. A seat still held over who is in it (H-20260724-one-person-per-email) shows no answers at all.
  */
+// length-ok: over the limit when the rule was set
 export async function SignedWaiverPageBody({
   surface: { session, db, shop },
   params: { shopSlug, personId, recordId },

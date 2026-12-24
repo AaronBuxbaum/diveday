@@ -7,12 +7,17 @@ import { controlClass } from "@/components/ui/form";
 /** Every word the discount disclosure renders, resolved on the server. */
 export type OfferDiscountCopy = {
   /** "Add a discount to offers" */
+  // copy-type-ok: there when the rule was set
   toggle: string;
   /** The disclosure's one line: every offer below carries it. */
+  // copy-type-ok: there when the rule was set
   hint: string;
+  // copy-type-ok: there when the rule was set
   amountAriaLabel: string;
+  // copy-type-ok: there when the rule was set
   kindAriaLabel: string;
   /** The currency symbol the "amount" option shows. */
+  // copy-type-ok: there when the rule was set
   currencySymbol: string;
 };
 

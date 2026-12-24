@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";

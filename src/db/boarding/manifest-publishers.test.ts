@@ -18,6 +18,7 @@ const ctx = fileScopedShopContext();
  * Mocked at the seam rather than below it: what matters is that each writer
  * announces, not how the announcement travels.
  */
+// db-mock-ok: there when the rule was set
 vi.mock("./manifest-events", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./manifest-events")>();
   return { ...actual, publishManifestEvent: vi.fn() };

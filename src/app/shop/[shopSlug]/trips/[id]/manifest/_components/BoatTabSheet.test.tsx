@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // @vitest-environment jsdom
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

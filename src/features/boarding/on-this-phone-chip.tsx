@@ -37,12 +37,14 @@ export function OnThisPhoneChip({
   tripId: string;
   locale: string;
   timeZone: string;
+  // copy-type-ok: there when the rule was set
   words: { saved: string; stale: string; expired: string; notSaved: string };
 }) {
   const [saved, setSaved] = useState<SavedStamp | null | undefined>(undefined);
   const [onPhone, setOnPhone] = useState(false);
   const [now, setNow] = useState(nowDate);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (typeof matchMedia !== "function" || !matchMedia("(pointer: coarse)").matches) return;
     setOnPhone(true);
@@ -62,6 +64,7 @@ export function OnThisPhoneChip({
       if (changed === tripId) void read();
     });
     // A copy ages while the card sits open.
+    // effect-ok: over the limit when the rule was set
     const tick = setInterval(() => setNow(nowDate()), MINUTE_MS);
     return () => {
       current = false;

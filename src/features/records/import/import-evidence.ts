@@ -34,6 +34,7 @@ function hasSize(row: PreparedRow): boolean {
  * (one row per card or per booking). Each insert is conflict-tolerant: on Postgres a unique violation
  * aborts the whole import transaction.
  */
+// length-ok: over the limit when the rule was set
 export async function writeEvidence(
   tx: Parameters<Parameters<AppDb["transaction"]>[0]>[0],
   ctx: {

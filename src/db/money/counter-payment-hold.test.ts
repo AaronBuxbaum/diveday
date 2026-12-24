@@ -27,6 +27,7 @@ import { holdCounterPayment, pendingCounterPayment } from "./counter-payment-hol
  * is the shop row's call (`counter-actions.test.ts`).
  */
 
+// db-mock-ok: there when the rule was set
 vi.mock("./stripe-providers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./stripe-providers")>();
   return {

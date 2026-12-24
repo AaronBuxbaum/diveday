@@ -19,7 +19,7 @@ Decisions: [20260729-diver-copy-localization](../../../docs/architecture/decisio
 `pnpm check:copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`),
 and the same rule for `src/lib`/`src/db`/`src/features` — see
 [Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). The component half is a plain refusal;
-the domain half is a ratchet (its `scripts/ratchets.json` section sits at zero). Both extractions are done — ADRs
+so is the domain half. Both extractions are done — ADRs
 [20260730-frontend-strings-i18n-extraction](../../../docs/architecture/decisions/20260730-frontend-strings-i18n-extraction.md)
 and
 [20260731-domain-layer-copy-leaks](../../../docs/architecture/decisions/20260731-domain-layer-copy-leaks.md),

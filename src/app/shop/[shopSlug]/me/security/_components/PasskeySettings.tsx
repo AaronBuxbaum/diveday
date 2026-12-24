@@ -40,6 +40,7 @@ export function PasskeySettings({
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<"saved" | "error" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     setSupported(browserSupportsPasskeys(window));
   }, []);

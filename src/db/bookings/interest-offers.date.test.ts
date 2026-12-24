@@ -14,6 +14,7 @@ const ctx = fileScopedShopContext();
  * to one (`parent_interest_id`), keeping the snapshot a person-less request was
  * made with; the send is the reply to what they asked, which is service mail.
  */
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };

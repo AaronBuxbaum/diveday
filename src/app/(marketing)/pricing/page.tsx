@@ -51,6 +51,7 @@ export default async function PricingPage() {
  * the configured offer and its numbers (ADR 20261108-configured-pricing), so a changed
  * `PRICING_*` value is a new cache entry. No session-scoped content.
  */
+// length-ok: over the limit when the rule was set
 async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms }) {
   "use cache";
   cacheLife("max");

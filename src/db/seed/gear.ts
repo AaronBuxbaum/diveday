@@ -29,6 +29,7 @@ import { nowDate } from "@/lib/time/clock";
  * page have a live assignment to show. Dates are relative to the (frozen in
  * e2e) clock so every render is pixel-stable.
  */
+// length-ok: over the limit when the rule was set
 export async function seedGear(
   db: DbExecutor,
   shopId: string,

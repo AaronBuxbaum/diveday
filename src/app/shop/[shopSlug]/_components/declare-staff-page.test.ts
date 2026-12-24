@@ -4,6 +4,7 @@ import { staffPage } from "./declare-staff-page";
 
 const calls = vi.hoisted((): { order: string[] } => ({ order: [] }));
 
+// harness-mock-ok: there when the rule was set
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async (shopSlug: string, options: unknown) => {
     calls.order.push(`gate:${shopSlug}:${JSON.stringify(options)}`);

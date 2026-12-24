@@ -84,6 +84,7 @@ export type PacketSheets = (lead?: ReactNode) => ReactNode;
  * packet, whose whole subject it is; on the day's sheet it is one boat of several, and the honest
  * answer is to print the rest.
  */
+// length-ok: over the limit when the rule was set
 async function composeTripPacket({
   shopSlug,
   shop,

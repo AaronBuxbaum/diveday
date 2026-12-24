@@ -35,6 +35,7 @@ import { rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";
 
 /** Shared complete, fenced roster refresh for priming and causal sync receipts. */
+// length-ok: over the limit when the rule was set
 export async function buildOfflineManifestCopies(
   db: AppDb,
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>,

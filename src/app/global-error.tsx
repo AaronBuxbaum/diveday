@@ -35,6 +35,7 @@ export default function GlobalError({
   // A tab older than the last deploy crashes on its first button press, and `reset()` re-renders
   // the same stale script.
   const stale = isStaleDeployError(error);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!stale) {
       void import("./sentry-client")

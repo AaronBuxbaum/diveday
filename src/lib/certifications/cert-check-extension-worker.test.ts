@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { describe, expect, it } from "vitest";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
 import { callable } from "@/test/callable";

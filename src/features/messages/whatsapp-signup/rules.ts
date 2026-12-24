@@ -217,9 +217,12 @@ export function generateRegistrationPin(randomSixDigits = () => randomInt(0, 1_0
  */
 export type CourtesyTemplateCopy = {
   /** Must contain `{{1}}` and `{{2}}`, in that order. */
+  // copy-type-ok: there when the rule was set
   body: string;
   /** Sample values Meta's reviewer sees in place of the two variables. */
+  // copy-type-ok: there when the rule was set
   exampleShopName: string;
+  // copy-type-ok: there when the rule was set
   exampleMessage: string;
 };
 

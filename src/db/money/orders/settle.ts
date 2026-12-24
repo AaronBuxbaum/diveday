@@ -96,6 +96,7 @@ async function takeRefundOffSeat(
  * `FOR UPDATE` so a replayed webhook serializes. Refuses transitions outside `orderTransitionAllowed`. Re-applies
  * the cascade for "paid"/"refunded" so a replay self-heals (CR-004); a refunded or waived booking never regresses.
  */
+// length-ok: over the limit when the rule was set
 export async function applyOrderUpdate(
   db: DbExecutor,
   order: Order,

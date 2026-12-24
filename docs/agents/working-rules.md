@@ -32,7 +32,7 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 | `pnpm check:env` / `pnpm env:manual` | configuration; see `.claude/rules/infra.md` |
 | `pnpm check:repo` | every static guard; write-ups in [repo-checks.md](repo-checks.md). `--list` (on `node scripts/check-repo.mjs`) prints the index; `pnpm guards:stale` lists guards idle 90 days |
 | `pnpm check:follow-ups` | open `needs-triage` issues still actionable ([issue-tracker.md](issue-tracker.md)) |
-| `pnpm check:context-budget` | the always-loaded word budget (`--write` banks a fall, `--absorb "<why>"` a rise) |
+| `pnpm check:context-budget` | the always-loaded word budget, fixed limits |
 | `pnpm check:<name>` | each guard alone, also inside `check:repo` |
 | session hooks (`.claude/settings.json`) | [session-hooks.md](session-hooks.md) |
 | `pnpm gates` | report: human-decision ages, `in-progress` claims (**live** / **stale** / **unverifiable**), open `needs-triage` issues. Nothing it reports is an agent's to close |

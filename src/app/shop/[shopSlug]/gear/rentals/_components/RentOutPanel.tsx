@@ -115,6 +115,7 @@ export function RegisterRentOutPanel(props: {
  * 20260815-minimal-gear-register). Any staff may rent gear out
  * (H-20260724-initial-gear-policy-sizing).
  */
+// length-ok: over the limit when the rule was set
 async function RentOutPanel({
   surface: { session, db, shop },
   shopSlug,

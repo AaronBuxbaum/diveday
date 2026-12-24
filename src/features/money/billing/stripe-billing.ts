@@ -273,6 +273,7 @@ const MAX_INVOICE_ITEM_PAGES = 5;
 /** Each configured price's product, read once per process: it never changes under a price id. */
 const productOfPrice = new Map<string, string>();
 
+// length-ok: over the limit when the rule was set
 export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): BillingProvider {
   async function call(
     method: "GET" | "POST",

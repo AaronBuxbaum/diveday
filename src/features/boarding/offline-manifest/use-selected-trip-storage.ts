@@ -51,6 +51,7 @@ export function useSelectedTripPurgeState(
   return { tripPurgedRef, onTripPurged };
 }
 
+// length-ok: over the limit when the rule was set
 export function useSelectedTripStorage({
   tripId,
   verifiedTenantRevision,
@@ -95,6 +96,7 @@ export function useSelectedTripStorage({
     [tripId],
   );
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;
@@ -201,6 +203,7 @@ export function useSelectedTripStorage({
     setStoreReadFailed,
   ]);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;

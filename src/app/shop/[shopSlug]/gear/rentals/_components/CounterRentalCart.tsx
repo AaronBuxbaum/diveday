@@ -121,6 +121,7 @@ type CounterRentalCartProps = {
 };
 
 /** **Rent out's gear, bill and payment**, as one client island inside the page's form. */
+// length-ok: over the limit when the rule was set
 export function CounterRentalCart({
   groups,
   coreKinds,
@@ -156,6 +157,7 @@ export function CounterRentalCart({
     const fillValues = fillOptions.map((option) => option.value);
     changeCart({ type: "restored", kept, fillValues });
   });
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!restoreKept) return;
     restore();
@@ -163,6 +165,7 @@ export function CounterRentalCart({
     let frame = 0;
     const onReset = () => {
       cancelAnimationFrame(frame);
+      // effect-ok: over the limit when the rule was set
       frame = requestAnimationFrame(() => restore());
     };
     form?.addEventListener("reset", onReset);
@@ -203,6 +206,7 @@ export function CounterRentalCart({
       Boolean(reviewRef.current?.querySelector('input[name^="customerAddress"]:invalid')),
     );
   }, []);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (payment === "invoice") updateInvoiceAddress();
   }, [payment, updateInvoiceAddress]);

@@ -86,6 +86,7 @@ function awayOnAnyDay(
   return [...new Set(onADay.map((block) => block.personId))];
 }
 
+// length-ok: over the limit when the rule was set
 export async function getTripOverview(
   db: AppDb,
   {

@@ -42,6 +42,7 @@ import { seenGroupView } from "./_components/seen-group-view";
 import { TripPlanSection } from "./_components/TripPlanSection";
 import { tripPlanRows } from "./_components/trip-plan-rows";
 
+// length-ok: over the limit when the rule was set
 export async function TripManifestPageBody({
   surface: { db, shop, session },
   params: { shopSlug, id: tripId },

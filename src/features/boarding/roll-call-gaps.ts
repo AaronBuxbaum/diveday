@@ -148,6 +148,7 @@ const gapCrewEvent = ({ event: raw, day }: GapRawEvent) => {
   };
 };
 
+// length-ok: over the limit when the rule was set
 export async function listRollCallGaps(
   db: AppDb,
   shopId: string,
@@ -498,6 +499,7 @@ export function oneRowPerHalf<G extends Pick<OpenRollCall, "tripId" | "reason" |
  * One meeting day's head count: at most one diver row (a stated missing diver on any dive, else the
  * earliest open dive), one crew row by the same rule, and one dock row.
  */
+// length-ok: over the limit when the rule was set
 function dayGaps(input: {
   trip: {
     id: string;

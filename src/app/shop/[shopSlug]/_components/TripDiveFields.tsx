@@ -22,6 +22,7 @@ type InitialDive = {
   travelMinutes: number | null;
 };
 
+// length-ok: over the limit when the rule was set
 export function TripDiveFields({
   diveSites,
   initialCount = 2,

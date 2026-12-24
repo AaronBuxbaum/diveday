@@ -69,26 +69,38 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
  */
 export type PublishReleaseCopy = {
   /** The small-caps line over the pair — "This edit is". */
+  // copy-type-ok: there when the rule was set
   choiceLegend: string;
+  // copy-type-ok: there when the rule was set
   correction: string;
+  // copy-type-ok: there when the rule was set
   correctionDetail: string;
   /** The correction option when only the questions changed. */
+  // copy-type-ok: there when the rule was set
   correctionQuestions: string;
+  // copy-type-ok: there when the rule was set
   correctionQuestionsDetail: string;
+  // copy-type-ok: there when the rule was set
   material: string;
   /**
    * What a material publish costs, already counted and pluralised by the
    * server: the standing-signature sentence, plus the boarding-soon one when
    * any of those divers are on a departure inside the operational horizon.
    */
+  // copy-type-ok: there when the rule was set
   materialDetail: string;
   /** The material option when only the questions changed, with the same counts. */
+  // copy-type-ok: there when the rule was set
   materialQuestions: string;
+  // copy-type-ok: there when the rule was set
   materialQuestionsDetail: string;
   /** The one button. */
+  // copy-type-ok: there when the rule was set
   action: string;
   /** Its armed label on the material path, carrying the count again. */
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   pending: string;
 };
 

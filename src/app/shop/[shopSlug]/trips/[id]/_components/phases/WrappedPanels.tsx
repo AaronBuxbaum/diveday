@@ -32,6 +32,7 @@ import type { WaterStanding } from "../water-standing";
 import type { CloseOutItem } from "../wrapped-close-out";
 import type { WrappedRecords } from "../wrapped-records";
 
+// copy-type-ok: there when the rule was set
 type Words = { locale: string; timeZone: string; t: StaffTranslator };
 
 function listOf(locale: string, items: readonly string[]): string {
@@ -229,6 +230,7 @@ export function IncidentsLine({
  * closed), opening in place to its log once its count has begun; then the incident reports,
  * no-shows and turn-aways.
  */
+// length-ok: over the limit when the rule was set
 export function WhatHappenedCard({
   standing,
   depth,

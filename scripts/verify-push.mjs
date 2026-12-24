@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// file-length-ok: over the limit when the rule was set
 
 // `pnpm verify --push`: everything a push must survive that this container can answer, run once,
 // and a stamp saying HEAD passed it. Optional: nothing refuses a push without it, and CI is the

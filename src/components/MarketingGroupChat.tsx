@@ -184,8 +184,11 @@ function drawnOffset(row: HTMLElement) {
 const SLIDE = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
 
 export type GroupChatLabels = {
+  // copy-type-ok: there when the rule was set
   group: string;
+  // copy-type-ok: there when the rule was set
   members: string;
+  // copy-type-ok: there when the rule was set
   stamp: string;
   names: Record<Crew, string>;
   typing: Record<Crew, string>;
@@ -193,20 +196,32 @@ export type GroupChatLabels = {
   avatars: Record<Crew, ReactNode>;
   lines: readonly string[];
   card: {
+    // copy-type-ok: there when the rule was set
     title: string;
+    // copy-type-ok: there when the rule was set
     readyBefore: string;
+    // copy-type-ok: there when the rule was set
     readyAfter: string;
+    // copy-type-ok: there when the rule was set
     needsYou: string;
+    // copy-type-ok: there when the rule was set
     diver: string;
     /** The diver's profile picture. */
     avatar: ReactNode;
+    // copy-type-ok: there when the rule was set
     unsigned: string;
+    // copy-type-ok: there when the rule was set
     nudge: string;
+    // copy-type-ok: there when the rule was set
     sent: string;
+    // copy-type-ok: there when the rule was set
     signed: string;
   };
+  // copy-type-ok: there when the rule was set
   composer: string;
+  // copy-type-ok: there when the rule was set
   replay: string;
+  // copy-type-ok: there when the rule was set
   note: string;
 };
 
@@ -290,6 +305,7 @@ function ListCard({
  * nine. A reader with motion sees it rewound before first paint and played
  * once it is on screen, each line on its own beat (`SCRIPT`).
  */
+// length-ok: over the limit when the rule was set
 export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
   const last = CHAT_FRAMES.length - 1;
   // `null` is the finished chat, which is what the server sends.

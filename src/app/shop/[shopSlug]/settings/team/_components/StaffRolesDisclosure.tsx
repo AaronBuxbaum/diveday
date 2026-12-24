@@ -26,6 +26,7 @@ const roleOf = (name: string) => name.slice("role_".length);
 function SaveSettled({ onSettled }: { onSettled: () => void }) {
   const { pending } = useFormStatus();
   const wasPending = useRef(false);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (pending) {
       wasPending.current = true;
@@ -118,6 +119,7 @@ export function StaffRolesDisclosure({
   // A refusal that arrives while the row sits shut puts it back on screen with the words beside the
   // boxes.
   const [refusalCount, setRefusalCount] = useState(0);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!refusal) return;
     setOpen(true);
@@ -133,6 +135,7 @@ export function StaffRolesDisclosure({
   // Separate from the two above because focus cannot be moved into a `hidden`
   // panel: this runs on the render that has already opened it.
   const focusedFor = useRef(0);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!open || refusalCount === focusedFor.current) return;
     focusedFor.current = refusalCount;
@@ -146,6 +149,7 @@ export function StaffRolesDisclosure({
   abortRef.current = abort;
 
   // A click anywhere else on the page is a close, and therefore a save.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {

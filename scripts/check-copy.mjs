@@ -3,7 +3,6 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 import { blankComments, prepareLinePreservingSource } from "./line-preserving-source.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * No new hard-coded user-facing copy (docs ADR 20260730-staff-copy-localization), and no English
@@ -21,8 +20,8 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *   not carry), and in `.ts` too, an object-literal property whose *name* marks it as prose
  *   (`message`, `label`, `text`, `reason`, `summary`). `className`, `href`, ids, test ids and
  *   static `metadata.title` exports are not copy.
- * - **domain-strings**, `src/lib`, `src/db` and `src/features` (`.ts`), a ratchet whose
- *   `scripts/ratchets.json` section sits empty: the same property-name scan, since a sentence
+ * - **domain-strings**, `src/lib`, `src/db` and `src/features` (`.ts`), a refusal by
+ *   the same property-name scan, since a sentence
  *   *returned* from the domain reaches the screen through `{blocker.message}`, a variable the JSX
  *   scan never sees. The domain returns codes; `src/app` and `src/components` choose words. The
  *   key-registry modules in `proseFreeFiles` hold bundle keys and structure only, so any
@@ -418,48 +417,11 @@ const sampled = (file, hits) =>
     .join("");
 
 async function domainProblems(details) {
-  const counts = new Map([...details].map(([file, hits]) => [file, hits.length]));
-  const { counts: baseline, exists } = await readCounts(ROOT, "domain-strings");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "domain-strings",
-        script: "check-copy",
-        counts,
-        allowed: baseline,
-        exists,
-        note: "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
-        refusal: "The ratchet only turns one way — extract the strings instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} strings still to extract`,
-      }),
-    );
-  }
   const problems = await proseFreeProblems();
-  for (const [file, count] of counts) {
-    const allowed = baseline[file];
-    if (allowed === undefined) {
-      problems.push(
-        `${file}: ${count} returned string${count === 1 ? "" : "s"} in a file with no baseline entry.${sampled(file, details.get(file))}`,
-      );
-    } else if (count > allowed) {
-      problems.push(
-        `${file}: ${count} returned strings, baseline allows ${allowed}. Return a code instead of raising the number.`,
-      );
-    } else if (count < allowed) {
-      problems.push(
-        `${file}: down to ${count} from ${allowed} — lower the baseline in this change (\`node scripts/check-copy.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baseline)) {
-    if (!counts.has(file)) {
-      problems.push(
-        `${file}: fully extracted or gone — remove its baseline entry (\`node scripts/check-copy.mjs --write\`).`,
-      );
-    }
+  for (const [file, hits] of details) {
+    problems.push(
+      `${file}: ${hits.length} returned string(s). Return a code, or mark a genuine non-language literal with \`// i18n-exempt: reason\`.${sampled(file, hits)}`,
+    );
   }
   return problems;
 }
@@ -503,10 +465,7 @@ async function main() {
     process.exit(1);
   }
 
-  const remaining = [...domain.values()].reduce((sum, hits) => sum + hits.length, 0);
-  console.log(
-    `copy: no hard-coded user-facing copy; ${remaining} domain string${remaining === 1 ? "" : "s"} across ${domain.size} files still to extract`,
-  );
+  console.log("copy: no hard-coded user-facing copy, in a screen or returned from the domain");
 }
 
 if (import.meta.main) await main();

@@ -19,6 +19,7 @@ export const FILL_CLASS: Record<ShopYearFill, string> = {
 };
 
 /** What a square's hover text is worded from. */
+// copy-type-ok: there when the rule was set
 type DayWords = { t: StaffTranslator; locale: string; firstDay: string };
 
 export function YearStrip({

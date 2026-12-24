@@ -162,6 +162,7 @@ export type DiverRecord = { raw: string[]; folded: string[]; verdict: RecordVerd
  * The judge itself: the verdict, and the records it read as this diver's,
  * which are the only lines {@link agencyListedCards} may read.
  */
+// length-ok: over the limit when the rule was set
 export function readAgencyPage(input: AgencyPageInput): {
   verdict: AgencyCheckVerdict;
   diverRecords: DiverRecord[];

@@ -8,8 +8,7 @@
 //   - a test file deleted (unless the code it tested was deleted with it), or a test that lost
 //     assertions, gained a `.skip`, `.todo` or `.only`, or whose expected answer or matcher changed
 //     (`toBe(100)` became `toBe(90)`; `toEqual({...})` became `toBeTruthy()`);
-//   - a coverage floor lowered or removed, a ratchet's allowance raised, a reason added to an
-//     `//absorbed` list;
+//   - a coverage floor lowered or removed, a stored allowance raised;
 //   - a check script, the CI workflow, a lint or build or test setting, the shared test harness
 //     or the rules agents follow edited (a removed line) or deleted.
 //
@@ -34,6 +33,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { reviewLaunched, reviewReceived, reviewsSection } from "./check-pr-body.mjs";
+import { exceptionTags } from "./exception-tags.mjs";
 import {
   areasOf,
   escapeHtml,
@@ -191,6 +191,25 @@ export function changedExpectations(hunks) {
 
 // --- floors, ratchets, allowances -------------------------------------------------------------
 
+const TAG_NAME = /\b([a-z]+(?:-[a-z]+)*)-ok\b/g;
+const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
+const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
+const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
+
+/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags and the dead copy keys it lists. */
+export function excuses(file, source) {
+  if (!source || !TAGGABLE.test(file)) return [];
+  const names = new Set([...source.matchAll(TAG_NAME)].map((match) => match[1]));
+  names.delete("mutation");
+  const held = [...names].filter((name) => name === "file-length" || !SCRIPT_TEST.test(file));
+  const hash = file.endsWith(".yml");
+  const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g) ?? [];
+  return [
+    ...held.flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...listed,
+  ];
+}
+
 /** Every number in a JSON value, keyed by its path. */
 export function numericLeaves(value, prefix = "", into = new Map()) {
   if (typeof value === "number") into.set(prefix, value);
@@ -338,7 +357,15 @@ const quoteProse = (text, limit = 220) => {
  *   hunks     parseHunks(-U0 patch over the changed files)
  *   body      the pull request body
  */
-export function refereeReport({ changes, before, after, hunks, body, releaseCommit = () => null }) {
+export function refereeReport({
+  changes,
+  before,
+  after,
+  hunks,
+  body,
+  releaseCommit = () => null,
+  excusable = () => true,
+}) {
   const statement = statementOf(body);
   const reason = statement
     ? `The author's reason: "${quoteProse(statement)}"`
@@ -492,26 +519,30 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     }
     return null;
   });
-  floorPatches("scripts/ratchets.json", (was, now) => {
-    const raised = raisedAllowances(was, now);
-    if (raised.length > 0) {
-      loosens += 1;
-      needsEyes.push({
-        what: `${plural(raised.length, "allowance")} in the ratchets was raised (${raised
-          .slice(0, 3)
-          .map((entry) => `\`${entry.key}\` ${entry.was} to ${entry.now}`)
-          .join(
-            ", ",
-          )}${raised.length > 3 ? ` and ${raised.length - 3} more` : ""}): the codebase may now carry more of something a check used to hold down.`,
-        ask: `Is the extra allowance deliberate? ${reason}`,
-      });
-    }
-    for (const why of newAbsorbedReasons(was, now)) {
-      watch.push(`A ratchet rise was recorded with this reason: "${quoteProse(why)}"`);
-    }
-    return null;
-  });
-
+  const excused = new Map();
+  for (const { path: file } of changes.filter(({ path }) => excusable(path))) {
+    const tally = (names, step) => {
+      for (const name of names) {
+        const kind = excused.get(name) ?? { more: 0, files: new Map() };
+        kind.more += step;
+        kind.files.set(file, (kind.files.get(file) ?? 0) + step);
+        excused.set(name, kind);
+      }
+    };
+    tally(excuses(file, after(file)), 1);
+    tally(excuses(file, before(file)), -1);
+  }
+  const risen = [...excused.values()].filter(({ more }) => more > 0);
+  const newExcuses = risen.reduce((sum, { more }) => sum + more, 0);
+  if (newExcuses > 0) {
+    loosens += 1;
+    const rose = risen.flatMap(({ files }) => [...files].filter(([, more]) => more > 0));
+    const files = [...new Set(rose.map(([file]) => `\`${file}\``))];
+    needsEyes.push({
+      what: `${plural(newExcuses, "place was", "places were")} excused from a fixed limit with a tag or a listed name: ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}.`,
+      ask: `Could the code meet the limit instead? ${reason}`,
+    });
+  }
   const ruleEdits = [];
   for (const change of changes) {
     const kind = ruleFileKind(change.path);
@@ -600,7 +631,7 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
             line,
           ),
         )
@@ -715,6 +746,9 @@ export function reportFor({ base, head, body }) {
     .map((change) => change.path);
   const patch =
     interesting.length > 0 ? git(["diff", "-U0", "--no-renames", range, "--", ...interesting]) : "";
+  const movedTags = new Set(
+    git(["diff", "-G-ok:", "--name-only", "--no-renames", range]).split("\n"),
+  );
   const report = refereeReport({
     changes,
     before: (file) => shown(fork, file),
@@ -722,6 +756,7 @@ export function reportFor({ base, head, body }) {
     hunks: parseHunks(patch),
     body,
     releaseCommit: publishedCommit,
+    excusable: (file) => movedTags.has(file) || file === "scripts/check-bundle-reach.mjs",
   });
   return { report, changes, fork };
 }

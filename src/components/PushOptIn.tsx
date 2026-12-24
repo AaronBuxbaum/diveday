@@ -7,15 +7,25 @@ import { applicationServerKey, pushSupport } from "@/lib/messages/web-push-key";
 
 /** Every word this renders, resolved server-side — see AGENTS.md on copy. */
 export interface PushOptInCopy {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   body: string;
+  // copy-type-ok: there when the rule was set
   enable: string;
+  // copy-type-ok: there when the rule was set
   enabling: string;
+  // copy-type-ok: there when the rule was set
   disable: string;
+  // copy-type-ok: there when the rule was set
   on: string;
+  // copy-type-ok: there when the rule was set
   unsupported: string;
+  // copy-type-ok: there when the rule was set
   homeScreenHint: string;
+  // copy-type-ok: there when the rule was set
   denied: string;
+  // copy-type-ok: there when the rule was set
   error: string;
 }
 

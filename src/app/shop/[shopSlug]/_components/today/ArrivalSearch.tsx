@@ -16,6 +16,7 @@ export function ArrivalSearch({
   copy,
 }: {
   query: string;
+  // copy-type-ok: there when the rule was set
   copy: { label: string; placeholder: string };
 }) {
   const searchRef = useRef<HTMLInputElement>(null);
@@ -23,6 +24,7 @@ export function ArrivalSearch({
   const search = useDebouncedCall(300);
   const hydrated = useHydrated();
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const active = document.activeElement;
     const initialFocus =

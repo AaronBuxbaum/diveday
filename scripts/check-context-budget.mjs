@@ -14,33 +14,31 @@
 // in front of a session that had not yet gone red. It moved to
 // docs/agents/repo-checks.md, and the row became a pointer.
 //
-// So this guard holds two lines. A **per-file ratchet** like check:copy's — a count may
-// never rise, and a fall is banked with `--write` — which makes growth a decision somebody
-// makes on purpose rather than one that accretes. And a **per-line cap**, because the
-// ratchet alone cannot tell a table that grew a useful row from a cell that grew a
-// history: one line may not carry more than LINE_WORD_CAP words. The fix for a red cap is
-// never to compress the prose, which loses the reasoning that made it worth writing — it
-// is to move the long half into `docs/` and leave a link, which is strictly better for
-// the session that actually needs it, since that session arrives knowing what it is
-// looking for.
+// So this guard holds fixed limits: a word budget per always-loaded surface, set in
+// {@link BUDGETS} a little above what each held when it was set, and a **per-line cap**,
+// because a budget cannot tell a table that grew a useful row from a cell that grew a
+// history. The fix for red is never to compress the prose, which loses the reasoning; it is
+// to move the long half into `docs/` and leave a link.
 //
-// A third line holds what a session reads on demand: every page under docs/agents/ is one a red
-// guard or a rule sends a session to, and the guard write-ups grew into one 1,374-line page that
-// every failure pointed at. So no docs/agents page may pass AGENT_DOC_LINE_CAP lines; the ones
-// already over it are banked under `docLines` and may only shrink.
+// A third holds what a session reads on demand: no docs/agents page passes
+// AGENT_DOC_LINE_CAP lines.
 //
-// `--report <path>` writes the current numbers. `--write` banks a reduction and refuses to
-// bank growth. Growth is not forbidden — documentation that may never grow is documentation
-// that goes stale — but it is never silent: `--absorb "<why>"` raises a budget to the current
-// count and names the reason on the command line; the diff shows the number that rose.
+// `--report <path>` writes the current numbers.
 
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { RATCHETS_PATH, ratchetFlags, readRatchet, writeRatchet } from "./ratchet.mjs";
 
 const ROOT = process.cwd();
+
+export const BUDGETS = {
+  "CLAUDE.md": 80,
+  "AGENTS.md": 1100,
+  ".claude/rules/*.md (without paths: frontmatter)": 0,
+  ".claude/skills/*/SKILL.md (description lines)": 830,
+  ".claude/agents/*.md (description lines)": 180,
+};
 
 // Just above the longest line as of the extraction above (226 words, the `pnpm e2e` row).
 // A cell that wants more than this is a document.
@@ -269,119 +267,48 @@ export async function longAgentDocs(root = ROOT, cap = AGENT_DOC_LINE_CAP) {
   return found;
 }
 
-/** A page over the cap that is not banked, or grew past its banked count. */
-export function docLineProblems(long, banked, cap = AGENT_DOC_LINE_CAP) {
-  return Object.entries(long)
-    .filter(([file, lines]) => lines > (banked[file] ?? cap))
-    .map(
+export function budgetProblems(measured, long, budgets = BUDGETS) {
+  return [
+    ...Object.entries(measured)
+      .filter(([file, count]) => count > (budgets[file] ?? 0))
+      .map(
+        ([file, count]) =>
+          `${file}: ${count} words, over its ${budgets[file] ?? 0}-word budget. Every session pays for this file in full. Move the long half into docs/ and leave a link, or delete what stopped being true — do not compress the prose, which costs the reasoning and saves little.`,
+      ),
+    ...Object.entries(long).map(
       ([file, lines]) =>
-        `${file}: ${lines} lines, over ${file in banked ? `its banked ${banked[file]}` : `the ${cap}-line cap for a docs/agents page`}. A session that lands here wanted one section: split the page by topic into files that link each other, and point the guard or rule at the one it means.`,
-    );
+        `${file}: ${lines} lines, over the ${AGENT_DOC_LINE_CAP}-line cap for a docs/agents page. A session that lands here wanted one section: split the page by topic into files that link each other, and point the guard or rule at the one it means.`,
+    ),
+  ];
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const reportPath = args.includes("--report") ? args[args.indexOf("--report") + 1] : null;
-  const write = args.includes("--write");
-  const { absorb } = ratchetFlags(args);
 
   const measured = await measure();
   const profiles = await providerProfiles();
   console.log(
     `provider estimates (words): Claude ${profiles.claude}; Codex ${profiles.codex}; other ${profiles.other}. Excludes: ${profiles.excludes}.`,
   );
-  const baseline = (await readRatchet(ROOT, "context-budget")) ?? {};
-  const budgets = baseline.budgets ?? {};
-
   const total = Object.values(measured).reduce((sum, count) => sum + count, 0);
-  const budgetTotal = Object.values(budgets).reduce((sum, count) => sum + count, 0);
+  const budgetTotal = Object.values(BUDGETS).reduce((sum, count) => sum + count, 0);
+  const tokens = Math.round((total * TOKENS_PER_WORD) / 100) * 100;
 
   if (reportPath) {
     const rows = Object.entries(measured)
       .sort((a, b) => b[1] - a[1])
-      .map(([file, count]) => `| ${file} | ${count} | ${budgets[file] ?? "-"} |`);
+      .map(([file, count]) => `| ${file} | ${count} | ${BUDGETS[file] ?? "-"} |`);
     await writeFile(
       path.join(ROOT, reportPath),
       `# Repository Claude startup estimate\n\n` +
-        `Total ${total} words (~${Math.round((total * TOKENS_PER_WORD) / 100) * 100} tokens), ` +
-        `budget ${budgetTotal}.\n\n` +
+        `Total ${total} words (~${tokens} tokens), budget ${budgetTotal}.\n\n` +
         `| File | Words | Budget |\n| --- | --- | --- |\n${rows.join("\n")}\n`,
     );
     console.log(`context-budget: wrote ${reportPath}`);
   }
 
-  if (absorb !== null) {
-    if (!absorb) {
-      console.error(
-        'context-budget: --absorb needs a reason — `--absorb "new switching-guide row"`. The reason is the whole point: it is what a reader sees in the diff when the budget moves.',
-      );
-      process.exit(1);
-    }
-    const raised = Object.entries(measured).filter(
-      ([file, count]) => count > (budgets[file] ?? Number.POSITIVE_INFINITY),
-    );
-    await writeRatchet(ROOT, "context-budget", {
-      ...baseline,
-      budgets: { ...budgets, ...Object.fromEntries(raised) },
-    });
-    console.log(
-      raised.length > 0
-        ? `context-budget: raised ${raised.map(([file, count]) => `${file} -> ${count}`).join(", ")} (${absorb})`
-        : "context-budget: nothing over budget to raise",
-    );
-    process.exit(0);
-  }
-
-  const long = await longAgentDocs();
-  const bankedDocs = baseline.docLines ?? {};
-
-  if (write) {
-    // Only a banked page is re-banked: a page newly over the cap is split, never banked.
-    const docLines = Object.fromEntries(
-      Object.entries(long)
-        .filter(([file]) => file in bankedDocs)
-        .map(([file, lines]) => [file, Math.min(lines, bankedDocs[file])]),
-    );
-    const next = {};
-    for (const [file, count] of Object.entries(measured)) {
-      next[file] = Math.min(count, budgets[file] ?? count);
-    }
-    await writeRatchet(ROOT, "context-budget", { ...baseline, budgets: next, docLines });
-    const banked = Object.entries(next).filter(([file, count]) => count < (budgets[file] ?? count));
-    console.log(
-      banked.length > 0
-        ? `context-budget: banked ${banked.map(([file, count]) => `${file} -> ${count}`).join(", ")}`
-        : "context-budget: nothing to bank",
-    );
-    process.exit(0);
-  }
-
-  const problems = [];
-
-  for (const [file, count] of Object.entries(measured)) {
-    const budget = budgets[file];
-    if (budget === undefined) {
-      problems.push(
-        `${file}: no entry in ${RATCHETS_PATH}'s context-budget section — every always-loaded surface needs a budget; run \`node scripts/check-context-budget.mjs --write\` once you have decided what it should be`,
-      );
-      continue;
-    }
-    if (count > budget) {
-      problems.push(
-        `${file}: ${count} words, over its ${budget}-word budget by ${count - budget}. Every session pays for this file in full. Move the long half into docs/ and leave a link, or delete what stopped being true — do not compress the prose, which costs the reasoning and saves little.`,
-      );
-    }
-  }
-
-  problems.push(...docLineProblems(long, bankedDocs));
-  for (const file of Object.keys(bankedDocs)) {
-    if (!(file in long)) {
-      problems.push(
-        `${file}: at or under the ${AGENT_DOC_LINE_CAP}-line cap now, or gone — drop it from docLines (\`node scripts/check-context-budget.mjs --write\`)`,
-      );
-    }
-  }
-
+  const problems = budgetProblems(measured, await longAgentDocs());
   for (const line of await overlongLines()) {
     problems.push(
       `${line.file}:${line.line}: one line carries ${line.words} words (cap ${LINE_WORD_CAP}) — "${line.preview}...". A table cell this long is a document: move the reasoning to docs/agents/ and leave a pointer, the way the check:repo row did.`,
@@ -393,10 +320,8 @@ async function main() {
     process.exit(1);
   }
 
-  const slack = budgetTotal - total;
   console.log(
-    `context-budget: ${total} words in repository Claude startup estimate (~${Math.round((total * TOKENS_PER_WORD) / 100) * 100} tokens)` +
-      `${slack > 0 ? `, ${slack} under budget — bank it with --write` : ", at budget"}`,
+    `context-budget: ${total} words in repository Claude startup estimate (~${tokens} tokens), within budget`,
   );
 }
 

@@ -28,6 +28,7 @@ import { hasReturned } from "@/lib/trips/trips";
 type Subject = { kind: "assistant"; personId: string } | { kind: "student"; bookingId: string };
 
 /** Staff planning only; these assignments never establish an actual in-water group. */
+// length-ok: over the limit when the rule was set
 export async function setTrainingPlanAssignment(
   db: AppDb,
   input: {

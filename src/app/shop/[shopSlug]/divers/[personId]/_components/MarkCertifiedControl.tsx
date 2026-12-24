@@ -12,20 +12,33 @@ import type { MarkCertifiedResult } from "../card-actions";
  * take their words as props and never translate (ADR 20260730-staff-copy-localization).
  */
 export type MarkCertifiedCopy = {
+  // copy-type-ok: there when the rule was set
   markCertified: string;
+  // copy-type-ok: there when the rule was set
   markingCertified: string;
+  // copy-type-ok: there when the rule was set
   confirmCard: string;
+  // copy-type-ok: there when the rule was set
   confirming: string;
   /** The toast, by what the tap actually did. */
+  // copy-type-ok: there when the rule was set
   certifiedToast: string;
+  // copy-type-ok: there when the rule was set
   confirmedToast: string;
+  // copy-type-ok: there when the rule was set
   undo: string;
+  // copy-type-ok: there when the rule was set
   undoPending: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
   /** The refusals `markCertifiedAction` can answer with. */
+  // copy-type-ok: there when the rule was set
   sightingRequired: string;
+  // copy-type-ok: there when the rule was set
   duplicateCard: string;
+  // copy-type-ok: there when the rule was set
   invalid: string;
+  // copy-type-ok: there when the rule was set
   undoFailed: string;
 };
 

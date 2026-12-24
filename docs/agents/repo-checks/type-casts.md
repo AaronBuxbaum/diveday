@@ -1,6 +1,6 @@
 # type-casts
 
-`scripts/check-type-casts.mjs` refuses every `value as Type` and `<Type>value` in a TypeScript file (product code, tests, `e2e/`, `infra/`, `scripts/`, `benchmarks/`), a cast through `unknown` included. `as const` and `satisfies` are not casts. It keeps no number: there is no section for it in `scripts/ratchets.json` and nothing to bank, so two branches cannot conflict over it.
+`scripts/check-type-casts.mjs` refuses every `value as Type` and `<Type>value` in a TypeScript file (product code, tests, `e2e/`, `infra/`, `scripts/`, `benchmarks/`), a cast through `unknown` included. `as const` and `satisfies` are not casts. It keeps no number, so two branches cannot conflict over it.
 
 A cast switches the compiler off for one value: a renamed column or a changed payload still compiles, and a test keeps passing against a shape the product never makes.
 

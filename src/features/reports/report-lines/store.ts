@@ -248,6 +248,7 @@ async function moneyByLine(
 }
 
 /** Every receipt paid in the window, as parts for the Reports money lines. */
+// length-ok: over the limit when the rule was set
 async function moneyParts(
   db: DbExecutor,
   shopId: string,

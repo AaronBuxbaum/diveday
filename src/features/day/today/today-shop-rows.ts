@@ -27,6 +27,7 @@ import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { collapseOwedRefunds, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 
+// length-ok: over the limit when the rule was set
 export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): ReadonlySet<string> {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const {

@@ -387,6 +387,7 @@ class CounterRentalRefused extends Error {
  * person, a deleted unit or another shop's row reads as not found. A unit
  * pulled for service is refused, as the trip writer refuses it.
  */
+// length-ok: over the limit when the rule was set
 export async function createCounterRental(
   db: AppDb,
   input: {

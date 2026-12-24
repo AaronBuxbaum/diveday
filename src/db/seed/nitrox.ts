@@ -11,6 +11,7 @@ import { reviewedBy } from "./review";
  * Nitrox request on the wreck charter — so the prep list shows a real
  * mix split and a real card gate the moment a fresh checkout boots.
  */
+// length-ok: over the limit when the rule was set
 export async function seedNitrox(
   db: DbExecutor,
   {

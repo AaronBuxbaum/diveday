@@ -7,8 +7,11 @@ import { getActiveOfflineShellVersion } from "@/features/boarding/offline";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests";
 
 export type OfflineShellVersionBannerCopy = {
+  // copy-type-ok: there when the rule was set
   staleBanner: string;
+  // copy-type-ok: there when the rule was set
   updateBanner: string;
+  // copy-type-ok: there when the rule was set
   refreshButton: string;
 };
 
@@ -20,6 +23,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
   const [stale, setStale] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let cancelled = false;
     void getActiveOfflineShellVersion().then((version) => {

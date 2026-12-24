@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it } from "vitest";

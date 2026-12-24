@@ -8,6 +8,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ImportActionState } from "./actions";
 
 /** What an import did, in the staffer's words, once the action has answered. */
+// length-ok: over the limit when the rule was set
 export function ImportResult({
   state,
   locale,

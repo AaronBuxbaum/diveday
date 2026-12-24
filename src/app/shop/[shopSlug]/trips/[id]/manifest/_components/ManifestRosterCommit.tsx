@@ -14,6 +14,7 @@ export function ManifestRosterCommit({
   renderToken: string | undefined;
   checkpoint: string;
 }) {
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     if (!renderToken) return;
     return markManifestRosterCommitted(tripId, renderId, renderToken, checkpoint);

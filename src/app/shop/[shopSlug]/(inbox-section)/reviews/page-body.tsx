@@ -68,6 +68,7 @@ const REVIEW_WORDS = [
  * decides whether DiveDay publishes this shop's rating (ADR
  * 20260813-review-moderation-has-a-floor).
  */
+// length-ok: over the limit when the rule was set
 export async function ReviewsPageBody({
   surface: { session, db, shop },
   params: { shopSlug },

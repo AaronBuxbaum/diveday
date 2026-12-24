@@ -450,6 +450,7 @@ export async function recordShopActivityWithin(
   }
 }
 
+// length-ok: over the limit when the rule was set
 async function writeShopActivity(
   db: DbExecutor,
   input: { shopId: string; actorPersonId: string; write: ShopActivityWrite },

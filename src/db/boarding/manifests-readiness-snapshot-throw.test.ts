@@ -9,6 +9,7 @@ import { recordRollCall } from "./manifests";
 
 const state = vi.hoisted(() => ({ fail: false }));
 
+// db-mock-ok: there when the rule was set
 vi.mock("./readiness", async (importActual) => {
   const actual = await importActual<typeof import("./readiness")>();
   return {

@@ -70,6 +70,7 @@ export type FixListSection = {
  * the one button that fixes it; who is worth a minute; at Check-in who is still to come, each with
  * Check in; and everyone else folded into one line.
  */
+// length-ok: over the limit when the rule was set
 export function GuestFixList({
   sections,
   guests,
@@ -84,6 +85,7 @@ export function GuestFixList({
   top: ReactNode;
   addGuest: { href: string; label: string } | null;
   initialOpenId: string | undefined;
+  // copy-type-ok: there when the rule was set
   copy: { close: string };
 }) {
   const known = new Set(guests.map((guest) => guest.id));
@@ -96,6 +98,7 @@ export function GuestFixList({
   const ids = guests.map((guest) => guest.id).join(" ");
 
   // A deep link (`#booking-…`, `#move-booking-…`) opens that guest.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const listed = new Set(ids.split(" "));
     const readHash = () => {
@@ -108,6 +111,7 @@ export function GuestFixList({
   }, [ids]);
 
   // A refused action names its guest again (`bid`), and the list reopens them.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (initialOpenId && ids.split(" ").includes(initialOpenId)) setOpenId(initialOpenId);
   }, [initialOpenId, ids]);

@@ -193,7 +193,7 @@ export function gatherFacts(
       root,
     ),
     // Git runs a driver `.gitattributes` names only when the clone's config defines it.
-    mergeDriver: git(["config", "--get", "merge.diveday-ratchets.driver"]),
+    mergeDriver: git(["config", "--get", "merge.diveday-generated.driver"]),
     refusals: refusalLine(lastSessionRefusals((readers.readLog ?? readLog)({ root }), null)),
     // One cached network read: the session start asks for it (a red nightly is something a
     // session can fix and nobody else is reading), the tests do not.
@@ -281,7 +281,7 @@ export function checks(facts) {
     status: facts.mergeDriver ? "ok" : "warn",
     detail: facts.mergeDriver
       ? "merge drivers are installed"
-      : "merge drivers are not installed, so a merge stops on scripts/ratchets.json and the other generated files",
+      : "merge drivers are not installed, so a merge stops on the generated files",
     fix: facts.mergeDriver ? "" : "node scripts/merge-drivers.mjs install",
   });
   rows.push({

@@ -2,7 +2,6 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * Every message-bundle key has a reader.
@@ -47,15 +46,11 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * reaches keys this walk cannot enumerate. Reporting nothing is the only sound
  * answer there.
  *
- * ## Ratcheted, not a day-one gate
+ * ## Fixed, with the exceptions named
  *
- * The first run finds keys nobody has looked at in months. A guard that goes
- * red on arrival gets a baseline entry per file and stops meaning anything, so
- * this follows `scripts/check-copy.mjs`: `--write` banks the current set, a
- * count that rises fails, a count that falls must be banked in the same change.
- * The baseline is a list to triage, never a list to delete on sight — some
- * entries will be a hole in this walk rather than dead copy, and each of those
- * is a fix here or an exemption with a written reason.
+ * A key with no reader fails unless {@link UNREACHED_OK} names it. The list is one to triage,
+ * never to delete on sight: some entries are a hole in this walk. A JSON bundle holds no
+ * comment, so the names live here, and one that has a reader again (or is gone) is refused.
  */
 
 const ROOT = process.cwd();
@@ -108,6 +103,45 @@ const SCOPE = /\buse(?:Staff)?Translations\(\s*["'`]([A-Za-z][\w-]*(?:\.[\w-]+)*
  * {@link KEY_LITERAL}'s dotted requirement is what keeps it out.
  */
 const CALL_LITERAL = /\bt(?:\.(?:raw|rich))?\(\s*["'`]([A-Za-z][\w-]*(?:\.[\w-]+)*)["'`]/g;
+
+/** Keys that had no reader when the rule was set, still to triage. */
+export const UNREACHED_OK = [
+  "reviews.average",
+  "schedule.eyebrow",
+  "seatClaim.copyLabel",
+  "trip.minimumAge",
+  "trip.waterTemperature",
+  "trip.wind",
+  "divers.certifications.level",
+  "divers.rentalFit.description",
+  "divers.rentalFit.heading",
+  "divers.stats.waiverMedicalReview",
+  "divers.stats.waiverNotSigned",
+  "divers.stats.waiverSend",
+  "divers.stats.waiverSigned",
+  "diveSites.edit.copying",
+  "diveSites.edit.templateUpdates.applying",
+  "diveSites.edit.templateUpdates.keepEdits",
+  "diveSites.edit.templateUpdates.keepEditsDescription",
+  "diveSites.edit.templateUpdates.keepEditsHint",
+  "orders.new.courseNote",
+  "settings.main.stripe.connectedHeading",
+  "settings.main.stripe.notConnectedHeading",
+  "shared.birthday.label",
+];
+
+export function judgeUnreached(unreached, excused = UNREACHED_OK) {
+  const dead = [...unreached].flatMap(([file, keys]) => keys.map((key) => ({ file, key })));
+  const found = new Set(dead.map(({ key }) => key));
+  return [
+    ...dead
+      .filter(({ key }) => !excused.includes(key))
+      .map(({ file, key }) => `${file}: nothing reads ${key}. Delete it, or give it a reader.`),
+    ...excused
+      .filter((key) => !found.has(key))
+      .map((key) => `UNREACHED_OK names ${key}, which has a reader or is gone; delete the entry.`),
+  ];
+}
 
 /** Every leaf as `dotted.path`. */
 function flatten(node, prefix = "") {
@@ -233,8 +267,6 @@ export async function findUnreachedKeys(root = ROOT) {
 
 async function main() {
   const unreached = await findUnreachedKeys();
-  const counts = new Map([...unreached].map(([file, keys]) => [file, keys.length]));
-
   const reportIndex = process.argv.indexOf("--report");
   if (reportIndex !== -1) {
     const destination = process.argv[reportIndex + 1];
@@ -252,69 +284,12 @@ async function main() {
     process.exit(0);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "bundle-reach");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "bundle-reach",
-        counts: counts,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Message-bundle keys no string literal in src/ can reach, per bundle. Written by `node scripts/check-bundle-reach.mjs --write`. This number may only go down — see scripts/check-bundle-reach.mjs. An entry is a list to triage, not a list to delete on sight: some are a hole in the walk.",
-        refusal: "The ratchet only turns one way — delete the key, or give it a reader",
-        absorb,
-        summary: (files, total) => `${files} bundles, ${total} keys`,
-      }),
-    );
-  }
-
-  const violations = [];
-  for (const [file, count] of counts) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      const sample = unreached
-        .get(file)
-        .slice(0, 5)
-        .map((key) => `\n    ${key}`)
-        .join("");
-      violations.push(
-        `${file}: ${count} key${count === 1 ? "" : "s"} nothing reads, in a bundle with no baseline entry.${sample}`,
-      );
-      continue;
-    }
-    if (count > allowed) {
-      violations.push(
-        `${file}: ${count} keys nothing reads, baseline allows ${allowed}. Delete the key, or give it a reader.`,
-      );
-    }
-    if (count < allowed) {
-      violations.push(
-        `${file}: down to ${count} from ${allowed} — lower the baseline in this change (\`node scripts/check-bundle-reach.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!counts.has(file)) {
-      violations.push(
-        `${file}: every key now has a reader — remove its baseline entry (\`node scripts/check-bundle-reach.mjs --write\`).`,
-      );
-    }
-  }
-
-  if (violations.length > 0) {
-    console.error(`Unreached message-bundle keys:\n${violations.map((v) => `- ${v}`).join("\n")}`);
-    console.error(
-      "A key with no reader is dead copy that every locale still has to translate. Delete it from every locale's bundle, or find the reader this walk missed and say so here.",
-    );
+  const problems = judgeUnreached(unreached);
+  if (problems.length > 0) {
+    console.error(`Unreached message-bundle keys:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
-
-  const remaining = [...counts.values()].reduce((sum, n) => sum + n, 0);
-  console.log(
-    `bundle-reach: no new unreached keys — ${remaining} key${remaining === 1 ? "" : "s"} across ${counts.size} bundles still to triage`,
-  );
+  console.log(`bundle-reach: no new unreached keys, ${UNREACHED_OK.length} listed to triage`);
 }
 
 if (import.meta.main) await main();

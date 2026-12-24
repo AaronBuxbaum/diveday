@@ -122,25 +122,42 @@ export type WaiverSendCopy = {
   /** The held send's undo row (ADR 20260906-before-you-ask, decision 2). */
   hold: SendHoldCopy;
   /** Default pending label for the send button; a caller may override per-tap. */
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   copied: string;
+  // copy-type-ok: there when the rule was set
   copyLink: string;
+  // copy-type-ok: there when the rule was set
   copyFailed: string;
+  // copy-type-ok: there when the rule was set
   sendByText: string;
   /** A seat no text can reach: its counter queue. */
+  // copy-type-ok: there when the rule was set
   signAtCounter: string;
+  // copy-type-ok: there when the rule was set
   reasonThreadOnly: string;
+  // copy-type-ok: there when the rule was set
   reasonGuardianNeeded: string;
   /** Copy link on a minor's release with no seat: the desk's question, and its yes. */
+  // copy-type-ok: there when the rule was set
   guardianCheck: string;
+  // copy-type-ok: there when the rule was set
   guardianConfirm: string;
   /** The diver record's word for a minor's release with no seat that went nowhere. */
+  // copy-type-ok: there when the rule was set
   reasonGuardianNeededRelease: string;
+  // copy-type-ok: there when the rule was set
   reasonNoEmailOne: string;
+  // copy-type-ok: there when the rule was set
   reasonNoEmailOther: string;
+  // copy-type-ok: there when the rule was set
   reasonNoPhoneOne: string;
+  // copy-type-ok: there when the rule was set
   reasonNoPhoneOther: string;
+  // copy-type-ok: there when the rule was set
   reasonFailedOne: string;
+  // copy-type-ok: there when the rule was set
   reasonFailedOther: string;
   /**
    * The same two gaps, worded for the text channel. `failed` and `unconfigured`
@@ -148,26 +165,40 @@ export type WaiverSendCopy = {
    * be delivered" about a text nobody emailed sends a shop to check the wrong
    * setting, which is the mistake `reasonNoAppOrigin` already exists to avoid.
    */
+  // copy-type-ok: there when the rule was set
   reasonTextFailedOne: string;
+  // copy-type-ok: there when the rule was set
   reasonTextFailedOther: string;
+  // copy-type-ok: there when the rule was set
   reasonTestRecipientOne: string;
+  // copy-type-ok: there when the rule was set
   reasonTestRecipientOther: string;
+  // copy-type-ok: there when the rule was set
   reasonUnconfigured: string;
+  // copy-type-ok: there when the rule was set
   reasonTextUnconfigured: string;
+  // copy-type-ok: there when the rule was set
   reasonNoAppOrigin: string;
   /** "Waiver sent to {names}." */
+  // copy-type-ok: there when the rule was set
   sent: string;
   /** "{names} already has a signed waiver — nothing reissued." */
+  // copy-type-ok: there when the rule was set
   alreadyDoneOne: string;
   /** "{names} already have a signed waiver — nothing reissued." */
+  // copy-type-ok: there when the rule was set
   alreadyDoneOther: string;
   /** "Couldn't send to {names} — open the roster to check the booking." */
+  // copy-type-ok: there when the rule was set
   errors: string;
   /** Confirm/cancel labels for the resend guard (`InlineConfirm`'s message mode). */
+  // copy-type-ok: there when the rule was set
   neverMind: string;
   /** The roster's bulk control, submitted with nothing ticked. */
+  // copy-type-ok: there when the rule was set
   emptySelection: string;
   /** Stands in for a held send's name that came back empty. */
+  // copy-type-ok: there when the rule was set
   unnamedDiver: string;
 };
 

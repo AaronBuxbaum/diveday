@@ -5,11 +5,17 @@ import { TONE_PANEL_LG_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 
 export type RoleOrientationCardCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   tryLabel: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
+  // copy-type-ok: there when the rule was set
   title: string;
+  // copy-type-ok: there when the rule was set
   desc: string;
+  // copy-type-ok: there when the rule was set
   tryThis: string;
 };
 

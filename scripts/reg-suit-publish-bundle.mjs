@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// file-length-ok: over the limit when the rule was set
 // Publish a trusted, precompressed reg-suit bundle through bounded S3 requests.
 // This script is checked out from the immutable reusable-workflow revision. The
 // downloaded bundle is data only; no file in it is imported or executed.

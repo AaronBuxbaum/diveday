@@ -49,6 +49,7 @@ function toastMotionClass({ still, dismissing }: { still: boolean; dismissing: b
  * `pausable`: on a timed toast, the countdown stops while a reader's mouse or
  * keyboard focus is anywhere in it, then resumes with the remaining time.
  */
+// length-ok: over the limit when the rule was set
 export function ToastShell({
   autoDismissMs,
   pausable = false,

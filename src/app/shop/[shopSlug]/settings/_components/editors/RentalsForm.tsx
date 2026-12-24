@@ -25,6 +25,7 @@ import type { SettingsShop } from "../groups/kit";
  * **Everything about renting gear, in one table and one save**: which pieces the shop rents, what
  * each costs, the terms a rental ticket prints and how often a customer's regulator is serviced.
  */
+// length-ok: over the limit when the rule was set
 export function RentalsForm({
   shop,
   t,

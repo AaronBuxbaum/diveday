@@ -155,6 +155,7 @@ export function closureWarningFor(
  * columns of departures, the multi-day spans across them, the days somebody asked for, and the
  * week's pager.
  */
+// length-ok: over the limit when the rule was set
 export function boardWeekView({
   shopSlug,
   weekStartIso,

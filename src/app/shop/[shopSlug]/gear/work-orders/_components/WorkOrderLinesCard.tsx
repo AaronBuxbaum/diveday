@@ -19,6 +19,7 @@ import { WorkOrderAddLine } from "./WorkOrderAddLine";
 import { WorkOrderLineMenu } from "./WorkOrderLineMenu";
 
 /** **Parts and labor estimates** recorded while the gear is on the bench. */
+// length-ok: over the limit when the rule was set
 export function WorkOrderLinesCard({
   workOrderId,
   scope,

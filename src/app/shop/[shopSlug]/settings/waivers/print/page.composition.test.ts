@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";

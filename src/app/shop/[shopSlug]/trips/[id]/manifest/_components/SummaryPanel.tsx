@@ -40,6 +40,7 @@ import { PanelHeight } from "./PanelHeight";
  * page's own column, and the card stays pinned for the whole roll call. Keep
  * it that way: re-introducing a wrapper here silently un-pins the panel again.
  */
+// length-ok: over the limit when the rule was set
 export function SummaryPanel({
   idPrefix,
   checkpoint,

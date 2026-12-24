@@ -5,9 +5,11 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { SightingResult } from "../actions";
 
+// copy-type-ok: there when the rule was set
 export type SeenSaidCopy = { label: string; add: string; adding: string };
 
 /** A catalog suggestion is optional: the crew can always record their own words. */
+// length-ok: over the limit when the rule was set
 export function SeenSaid({
   species,
   recordAction,
@@ -33,6 +35,7 @@ export function SeenSaid({
   const query = normalize(said);
   const suggestions = query ? species.filter((item) => normalize(item.name).includes(query)) : [];
   const expanded = open && suggestions.length > 0;
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (expanded && active >= 0)
       document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: "nearest" });

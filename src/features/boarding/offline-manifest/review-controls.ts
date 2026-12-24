@@ -10,7 +10,9 @@ import type { SelectedTripStorageState } from "./use-selected-trip-storage";
 
 export function useFreshnessTick() {
   const [, forceFreshnessRecompute] = useState(0);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
+    // effect-ok: over the limit when the rule was set
     const interval = setInterval(() => forceFreshnessRecompute((tick) => tick + 1), 60_000);
     return () => clearInterval(interval);
   }, []);

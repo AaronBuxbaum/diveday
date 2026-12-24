@@ -22,10 +22,12 @@ import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready
 export function ReadyOfflineCopy({
   copy,
 }: {
+  // copy-type-ok: there when the rule was set
   copy: { savedNote: string; remove: string; removed: string; removeFailed: string };
 }) {
   const [offline, setOffline] = useState(false);
   const [saved, setSaved] = useState<"no" | "kept" | "removed" | "removeFailed">("no");
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let live = true;
     const update = () => setOffline(!navigator.onLine);

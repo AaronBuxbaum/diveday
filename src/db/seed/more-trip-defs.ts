@@ -28,6 +28,7 @@ export type ExtraTripDef = {
   priceCents?: number;
 };
 
+// length-ok: over the limit when the rule was set
 export function nearTripDefs(
   draw: (n: number) => number[],
   drawBoarded: (n: number) => number[],
@@ -194,6 +195,7 @@ export function nearTripDefs(
   ];
 }
 
+// length-ok: over the limit when the rule was set
 export function laterTripDefs(draw: (n: number) => number[]): ExtraTripDef[] {
   return [
     {

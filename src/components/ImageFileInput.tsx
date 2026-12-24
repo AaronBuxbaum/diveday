@@ -26,10 +26,15 @@ export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
  * page where every other word was Spanish.
  */
 export type ImageFileInputCopy = {
+  // copy-type-ok: there when the rule was set
   tooMany?: string;
+  // copy-type-ok: there when the rule was set
   wrongTypeSuffix: string;
+  // copy-type-ok: there when the rule was set
   tooBigSuffix: string;
+  // copy-type-ok: there when the rule was set
   choose: string;
+  // copy-type-ok: there when the rule was set
   chooseAnother: string;
 };
 

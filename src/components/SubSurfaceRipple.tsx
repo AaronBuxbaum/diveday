@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+// copy-type-ok: there when the rule was set
 export type SubSurfaceRippleCopy = { iconTitle: string; message: string };
 
 /**

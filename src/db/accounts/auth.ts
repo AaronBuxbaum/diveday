@@ -79,6 +79,7 @@ import { nowMs } from "@/lib/time/clock";
  * problems. A burst is credential stuffing and the alarm is on rate, not
  * presence.
  */
+// length-ok: over the limit when the rule was set
 function diveDayCredentialsPlugin(db: DbExecutor) {
   const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
   const cookie = pendingCookie(origins[0], !runtimeMode().secureSessionCookies);

@@ -50,6 +50,7 @@ export function FaqEditor({
   const atMax = rows.length >= MAX_FAQS;
 
   // The rows as the writer last left them, if this visit is a return to unsaved work.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "faqsJson");
     if (!draft) return;

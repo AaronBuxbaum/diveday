@@ -65,6 +65,7 @@ function LineOutcome({
   scope: string;
 }) {
   const { pending } = useFormStatus();
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (pending) return;
     if (notice === "line-added") {

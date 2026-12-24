@@ -186,6 +186,7 @@ type SavedImage = Awaited<ReturnType<typeof uploadImage>>;
 /**
  * Everything after the photos are stored: the checks that can still refuse the save and the writes.
  */
+// length-ok: over the limit when the rule was set
 async function persistCourseContent(input: {
   ctx: ActionContext;
   db: AppDb;

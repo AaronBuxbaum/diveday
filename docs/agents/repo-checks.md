@@ -79,7 +79,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [styles: tokens, type-ramp, tinted-ink, logical-properties, exit-curves](repo-checks/styles.md)
 - [page-length](repo-checks/page-length.md)
 - [comments](repo-checks/comments.md)
-- [comment-total](repo-checks/comment-total.md)
 - [effects](repo-checks/effects.md)
 - [component-state](repo-checks/component-state.md)
 - [copy-types](repo-checks/copy-types.md)

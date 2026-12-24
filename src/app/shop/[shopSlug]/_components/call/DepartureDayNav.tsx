@@ -23,6 +23,7 @@ export function DepartureDayNav({
   today: CalendarDate;
   /** Query the page keeps across a jump: name to value. */
   carry: Record<string, string>;
+  // copy-type-ok: there when the rule was set
   words: { dayLabel: string; show: string };
   className?: string;
 }) {
@@ -53,6 +54,7 @@ export function DepartureDaySteps({
 }: {
   earlierHref: string | null;
   laterHref: string;
+  // copy-type-ok: there when the rule was set
   words: { earlier: string; later: string };
   className?: string;
 }) {

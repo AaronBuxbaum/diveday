@@ -46,6 +46,7 @@ export function EmbeddedSignupButton({
   // land in either order, so both are held until the pair is complete.
   const sessionRef = useRef<{ wabaId?: string; phoneNumberId?: string }>({});
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // The ids arrive by postMessage rather than in the login callback.
     function onMessage(event: MessageEvent) {
@@ -72,6 +73,7 @@ export function EmbeddedSignupButton({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (window.FB) {
       setReady(true);

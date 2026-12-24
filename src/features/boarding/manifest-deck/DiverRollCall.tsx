@@ -19,6 +19,7 @@ import {
 } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
+// length-ok: over the limit when the rule was set
 export function DeckDiverRow({
   diver,
   index,

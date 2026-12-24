@@ -105,6 +105,7 @@ export type TodayWork = {
 export type TodayWave = Awaited<ReturnType<typeof readTodayWave>>;
 
 // One wave: every read takes only the shop, the window and the clock, so none waits on another.
+// length-ok: over the limit when the rule was set
 async function readTodayWave(
   db: AppDb,
   shopId: string,
@@ -341,6 +342,7 @@ async function readTodayWave(
   };
 }
 
+// length-ok: over the limit when the rule was set
 export async function getTodayWork(
   db: AppDb,
   {

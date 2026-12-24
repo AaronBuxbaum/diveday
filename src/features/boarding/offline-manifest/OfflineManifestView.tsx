@@ -38,6 +38,8 @@ export function OfflineManifestView() {
   return onThisDevice ? <OfflineManifestScreen /> : <OfflineManifestSkeleton />;
 }
 
+// length-ok: over the limit when the rule was set
+// state-ok: there when the rule was set
 function OfflineManifestScreen() {
   // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
   const { t, locale } = useMemo(() => translatorForThisDevice(), []);
@@ -76,6 +78,7 @@ function OfflineManifestScreen() {
     onReviewEnvelope,
   } = useSavedManifest(t);
   // A marker for `scripts/screenshot.mjs`: set once the store has been read.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!storeRead) return;
     document.documentElement.dataset.offlineSettled = "";

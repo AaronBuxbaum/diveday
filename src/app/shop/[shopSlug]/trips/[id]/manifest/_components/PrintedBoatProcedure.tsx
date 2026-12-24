@@ -16,12 +16,19 @@ import { scopedId } from "@/lib/trips/element-id";
  * oxygen pressure. This is print-only; the screen shows the live manifest.
  */
 export type PrintedBoatProcedureCopy = {
+  // copy-type-ok: there when the rule was set
   missingHeading: string;
+  // copy-type-ok: there when the rule was set
   missing: string;
+  // copy-type-ok: there when the rule was set
   kitHeading: string;
+  // copy-type-ok: there when the rule was set
   oxygenKept: string;
+  // copy-type-ok: there when the rule was set
   firstAidKept: string;
+  // copy-type-ok: there when the rule was set
   lastChecked: string;
+  // copy-type-ok: there when the rule was set
   oxygenPressure: string;
 };
 

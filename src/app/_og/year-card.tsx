@@ -15,12 +15,16 @@ import {
 /** Every string on the card, resolved by the route that renders it. */
 export type YearCardCopy = {
   /** The shop's own name. */
+  // copy-type-ok: there when the rule was set
   shopName: string;
   /** "2026 · to Aug 27", or "2026 · since May", or just "2026". */
+  // copy-type-ok: there when the rule was set
   range: string;
   /** "2,907 divers. 262 boats out. 48 reefs and wrecks." */
+  // copy-type-ok: there when the rule was set
   sentence: string;
   /** The three facts: a figure and the line under it. */
+  // copy-type-ok: there when the rule was set
   facts: { key: string; value: string; label: string }[];
 };
 

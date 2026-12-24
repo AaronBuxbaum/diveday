@@ -5,8 +5,11 @@ import { CLOCK_PHASES, type ClockPhase, type PhaseWhen } from "@/lib/trips/trip-
 
 /** The phase strip's words, worded once on the server (a staff component takes its words as props). */
 export type PhaseStripCopy = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   phases: Record<ClockPhase, { name: string; short: string; when: string | null }>;
+  // copy-type-ok: there when the rule was set
   backToNow: (phase: string) => string;
 };
 
