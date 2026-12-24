@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useFormFieldInput } from "@/components/use-form-field-input";
 
 /**
  * **A changed address never inherits the old tick** (H-20261014-stale-roll-call-recipients owner review #1).
@@ -17,22 +18,16 @@ import { useEffect, useRef } from "react";
  */
 export function ShoreAlertTickReset() {
   const anchor = useRef<HTMLSpanElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    const email = form?.querySelector<HTMLInputElement>('input[name="shoreAlertEmail"]');
-    const consent = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsent"]');
-    const consentFor = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsentFor"]');
-    if (!email || !consent || !consentFor) return;
-    const drawnFor = consentFor.value.trim().toLowerCase();
-    if (drawnFor.length === 0) return;
-    const onInput = () => {
-      if (email.value.trim().toLowerCase() === drawnFor) return;
-      consent.checked = false;
-      consentFor.value = "";
-    };
-    email.addEventListener("input", onInput);
-    return () => email.removeEventListener("input", onInput);
-  }, []);
+  const drawnFor = useRef<string | undefined>(undefined);
+  useFormFieldInput(anchor, ["shoreAlertEmail"], ([email], form, typed) => {
+    const consent = form.elements.namedItem("shoreAlertConsent");
+    const consentFor = form.elements.namedItem("shoreAlertConsentFor");
+    if (!(consent instanceof HTMLInputElement) || !(consentFor instanceof HTMLInputElement)) return;
+    drawnFor.current ??= consentFor.value.trim().toLowerCase();
+    if (!typed || !drawnFor.current) return;
+    if (email?.trim().toLowerCase() === drawnFor.current) return;
+    consent.checked = false;
+    consentFor.value = "";
+  });
   return <span ref={anchor} hidden />;
 }

@@ -1,23 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import {
   parseHealthWords,
   parseShopQuestions,
+  SHOP_CHOICE_OPTION_MAX,
   SHOP_QUESTION_KINDS,
   SHOP_QUESTIONS_MAX,
   type ShopQuestion,
 } from "@/lib/waivers/waiver-questions";
 import { instances } from "@/test/narrow";
-import { type ShopQuestionsCopy, ShopQuestionsEditor } from "./ShopQuestionsEditor";
-import { shopQuestionHealthWords, shopQuestionsCopy } from "./ShopQuestionsPanel";
+import { renderStaff } from "@/test/staff-intl";
+import { ShopQuestionsEditor } from "./ShopQuestionsEditor";
+import { shopQuestionHealthWords } from "./ShopQuestionsPanel";
 
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const COPY: ShopQuestionsCopy = shopQuestionsCopy(t);
+const COPY = STAFF_MESSAGES["en-US"].waiversStaff.questions;
 const HEALTH_WORDS = parseHealthWords(t("waiversStaff.questions.healthWords"));
 
 const QUESTIONS: ShopQuestion[] = [
@@ -50,7 +52,7 @@ function promptBoxes(): HTMLInputElement[] {
 /** Glossary *Shop question*; dive-domain review B1 and point 2. */
 describe("ShopQuestionsEditor", () => {
   it("says what DiveDay already asks, so a shop does not ask it twice", () => {
-    render(<ShopQuestionsEditor initialQuestions={[]} healthWords={HEALTH_WORDS} copy={COPY} />);
+    renderStaff(<ShopQuestionsEditor initialQuestions={[]} healthWords={HEALTH_WORDS} />);
     const guidance = screen.getByText(COPY.alreadyAsked).textContent ?? "";
     for (const asked of ["date of birth", "emergency contact", "certification card", "guardian"]) {
       expect(guidance).toContain(asked);
@@ -59,8 +61,8 @@ describe("ShopQuestionsEditor", () => {
   });
 
   it("posts the list as the server parses it", () => {
-    const { container } = render(
-      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} copy={COPY} />,
+    const { container } = renderStaff(
+      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} />,
     );
     const list = posted(container);
     expect(list).toEqual(QUESTIONS);
@@ -70,8 +72,8 @@ describe("ShopQuestionsEditor", () => {
   });
 
   it("warns beside a health-worded prompt, and never refuses it", () => {
-    const { container } = render(
-      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} copy={COPY} />,
+    const { container } = renderStaff(
+      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} />,
     );
     expect(container.querySelectorAll("[data-health-warning]")).toHaveLength(0);
     const [first] = promptBoxes();
@@ -83,8 +85,8 @@ describe("ShopQuestionsEditor", () => {
   });
 
   it("moves a question and Deletes one, keeping each id", () => {
-    const { container } = render(
-      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} copy={COPY} />,
+    const { container } = renderStaff(
+      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} />,
     );
     const [, moveDownSecond] = screen.getAllByRole("button", { name: COPY.moveDown });
     expect(moveDownSecond).toBeDisabled();
@@ -99,8 +101,8 @@ describe("ShopQuestionsEditor", () => {
   });
 
   it("adds an optional yes-or-no question with a fresh id, up to the cap", () => {
-    const { container } = render(
-      <ShopQuestionsEditor initialQuestions={[]} healthWords={HEALTH_WORDS} copy={COPY} />,
+    const { container } = renderStaff(
+      <ShopQuestionsEditor initialQuestions={[]} healthWords={HEALTH_WORDS} />,
     );
     const add = screen.getByRole("button", { name: COPY.add });
     fireEvent.click(add);
@@ -110,18 +112,20 @@ describe("ShopQuestionsEditor", () => {
     for (let i = 1; i < SHOP_QUESTIONS_MAX + 2; i += 1) fireEvent.click(add);
     expect(posted(container)).toHaveLength(SHOP_QUESTIONS_MAX);
     expect(add).toBeDisabled();
-    expect(screen.getByText(COPY.full)).toBeTruthy();
+    expect(
+      screen.getByText(t("waiversStaff.questions.full", { max: SHOP_QUESTIONS_MAX })),
+    ).toBeTruthy();
   });
 
   it("posts a choice question's options one per line", () => {
-    const { container } = render(
-      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} copy={COPY} />,
+    const { container } = renderStaff(
+      <ShopQuestionsEditor initialQuestions={QUESTIONS} healthWords={HEALTH_WORDS} />,
     );
     const [kind] = screen.getAllByLabelText(COPY.kindLabel);
     if (!kind) throw new Error("no kind select");
     fireEvent.change(kind, { target: { value: "choice" } });
     // Two to eight options, said as a problem under the box from the start.
-    expect(screen.getByText(COPY.problems.optionsCount)).toBeTruthy();
+    expect(screen.getByText(COPY.problem.optionsCount)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(COPY.optionsLabel), {
       target: { value: "A friend\n\n  Online search \n" },
     });
@@ -136,7 +140,7 @@ describe("ShopQuestionsEditor", () => {
   // list never throws away what was typed.
   describe("a list the server would refuse", () => {
     function withChoice(options: string) {
-      const view = render(
+      const view = renderStaff(
         <form aria-label="release">
           <ShopQuestionsEditor
             initialQuestions={[
@@ -149,7 +153,6 @@ describe("ShopQuestionsEditor", () => {
               },
             ]}
             healthWords={HEALTH_WORDS}
-            copy={COPY}
           />
         </form>,
       );
@@ -161,7 +164,7 @@ describe("ShopQuestionsEditor", () => {
 
     it("makes the form invalid with one option, or nine, and says so under the options", () => {
       expect(withChoice("Only one").checkValidity()).toBe(false);
-      expect(screen.getByText(COPY.problems.optionsCount)).toBeTruthy();
+      expect(screen.getByText(COPY.problem.optionsCount)).toBeTruthy();
       cleanup();
       const nine = Array.from({ length: 9 }, (_, i) => `Option ${i + 1}`).join("\n");
       expect(withChoice(nine).checkValidity()).toBe(false);
@@ -171,14 +174,18 @@ describe("ShopQuestionsEditor", () => {
 
     it("makes the form invalid when two options are the same, or one is too long", () => {
       expect(withChoice("A friend\nA friend").checkValidity()).toBe(false);
-      expect(screen.getByText(COPY.problems.duplicateOption)).toBeTruthy();
+      expect(screen.getByText(COPY.problem.duplicateOption)).toBeTruthy();
       cleanup();
       expect(withChoice(`A friend\n${"x".repeat(81)}`).checkValidity()).toBe(false);
-      expect(screen.getByText(COPY.problems.optionTooLong)).toBeTruthy();
+      expect(
+        screen.getByText(
+          t("waiversStaff.questions.problem.optionTooLong", { max: SHOP_CHOICE_OPTION_MAX }),
+        ),
+      ).toBeTruthy();
     });
 
     it("shows the refused question's problem at once after a server refusal", () => {
-      render(
+      renderStaff(
         <ShopQuestionsEditor
           initialQuestions={[
             ...QUESTIONS,
@@ -191,12 +198,11 @@ describe("ShopQuestionsEditor", () => {
             },
           ]}
           healthWords={HEALTH_WORDS}
-          copy={COPY}
           refusedNumber={3}
         />,
       );
       const third = screen.getByRole("listitem", { name: "Question 3" });
-      expect(third.textContent).toContain(COPY.problems.optionsCount);
+      expect(third.textContent).toContain(COPY.problem.optionsCount);
     });
   });
 
@@ -220,18 +226,17 @@ describe("ShopQuestionsEditor", () => {
       "¿Toma anticoagulantes?",
       "¿Ha tenido enfermedad por descompresión?",
     ])("warns on %s", (prompt) => {
-      const { container } = render(
+      const { container } = renderStaff(
         <ShopQuestionsEditor
           initialQuestions={[{ id: "healthq0001", kind: "text", prompt, required: false }]}
           healthWords={words}
-          copy={COPY}
         />,
       );
       expect(container.querySelectorAll("[data-health-warning]")).toHaveLength(1);
     });
 
     it("warns on a health word in a choice option, and never refuses it", () => {
-      const { container } = render(
+      const { container } = renderStaff(
         <form aria-label="release">
           <ShopQuestionsEditor
             initialQuestions={[
@@ -244,7 +249,6 @@ describe("ShopQuestionsEditor", () => {
               },
             ]}
             healthWords={words}
-            copy={COPY}
           />
         </form>,
       );
@@ -262,7 +266,7 @@ describe("ShopQuestionsEditor", () => {
     });
 
     it("leaves an ordinary question alone", () => {
-      const { container } = render(
+      const { container } = renderStaff(
         <ShopQuestionsEditor
           initialQuestions={[
             {
@@ -280,7 +284,6 @@ describe("ShopQuestionsEditor", () => {
             },
           ]}
           healthWords={words}
-          copy={COPY}
         />,
       );
       expect(container.querySelectorAll("[data-health-warning]")).toHaveLength(0);

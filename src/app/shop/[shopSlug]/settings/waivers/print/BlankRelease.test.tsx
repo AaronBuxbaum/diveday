@@ -6,26 +6,11 @@ import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { ShopSheet } from "../../../print/_components/ShopSheet";
-import { BlankRelease, type BlankReleaseCopy } from "./BlankRelease";
+import { BlankRelease } from "./BlankRelease";
 
 afterEach(cleanup);
 
-const COPY: BlankReleaseCopy = {
-  version: "Release version {version}",
-  medicalHeading: "Medical questionnaire",
-  yes: "Yes",
-  no: "No",
-  followUp: "Answer if you said yes to question {number}.",
-  shopHeading: "Questions from Blue Mantis",
-  signatureHeading: "Signatures",
-  printedName: "Printed name",
-  diverSignature: "Diver signature",
-  guardianName: "Guardian name",
-  guardianSignature: "Guardian signature",
-  guardianNote: "Minors: a guardian signs too.",
-  date: "Date",
-};
-
+const t = staffTranslator("en-US");
 const QUESTIONS: ShopQuestion[] = [
   { id: "a", kind: "yes_no", prompt: "Do you carry dive insurance?", required: false },
   { id: "b", kind: "text", prompt: "How did you hear about us?", required: false },
@@ -39,7 +24,8 @@ function renderBlank(shopQuestions: ShopQuestion[] = QUESTIONS) {
       body={"I accept the risks.\nSecond paragraph."}
       questionnaire={RSTC_QUESTIONNAIRE}
       shopQuestions={shopQuestions}
-      copy={COPY}
+      shopName="Blue Mantis"
+      t={t}
     />,
   );
 }
@@ -105,7 +91,12 @@ describe("the blank release", () => {
 
   it("ends on the diver and guardian signature lines", () => {
     renderBlank();
-    for (const line of ["Diver signature", "Guardian signature", "Printed name", "Guardian name"]) {
+    for (const line of [
+      "Diver’s signature",
+      "Parent or guardian’s signature",
+      "Diver’s printed name",
+      "Parent or guardian’s printed name",
+    ]) {
       expect(screen.getByText(line)).toBeTruthy();
     }
     expect(screen.getAllByText("Date")).toHaveLength(2);
@@ -120,14 +111,15 @@ describe("the blank release on the shop's paper", () => {
         paper={PACKET_PAPER}
         shop={{ name: "Blue Mantis Divers", brandColor: null }}
         shopSlug="blue-mantis"
-        printed={staffTranslator("en-US")("print.sheet.printed", { date: "Nov 3, 2026" })}
+        printed={t("print.sheet.printed", { date: "Nov 3, 2026" })}
       >
         <BlankRelease
           version={7}
           body="I accept the risks."
           questionnaire={RSTC_QUESTIONNAIRE}
           shopQuestions={QUESTIONS}
-          copy={COPY}
+          shopName="Blue Mantis"
+          t={t}
         />
       </ShopSheet>,
     );

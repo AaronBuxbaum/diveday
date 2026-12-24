@@ -126,3 +126,14 @@ export function ordersIndexHref(
   const search = query.toString();
   return search ? `/shop/${shopSlug}/${path}?${search}` : `/shop/${shopSlug}/${path}`;
 }
+
+export function ordersHrefFor(
+  shopSlug: string,
+  search: Pick<OrderIndexParams, "status" | "from" | "to" | "range">,
+  { personId, query, tripId, seats }: ReturnType<typeof orderIndexFilter>,
+) {
+  const { status, from, to, range } = search;
+  const view = { status, personId, q: query, tripId, seats, from, to, range };
+  return (overrides: OrdersHrefOverrides, path?: string) =>
+    ordersIndexHref(shopSlug, view, overrides, path);
+}

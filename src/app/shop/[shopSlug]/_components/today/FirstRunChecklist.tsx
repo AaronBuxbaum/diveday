@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { DoorChevron, LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
@@ -290,7 +291,7 @@ export function FirstRunChecklist({
           doneBadge={copy.doneBadge}
           // Straight to the open contact row — the settings hub keeps its forms behind summary
           // rows, and a link that promises a form must land on it open.
-          href={`/shop/${shopSlug}/settings#contact`}
+          href={settingsFragmentHref(shopSlug, "contact")}
           actionLabel={copy.contactAction}
           primary={nextStep === "contact"}
         />
@@ -310,7 +311,7 @@ export function FirstRunChecklist({
           done={unitsDone}
           doneLabel={copy.unitsDone}
           doneBadge={copy.doneBadge}
-          href={`/shop/${shopSlug}/settings#units`}
+          href={settingsFragmentHref(shopSlug, "units")}
           actionLabel={copy.unitsAction}
           primary={nextStep === "units"}
         />
