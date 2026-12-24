@@ -658,6 +658,8 @@
         "src/db/messages/**/*.test.tsx",
         "src/db/people/**/*.test.ts",
         "src/db/people/**/*.test.tsx",
+        "src/db/records/**/*.test.ts",
+        "src/db/records/**/*.test.tsx",
         "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
         "!src/db/certifications/cards-ledger.test.ts",
         "!src/db/certifications/self-declared-cards.test.ts",

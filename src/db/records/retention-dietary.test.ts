@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { DIETARY_NOTE_RETENTION_DAYS } from "@/features/records/retention/rules";
 import {
   clearExpiredDietaryNotes,
@@ -10,45 +10,39 @@ import {
 } from "@/features/records/retention/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertBooking, insertEach, insertPerson, insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const NOW = nowDate();
 afterEach(() => vi.restoreAllMocks());
 
 async function seats(db: AppDb, shopId: string, daysAgo: number[], deleted = false) {
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Lunch Keeper" })
-    .returning();
-  const departures = await db
-    .insert(tripsWithDeleted)
-    .values(
-      daysAgo.map((age) => {
-        const startsAt = new Date(NOW.getTime() - age * DAY_MS);
-        return {
-          shopId,
-          title: "Lunch boat",
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-          capacity: 6,
-          lunchAboard: true,
-          deletedAt: deleted ? NOW : null,
-        };
-      }),
-    )
-    .returning();
-  return db
-    .insert(bookings)
-    .values(
-      departures.map((trip) => ({
-        bookedAs: "diver" as const,
+  const diver = await insertPerson(db, shopId, { fullName: "Lunch Keeper" });
+  const departures = await insertEach(
+    daysAgo.map((age) => {
+      const startsAt = new Date(NOW.getTime() - age * DAY_MS);
+      return {
         shopId,
-        tripId: trip.id,
-        personId: diver.id,
-        dietaryNote: "Private dietary words",
-      })),
-    )
-    .returning();
+        title: "Lunch boat",
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+        capacity: 6,
+        lunchAboard: true,
+        deletedAt: deleted ? NOW : null,
+      };
+    }),
+    (row) => insertTrip(db, row.shopId, row),
+  );
+  return insertEach(
+    departures.map((trip) => ({
+      bookedAs: "diver" as const,
+      shopId,
+      tripId: trip.id,
+      personId: diver.id,
+      dietaryNote: "Private dietary words",
+    })),
+    (row) => insertBooking(db, row),
+  );
 }
 
 async function stored(db: AppDb, ids: string[]) {
