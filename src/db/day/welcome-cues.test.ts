@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, priorVisits, tripsWithDeleted } from "@/db/schema";
+import { bookings, priorVisits, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { setWelcomeConsent, welcomeCueInputsByBooking } from "./welcome-cues";
 
 /**
@@ -194,28 +195,17 @@ describe("welcomeCueInputsByBooking", () => {
         earlier && row.startsAt.getTime() >= earlier.startsAt.getTime() + 24 * 60 * 60 * 1000,
     );
     if (!earlier || !later) throw new Error("welcome fixture needs two departures");
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Noor Haddad" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("fixture insert failed");
+    const person = await insertPerson(db, shop.id, { fullName: "Noor Haddad" });
     const seat = async (
       tripId: string,
       type: "diver" | "snorkeler" | "rider",
       status: "booked" | "no_show" = "booked",
     ) => {
-      const [row] = await db
-        .insert(bookings)
-        .values({
-          shopId: shop.id,
-          tripId,
-          personId: person.id,
-          participantType: type,
-          bookedAs: type,
-          status,
-        })
-        .returning({ id: bookings.id });
-      if (!row) throw new Error("fixture insert failed");
+      const row = await insertBooking(
+        db,
+        { shopId: shop.id, tripId, personId: person.id },
+        { participantType: type, bookedAs: type, status },
+      );
       return row.id;
     };
     return { db, shop, earlier, later, seat };
@@ -312,11 +302,7 @@ describe("welcomeCueInputsByBooking", () => {
 
     async function regular() {
       const { db, shop } = ctx;
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Ines Ortega" })
-        .returning({ id: peopleWithRemoved.id });
-      if (!person) throw new Error("fixture insert failed");
+      const person = await insertPerson(db, shop.id, { fullName: "Ines Ortega" });
       const departure = async (startsAt: Date) => {
         const trip = await createTrip(db, {
           shopId: shop.id,
@@ -327,17 +313,11 @@ describe("welcomeCueInputsByBooking", () => {
           plannedDives: 1,
         });
         if (!trip) throw new Error("fixture trip failed");
-        const [row] = await db
-          .insert(bookings)
-          .values({
-            shopId: shop.id,
-            tripId: trip.id,
-            personId: person.id,
-            participantType: "diver",
-            bookedAs: "diver",
-          })
-          .returning({ id: bookings.id });
-        if (!row) throw new Error("fixture insert failed");
+        const row = await insertBooking(db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          personId: person.id,
+        });
         return { tripId: trip.id, bookingId: row.id, startsAt };
       };
       return { db, shop, personId: person.id, departure };
