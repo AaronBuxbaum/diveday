@@ -31,7 +31,6 @@ describe("what counts as a component's state", () => {
   });
 });
 
-
 describe("the tag", () => {
   const source = (n, tag = "") =>
     `${tag}function Form() {\n${"  useState(0);\n".repeat(n)}  return null;\n}\n`;

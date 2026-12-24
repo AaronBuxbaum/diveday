@@ -218,11 +218,12 @@ it("reports a separate canonical provider profile including user-only listings",
   expect(profiles.excludes).toContain("cache");
 });
 
-
 describe("budgetProblems", () => {
   it("refuses a surface over its budget and a long page, and passes within", () => {
     const budgets = { "AGENTS.md": 10 };
-    expect(budgetProblems({ "AGENTS.md": 11 }, { "docs/agents/a.md": 400 }, budgets)).toHaveLength(2);
+    expect(budgetProblems({ "AGENTS.md": 11 }, { "docs/agents/a.md": 400 }, budgets)).toHaveLength(
+      2,
+    );
     expect(budgetProblems({ "AGENTS.md": 10 }, {}, budgets)).toEqual([]);
   });
 });

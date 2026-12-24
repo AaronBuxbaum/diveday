@@ -48,7 +48,9 @@ describe("the tag", () => {
 
   it("refuses an untagged word and a stale tag, and passes a tagged one", () => {
     expect(judgeCopyTypes("src/app/a.tsx", source("", "string"))).toHaveLength(1);
-    expect(judgeCopyTypes("src/app/a.tsx", source(tag, "number"))[0]).toContain("nothing to excuse");
+    expect(judgeCopyTypes("src/app/a.tsx", source(tag, "number"))[0]).toContain(
+      "nothing to excuse",
+    );
     expect(judgeCopyTypes("src/app/a.tsx", source(tag, "string"))).toEqual([]);
   });
 });

@@ -459,7 +459,8 @@ export async function main(halves = Object.keys(HALVES)) {
       code = 1;
       continue;
     }
-    if (near.length > 0) console.warn(`${name}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
+    if (near.length > 0)
+      console.warn(`${name}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
     console.log(`${name}: ok — ${ok}`);
   }
   process.exit(code);

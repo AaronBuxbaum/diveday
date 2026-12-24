@@ -7,12 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  DRIVERS,
-  install,
-  mergeDurationsText,
-  mergeJson,
-} from "./merge-drivers.mjs";
+import { DRIVERS, install, mergeDurationsText, mergeJson } from "./merge-drivers.mjs";
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "merge-drivers.mjs");
 
@@ -122,16 +117,10 @@ async function conflictedRepo() {
   await write("# Index\n\n- one\n");
   git("commit", "-qm", "base");
   git("checkout", "-qb", "theirs");
-  await write(
-    "# Index\n\n- one\n- theirs\n",
-    { "a.test.ts": 15, "b.test.ts": 20 },
-  );
+  await write("# Index\n\n- one\n- theirs\n", { "a.test.ts": 15, "b.test.ts": 20 });
   git("commit", "-qm", "theirs");
   git("checkout", "-q", "main");
-  await write(
-    "# Index\n\n- one\n- ours\n",
-    { "a.test.ts": 10, "b.test.ts": 25 },
-  );
+  await write("# Index\n\n- one\n- ours\n", { "a.test.ts": 10, "b.test.ts": 25 });
   git("commit", "-qm", "ours");
   return { root, git };
 }

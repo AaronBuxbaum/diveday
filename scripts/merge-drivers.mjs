@@ -158,8 +158,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(ok ? "merge-drivers: installed in .git/config" : "merge-drivers: install failed");
     process.exit(ok ? 0 : 1);
   }
-  console.error(
-    "usage: node scripts/merge-drivers.mjs install | durations|generated %O %A %B %P",
-  );
+  console.error("usage: node scripts/merge-drivers.mjs install | durations|generated %O %A %B %P");
   process.exit(2);
 }

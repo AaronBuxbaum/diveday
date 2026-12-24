@@ -39,8 +39,7 @@ describe("the page half", () => {
 });
 
 describe("the function half", () => {
-  const long = (n, tag = "") =>
-    `${tag}export function Row() {\n${"  a();\n".repeat(n)}}\n`;
+  const long = (n, tag = "") => `${tag}export function Row() {\n${"  a();\n".repeat(n)}}\n`;
   const tag = "// length-ok: over the limit when the rule was set\n";
   const file = "src/lib/x.ts";
 

@@ -139,9 +139,9 @@ async function countReads() {
       (relative) => HELPER_FILE.test(relative) && !TEST_FILE.test(relative),
     ),
   );
-  return Object.entries(
-    await codeFiles(TESTS_ROOT, (relative) => TEST_FILE.test(relative)),
-  ).map(([file, source]) => ({ file, source, reads: sourceReads(source, { helpers, file }) }));
+  return Object.entries(await codeFiles(TESTS_ROOT, (relative) => TEST_FILE.test(relative))).map(
+    ([file, source]) => ({ file, source, reads: sourceReads(source, { helpers, file }) }),
+  );
 }
 
 async function main() {

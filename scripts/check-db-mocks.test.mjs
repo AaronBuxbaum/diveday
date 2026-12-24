@@ -3,7 +3,6 @@ import {
   harnessEagerImports,
   scannedForClientMocks,
   scannedForHarnessModuleMocks,
-
   dbMockLines,
   clientMockLines,
   harnessModuleMockLines,
@@ -90,7 +89,6 @@ describe("the db-client-mocks list covers helper files", () => {
     expect(scannedForClientMocks("src/test/harness.ts")).toBe(false);
     expect(scannedForClientMocks("src/i18n/locales/en-US/diver.json")).toBe(false);
   });
-
 });
 
 describe("the harness-module-mocks list leaves the shared fakes alone", () => {
@@ -101,7 +99,6 @@ describe("the harness-module-mocks list leaves the shared fakes alone", () => {
     expect(scannedForHarnessModuleMocks("src/test/sneaky-fakes.ts")).toBe(true);
     expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
   });
-
 });
 
 describe("harnessModuleMockCount", () => {
