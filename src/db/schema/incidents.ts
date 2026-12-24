@@ -5,9 +5,9 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -98,37 +98,12 @@ export const incidentReports = pgTable(
      * send at once; not proof of a send, and a stale lease is retaken. `missing_alert_sent_at` says the
      * owners were told.
      */
-    missingAlertedAt: timestamp("missing_alerted_at", { withTimezone: true }),
+    missingAlertLeaseUntil: timestamp("missing_alert_lease_until", { withTimezone: true }),
+    missingAlertLeaseToken: uuid("missing_alert_lease_token"),
     /**
      * When every active owner's alert was sent; until then the page says "Not reached yet".
      */
     missingAlertSentAt: timestamp("missing_alert_sent_at", { withTimezone: true }),
-    /**
-     * **Who the missing-diver alarm reached**: staff ids, appended per send. Found's all-clear goes to
-     * exactly this set, never the owner list as it stands then.
-     */
-    missingAlertReachedPersonIds: jsonb("missing_alert_reached_person_ids")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
-    /**
-     * **Owners whose alarm email is being sent now**: an id left here (a crash mid-send) also gets the
-     * all-clear, the safe side.
-     */
-    missingAlertAttemptingPersonIds: jsonb("missing_alert_attempting_person_ids")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
-    /** Claimed before each owner's alarm text, never let go: H-20261220-text-owners-missing-diver */
-    missingAlertTextedPersonIds: jsonb("missing_alert_texted_person_ids")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
-    /** Claimed before each owner's all-clear text: H-20261220-text-owners-missing-diver */
-    missingAllClearTextedPersonIds: jsonb("missing_all_clear_texted_person_ids")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
     /**
      * **"Missing diver, alert owners now"** from roll call: alerts before the report is filled in. A
      * raised report is never discarded.
@@ -156,16 +131,10 @@ export const incidentReports = pgTable(
      */
     missingAllClearSentAt: timestamp("missing_all_clear_sent_at", { withTimezone: true }),
     /**
-     * **The owners whose all-clear went**, so a retry sends only to those still owed one.
-     */
-    missingAllClearSentPersonIds: jsonb("missing_all_clear_sent_person_ids")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
-    /**
      * The all-clear's lease: one run at a time; a dead run's lease runs out.
      */
-    missingAllClearLeasedAt: timestamp("missing_all_clear_leased_at", { withTimezone: true }),
+    missingAllClearLeaseUntil: timestamp("missing_all_clear_lease_until", { withTimezone: true }),
+    missingAllClearLeaseToken: uuid("missing_all_clear_lease_token"),
     /** Named on the departure log. */
     deletedByPersonId: uuid("deleted_by_person_id"),
   },
@@ -310,6 +279,38 @@ export const incidentReportAddenda = pgTable(
     check("incident_report_addenda_body_not_blank", sql`length(trim(${table.body})) > 0`),
     check("incident_report_addenda_body_length", sql`length(${table.body}) <= 5000`),
     sameShopKey(table.shopId, table.authorPersonId, peopleWithRemoved),
+    sameShopKey(table.shopId, table.reportId, incidentReports, { onDelete: "cascade" }),
+  ],
+);
+
+/**
+ * **Who a missing-diver report's alarm and all-clear went to**, one row per owner; Found's all-clear
+ * goes to these rows, never the owner list as it stands then. A row left attempting (a crash
+ * mid-send) also gets the all-clear, the safe side. The text columns are claims taken before the
+ * send and never let go (H-20261220-text-owners-missing-diver).
+ */
+export const incidentAlertRecipients = pgTable(
+  "incident_alert_recipients",
+  {
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id),
+    reportId: uuid("report_id").notNull(),
+    personId: uuid("person_id").notNull(),
+    alarmAttemptingAt: timestamp("alarm_attempting_at", { withTimezone: true }),
+    alarmReachedAt: timestamp("alarm_reached_at", { withTimezone: true }),
+    alarmTextClaimedAt: timestamp("alarm_text_claimed_at", { withTimezone: true }),
+    allClearSentAt: timestamp("all_clear_sent_at", { withTimezone: true }),
+    allClearTextClaimedAt: timestamp("all_clear_text_claimed_at", { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.reportId, table.personId] }),
+    index("incident_alert_recipients_person_idx").on(table.personId),
+    check(
+      "incident_alert_recipients_cleared_by_text_after_alarm",
+      sql`${table.allClearTextClaimedAt} is null or ${table.alarmTextClaimedAt} is not null`,
+    ),
+    sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.reportId, incidentReports, { onDelete: "cascade" }),
   ],
 );

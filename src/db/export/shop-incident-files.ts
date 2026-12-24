@@ -2,6 +2,27 @@ import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import type { ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
 
+type RecipientRow = ShopExportContext["incidentRecipientRows"][number];
+
+function peopleInOrderTold(
+  rows: readonly RecipientRow[],
+  reportId: string,
+  at: "alarmReachedAt" | "allClearSentAt",
+): string[] {
+  return rows
+    .flatMap((row) => {
+      const toldAt = row.reportId === reportId ? row[at] : null;
+      return toldAt ? [{ personId: row.personId, toldAt }] : [];
+    })
+    .toSorted((a, b) => a.toldAt.getTime() - b.toldAt.getTime())
+    .map((row) => row.personId);
+}
+
+function idsAndNames(ids: readonly string[], personName: ReadonlyMap<string, string>) {
+  if (ids.length === 0) return [null, null];
+  return [ids.join("; "), ids.map((id) => personName.get(id)).join("; ")];
+}
+
 export const INCIDENT_FILES: ExportFileSpec<ShopExportContext>[] = [
   {
     file: "incident_reports.csv",
@@ -49,8 +70,10 @@ export const INCIDENT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "missing_all_clear_sent_person_ids",
       "missing_all_clear_sent_names",
     ],
-    rows: ({ personName, tripTitle, tripStartsAt, incidentReportRows }) =>
-      incidentReportRows.map((row) => [
+    rows: ({ personName, tripTitle, tripStartsAt, incidentReportRows, incidentRecipientRows }) => {
+      const told = (reportId: string, at: "alarmReachedAt" | "allClearSentAt") =>
+        idsAndNames(peopleInOrderTold(incidentRecipientRows, reportId, at), personName);
+      return incidentReportRows.map((row) => [
         row.id,
         row.tripId,
         tripTitle.get(row.tripId),
@@ -85,23 +108,14 @@ export const INCIDENT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.missingAlertRaisedByPersonId,
         row.missingAlertRaisedByPersonId ? personName.get(row.missingAlertRaisedByPersonId) : null,
         row.missingAlertSentAt,
-        row.missingAlertReachedPersonIds.length > 0
-          ? row.missingAlertReachedPersonIds.join("; ")
-          : null,
-        row.missingAlertReachedPersonIds.length > 0
-          ? row.missingAlertReachedPersonIds.map((id) => personName.get(id) ?? "").join("; ")
-          : null,
+        ...told(row.id, "alarmReachedAt"),
         row.missingFoundAt,
         row.missingFoundByPersonId,
         row.missingFoundByPersonId ? personName.get(row.missingFoundByPersonId) : null,
         row.missingAllClearSentAt,
-        row.missingAllClearSentPersonIds.length > 0
-          ? row.missingAllClearSentPersonIds.join("; ")
-          : null,
-        row.missingAllClearSentPersonIds.length > 0
-          ? row.missingAllClearSentPersonIds.map((id) => personName.get(id) ?? "").join("; ")
-          : null,
-      ]),
+        ...told(row.id, "allClearSentAt"),
+      ]);
+    },
     note: EXPORT_FILE_NOTES["incident_reports.csv"],
   },
   {

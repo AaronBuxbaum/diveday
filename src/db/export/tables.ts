@@ -44,6 +44,7 @@ import {
   gearServiceEvents,
   importedPaymentHistory,
   inboundMessages,
+  incidentAlertRecipients,
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
@@ -315,6 +316,11 @@ export const EXPORT_TABLES = {
     ...exported(incidentReports),
     order: [asc(incidentReports.createdAt), asc(incidentReports.id)],
     scope: { shopColumn: incidentReports.shopId },
+  },
+  incidentAlertRecipients: {
+    ...exported(incidentAlertRecipients),
+    order: [asc(incidentAlertRecipients.reportId), asc(incidentAlertRecipients.personId)],
+    scope: { shopColumn: incidentAlertRecipients.shopId },
   },
   incidentReportPeople: {
     ...exported(incidentReportPeople),

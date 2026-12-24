@@ -12,6 +12,7 @@ import { loadShopExportBundleInput } from ".";
 
 /** Tables whose data rides inside another file rather than its own CSV. */
 const FOLDED_TABLES = [
+  "incident_alert_recipients", // incident_reports.csv: who the alarm reached and who was cleared
   "person_roles", // people.csv / trip_assignments.csv `roles`
   "booking_referrals", // bookings.csv `referred_by_booking_id`
   "review_replies", // trip_reviews.csv `shop_reply`, the one live reply per review
@@ -28,8 +29,7 @@ describe("schema coverage", () => {
 
     const decided = new Set([...EXPORTED_TABLES, ...FOLDED_TABLES, ...EXCLUDED_TABLES]);
     const undecided = tableNames.filter((name) => !decided.has(name));
-    // A new table must land in one of the three lists above — and in the
-    // loader or the README's "not included" list to match.
+    // A new table lands in one of the three lists, and in the loader or the README's "not included".
     expect(undecided).toEqual([]);
 
     // And the lists must not carry stale names a rename would orphan.
