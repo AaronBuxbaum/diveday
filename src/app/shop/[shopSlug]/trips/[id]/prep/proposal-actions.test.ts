@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
-import { bookings, gearReservations, shops } from "@/db/schema";
+import { bookings, gearReservations } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { createTrip } from "@/db/trips/trips-create";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -39,6 +39,7 @@ afterEach(() => {
 });
 
 import { redirectedTo, signInAs, signOut } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 
 const PREP_PATH = (shopSlug: string, tripId: string) => `/shop/${shopSlug}/trips/${tripId}/prep`;
 
@@ -85,11 +86,11 @@ async function reservationsFor(db: AppDb, gearItemId: string) {
 }
 
 async function rivalShop(db: AppDb) {
-  const [rival] = await db
-    .insert(shops)
-    .values({ name: "Rival Reef", slug: "rival-reef-proposals", timezone: "America/New_York" })
-    .returning();
-  if (!rival) throw new Error("rival shop insert failed");
+  const rival = await insertShop(db, {
+    name: "Rival Reef",
+    slug: "rival-reef-proposals",
+    timezone: "America/New_York",
+  });
   return rival;
 }
 

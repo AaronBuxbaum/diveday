@@ -2,12 +2,18 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { diveSites, tripDives, tripsWithDeleted } from "@/db/schema/index";
+import { tripDives, tripsWithDeleted } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
+import {
+  insertBooking,
+  insertDiveSite,
+  insertPerson,
+  insertShop,
+  insertUserAccount,
+} from "@/test/rows";
 import { latestTripStage, latestTripStagesByTrip, recordTripStage } from "./trip-stages";
 
 const ctx = fileScopedShopContext();
@@ -63,16 +69,12 @@ async function aDeparture(
       .set({ isPrivate: true })
       .where(eq(tripsWithDeleted.id, trip.id));
   if (opts.siteName !== null) {
-    const [site] = await db
-      .insert(diveSites)
-      // Unique per departure: a shop may not name two sites the same.
-      .values(
-        ((name) => ({ shopId, name, slug: diveSiteSlugFrom(name) }))(
-          opts.siteName ?? `Molasses Reef ${trip.id.slice(0, 8)}`,
-        ),
-      )
-      .returning();
-    if (!site) throw new Error("test site insert failed");
+    const site = await insertDiveSite(
+      db,
+      ((name) => ({ shopId, name, slug: diveSiteSlugFrom(name) }))(
+        opts.siteName ?? `Molasses Reef ${trip.id.slice(0, 8)}`,
+      ),
+    );
     // `createTrip` already lays out one `trip_dives` row per planned dive, so
     // the plan is edited rather than added to.
     await db
@@ -146,11 +148,11 @@ describe("recordTripStage", () => {
       recordedByPersonId: staffer,
     });
 
-    const [elsewhere] = await db
-      .insert(diveSites)
-      .values({ shopId, name: "French Reef", slug: "french-reef" })
-      .returning();
-    if (!elsewhere) throw new Error("second site insert failed");
+    const elsewhere = await insertDiveSite(db, {
+      shopId,
+      name: "French Reef",
+      slug: "french-reef",
+    });
     await db
       .update(tripDives)
       .set({ diveSiteId: elsewhere.id })

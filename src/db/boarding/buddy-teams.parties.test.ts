@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, shops } from "@/db/schema";
+import { bookings, cards, shops } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { partyLeftReason } from "@/lib/boarding/party-teams";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson } from "@/test/rows";
+import { insertBooking, insertCard, insertCourse, insertPerson } from "@/test/rows";
 import {
   formBuddyTeam,
   formPartyTeams,
@@ -271,15 +271,12 @@ describe("which parties one tap leaves for the divemaster", () => {
       if (!staff) throw new Error("demo staff missing");
       let courseId: string | undefined;
       if (intro !== null) {
-        const [course] = await db
-          .insert(courses)
-          .values({
-            shopId: shop.id,
-            title: "Manual buddy course",
-            slug: `manual-buddy-${reason}`,
-            isIntroCourse: intro,
-          })
-          .returning({ id: courses.id });
+        const course = await insertCourse(db, {
+          shopId: shop.id,
+          title: "Manual buddy course",
+          slug: `manual-buddy-${reason}`,
+          isIntroCourse: intro,
+        });
         courseId = course?.id;
       }
       const trip = await departure(db, shop.id, courseId);
@@ -399,11 +396,12 @@ describe("which parties one tap leaves for the divemaster", () => {
 
   it("leaves every party on an intro (Discover Scuba) departure", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Party DSD", slug: "party-dsd", isIntroCourse: true })
-      .returning({ id: courses.id });
-    if (!course) throw new Error("course not created");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Party DSD",
+      slug: "party-dsd",
+      isIntroCourse: true,
+    });
     const trip = await departure(db, shop.id, course.id);
     await party(db, shop.id, trip, [
       { age: 30, card: false },
@@ -415,16 +413,12 @@ describe("which parties one tap leaves for the divemaster", () => {
 
   it("leaves every party of training seats on a course departure", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Party Open Water",
-        slug: "party-open-water",
-        isIntroCourse: false,
-      })
-      .returning({ id: courses.id });
-    if (!course) throw new Error("course not created");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Party Open Water",
+      slug: "party-open-water",
+      isIntroCourse: false,
+    });
     const trip = await departure(db, shop.id, course.id);
     await party(db, shop.id, trip, [adult, adult]);
     expect(await tap(db, shop.id, trip.id)).toBe(0);

@@ -17,12 +17,20 @@ describe("testRowInsert", () => {
     "tripAssignments",
     "bookings",
     "cards",
+    "courses",
+    "diveSites",
+    "interests",
+    "waiverRecords",
   ])("refuses a test that inserts into %s by hand", (table) => {
     expect(lint(`export const f = (db) => db.insert(${table}).values({});`)).toEqual([`${FILE}:2`]);
   });
 
   it("leaves a table with no builder alone", () => {
-    expect(lint("export const f = (db) => db.insert(courses).values({});")).toEqual([]);
+    expect(lint("export const f = (db) => db.insert(boats).values({});")).toEqual([]);
+  });
+
+  it.each(["src/app/shop/a.test.ts", "src/app/s/a.test.tsx"])("holds %s", (file) => {
+    expect(lint(INSERT, file)).toEqual([`${file}:2`]);
   });
 
   it("holds the finished areas", () => {

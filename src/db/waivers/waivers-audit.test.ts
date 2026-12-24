@@ -9,7 +9,7 @@ import {
   WAIVER_INTEGRITY_VERSION_ERASED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -154,25 +154,21 @@ describe("listWaiverIntegrityAudit search and views", () => {
   async function importedRecord(ctx: Awaited<ReturnType<typeof waiverContext>>, fullName: string) {
     const { db, shop, template } = ctx;
     const diver = await insertPerson(db, shop.id, { fullName });
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        bookingId: null,
-        personId: diver.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        status: "completed",
-        signedAt: now,
-        consentedAt: now,
-        signatureMethod: "typed_consent",
-        completedAt: now,
-        importedFromLabel: "Prior shop system",
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("record insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: null,
+      personId: diver.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      status: "completed",
+      signedAt: now,
+      consentedAt: now,
+      signatureMethod: "typed_consent",
+      completedAt: now,
+      importedFromLabel: "Prior shop system",
+    });
     return record.id;
   }
 
@@ -297,36 +293,32 @@ describe("listWaiverIntegrityAudit search and views", () => {
       medicalClearanceEvaluatedOn: "2026-07-17",
       medicalClearancePhysicianName: "Dr. Imani Okafor",
     };
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        bookingId: null,
-        personId: diver.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        status: "medical_review",
-        medicalReviewRequired: true,
-        medicalAnswers: null,
-        signedAt: now,
-        consentedAt: now,
-        signatureMethod: "typed_consent",
-        completedAt: now,
-        ...(outcome === "cleared"
-          ? { ...answered, medicalClearedAt: now, medicalClearedByPersonId: diver.id }
-          : {}),
-        ...(outcome === "declined"
-          ? {
-              ...answered,
-              medicalClearanceDeclinedAt: now,
-              medicalClearanceDeclinedByPersonId: diver.id,
-            }
-          : {}),
-      })
-      .returning();
-    if (!record) throw new Error("record insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: null,
+      personId: diver.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      status: "medical_review",
+      medicalReviewRequired: true,
+      medicalAnswers: null,
+      signedAt: now,
+      consentedAt: now,
+      signatureMethod: "typed_consent",
+      completedAt: now,
+      ...(outcome === "cleared"
+        ? { ...answered, medicalClearedAt: now, medicalClearedByPersonId: diver.id }
+        : {}),
+      ...(outcome === "declined"
+        ? {
+            ...answered,
+            medicalClearanceDeclinedAt: now,
+            medicalClearanceDeclinedByPersonId: diver.id,
+          }
+        : {}),
+    });
     return record.id;
   }
 
@@ -459,7 +451,7 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
   it("shows an imported record (no booking) with no trip rather than throwing", async () => {
     const { db, shop, template } = await waiverContext();
     const diver = await insertPerson(db, shop.id, { fullName: "Imported Diver" });
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: diver.id,
@@ -495,24 +487,20 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
       .returning();
     if (!rivalTemplate) throw new Error("rival template insert failed");
     const rivalDiver = await insertPerson(db, rival.id, { fullName: "Rival Rae" });
-    const [rivalRecord] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: rival.id,
-        bookingId: null,
-        personId: rivalDiver.id,
-        templateId: rivalTemplate.id,
-        templateTitle: rivalTemplate.title,
-        templateVersion: rivalTemplate.version,
-        templateBody: rivalTemplate.body,
-        status: "completed",
-        signedAt: now,
-        consentedAt: now,
-        signatureMethod: "typed_consent",
-        completedAt: now,
-      })
-      .returning();
-    if (!rivalRecord) throw new Error("rival record insert failed");
+    const rivalRecord = await insertWaiverRecord(db, {
+      shopId: rival.id,
+      bookingId: null,
+      personId: rivalDiver.id,
+      templateId: rivalTemplate.id,
+      templateTitle: rivalTemplate.title,
+      templateVersion: rivalTemplate.version,
+      templateBody: rivalTemplate.body,
+      status: "completed",
+      signedAt: now,
+      consentedAt: now,
+      signatureMethod: "typed_consent",
+      completedAt: now,
+    });
 
     // Shop A's own audit (well past a page's worth of seeded history) never
     // includes the rival's record.

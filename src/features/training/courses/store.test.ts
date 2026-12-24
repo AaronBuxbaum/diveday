@@ -10,7 +10,7 @@ import { createTrip, getTripWithBooked, listStaff, setTripCrew } from "@/db/trip
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertPerson, insertTripAssignment } from "@/test/rows";
+import { insertCard, insertCourse, insertPerson, insertTripAssignment } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { editCourse, listActiveCourses, setCourseVisibility } from "./store";
 import { createCourse } from "./store.test-support";
@@ -242,19 +242,15 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
 
   it("does not ratio-gate a continuing-education course (a verified card already gates it)", async () => {
     const { db, shop } = await courseContext();
-    const [aowCourse] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Advanced Open Water — ratio test",
-        slug: "advanced-open-water-ratio-test",
-        // Set by the certifying agency (schema.ts) — this is what gates the
-        // booking, not trip_requirements, which merely inherits it at trip
-        // creation (insertTripInstance).
-        minimumCertificationLevel: "open_water",
-      })
-      .returning();
-    if (!aowCourse) throw new Error("failed to create AOW test course");
+    const aowCourse = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Advanced Open Water — ratio test",
+      slug: "advanced-open-water-ratio-test",
+      // Set by the certifying agency (schema.ts) — this is what gates the
+      // booking, not trip_requirements, which merely inherits it at trip
+      // creation (insertTripInstance).
+      minimumCertificationLevel: "open_water",
+    });
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");
@@ -292,16 +288,12 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
   describe("course minimum age", () => {
     async function ageContext(minimumAge: number, startsAt: Date) {
       const { db, shop } = await courseContext();
-      const [course] = await db
-        .insert(courses)
-        .values({
-          shopId: shop.id,
-          title: `Age-gated course ${startsAt.getTime()}`,
-          slug: `age-gated-course-${startsAt.getTime()}`,
-          minimumAge,
-        })
-        .returning();
-      if (!course) throw new Error("failed to create age-gated course");
+      const course = await insertCourse(db, {
+        shopId: shop.id,
+        title: `Age-gated course ${startsAt.getTime()}`,
+        slug: `age-gated-course-${startsAt.getTime()}`,
+        minimumAge,
+      });
       const staff = await listStaff(db, shop.id);
       const instructor = staff.find((entry) => entry.roles.includes("instructor"));
       if (!instructor) throw new Error("seeded instructor missing");
@@ -470,18 +462,14 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
   // gate must not apply PADI's ratio to a course whose own agency isn't PADI.
   it("does not ratio-gate an ungated course from a non-PADI agency", async () => {
     const { db, shop } = await courseContext();
-    const [ssiCourse] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "SSI Open Water — ratio test",
-        slug: "ssi-open-water-ratio-test",
-        agency: "ssi",
-        // Ungated, same as PADI's Open Water/DSD — but no PADI ratio applies.
-        minimumCertificationLevel: null,
-      })
-      .returning();
-    if (!ssiCourse) throw new Error("failed to create SSI test course");
+    const ssiCourse = await insertCourse(db, {
+      shopId: shop.id,
+      title: "SSI Open Water — ratio test",
+      slug: "ssi-open-water-ratio-test",
+      agency: "ssi",
+      // Ungated, same as PADI's Open Water/DSD — but no PADI ratio applies.
+      minimumCertificationLevel: null,
+    });
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");
@@ -529,18 +517,14 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
   // between one instructor and a dozen first-timers.
   it("ratio-gates a non-PADI intro course at the same 2 per instructor", async () => {
     const { db, shop } = await courseContext();
-    const [ssiIntro] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "SSI Try Scuba — ratio test",
-        slug: "ssi-try-scuba-ratio-test",
-        agency: "ssi",
-        isIntroCourse: true,
-        minimumCertificationLevel: null,
-      })
-      .returning();
-    if (!ssiIntro) throw new Error("failed to create SSI intro test course");
+    const ssiIntro = await insertCourse(db, {
+      shopId: shop.id,
+      title: "SSI Try Scuba — ratio test",
+      slug: "ssi-try-scuba-ratio-test",
+      agency: "ssi",
+      isIntroCourse: true,
+      minimumCertificationLevel: null,
+    });
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");

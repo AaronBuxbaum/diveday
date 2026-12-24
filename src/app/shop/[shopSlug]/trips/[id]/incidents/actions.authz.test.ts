@@ -31,6 +31,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertTripAssignment } from "@/test/rows";
 import {
   discardIncidentDraftAction,
   saveIncidentDraftAction,
@@ -149,7 +150,7 @@ describe("incident report actions refuse staff who may not write", () => {
       startMissingDiverReportAction({ tripId }, null, missingForm({ bookingId })),
     );
     // The captain is crew now, and may not read the owner's draft.
-    await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: captain });
+    await insertTripAssignment(db, { shopId: shop.id, tripId, personId: captain });
     await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     const answer = await startMissingDiverReportAction(
@@ -176,7 +177,7 @@ describe("incident report actions refuse staff who may not write", () => {
     const target = { shopId: shop.id, tripId, reportId: started.reportId, actorPersonId: owner };
     await recordIncidentDraft(db, { ...target, fields: { ...complete, kind: "missing_diver" } });
     expect(await fileIncidentReport(db, target)).toEqual({ ok: true });
-    await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: captain });
+    await insertTripAssignment(db, { shopId: shop.id, tripId, personId: captain });
     await signInAsPerson(captain);
     const before = await reportCount(db, tripId);
     const answer = await startMissingDiverReportAction(

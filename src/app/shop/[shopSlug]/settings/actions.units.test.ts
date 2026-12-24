@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { diveSites, shops } from "@/db/schema";
+import { diveSites } from "@/db/schema";
 import { getShopById, setShopDepthUnit } from "@/db/shop-setup/shops";
 import { importGlobalDiveSiteTemplate, listGlobalDiveSiteTemplates } from "@/db/sites/dive-sites";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
@@ -24,6 +24,7 @@ vi.mock("@/db/sites/dive-sites", async (importOriginal) => {
 });
 
 import { signInAsPerson } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 import { saveJuniorBuddyPolicyAction, saveUnitsAction } from "./shop-actions";
 
 async function context() {
@@ -124,11 +125,7 @@ describe("saving the depth unit and the catalog prose", () => {
   it("never touches another shop's catalog sites when this shop switches", async () => {
     const { db, shop, owner } = await context();
     await signInAsPerson(owner);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Unit Neighbour", slug: "unit-neighbour", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("insert failed");
+    const other = await insertShop(db, { name: "Unit Neighbour", slug: "unit-neighbour" });
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const theirs = await importedSiteInMeters(other.id);

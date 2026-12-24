@@ -20,7 +20,15 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertRoles, insertShop } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertInterest,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
 import { survivingPersonNames } from "./people";
 
@@ -152,25 +160,21 @@ describe("diver record merge, a seat that is already over", () => {
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
     const signedAt = nowDate();
-    const [release] = await f.db
-      .insert(waiverRecords)
-      .values({
-        shopId: f.shop.id,
-        personId: f.source.id,
-        bookingId: sourceSeat.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        status: "completed",
-        signedName: "Maya Rivera",
-        signatureMethod: "typed_consent",
-        consentedAt: signedAt,
-        signedAt,
-        completedAt: signedAt,
-      })
-      .returning();
-    if (!release) throw new Error("release insert failed");
+    const release = await insertWaiverRecord(f.db, {
+      shopId: f.shop.id,
+      personId: f.source.id,
+      bookingId: sourceSeat.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      status: "completed",
+      signedName: "Maya Rivera",
+      signatureMethod: "typed_consent",
+      consentedAt: signedAt,
+      signedAt,
+      completedAt: signedAt,
+    });
     await f.db
       .update(waiverRecords)
       .set({
@@ -199,7 +203,7 @@ describe("diver record merge, a seat that is already over", () => {
       personId,
     });
     const both = (id: string) => [interest(id, "departure"), interest(id, "anytime")];
-    await f.db.insert(interests).values([...both(f.source.id), ...both(f.survivor.id)]);
+    await insertAll(f.db, insertInterest, [...both(f.source.id), ...both(f.survivor.id)]);
     expect((await merge(f)).ok).toBe(true);
     const rows = await f.db
       .select({ personId: interests.personId, scope: interests.scope })

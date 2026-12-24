@@ -10,7 +10,7 @@ import {
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertBooking, insertInterest, insertPerson } from "@/test/rows";
 
 const ctx = fileScopedShopContext({ history: true });
 
@@ -36,33 +36,25 @@ it("keeps the id-only offer booking link after erasure scrubs its date request",
 
   const booking = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
 
-  const [request] = await db
-    .insert(interests)
-    .values({
-      shopId: shop.id,
-      scope: "date",
-      askedBy: "diver",
-      personId: diver.id,
-      interest: "reef dive",
-      name: "Diver to erase",
-      email: "erase-offer@example.com",
-    })
-    .returning({ id: interests.id });
-  if (!request) throw new Error("setup: date request missing");
+  const request = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "date",
+    askedBy: "diver",
+    personId: diver.id,
+    interest: "reef dive",
+    name: "Diver to erase",
+    email: "erase-offer@example.com",
+  });
 
-  const [offer] = await db
-    .insert(interests)
-    .values({
-      shopId: shop.id,
-      scope: "departure",
-      askedBy: "diver",
-      tripId: trip.id,
-      parentInterestId: request.id,
-      partySize: 1,
-      offeredAt: nowDate(),
-    })
-    .returning({ id: interests.id });
-  if (!offer) throw new Error("setup: offer missing");
+  const offer = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "departure",
+    askedBy: "diver",
+    tripId: trip.id,
+    parentInterestId: request.id,
+    partySize: 1,
+    offeredAt: nowDate(),
+  });
   await db.insert(dateRequestOfferBookings).values({
     shopId: shop.id,
     interestId: offer.id,

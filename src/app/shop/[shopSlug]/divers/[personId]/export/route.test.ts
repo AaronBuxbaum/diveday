@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { activityEvents, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -27,6 +27,7 @@ vi.mock("@/lib/records/export", async (importOriginal) => {
 import { auth } from "@/db/accounts/auth";
 import { ExportResourceLimitError, zipExportBundle } from "@/lib/records/export";
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson, insertShop } from "@/test/rows";
 import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
@@ -98,16 +99,11 @@ describe("GET a diver's record export", () => {
 
   it("answers 404 for another shop's person, and nothing is recorded", async () => {
     const { db, shop } = ctx;
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-diver-export", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Rival Diver", email: "rival.diver@example.com" })
-      .returning();
-    if (!stranger) throw new Error("rival person insert failed");
+    const rival = await insertShop(db, { name: "Rival Reef", slug: "rival-reef-diver-export" });
+    const stranger = await insertPerson(db, rival.id, {
+      fullName: "Rival Diver",
+      email: "rival.diver@example.com",
+    });
     await signIn(await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL));
 
     const response = await get(stranger.id);

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { canPerson } from "@/db/accounts/authz";
-import { activityEvents, peopleWithRemoved, shops } from "@/db/schema";
+import { activityEvents, shops } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -48,6 +48,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import { saveBookkeeperAction } from "./bookkeeper-actions";
 
 const idle = { status: "idle" } as const;
@@ -161,11 +162,11 @@ describe("saveBookkeeperAction", () => {
   // a line in Records and an email to the owners, never silent.
   it("logs and tells the owners when someone re-arms an address whose setter lapsed", async () => {
     const { db, shop, personId } = await asOwner();
-    const [gone] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Former Manager", email: "former@shop.example" })
-      .returning();
-    if (!gone) throw new Error("person insert failed");
+    const gone = await insertPerson(db, shop.id, {
+      fullName: "Former Manager",
+      email: "former@shop.example",
+      roles: [],
+    });
     const at = new Date("2026-10-01T15:00:00Z");
     const email = "books@ledger.example";
     await setBookkeeper(db, {

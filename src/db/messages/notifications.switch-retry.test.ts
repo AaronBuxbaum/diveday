@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, interests, notificationSendQueue, shops } from "@/db/schema";
+import { bookings, notificationSendQueue, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import { insertInterest } from "@/test/rows";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 // A send a Features switch governs is asked again
@@ -90,11 +91,10 @@ const offerFields = {
 
 async function waitingRow() {
   const { db, shop, trip, personId } = await seat();
-  const [row] = await db
-    .insert(interests)
-    .values(departureInterest({ shopId: shop.id, tripId: trip.id, personId }))
-    .returning();
-  if (!row) throw new Error("interest insert failed");
+  const row = await insertInterest(
+    db,
+    departureInterest({ shopId: shop.id, tripId: trip.id, personId }),
+  );
   return { shop, interestId: row.id };
 }
 

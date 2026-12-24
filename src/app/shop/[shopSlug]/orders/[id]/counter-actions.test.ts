@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { aCounterPaidOrder } from "@/test/diver-money";
 import "@/test/fake-analytics";
-import { integrationEvents, orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { integrationEvents, orders, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -39,6 +39,7 @@ import { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } from "@/db/mon
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   holdCounterPaymentAction,
   recordRoomChargeAction,
@@ -53,10 +54,10 @@ async function as({ demo }: { demo: boolean }) {
   await db.update(shops).set({ isDemo: demo }).where(eq(shops.id, shop.id));
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(personId);
-  const [guest] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Counter Guest", email: "counter-hold@example.com" })
-    .returning();
+  const guest = await insertPerson(db, shop.id, {
+    fullName: "Counter Guest",
+    email: "counter-hold@example.com",
+  });
   const [order] = await db
     .insert(orders)
     .values({
@@ -284,14 +285,11 @@ describe("countdown reconciliation after a hold is gone", () => {
 
   it("does not expose another shop's paid order to an active staff member", async () => {
     const { orderId } = await paid();
-    const [other] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other counter", slug: "other-counter-reconcile", timezone: "UTC" })
-      .returning();
-    const [guest] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Other Guest" })
-      .returning();
+    const other = await insertShop(ctx.db, {
+      name: "Other counter",
+      slug: "other-counter-reconcile",
+    });
+    const guest = await insertPerson(ctx.db, other.id, { fullName: "Other Guest" });
     await ctx.db
       .update(orders)
       .set({ shopId: other.id, personId: guest.id, createdByPersonId: guest.id })

@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueShopCard } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { courses, tripsWithDeleted } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTrip } from "@/test/rows";
+import { insertCourse, insertTrip } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { issuedCardsForTrip, processingQuery } from "./agency-processing";
 
@@ -17,16 +17,13 @@ describe("the certification date typed into PADI", () => {
   it("is the day the course finished, not the later day somebody tapped Certify", async () => {
     const { db, shop } = ctx;
     const now = nowDate();
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Open Water",
-        slug: "review-ow-session-day",
-        agency: "PADI",
-        certifiesLevel: "open_water",
-      })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: "review-ow-session-day",
+      agency: "PADI",
+      certifiesLevel: "open_water",
+    });
     const startsAt = new Date(now.getTime() + 2 * DAY_MS);
     const session = await insertTrip(db, shop.id, {
       title: "OW weekend",

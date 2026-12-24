@@ -1,11 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { trips, userAccounts } from "@/db/schema";
+import { trips } from "@/db/schema";
 import { staffDefs } from "@/db/seed/cast";
 import { can } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo, signInAsPerson } from "@/test/harness";
+import { ensureUserAccount } from "@/test/rows";
 import { seededStaffPersonId } from "@/test/staff-session";
 import * as trainingMarkActions from "./training-mark-actions";
 
@@ -16,7 +17,7 @@ async function staffAndWhetherTheyMayConfigure() {
   for (const { local } of staffDefs) {
     const email = `${local}@demo.invalid`;
     const personId = await seededStaffPersonId(ctx.db, ctx.shop.id, email);
-    await ctx.db.insert(userAccounts).values({ personId, email }).onConflictDoNothing();
+    await ensureUserAccount(ctx.db, personId, { email });
     const roles = await loadActiveStaffRoles(ctx.db, ctx.shop.id, personId);
     staff.push({ email, roles, mayConfigure: roles !== null && can(roles, "configureTrips") });
   }

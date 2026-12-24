@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courseForms, peopleWithRemoved, shops } from "@/db/schema";
+import { courseForms } from "@/db/schema";
 import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
@@ -32,6 +32,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson, insertShop } from "@/test/rows";
 import { deleteCourseFormAction, saveCourseFormAction, saveWaiverAction } from "./actions";
 import { RELEASE_FORM_IDLE } from "./release-form-state";
 
@@ -416,16 +417,12 @@ describe("writing a course form", () => {
 
   it("will not version another shop's form", async () => {
     const { db, owner } = await context();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-forms", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
-    const [theirOwner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Their Owner" })
-      .returning();
-    if (!theirOwner) throw new Error("other shop owner insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-forms",
+      timezone: "America/New_York",
+    });
+    const theirOwner = await insertPerson(db, other.id, { fullName: "Their Owner", roles: [] });
     const foreign = await createCourseForm(db, {
       shopId: other.id,
       title: "Their form",

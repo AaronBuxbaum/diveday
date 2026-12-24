@@ -5,7 +5,7 @@ import { tripAdmissionFor, tripAdmissionsFor } from "@/db/bookings/bookings";
 import {
   bookings,
   cards,
-  courses,
+  type courses,
   peopleWithRemoved,
   personRoles,
   trips,
@@ -15,7 +15,13 @@ import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
-import { insertBooking, insertCard, insertPerson, insertTripAssignment } from "@/test/rows";
+import {
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertPerson,
+  insertTripAssignment,
+} from "@/test/rows";
 import { departureOpenToDiver, departuresOpenToDivers } from "./open-departures";
 
 const ctx = fileScopedShopContext();
@@ -133,17 +139,13 @@ describe("departuresOpenToDivers", () => {
       .limit(1);
     if (!instructor) throw new Error("seeded instructor missing");
     const course = async (title: string, values: Partial<typeof courses.$inferInsert>) => {
-      const [row] = await ctx.db
-        .insert(courses)
-        .values({
-          shopId: ctx.shop.id,
-          title,
-          slug: title.toLowerCase(),
-          agency: "padi",
-          ...values,
-        })
-        .returning({ id: courses.id });
-      if (!row) throw new Error("course insert failed");
+      const row = await insertCourse(ctx.db, {
+        shopId: ctx.shop.id,
+        title,
+        slug: title.toLowerCase(),
+        agency: "padi",
+        ...values,
+      });
       return row.id;
     };
     const rescue = await course("Openrescue", { minimumCertificationLevel: "rescue" });

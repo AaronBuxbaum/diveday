@@ -6,7 +6,7 @@ import {
 } from "@/db/bookings/interests";
 import { interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertRoles } from "@/test/rows";
+import { insertAll, insertInterest, insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -43,20 +43,17 @@ describe("diver record merge and the last-minute list", () => {
   it("keeps the merged-away record's unsubscribe, and its links", async () => {
     const { db, shop, owner, source, survivor } = await twoRecords();
     const unsubscribedAt = new Date("2026-01-02T00:00:00Z");
-    const [gone, kept] = await db
-      .insert(interests)
-      .values([
-        {
-          shopId: shop.id,
-          scope: "anytime",
-          askedBy: "diver",
-          personId: source.id,
-          closedAt: unsubscribedAt,
-          closedAs: "unsubscribed",
-        },
-        { shopId: shop.id, scope: "anytime", askedBy: "diver", personId: survivor.id },
-      ])
-      .returning();
+    const [gone, kept] = await insertAll(db, insertInterest, [
+      {
+        shopId: shop.id,
+        scope: "anytime",
+        askedBy: "diver",
+        personId: source.id,
+        closedAt: unsubscribedAt,
+        closedAs: "unsubscribed",
+      },
+      { shopId: shop.id, scope: "anytime", askedBy: "diver", personId: survivor.id },
+    ]);
     if (!gone || !kept) throw new Error("setup: interests missing");
     const token = await issueInterestUnsubscribeToken(db, { shopId: shop.id, interestId: gone.id });
 

@@ -2,11 +2,12 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { type bookings, type cards, courses, tripScheduleDays } from "@/db/schema/index";
+import { type bookings, type cards, tripScheduleDays } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import {
   insertBooking,
   insertCard,
+  insertCourse,
   insertEach,
   insertPerson,
   insertRoles,
@@ -371,11 +372,11 @@ describe("crewSheetForMonth", () => {
     const helper = await crewMember(db, shop.id, "Ben Okafor");
     const unspecified = await crewMember(db, shop.id, "Cleo Diaz");
     await insertRoles(db, unspecified.id, "instructor");
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: "open-water",
+    });
     const session = (day: string) =>
       departure(db, shop.id, {
         title: "Open Water",

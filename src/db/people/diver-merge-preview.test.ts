@@ -22,7 +22,14 @@ import {
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { insertBooking, insertEach, insertPerson, insertRoles, insertShop } from "@/test/rows";
+import {
+  insertBooking,
+  insertEach,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -101,28 +108,24 @@ async function signedRelease(
     .limit(1);
   if (!template) throw new Error("expected a seeded waiver template");
   const signedAt = nowDate();
-  const [row] = await db
-    .insert(waiverRecords)
-    .values({
-      shopId,
-      personId,
-      templateId: template.id,
-      templateTitle: template.title,
-      templateVersion: template.version,
-      templateBody: template.body,
-      status: "completed",
-      signedName,
-      signatureMethod: "typed_consent",
-      consentedAt: signedAt,
-      signedAt,
-      completedAt: signedAt,
-      medicalAnswers: medical
-        ? { questionnaireId: "rstc", questionnaireVersion: 1, responses: { q1: false } }
-        : null,
-      ...extra,
-    })
-    .returning({ id: waiverRecords.id });
-  if (!row) throw new Error("release insert failed");
+  const row = await insertWaiverRecord(db, {
+    shopId,
+    personId,
+    templateId: template.id,
+    templateTitle: template.title,
+    templateVersion: template.version,
+    templateBody: template.body,
+    status: "completed",
+    signedName,
+    signatureMethod: "typed_consent",
+    consentedAt: signedAt,
+    signedAt,
+    completedAt: signedAt,
+    medicalAnswers: medical
+      ? { questionnaireId: "rstc", questionnaireVersion: 1, responses: { q1: false } }
+      : null,
+    ...extra,
+  });
   return row.id;
 }
 

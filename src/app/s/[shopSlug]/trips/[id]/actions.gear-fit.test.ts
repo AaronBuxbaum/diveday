@@ -48,6 +48,7 @@ vi.mock("./_lib/pay-at-booking", async (importOriginal) => {
   return { payAtBookingFor: vi.fn(actual.payAtBookingFor) };
 });
 
+import { insertPerson } from "@/test/rows";
 import { readTripPage } from "./_lib/page-reads";
 import { payAtBookingFor } from "./_lib/pay-at-booking";
 import { bookSpot } from "./actions";
@@ -89,10 +90,7 @@ async function gearShop(db: AppDb, shopId: string) {
     priceCents: 9_000,
   });
   if (!trip) throw new Error("test trip could not be created");
-  const [dana] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Dry Dana", email: EMAIL })
-    .returning({ id: peopleWithRemoved.id });
+  const dana = await insertPerson(db, shopId, { fullName: "Dry Dana", email: EMAIL });
   await db
     .insert(rentalFitProfiles)
     .values({ shopId, personId: dana.id, rentsDrysuit: true, divesDry: true });

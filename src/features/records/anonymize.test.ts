@@ -19,7 +19,13 @@ import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
+import {
+  insertAll,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertUserAccount,
+} from "@/test/rows";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import { anonymizeDiver } from "./anonymize";
 
@@ -390,7 +396,7 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
 
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "departure",

@@ -24,7 +24,7 @@ import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { instance } from "@/test/narrow";
-import { insertCard, insertPerson, insertShop } from "@/test/rows";
+import { insertCard, insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import { commitContactImport } from "@/test/words-wiring";
 import { accountPersonId, personByEmail } from "./store.test-support";
 
@@ -659,7 +659,7 @@ describe("commitContactImport — imported waiver acceptance (ADR 20260724-impor
       .from(waiverTemplates)
       .where(eq(waiverTemplates.shopId, shop.id));
     if (!template) throw new Error("no template");
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: person.id,

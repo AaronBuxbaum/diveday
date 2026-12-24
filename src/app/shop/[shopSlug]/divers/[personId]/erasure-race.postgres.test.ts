@@ -4,10 +4,11 @@ import { expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import "@/test/harness";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertCard, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
@@ -83,47 +84,30 @@ describePostgres("diver erasure racing a merge", () => {
   it("does not report erasure while merged personal data remains", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(5).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Erasure ${suffix}`, slug: `erase-${suffix}`, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!shop) throw new Error("shop fixture missing");
-    const [owner, source, survivor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Owner" },
-        { shopId: shop.id, fullName: "Example Diver", email: `source-${suffix}@example.com` },
-        { shopId: shop.id, fullName: "Example Diver" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!owner || !source || !survivor) throw new Error("people fixtures missing");
-    await pg.db.insert(personRoles).values([
-      { personId: owner.id, role: "owner" },
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await pg.db.insert(userAccounts).values({
-      personId: owner.id,
+    const shop = await insertShop(pg.db, { name: `Erasure ${suffix}`, slug: `erase-${suffix}` });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+    const source = await insertPerson(pg.db, shop.id, {
+      fullName: "Example Diver",
+      email: `source-${suffix}@example.com`,
+    });
+    const survivor = await insertPerson(pg.db, shop.id, { fullName: "Example Diver" });
+    await insertUserAccount(pg.db, owner.id, {
       email: `owner-${suffix}@example.com`,
-      hashedPassword: "x",
       status: "active",
     });
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: source.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: `CARD-${suffix}`,
-          status: "verified",
-          reviewedByPersonId: owner.id,
-        }),
-      )
-      .returning({ id: cards.id });
-    if (!card) throw new Error("card fixture missing");
+    const card = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: source.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `CARD-${suffix}`,
+        status: "verified",
+        reviewedByPersonId: owner.id,
+      }),
+    );
 
     const gate = pauseBeforeLock(pg.connect());
     const erasure = anonymizeDiver(gate.db, {
@@ -167,52 +151,31 @@ describePostgres("diver erasure racing a merge", () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(5).toString("hex");
     const slug = `erase-action-${suffix}`;
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Erasure ${suffix}`, slug, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!shop) throw new Error("shop fixture missing");
-    const [owner, source, survivor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Owner" },
-        {
-          shopId: shop.id,
-          fullName: "Example Diver",
-          email: `source-${suffix}@example.com`,
-          deletedAt: new Date("2026-01-01T00:00:00Z"),
-        },
-        { shopId: shop.id, fullName: "Example Diver" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!owner || !source || !survivor) throw new Error("people fixtures missing");
-    await pg.db.insert(personRoles).values([
-      { personId: owner.id, role: "owner" },
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await pg.db.insert(userAccounts).values({
-      personId: owner.id,
+    const shop = await insertShop(pg.db, { name: `Erasure ${suffix}`, slug });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+    const source = await insertPerson(pg.db, shop.id, {
+      fullName: "Example Diver",
+      email: `source-${suffix}@example.com`,
+      deletedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    const survivor = await insertPerson(pg.db, shop.id, { fullName: "Example Diver" });
+    await insertUserAccount(pg.db, owner.id, {
       email: `owner-${suffix}@example.com`,
-      hashedPassword: "x",
       status: "active",
     });
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: source.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: `CARD-${suffix}`,
-          status: "verified",
-          reviewedByPersonId: owner.id,
-        }),
-      )
-      .returning({ id: cards.id });
-    if (!card) throw new Error("card fixture missing");
+    const card = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: source.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `CARD-${suffix}`,
+        status: "verified",
+        reviewedByPersonId: owner.id,
+      }),
+    );
     const gate = pauseBeforeLock(pg.connect());
     vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
     vi.mocked(requireStaffSession).mockResolvedValue(
@@ -255,52 +218,31 @@ describePostgres("diver erasure racing a merge", () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(5).toString("hex");
     const slug = `erase-action-${suffix}`;
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Erasure ${suffix}`, slug, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!shop) throw new Error("shop fixture missing");
-    const [owner, source, survivor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Owner" },
-        {
-          shopId: shop.id,
-          fullName: "Example Diver",
-          email: `source-${suffix}@example.com`,
-          deletedAt: new Date("2026-01-01T00:00:00Z"),
-        },
-        { shopId: shop.id, fullName: "Example Diver" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!owner || !source || !survivor) throw new Error("people fixtures missing");
-    await pg.db.insert(personRoles).values([
-      { personId: owner.id, role: "owner" },
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await pg.db.insert(userAccounts).values({
-      personId: owner.id,
+    const shop = await insertShop(pg.db, { name: `Erasure ${suffix}`, slug });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+    const source = await insertPerson(pg.db, shop.id, {
+      fullName: "Example Diver",
+      email: `source-${suffix}@example.com`,
+      deletedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await insertPerson(pg.db, shop.id, { fullName: "Example Diver" });
+    await insertUserAccount(pg.db, owner.id, {
       email: `owner-${suffix}@example.com`,
-      hashedPassword: "x",
       status: "active",
     });
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: source.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: `CARD-${suffix}`,
-          status: "verified",
-          reviewedByPersonId: owner.id,
-        }),
-      )
-      .returning({ id: cards.id });
-    if (!card) throw new Error("card fixture missing");
+    await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: source.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `CARD-${suffix}`,
+        status: "verified",
+        reviewedByPersonId: owner.id,
+      }),
+    );
     const gate = pauseBeforeLock(pg.connect());
     vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
     vi.mocked(requireStaffSession).mockResolvedValue(
@@ -333,52 +275,31 @@ describePostgres("diver erasure racing a merge", () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(5).toString("hex");
     const slug = `erase-action-${suffix}`;
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Erasure ${suffix}`, slug, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!shop) throw new Error("shop fixture missing");
-    const [owner, source, survivor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Owner" },
-        {
-          shopId: shop.id,
-          fullName: "Example Diver",
-          email: `source-${suffix}@example.com`,
-          deletedAt: new Date("2026-01-01T00:00:00Z"),
-        },
-        { shopId: shop.id, fullName: "Example Diver" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!owner || !source || !survivor) throw new Error("people fixtures missing");
-    await pg.db.insert(personRoles).values([
-      { personId: owner.id, role: "owner" },
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await pg.db.insert(userAccounts).values({
-      personId: owner.id,
+    const shop = await insertShop(pg.db, { name: `Erasure ${suffix}`, slug });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+    const source = await insertPerson(pg.db, shop.id, {
+      fullName: "Example Diver",
+      email: `source-${suffix}@example.com`,
+      deletedAt: new Date("2026-01-01T00:00:00Z"),
+    });
+    await insertPerson(pg.db, shop.id, { fullName: "Example Diver" });
+    await insertUserAccount(pg.db, owner.id, {
       email: `owner-${suffix}@example.com`,
-      hashedPassword: "x",
       status: "active",
     });
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: source.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: `CARD-${suffix}`,
-          status: "verified",
-          reviewedByPersonId: owner.id,
-        }),
-      )
-      .returning({ id: cards.id });
-    if (!card) throw new Error("card fixture missing");
+    await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: source.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: `CARD-${suffix}`,
+        status: "verified",
+        reviewedByPersonId: owner.id,
+      }),
+    );
     const gate = pauseBeforeLock(pg.connect());
     vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
     vi.mocked(requireStaffSession).mockResolvedValue(

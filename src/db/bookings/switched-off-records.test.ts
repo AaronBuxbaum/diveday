@@ -39,7 +39,7 @@ import { getTripGuests } from "@/features/trips/trip-guests/store";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { insertPerson } from "@/test/rows";
+import { insertInterest, insertPerson } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 import { deliverSeatOffer, offerDepartureToDiver } from "./interest-offers";
 import { askForDeparture } from "./interests";
@@ -465,19 +465,15 @@ describe("past-diver invites switched off", () => {
       email: "pat-past@example.com",
     });
     if (!open || !staff || !someone) throw new Error("fixture missing");
-    const [row] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "shop",
-        tripId: open.id,
-        personId: someone.id,
-        createdByPersonId: staff.person.id,
-        partySize: 1,
-      })
-      .returning({ id: interests.id });
-    if (!row) throw new Error("interest insert failed");
+    const row = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "shop",
+      tripId: open.id,
+      personId: someone.id,
+      createdByPersonId: staff.person.id,
+      partySize: 1,
+    });
     await db.update(shops).set({ pastDiverInvitesEnabled: false }).where(eq(shops.id, shop.id));
     const offer = (initiatedBy: "suggestion" | "shop") =>
       deliverSeatOffer(

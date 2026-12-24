@@ -2,7 +2,6 @@ import { and, eq, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import {
-  interests,
   peopleWithRemoved,
   tripDives,
   tripRequirements,
@@ -14,9 +13,11 @@ import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import {
+  insertAll,
   insertBooking,
   insertCard,
   insertEach,
+  insertInterest,
   insertPerson,
   insertShop,
   insertTrip,
@@ -84,7 +85,7 @@ describe("noShowSalvage", () => {
     if (!uninvited || !invited) throw new Error("seeded people missing");
     const ask = (personId: string, offeredAt?: Date) =>
       departureInterest({ shopId: shop.id, tripId: trip.id, personId, offeredAt });
-    await db.insert(interests).values([ask(uninvited.id), ask(invited.id, now)]);
+    await insertAll(db, insertInterest, [ask(uninvited.id), ask(invited.id, now)]);
 
     expect(await salvageFor(db, { shopId: shop.id, tripId: trip.id, personId, now })).toEqual({
       kind: "waitlist",
@@ -312,9 +313,10 @@ describe("noShowSalvage", () => {
       stranger,
       trip: theirTrip,
     } = await otherTenant(db, now, "other-reef-salvage");
-    await db
-      .insert(interests)
-      .values(departureInterest({ shopId: other.id, tripId: theirTrip.id, personId: stranger.id }));
+    await insertInterest(
+      db,
+      departureInterest({ shopId: other.id, tripId: theirTrip.id, personId: stranger.id }),
+    );
 
     expect(await salvageFor(db, { shopId: shop.id, tripId: theirTrip.id, personId, now })).toEqual({
       kind: "none",

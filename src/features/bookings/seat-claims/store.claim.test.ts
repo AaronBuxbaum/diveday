@@ -9,7 +9,6 @@ import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  courses,
   peopleWithRemoved,
   personRoles,
   tripRequirements,
@@ -23,7 +22,7 @@ import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard } from "@/test/rows";
+import { insertCard, insertCourse } from "@/test/rows";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { claimPartySeat, getClaimPageData, issuePartySeatClaims } from "./store";
 
@@ -434,17 +433,13 @@ describe("claimPartySeat", () => {
     const { db, shop } = await seededContext();
     // A card-gated course session with an instructor, exactly as the booking
     // path requires (mirrors bookings.test.ts's AOW admission setup).
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Advanced Open Water — claim gate test",
-        slug: "aow-claim-gate-test",
-        agency: "padi",
-        minimumCertificationLevel: "open_water",
-      })
-      .returning();
-    if (!course) throw new Error("course setup failed");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Advanced Open Water — claim gate test",
+      slug: "aow-claim-gate-test",
+      agency: "padi",
+      minimumCertificationLevel: "open_water",
+    });
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");

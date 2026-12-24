@@ -16,7 +16,7 @@ import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertBooking, insertPerson, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -537,7 +537,7 @@ describe("saving the waiver template", () => {
       .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.status, "completed")))
       .limit(1);
     if (!existing) throw new Error("expected a completed record in the seed");
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       ...existing,
       id: undefined,
       bookingId: null,

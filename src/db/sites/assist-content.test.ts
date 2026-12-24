@@ -45,7 +45,7 @@ import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications/kinds-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import { insertCard, insertEach, insertPerson } from "@/test/rows";
+import { insertCard, insertDiveSite, insertEach, insertPerson } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { deleteDiveSite } from "./dive-sites";
 
@@ -383,11 +383,11 @@ describe("shop text translations", () => {
 
 describe("a translation's subject going", () => {
   it("takes its Spanish with it when a dive site is deleted", async () => {
-    const [site] = await ctx.db
-      .insert(diveSites)
-      .values({ shopId: ctx.shop.id, name: "Translation Reef", slug: "translation-reef" })
-      .returning({ id: diveSites.id });
-    if (!site) throw new Error("site was not inserted");
+    const site = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Translation Reef",
+      slug: "translation-reef",
+    });
     const subject = { kind: "dive_site", id: site.id, field: "description" } as const;
     await recordTranslation(ctx.db, ctx.shop.id, subject, {
       text: "Un arrecife.",

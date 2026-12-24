@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders, tripsWithDeleted, waiverRecords, waiverTemplates } from "@/db/schema/index";
+import { orders, tripsWithDeleted, waiverTemplates } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
+import { insertWaiverRecord } from "@/test/rows";
 import { getDisputeSheet } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -51,7 +52,7 @@ async function morningBoatSeat() {
     .returning();
   if (!order) throw new Error("order insert failed");
   const release = (signatureMethod: "imported" | "typed_consent", signedAt: Date) =>
-    db.insert(waiverRecords).values({
+    insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: entry.person.id,

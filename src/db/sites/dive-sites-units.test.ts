@@ -5,6 +5,7 @@ import { setShopDepthUnit } from "@/db/shop-setup/shops";
 import { parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
+import { insertDiveSite } from "@/test/rows";
 import {
   convertImportedSiteProseToUnit,
   getDiveSiteTemplateUpdate,
@@ -142,17 +143,13 @@ describe("a depth-unit switch and imported dive-site prose", () => {
 
   it("names an edited site and a hand-written one that says a measure, whole", async () => {
     const { db, shop } = ctx;
-    const [handWritten] = await db
-      .insert(diveSites)
-      .values({
-        shopId: shop.id,
-        name: "Hand Written Ledge",
-        slug: "hand-written-ledge",
-        description: "The ledge drops away at about 30 m.",
-        maxDepthMeters: 30,
-      })
-      .returning();
-    if (!handWritten) throw new Error("insert failed");
+    const handWritten = await insertDiveSite(db, {
+      shopId: shop.id,
+      name: "Hand Written Ledge",
+      slug: "hand-written-ledge",
+      description: "The ledge drops away at about 30 m.",
+      maxDepthMeters: 30,
+    });
     await setShopDepthUnit(db, shop.id, "meters");
     try {
       const result = await convertImportedSiteProseToUnit(db, shop.id, "feet", "meters");

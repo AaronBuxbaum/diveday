@@ -4,7 +4,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { bookings, notificationDeliveries, waiverRecords, waiverTemplates } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import { applyProviderEmailEvent, listNotificationDeliveryIssues } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 
@@ -51,20 +51,16 @@ describe("provider-reported delivery events", () => {
       .where(eq(waiverTemplates.shopId, shop.id))
       .limit(1);
     if (!template) throw new Error("waiver template missing");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        bookingId: null,
-        personId: bookingRow.personId,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        deliveryProviderMessageId: providerMessageId,
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("waiver record insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: null,
+      personId: bookingRow.personId,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      deliveryProviderMessageId: providerMessageId,
+    });
     return { db, shop, booking, providerMessageId, recordId: record.id };
   }
 
@@ -297,20 +293,16 @@ describe("provider-reported delivery events", () => {
       })
       .returning();
     if (!otherTemplate) throw new Error("second shop template insert failed");
-    const [otherRecord] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: otherShop.id,
-        bookingId: null,
-        personId: otherPerson.id,
-        templateId: otherTemplate.id,
-        templateTitle: otherTemplate.title,
-        templateVersion: otherTemplate.version,
-        templateBody: otherTemplate.body,
-        deliveryProviderMessageId: providerMessageId,
-      })
-      .returning({ id: waiverRecords.id });
-    if (!otherRecord) throw new Error("second shop waiver insert failed");
+    const otherRecord = await insertWaiverRecord(db, {
+      shopId: otherShop.id,
+      bookingId: null,
+      personId: otherPerson.id,
+      templateId: otherTemplate.id,
+      templateTitle: otherTemplate.title,
+      templateVersion: otherTemplate.version,
+      templateBody: otherTemplate.body,
+      deliveryProviderMessageId: providerMessageId,
+    });
 
     await expect(
       applyProviderEmailEvent(db, {

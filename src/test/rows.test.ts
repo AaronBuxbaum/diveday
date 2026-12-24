@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import { personRoles, userAccounts } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import {
+  insertAll,
   insertBooking,
   insertCard,
+  insertCourse,
+  insertDiveSite,
   insertEach,
+  insertInterest,
   insertPerson,
   insertShop,
   insertStaff,
@@ -84,5 +88,25 @@ describe("row builders", () => {
 
     expect(accounts).toContainEqual({ personId: captain.id });
     expect(accounts).not.toContainEqual({ personId: rostered.id });
+  });
+
+  it("build catalog rows and a list of them, in order, from the columns a test names", async () => {
+    const { db } = await seededShopContext();
+    const shop = await insertShop(db);
+
+    const courses = await insertAll(db, insertCourse, [
+      { shopId: shop.id, title: "First" },
+      { shopId: shop.id },
+    ]);
+    const site = await insertDiveSite(db, { shopId: shop.id });
+    const ask = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "date",
+      interest: "a night dive",
+    });
+
+    expect(courses.map((course) => course.title)).toEqual(["First", "Test course"]);
+    expect(site.name).toBe("Test site");
+    expect(ask).toMatchObject({ scope: "date", askedBy: "diver" });
   });
 });

@@ -12,13 +12,18 @@ import {
   courseFormRequirements,
   courseForms,
   courseFormVersions,
-  courses,
   peopleWithRemoved,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { insertBooking, insertPerson, insertTrip, insertTripAssignment } from "@/test/rows";
+import {
+  insertBooking,
+  insertCourse,
+  insertPerson,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,
@@ -37,10 +42,7 @@ async function fixture() {
     fullName: "Casey Diver",
     dateOfBirth: "1990-01-01",
   });
-  const [course] = await db
-    .insert(courses)
-    .values({ shopId: shop.id, title: "Course", slug: "course" })
-    .returning();
+  const course = await insertCourse(db, { shopId: shop.id, title: "Course", slug: "course" });
   if (!person || !course) throw new Error("person or course missing");
   const session = await insertTrip(db, shop.id, {
     id: "00000000-0000-4000-8000-000000000001",

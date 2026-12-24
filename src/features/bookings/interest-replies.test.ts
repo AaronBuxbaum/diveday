@@ -10,7 +10,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
-import { insertShop } from "@/test/rows";
+import { insertInterest, insertShop } from "@/test/rows";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   addInterest,
@@ -425,17 +425,13 @@ describe("sendInterestReply", () => {
       email: "ana@example.com",
     });
     if (!diver) throw new Error("diver insert failed");
-    const [anytime] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "anytime",
-        askedBy: "diver",
-        personId: diver.id,
-        email: "ana@example.com",
-      })
-      .returning({ id: interests.id });
-    if (!anytime) throw new Error("anytime insert failed");
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+      email: "ana@example.com",
+    });
     const email = fakeEmail();
     for (const interestId of [anytime.id, crypto.randomUUID()]) {
       expect(

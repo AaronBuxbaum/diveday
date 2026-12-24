@@ -4,12 +4,16 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   cards,
+  courses,
+  diveSites,
+  interests,
   peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   tripsWithDeleted,
   userAccounts,
+  waiverRecords,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
@@ -46,6 +50,14 @@ export async function insertRoles(db: DbExecutor, personId: string, ...roles: Ro
   await db.insert(personRoles).values(roles.map((role) => ({ personId, role })));
 }
 
+/** For a person who may already hold the role: the seeded crew, mostly. */
+export async function ensureRoles(db: DbExecutor, personId: string, ...roles: Role[]) {
+  await db
+    .insert(personRoles)
+    .values(roles.map((role) => ({ personId, role })))
+    .onConflictDoNothing();
+}
+
 /** A person as a product door leaves one: a named origin and, unless told otherwise, a diver. */
 export async function insertPerson(
   db: DbExecutor,
@@ -73,6 +85,18 @@ export async function insertUserAccount(
       .values({ email: `${randomUUID()}@example.com`, hashedPassword: "x", ...over, personId })
       .returning(),
   );
+}
+
+/** For a person who may already be able to sign in. */
+export async function ensureUserAccount(
+  db: DbExecutor,
+  personId: string,
+  over: Over<typeof userAccounts> & { email: string },
+) {
+  await db
+    .insert(userAccounts)
+    .values({ hashedPassword: "x", ...over, personId })
+    .onConflictDoNothing();
 }
 
 /** A staff member who can sign in. `account: null` leaves them on the roster without one. */
@@ -121,6 +145,15 @@ export async function insertEach<T, R>(items: readonly T[], insert: (item: T) =>
   const rows: R[] = [];
   for (const item of items) rows.push(await insert(item));
   return rows;
+}
+
+/** A list of rows through one builder, typed by that builder so a literal keeps its unions. */
+export async function insertAll<T, R>(
+  db: DbExecutor,
+  insert: (db: DbExecutor, row: T) => Promise<R>,
+  rows: readonly NoInfer<T>[],
+) {
+  return insertEach(rows, (row) => insert(db, row));
 }
 
 export async function insertTripAssignment(
@@ -193,6 +226,52 @@ export async function insertCard(
         ...card,
         kind,
       })
+      .returning(),
+  );
+}
+
+export async function insertCourse(db: DbExecutor, row: { shopId: string } & Over<typeof courses>) {
+  return only(
+    await db
+      .insert(courses)
+      .values({ title: "Test course", slug: `course-${randomUUID()}`, ...row })
+      .returning(),
+  );
+}
+
+export async function insertDiveSite(
+  db: DbExecutor,
+  row: { shopId: string } & Over<typeof diveSites>,
+) {
+  return only(
+    await db
+      .insert(diveSites)
+      .values({ name: "Test site", slug: `site-${randomUUID()}`, ...row })
+      .returning(),
+  );
+}
+
+/** `scope` decides which other columns the row may carry, so the caller names it. */
+export async function insertInterest(
+  db: DbExecutor,
+  row: { shopId: string; scope: (typeof interests.$inferInsert)["scope"] } & Over<typeof interests>,
+) {
+  return only(
+    await db
+      .insert(interests)
+      .values({ askedBy: "diver", ...row })
+      .returning(),
+  );
+}
+
+export async function insertWaiverRecord(
+  db: DbExecutor,
+  row: { shopId: string; personId: string; templateId: string } & Over<typeof waiverRecords>,
+) {
+  return only(
+    await db
+      .insert(waiverRecords)
+      .values({ templateTitle: "Test waiver", templateVersion: 1, templateBody: "Text", ...row })
       .returning(),
   );
 }

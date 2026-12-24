@@ -2,12 +2,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, divePackages, shops, tripsWithDeleted } from "@/db/schema";
+import { divePackages, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext, unseededTestDb } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertCourse, insertShop } from "@/test/rows";
 import {
   clearPassedReopensOn,
   dismissDemoStarts,
@@ -441,24 +441,20 @@ describe("shopHasPricedRecords", () => {
   it("says yes for a priced course, and for one nobody is selling right now", async () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-course");
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        slug: "open-water",
-        title: "Open Water",
-        priceCents: 45000,
-        isActive: false,
-      })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    await insertCourse(db, {
+      shopId: shop.id,
+      slug: "open-water",
+      title: "Open Water",
+      priceCents: 45000,
+      isActive: false,
+    });
     expect(await shopHasPricedRecords(db, shop.id)).toBe(true);
   });
 
   it("says yes for a course priced only for its e-learning half", async () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-elearning");
-    await db.insert(courses).values({
+    await insertCourse(db, {
       shopId: shop.id,
       slug: "open-water-elearning",
       title: "Open Water",

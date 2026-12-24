@@ -6,19 +6,12 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { addDiverNote } from "@/db/platform/operations";
-import {
-  orderLineItems,
-  orders,
-  peopleWithRemoved,
-  recapPulses,
-  userAccounts,
-  waiverRecords,
-} from "@/db/schema";
+import { orderLineItems, orders, peopleWithRemoved, recapPulses, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertShop } from "@/test/rows";
+import { insertBooking, insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -195,7 +188,7 @@ describe("one diver's own record export (issue #726)", () => {
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("demo shop has no waiver template");
 
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: follower.bookingId,
       personId: follower.personId,

@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertCourse, insertShop } from "@/test/rows";
 
 /**
  * **Deleting a person probes every foreign key that names people**, and a
@@ -103,10 +102,10 @@ describe("course prices", () => {
         title: `Open Water ${column}`,
         slug: `ow-${column.toLowerCase()}`,
       };
-      await expect(db.insert(courses).values({ ...course, [column]: -1 })).rejects.toMatchObject({
+      await expect(insertCourse(db, { ...course, [column]: -1 })).rejects.toMatchObject({
         cause: expect.objectContaining({ code: "23514" }),
       });
-      await db.insert(courses).values({ ...course, [column]: 0 });
+      await insertCourse(db, { ...course, [column]: 0 });
     },
   );
 });

@@ -12,7 +12,7 @@ import {
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { text } from "@/test/narrow";
-import { insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import { insertDiveSite, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { resolveRecentRecords, searchShop } from "./search";
 
 const ctx = fileScopedShopContext();
@@ -522,11 +522,11 @@ describe("searchShop", () => {
       slug: "second-shop-2",
       timezone: "America/New_York",
     });
-    const [otherSite] = await db
-      .insert(diveSites)
-      .values({ shopId: otherShop.id, name: "Priya's Point", slug: "priyas-point" })
-      .returning();
-    if (!otherSite) throw new Error("insert failed");
+    const otherSite = await insertDiveSite(db, {
+      shopId: otherShop.id,
+      name: "Priya's Point",
+      slug: "priyas-point",
+    });
 
     const result = await searchShop(db, {
       shopId: shop.id,

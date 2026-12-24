@@ -20,7 +20,6 @@ import {
   capabilities,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  interests,
   orders,
   paymentOperationIntents,
   peopleWithRemoved,
@@ -44,7 +43,7 @@ import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/prov
 import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
 import { fileScopedShopContext, seededTestDb, unseededTestDb } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
-import { insertUserAccount } from "@/test/rows";
+import { insertInterest, insertUserAccount } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { waiverTemplateHistory } from "@/test/waiver-history";
 import { createDemoShop, resetDemoSchedule, seedIfEmpty } from ".";
@@ -226,11 +225,12 @@ describe("resetDemoSchedule", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("test setup: seeded shop has no people");
-    const [interest] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: person.id })
-      .returning();
-    if (!interest) throw new Error("test setup: last-minute interest insert returned no row");
+    const interest = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: person.id,
+    });
     await db.insert(capabilities).values({
       purpose: "interest_unsubscribe",
       shopId: shop.id,

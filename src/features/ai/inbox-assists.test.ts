@@ -2,7 +2,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordInboundMessage, recordStaffReply } from "@/db/messages/inbound-messages";
 import {
-  courses,
   inboundMessages,
   peopleWithRemoved,
   personRoles,
@@ -17,7 +16,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import { insertEach, insertPerson, insertTrip } from "@/test/rows";
+import { insertAll, insertCourse, insertEach, insertPerson, insertTrip } from "@/test/rows";
 import {
   awaitsTriage,
   diverReplyLanguage,
@@ -256,7 +255,9 @@ describe("awaitsTriage", () => {
 
 describe("replyFacts", () => {
   it("bounds a large course catalog and says that more courses exist", async () => {
-    await ctx.db.insert(courses).values(
+    await insertAll(
+      ctx.db,
+      insertCourse,
       Array.from({ length: 41 }, (_, index) => ({
         shopId: ctx.shop.id,
         title: `Catalog course ${index}`,

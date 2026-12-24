@@ -30,6 +30,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import { markWaiverInPersonAction } from "./waiver-actions";
 
 /** A seeded person who owes a signature — exactly who this control is for. */
@@ -181,11 +182,7 @@ describe("recording a paper waiver from the diver record", () => {
     // The case the booking-shaped writer could not serve, and the reason this
     // ADR exists: somebody hands the release over months before they book.
     const { db, shop } = await context();
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Paperwork Early Pat" })
-      .returning();
-    if (!person) throw new Error("failed to insert a diver");
+    const person = await insertPerson(db, shop.id, { fullName: "Paperwork Early Pat" });
     expect(await db.select().from(bookings).where(eq(bookings.personId, person.id))).toHaveLength(
       0,
     );
@@ -323,11 +320,10 @@ describe("recording a paper waiver from the diver record", () => {
     // not one — the same rule `activeStaffAttestorId` applies to the staffer
     // signing it off, applied to the diver it is about.
     const { db, shop } = await context();
-    const [removed] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Removed Rita", deletedAt: new Date() })
-      .returning();
-    if (!removed) throw new Error("failed to insert a removed diver");
+    const removed = await insertPerson(db, shop.id, {
+      fullName: "Removed Rita",
+      deletedAt: new Date(),
+    });
 
     const state = await recordPaper(removed.id, attested());
 

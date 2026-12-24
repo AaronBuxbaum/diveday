@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, bookings, personRoles, waiverRecords } from "@/db/schema";
+import { activityEvents, bookings, waiverRecords } from "@/db/schema";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -18,6 +18,7 @@ vi.mock("@/db/platform/operations", async (importOriginal) => {
 
 import { recordDiverActivity } from "@/db/platform/operations";
 import { signInAsPerson } from "@/test/harness";
+import { insertRoles } from "@/test/rows";
 import { showMedicalAlertOnRecordAction, showMedicalAnswersAction } from "./actions";
 
 const ctx = fileScopedShopContext();
@@ -109,7 +110,7 @@ describe("showMedicalAnswersAction", () => {
       expect(result.ok).toBe(true);
       expect(await readLines(db, record.personId)).toContainEqual({ actor: owner });
     } finally {
-      await db.insert(personRoles).values({ personId: owner, role: "owner" });
+      await insertRoles(db, owner, "owner");
     }
   });
 

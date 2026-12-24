@@ -3,7 +3,14 @@ import { asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import { insertEach, insertPerson, insertShop } from "@/test/rows";
+import {
+  insertAll,
+  insertCourse,
+  insertDiveSite,
+  insertEach,
+  insertPerson,
+  insertShop,
+} from "@/test/rows";
 
 /**
  * **The committed `people.full_name` collation, against a real server.**
@@ -67,15 +74,19 @@ describePostgres("people.full_name on a real Postgres server", () => {
       timezone: "America/New_York",
     });
 
-    await db
-      .insert(diveSites)
-      .values(NAMES.map((name, at) => ({ shopId: shop.id, name, slug: `site-${at}` })));
+    await insertAll(
+      db,
+      insertDiveSite,
+      NAMES.map((name, at) => ({ shopId: shop.id, name, slug: `site-${at}` })),
+    );
     await db
       .insert(gearItems)
       .values(NAMES.map((label) => ({ shopId: shop.id, kind: "bcd" as const, label })));
-    await db
-      .insert(courses)
-      .values(NAMES.map((title, at) => ({ shopId: shop.id, title, slug: `course-${at}` })));
+    await insertAll(
+      db,
+      insertCourse,
+      NAMES.map((title, at) => ({ shopId: shop.id, title, slug: `course-${at}` })),
+    );
 
     const sites = await db
       .select({ name: diveSites.name })

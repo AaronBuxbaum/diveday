@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, waiverRecords } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -8,7 +8,7 @@ import { markBookingNoShow } from "@/features/boarding/no-show";
 import { isWaiverCode } from "@/lib/boarding/blockers";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
-import { ensureTripAssignment, insertBooking } from "@/test/rows";
+import { ensureTripAssignment, insertBooking, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   manifestContext,
@@ -451,7 +451,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   it("carries an imported waiver's medical mark onto the manifest, distinctly from a real review (ADR 20260724-import-waiver-acceptance)", async () => {
     const { db, shop, reef, booking, template } = await manifestContext();
     const now = nowDate();
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: booking.person.id,

@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, type cards, diveSites, tripDives, tripsWithDeleted } from "@/db/schema";
+import { boats, type cards, tripDives, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   insertBooking,
   insertCard,
+  insertDiveSite,
   insertEach,
   insertPerson,
   insertTripAssignment,
@@ -102,17 +103,13 @@ describe("the batched answer to who may book which boat", () => {
   it("asks each diver for the second dive's card, and never lends one diver another's", async () => {
     const wall = await departure("Reef then wall", 2);
     const reef = await departure("Reef only", 2);
-    const [deepSite] = await ctx.db
-      .insert(diveSites)
-      .values({
-        shopId: ctx.shop.id,
-        name: "The deep wall",
-        slug: "the-deep-wall",
-        minimumCertificationLevel: "advanced_open_water",
-        requiredSpecialties: ["deep"],
-      })
-      .returning({ id: diveSites.id });
-    if (!deepSite) throw new Error("site insert failed");
+    const deepSite = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "The deep wall",
+      slug: "the-deep-wall",
+      minimumCertificationLevel: "advanced_open_water",
+      requiredSpecialties: ["deep"],
+    });
     await ctx.db.delete(tripDives).where(eq(tripDives.tripId, wall));
     await ctx.db.insert(tripDives).values([
       { tripId: wall, diveNumber: 1 },

@@ -1,19 +1,13 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { askForDate } from "@/db/bookings/interests";
-import {
-  bookings,
-  dateRequestOfferBookings,
-  interests,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-} from "@/db/schema";
+import { dateRequestOfferBookings, interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getBookableDiver } from "@/features/people/divers/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertInterest, insertPerson, insertShop } from "@/test/rows";
 import { addBandFor } from "../_components/seat-request-band";
 import { readSeatRequest } from "./seat-request";
 
@@ -55,29 +49,21 @@ async function diverOffTheBoat(tripId: string) {
 }
 
 async function otherShop() {
-  const [shop] = await ctx.db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("insert failed");
+  const shop = await insertShop(ctx.db, { name: "Other Reef", slug: "other-reef" });
   return shop;
 }
 
 /** Offer `tripId` to request `requestId`, as the Requests ledger does. */
 async function offerTo(tripId: string, requestId: string, partySize = 1) {
-  const [offer] = await ctx.db
-    .insert(interests)
-    .values({
-      shopId: ctx.shop.id,
-      scope: "departure",
-      askedBy: "diver",
-      tripId,
-      parentInterestId: requestId,
-      partySize,
-      offeredAt: nowDate(),
-    })
-    .returning();
-  if (!offer) throw new Error("setup: offer missing");
+  const offer = await insertInterest(ctx.db, {
+    shopId: ctx.shop.id,
+    scope: "departure",
+    askedBy: "diver",
+    tripId,
+    parentInterestId: requestId,
+    partySize,
+    offeredAt: nowDate(),
+  });
   return offer;
 }
 
@@ -129,9 +115,7 @@ describe("readSeatRequest", () => {
       partySize: 2,
     });
     await offerTo(trip.id, id, 2);
-    await ctx.db
-      .insert(bookings)
-      .values({ shopId: ctx.shop.id, tripId: trip.id, personId: diver.id, bookedAs: "diver" });
+    await insertBooking(ctx.db, { shopId: ctx.shop.id, tripId: trip.id, personId: diver.id });
     const read = await readSeatRequest(ctx.db, {
       shopId: ctx.shop.id,
       tripId: trip.id,
@@ -306,16 +290,12 @@ describe("readSeatRequest", () => {
     });
     const offer = await offerTo(tripId, id, partySize);
     for (let index = 0; index < seated; index += 1) {
-      const [person] = await ctx.db
-        .insert(peopleWithRemoved)
-        .values({ shopId: ctx.shop.id, fullName: `Party Member ${index}` })
-        .returning();
-      if (!person) throw new Error("setup: person missing");
-      const [booking] = await ctx.db
-        .insert(bookings)
-        .values({ shopId: ctx.shop.id, tripId, personId: person.id, bookedAs: "diver" })
-        .returning();
-      if (!booking) throw new Error("setup: booking missing");
+      const person = await insertPerson(ctx.db, ctx.shop.id, { fullName: `Party Member ${index}` });
+      const booking = await insertBooking(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId,
+        personId: person.id,
+      });
       await ctx.db
         .insert(dateRequestOfferBookings)
         .values({ shopId: ctx.shop.id, interestId: offer.id, bookingId: booking.id });
@@ -386,16 +366,9 @@ describe("addBandFor with ?person=", () => {
   it("ignores a diver already aboard, junk, and another shop's person", async () => {
     const { trip, at } = await where();
     const diver = await diverOffTheBoat(trip.id);
-    await ctx.db
-      .insert(bookings)
-      .values({ shopId: ctx.shop.id, tripId: trip.id, personId: diver.id, bookedAs: "diver" });
+    await insertBooking(ctx.db, { shopId: ctx.shop.id, tripId: trip.id, personId: diver.id });
     const other = await otherShop();
-    const [stranger] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Their Diver" })
-      .returning();
-    if (!stranger) throw new Error("setup: person missing");
-    await ctx.db.insert(personRoles).values({ personId: stranger.id, role: "diver" });
+    const stranger = await insertPerson(ctx.db, other.id, { fullName: "Their Diver" });
     for (const person of [diver.id, "not-a-uuid", stranger.id]) {
       expect((await addBandFor(ctx.db, at, { add: "1", person })).person).toBeUndefined();
     }

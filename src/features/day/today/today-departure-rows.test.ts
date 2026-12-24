@@ -16,7 +16,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
 import { text } from "@/test/narrow";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertAll, insertBooking, insertInterest, insertPerson } from "@/test/rows";
 import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { oneRowPerDiver, type TodayAction } from "./today";
 import { unfilteredToday } from "./today.test-support";
@@ -215,7 +215,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       scope: "departure",
       askedBy: "diver",
     } as const;
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         ...asked,
         personId: front.id,
@@ -261,7 +261,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       fullName: "Ola Offswitch",
       email: "ola-off@example.com",
     });
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       tripId: reef.id,
       scope: "departure",
@@ -302,7 +302,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       scope: "departure",
       askedBy: "diver",
     } as const;
-    await db.insert(interests).values({
+    await insertInterest(db, {
       ...asked,
       personId: big.id,
       partySize: open + 1,
@@ -314,7 +314,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     expect(tooBig?.detail).toContain("1 want in");
     expect(tooBig?.offer).toBeUndefined();
 
-    await db.insert(interests).values({
+    await insertInterest(db, {
       ...asked,
       personId: small.id,
       partySize: 1,
@@ -345,7 +345,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       scope: "departure",
       askedBy: "diver",
     } as const;
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         ...asked,
         personId: seated.id,

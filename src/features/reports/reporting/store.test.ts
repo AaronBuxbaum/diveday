@@ -8,7 +8,6 @@ import {
   importedPaymentHistory,
   orders,
   type PaymentStatus,
-  waiverRecords,
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
@@ -16,7 +15,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
+import { insertBooking, insertPerson, insertTrip, insertWaiverRecord } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
 import { getMonthlyReport } from "./store";
@@ -212,7 +211,7 @@ async function completeWaiverFor(
 ): Promise<void> {
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seeded shop is missing a waiver template");
-  await db.insert(waiverRecords).values({
+  await insertWaiverRecord(db, {
     shopId,
     bookingId,
     personId,

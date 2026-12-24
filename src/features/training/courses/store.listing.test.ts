@@ -1,10 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { courses } from "@/db/schema/index";
 import { nextSessionStartByCourse } from "@/db/trips/trips";
 import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertAll, insertCourse, insertShop } from "@/test/rows";
 import { hasActiveCourses, listActiveCourses, pagedCourses, setCourseVisibility } from "./store";
 import { createCourse, listCourses } from "./store.test-support";
 
@@ -239,7 +238,7 @@ describe("agency groups (in-memory PGlite)", () => {
 
   it("sorts the imported spellings of one agency into a single run", async () => {
     const { db, shop } = ctx;
-    await db.insert(courses).values([
+    await insertAll(db, insertCourse, [
       {
         shopId: shop.id,
         title: "Imported Uppercase PADI",

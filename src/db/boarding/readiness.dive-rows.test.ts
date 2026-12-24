@@ -4,6 +4,7 @@ import type { DiveSpecialty } from "@/db/schema";
 import { cards, diveSites, shops, tripDives } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertDiveSite } from "@/test/rows";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {
   getBookingReadiness,
@@ -30,13 +31,10 @@ describe("site cert gate across a trip's dive rows (DOM-C1)", () => {
     requiresNitrox?: boolean;
   }) {
     const { db, shop, reef, rosterEntry } = await withSecondSiteRequirement({});
-    const [gentle, gated] = await db
-      .insert(diveSites)
-      .values([
-        { shopId: shop.id, name: "Gate Test Gentle", slug: "gate-test-gentle" },
-        { shopId: shop.id, name: "Gate Test Last Tank", slug: "gate-test-last-tank", ...gate },
-      ])
-      .returning();
+    const [gentle, gated] = await insertAll(db, insertDiveSite, [
+      { shopId: shop.id, name: "Gate Test Gentle", slug: "gate-test-gentle" },
+      { shopId: shop.id, name: "Gate Test Last Tank", slug: "gate-test-last-tank", ...gate },
+    ]);
     if (!gentle || !gated) throw new Error("sites not created");
     await db.delete(tripDives).where(eq(tripDives.tripId, reef.id));
     await db.insert(tripDives).values([

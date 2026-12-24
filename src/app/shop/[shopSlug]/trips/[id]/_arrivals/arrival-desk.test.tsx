@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCard } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
-import { bookings, cards, lostItems, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { bookings, cards, lostItems, tripsWithDeleted } from "@/db/schema";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
@@ -16,6 +16,7 @@ import { anElement } from "@/test/element-of";
 import { buildArrivalDesk } from "./arrival-desk";
 import "@/test/harness";
 import "@/test/client-navigation";
+import { insertBooking, insertCard, insertPerson } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 // Unmount each test's rows: a row's links schedule React work that would
@@ -169,13 +170,12 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       level: "open_water",
       identifier: "OW-DOCK-1",
     });
-    await seat.db.insert(cards).values({
+    await insertCard(seat.db, {
       reviewedAt: nowDate(),
       reviewedByPersonId: seat.personId,
       kind: "nitrox",
       shopId: seat.shop.id,
       personId: seat.personId,
-      agency: "padi",
       identifier: "EAN-DOCK-1",
       status: "verified",
     });
@@ -317,13 +317,8 @@ describe("a turned-away row around the boat's start", () => {
   /** #7: a party's lead cannot be moved (`leads_party`), so their door is Remove. */
   it("offers a party's lead Remove, never the move", async () => {
     const { seat, at } = await turnedAwaySeat();
-    const [member] = await seat.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: seat.shop.id, fullName: "Pia Party" })
-      .returning();
-    if (!member) throw new Error("member insert failed");
-    await seat.db.insert(bookings).values({
-      bookedAs: "diver",
+    const member = await insertPerson(seat.db, seat.shop.id, { fullName: "Pia Party" });
+    await insertBooking(seat.db, {
       shopId: seat.shop.id,
       tripId: seat.trip.id,
       personId: member.id,

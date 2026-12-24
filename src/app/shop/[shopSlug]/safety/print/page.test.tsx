@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
 import { elementOf } from "@/test/element-of";
 import { Redirected, signInAsPerson } from "@/test/harness";
+import { insertRoles } from "@/test/rows";
 import type { Element, Props } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { MonthFigures } from "../../reports/_components/MonthFigures";
@@ -48,7 +49,7 @@ async function signIn(roles: Role[]) {
   if (!shop) throw new Error("demo shop missing");
   const viewer = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await db.delete(personRoles).where(eq(personRoles.personId, viewer));
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: viewer, role })));
+  await insertRoles(db, viewer, ...roles);
   vi.mocked(getDb).mockResolvedValue(db);
   await signInAsPerson(viewer, { db, shop, claims: { roles: roles } });
 }
