@@ -11,6 +11,10 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import { fileScopedShopContext } from "@/test/db";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
+  alertRecipientsOf,
+  writeAlertFact,
+} from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
+import {
   MARKED_AT,
   mark,
   missingSeat,
@@ -97,11 +101,7 @@ async function raise(
 }
 
 async function reachedOf(db: AppDb, reportId: string): Promise<string[]> {
-  const [row] = await db
-    .select({ reached: incidentReports.missingAlertReachedPersonIds })
-    .from(incidentReports)
-    .where(eq(incidentReports.id, reportId));
-  return [...(row?.reached ?? [])].sort();
+  return (await alertRecipientsOf(db, reportId)).reached.sort();
 }
 
 describe("who the alarm reached (#2828)", () => {
@@ -354,16 +354,8 @@ describe("who the all-clear may reach (#2828, security review)", () => {
 });
 
 async function columnsOf(db: AppDb, reportId: string) {
-  const [row] = await db
-    .select({
-      attempting: incidentReports.missingAlertAttemptingPersonIds,
-      cleared: incidentReports.missingAllClearSentPersonIds,
-      allClearAt: incidentReports.missingAllClearSentAt,
-    })
-    .from(incidentReports)
-    .where(eq(incidentReports.id, reportId));
-  if (!row) throw new Error("report missing");
-  return row;
+  const { attempting, allClearSent: cleared } = await alertRecipientsOf(db, reportId);
+  return { attempting, cleared, allClearAt: (await stateOf(db, reportId)).allClearAt };
 }
 
 describe("the edges the adversarial review found (#2828)", () => {
@@ -378,10 +370,7 @@ describe("the edges the adversarial review found (#2828)", () => {
     // owner is still marked attempting, and may have seen the alarm.
     const { db, f, input, ownerEmail, secondEmail } = await twoOwners();
     const reportId = await raise(db, input, f.crew.id, failingFor([secondEmail]).provider);
-    await db
-      .update(incidentReports)
-      .set({ missingAlertAttemptingPersonIds: [f.crew.id] })
-      .where(eq(incidentReports.id, reportId));
+    await writeAlertFact(db, reportId, "attempting", f.crew.id);
     await mark(db, {
       shopId: ctx.shop.id,
       f,
