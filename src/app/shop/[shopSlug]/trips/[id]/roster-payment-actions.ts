@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { recordShopActivity } from "@/db/day/shop-activity";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import type { PaymentStatus } from "@/db/schema";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
@@ -48,7 +48,7 @@ export const markPaymentAction = defineAction({
     //
     // **The gate is on the transition, not the destination.** Asking only "is
     // this staffer entering a write-off" left the way *out* of one wide open:
-    // `setBookingPayment` trusts its caller (only `setBookingPaymentIfNotFinal`
+    // `setSeatSource` trusts its caller (only `setBookingPaymentIfNotFinal`
     // refuses to overwrite a final status), so a captain could take a booking the
     // owner had already refunded and mark it `paid` again. That is not a wording
     // problem — it raises reported revenue on money that was returned, wipes the
@@ -128,7 +128,7 @@ export const markPaymentAction = defineAction({
       return land(back, "payment", { extra: { bid: bookingId } });
     }
     // **A hand mark never touches a seat paid online** (security review, batch
-    // 6). `setBookingPayment` writes the whole row, so any hand mark here nulled
+    // 6). `setSeatSource` writes the whole row, so any hand mark here nulled
     // `provider`/`providerRef` and the automatic refund lost the payment it
     // would reverse. Money that came through Stripe goes back through Stripe:
     // the seat's own refund, never this control.
@@ -216,7 +216,8 @@ export const markPaymentAction = defineAction({
       };
     }
     const saved = bookingId
-      ? await setBookingPayment(db, {
+      ? await setSeatSource(db, {
+          source: { from: "hand" },
           shopId: s.user.shopId,
           bookingId,
           status: submitted,

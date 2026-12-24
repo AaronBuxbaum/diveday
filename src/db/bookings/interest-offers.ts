@@ -455,7 +455,7 @@ async function departureRowToOffer(
     if (input.promoId) {
       await db
         .update(interests)
-        .set({ promoId: input.promoId })
+        .set({ promoId: input.promoId, dealOfferedAt: null })
         .where(and(eq(interests.id, source.id), eq(interests.shopId, source.shopId)));
     }
     return source.id;
@@ -514,7 +514,7 @@ async function departureRowToOffer(
   if (input.promoId) {
     await db
       .update(interests)
-      .set({ promoId: input.promoId })
+      .set({ promoId: input.promoId, dealOfferedAt: null })
       .where(and(eq(interests.id, existing.id), eq(interests.shopId, source.shopId)));
   }
   return existing.id;
@@ -682,7 +682,7 @@ async function claimOfferSend(
 ): Promise<OfferSendClaim | null> {
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ emailedAt: interests.emailedAt })
+      .select({ emailedAt: interests.emailedAt, promoId: interests.promoId })
       .from(interests)
       .where(
         and(
@@ -700,7 +700,7 @@ async function claimOfferSend(
     }
     await tx
       .update(interests)
-      .set({ emailedAt: now, offeredAt: now })
+      .set({ emailedAt: now, offeredAt: now, ...(row.promoId ? { dealOfferedAt: now } : {}) })
       .where(and(eq(interests.id, interestId), eq(interests.shopId, shopId)));
     return { at: now, previous: row.emailedAt };
   });

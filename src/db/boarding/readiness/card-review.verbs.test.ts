@@ -7,6 +7,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { wholeCard } from "@/test/whole-card";
+import { CARD_RULES } from "./card-rules";
 import { cardVerbs, KINDS, type Kind } from "./card-verbs.test-support";
 
 /**
@@ -166,6 +167,10 @@ async function table(line: (c: Cast, kind: Kind) => Promise<string>): Promise<st
   for (const kind of KINDS) lines.push(`${kind}: ${await line(c, kind)}`);
   return `\n${lines.join("\n")}\n`;
 }
+
+it("records every kind of card the rules name", () => {
+  expect(Object.keys(CARD_RULES)).toEqual(KINDS);
+});
 
 describe("create", () => {
   type CreateInput = Parameters<typeof cardVerbs.create>[2];

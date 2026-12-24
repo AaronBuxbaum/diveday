@@ -106,8 +106,8 @@ async function currentRollCallCrew(
 export type CrewRollCallInput = RollCallMarkInput & { personId: string };
 type CrewSide = RollCallSide<CrewRollCallInput, "trip_unavailable" | "crew_not_assigned">;
 
-const leftAshore = (input: RollCallMarkInput) =>
-  (input.checkpoint ?? "departure") === "departure" && input.status === "not_boarded";
+const leftAshore = ({ checkpoint = "departure", status }: RollCallMarkInput) =>
+  checkpoint === "departure" && status === "not_boarded";
 const crewSide: CrewSide = {
   kind: "crew",
   subjectOf: (input) => ({ personId: input.personId }),
@@ -185,11 +185,10 @@ async function lockTripForCrewMark(
       meetingGeneration: trip.offlineMeetingGeneration,
       incarnation: assigned.incarnation,
     });
-    if (!capture.ok || "eventId" in capture) return capture;
+    if (!("witness" in capture)) return capture;
 
     let capturedAt: Date | null = null;
     return {
-      ok: true,
       subject: crewSubject(assigned.personId),
       witness: capture.witness,
       liveRecountVerified: Boolean(input.liveRecountProof) && offlineRollCallWitnessEnabled(),
@@ -286,10 +285,10 @@ async function crewCapture(
       : review;
   }
   if (!offlineRollCallWitnessEnabled()) return { ok: true as const, witness: null };
-  if (!input.offlineSnapshotId || input.meetingDay === undefined || !input.rollCallWitness)
-    return review;
-  const signed = { snapshotId: input.offlineSnapshotId, meetingDay: input.meetingDay };
-  const witness = offlineCrewWitness(context, { ...signed, witness: input.rollCallWitness });
+  const { offlineSnapshotId: snapshotId, meetingDay, rollCallWitness } = input;
+  if (!snapshotId || meetingDay === undefined || !rollCallWitness) return review; // mutation-ok: a proof with a part missing never verifies
+  const signed = { snapshotId, meetingDay };
+  const witness = offlineCrewWitness(context, { ...signed, witness: rollCallWitness });
   if (!witness) return review;
   const replayed = await tap.witnessedReplay(
     (stored) =>

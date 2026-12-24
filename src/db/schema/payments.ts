@@ -23,6 +23,7 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
+import { paymentEventChecks, seatSourceColumns } from "./seat-source";
 import { tripsWithDeleted } from "./trips";
 
 /** What a shop-wide promo code may be spent on; `all` is both. */
@@ -308,6 +309,7 @@ export const bookingPaymentEvents = pgTable(
     /** The provider object this transition points at (session, invoice, refund). */
     providerRef: text("provider_ref"),
     operation: paymentEventOperation("operation").notNull(),
+    ...seatSourceColumns(),
     note: text("note"),
     /**
      * Set by a staffer's manual mark that took money; null on provider writes.
@@ -331,20 +333,11 @@ export const bookingPaymentEvents = pgTable(
       table.occurredAt,
       table.seq,
     ),
-    check(
-      "booking_payment_events_manual_held_check",
-      sql`${table.manualHeldCents} >= 0 and (${table.amountCents} is null or ${table.manualHeldCents} <= ${table.amountCents})`,
-    ),
-    check(
-      "booking_payment_events_amount_nonnegative",
-      sql`${table.amountCents} is null or ${table.amountCents} >= 0`,
-    ),
-    check(
-      "booking_payment_events_stripe_capture_evidence",
-      sql`${table.provider} is distinct from 'stripe' or ${table.status} not in ('deposit_paid', 'paid', 'partly_refunded') or (${table.amountCents} is not null and ${table.providerRef} is not null)`,
-    ),
+    ...paymentEventChecks(table),
     sameShopKey(table.shopId, table.recordedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.bookingId, bookings, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose, { onDelete: "cascade" }),
+    sameShopKey(table.shopId, table.orderId, orders, { onDelete: "cascade" }),
   ],
 );
 

@@ -11,13 +11,14 @@ import {
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import {
   recordCheckoutCollection,
   recordCollectionBalance,
   recordOrderCollection,
 } from "./collection-ledger";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 
 async function fixture() {
   const db = await unseededTestDb();

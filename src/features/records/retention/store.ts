@@ -327,12 +327,11 @@ export const PRUNE_ARMS = {
     id: bookingCapabilities.id,
     clock: bookingCapabilities.expiresAt,
   },
-  // The newest entry per booking is its payment state, so it is never pruned.
   booking_payment_events: {
     from: bookingPaymentEvents,
     id: bookingPaymentEvents.id,
     clock: bookingPaymentEvents.occurredAt,
-    extraWhere: sql`exists (select 1 from booking_payment_events newer where newer.shop_id = ${bookingPaymentEvents.shopId} and newer.booking_id = ${bookingPaymentEvents.bookingId} and (newer.occurred_at, newer.seq) > (${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}))`,
+    extraWhere: sql`exists (select 1 from booking_payment_events newer where newer.shop_id = ${bookingPaymentEvents.shopId} and newer.booking_id = ${bookingPaymentEvents.bookingId} and newer.source_kind is not distinct from ${bookingPaymentEvents.sourceKind} and newer.checkout_id is not distinct from ${bookingPaymentEvents.checkoutId} and newer.order_id is not distinct from ${bookingPaymentEvents.orderId} and (newer.occurred_at, newer.seq) > (${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}))`,
   },
   // ADR 20261204-staff-alerts-follow-the-person.
   push_subscriptions: {

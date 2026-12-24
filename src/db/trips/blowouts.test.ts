@@ -2,7 +2,6 @@ import { and, eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries } from "@/db/messages/notifications";
-import { setBookingPayment } from "@/db/money/payments";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
@@ -14,6 +13,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, fakeSms } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   callDayBlowout,
   callTripBlowout,

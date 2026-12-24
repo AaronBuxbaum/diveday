@@ -14,13 +14,18 @@ capture it reverses.
 Shaped like the repo's other append-only trails (`roll_call_events`,
 `activity_events`): nothing is ever updated or deleted in place (legal
 erasure scrubbing `note` is the one exception), and a correction is a
-further row rather than a rewrite. Written only by `setBookingPayment` in
+further row rather than a rewrite. Written only by `setSeatSource` in
 src/db/money/payments.ts, under the per-booking lock.
 
 **Transitions, not writes.** A write that changes nothing material — a
 replayed Stripe webhook re-running its self-healing cascade over an
 already-settled booking — appends no row, so the list stays a readable
 history instead of a delivery log.
+
+**What each payment still holds.** `source_kind` with `checkout_id` or `order_id` names the payment an
+entry is about, and `source_held_cents` is what that payment alone holds for the seat after it. The
+newest entry of each payment written since the newest `decision` add up to the seat. Nothing reads
+them yet (ADR 20260803-booking-payment-events, amendment 2026-12-23).
 
 **Refusals are not here.** `setBookingPaymentIfNotFinal` swallowing a lesser
 status over a refunded/waived row (or over a cancelled booking) appends

@@ -2,7 +2,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { startBookingCheckout } from "@/db/money/checkouts";
-import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, paymentOperationIntents, peopleWithRemoved, shops } from "@/db/schema";
 import { createTrip, getTripWithBooked } from "@/db/trips/trips";
@@ -12,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   issueBookingCapability,
   resolveExpiredGroupHoldOrganizer,

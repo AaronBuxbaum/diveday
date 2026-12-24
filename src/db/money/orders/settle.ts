@@ -6,11 +6,7 @@ import {
   finishRefundedSettlementHolds,
   hasUndrawnSettlementHold,
 } from "@/db/money/payment-operations";
-import {
-  getBookingPayment,
-  setBookingPayment,
-  setBookingPaymentIfNotFinal,
-} from "@/db/money/payments";
+import { getBookingPayment, setBookingPaymentIfNotFinal, setSeatSource } from "@/db/money/payments";
 import { heldOnOtherSources } from "@/db/money/seat-checkouts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderStatus, PaymentEventOperation } from "@/db/schema";
@@ -67,6 +63,33 @@ type OrderPatch = OrderPatchFields &
         refundedTotalAsOf?: Date;
       }
   );
+
+async function takeRefundOffSeat(
+  tx: DbExecutor,
+  order: Order & { bookingId: string },
+  refund: { gaveBack: number; operation: PaymentEventOperation },
+) {
+  // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
+  const currentSeat = await getBookingPayment(tx, order.shopId, order.bookingId);
+  const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
+  const { heldCents } = await heldOnOtherSources(tx, order.shopId, order.bookingId, {
+    orderId: order.id,
+  });
+  const stillHeldCents = manualHeldCents + heldCents;
+  await setSeatSource(tx, {
+    source: { from: { orderId: order.id }, gaveBack: refund.gaveBack },
+    shopId: order.shopId,
+    bookingId: order.bookingId,
+    status: order.status === "refunded" && stillHeldCents === 0 ? "refunded" : "partly_refunded",
+    amountCents: order.amountPaidCents + stillHeldCents,
+    manualHeldCents,
+    method: manualHeldCents > 0 ? (currentSeat?.method ?? null) : null,
+    currency: order.currency,
+    provider: manualHeldCents > 0 ? "mixed" : "stripe",
+    providerRef: order.stripeInvoiceId,
+    operation: refund.operation,
+  });
+}
 
 /**
  * Apply a status/amount change and cascade a payment to the booking in one transaction, re-reading the order
@@ -212,26 +235,11 @@ export async function applyOrderUpdate(
       updated.bookingId
     ) {
       if (!(await hasUndrawnSettlementHold(tx, updated.shopId, { orderId: updated.id }))) {
-        // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
-        const currentSeat = await getBookingPayment(tx, updated.shopId, updated.bookingId);
-        const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
-        const { heldCents } = await heldOnOtherSources(tx, updated.shopId, updated.bookingId, {
-          orderId: updated.id,
-        });
-        const stillHeldCents = manualHeldCents + heldCents;
-        await setBookingPayment(tx, {
-          shopId: updated.shopId,
-          bookingId: updated.bookingId,
-          status:
-            updated.status === "refunded" && stillHeldCents === 0 ? "refunded" : "partly_refunded",
-          amountCents: updated.amountPaidCents + stillHeldCents,
-          manualHeldCents,
-          method: manualHeldCents > 0 ? (currentSeat?.method ?? null) : null,
-          currency: updated.currency,
-          provider: manualHeldCents > 0 ? "mixed" : "stripe",
-          providerRef: updated.stripeInvoiceId,
-          operation: patch.refundOperation ?? "order_refunded",
-        });
+        await takeRefundOffSeat(
+          tx,
+          { ...updated, bookingId: updated.bookingId },
+          { gaveBack: reversedCents ?? 0, operation: patch.refundOperation ?? "order_refunded" },
+        );
       }
       await finishRefundedSettlementHolds(
         tx,

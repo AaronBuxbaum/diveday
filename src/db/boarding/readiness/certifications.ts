@@ -75,7 +75,7 @@ export async function createCard<K extends CardKind>(
         and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )
       .limit(1);
-    const [found] = await (rule.createLocksPerson ? person.for("no key update") : person);
+    const [found] = await (rule.createLocksPerson ? person.for("no key update") : person); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     if (!found) return null;
     const [row] = await executor
       .insert(cards)
@@ -88,10 +88,10 @@ export async function createCard<K extends CardKind>(
         selfDeclaredAt: input.selfDeclaredAt,
       })
       .returning();
-    return row ? rule.asCard(row) : null;
+    return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
   };
   try {
-    return await (rule.createLocksPerson ? db.transaction(capture) : capture(db));
+    return await (rule.createLocksPerson ? db.transaction(capture) : capture(db)); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
   } catch (error) {
     if (isUniqueConstraintViolation(error)) return null;
     throw error;

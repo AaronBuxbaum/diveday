@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { setBookingPayment } from "@/db/money/payments";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { tripsWithDeleted } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
@@ -9,6 +8,7 @@ import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 
 const ctx = fileScopedShopContext();
 

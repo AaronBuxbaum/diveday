@@ -1,8 +1,8 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { setBookingPayment } from "@/db/money/payments";
 import { bookingPayments, bookings, shops, tripsWithDeleted } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { getOrderBookingContext } from "./order-booking";
 
 const ctx = fileScopedShopContext();
