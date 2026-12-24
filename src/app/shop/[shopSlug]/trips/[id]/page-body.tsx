@@ -181,7 +181,8 @@ export async function ManageTripPageBody(
               {...{ shopSlug, tripId }}
               current={frame.current}
               shown={frame.shown}
-              copy={frame.strip}
+              whens={frame.strip}
+              t={t}
             />
           }
         />

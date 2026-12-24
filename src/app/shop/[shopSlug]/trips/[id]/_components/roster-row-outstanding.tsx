@@ -18,7 +18,6 @@ import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
 import { CourseFormsRowControl } from "./CourseFormsRowControl";
 import { ElearningCheck } from "./ElearningCheck";
-import { elearningCheckCopy } from "./elearning-check-copy";
 import { PartyPaymentSection } from "./PartyPaymentSection";
 import { PaymentStatusControl } from "./PaymentStatusControl";
 import {
@@ -450,7 +449,6 @@ export function rowOutstanding(
           bookingId={booking.id}
           materialsDone={Boolean(materialsDone)}
           action={elearningCheckAction}
-          copy={elearningCheckCopy(t)}
           offNote={elearningChecksOff ? t("shared.padiChecksOff") : null}
         />
       ) : null}

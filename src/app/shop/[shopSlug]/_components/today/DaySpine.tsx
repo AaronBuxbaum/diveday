@@ -356,6 +356,8 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
   const controls = rowControls({
     shopSlug,
     shopName: context.mailShopName,
+    locale,
+    timeZone,
     readerPersonId,
     t,
   });

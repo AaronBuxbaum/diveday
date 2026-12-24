@@ -61,10 +61,8 @@ export function RosterFreshness({
       })}
       requireCommit
       compact={compact}
-      copy={{
-        confirmed: t("manifest.rosterConfirmed"),
-        unconfirmed: t("manifest.rosterUnconfirmed"),
-      }}
+      confirmedLine={t("manifest.rosterConfirmed")}
+      unconfirmedLine={t("manifest.rosterUnconfirmed")}
     />
   );
 }

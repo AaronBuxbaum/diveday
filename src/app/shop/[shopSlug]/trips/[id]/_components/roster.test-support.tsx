@@ -232,7 +232,10 @@ export function renderRoster(options: RosterFixtureOptions) {
       namespaces={[
         "trips.roster",
         "words.dismiss",
+        "words.busy.undoing",
         "shared.forgiving",
+        "shared.undoToast",
+        "trips.fixList.close",
         "divers.certifications.agencyCheck.noAccess",
         "divers.certifications.agencyCheck.extensionReloaded",
       ]}

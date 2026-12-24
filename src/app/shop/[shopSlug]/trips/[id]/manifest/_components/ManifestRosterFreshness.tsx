@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { sessionInvalidationGeneration } from "@/components/session-invalidation";
 import { useDeadlinePassed } from "@/components/use-deadline-passed";
 import { useHydrated } from "@/components/use-hydrated";
@@ -33,7 +33,8 @@ export function ManifestRosterFreshness({
   readCompletedAt,
   readCompletedLabel,
   requireCommit = false,
-  copy,
+  confirmedLine,
+  unconfirmedLine,
   compact = false,
 }: {
   renderToken?: string;
@@ -45,8 +46,12 @@ export function ManifestRosterFreshness({
   readCompletedAt: number;
   readCompletedLabel: string;
   requireCommit?: boolean;
-  // copy-type-ok: handed in, so the line that says the roll call may be stale never depends on a provider above it, and its proof tests stay as they are
-  copy: { unconfirmed: string; confirmed: string };
+  /**
+   * The two lines, drawn by the server: the one that says the roll call may be stale never waits
+   * on a provider above it, and a phone with no signal already holds it.
+   */
+  confirmedLine: ReactNode;
+  unconfirmedLine: ReactNode;
   compact?: boolean;
 }) {
   const drawnWithThePage = !useHydrated();
@@ -76,11 +81,11 @@ export function ManifestRosterFreshness({
   return (
     <p role="status" data-roster-freshness={freshness} className="text-sm font-medium text-muted">
       {freshness === "checking" && drawnWithThePage ? (
-        <span className="roster-warning-held">{copy.unconfirmed}</span>
+        <span className="roster-warning-held">{unconfirmedLine}</span>
       ) : (
         <span>
           {
-            { confirmed: copy.confirmed, checking: "\u00a0", unconfirmed: copy.unconfirmed }[
+            { confirmed: confirmedLine, checking: "\u00a0", unconfirmed: unconfirmedLine }[
               freshness
             ]
           }

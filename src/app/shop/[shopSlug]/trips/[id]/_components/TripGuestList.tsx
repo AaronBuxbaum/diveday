@@ -34,14 +34,7 @@ export function TripGuestList({
   roster: ReactNode;
 }) {
   return (
-    <DeskRefresh
-      open={deskOpen}
-      copy={{
-        pulling: t("checkIn.pullToRefresh.pulling"),
-        release: t("checkIn.pullToRefresh.release"),
-        refreshing: t("checkIn.pullToRefresh.refreshing"),
-      }}
-    >
+    <DeskRefresh open={deskOpen} t={t}>
       <div className="space-y-6 empty:hidden">
         <GuestBands {...{ overview, showMinimum, shopSlug, locale, timeZone, t }} />
         <CoursePulse pulse={coursePulse} tripId={tripId} locale={locale} timeZone={timeZone} />

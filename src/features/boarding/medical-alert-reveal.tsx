@@ -95,15 +95,14 @@ export function MedicalAlertReveal({
   unreadable,
   copy,
   keepAs,
-  savedCopy,
+  savedSeat,
   emergency,
 }: {
   show?: () => Promise<MedicalAlertResult>;
   unreadable: string;
   copy: MedicalAlertRevealCopy;
   keepAs?: string;
-  // copy-type-ok: there when the rule was set
-  savedCopy?: { tripId: string; bookingId: string };
+  savedSeat?: { tripId: string; bookingId: string };
   /** Bound only for a staffer the crew rule refuses. Its words are never kept: every reopen records again. */
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
 }) {
@@ -158,9 +157,9 @@ export function MedicalAlertReveal({
   };
   const fromThisPhone = async () => {
     // mutation-ok: a missing seat throws inside savedWords and reads as nothing saved
-    const saved = savedCopy ? await savedWords(savedCopy) : null;
+    const saved = savedSeat ? await savedWords(savedSeat) : null;
     if (saved) keep(saved);
-    else reportProblem(savedCopy && copy.noSignal ? "no_signal" : "failed");
+    else reportProblem(savedSeat && copy.noSignal ? "no_signal" : "failed");
   };
   const reveal = () =>
     startTransition(async () => {
