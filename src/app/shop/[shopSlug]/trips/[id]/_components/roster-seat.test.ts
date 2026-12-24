@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { aRentalFit } from "@/test/diver-profile";
 import type { ReadinessRow } from "@/test/readiness-row";
 import { aRefusedRelease, aSeatReadiness, aSignedRelease } from "@/test/seat-readiness";
 import { entry, seatFacts, waiversOf } from "./roster.test-support";
+import type { RosterTrip } from "./roster-model";
 import type { ReadinessByBooking } from "./types";
 
 /**
@@ -111,5 +113,126 @@ describe("rosterSeat waiver standing", () => {
     const unread = facts(asha, false, new Map());
     expect(unread.waiverStatus).toBe("none");
     expect(unread.waiverControl.action).toBe("send");
+  });
+});
+
+describe("rosterSeat's money and course facts", () => {
+  const asha = entry("a", "Asha Osei");
+  const readiness = new Map([["a", aSeatReadiness()]]);
+
+  it("dates each ticked outline step, with who ticked it when known", () => {
+    const at = new Date("2026-08-05T15:00:00Z");
+    const seat = seatFacts(asha, {
+      readiness,
+      given: {
+        trip: { courseSteps: ["Pool one", "Pool two", "Open water"] },
+        rows: {
+          courseProgressByPerson: new Map([
+            [
+              asha.person.id,
+              new Map([
+                ["Pool one", { at, byName: "Ana" }],
+                ["Pool two", { at, byName: null }],
+              ]),
+            ],
+          ]),
+        },
+      },
+    });
+    expect(seat.courseProgress).toEqual([
+      { title: "Pool one", doneLine: "Aug 5 · Ana" },
+      { title: "Pool two", doneLine: "Aug 5" },
+      { title: "Open water", doneLine: null },
+    ]);
+  });
+
+  it("holds materials pending only while the session is open and nobody has ticked them", () => {
+    const pending = (trip: Partial<RosterTrip>) =>
+      seatFacts(asha, { readiness, given: { trip } }).materialsPending;
+    expect(pending({ courseHasMaterials: true, courseMaterialsOpen: true })).toBe(true);
+    expect(pending({ courseHasMaterials: true, courseMaterialsOpen: false })).toBe(false);
+    expect(pending({ courseHasMaterials: false, courseMaterialsOpen: true })).toBe(false);
+  });
+
+  it("says this seat's eLearning code and how many are left", () => {
+    const codes = (byBooking: Map<string, string>) =>
+      seatFacts(asha, {
+        readiness,
+        given: { trip: { elearningCodes: { byBooking, left: 3, handedOut: 1 } } },
+      }).elearningCode;
+    expect(codes(new Map([["a", "PADI-1"]]))).toEqual({ code: "PADI-1", left: 3 });
+    expect(codes(new Map())).toEqual({ code: null, left: 3 });
+    expect(seatFacts(asha, { readiness }).elearningCode).toBeNull();
+  });
+
+  it("reads the Paid mark in the payment's own currency and names who took the money", () => {
+    const seat = seatFacts(asha, {
+      readiness: new Map([
+        ["a", aSeatReadiness([], { paymentStatus: "paid", paymentProvider: "manual" })],
+      ]),
+      given: {
+        rows: {
+          paymentMarksByBooking: new Map([
+            [
+              "a",
+              {
+                shopCurrency: "usd",
+                paymentCurrency: "eur",
+                paymentEntryId: "entry-1",
+                manualHeldCents: 9500,
+                balanceOwedCents: null,
+                depositUnrecorded: false,
+                seatPriceCents: 9500,
+                mark: {
+                  amountCents: 9500,
+                  currency: "eur",
+                  method: "cash",
+                  recordedByName: "Ana",
+                },
+              },
+            ],
+          ]),
+        },
+      },
+    });
+    expect(seat.paymentMark).toMatchObject({
+      currency: "eur",
+      paymentEntryId: "entry-1",
+      manualHeldCents: 9500,
+      handMarkRefused: false,
+      retry: null,
+    });
+    expect(seat.paymentSource).toContain("Ana");
+    expect(seat.paymentSource).toContain("€95");
+  });
+
+  it("withholds what is measured against the matched person until the seat is confirmed", () => {
+    const booking = {
+      identityUnconfirmedAt: new Date("2026-10-01T12:00:00Z"),
+      identityBookedAs: "A. Osei",
+    };
+    const refused = aSeatReadiness(["medical_review"]);
+    const read = (held: boolean) =>
+      seatFacts(entry("a", "Asha Osei", { dateOfBirth: "2013-08-28", ...(held ? booking : {}) }), {
+        readiness: new Map([["a", refused]]),
+        waivers: waiversOf(new Map([["a", refused]])),
+        rentalFit: new Map([["a", aRentalFit({ divesDry: true })]]),
+      });
+    const open = read(false);
+    expect(open).toMatchObject({ showsPersonDetail: true, minor: true, age: 13 });
+    expect(open.flaggedPrompts.length).toBeGreaterThan(0);
+    expect(open.birthday).not.toBeNull();
+    expect(open.drysuitCard.status).not.toBe("ok");
+    expect(read(true)).toMatchObject({
+      showsPersonDetail: false,
+      minor: false,
+      age: null,
+      birthday: null,
+      guardian: null,
+      flaggedPrompts: [],
+      depthText: null,
+      drysuitCard: { status: "ok" },
+      requiresGuardian: true,
+    });
   });
 });

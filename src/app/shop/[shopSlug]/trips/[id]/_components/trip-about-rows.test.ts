@@ -23,6 +23,10 @@ async function rowsFor(
   detailsEditable = true,
   subjectTripId?: string,
   admissionCourse?: { minimumCertificationLevel: "rescue" | null; minimumAge: number | null },
+  given: {
+    trip?: Partial<Parameters<typeof tripAboutRows>[0]["overview"]["trip"]>;
+    liveBoatClashes?: Parameters<typeof tripAboutRows>[0]["liveBoatClashes"];
+  } = {},
 ) {
   const { db, shop } = ctx;
   const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
@@ -47,9 +51,10 @@ async function rowsFor(
       course: pricing.course ? { ...course, ...pricing.course, ...admissionCourse } : null,
     };
   }
+  overview.trip = { ...overview.trip, ...given.trip };
   return tripAboutRows({
     overview: { ...overview, canConfigure: canConfigure ?? overview.canConfigure },
-    liveBoatClashes: [],
+    liveBoatClashes: given.liveBoatClashes ?? [],
     shop: shop,
     shopSlug: shop.slug,
     tripId: reef.id,
@@ -280,4 +285,64 @@ it("keeps the plan read-only while separating truthful crew correction after fin
     editor: expect.anything(),
   });
   expect(rows.find((row) => row.id === "conditions")?.value).toBeTruthy();
+});
+
+describe("what a departure row says about its own trip", () => {
+  const given = (facts: Parameters<typeof rowsFor>[7]) =>
+    rowsFor(undefined, undefined, undefined, undefined, true, undefined, undefined, facts);
+  const shownFor = (rows: Awaited<ReturnType<typeof rowsFor>>, id: string) =>
+    renderToStaticMarkup(rows.find((row) => row.id === id)?.value);
+
+  it("puts a hull booked twice on the boat's row, with the way to the other departure", async () => {
+    const boat = shownFor(
+      await given({
+        liveBoatClashes: [
+          {
+            boatId: "boat-1",
+            boatName: "Mantis",
+            otherTripId: "other-trip",
+            otherTitle: "Night dive",
+            otherStartsAt: new Date("2026-08-28T22:00:00Z"),
+            otherEndsAt: new Date("2026-08-29T01:00:00Z"),
+          },
+        ],
+      }),
+      "boat",
+    );
+    expect(boat).toContain(`/shop/${ctx.shop.slug}/trips/other-trip`);
+    expect(boat).toContain("Night dive");
+  });
+
+  it("says the hold before anything the crew published", async () => {
+    const facts = { conditionsSummary: "Easy drift", surfaceConditions: null };
+    expect(
+      shownFor(await given({ trip: { ...facts, conditionsHold: false } }), "conditions"),
+    ).toContain("Easy drift");
+    expect(shownFor(await given({ trip: { ...facts, conditionsHold: true } }), "conditions")).toBe(
+      renderToStaticMarkup(t("trips.conditions.holdOnSummary")),
+    );
+  });
+
+  it("lists the booking terms under the price, marking the shop's own defaults", async () => {
+    const price = shownFor(
+      await given({
+        trip: {
+          depositCents: 2500,
+          cancellationWindowHours: 48,
+          minimumBookings: 4,
+          shopDefaultFields: ["cancellationWindowHours"],
+        },
+      }),
+      "details",
+    );
+    expect(price).toContain(
+      renderToStaticMarkup(
+        [
+          t("trips.about.deposit", { amount: "$25.00" }),
+          `${t("trips.about.freeCancel", { hours: 48 })} (${t("settings.tripDefaults.source")})`,
+          t("trips.about.minimumToRun", { count: 4 }),
+        ].join(" · "),
+      ),
+    );
+  });
 });

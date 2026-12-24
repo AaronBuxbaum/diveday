@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { nowDate } from "@/lib/time/clock";
 import { instance } from "@/test/narrow";
 import { FillSeatsCard } from "./FillSeatsCard";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
@@ -205,5 +206,39 @@ describe("Offer seats, in the fill card", () => {
   it("draws no batch with nobody to offer", () => {
     const { container } = renderCard();
     expect(container.querySelector("#offer-seats")).toBeNull();
+  });
+});
+
+describe("the wait-list rows", () => {
+  it("labels each group when there are two, folds the rest, and says cards and offers made", () => {
+    const { container } = renderCard({
+      groups: [
+        {
+          id: "departure",
+          heading: "Asked for this trip",
+          rows: [
+            {
+              ...row("i1", "Ravi Menon"),
+              certification: { text: "Rescue, not checked", unchecked: true },
+              offeredAt: nowDate(),
+            },
+          ],
+          more: [row("i3", "Lena Fox")],
+        },
+        { id: "date", heading: "Asked for this day", rows: [row("i2", "Mia Chen")] },
+        { id: "anytime", heading: "Any day", rows: [] },
+      ],
+      carry: <p>Carry who’s waiting</p>,
+    });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Asked for this trip",
+      "Asked for this day",
+    ]);
+    expect(screen.getByText("Rescue, not checked")).toHaveClass("text-warning-strong");
+    expect(screen.getByText(/^Offered/)).toBeVisible();
+    const more = container.querySelector("details.group\\/more");
+    expect(more).toHaveTextContent(t("trips.whoWantsIn.showMore", { count: 1 }));
+    expect(more).toHaveTextContent("Lena Fox");
+    expect(screen.getByText("Carry who’s waiting")).toBeVisible();
   });
 });

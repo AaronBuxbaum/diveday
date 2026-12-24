@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { AutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 import { aTrip } from "@/test/trip";
 import {
@@ -198,5 +199,36 @@ describe("ConditionsOutlookSlot", () => {
 
     expect(screen.getByText("Water 27 °C")).toBeInTheDocument();
     expect(screen.getByText("Molasses Reef")).toBeInTheDocument();
+  });
+});
+
+describe("ConditionsSection: the crew's published read", () => {
+  it("says the facts, the sentence and when, with a way back to the forecast", () => {
+    renderSection(
+      tripRow({
+        waterTemperatureC: 27,
+        visibilityMeters: 18,
+        surfaceConditions: "Light chop",
+        conditionsSummary: "Easy drift on both sites",
+        conditionsUpdatedAt: new Date("2026-08-27T12:00:00Z"),
+      }),
+      null,
+    );
+    const t = staffTranslator("en-US");
+    const facts = screen.getByText(/Light chop/);
+    expect(facts).toHaveTextContent(/^27 °C · .*18 m.* · Light chop$/);
+    expect(screen.getAllByText("Easy drift on both sites")[0]).toBeVisible();
+    expect(screen.getByText(/Aug 27/)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: t("trips.conditions.returnToAutomated") }),
+    ).toBeVisible();
+    expect(document.querySelector('[name="waterTemperature"]')).toHaveValue(27);
+    expect(document.querySelector('[name="visibility"]')).toHaveValue(18);
+    cleanup();
+    renderSection(tripRow(), null);
+    expect(screen.getByText(t("trips.conditions.description"))).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: t("trips.conditions.returnToAutomated") }),
+    ).toBeNull();
   });
 });

@@ -81,3 +81,108 @@ describe("a referral student on a course session's roster", () => {
     expect(screen.getByRole("button", { name: t("trips.roster.referralUnmark") })).toBeTruthy();
   });
 });
+
+describe("the course session's other acts on a seat", () => {
+  const t = staffTranslator("en-US");
+  const action = async () => {};
+  const base = {
+    bookingId: "b1",
+    personId: "p1",
+    t,
+    certifyDefaultLevel: null,
+    nextStep: "",
+    materialsDoneLine: null,
+  };
+  const formOf = (name: string) =>
+    instance(screen.getByRole("button", { name, hidden: true }).closest("form"), HTMLFormElement);
+  const posts = (form: HTMLFormElement) => Object.fromEntries(new FormData(form));
+
+  it("ticks the materials done, and the same form takes it back", () => {
+    const { rerender } = render(
+      <SeatCourseControls {...base} setCourseMaterialsDoneAction={action} />,
+    );
+    expect(posts(formOf(t("trips.roster.materialsMarkDone")))).toEqual({
+      bookingId: "b1",
+      done: "true",
+    });
+    rerender(
+      <SeatCourseControls
+        {...base}
+        setCourseMaterialsDoneAction={action}
+        materialsDoneLine="Materials done, Oct 7"
+      />,
+    );
+    expect(screen.getByText("Materials done, Oct 7")).toBeVisible();
+    expect(posts(formOf(t("trips.roster.materialsMarkNotDone")))).toEqual({
+      bookingId: "b1",
+      done: "false",
+    });
+  });
+
+  it("counts the outline steps done and ticks each one on its own form", () => {
+    render(
+      <SeatCourseControls
+        {...base}
+        setCourseStepDoneAction={action}
+        progress={[
+          { title: "Pool one", doneLine: "Nov 5 · Ana" },
+          { title: "Open water one", doneLine: null },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText(t("trips.roster.progressSummary", { done: 1, total: 2 })),
+    ).toBeVisible();
+    expect(screen.getByText("Nov 5 · Ana")).toBeInTheDocument();
+    expect(posts(formOf(t("trips.roster.progressUndo")))).toEqual({
+      bookingId: "b1",
+      step: "Pool one",
+      done: "false",
+    });
+    expect(posts(formOf(t("trips.roster.progressMark")))).toEqual({
+      bookingId: "b1",
+      step: "Open water one",
+      done: "true",
+    });
+    cleanup();
+    render(<SeatCourseControls {...base} setCourseStepDoneAction={action} />);
+    expect(document.querySelector("details")).toBeNull();
+  });
+
+  it("marks the issued card processed with its agency, and takes it back", () => {
+    const card = {
+      kind: "level",
+      certificationId: "c1",
+      agency: "PADI",
+      doneLine: null,
+      processing: null,
+    } as const;
+    const { rerender } = render(
+      <SeatCourseControls {...base} markCardProcessedAction={action} processedCard={card} />,
+    );
+    expect(posts(formOf(t("trips.roster.processedMark", { agency: "PADI" })))).toEqual({
+      cardKind: "level",
+      certificationId: "c1",
+      done: "true",
+    });
+    rerender(
+      <SeatCourseControls
+        {...base}
+        markCardProcessedAction={action}
+        processedCard={{ ...card, doneLine: "Processed with PADI, Oct 25" }}
+      />,
+    );
+    expect(screen.getByText("Processed with PADI, Oct 25")).toBeVisible();
+    expect(posts(formOf(t("trips.roster.processedUndo")))).toMatchObject({ done: "false" });
+  });
+
+  it("saves the next step from what it already says", () => {
+    render(
+      <SeatCourseControls {...base} saveCourseNextStepAction={action} nextStep="Two more dives" />,
+    );
+    expect(posts(formOf(t("trips.roster.nextStepSave")))).toEqual({
+      bookingId: "b1",
+      note: "Two more dives",
+    });
+  });
+});

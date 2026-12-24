@@ -3,6 +3,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { toEmail } from "@/lib/people/email";
 import { router } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
@@ -140,5 +141,42 @@ describe("withoutAddBand", () => {
       "/shop/a/trips/t?request=r",
     );
     expect(withoutAddBand("https://x.test/shop/a/trips/t?add=1")).toBe("/shop/a/trips/t");
+  });
+});
+
+describe("the panel's other answers", () => {
+  const read = async () => {
+    await userEvent.type(screen.getByLabelText("Names, emails, and phone numbers"), "Ana López");
+    await userEvent.click(screen.getByRole("button", { name: "Read the list" }));
+  };
+
+  it("keeps the form and says why a list was refused", async () => {
+    panel(vi.fn(async (): Promise<PasteListState> => ({ step: "refused", reason: "empty" })));
+    await read();
+    expect(await screen.findByTestId("paste-list-form")).toBeVisible();
+    expect(
+      await screen.findByText(staffTranslator("en-US")("trips.pasteList.refused.empty")),
+    ).toBeTruthy();
+  });
+
+  it("says who is held and who was sent nothing", async () => {
+    const seated = { ok: true, reached: [], held: false } as const;
+    panel(
+      vi.fn(
+        async (): Promise<PasteListState> => ({
+          step: "seated",
+          outcomes: [
+            { ...seated, row: 1, fullName: "Ana López", bookingId: "b1", held: true },
+            { ...seated, row: 2, fullName: "Ben Ortiz", bookingId: "b2" },
+          ],
+        }),
+      ),
+    );
+    await read();
+    const t = staffTranslator("en-US");
+    const result = await screen.findByTestId("paste-list-result");
+    expect(result).toHaveTextContent(`Ana López · ${t("trips.pasteList.held")}`);
+    expect(result).toHaveTextContent(`Ben Ortiz · ${t("trips.pasteList.nothingSent")}`);
+    expect(screen.queryByTestId("paste-list-refused")).toBeNull();
   });
 });
