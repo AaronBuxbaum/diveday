@@ -14,7 +14,7 @@ import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertTripAssignment, insertUserAccount } from "@/test/rows";
+import { insertEach, insertStaff, insertTripAssignment } from "@/test/rows";
 import {
   canPerson,
   canPersonReadMedicalAlert,
@@ -35,14 +35,10 @@ async function makeStaff(
   opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
 ): Promise<string> {
   seq += 1;
-  const person = await insertPerson(db, shopId, {
+  const person = await insertStaff(db, shopId, roles, {
     fullName: `Staff ${seq}`,
     deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    roles,
-  });
-  await insertUserAccount(db, person.id, {
-    email: `staff.${seq}@example.com`,
-    status: opts.status ?? "active",
+    account: { email: `staff.${seq}@example.com`, status: opts.status ?? "active" },
   });
   return person.id;
 }
@@ -338,20 +334,13 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const manager = await makeStaff(db, shop.id, ["manager"]);
     const disabled = await makeStaff(db, shop.id, ["manager"], { status: "disabled" });
     const crew = await makeStaff(db, shop.id, ["crew"]);
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: byManager, personId: crew },
-      { assignedByPersonId: manager },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: bySelf, personId: crew },
-      { assignedByPersonId: crew },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: byDisabled, personId: crew },
-      { assignedByPersonId: disabled },
+    await insertEach(
+      [
+        { shopId: shop.id, tripId: byManager, personId: crew, assignedByPersonId: manager },
+        { shopId: shop.id, tripId: bySelf, personId: crew, assignedByPersonId: crew },
+        { shopId: shop.id, tripId: byDisabled, personId: crew, assignedByPersonId: disabled },
+      ],
+      (row) => insertTripAssignment(db, row),
     );
 
     for (const [shopId, personId, expected] of [
@@ -435,20 +424,13 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const b = await makeStaff(db, shop.id, ["instructor"]);
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
     // Two instructors roster each other, and one rosters a friendly divemaster.
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: b },
-      { assignedByPersonId: a },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: a },
-      { assignedByPersonId: b },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: divemaster },
-      { assignedByPersonId: a },
+    await insertEach(
+      [
+        { shopId: shop.id, tripId: mine, personId: b, assignedByPersonId: a },
+        { shopId: shop.id, tripId: mine, personId: a, assignedByPersonId: b },
+        { shopId: shop.id, tripId: mine, personId: divemaster, assignedByPersonId: a },
+      ],
+      (row) => insertTripAssignment(db, row),
     );
     for (const person of [a, b, divemaster]) {
       expect(
@@ -527,20 +509,13 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const disabled = await makeStaff(db, shop.id, ["divemaster"], { status: "disabled" });
     const deleted = await makeStaff(db, shop.id, ["divemaster"], { deleted: true });
     const crewing = await makeStaff(db, shop.id, ["divemaster"]);
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: disabled },
-      { assignedByPersonId: manager },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: deleted },
-      { assignedByPersonId: manager },
-    );
-    await insertTripAssignment(
-      db,
-      { shopId: shop.id, tripId: mine, personId: crewing },
-      { assignedByPersonId: manager },
+    await insertEach(
+      [
+        { shopId: shop.id, tripId: mine, personId: disabled, assignedByPersonId: manager },
+        { shopId: shop.id, tripId: mine, personId: deleted, assignedByPersonId: manager },
+        { shopId: shop.id, tripId: mine, personId: crewing, assignedByPersonId: manager },
+      ],
+      (row) => insertTripAssignment(db, row),
     );
     expect(
       await canPersonReadMedicalAlertOnTrip(db, {
