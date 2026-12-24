@@ -16,7 +16,7 @@ async function eligible(tx: AppTransaction, id: string, demo = false) {
   const locked = await lockAccount(tx, id);
   if (
     locked?.account.status !== "active" ||
-    (!demo && (!locked.account.emailVerified || !locked.account.emailVerifiedAt)) ||
+    (!demo && !locked.account.emailVerified) ||
     isDemoAccountEmail(locked.account.email) !== demo ||
     !locked.person ||
     locked.person.deletedAt ||

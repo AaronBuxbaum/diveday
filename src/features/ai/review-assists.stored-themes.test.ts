@@ -32,7 +32,7 @@ it("shows the themes that are whole and skips the ones that are not", async () =
   for (const id of ids) {
     await ctx.db
       .update(tripReviews)
-      .set({ isPublished: true, publishedAt: now, comment: "Great briefing" })
+      .set({ publishedAt: now, comment: "Great briefing" })
       .where(eq(tripReviews.id, id));
   }
 

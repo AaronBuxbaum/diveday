@@ -228,7 +228,6 @@ function reviewRowFor(shopId: string) {
       personId: row.personId,
       rating: i % 24 === 20 ? 4 : 5,
       comment: null,
-      isPublished: true,
       publishedAt: createdAt,
       createdAt,
       updatedAt: createdAt,

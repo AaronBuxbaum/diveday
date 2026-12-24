@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
 import {
@@ -11,6 +12,7 @@ import {
   getAccountContact,
   getAccountIdForPerson,
   isOrientationDismissed,
+  markEmailVerified,
 } from "./user-accounts";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -161,5 +163,29 @@ describe("activateStaffAccount (issue #3997)", () => {
     const id = await accountWith(db, status);
     expect(await activateStaffAccount(db, id, "attacker-hash")).toBe(false);
     expect(await read(db, id)).toEqual({ status, hashedPassword: "original-hash" });
+  });
+});
+
+describe("a confirmed address (user_accounts_email_verified_with_instant)", () => {
+  it.each([
+    ["confirmed with no instant", { emailVerified: true, emailVerifiedAt: null }],
+    ["an instant but not confirmed", { emailVerified: false, emailVerifiedAt: nowDate() }],
+  ])("refuses %s", async (_name, values) => {
+    const personId = await seededPersonId(ctx.db, DEV_STAFF_LOGINS.captain.email);
+    await expect(
+      ctx.db.update(userAccounts).set(values).where(eq(userAccounts.personId, personId)),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "23514" }) });
+  });
+
+  it("lets both product writers through", async () => {
+    const personId = await seededPersonId(ctx.db, DEV_STAFF_LOGINS.captain.email);
+    const [account] = await ctx.db
+      .update(userAccounts)
+      .set({ status: "invited" })
+      .where(eq(userAccounts.personId, personId))
+      .returning({ id: userAccounts.id });
+    if (!account) throw new Error("seeded captain account missing");
+    expect(await activateStaffAccount(ctx.db, account.id, "chosen-hash")).toBe(true);
+    await expect(markEmailVerified(ctx.db, account.id)).resolves.toBeUndefined();
   });
 });

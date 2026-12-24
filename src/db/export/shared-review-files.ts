@@ -34,7 +34,7 @@ export const TRIP_REVIEWS_CSV = sharedFile<ShopRow<"reviewRows">>({
     { header: "rating", in: "both", value: ({ review }) => review.rating },
     { header: "comment", in: "both", value: ({ review }) => review.comment },
     { header: "is_standout", in: "shop", value: ({ review }) => review.isStandout },
-    { header: "is_published", in: "both", value: ({ review }) => review.isPublished },
+    { header: "is_published", in: "both", value: ({ review }) => review.publishedAt !== null },
     { header: "published_at", in: "both", value: ({ review }) => review.publishedAt },
     // The optional thanks line to one crew member: the diver's
     // own words, which they take with them; who it is for and staff's ruling on it are the shop's.

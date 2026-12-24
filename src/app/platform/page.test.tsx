@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { userAccounts } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { NotFound, Redirected } from "@/test/harness";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -15,7 +16,7 @@ let ownerId: string;
 async function confirm(emailVerified: boolean) {
   await ctx.db
     .update(userAccounts)
-    .set({ emailVerified })
+    .set({ emailVerified, emailVerifiedAt: emailVerified ? nowDate() : null })
     .where(eq(userAccounts.personId, ownerId));
 }
 

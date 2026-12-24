@@ -87,6 +87,28 @@ describe("setReviewPublished", () => {
     expect((await readReviewsAwaitingModeration(db, shop.id)).count).toBe(1);
   });
 
+  it("records one act when a publish or a hide is sent twice", async () => {
+    const { db, shop, ownerId, bookingIds } = await reviewContext();
+    await submitTripReview(db, { bookingId: bookingIds[0], rating: 4, comment: "Sent twice" });
+    const [review] = (await listShopReviewsForStaff(db, shop.id)).reviews;
+    const publish = () =>
+      setReviewPublished(db, shop.id, review.id, true, { recordedByPersonId: ownerId });
+    const hide = () =>
+      setReviewPublished(db, shop.id, review.id, false, {
+        recordedByPersonId: ownerId,
+        reason: "spam",
+      });
+
+    expect([await publish(), await publish()]).toEqual([true, true]);
+    expect(await setReviewsPublished(db, shop.id, [review.id], ownerId)).toBe(0);
+    expect([await hide(), await hide()]).toEqual([true, "not_published"]);
+    const acts = await db
+      .select({ action: reviewModerationEvents.action })
+      .from(reviewModerationEvents)
+      .where(eq(reviewModerationEvents.reviewId, review.id));
+    expect(acts.map((act) => act.action).sort()).toEqual(["hidden", "published"]);
+  });
+
   it("refuses to moderate another shop's review", async () => {
     const { db, shop, ownerId, bookingIds } = await reviewContext();
     await submitTripReview(db, { bookingId: bookingIds[0], rating: 4, comment: "Nice day out" });

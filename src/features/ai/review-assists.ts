@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { tripReviews } from "@/db/schema/index";
@@ -153,7 +154,6 @@ async function themeInputs(db: AppDb, shopId: string, now: Date) {
     .where(
       and(
         eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, true),
         isNotNull(tripReviews.comment),
         ne(tripReviews.comment, ""),
         gte(tripReviews.publishedAt, new Date(now.getTime() - REVIEW_THEMES_WINDOW_DAYS * DAY_MS)),
@@ -182,13 +182,7 @@ export async function readReviewThemes(
   const rows = await db
     .select({ id: tripReviews.id, comment: tripReviews.comment })
     .from(tripReviews)
-    .where(
-      and(
-        eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, true),
-        inArray(tripReviews.id, ids),
-      ),
-    );
+    .where(and(eq(tripReviews.shopId, shopId), reviewPublished, inArray(tripReviews.id, ids)));
   const live = new Map(rows.flatMap((row) => (row.comment?.trim() ? [[row.id, row.comment]] : [])));
   return themes.flatMap((theme) => {
     const quotes = theme.reviewIds.flatMap((id) => {

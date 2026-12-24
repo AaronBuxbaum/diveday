@@ -483,7 +483,6 @@ export async function seedHistory(
         rating,
         comment,
         isStandout: Boolean(comment && isPublished && commentedTrips.size <= 4),
-        isPublished,
         publishedAt: isPublished ? createdAt : null,
         createdAt,
         updatedAt: createdAt,

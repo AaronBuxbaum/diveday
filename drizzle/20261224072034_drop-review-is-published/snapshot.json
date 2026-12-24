@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5892432b-45b7-444a-879c-0d6aa26531f4",
+  "prevIds": [
+    "b2ab16ef-5f5f-449c-8019-867d6f6e8bb4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trip_reviews",
+        "is_published"
+      ],
+      "writes": [
+        "s|col|public.trip_reviews.is_published",
+        "n|col|public.trip_reviews.is_published",
+        "e|col|public.trip_reviews.is_published"
+      ],
+      "reads": [
+        "n|tbl|public.trip_reviews",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"trip_reviews\",\"is_published\"]"
+    }
+  ]
+}

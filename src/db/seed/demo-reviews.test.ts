@@ -1,5 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import { tripReviews } from "@/db/schema";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews/store";
 import { fileScopedShopContext } from "@/test/db";
@@ -19,11 +20,7 @@ describe("demo review history", () => {
         .select({ id: tripReviews.id })
         .from(tripReviews)
         .where(
-          and(
-            eq(tripReviews.shopId, shop.id),
-            eq(tripReviews.isPublished, true),
-            isNotNull(tripReviews.comment),
-          ),
+          and(eq(tripReviews.shopId, shop.id), reviewPublished, isNotNull(tripReviews.comment)),
         );
       expect(written.length).toBeGreaterThanOrEqual(10);
     }
