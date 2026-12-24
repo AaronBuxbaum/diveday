@@ -71,7 +71,7 @@ const plainSighting = ({ agency, identifier }: CardSighting) => ({
 
 /**
  * **Every difference between the three kinds of card, and the only place one may live.** The verbs
- * in this folder have one body each; `card-verbs.test.ts` records what each does to each kind.
+ * in this folder have one body each; `card-review.verbs.test.ts` records what each does to each kind.
  */
 export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   level: {

@@ -20,7 +20,7 @@ const SUBJECTS: { readonly [K in Kind]: CardSubject & { kind: K } } = {
   nitrox: { kind: "nitrox" },
 };
 
-/** Every card verb called by kind, so the table in `card-verbs.test.ts` names no writer. */
+/** Every card verb called by kind, so the table in `card-review.verbs.test.ts` names no writer. */
 export const cardVerbs = {
   create(
     db: AppDb,
