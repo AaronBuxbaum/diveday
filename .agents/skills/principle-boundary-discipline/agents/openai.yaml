@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-boundary-discipline"
+  short_description: "pstack: principle boundary discipline"
+policy:
+  allow_implicit_invocation: false

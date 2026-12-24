@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-make-operations-idempotent"
+  short_description: "pstack: principle make operations idempotent"
+policy:
+  allow_implicit_invocation: false

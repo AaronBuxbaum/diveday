@@ -76,7 +76,7 @@ const RULE_FILES = [
   [
     "verdict",
     "what makes CI fail or the risk card speak",
-    /^scripts\/(?:ci-merge-verdict|risk-card|guardrail-areas)\.mjs$/,
+    /^scripts\/(?:ci-merge-verdict|reviews-status|review-receipt|review-proof|risk-card|guardrail-areas)\.mjs$/,
   ],
   ["lint", "a lint rule", /^(?:biome\.json|scripts\/lint-rules\/.*)$/],
   ["types", "the type checker's settings", /^(?:src\/worker\/)?tsconfig(?:\.product)?\.json$/],

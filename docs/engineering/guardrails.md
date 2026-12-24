@@ -11,8 +11,8 @@ The decision behind it: [ADR 20261122](../architecture/decisions/20261122-guardr
 ## The deal
 
 - **Agents write the code and the tests.** Nobody reads either line by line.
-- **The guardrails are the reader.** A change merges only when the required check, `CI result`,
-  is green on the top pull request of a stack (GitHub enforces it on `main`; only a repository admin
+- **The guardrails are the reader.** A change merges only when the required checks, `CI result` and `Reviews`,
+  are green on the top pull request of a stack (GitHub enforces it on `main`; only a repository admin
   can bypass, and only through a pull request).
 - **Aaron's part is the screens and the risk card.** The screenshots show how it looks. The risk card
   says what kind of change it was and whether anything in it needs his decision.
@@ -38,7 +38,7 @@ Read down the left column: *if this goes wrong*, the guardrail in the middle is 
 | A whole shop day does not work end to end | The one-day simulation and the weekly persona walk | nightly; weekly |
 | A rule is edited so the red check turns green | **Referee protection**: a pull request that deletes or loosens a test, adds an excuse, or edits a check must say so in plain words, shows in red on the risk card, and gets a fresh reviewer who reads only those edits | every pull request |
 | A library with a known hole, or one nobody asked for | Dependabot weekly; a new runtime library is an ADR and a line on the risk card | weekly; every pull request |
-| Something merges that should not | `main` requires `CI result`; a lower layer of a stack passes "Covered by #<top>", untested itself, so only the top of a stack merges | always |
+| Something merges that should not | `main` requires `CI result` and `Reviews`; a lower layer of a stack passes "Covered by #<top>", untested itself, so only the top of a stack merges | always |
 
 ## How to read the risk card
 
@@ -161,7 +161,7 @@ agent could quietly weaken. In a pull request:
   risk card and is not a rule change, once GitHub confirms the new commit is the one that release
   points at. An older release, a commit GitHub does not confirm, a swapped action or any other line is.
 - Rule changes need a `## Rules changed` section in the pull request body saying in plain words what
-  loosened and why, and a `referee-reviewer` run whose report is posted on the pull request: a fresh agent
+  loosened and why, and a `referee-reviewer` run whose report is on the pull request's Artifacts tab: a fresh agent
   that reads only the rule changes and answers one question, "does this make a bad change easier to
   merge?"
 - The risk card shows every rule change in red at the top. Tightening a rule (a new test, a new check) is listed but does not need a reason.

@@ -1,0 +1,5 @@
+interface:
+  display_name: "statechart"
+  short_description: "pstack: statechart"
+policy:
+  allow_implicit_invocation: false

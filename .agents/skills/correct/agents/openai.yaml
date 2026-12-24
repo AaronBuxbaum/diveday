@@ -1,0 +1,5 @@
+interface:
+  display_name: "correct"
+  short_description: "pstack: correct"
+policy:
+  allow_implicit_invocation: false

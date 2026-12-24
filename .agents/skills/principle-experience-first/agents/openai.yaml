@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-experience-first"
+  short_description: "pstack: principle experience first"
+policy:
+  allow_implicit_invocation: false
