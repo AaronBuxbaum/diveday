@@ -194,6 +194,7 @@ export async function drawDownCancelledSeatHold(
   shopId: string,
   hold: { id: string; amountCents: number },
   refundedCents: number,
+  countedOnSeats: ReadonlyMap<string, number> = new Map(),
 ): Promise<void> {
   const stillHeldCents = hold.amountCents - refundedCents;
   const [drawn] = await db
@@ -217,7 +218,8 @@ export async function drawDownCancelledSeatHold(
     });
   if (drawn?.bookingId && drawn.checkoutId) {
     const { bookingId, checkoutId } = drawn;
-    await countRefundToSeat(db, { shopId, bookingId, checkoutId }, refundedCents);
+    const uncountedCents = refundedCents - (countedOnSeats.get(bookingId) ?? 0);
+    await countRefundToSeat(db, { shopId, bookingId, checkoutId }, uncountedCents);
   }
 }
 

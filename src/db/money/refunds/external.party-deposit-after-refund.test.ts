@@ -1,6 +1,8 @@
 import "@/test/harness";
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
+import { checkoutBookingsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   DEPOSIT_CENTS,
@@ -38,6 +40,14 @@ async function partyWhoseWholeRefundBounced() {
 async function blockersOn(world: MoneyWorld, name: SeatName) {
   const readiness = await getBookingReadiness(ctx.db, world.shopId, world.seatIds[name]);
   return readiness?.blockers.map(({ code }) => code);
+}
+
+async function returnedToSeats(world: MoneyWorld) {
+  const rows = await ctx.db
+    .select({ cents: checkoutBookingsOfEitherPurpose.refundedToSeatCents })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.shopId, world.shopId));
+  return rows.map(({ cents }) => cents).filter((cents) => cents > 0);
 }
 
 it("takes a party seat's cash at the desk after the whole refund bounced", async () => {
@@ -90,4 +100,16 @@ it("does not clear a restored seat when the refunded deposit's settlement is rea
   await world.payOnline(ctx.db, "deposit", PARTY_DEPOSIT);
   expect(await blockersOn(world, "ben")).toEqual(["payment_due"]);
   expect((await world.books(ctx.db)).seats.ben?.heldCents ?? 0).toBe(0);
+});
+
+it("blocks a restored seat that holds live money and an old hold when the whole deposit goes back", async () => {
+  const world = await partyThatMustPay();
+  await world.cancel(ctx.db, "ben", () => "refused");
+  await world.payOnline(ctx.db, "deposit", PARTY_DEPOSIT);
+  await world.restore(ctx.db, "ben");
+  await world.payOnline(ctx.db, "deposit", PARTY_DEPOSIT);
+  await world.chargeRefunded(ctx.db, "deposit", PARTY_DEPOSIT);
+  expect(await blockersOn(world, "ana")).toEqual(["payment_refunded"]);
+  expect(await blockersOn(world, "ben")).toEqual(["payment_refunded"]);
+  expect(await returnedToSeats(world)).toEqual([DEPOSIT_CENTS, DEPOSIT_CENTS]);
 });

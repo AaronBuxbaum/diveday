@@ -108,10 +108,13 @@ export async function giveBackEmptiedCheckout(
 ): Promise<boolean> {
   const parked = await parkedAgainst(tx, shopId, checkout.id);
   if (seats.length < 2 && cancelledSeatHolds.length === 0 && parked.length === 0) return false;
+  const taken = new Map<string, number>();
+  for (const { bookingId } of seats) {
+    const cents = await takeOffSeat(tx, { shopId, bookingId }, checkout, (heldCents) => heldCents);
+    if (cents !== null) taken.set(bookingId, cents);
+  }
   for (const hold of cancelledSeatHolds)
-    await drawDownCancelledSeatHold(tx, shopId, hold, hold.amountCents);
-  for (const { bookingId } of seats)
-    await takeOffSeat(tx, { shopId, bookingId }, checkout, (heldCents) => heldCents);
+    await drawDownCancelledSeatHold(tx, shopId, hold, hold.amountCents, taken);
   for (const refund of parked) await spendParkedRefund(tx, shopId, refund, refund.amountCents);
   return true;
 }
