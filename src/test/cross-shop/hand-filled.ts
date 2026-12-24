@@ -88,10 +88,6 @@ function paperCourseForm(perspective: Perspective): unknown[] {
   ];
 }
 
-function boatTripBefore({ values }: Perspective) {
-  return { boatId: values.boatId, diveMode: "boat", startsAt: values.startsAt };
-}
-
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
   ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
   [
@@ -196,24 +192,6 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
         tripId: p.values.tripId,
         onPersonId: p.values.actorPersonId,
         offPersonId: p.values.personId,
-      },
-    ],
-  ],
-  [
-    "trips/trip-definition-edit.ts:hullRefusal",
-    (p) => [p.shop.id, boatTripBefore(p), { boatId: p.values.boatId, capacity: 100_000 }],
-  ],
-  [
-    "trips/trip-definition-edit.ts:recordBoatSwap",
-    (p) => [
-      {
-        shopId: p.shop.id,
-        tripId: p.values.tripId,
-        before: boatTripBefore(p),
-        toBoatId: null,
-        toBoatName: null,
-        actorPersonId: p.values.actorPersonId,
-        changedAt: p.values.now,
       },
     ],
   ],

@@ -6,6 +6,7 @@ import {
 import type { DbExecutor } from "@/db/client";
 import type { GroupList } from "@/db/schema";
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { GROUP_LINK_CEILING_MS } from "@/lib/accounts/capabilities";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { deriveLabelKey, signPayload } from "@/lib/platform/signed-token";
 import { addCalendarDays, parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -23,14 +24,19 @@ const PATHS: Record<GroupPurpose, string> = {
   group_boat: "/boat-list",
 };
 
-/** The end of the trip day, plus `days`, in the trip's own zone. */
+/** The end of the trip day, plus `days`, in the trip's own zone; never past the links' ceiling. */
 function groupLinkExpiry(
-  list: Pick<GroupList, "tripDate" | "timeZone">,
+  list: Pick<GroupList, "tripDate" | "timeZone" | "createdAt">,
   purpose: GroupPurpose,
 ): Date {
   const midnight = parseWallTime(list.tripDate, "00:00");
   if (!midnight) throw new Error("a group list's trip date is not a date");
-  return wallTimeToUtc(addCalendarDays(midnight, DAYS_AFTER_TRIP[purpose] + 1), list.timeZone);
+  const afterTheTrip = wallTimeToUtc(
+    addCalendarDays(midnight, DAYS_AFTER_TRIP[purpose] + 1),
+    list.timeZone,
+  );
+  const ceilingForEveryLinkOfThisList = list.createdAt.getTime() + GROUP_LINK_CEILING_MS;
+  return new Date(Math.min(afterTheTrip.getTime(), ceilingForEveryLinkOfThisList));
 }
 
 export function groupLinkUrl(purpose: GroupPurpose, token: string): string {

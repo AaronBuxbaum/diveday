@@ -555,7 +555,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/SeatCourseControls.tsx#SeatCourseControls": 262,
     "src/app/shop/[shopSlug]/trips/[id]/_components/trip-about-rows.tsx#departureDefinitionRows": 282,
     "src/app/shop/[shopSlug]/trips/[id]/_components/TripRosterContent.tsx#TripRosterContent": 248,
-    "src/app/shop/[shopSlug]/trips/[id]/details-actions.ts#saveDepartureDetails": 255,
+    "src/app/shop/[shopSlug]/trips/[id]/details-actions.ts#saveDepartureDetails": 247,
     "src/app/shop/[shopSlug]/trips/[id]/incidents/[reportId]/_components/IncidentDraftForm.tsx#IncidentDraftForm": 206,
     "src/app/shop/[shopSlug]/trips/[id]/log/DepartureLogPage.tsx#DepartureLogPage": 236,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverFacts.tsx#DiverFacts": 176,
