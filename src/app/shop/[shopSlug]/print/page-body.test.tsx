@@ -28,6 +28,7 @@ const t = staffTranslator("en-US");
 
 async function renderDay(loadOut: Awaited<ReturnType<typeof getDayPrintPage>>["loadOut"]) {
   vi.mocked(getDayPrintPage).mockResolvedValue({ departures: [], loadOut });
+  // cast-ok: a page reads only these few fields of its surface
   const props = {
     surface: {
       db: {},
@@ -36,7 +37,6 @@ async function renderDay(loadOut: Awaited<ReturnType<typeof getDayPrintPage>>["l
     },
     params: { shopSlug: "blue-mantis" },
     searchParams: {},
-    // cast-ok: a page reads only these few fields of its surface
   } as never;
   render(await ShopDayPrintPageBody(props));
 }
