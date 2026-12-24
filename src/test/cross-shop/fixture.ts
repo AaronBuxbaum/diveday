@@ -11,7 +11,6 @@ import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
   bookingPayments,
   bookings,
-  checkoutsOfEitherPurpose,
   courseElearningCodes,
   paymentOperationIntents,
   tripAssignments,
@@ -620,17 +619,17 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     provider: "stripe",
     providerRef: sessionId,
   });
-  const [checkout] = await db
-    .update(checkoutsOfEitherPurpose)
-    .set({ refundedCents: FILLED_NUMBER })
-    .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId))
-    .returning({ id: checkoutsOfEitherPurpose.id });
-  if (!checkout) throw new Error("cross-shop fixture: no emptied checkout in shop A");
+  const checkoutId = await first(
+    db,
+    sql`update booking_checkouts set refunded_cents = ${FILLED_NUMBER}
+          where stripe_session_id = ${sessionId} returning id::text as v`,
+  );
+  if (!checkoutId) throw new Error("cross-shop fixture: no emptied checkout in shop A");
   const [parked] = await db
     .insert(paymentOperationIntents)
     .values({
       shopId: a.id,
-      checkoutId: checkout.id,
+      checkoutId,
       kind: "refund",
       amountCents: FILLED_NUMBER,
       errorMessage: `unattributed_refund:${FILLED_NUMBER}`,
@@ -640,7 +639,7 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
   if (!parked) throw new Error("cross-shop fixture: no parked refund in shop A");
   return {
     emptiedBookingId: seat.id,
-    emptiedCheckoutId: checkout.id,
+    emptiedCheckoutId: checkoutId,
     parkedRefundId: parked.id,
   };
 }
