@@ -107,6 +107,8 @@ export type ConfirmationCodeSubject = {
   channel: string;
   /** The normalised address the code was sent to, exactly as the row stores it. */
   toAddress: string;
+  tripId: string;
+  startsAt: Date;
 };
 
 /**
@@ -163,6 +165,8 @@ function codeForWindow(subject: ConfirmationCodeSubject, windowIndex: number): s
     subject.personId,
     subject.channel,
     subject.toAddress,
+    subject.tripId,
+    String(subject.startsAt.getTime()),
     String(windowIndex),
   ].join(":");
   const digest = createHmac("sha256", codeSecret()).update(payload).digest();

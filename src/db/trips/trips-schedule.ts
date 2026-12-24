@@ -191,7 +191,11 @@ export async function moveTrip(
     if (before.year !== after.year || before.month !== after.month || before.day !== after.day) {
       await tx
         .update(bookings)
-        .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: now })
+        .set({
+          arrivalTrailAfterSeq: arrivalTrailHighWater,
+          seatReopenedAt: now,
+          runningLateAt: null,
+        })
         .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
     }
 
