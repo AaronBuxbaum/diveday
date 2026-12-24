@@ -51,7 +51,7 @@ export function CardSightingForm({
         {cardType ? <input type="hidden" name="cardType" value={cardType} /> : null}
         <Field
           label={t("divers.certifications.agency")}
-          /* The nitrox twin needs its own sentence, not a shorter version of this one. */
+          /* A nitrox card needs its own sentence, not a shorter version of this one. */
           description={t(
             cardType === "nitrox"
               ? "divers.certifications.sightNitroxCardHint"

@@ -10,11 +10,7 @@ import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { listCountedAboardBlockedByTrip, recordRollCall } from "./manifests";
-import {
-  createSpecialtyCertification,
-  getBookingReadiness,
-  reviewSpecialtyCertification,
-} from "./readiness";
+import { createCard, getBookingReadiness, reviewCard } from "./readiness";
 
 const ctx = fileScopedShopContext();
 
@@ -137,7 +133,8 @@ describe("a roll-call event keeps what readiness said", () => {
     // The night trip asks for a Night card the diver lacks; clearing exactly
     // that blocker is the "verified at 09:00 after a 05:30 boat" case.
     expect(missing).toBeDefined();
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: booking.person.id,
       agency: "padi",
@@ -145,7 +142,8 @@ describe("a roll-call event keeps what readiness said", () => {
       identifier: "PADI-NIGHT-SNAP",
     });
     if (!card) throw new Error("card insert failed");
-    await reviewSpecialtyCertification(db, {
+    await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,

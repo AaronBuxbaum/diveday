@@ -1,4 +1,4 @@
-import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { createTrip, listStaff } from "@/db/trips/trips";
@@ -36,7 +36,8 @@ export async function prepareWeatherAlternatives(db: AppDb, shopId: string, now:
     phone: null,
     origin: "counter",
   });
-  const card = await createCertification(db, {
+  const card = await createCard(db, {
+    kind: "level",
     shopId,
     personId: diver.id,
     agency: "padi",
@@ -44,7 +45,8 @@ export async function prepareWeatherAlternatives(db: AppDb, shopId: string, now:
     identifier: "WEATHER-ALTERNATIVE-OW",
   });
   if (!card) throw new Error("weather alternative fixture card refused");
-  const reviewed = await reviewCertification(db, {
+  const reviewed = await reviewCard(db, {
+    kind: "level",
     shopId,
     certificationId: card.id,
     status: "verified",

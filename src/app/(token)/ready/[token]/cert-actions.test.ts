@@ -4,7 +4,7 @@ import { liveSeat } from "@/test/ready-page";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
-import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
@@ -124,7 +124,8 @@ describe("declareNoCertificationFromReady", () => {
 
   it("changes nothing over a card the shop holds", async () => {
     const { db, shop, personId, token } = await seat();
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -192,7 +193,8 @@ describe("showCertificationAtCheckInFromReady", () => {
     ).toMatchObject({ state: "waiting", code: "certification_self_declared" });
     expect(data.detail.readiness.status).not.toBe("ready");
     expect(
-      await reviewCertification(db, {
+      await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: live[0].id,
@@ -229,7 +231,8 @@ describe("showCertificationAtCheckInFromReady", () => {
 
   it("cannot replace a card the shop already holds", async () => {
     const { db, shop, personId, token } = await seat();
-    const existing = await createCertification(db, {
+    const existing = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "ssi",

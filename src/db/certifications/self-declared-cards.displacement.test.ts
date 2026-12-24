@@ -1,11 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  reviewCertification,
-} from "@/db/boarding/readiness";
-import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { cards } from "@/db/schema";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { cardReviewerId } from "@/test/card-reviewer";
@@ -31,7 +26,8 @@ describe("recordSelfDeclaredCards", () => {
   describe("never displaces a card the shop actually holds", () => {
     it("writes nothing when a verified card is already on file", async () => {
       const { db, shop, person } = await joiner();
-      const card = await createCertification(db, {
+      const card = await createCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -39,7 +35,8 @@ describe("recordSelfDeclaredCards", () => {
         identifier: "OW-1234",
       });
       if (!card) throw new Error("setup: card not created");
-      await reviewCertification(db, {
+      await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,
@@ -62,7 +59,8 @@ describe("recordSelfDeclaredCards", () => {
 
     it("writes nothing when a staff-captured card is merely pending", async () => {
       const { db, shop, person } = await joiner();
-      await createCertification(db, {
+      await createCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: person.id,
         agency: "ssi",
@@ -114,7 +112,8 @@ describe("recordSelfDeclaredCards", () => {
       });
       const [claim] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!claim) throw new Error("setup: declaration not recorded");
-      const sighted = await reviewCertification(db, {
+      const sighted = await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
@@ -134,7 +133,7 @@ describe("recordSelfDeclaredCards", () => {
       const mine = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       expect(mine).toHaveLength(1);
       // Not "the level is still open_water" but "the row did not move at all":
-      // the stamp is the field the nitrox twin of this bug corrupted, and
+      // the stamp is the field the nitrox form of this bug corrupted, and
       // `reviewedAt` is what an incident review would read.
       expect(mine[0]).toEqual(before);
       expect(mine[0]?.level).toBe("open_water");
@@ -146,7 +145,8 @@ describe("recordSelfDeclaredCards", () => {
   describe("never displaces a nitrox card the shop actually holds", () => {
     it("writes nothing when a staff-captured nitrox card is on file", async () => {
       const { db, shop, person } = await joiner();
-      await createNitroxCertification(db, {
+      await createCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         personId: person.id,
         agency: "padi",
@@ -182,7 +182,8 @@ describe("recordSelfDeclaredCards", () => {
         .from(cards)
         .where(and(eq(cards.kind, "nitrox"), eq(cards.personId, person.id)));
       if (!claim) throw new Error("setup: declaration not recorded");
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: claim.id,
@@ -270,14 +271,16 @@ describe('the SQL and TypeScript spellings of "a real card" agree', () => {
 describe("the anti-displacement rule reaches every table", () => {
   it("drops a level claim for a diver whose only real card is a sighted nitrox one", async () => {
     const { db, shop, person } = await joiner();
-    const card = await createNitroxCertification(db, {
+    const card = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
       identifier: "EAN-4242",
     });
     if (!card) throw new Error("setup: nitrox card not created");
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -301,7 +304,8 @@ describe("the anti-displacement rule reaches every table", () => {
 
   it("drops a level claim for a diver whose only real card is a specialty", async () => {
     const { db, shop, person } = await joiner();
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",

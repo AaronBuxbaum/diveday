@@ -8,11 +8,11 @@ import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {
-  createCertification,
+  createCard,
   getBookingReadiness,
   listTripReadiness,
   listTripsReadiness,
-  reviewCertification,
+  reviewCard,
   tripRequirementSummaries,
   upsertTripRequirements,
 } from "./readiness";
@@ -37,7 +37,8 @@ describe("depth advisory (H-20260724-certification-levels-agency-rules — a war
     // These cases are written in metres; the Key Largo demo reads feet.
     await db.update(shops).set({ depthUnit: "meters" }).where(eq(shops.id, shop.id));
     // A verified Open Water card, so there is a ceiling (18 m) to measure at all.
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -45,7 +46,8 @@ describe("depth advisory (H-20260724-certification-levels-agency-rules — a war
       identifier: "PADI-DEPTH-OW",
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,

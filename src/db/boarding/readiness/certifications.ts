@@ -1,30 +1,42 @@
 import { and, eq } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { softDeleteCard } from "@/db/certifications/card-delete";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
 import { cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
-import { asLevelCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { CARD_RULES, type CardKind, type CardOfKind } from "./card-rules";
 
-export type NewCertification = {
+/** What a card certifies: the column its kind carries, and no other (`cards_kind_shape`). */
+export type CardSubject =
+  | { kind: "level"; level: CertificationLevel }
+  | { kind: "specialty"; specialty: DiveSpecialty }
+  | { kind: "nitrox" };
+
+/** Named one by one, so nothing else on a caller's object reaches the row. */
+export function subjectColumns(input: CardSubject) {
+  return {
+    kind: input.kind,
+    level: input.kind === "level" ? input.level : null,
+    specialty: input.kind === "specialty" ? input.specialty : null,
+  };
+}
+
+type NewCard = CardSubject & {
   shopId: string;
   personId: string;
   agency: CertificationAgency;
-  level: "open_water" | "advanced_open_water" | "rescue" | "divemaster" | "instructor";
   identifier: string;
   /**
    * **The diver typed this about themselves.** Set only by the diver-facing
-   * entry form on `/ready/[token]`; a staff capture leaves it unset, because a
+   * entry forms on `/ready/[token]`; a staff capture leaves it unset, because a
    * staffer is looking at the card.
    *
-   * It is not decoration. `reviewCertification` asks for the agency and number
-   * off the physical card before it will promote a row `isUnsightedSelfDeclaration`
-   * is true of, and without this stamp a number typed on a phone would inherit
-   * the one-tap "Mark certified" a colleague's transcription gets — laundering
-   * an invented card into `verified`, which is the state readiness, the fill
-   * gate and every depth ceiling read.
+   * Without this stamp a number typed on a phone would inherit the one-tap
+   * "Mark certified" a colleague's transcription gets, laundering an invented
+   * card into `verified`, which readiness, the fill gate and every depth
+   * ceiling read.
    */
   selfDeclaredAt?: Date;
 };
@@ -45,94 +57,43 @@ export async function activeCertificationReviewerId(
 }
 
 /**
- * Evidence is captured pending; a separate, explicit review makes it usable for
- * readiness. Refuses (returns null) rather than throwing when a live card
- * already holds the same shop/agency/identifier in any case — the
+ * Evidence is captured pending; a separate, explicit review makes it usable by
+ * a gate. Refuses (returns null) rather than throwing when a live card of the
+ * same kind already holds the same shop/agency/identifier in any case — the
  * case-insensitive partial unique index would reject it anyway (CR-009).
  */
-export async function createCertification(db: AppDb, input: NewCertification) {
-  try {
-    return await db.transaction(async (tx) => {
-      const [person] = await tx
-        .select({ id: peopleWithRemoved.id })
-        .from(includingRemoved(peopleWithRemoved))
-        .where(
-          and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-        )
-        .limit(1)
-        .for("no key update");
-      if (!person) return null;
-      const [certification] = await tx
-        .insert(cards)
-        .values({ ...input, kind: "level", identifier: input.identifier.trim() })
-        .returning()
-        .then((rows) => rows.map(asLevelCard));
-      return certification ?? null;
-    });
-  } catch (error) {
-    if (isUniqueConstraintViolation(error)) return null;
-    throw error;
-  }
-}
-
-/**
- * Delete a level card: it drops out of every readiness/roster read but the row
- * is kept for safety history (ADR 20260820-every-delete-is-soft, extending
- * 20260719-crud-archive-semantics). Shop-scoped so one shop can never touch
- * another's evidence; a no-op on a card already deleted.
- */
-export async function deleteCertification(
+export async function createCard<K extends CardKind>(
   db: AppDb,
-  input: { shopId: string; certificationId: string; deletedByPersonId: string },
-) {
-  return softDeleteCard(db, { ...input, kind: "level" });
-}
-
-export type NewSpecialtyCertification = {
-  shopId: string;
-  personId: string;
-  agency: CertificationAgency;
-  specialty: DiveSpecialty;
-  identifier: string;
-  /**
-   * The diver typed this about themselves — see the column's own note in
-   * `src/db/schema.ts`. Set only by the entry form on `/ready/[token]`; a staff
-   * capture leaves it unset, because a staffer is looking at the card.
-   */
-  selfDeclaredAt?: Date;
-};
-
-/**
- * Same capture→verify contract as a level card: evidence starts pending.
- * Refuses (returns null) on a same-shop/agency/identifier collision in any
- * case, mirroring `createCertification` (CR-009).
- */
-export async function createSpecialtyCertification(db: AppDb, input: NewSpecialtyCertification) {
-  const [person] = await db
-    .select({ id: peopleWithRemoved.id })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(
-      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-    )
-    .limit(1);
-  if (!person) return null;
-  try {
-    const [certification] = await db
+  input: NewCard & { kind: K },
+): Promise<CardOfKind[K] | null> {
+  const rule = CARD_RULES[input.kind];
+  const capture = async (executor: DbExecutor) => {
+    const person = executor
+      .select({ id: peopleWithRemoved.id })
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
+      .limit(1);
+    const [found] = await (rule.createLocksPerson ? person.for("no key update") : person); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
+    if (!found) return null;
+    const [row] = await executor
       .insert(cards)
-      .values({ ...input, kind: "specialty", identifier: input.identifier.trim() })
-      .returning()
-      .then((rows) => rows.map(asSpecialtyCard));
-    return certification ?? null;
+      .values({
+        ...subjectColumns(input),
+        shopId: input.shopId,
+        personId: input.personId,
+        agency: input.agency,
+        identifier: input.identifier.trim(),
+        selfDeclaredAt: input.selfDeclaredAt,
+      })
+      .returning();
+    return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
+  };
+  try {
+    return await (rule.createLocksPerson ? db.transaction(capture) : capture(db)); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
   } catch (error) {
     if (isUniqueConstraintViolation(error)) return null;
     throw error;
   }
-}
-
-/** Delete a specialty card. Shop-scoped, mirroring `deleteCertification`. */
-export async function deleteSpecialtyCertification(
-  db: AppDb,
-  input: { shopId: string; certificationId: string; deletedByPersonId: string },
-) {
-  return softDeleteCard(db, { ...input, kind: "specialty" });
 }

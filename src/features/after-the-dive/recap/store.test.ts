@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueShopCertification } from "@/db/boarding/readiness";
+import { issueShopCard } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
@@ -28,7 +28,6 @@ import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import { bookingsLeftAtTheDock } from "./recap-dock.store";
 import { hasSentTripRecap } from "./recap-send.store";
 import { getRecapPageData, getRecapPageState } from "./store";
-
 import { recapFixtureContext } from "./store.test-support";
 
 const ORIGIN = "https://diveday.test";
@@ -352,7 +351,8 @@ describe("the course recap's certification", () => {
 
   it("prints the card this shop issued from this session", async () => {
     const { db, shop, session, bookingId, personId, instructorId } = await courseSessionContext();
-    const issued = await issueShopCertification(db, {
+    const issued = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: session.id,

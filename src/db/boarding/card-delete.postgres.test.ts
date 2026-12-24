@@ -1,6 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { deleteCertification } from "@/db/boarding/readiness";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
 import { bookings, cards, courses, peopleWithRemoved } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
@@ -9,6 +8,7 @@ import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { wholeCard } from "@/test/whole-card";
+import { deleteCard } from "./readiness/card-delete";
 
 /**
  * **A card Delete waits for the seat write that read the card**.
@@ -87,7 +87,8 @@ describePostgres("a card delete and an undone removal", () => {
     try {
       // The restore is parked on the gate.
       await waitForLockWaiters(pg.db, 1);
-      deleting = deleteCertification(pg.connect(), {
+      deleting = deleteCard(pg.connect(), {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: instructor.person.id,

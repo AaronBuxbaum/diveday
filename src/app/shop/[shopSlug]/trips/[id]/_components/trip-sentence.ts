@@ -4,6 +4,7 @@ import { formatShortDate, formatTime } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
 import type { ClockPhase } from "@/lib/trips/trip-clock";
 import { STAGE_WORD_KEYS, type TripStage } from "@/lib/trips/trip-stages";
+import { spotsRemaining } from "@/lib/trips/trips";
 
 /**
  * **The one sentence under the phase strip** (ADR 20261117-trip-page-clock): where the trip stands,
@@ -83,7 +84,7 @@ export function tripSentence(input: TripSentenceInput, t: StaffTranslator): Trip
           sub: input.guests === 0 ? t("trips.clock.filling.typeOrPaste") : null,
         };
       }
-      const left = Math.max(0, input.capacity - input.booked);
+      const left = spotsRemaining(input);
       const lead =
         left === 0
           ? t("trips.clock.sentence.full")

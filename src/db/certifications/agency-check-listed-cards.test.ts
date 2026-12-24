@@ -1,11 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  reviewSpecialtyCertification,
-  unreviewSpecialtyCertification,
-} from "@/db/boarding/readiness";
+import { reviewCard, unreviewCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import {
   certificationForAgencyCheck,
@@ -284,13 +280,15 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const gas = await nitrox(db, shop.id, personId);
     const deep = await specialty(db, shop.id, personId);
 
-    const gasReview = await reviewNitroxCertification(db, {
+    const gasReview = await reviewCard(db, {
+      kind: "nitrox",
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
       reviewedByPersonId: owner,
     });
-    const deepReview = await reviewSpecialtyCertification(db, {
+    const deepReview = await reviewCard(db, {
+      kind: "specialty",
       ...agencyReview,
       shopId: shop.id,
       certificationId: deep.id,
@@ -340,7 +338,8 @@ describe("an agency check's review of a nitrox or specialty card", () => {
       identifier: null,
     });
     expect(
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         ...agencyReview,
         shopId: shop.id,
@@ -348,7 +347,8 @@ describe("an agency check's review of a nitrox or specialty card", () => {
       }),
     ).toEqual({ ok: false, reason: "card_sighting_required" });
     expect(
-      await reviewSpecialtyCertification(db, {
+      await reviewCard(db, {
+        kind: "specialty",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         ...agencyReview,
         shopId: shop.id,
@@ -367,13 +367,15 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const personId = await diver(db, shop.id, "Lena Ortiz");
     const gas = await nitrox(db, shop.id, personId);
     const deep = await specialty(db, shop.id, personId);
-    const gasReview = await reviewNitroxCertification(db, {
+    const gasReview = await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
     });
-    const deepReview = await reviewSpecialtyCertification(db, {
+    const deepReview = await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
@@ -384,14 +386,16 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const deepAt = instance(deepReview.certification.reviewedAt, Date);
 
     expect(
-      await unreviewNitroxCertification(db, {
+      await unreviewCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         certificationId: gas.id,
         reviewedAt: gasAt,
       }),
     ).toEqual({ ok: false, reason: "agency_checked" });
     expect(
-      await unreviewSpecialtyCertification(db, {
+      await unreviewCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: deep.id,
         reviewedAt: deepAt,
@@ -410,14 +414,16 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const otherDiver = await diver(db, shop.id, "Mark Lee");
     const gas = await nitrox(db, shop.id, personId);
     const oneTap = await specialty(db, shop.id, personId);
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: gas.id,
     });
     // A one-tap review: no agency stamp, so the check's Undo has nothing of its own to take back.
-    await reviewSpecialtyCertification(db, {
+    await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: oneTap.id,
@@ -468,13 +474,15 @@ describe("an agency check's review of a nitrox or specialty card", () => {
       reviewNote: "Lena Ortiz · Wreck Diving",
       listedFromCertificationId: level?.id,
     });
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
       certificationId: imported.id,
     });
-    await reviewSpecialtyCertification(db, {
+    await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       reviewNote: "Lena Ortiz · Wreck Diving 2021",
@@ -519,7 +527,8 @@ describe("an agency check's review of a nitrox or specialty card", () => {
     const { db, shop } = ctx;
     const personId = await diver(db, shop.id, "Lena Ortiz");
     const gas = await nitrox(db, shop.id, personId);
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       ...agencyReview,
       shopId: shop.id,
