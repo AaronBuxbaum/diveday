@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createTrip, getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking, insertPerson } from "@/test/rows";
-import { listTripWaiverStatuses } from "./waivers-trip-status";
+import { listTripsWaiverStatuses, listTripWaiverStatuses } from "./waivers-trip-status";
 
 const ctx = fileScopedShopContext();
 
@@ -52,5 +52,11 @@ describe("listTripWaiverStatuses row order (issue #1753)", () => {
     // …and the roster it sits beside gives the identical order.
     const roster = await getTripRoster(db, shop.id, trip.id);
     expect(statuses.map((row) => row.booking.id)).toEqual(roster.map((row) => row.booking.id));
+  });
+});
+
+describe("listTripsWaiverStatuses", () => {
+  it("answers for no trips with no seats", async () => {
+    expect(await listTripsWaiverStatuses(ctx.db, ctx.shop.id, [])).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowDate } from "@/lib/time/clock";
@@ -87,5 +87,18 @@ describe("a held seat staff put back on the boat", () => {
         groupHoldExpired: false,
       }),
     ]);
+  });
+
+  it("has nowhere to go back to once the departure itself was deleted", async () => {
+    const { db, shop, trip, member } = await heldParty();
+    expect(await selfCancelBooking(db, { shopId: shop.id, bookingId: member.bookingId })).toEqual({
+      ok: true,
+    });
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, trip.id));
+    expect(await restoreBooking(db, shop.id, member.bookingId)).toBe("not_found");
+    expect((await seat(member.bookingId)).status).toBe("cancelled");
   });
 });

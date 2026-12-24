@@ -26,7 +26,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|\{\/\*)/;
 const PRODUCT = /^src\/(?:app|features)\/.+\.tsx?$/;
 const TEST = /\.test\.tsx?$|\.test-support\.ts$/;
 const FIX =
-  "Derive the value during render, do the work in the event handler that causes it, or read an outside store with useSyncExternalStore. Behavior that truly needs an effect or a timer is a named hook under src/components or src/lib that the page calls, or a call tagged `effect-ok: <why>`";
+  "Derive the value during render, do the work in the event handler that causes it, or read an outside store with useSyncExternalStore. Behavior that truly needs an effect or a timer is a named hook under src/components or src/lib that the page calls";
 
 const INLINE_COMMENT = /\/\*.*?\*\/|^\s*\*\//g;
 

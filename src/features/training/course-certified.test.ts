@@ -120,6 +120,46 @@ describe("tellCourseCertified", () => {
     expect(email.sent).toHaveLength(0);
   });
 
+  it("says a text or an email that did not go out was not sent", async () => {
+    const seat = await courseSeat();
+    const setContact = (contact: { email: string | null; phone: string | null }) =>
+      seat.db.update(peopleWithRemoved).set(contact).where(eq(peopleWithRemoved.id, seat.personId));
+    await setContact({ email: "bounced@example.com", phone: null });
+    const refused = async () => ({ status: "failed" as const, error: "refused" });
+    expect(
+      await tellCourseCertified(seat.db, input(seat), { emailProvider: { send: refused } }),
+    ).toBe("not_sent");
+    await setContact({ email: null, phone: "+13055550142" });
+    expect(
+      await tellCourseCertified(seat.db, input(seat), {
+        smsProvider: { send: refused },
+        whatsAppProviders: new Map(),
+      }),
+    ).toBe("not_sent");
+  });
+
+  it("names no course, agency or next step on a departure that is not a course", async () => {
+    const seat = await courseSeat();
+    await seat.db
+      .update(peopleWithRemoved)
+      .set({ email: "student@example.com", dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, seat.personId));
+    await seat.db.update(tripRows).set({ courseId: null }).where(eq(tripRows.id, seat.tripId));
+    const email = fakeEmail();
+    expect(
+      await tellCourseCertified(seat.db, input(seat), {
+        emailProvider: email.provider,
+        appOrigin: null,
+      }),
+    ).toBe("sent");
+    const [sent] = email.sent;
+    if (sent?.kind !== "course_certified") throw new Error("wrong kind");
+    expect(sent.courseTitle).toBeUndefined();
+    expect(sent.agency).toBeUndefined();
+    expect(sent.junior).toBeUndefined();
+    expect(sent.nextCourse).toBeUndefined();
+  });
+
   it("never reaches another shop's departure", async () => {
     const seat = await courseSeat();
     const email = fakeEmail();

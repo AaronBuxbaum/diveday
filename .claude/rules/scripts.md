@@ -24,8 +24,9 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   says `@guard-off <why>`. A rule test is found by the Vitest `guards` project. The holder opens
   with the sentence it holds; `pnpm check:repo agents` refuses one with no sentence, no rule file
   or a cited ADR that does not exist. State no counts.
-- **Ratchets turn one way**: `--write` banks a fall, `--absorb "<why>"` records a rise with its
-  reason. `locale` refuses any es-ES value identical to the English; name a deliberate one in
+- **A limit is a rule, never a stored count**: a number in a shared file conflicts on every branch and
+  only asks for "no worse". Refuse the breach, on changed lines if the old ones cannot all go at once.
+- `locale` refuses any es-ES value identical to the English; name a deliberate one in
   `DELIBERATELY_IDENTICAL`; a brand, acronym, course or place name goes in `src/i18n/proper-names.ts`.
 - **The agent layer is checked** by `scripts/check-agents.mjs`: skill frontmatter, the hooks table,
   every backticked path in `AGENTS.md`, these rules, `docs/agents/`, the local skills, the
@@ -41,4 +42,4 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   (ADR 20261105-ci-runs-on-the-top-of-the-stack).
 - **Skills state how, docs state what and why**; a skill that contradicts an ADR or the code is
   fixed in the same change. A reviewer agent lists only the tools it needs.
-- **A rule you loosen, you say so**: a deleted or weakened test, a changed expected answer, a lowered floor, a new `<tag>-ok:` exception or an edited check needs `## Rules changed` and a `referee-reviewer` line in the PR body (`scripts/check-referee-edits.mjs`).
+- **A rule you loosen, you say so**: a deleted or weakened test, a changed expected answer or an edited check needs `## Rules changed` and a `referee-reviewer` line in the PR body (`scripts/check-referee-edits.mjs`).
