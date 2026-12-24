@@ -53,7 +53,7 @@ describe("ReleaseForm", () => {
       },
     );
     expect(screen.getByText(PUBLISH.correctionQuestions)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Release text"), {
+    fireEvent.change(screen.getByLabelText(t("waiversStaff.fieldLabel")), {
       target: { value: `${BODY} And one more sentence.` },
     });
     expect(screen.getByText(PUBLISH.correction)).toBeTruthy();
@@ -86,9 +86,9 @@ describe("ReleaseForm", () => {
     await waitFor(() =>
       expect(screen.getByText("That didn’t publish. Question 2 needs a fix.")).toBeTruthy(),
     );
-    expect(instance(screen.getByLabelText("Release text"), HTMLTextAreaElement).value).toBe(
-      `${BODY} Edited.`,
-    );
+    expect(
+      instance(screen.getByLabelText(t("waiversStaff.fieldLabel")), HTMLTextAreaElement).value,
+    ).toBe(`${BODY} Edited.`);
     const prompts = screen.getAllByLabelText(t("waiversStaff.questions.promptLabel"));
     expect(instance(prompts[1], HTMLInputElement).value).toBe("Heard of us?");
     expect(screen.getByRole("listitem", { name: "Question 2" }).textContent).toContain(
