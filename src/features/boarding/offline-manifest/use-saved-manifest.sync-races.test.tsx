@@ -42,7 +42,6 @@ vi.mock("@/features/boarding/offline", async (importOriginal) => {
     syncOfflineManifest: vi.fn(),
   };
 });
-// The purge round has its own tests (`use-cross-shop-purge.test.tsx`).
 vi.mock("./use-cross-shop-purge", () => ({
   useCrossShopPurge: (options: PurgeOptions) => {
     purgeState.latest = options;
@@ -86,7 +85,6 @@ const sync = vi.mocked(syncOfflineManifest);
 
 const t = offlineManifestTranslator("en-US");
 
-/** A saved copy with `pending` and `rejected` roll-call events waiting on the server. */
 function withEvents(
   tripId: string,
   counts: { pending?: number; rejected?: number },
@@ -144,7 +142,6 @@ describe("useSavedManifest when something changes during a sync", () => {
     return result;
   }
 
-  /** A sync held open until the test answers it. */
   function heldSync() {
     const held = Promise.withResolvers<OfflineManifestEnvelope | null>();
     sync.mockReturnValueOnce(held.promise);

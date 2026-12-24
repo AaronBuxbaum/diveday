@@ -5,7 +5,6 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { signRollCallWitness } from "@/lib/boarding/offline-roll-call-witness";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 
-/** `signRollCallWitness` refuses a longer frontier. */
 const LONGEST_FRONTIER = 200;
 
 type Assignment = { assignmentGeneration?: number; originalPersonId?: string };
@@ -37,7 +36,6 @@ export async function readRosterAssignments(
   };
 }
 
-/** Proof of what this roster showed for one person, or null where nothing could check it later. */
 export function rosterWitness(
   copy: Pick<
     Parameters<typeof signRollCallWitness>[0],
@@ -63,7 +61,6 @@ export function rosterWitness(
   });
 }
 
-/** Every person's proof at every checkpoint, keyed the way a device looks one up. */
 export function rollCallWitnessesOf(
   copy: Omit<Parameters<typeof rosterWitness>[0], "checkpoint">,
   manifests: readonly TripManifest[],
@@ -107,7 +104,6 @@ export function offerLiveRecount(
   if (witness) context.liveRecountProof = { snapshotId: copy.snapshotId, meetingDay, witness };
 }
 
-/** Every crew member may be counted again live; a diver only while a recount or a review is owed. */
 export function offerLiveRecounts(
   copy: Omit<Parameters<typeof offerLiveRecount>[0], "checkpoint">,
   manifests: readonly TripManifest[],

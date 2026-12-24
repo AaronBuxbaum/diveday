@@ -15,7 +15,6 @@ vi.mock("@/features/boarding/offline", async (original) => ({
 const t = offlineManifestTranslator("en-US");
 const append = vi.mocked(appendOfflineRollCall);
 
-/** The copy the store hands back: this tap, last in its queue. */
 const tapped = () => ({
   ...savedCopy(),
   events: [anOfflineRollCallEvent({ bookingId: "b-priya" })],

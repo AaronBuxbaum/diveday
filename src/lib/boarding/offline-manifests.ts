@@ -320,7 +320,6 @@ export type OfflineRollCallEvent = {
   syncedAtRevision?: number;
 };
 
-/** The id a reader can quote for one mark: its seat, its crew member, or the mark itself. */
 export function offlineRollCallReference(
   event: Pick<OfflineRollCallEvent, "bookingId" | "crewPersonId" | "clientEventId">,
 ): string {

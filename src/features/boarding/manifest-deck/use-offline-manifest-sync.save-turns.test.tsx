@@ -122,9 +122,6 @@ beforeEach(() => {
   resetManifestRereadForTests();
   vi.resetAllMocks();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-  // A browser with service workers but none registered for this page (a
-  // private window, a refused registration): `ready` never settles. Asking
-  // Background Sync to take over must not hold the page's own queue on it.
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: {
@@ -163,7 +160,6 @@ function queued(...marks: OfflineManifestEnvelope["events"][number]["syncStatus"
 const open = () =>
   renderHook(({ rows }) => useOfflineManifestSync(rows, copy), { initialProps: { rows: payload } });
 
-/** Opened online, its first save and sync both done. */
 async function settledHook() {
   const hook = open();
   await waitFor(() => expect(hook.result.current.settled).toBe(true));
@@ -234,7 +230,6 @@ describe("the phone's copy changing under the page", () => {
 });
 
 describe("saving the page's rows on this phone", () => {
-  /** The next save stops after its first step until the test lets it go on. */
   function heldSave() {
     const held = Promise.withResolvers<void>();
     vi.mocked(primeOfflineManifestShell).mockReturnValueOnce(held.promise);

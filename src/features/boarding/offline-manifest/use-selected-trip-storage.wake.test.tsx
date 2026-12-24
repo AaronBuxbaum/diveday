@@ -27,7 +27,6 @@ const changed: { tell: (tripId: string, source: OfflineManifestChangeSource) => 
 };
 const LOCAL: OfflineManifestChangeSource = { origin: "same-document", reason: "record" };
 
-/** Each read of the store, held open until the test answers it. */
 let reads: PromiseWithResolvers<OfflineManifestEnvelope | null>[] = [];
 
 function showPage(state: DocumentVisibilityState) {

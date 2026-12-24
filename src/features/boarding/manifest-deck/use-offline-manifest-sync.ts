@@ -102,7 +102,6 @@ export interface OfflineManifestSyncCopy {
   refreshNoSignal: string;
 }
 
-/** What one read of the phone's queue holds; a phone with no copy holds nothing. */
 function queueCounts(envelope: OfflineManifestEnvelope | null) {
   return {
     pending: envelope ? sendableOfflineEventCount(envelope) : 0,

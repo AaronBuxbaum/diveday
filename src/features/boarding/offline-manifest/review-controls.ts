@@ -48,7 +48,6 @@ export function offlineReviewControls({
   dispatchSaved: Dispatch<SavedCopyAction>;
 }) {
   return {
-    /** Rejects unless the shop on screen is the one signed in. */
     async reviewTenant() {
       const shopSlug = await resolveTenant();
       const round = getTenantRound();

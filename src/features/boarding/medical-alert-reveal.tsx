@@ -104,7 +104,6 @@ export function MedicalAlertReveal({
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
 }) {
   const [revealed, setRevealed] = useState(() => revealedThisVisit.get(keepAs));
-  /** Every problem so far, so saying the same one again is a new toast. */
   const [problems, setProblems] = useState<("failed" | "no_signal")[]>([]);
   const problem = problems.at(-1);
   const reportProblem = (reason: "failed" | "no_signal") => setProblems((all) => [...all, reason]);
@@ -207,7 +206,6 @@ function EmergencyRead({
   onRead: (text: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  /** Each problem raised and each time it was taken down, so a repeat is a new toast. */
   const [problems, setProblems] = useState<("not_yet" | "closed" | "no_signal" | null)[]>([]);
   const reportProblem = (reason: (typeof problems)[number]) =>
     setProblems((all) => [...all, reason]);
