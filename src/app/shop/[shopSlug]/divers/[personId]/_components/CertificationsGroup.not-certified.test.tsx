@@ -109,15 +109,17 @@ describe("a card the diver does not hold", () => {
         shopSlug="blue-mantis"
       />,
     );
-    const row = screen.getByText("Not certified for this trip.").closest("li");
+    const row = screen.getByText(t("divers.file.notCertified")).closest("li");
     expect(row).not.toHaveTextContent("highest certified card");
-    const details = screen.getByText("What this trip needs").closest("details");
+    const details = screen
+      .getByText(t("divers.certifications.tripNeeds.heading"))
+      .closest("details");
     expect(details).not.toHaveAttribute("open");
     expect(details).toHaveTextContent(
       "Advanced Open Water or higher. Their highest verified card is Open Water.",
     );
     expect(details).toHaveTextContent("Deep specialty. None on file.");
-    expect(details).toHaveTextContent("Nitrox. None on file.");
+    expect(details).toHaveTextContent(t("divers.certifications.tripNeeds.nitrox"));
   });
 
   it("says only Not certified on the records row, with the reasons behind the door", () => {
@@ -126,9 +128,11 @@ describe("a card the diver does not hold", () => {
       "Not certified for this trip. Can’t board Fri, Oct 9 · 6:30 AM.",
     );
     expect(screen.getByTestId("diver-file-group-certifications")).not.toHaveAttribute("open");
-    const needs = screen.getByText("What this trip needs").closest("li");
+    const needs = screen.getByText(t("divers.certifications.tripNeeds.heading")).closest("li");
     expect(needs).toHaveTextContent("Deep specialty. None on file.");
-    expect(screen.getByText("Nitrox. None on file.")).toHaveClass("text-danger");
+    expect(screen.getByText(t("divers.certifications.tripNeeds.nitrox"))).toHaveClass(
+      "text-danger",
+    );
   });
 
   it("names a missing Deep card beside a level card waiting for a look, and keeps the door open", () => {
@@ -144,10 +148,10 @@ describe("a card the diver does not hold", () => {
         tripContext: departure,
       },
     );
-    expect(door()).toHaveTextContent("Not certified for this trip.");
+    expect(door()).toHaveTextContent(t("divers.file.notCertified"));
     expect(screen.getByTestId("diver-file-group-certifications")).toHaveAttribute("open");
     // The look is a verify task, not a missing card, so it is not in danger ink.
-    expect(screen.getByText("Certification is waiting for staff verification.")).not.toHaveClass(
+    expect(screen.getByText(t("shared.readiness.blockers.certificationPending"))).not.toHaveClass(
       "text-danger",
     );
     expect(screen.getByText("Deep specialty. None on file.")).toHaveClass("text-danger");
@@ -160,8 +164,10 @@ describe("a card the diver does not hold", () => {
       sentence: { blocker: { code: "certification_missing" } },
       tripContext: departure,
     });
-    expect(door()).not.toHaveTextContent("Not certified for this trip");
-    expect(screen.queryByText("What this trip needs")).not.toBeInTheDocument();
+    expect(door()).not.toHaveTextContent(t("today.blockerRow.certificationInsufficient"));
+    expect(
+      screen.queryByText(t("divers.certifications.tripNeeds.heading")),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a card waiting for a look off the collapse, with the door open", () => {
@@ -176,7 +182,7 @@ describe("a card the diver does not hold", () => {
         tripContext: departure,
       },
     );
-    expect(door()).not.toHaveTextContent("Not certified for this trip");
+    expect(door()).not.toHaveTextContent(t("today.blockerRow.certificationInsufficient"));
     expect(screen.getByTestId("diver-file-group-certifications")).toHaveAttribute("open");
   });
 });

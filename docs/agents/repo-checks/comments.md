@@ -4,10 +4,10 @@
 
 Comments were 23% of `src`. Every agent that opens a file pays to read them, and a comment that justifies a workaround makes the pattern look intended, so the next agent copies it.
 
-Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`, and the `mutation-ok: <why>` a breakage drill asks for, and a `<tag>-ok: <why>` in a file that tag's guard reads), and a line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision whose file exists under `docs/architecture/decisions` or `docs/product/human-decisions`.
+Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`, a `<tag>-ok` in a file that tag's guard reads), and a line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision whose file exists under `docs/architecture/decisions` or `docs/product/human-decisions`.
 
 The same diff holds history: the issue and PR numbers, ISO dates, review citations and names inside the comments of a changed file under `src`, `e2e` or `scripts` may not rise. The commit and the pull request carry who, when and which issue.
 
-The same diff holds `biome-ignore` lines under `src` and `e2e`: a file's count and the total may not rise. An exemption a rule should know about is a name the rule reads: `unshownOrder` (`src/db/platform/query-helpers.ts`) for an order nobody is shown, `byPlace` and `placeholders` (`src/components/ui/by-place.tsx`) for rows whose place is their only identity.
+A new excuse from a rule is refused by [excuses](excuses.md). An exemption a rule should know about is a name the rule reads: `unshownOrder` (`src/db/platform/query-helpers.ts`) for an order nobody is shown, `byPlace` and `placeholders` (`src/components/ui/by-place.tsx`) for rows whose place is their only identity.
 
 The fix for red is to say it in code (rename, extract a named function or constant, let a type carry it), and to put guidance an agent needs into the lint rule or guard that fires on the mistake. Comments are found line by line, not parsed: a quote opens a string unless a letter or digit stands before it (so an apostrophe in JSX text does not), and a `//` or `/*` inside a string, a template literal across lines included, is not read as a comment.

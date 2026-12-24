@@ -8,6 +8,7 @@ import { deleteDiver } from "@/features/people/divers";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAs } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import ComputerDivesPage from "../computer-dives/page";
 import MergePage from "../merge/[survivorId]/page";
 import DiverDetailPage from "../page";
@@ -69,7 +70,8 @@ describe("the diver record's one primary", () => {
   it("is on none of the pages under the record", async () => {
     await signInAs("owner");
     const shopSlug = ctx.shop.slug;
-    const [personId = "", survivorId = ""] = await everyDiverId();
+    const { id: personId } = await insertPerson(ctx.db, ctx.shop.id);
+    const { id: survivorId } = await insertPerson(ctx.db, ctx.shop.id);
     const [signed] = await ctx.db
       .select({ recordId: waiverRecords.id, personId: waiverRecords.personId })
       .from(waiverRecords)

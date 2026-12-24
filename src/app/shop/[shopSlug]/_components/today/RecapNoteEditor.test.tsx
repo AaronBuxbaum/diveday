@@ -30,7 +30,7 @@ describe("the settled station's post-trip recap note", () => {
     );
     // Twice: once as the summary's quiet line, once as the textarea's value.
     expect(screen.getAllByText("Eagle ray on the second dive!")).not.toHaveLength(0);
-    expect(screen.getByRole("textbox", { name: "Note to divers" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: t("trips.recapNote.heading") })).toHaveValue(
       "Eagle ray on the second dive!",
     );
   });
@@ -46,8 +46,8 @@ describe("the settled station's post-trip recap note", () => {
         }}
       />,
     );
-    expect(screen.getByText("No note yet. Recaps go out without one.")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Note to divers" })).toHaveValue("");
+    expect(screen.getByText(t("trips.recapNote.emptySummary"))).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: t("trips.recapNote.heading") })).toHaveValue("");
   });
 
   it("stays closed until it is opened — the departures list is a reconciliation, not a form", () => {
@@ -100,10 +100,10 @@ describe("the settled station's post-trip recap note", () => {
         }}
       />,
     );
-    expect(screen.getByText("Recap")).toBeInTheDocument();
+    expect(screen.getByText(t("closeout.recap.summaryHeading"))).toBeInTheDocument();
     expect(screen.getByText(/Automatic recap sending begins in/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pause automatic sending" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("closeout.recap.pause") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("closeout.recap.send") })).toBeInTheDocument();
   });
 
   it("says the recap is waiting to send exactly once, open or closed", () => {
@@ -156,7 +156,7 @@ describe("the settled station's post-trip recap note", () => {
         }}
       />,
     );
-    expect(screen.getByRole("textbox", { name: "Note to divers" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: t("trips.recapNote.heading") })).toBeDisabled();
     expect(
       screen.getAllByText("This recap was sent at 4:00 PM. The note and photos are now locked.")[0],
     ).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("the settled station's post-trip recap note", () => {
     expect(screen.queryByRole("button", { name: "Choose a photo" })).not.toBeInTheDocument();
     // The tile sits in the same list as the photo it will join.
     const gallery = screen
-      .getByRole("img", { name: "Crew photo from this departure" })
+      .getByRole("img", { name: t("closeout.crewPhotos.photoAlt") })
       .closest("ul");
     expect(gallery).toContainElement(picker);
   });
@@ -219,7 +219,9 @@ describe("the recap's photos with recap photos switched off", () => {
     );
     expect(screen.queryByLabelText("Add a photo")).not.toBeInTheDocument();
     // What is there stays, so staff can still take one down.
-    expect(screen.getByRole("img", { name: "Crew photo from this departure" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: t("closeout.crewPhotos.photoAlt") }),
+    ).toBeInTheDocument();
     expect(document.querySelectorAll('input[name="photoId"]').length).toBeGreaterThanOrEqual(2);
     // Said once, above the galleries: divers see none of these.
     expect(screen.getAllByText(t("trips.recapPhotos.hiddenFromDivers"))).toHaveLength(1);
@@ -277,7 +279,7 @@ describe("the recap row at rest", () => {
     const { container } = renderClosed();
     const summary = container.querySelector("summary");
     const [label, note] = [...(summary?.children ?? [])];
-    expect(label).toHaveTextContent("Recap");
+    expect(label).toHaveTextContent(t("closeout.recap.summaryHeading"));
     expect(label).toHaveClass(ledgerKindColumnClass, "shrink-0");
     expect(note).toHaveTextContent(WAITING);
     expect(summary).toHaveClass("gap-x-3");

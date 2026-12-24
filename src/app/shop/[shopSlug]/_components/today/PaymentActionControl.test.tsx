@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InvoiceResendState } from "@/app/actions/invoice-resend-types";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 
 vi.mock("@/app/actions/invoices", () => ({
@@ -11,6 +12,8 @@ vi.mock("@/app/actions/invoices", () => ({
 
 import { resendInvoiceAction } from "@/app/actions/invoices";
 import { PaymentActionControl } from "./PaymentActionControl";
+
+const staff = staffTranslator("en-US");
 
 const mockResend = vi.mocked(resendInvoiceAction);
 
@@ -36,13 +39,19 @@ describe("PaymentActionControl", () => {
         hostedInvoiceUrl="https://invoice.stripe.com/i/acct_1/in_1"
       />,
     );
-    expect(screen.getByRole("button", { name: "Copy payment link" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("today.paymentAction.copyLink") }),
+    ).toBeInTheDocument();
 
     rerender(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
-    expect(screen.queryByRole("button", { name: "Copy payment link" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("today.paymentAction.copyLink") }),
+    ).toBeNull();
     // Resend invoice stays available either way — a hosted link may not exist
     // yet even though the invoice itself does.
-    expect(screen.getByRole("button", { name: "Resend invoice" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+    ).toBeInTheDocument();
   });
 
   it("copies the diver's hosted payment link to the clipboard", async () => {
@@ -55,7 +64,7 @@ describe("PaymentActionControl", () => {
     );
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy payment link" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("today.paymentAction.copyLink") }));
     });
 
     expect(writeText).toHaveBeenCalledWith("https://invoice.stripe.com/i/acct_1/in_1");
@@ -67,11 +76,15 @@ describe("PaymentActionControl", () => {
     renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Resend invoice" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+      );
     });
 
     expect(mockResend).toHaveBeenCalledWith({ status: "idle" }, expect.any(FormData));
-    expect(screen.getByRole("status")).toHaveTextContent("Invoice resent.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      staff("today.paymentAction.invoiceResent"),
+    );
   });
 
   it("surfaces a worded error — never a silent failure — when the resend can't go out", async () => {
@@ -82,11 +95,13 @@ describe("PaymentActionControl", () => {
     renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Resend invoice" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+      );
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Still couldn’t resend it. Open the trip to check the order.",
+      staff("today.paymentAction.errors.failed"),
     );
   });
 
@@ -98,7 +113,9 @@ describe("PaymentActionControl", () => {
     renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Resend invoice" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+      );
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -114,11 +131,13 @@ describe("PaymentActionControl", () => {
     renderStaff(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Resend invoice" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+      );
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Payments aren’t connected for this shop yet.",
+      staff("today.paymentAction.errors.notConfigured"),
     );
   });
 });

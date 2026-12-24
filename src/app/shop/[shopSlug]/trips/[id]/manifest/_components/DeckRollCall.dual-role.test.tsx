@@ -4,11 +4,14 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
 import { DeckRollCall } from "./DeckRollCall";
 import { boardedAt, diver, notBackAt } from "./diver-roll-call.test-support";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
+
+const staff = staffTranslator("en-US");
 
 beforeAll(loadLiveDeckWords);
 afterEach(cleanup);
@@ -88,7 +91,7 @@ function dualRole(state: "boarded" | "missing" | "awaiting" | "conflict" = "boar
 it("counts six physical people while retaining seven independently selectable role records", () => {
   const { guestAction, crewAction } = dualRole();
   expect(screen.getByText("6 of 6 people accounted for")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   expect(screen.getByRole("button", { name: "Shared Person · Guest" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Shared Person · Crew" })).toBeVisible();
   expect(guestAction).not.toHaveBeenCalled();
@@ -106,7 +109,7 @@ it.each(["missing", "awaiting", "conflict"] as const)(
 
 it("records guest and crew roles in separate scalar submissions with separate receipts", async () => {
   const { guestAction, crewAction } = dualRole("awaiting");
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
@@ -117,8 +120,8 @@ it("records guest and crew roles in separate scalar submissions with separate re
   expect(guest.get("bookingId")).toBe("seat-0");
   expect(guest.get("status")).toBe("boarded");
   expect(guest.has("personId")).toBe(false);
-  expect(await screen.findByText("Aboard recorded")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  expect(await screen.findByText(staff("manifest.deck.savedAboard"))).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
@@ -129,7 +132,7 @@ it("records guest and crew roles in separate scalar submissions with separate re
   expect(member.get("personId")).toBe("person-0");
   expect(member.get("status")).toBe("boarded");
   expect(member.has("bookingId")).toBe(false);
-  expect(await screen.findByText("Aboard recorded")).toBeVisible();
+  expect(await screen.findByText(staff("manifest.deck.savedAboard"))).toBeVisible();
 });
 
 it.each(["Guest", "Crew"] as const)(
@@ -138,7 +141,7 @@ it.each(["Guest", "Crew"] as const)(
     const { guestAction, crewAction } = dualRole("awaiting");
     const action = role === "Guest" ? guestAction : crewAction;
     const other = role === "Guest" ? crewAction : guestAction;
-    fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
     fireEvent.click(screen.getByRole("button", { name: `Shared Person · ${role}` }));
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),

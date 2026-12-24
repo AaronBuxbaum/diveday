@@ -26,8 +26,8 @@ describe("DepartureDayNav", () => {
         />
       </>,
     );
-    expect(screen.queryByRole("link", { name: "Earlier days" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Later days" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: t("bookings.new.day.earlier") })).toBeNull();
+    expect(screen.getByRole("link", { name: t("bookings.new.day.later") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis?call=1&from=2026-10-09",
     );
@@ -54,7 +54,7 @@ describe("DepartureDayNav", () => {
         />
       </>,
     );
-    expect(screen.getByRole("link", { name: "Earlier days" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t("bookings.new.day.earlier") })).toBeInTheDocument();
     const hidden = container.querySelector('input[type="hidden"][name="request"]');
     expect(hidden).toHaveAttribute("value", "0b8a0c9e-0000-4000-8000-000000000001");
     expect(container.querySelector('input[type="hidden"][name="call"]')).toHaveAttribute(

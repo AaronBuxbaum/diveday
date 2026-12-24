@@ -47,7 +47,9 @@ describe("PartyPaymentSection", () => {
       expect(screen.getByRole("radio", { name })).toBeRequired();
     }
     expect(screen.queryByTestId("party-payment-split")).toBeNull();
-    expect(screen.getByRole("button", { name: "Show the split" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("trips.roster.partyPay.preview") }),
+    ).toBeInTheDocument();
   });
 
   it("shows the server's split, seat by seat, and what is still owed, before the confirm", () => {

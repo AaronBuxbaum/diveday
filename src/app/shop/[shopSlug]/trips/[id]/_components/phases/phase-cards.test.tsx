@@ -94,11 +94,11 @@ describe("Gear to pack, the day before", () => {
     render(
       <GearToPackCard gear={gear()} prepHref="/prep" buddyTeamsHref={null} locale="en-US" t={t} />,
     );
-    const card = screen.getByRole("region", { name: "Gear to pack" });
+    const card = screen.getByRole("region", { name: t("trips.clock.ready.gearHeading") });
     expect(within(card).getByText("10 air, 2 nitrox")).toBeVisible();
     expect(within(card).getByText(/3 of 4 sized/)).toBeVisible();
     expect(within(card).getByText("Fit at check-in: Ana Ruiz")).toBeVisible();
-    expect(within(card).getByText("Everyone has said")).toBeVisible();
+    expect(within(card).getByText(t("trips.clock.ready.weightsSaid"))).toBeVisible();
     expect(within(card).getByText("6 lunches")).toBeVisible();
     expect(within(card).getByRole("link", { name: "Pull list" })).toHaveAttribute("href", "/prep");
     expect(within(card).queryByRole("link", { name: "Buddy teams" })).toBeNull();
@@ -118,7 +118,7 @@ describe("Gear to pack, the day before", () => {
         t={t}
       />,
     );
-    expect(screen.getByText("Nobody rents")).toBeVisible();
+    expect(screen.getByText(t("trips.clock.ready.noRentals"))).toBeVisible();
     expect(screen.queryByText("Lunch")).toBeNull();
     expect(screen.getByRole("link", { name: "Buddy teams" })).toHaveAttribute("href", "/manifest");
   });
@@ -142,8 +142,8 @@ describe("Tomorrow's water", () => {
         callOffHref: "/trip?blowout=1",
       }),
     );
-    const card = screen.getByRole("region", { name: "Tomorrow’s water" });
-    expect(within(card).getByText("No forecast for these sites")).toBeVisible();
+    const card = screen.getByRole("region", { name: t("trips.clock.ready.waterHeading") });
+    expect(within(card).getByText(t("trips.clock.ready.noForecast"))).toBeVisible();
     expect(within(card).getByRole("link", { name: "Call it off for weather" })).toHaveAttribute(
       "href",
       "/trip?blowout=1",
@@ -159,7 +159,7 @@ describe("Tomorrow's water", () => {
         callOffHref: null,
       }),
     );
-    expect(screen.queryByText("No forecast for these sites")).toBeNull();
+    expect(screen.queryByText(t("trips.clock.ready.noForecast"))).toBeNull();
     expect(screen.getByText("High tide at 9:12 AM")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Call it off for weather" })).toBeNull();
   });

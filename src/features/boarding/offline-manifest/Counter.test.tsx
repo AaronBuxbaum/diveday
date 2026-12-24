@@ -7,10 +7,13 @@ import {
   loadOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -90,7 +93,9 @@ describe("OfflineManifestView — the counter", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const row = within(counter).getByRole("button", { name: /Priya Shah/ });
     // The visible word, not a screen-reader label: this page's *other* list
     // boards people, and a row that is a name beside a circle does not say
@@ -107,7 +112,9 @@ describe("OfflineManifestView — the counter", () => {
     vi.mocked(appendOfflineArrival).mockResolvedValue(envelope);
     render(<OfflineManifestView />);
     await openDeckDetails();
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const row = within(counter).getByRole("button", { name: `${fullName} Check in` });
     expect(within(row).getByText(fullName, { exact: true })).toBeVisible();
     fireEvent.click(row);
@@ -148,7 +155,9 @@ describe("OfflineManifestView — the counter", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     fireEvent.click(within(counter).getByRole("button", { name: /Priya Shah/ }));
 
     await waitFor(() =>
@@ -162,10 +171,9 @@ describe("OfflineManifestView — the counter", () => {
     // lands: the desk's tap reaches the desk's writer and nothing else.
     expect(vi.mocked(appendOfflineRollCall)).not.toHaveBeenCalled();
 
-    const settled = await within(screen.getByRole("region", { name: "At the counter" })).findByRole(
-      "button",
-      { name: /Priya Shah/ },
-    );
+    const settled = await within(
+      screen.getByRole("region", { name: staff("shared.offlineManifest.single.counter.heading") }),
+    ).findByRole("button", { name: /Priya Shah/ });
     expect(settled).toHaveAttribute("aria-pressed", "true");
     expect(settled).toHaveTextContent("Checked in");
   });
@@ -188,7 +196,9 @@ describe("OfflineManifestView — the counter", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     fireEvent.click(within(counter).getByRole("button", { name: /Priya Shah/ }));
 
     await waitFor(() =>
@@ -215,7 +225,9 @@ describe("OfflineManifestView — the counter", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     expect(within(counter).queryByRole("button", { name: /Priya Shah/ })).not.toBeInTheDocument();
     expect(within(counter).getByText("Priya Shah")).toBeInTheDocument();
   });
@@ -240,7 +252,9 @@ describe("OfflineManifestView — the counter", () => {
     );
     render(<OfflineManifestView />);
     await openDeckDetails();
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     // One status line, no "when saved": the page's banner says that once (B01).
     expect(within(counter).getByText("Turned away")).toBeInTheDocument();
     expect(within(counter).queryByText("Not here")).toBeNull();
@@ -252,7 +266,9 @@ describe("OfflineManifestView — the counter", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     expect(within(counter).queryByRole("button", { name: /Priya Shah/ })).not.toBeInTheDocument();
     expect(within(counter).getByText("Priya Shah")).toBeInTheDocument();
     // The desk's record on the row's one status line, in plain ink: a release
@@ -263,7 +279,7 @@ describe("OfflineManifestView — the counter", () => {
     // control is gone and must not be borrowed as one.
     expect(within(counter).queryByText(/Blocked/)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
     fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
     expect(screen.getByRole("button", { name: "Record Priya Shah aboard" })).toBeEnabled();
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
@@ -309,7 +325,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     // The refusal stands: the row is back to offering the tap, which is what
     // keeps "Checked in" off a seat the counter refused.
     expect(within(counter).getByRole("button", { name: /Priya Shah/ })).toHaveTextContent(
@@ -336,7 +354,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     expect(within(counter).getByText(/no longer on the boat’s list/)).toBeInTheDocument();
     expect(
       within(counter).getByText(/canceled or marked not here at the desk/),
@@ -357,7 +377,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     expect(within(counter).getByText(/the crew recorded them aboard/)).toBeInTheDocument();
   });
 
@@ -368,9 +390,11 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     expect(
-      within(counter).getByText("DiveDay did not apply this tap. Open the live counter."),
+      within(counter).getByText(staff("shared.offlineManifest.single.counter.refusedGeneric")),
     ).toBeInTheDocument();
     expect(within(counter).queryByText(/readiness stopped clearing them/)).toBeNull();
   });
@@ -389,7 +413,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const row = within(counter).getByRole("button", { name: /Priya Shah/ });
     expect(row).toHaveTextContent("Checked in");
     expect(row).not.toHaveTextContent("when saved");
@@ -409,7 +435,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const row = within(screen.getByRole("region", { name: "At the counter" })).getByRole("button", {
+    const row = within(
+      screen.getByRole("region", { name: staff("shared.offlineManifest.single.counter.heading") }),
+    ).getByRole("button", {
       name: /Priya Shah/,
     });
     expect(row).toHaveTextContent("Checked in");
@@ -424,7 +452,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const name = within(counter).getByText("Priya Shah");
     const line = instance(name.nextElementSibling, HTMLElement);
     expect(line).toHaveClass("text-danger");
@@ -448,7 +478,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const names = within(counter)
       .getAllByRole("button")
       .map((button) => button.textContent ?? "");
@@ -475,7 +507,9 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: staff("shared.offlineManifest.single.counter.heading"),
+    });
     const rows = within(counter)
       .getAllByRole("listitem")
       .map((item) => item.textContent ?? "");
@@ -497,9 +531,13 @@ describe("OfflineManifestView — the counter's harder readings", () => {
     render(<OfflineManifestView />);
     await openDeckDetails();
 
-    expect(screen.queryByRole("region", { name: "At the counter" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", {
+        name: staff("shared.offlineManifest.single.counter.heading"),
+      }),
+    ).not.toBeInTheDocument();
     // The roll call it was sitting on top of is still there.
     expect(screen.getByRole("heading", { name: "Roll call" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Start roll call" })).toBeVisible();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.start") })).toBeVisible();
   });
 });

@@ -48,9 +48,9 @@ describe("HelpRequestControl", () => {
     renderControl();
     fireEvent.click(screen.getByRole("button", { name: "Arrange help" }));
     expect(screen.getByLabelText("Crew member")).toBeTruthy();
-    expect(screen.getByText("Speak to them first, then confirm.")).toBeTruthy();
+    expect(screen.getByText(t("today.helpRequest.speakFirst"))).toBeTruthy();
     expect(screen.getByText("Departure meeting: North dock · Meet by the blue flag")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Confirm helper" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("today.helpRequest.confirmHelper") })).toBeTruthy();
     expect(document.querySelector('input[name="expectedRevision"]')).toHaveValue("7");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByLabelText("Crew member")).toBeNull();
@@ -59,7 +59,7 @@ describe("HelpRequestControl", () => {
   it("offers completion only for an assigned helper, with a separate change action", () => {
     const { rerender } = renderControl("acknowledged", true);
     expect(screen.getByRole("button", { name: "Change helper" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Help completed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("today.helpRequest.markHandled") })).toBeTruthy();
     expect(document.querySelector('input[name="expectedRevision"]')).toHaveValue("7");
     rerender(
       <HelpRequestProvider>
@@ -76,7 +76,7 @@ describe("HelpRequestControl", () => {
       </HelpRequestProvider>,
     );
     expect(screen.getByRole("button", { name: "Arrange help" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Help completed" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("today.helpRequest.markHandled") })).toBeNull();
   });
 
   it("folds a successful assignment, returns focus, and reopens on the saved helper", async () => {
@@ -91,7 +91,7 @@ describe("HelpRequestControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Arrange help" }));
     fireEvent.change(screen.getByLabelText("Crew member"), { target: { value: "person-1" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm helper" }));
+      fireEvent.click(screen.getByRole("button", { name: t("today.helpRequest.confirmHelper") }));
     });
     expect(screen.queryByLabelText("Crew member")).toBeNull();
     expect(screen.getByRole("button", { name: "Arrange help" })).toHaveFocus();
@@ -123,7 +123,7 @@ describe("HelpRequestControl", () => {
     fireEvent.click(screen.getByRole("button", { name: "Arrange help" }));
     fireEvent.change(screen.getByLabelText("Crew member"), { target: { value: "person-1" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm helper" }));
+      fireEvent.click(screen.getByRole("button", { name: t("today.helpRequest.confirmHelper") }));
     });
     const select = screen.getByLabelText("Crew member");
     const form = select.closest("form");
@@ -186,9 +186,9 @@ describe("HelpRequestProvider", () => {
       </HelpRequestProvider>,
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Help completed" }));
+      fireEvent.click(screen.getByRole("button", { name: t("today.helpRequest.markHandled") }));
     });
-    expect(await screen.findByText("Help marked complete.")).toBeTruthy();
+    expect(await screen.findByText(t("today.helpRequest.completed"))).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     });
@@ -197,7 +197,7 @@ describe("HelpRequestProvider", () => {
   it("shows why an undo was refused, though the handled request has no row", async () => {
     await submitUndo({ ok: false, requestId: "request-9", intent: "undo", reason: "stale" });
     expect((await screen.findByRole("alert")).textContent).toBe(t("today.helpRequest.undoRefused"));
-    expect(screen.queryByText("Help marked complete.")).toBeNull();
+    expect(screen.queryByText(t("today.helpRequest.completed"))).toBeNull();
   });
 
   it("shows a failed undo that was not a refusal as a plain failure", async () => {

@@ -20,7 +20,7 @@ const topGap = (element: Element | null) =>
 describe("the deleted diver's panel", () => {
   it("sits under the acts row at the status ledger's own gap", () => {
     render(<RestoreDiver personId="11111111-1111-4111-8111-111111111111" canRestore t={t} />);
-    const panel = screen.getByRole("region", { name: "This diver is deleted" });
+    const panel = screen.getByRole("region", { name: t("divers.removed.heading") });
     cleanup();
     const { container } = render(
       <DiverStatusLedger

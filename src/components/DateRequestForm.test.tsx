@@ -2,10 +2,13 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEAD_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { diverTranslator } from "@/i18n/messages";
 import type { DateRequestCopy, InquiryFormState } from "@/lib/training/course-inquiry";
 import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { DateRequestForm } from "./DateRequestForm";
+
+const diver = diverTranslator("en-US");
 
 const copy: DateRequestCopy = {
   heading: "Get in touch",
@@ -223,9 +226,7 @@ describe("DateRequestForm — a request the shop can answer", () => {
     pickExperience();
     fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
 
-    expect(
-      screen.getByText("Leave an email or a phone number so we can reply."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("inquiry.errors.contactRequired"))).toBeInTheDocument();
     expect(submitInquiry).not.toHaveBeenCalled();
   });
 
@@ -250,14 +251,10 @@ describe("DateRequestForm — a request the shop can answer", () => {
 
     pickExperience();
     fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
-    expect(
-      screen.getByText("Leave an email or a phone number so we can reply."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("inquiry.errors.contactRequired"))).toBeInTheDocument();
 
     fillEmail();
-    expect(
-      screen.queryByText("Leave an email or a phone number so we can reply."),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("inquiry.errors.contactRequired"))).not.toBeInTheDocument();
   });
 });
 
@@ -520,7 +517,7 @@ describe("DateRequestForm — what the request is about", () => {
     pickExperience();
     fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));
 
-    expect(screen.getByText("Tell us what you’d like to dive before sending.")).toBeInTheDocument();
+    expect(screen.getByText(diver("inquiry.errors.interestRequired"))).toBeInTheDocument();
     expect(submitInquiry).not.toHaveBeenCalled();
   });
 

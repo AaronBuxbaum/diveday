@@ -2,8 +2,11 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { OfflineManifestList } from "./ManifestList";
 import { savedCopy } from "./section-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 // The version banner asks the store for the worker's build on mount; jsdom has
 // no worker, so "nothing to warn about" is the answer.
@@ -47,7 +50,9 @@ describe("OfflineManifestList", () => {
       expect(notice.closest('[role="status"]')).not.toBeNull();
       expect(
         getByText(
-          locale === "en-US" ? "Saved copies are recent." : "Las copias guardadas son recientes.",
+          locale === "en-US"
+            ? staff("shared.offlineManifest.list.freshnessAllCurrent")
+            : "Las copias guardadas son recientes.",
         ),
       ).not.toBeNull();
     });

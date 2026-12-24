@@ -34,8 +34,11 @@ import {
   renderSpine,
 } from "./day-spine.test-support";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { keysOf } from "@/lib/platform/typed-record";
 import { instance } from "@/test/narrow";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -96,7 +99,9 @@ describe("the evening reading", () => {
     const group = screen.getByRole("heading", { name: "Last roll call · yesterday" }).parentElement;
     expect(group).not.toBeNull();
     expect(within(instance(group, HTMLElement)).getByText("Dusk Reef")).toBeInTheDocument();
-    expect(within(instance(group, HTMLElement)).getByText("All home")).toBeInTheDocument();
+    expect(
+      within(instance(group, HTMLElement)).getByText(staff("closeout.departures.status.all_home")),
+    ).toBeInTheDocument();
     expect(group?.querySelector("time")?.getAttribute("dateTime")).toBe("2026-08-26T22:30:00.000Z");
   });
 
@@ -124,7 +129,7 @@ describe("the evening reading", () => {
       within(needsYou).getByText("Confirm the shop units", { exact: true }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Confirm the shop units", { exact: true })).toHaveLength(1);
-    expect(screen.queryByText("At the desk")).toBeNull();
+    expect(screen.queryByText(staff("settings.dockDay.groups.desk"))).toBeNull();
   });
 
   it("keeps a settled station's diver-only sentence when the crew were never counted", () => {
@@ -147,7 +152,7 @@ describe("the evening reading", () => {
       evening: evening([closed({ tripId: "t1", booked: 1, sailed: 0 })]),
     });
 
-    expect(screen.getByText("Nobody was aboard.")).toBeInTheDocument();
+    expect(screen.getByText(staff("closeout.departures.detail.allHome"))).toBeInTheDocument();
     expect(screen.queryByText("0 of 0 back")).toBeNull();
   });
 
@@ -176,7 +181,7 @@ describe("the evening reading", () => {
     // It moved to the departure's Details tab:
     // the day spine is where the desk looks for what needs doing.
     renderSpine({ departures: [], evening: evening([closed({ tripId: "t1", booked: 8 })]) });
-    expect(screen.queryByText("Unsold seats")).toBeNull();
+    expect(screen.queryByText(staff("trips.openSeats.label"))).toBeNull();
     expect(screen.queryByText(/went unsold/)).toBeNull();
   });
 
@@ -211,7 +216,7 @@ describe("the evening reading", () => {
         headCountCloses: new Map([["t1", { closedAt: hoursFromNow(-3), closedBy: "Sal Moretti" }]]),
       }),
     });
-    const label = screen.getByText("All home");
+    const label = screen.getByText(staff("closeout.departures.status.all_home"));
     const block = label.parentElement;
     expect(block?.querySelector("svg")).toBeNull();
     expect(block).toContainElement(screen.getByText(/, 10 back by /));
@@ -234,7 +239,7 @@ describe("the evening reading", () => {
         }),
       ]),
     });
-    const label = screen.getByText("Unreconciled");
+    const label = screen.getByText(staff("closeout.departures.status.unreconciled"));
     const block = label.parentElement;
     const sentence = block?.querySelector(".text-danger");
     expect(sentence?.textContent).toBeTruthy();
@@ -450,7 +455,7 @@ describe("the evening reading", () => {
       }),
     });
 
-    expect(screen.getByText("All home")).toBeInTheDocument();
+    expect(screen.getByText(staff("closeout.departures.status.all_home"))).toBeInTheDocument();
     expect(screen.getByText(/10 passengers and 2 crew out, 12 back by/)).toBeInTheDocument();
     expect(screen.getByText("Last roll call closed by Keiko Tanaka")).toBeInTheDocument();
   });

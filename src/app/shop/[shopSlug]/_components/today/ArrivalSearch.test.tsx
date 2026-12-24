@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo, router } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { ArrivalSearch } from "./ArrivalSearch";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis"));
 
@@ -18,7 +22,7 @@ describe("ArrivalSearch", () => {
     vi.useFakeTimers();
     renderStaff(<ArrivalSearch query="" />);
 
-    fireEvent.input(screen.getByRole("searchbox", { name: "Find an arriving diver" }), {
+    fireEvent.input(screen.getByRole("searchbox", { name: staff("shopHome.arrivals.label") }), {
       target: { value: "not-a-real-diver" },
     });
 
@@ -34,7 +38,7 @@ describe("ArrivalSearch", () => {
 
   it("clears the lookup at once when the box is emptied", () => {
     renderStaff(<ArrivalSearch query="Nadia" />);
-    fireEvent.input(screen.getByRole("searchbox", { name: "Find an arriving diver" }), {
+    fireEvent.input(screen.getByRole("searchbox", { name: staff("shopHome.arrivals.label") }), {
       target: { value: "" },
     });
     expect(router.replace).toHaveBeenLastCalledWith("/shop/blue-mantis", { scroll: false });
@@ -44,7 +48,7 @@ describe("ArrivalSearch", () => {
   it("takes focus on arrival", () => {
     renderStaff(<ArrivalSearch query="" />);
     expect(document.activeElement).toBe(
-      screen.getByRole("searchbox", { name: "Find an arriving diver" }),
+      screen.getByRole("searchbox", { name: staff("shopHome.arrivals.label") }),
     );
   });
   it("leaves focus alone while the booking panel is open", () => {
@@ -94,7 +98,7 @@ describe("ArrivalSearch", () => {
       </main>,
     );
     expect(document.activeElement).toBe(
-      screen.getByRole("searchbox", { name: "Find an arriving diver" }),
+      screen.getByRole("searchbox", { name: staff("shopHome.arrivals.label") }),
     );
   });
 });

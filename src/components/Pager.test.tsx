@@ -5,6 +5,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { Pager, type PagerWords, staffPagerWords } from "./Pager";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const words = staffPagerWords(staffTranslator("en-US"));
@@ -77,7 +79,9 @@ describe("Pager", () => {
 
   it("names its navigation landmark from the shared key set", () => {
     render(<Pager page={2} pageCount={3} href={href} words={words} />);
-    expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: staff("shared.pager.label") }),
+    ).toBeInTheDocument();
   });
 
   it("speaks the reader's language, not the shop's default", () => {
@@ -125,14 +129,14 @@ describe("Pager", () => {
    */
   it("owns its offset from the list above it", () => {
     render(<Pager page={2} pageCount={3} href={href} words={words} />);
-    const nav = screen.getByRole("navigation", { name: "Pages" });
+    const nav = screen.getByRole("navigation", { name: staff("shared.pager.label") });
     expect(nav).toHaveClass("mt-6", "grid", "grid-cols-2", "sm:grid-cols-[1fr_auto_1fr]");
   });
 
   it("takes no margin from a caller", () => {
     // @ts-expect-error — there is no `className` to pass: the offset is the pager's own.
     render(<Pager page={2} pageCount={3} href={href} words={words} className="mt-8" />);
-    const nav = screen.getByRole("navigation", { name: "Pages" });
+    const nav = screen.getByRole("navigation", { name: staff("shared.pager.label") });
     expect(nav).not.toHaveClass("mt-8");
     expect(nav).toHaveClass("mt-6");
   });
@@ -159,7 +163,7 @@ describe("Pager", () => {
     "gives the readout its own row below sm and the middle column from sm, with no empty stand-in, on the %s page",
     (_where, page, links) => {
       render(<Pager page={page} pageCount={7} href={href} words={words} />);
-      const nav = screen.getByRole("navigation", { name: "Pages" });
+      const nav = screen.getByRole("navigation", { name: staff("shared.pager.label") });
       const readout = screen.getByText(`Page ${page} of 7`);
 
       expect(nav).toHaveClass("grid", "grid-cols-2", "sm:grid-cols-[1fr_auto_1fr]");

@@ -2,11 +2,14 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { aRentalFit } from "@/test/diver-profile";
 import { instance } from "@/test/narrow";
 import { aSeatReadiness } from "@/test/seat-readiness";
 import { chooseGuestAction, entry, openGuestMenu, renderRoster } from "./roster.test-support";
 import type { RentalFitByBooking } from "./types";
+
+const staff = staffTranslator("en-US");
 
 /** A fit stated and renting nothing: no gear to fit. */
 const ownGear = (ids: string[]): RentalFitByBooking =>
@@ -65,15 +68,14 @@ describe("a row says the name, one phrase, and one button", () => {
     const cantBoard = group("cantBoard");
     expect(
       within(cantBoard).getByRole("button", { name: "Nadia Nocontact" }),
-    ).toHaveAccessibleDescription("Waiver unsigned, nothing could be sent");
-    expect(within(cantBoard).getByRole("link", { name: "Sign at the counter" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/trip-1/party/n/waivers",
-    );
+    ).toHaveAccessibleDescription(staff("trips.fixList.reason.waiverNothingSent"));
+    expect(
+      within(cantBoard).getByRole("link", { name: staff("trips.partyWaiverQueue.counter") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1/party/n/waivers");
     // An emailed guest's waiver is still the one sent and not signed.
     expect(
       within(cantBoard).getByRole("button", { name: "Mateo Mailed" }),
-    ).toHaveAccessibleDescription("Waiver sent, not signed");
+    ).toHaveAccessibleDescription(staff("trips.fixList.reason.waiverPending"));
   });
 
   it("counts a guest on a shared inbox as reached: the seat's mail goes there", () => {
@@ -93,8 +95,10 @@ describe("a row says the name, one phrase, and one button", () => {
     const cantBoard = group("cantBoard");
     expect(
       within(cantBoard).getByRole("button", { name: "Leo Lopez" }),
-    ).toHaveAccessibleDescription("Waiver sent, not signed");
-    expect(within(cantBoard).queryByRole("link", { name: "Sign at the counter" })).toBeNull();
+    ).toHaveAccessibleDescription(staff("trips.fixList.reason.waiverPending"));
+    expect(
+      within(cantBoard).queryByRole("link", { name: staff("trips.partyWaiverQueue.counter") }),
+    ).toBeNull();
   });
 
   it("puts a blocked guest under Can't board yet with the one remedy", () => {
@@ -105,16 +109,15 @@ describe("a row says the name, one phrase, and one button", () => {
       phase: "ready",
     });
     const cantBoard = group("cantBoard");
-    expect(within(cantBoard).getByText("Can’t board yet")).toBeVisible();
+    expect(within(cantBoard).getByText(staff("trips.fixList.groups.cantBoard"))).toBeVisible();
     expect(
       within(cantBoard).getByRole("button", { name: "Priya Sharma" }),
-    ).toHaveAccessibleDescription("No card on file");
-    expect(within(cantBoard).getByRole("link", { name: "Check cards" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/divers/p-a#cards",
-    );
+    ).toHaveAccessibleDescription(staff("trips.fixList.reason.certificationMissing"));
+    expect(
+      within(cantBoard).getByRole("link", { name: staff("trips.fixList.remedy.reviewCards") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/divers/p-a#cards");
     // The full sentence waits on the opened guest.
-    expect(screen.queryByText("No certification is on file for this trip.")).toBeNull();
+    expect(screen.queryByText(staff("shared.readiness.blockers.certificationMissing"))).toBeNull();
   });
 
   it("files a guest with only an advisory under Worth a minute, never as blocked", () => {
@@ -194,7 +197,7 @@ describe("a row says the name, one phrase, and one button", () => {
     );
     expect(
       within(worth).getByRole("button", { name: "Sam Whitfield" }),
-    ).toHaveAccessibleDescription("Hasn’t dived in a while");
+    ).toHaveAccessibleDescription(staff("trips.fixList.reason.recency"));
   });
 
   it("draws every row's remedy secondary: the one primary is the phase heading's", () => {
@@ -208,9 +211,11 @@ describe("a row says the name, one phrase, and one button", () => {
       selectedBookingId: null,
       phase: "ready",
     });
-    expect(within(group("cantBoard")).getByRole("link", { name: "Check cards" })).not.toHaveClass(
-      "bg-primary",
-    );
+    expect(
+      within(group("cantBoard")).getByRole("link", {
+        name: staff("trips.fixList.remedy.reviewCards"),
+      }),
+    ).not.toHaveClass("bg-primary");
     for (const control of within(group("worth")).getAllByRole("button", { name: /Fit gear|Open/ }))
       expect(control).not.toHaveClass("bg-primary");
   });
@@ -298,12 +303,16 @@ describe("a guest opened in place", () => {
       selectedBookingId: "a",
     });
     const opened = instance(document.querySelector("li#booking-a"), HTMLElement);
-    expect(within(opened).getByText("No certification is on file for this trip.")).toBeVisible();
+    expect(
+      within(opened).getByText(staff("shared.readiness.blockers.certificationMissing")),
+    ).toBeVisible();
     // The rare actions are one More menu, beside Close.
     expect(within(opened).queryByRole("button", { name: "Not here" })).toBeNull();
     const menu = openGuestMenu();
     expect(opened).toContainElement(menu);
-    expect(within(menu).getByRole("link", { name: "Open guest profile" })).toBeVisible();
+    expect(
+      within(menu).getByRole("link", { name: staff("trips.folio.openProfile") }),
+    ).toBeVisible();
     // "Not here" asks its question in a sheet; the menu row posts nothing.
     const sheet = instance(opened.querySelector('[data-guest-sheet="not-here"]'), HTMLElement);
     expect(sheet).not.toBeVisible();
@@ -405,10 +414,10 @@ describe("a guest easing back in, at Check-in", () => {
     });
     expect(
       within(group("toCome")).getByRole("button", { name: "Ivo Marsh" }),
-    ).toHaveAccessibleDescription("Wants an easy first dive");
+    ).toHaveAccessibleDescription(staff("trips.fixList.reEntry.easyFirstDive"));
     fireEvent.click(screen.getByRole("button", { name: "Ivo Marsh" }));
     const opened = instance(document.querySelector('[data-opened-guest="i"]'), HTMLElement);
-    expect(within(opened).getByText("Asked for an easy first dive.")).toBeVisible();
+    expect(within(opened).getByText(staff("shared.reEntry.easy_first_dive"))).toBeVisible();
   });
 });
 
@@ -440,7 +449,9 @@ describe("a blocked guest who is already here", () => {
       selectedBookingId: null,
     });
     const section = group("cantBoard");
-    expect(within(section).getByRole("link", { name: "Check cards" })).toBeVisible();
+    expect(
+      within(section).getByRole("link", { name: staff("trips.fixList.remedy.reviewCards") }),
+    ).toBeVisible();
     expect(within(section).getAllByRole("button", { name: "Undo Hana’s check-in" })).toHaveLength(
       1,
     );
@@ -509,7 +520,9 @@ describe("while the trip fills", () => {
     const booked = group("booked");
     expect(within(booked).getByText("Booked")).toBeVisible();
     expect(within(booked).getByRole("button", { name: "Priya Sharma" })).toBeVisible();
-    expect(within(booked).queryByRole("link", { name: "Check cards" })).toBeNull();
+    expect(
+      within(booked).queryByRole("link", { name: staff("trips.fixList.remedy.reviewCards") }),
+    ).toBeNull();
     expect(within(booked).getByText(/Nothing needed from them yet/)).toBeVisible();
   });
 
@@ -568,7 +581,9 @@ describe("while the trip fills", () => {
     );
     expect(notReady).toBe(2);
     expect(warned).toHaveLength(notReady);
-    expect(document.getElementById("guest-phrase-b")).toHaveTextContent("Couldn’t check readiness");
+    expect(document.getElementById("guest-phrase-b")).toHaveTextContent(
+      staff("trips.fixList.reason.readinessUnavailable"),
+    );
     expect(within(booked).queryByText(/Nothing needed from them yet/)).toBeNull();
   });
 

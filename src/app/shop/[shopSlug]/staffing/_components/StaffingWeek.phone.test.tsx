@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 describe("the phone staffing day", () => {
@@ -69,7 +72,9 @@ describe("the phone staffing day", () => {
 
   it("distinguishes shifts and days away from the departure crew list", () => {
     const { list } = renderPhoneDay({ canManage: true });
-    const heading = within(list).getByRole("heading", { name: "Shifts and days off" });
+    const heading = within(list).getByRole("heading", {
+      name: staff("staffing.week.shiftsAndAway"),
+    });
     const person = within(list)
       .getAllByText("Keiko Tanaka")
       .find((node) => node.tagName === "P");

@@ -337,9 +337,7 @@ describe("AgencyCheckRow and AgencyCheckAll", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      row("person-1").getByText(
-        "DiveDay didn’t answer. Reload to see where this certification stands.",
-      ),
+      row("person-1").getByText(t("divers.certifications.agencyCheck.noAnswer")),
     ).toBeVisible();
     expect(row("person-1").queryByText("Couldn’t read NAUI’s page.")).toBeNull();
   });
@@ -362,7 +360,7 @@ describe("AgencyCheckRow and AgencyCheckAll", () => {
       );
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+      fireEvent.click(screen.getByRole("button", { name: t("trips.roster.agencyCheckAll.stop") }));
       release();
     });
 
@@ -439,7 +437,7 @@ describe("AgencyCheckRow and AgencyCheckAll", () => {
     expect(
       await row("person-1").findByText("Sign in to the PADI Pros’ Site first, then check again."),
     ).toBeVisible();
-    expect(row("person-1").queryByText("Couldn’t read PADI’s page.")).toBeNull();
+    expect(row("person-1").queryByText(t("trips.roster.elearningCheck.unreadable"))).toBeNull();
     expect(row("person-1").getByRole("button", { name: "Check with PADI" })).toBeEnabled();
     expect(action).not.toHaveBeenCalled();
   });
@@ -604,7 +602,9 @@ describe("the other cards a match's page lists", () => {
     expect(form.get("certificationId")).toBe("card-1");
     expect(form.get("pageText")).toBe("page for Number1");
     expect(form.getAll("kind")).toEqual(["deep"]);
-    expect(await offer.findByText("Added")).toBeVisible();
+    expect(
+      await offer.findByText(t("divers.certifications.agencyCheck.listed.added")),
+    ).toBeVisible();
     // Filed: the offer stays, saying so, and the page's text is not kept to post again.
     expect(offer.queryByRole("button", { name: "Add" })).toBeNull();
   });
@@ -642,7 +642,7 @@ describe("the other cards a match's page lists", () => {
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
     });
     expect(
-      await screen.findByText("Couldn’t add them. Reload to see this diver’s certifications."),
+      await screen.findByText(t("divers.certifications.agencyCheck.listed.failed")),
     ).toBeVisible();
   });
 

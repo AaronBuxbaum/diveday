@@ -3,10 +3,13 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { ConservationActions } from "./ConservationActions";
 import { ConservationForm } from "./ConservationForm";
+
+const staff = staffTranslator("en-US");
 
 const save = vi.hoisted(() => vi.fn());
 const undo = vi.hoisted(() => vi.fn());
@@ -90,7 +93,7 @@ it("uses whole counts and local guidance only for lionfish, and preserves a draf
     </ConservationActions>,
   );
   const user = userEvent.setup();
-  const kind = screen.getByRole("combobox", { name: "Recorded action and unit" });
+  const kind = screen.getByRole("combobox", { name: staff("trips.conservation.kind") });
   const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
   await user.type(quantity, "1.5");
   await user.selectOptions(kind, "lionfish_count");

@@ -2,11 +2,14 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { aShop } from "@/test/shop";
 import { aCourse, aTrip } from "@/test/trip";
 import { TripBookingFacts } from "./TripBookingFacts";
 import type { Shop, Trip } from "./types";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 const RENTALS: RentableItemKind[] = ["bcd", "regulator", "wetsuit", "mask", "fins", "weights"];
@@ -41,7 +44,7 @@ function show(s: Shop = shop, t: Trip = trip) {
 describe("TripBookingFacts", () => {
   it("shows packing, quoted rentals, meeting address and stated cancellation before booking", () => {
     show();
-    expect(screen.getByRole("heading", { name: "Good to know" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: diver("trip.goodToKnow") })).toBeInTheDocument();
     expect(screen.getByText("Towel")).toBeInTheDocument();
     expect(screen.getByText(/Rental gear from \$5.00/)).toBeInTheDocument();
     expect(screen.getByText(/Full set \$45.00/)).toBeInTheDocument();
@@ -57,7 +60,7 @@ describe("TripBookingFacts", () => {
   });
   it("states course inclusions without selling the included set again", () => {
     show(shop, { ...trip, course: aCourse({ includedRentalKinds: RENTALS }) });
-    expect(screen.getByText("Scuba unit (BCD, regulator, tank, weights)")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.providedItems.scubaUnit"))).toBeInTheDocument();
     expect(screen.getByText("Mask")).toBeInTheDocument();
     expect(screen.queryByText(/Rental gear from/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Full set/)).not.toBeInTheDocument();
@@ -97,7 +100,7 @@ describe("TripBookingFacts", () => {
       ...trip,
       course: aCourse({ includedRentalKinds: RENTALS, includedPersonalGear: ["snorkel", "boots"] }),
     });
-    const provided = screen.getByText("We provide").closest("div");
+    const provided = screen.getByText(diver("trip.packProvided")).closest("div");
     if (!provided) throw new Error("packing sections missing");
     for (const item of ["Snorkel", "Boots"]) {
       expect(within(provided).getByText(item)).toBeInTheDocument();

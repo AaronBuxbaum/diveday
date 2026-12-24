@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { MedicalAnswers } from "./MedicalAnswers";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -22,10 +26,16 @@ describe("MedicalAnswers", () => {
     expect(screen.queryByText("Asthma")).toBeNull();
     expect(show).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show answers" }));
+    const showAnswers = screen.getByRole("button", {
+      name: staff("waiversStaff.record.showAnswers"),
+    });
+    expect(showAnswers).not.toHaveClass("bg-primary");
+    fireEvent.click(showAnswers);
 
     await waitFor(() => expect(screen.getByText("Asthma")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Show answers" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("waiversStaff.record.showAnswers") }),
+    ).toBeNull();
     expect(show).toHaveBeenCalledTimes(1);
   });
 
@@ -33,11 +43,11 @@ describe("MedicalAnswers", () => {
     const show = vi.fn(async () => ({ ok: false as const }));
     renderStaff(<MedicalAnswers flagged={[]} show={show} emptyText={null} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show answers" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("waiversStaff.record.showAnswers") }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "The answers couldn’t be shown. Try again.",
+        staff("waiversStaff.record.showAnswersFailed"),
       ),
     );
   });

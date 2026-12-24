@@ -2,6 +2,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
@@ -15,6 +16,8 @@ import {
   resetScheduleBuilderFixtures,
 } from "./schedule-builder-test-fixtures";
 import type { BuilderWeek, WeekEntry, WeekSpan } from "./WeekBoard";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
@@ -172,7 +175,7 @@ describe("ScheduleBuilder week board", () => {
     // **Rows saying "No trips".** An empty *column* is
     // read against the six beside it, which is what gave the blank its meaning; one empty row in a
     // run of rows is just a gap, so the week says it in words.
-    expect(within(grid()).getAllByText("No trips")).toHaveLength(5);
+    expect(within(grid()).getAllByText(staff("schedule.week.noBoats"))).toHaveLength(5);
     // What an empty day still ahead does carry is its own way to fill it — and a day already behind
     // carries none, because a departure is put on the board and the board is ahead.
     expect(within(grid()).getAllByRole("link", { name: /^Add a departure on Day / })).toHaveLength(
@@ -217,7 +220,7 @@ describe("ScheduleBuilder week board", () => {
    */
   it("says nothing about asks on a week that has none", () => {
     board(week());
-    expect(within(grid()).queryByText("Asked for")).toBeNull();
+    expect(within(grid()).queryByText(staff("schedule.week.asked"))).toBeNull();
   });
 
   it("offers a boat already home no move, copy, remove or price warning", () => {
@@ -252,7 +255,7 @@ describe("ScheduleBuilder week board", () => {
     ).toBeNull();
     // And the price flag is silent: an unpriced boat that has already sailed
     // cannot be booked, so its missing price is nobody's morning.
-    expect(within(grid()).queryByText("No price set")).toBeNull();
+    expect(within(grid()).queryByText(staff("schedule.builder.noPriceSet"))).toBeNull();
   });
 
   it("carries the price warning, with its own drawn mark, on a departure still to sail", async () => {
@@ -313,7 +316,7 @@ describe("ScheduleBuilder week board", () => {
     await user.click(screen.getByRole("button", { name: /^Move Two-Tank Reef/ }));
     // A move form is two date/time fields; it opens full width beneath the
     // grid rather than inside a 160px column.
-    expect(screen.getByLabelText("New date")).toHaveValue("2026-08-27");
+    expect(screen.getByLabelText(staff("schedule.builder.newDate"))).toHaveValue("2026-08-27");
     // The time box settles to what it reads and a hidden control submits the
     // HH:MM the server expects (ADR 20260906-before-you-ask, decision 3).
     expect(screen.getByLabelText("New departure time (ET)")).toHaveValue("7:00 AM");
@@ -429,7 +432,7 @@ describe("ScheduleBuilder week board", () => {
       within(grid()).getByRole("button", { name: /^Move, copy, or remove Open Water Diver/ }),
     );
     await user.click(screen.getByRole("button", { name: /^Move Open Water Diver/ }));
-    expect(screen.getByLabelText("New date")).toHaveValue("2026-08-28");
+    expect(screen.getByLabelText(staff("schedule.builder.newDate"))).toHaveValue("2026-08-28");
     expect(screen.getByLabelText("New departure time (ET)")).toHaveValue("8:00 AM");
     expect(document.querySelector('input[type="hidden"][name="startTime"]')).toHaveValue("08:00");
     // Three days move together, and the form says so — the same note the
@@ -441,9 +444,11 @@ describe("ScheduleBuilder week board", () => {
       within(grid()).getByRole("button", { name: /^Move, copy, or remove Open Water Diver/ }),
     );
     await user.click(screen.getByRole("button", { name: /^Copy Open Water Diver/ }));
-    expect(screen.getByLabelText("Copy to")).toHaveValue("2026-09-04");
+    expect(screen.getByLabelText(staff("schedule.builder.copyTo"))).toHaveValue("2026-09-04");
     // The crew comes along unless unticked.
-    expect(screen.getByRole("checkbox", { name: "Same crew" })).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: staff("schedule.builder.copySameCrew") }),
+    ).toBeChecked();
 
     await user.click(
       within(grid()).getByRole("button", { name: /^Move, copy, or remove Open Water Diver/ }),
@@ -575,7 +580,7 @@ describe("ScheduleBuilder week board", () => {
     );
 
     expect(within(grid()).getByText("Roll call · 2 not counted")).toBeInTheDocument();
-    expect(within(grid()).queryByText("No price set")).toBeNull();
+    expect(within(grid()).queryByText(staff("schedule.builder.noPriceSet"))).toBeNull();
   });
 
   it("asks each column the board's own question: more departures than boats", () => {

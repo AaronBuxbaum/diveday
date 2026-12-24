@@ -52,9 +52,8 @@ function mount(history: Parameters<typeof ComputerDives>[0]["history"] = [], loc
     locale,
   );
 }
-/** The record keeps one filled button, and it is not on this page. */
 function expectNoFilledButton() {
-  const buttons = screen.getAllByRole("button");
+  const buttons = [...screen.getAllByRole("button"), ...screen.queryAllByRole("link")];
   expect(buttons.filter((button) => button.classList.contains("bg-primary"))).toEqual([]);
 }
 
@@ -270,6 +269,7 @@ it("labels online sources beta and preserves the chosen manual source through re
     "href",
     "https://www.padi.com/scuba-diving-mobile-apps",
   );
+  expectNoFilledButton();
   await openPreview(user);
   expect(screen.getByLabelText(copy.provider)).toBeDisabled();
   expect(
@@ -345,6 +345,7 @@ it("withholds both exports without permission and downloads a summary CSV when a
       canExport
     />,
   );
+  expectNoFilledButton();
   const createObjectURL = vi.fn(() => "blob:summary");
   vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});

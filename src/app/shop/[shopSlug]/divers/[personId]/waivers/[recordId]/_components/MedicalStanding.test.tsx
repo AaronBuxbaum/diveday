@@ -36,6 +36,7 @@ describe("MedicalStanding", () => {
       "href",
       "/api/medical-clearances/record-1",
     );
+    expect(screen.getByRole("link", EVALUATION)).not.toHaveClass("bg-primary");
     expect(screen.getByText(t("divers.waiver.evaluationFromDiver"))).toBeVisible();
   });
 

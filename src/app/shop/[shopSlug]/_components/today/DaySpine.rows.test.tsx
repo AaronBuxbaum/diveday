@@ -40,6 +40,9 @@ import {
   stationStage,
 } from "./day-spine.test-support";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -86,8 +89,12 @@ describe("roll-call rows (DOM-H3)", () => {
       ],
     });
     expect(screen.getByText("Missing diver").className).toContain("text-danger");
-    expect(screen.getByText("Dock count").className).toContain("text-warning");
-    expect(screen.getByText("No roll call").className).toContain("text-warning");
+    expect(
+      screen.getByText(staff("today.actionKind.roll_call_departure_open")).className,
+    ).toContain("text-warning");
+    expect(screen.getByText(staff("today.actionKind.roll_call_not_started")).className).toContain(
+      "text-warning",
+    );
   });
 });
 
@@ -108,8 +115,12 @@ describe("payment rows", () => {
         }),
       ],
     });
-    expect(screen.getByRole("button", { name: "Copy payment link" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Resend invoice" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("today.paymentAction.copyLink") }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("today.paymentAction.resendInvoice") }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Take payment" })).toBeNull();
   });
 
@@ -130,7 +141,9 @@ describe("payment rows", () => {
       "href",
       "/shop/blue-mantis/trips/t1#booking-2",
     );
-    expect(screen.queryByRole("button", { name: "Copy payment link" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("today.paymentAction.copyLink") }),
+    ).toBeNull();
   });
 });
 
@@ -267,7 +280,7 @@ describe("the all-clear line's tone", () => {
         action({ id: "later", kind: "waiver", departure: boat("t9") }),
       ],
     });
-    const line = screen.getByText("Today’s boats are all clear").closest("[role=status]");
+    const line = screen.getByText(staff("today.todayQueue.boatsClear")).closest("[role=status]");
     expect(line?.className).toContain("bg-success-tint");
     expect(line?.className).not.toMatch(/accent|warning|primary-tint/);
   });
@@ -280,7 +293,7 @@ describe("the all-clear line's tone", () => {
         action({ id: "later", kind: "waiver", departure: boat("t9") }),
       ],
     });
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
   });
 });
 
@@ -318,7 +331,7 @@ describe("one fact of scale (slice 16b)", () => {
       factOfScale: { kind: "first_boat", seasonStart: { month: 5, day: 1 } },
       actions: [action({ id: "b", departure: boat("t1") })],
     });
-    expect(screen.getByText("First boat of the season.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.spine.factOfScale.firstBoat"))).toBeInTheDocument();
     expect(screen.queryByText(/diver of the season/)).toBeNull();
   });
 
@@ -352,7 +365,7 @@ describe("one fact of scale (slice 16b)", () => {
       },
       actions: [action({ id: "b", departure: boat("t1") })],
     });
-    expect(screen.getByText("Your first booking")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.spine.firstBooking"))).toBeInTheDocument();
     expect(screen.queryByText(/400th diver of the season/)).toBeNull();
   });
 
@@ -557,7 +570,7 @@ describe("what today made", () => {
       evening: evening([closed({ tripId: "t1" })], { takings: takings() }),
     });
 
-    const heading = screen.getByRole("heading", { name: "What today made" });
+    const heading = screen.getByRole("heading", { name: staff("closeout.takings.heading") });
     expect(heading).toBeInTheDocument();
     expect(screen.getByText("$1,240")).toBeInTheDocument();
   });
@@ -569,9 +582,9 @@ describe("what today made", () => {
       evening: evening([closed({ tripId: "t1" })], { takings: null }),
     });
 
-    expect(screen.queryByRole("heading", { name: "What today made" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: staff("closeout.takings.heading") })).toBeNull();
     // Paired with a positive query, so this cannot pass on an evening that never rendered at all.
-    expect(screen.getByText("All home")).toBeInTheDocument();
+    expect(screen.getByText(staff("closeout.departures.status.all_home"))).toBeInTheDocument();
   });
 
   it("holds the figure back while a boat is still out", () => {
@@ -594,8 +607,8 @@ describe("what today made", () => {
       ),
     });
 
-    expect(screen.queryByRole("heading", { name: "What today made" })).toBeNull();
-    expect(screen.getByText("Still out")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: staff("closeout.takings.heading") })).toBeNull();
+    expect(screen.getByText(staff("closeout.departures.status.still_out"))).toBeInTheDocument();
   });
 
   it("prints tips as their own line and never inside the figure", () => {
@@ -713,7 +726,9 @@ describe("tomorrow from tonight", () => {
       departures: [],
       evening: evening([closed({ tripId: "t1" })], { takings: null }, tomorrow),
     });
-    expect(screen.getByRole("heading", { name: "Tomorrow from tonight" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: staff("closeout.loadOut.heading") }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Print tomorrow" })).toHaveAttribute(
       "href",
       expect.stringContaining("/print?day=tomorrow"),
@@ -737,8 +752,8 @@ describe("tomorrow from tonight", () => {
         tomorrow,
       ),
     });
-    expect(screen.queryByRole("heading", { name: "Tomorrow from tonight" })).toBeNull();
-    expect(screen.getByText("Still out")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: staff("closeout.loadOut.heading") })).toBeNull();
+    expect(screen.getByText(staff("closeout.departures.status.still_out"))).toBeInTheDocument();
   });
 });
 

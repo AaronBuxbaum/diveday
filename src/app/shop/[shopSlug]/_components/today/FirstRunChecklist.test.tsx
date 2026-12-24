@@ -7,6 +7,8 @@ import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 import { aShop } from "@/test/shop";
 import { FirstRunChecklist, schedulePathOf } from "./FirstRunChecklist";
 
+const staff = staffTranslator("en-US");
+
 afterEach(() => {
   cleanup();
 });
@@ -34,12 +36,13 @@ describe("FirstRunChecklist", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "First morning" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: staff("shopHome.firstRun.groupLabel") }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Done")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add contact details" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/settings#contact",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/settings#contact");
     // The **library**, not its blank form: a shop with no sites is offered two doors there — write
     // one, or copy a published template — and landing on the form has already chosen for them
     // (slice 10d, ADR 20260827-the-shops-shelves).
@@ -74,10 +77,12 @@ describe("FirstRunChecklist", () => {
       />,
     );
 
-    expect(screen.getByText("Contact details on file")).toBeInTheDocument();
-    expect(screen.getByText("Shop profile configured")).toBeInTheDocument();
-    expect(screen.getByText("Stripe connected")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.profileDone"))).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.stripeDone"))).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Connect payments" })).not.toBeInTheDocument();
     // The trip step reads done only from a public departure, never from a flag.
@@ -195,11 +200,11 @@ describe("the departure, divers and team steps", () => {
   it("opens the import on the system the set-up request named, then the team", () => {
     renderWith({ tripDone: true, switchingFrom: "eve" });
     const primary = document.querySelector('[data-first-run-primary="true"]');
-    expect(primary).toHaveTextContent("Import divers");
+    expect(primary).toHaveTextContent(staff("shopHome.firstRun.diversAction"));
     expect(primary).toHaveAttribute("href", "/shop/blue-mantis/settings/import?from=eve");
     cleanup();
     renderWith({ tripDone: true, diversDone: true });
-    expect(screen.getByText("Your divers are on file.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.diversDone"))).toBeInTheDocument();
     expect(document.querySelector('[data-first-run-primary="true"]')).toHaveAttribute(
       "href",
       "/shop/blue-mantis/settings/team",
@@ -208,10 +213,14 @@ describe("the departure, divers and team steps", () => {
 
   it("offers Hide setup only to a reader who may hide it", () => {
     renderWith();
-    expect(screen.queryByRole("button", { name: "Hide setup" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: staff("shopHome.firstRun.hide") }),
+    ).not.toBeInTheDocument();
     cleanup();
     renderWith({ hideAction: async () => {} });
-    expect(screen.getByRole("button", { name: "Hide setup" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("shopHome.firstRun.hide") }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -241,7 +250,7 @@ describe("the one next thing", () => {
     const { container } = render7();
     const primaries = container.querySelectorAll('[data-first-run-primary="true"]');
     expect(primaries).toHaveLength(1);
-    expect(primaries[0]).toHaveTextContent("Add contact details");
+    expect(primaries[0]).toHaveTextContent(staff("shopHome.firstRun.contactAction"));
   });
 
   it("moves the primary to the next unfinished step rather than adding a second", () => {
@@ -270,8 +279,10 @@ describe("the one next thing", () => {
 
   it("settles a finished step into a mark with no control left to press", () => {
     render7({ contactDone: true });
-    expect(screen.getByText("Contact details on file")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -292,7 +303,7 @@ describe("the units step", () => {
       />,
     );
 
-    expect(screen.getByText("Check your currency and depth unit")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.unitsTitle"))).toBeInTheDocument();
     // The values themselves, not just an invitation to go and look — a step that says "check your
     // units" without saying what they are makes a shop navigate to find out whether it needs to.
     expect(screen.getByText(/USD, feet and Fahrenheit/)).toBeInTheDocument();
@@ -318,7 +329,7 @@ describe("the units step", () => {
       />,
     );
 
-    expect(screen.getByText("Units confirmed")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.unitsDone"))).toBeInTheDocument();
     expect(screen.queryByText(/USD, feet and Fahrenheit/)).toBeNull();
   });
 });
@@ -351,7 +362,7 @@ describe("one primary, and the rest are the rows themselves", () => {
     // other open step is a door and ends in nothing but its chevron.
     const filled = container.querySelectorAll('[data-first-run-primary="true"]');
     expect(filled).toHaveLength(1);
-    expect(filled[0]).toHaveTextContent("Add contact details");
+    expect(filled[0]).toHaveTextContent(staff("shopHome.firstRun.contactAction"));
   });
 
   it("makes each other open step a door, its destination named on the row", () => {
@@ -422,10 +433,12 @@ describe("one primary, and the rest are the rows themselves", () => {
 
   it("leaves a settled step nothing at all to press", () => {
     renderFresh({ contactDone: true, profileDone: true, stripeDone: true });
-    expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: staff("shopHome.firstRun.contactAction") }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Connect payments" })).not.toBeInTheDocument();
-    expect(screen.getByText("Contact details on file")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.contactDone"))).toBeInTheDocument();
   });
 });
 
@@ -454,14 +467,12 @@ describe("the release step", () => {
     expect(primaries[0]).toHaveTextContent("Read the release");
     // Lands on the editor open: the waivers page opens its `#release` door.
     expect(primaries[0]).toHaveAttribute("href", "/shop/blue-mantis/settings/waivers#release");
-    expect(
-      screen.getByText("Divers sign DiveDay’s sample wording until you publish your own."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.releaseBody"))).toBeInTheDocument();
   });
 
   it("settles once the shop's own words are live", () => {
     const { container } = renderSetUp(true);
-    expect(screen.getByText("Your own release is live.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.releaseDone"))).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Read the release" })).toBeNull();
     expect(container.querySelector('[data-first-run-primary="true"]')).toHaveTextContent(
       "Add a departure",
@@ -500,7 +511,7 @@ describe("the emergency card step", () => {
 
   it("settles once the card has a number", () => {
     const { container } = renderSetUp(true);
-    expect(screen.getByText("Your emergency reference has numbers on it.")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.firstRun.emergencyDone"))).toBeInTheDocument();
     expect(container.querySelector('[data-first-run-primary="true"]')).toHaveTextContent(
       "Add a departure",
     );

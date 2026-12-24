@@ -147,8 +147,8 @@ describe("the three groups", () => {
         }),
       ]),
     });
-    expect(screen.getByText("No size")).toBeInTheDocument();
-    expect(screen.getByText("Size not set")).toBeInTheDocument();
+    expect(screen.getByText(t("gear.fleet.noSize"))).toBeInTheDocument();
+    expect(screen.getByText(t("gear.fleet.sizeNotSet"))).toBeInTheDocument();
   });
 
   it("never restates the group's own word on its rows", () => {
@@ -202,7 +202,7 @@ describe("the overdue rows", () => {
       ],
     });
     expect(screen.getByText("Grace Mensah · was due Aug 18, 2026")).toBeInTheDocument();
-    expect(screen.getByText("Never picked up")).toBeInTheDocument();
+    expect(screen.getByText(t("gear.phase.never_picked_up"))).toBeInTheDocument();
     expect(container.querySelector(".text-warning-strong")).toBeNull();
     expect(screen.getByRole("button", { name: "Release — BCD-07" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Mark returned/ })).toBeNull();
@@ -222,7 +222,7 @@ describe("the overdue rows", () => {
         }),
       ],
     });
-    expect(screen.getAllByText("Never picked up")).toHaveLength(1);
+    expect(screen.getAllByText(t("gear.phase.never_picked_up"))).toHaveLength(1);
     expect(screen.getAllByText("Grace Mensah · was due Aug 25, 2026")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: /^Release/ })).toHaveLength(2);
   });

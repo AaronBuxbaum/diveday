@@ -52,12 +52,12 @@ describe("a training mark on a charter seat's row (issue #2275)", () => {
       clearedWithFormsOwed: null,
     });
     const select = instance(
-      screen.getByRole("combobox", { name: "Counts toward" }),
+      screen.getByRole("combobox", { name: t("trips.roster.trainingMark.countsToward") }),
       HTMLSelectElement,
     );
     expect([...select.options].map((option) => option.value)).toEqual([ENROLLMENT]);
     expect(select.options[0]?.textContent).toContain("Advanced Open Water");
-    expect(screen.getByRole("button", { name: "Mark as training dive" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("trips.roster.trainingMark.mark") })).toBeTruthy();
   });
 
   it("names the course once marked, offers the clear, and warns with no instructor aboard", () => {
@@ -67,11 +67,7 @@ describe("a training mark on a charter seat's row (issue #2275)", () => {
       clearedWithFormsOwed: null,
     });
     expect(screen.getByText(/Training dive for Advanced Open Water/)).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Instructor coverage for this training seat cannot be established, so the departure’s own level applies.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(t("trips.roster.trainingMark.noInstructor"))).toBeTruthy();
     expect(screen.getByRole("button", { name: "Clear training mark" })).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
   });

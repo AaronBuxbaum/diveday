@@ -9,11 +9,19 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
+const REMOVED = staff("shared.offlineManifest.single.removedOtherShopHeading");
+const NONE_SAVED = staff("shared.offlineManifest.list.headingEmpty");
+const ALL_CURRENT = staff("shared.offlineManifest.list.freshnessAllCurrent");
+const EMPTY = staff("shared.offlineManifest.single.emptyHeading");
+const OPENING = staff("shared.offlineManifest.openingHeading");
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -91,8 +99,10 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     // The state every row is normally in gets no pill at all — principle 9's
     // badge rule — so that a pill appearing anywhere on this list means one
     // copy needs a look. Freshness is still stated, once, for the group.
-    expect(screen.queryByText("Fresh copy")).not.toBeInTheDocument();
-    expect(screen.getByText("Saved copies are recent.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.freshnessPill.current")),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(ALL_CURRENT)).toBeInTheDocument();
     // Still shown, and still unconditionally — this view has no reliable way
     // to know "the current shop" while genuinely offline, so the boundary has
     // to be visible rather than inferred (see the cross-shop test below for
@@ -115,12 +125,14 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     // Principle 4's carve-out, verbatim: the age in human words and what to do
     // about it — never a tier name like "Stale copy".
     expect(await screen.findByText("Saved 4 hours ago")).toBeInTheDocument();
-    expect(screen.getByText("Refresh before you rely on it")).toBeInTheDocument();
+    expect(
+      screen.getByText(staff("shared.offlineManifest.list.refreshBeforeRelying")),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Stale copy")).not.toBeInTheDocument();
     expect(screen.queryByText("Aging copy")).not.toBeInTheDocument();
     // The header stops claiming everything is fine the moment one copy isn't,
     // and counts only the copies that need a look.
-    expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
+    expect(screen.queryByText(ALL_CURRENT)).not.toBeInTheDocument();
     expect(screen.getByText("1 copy needs refreshing.")).toBeInTheDocument();
   });
 
@@ -172,7 +184,9 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
 
     render(<OfflineManifestView />);
 
-    expect(await screen.findByText("Expired — view only")).toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("shared.offlineManifest.list.expiredViewOnly")),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Stale copy")).not.toBeInTheDocument();
   });
 
@@ -204,7 +218,9 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     await waitFor(() =>
       expect(syncOfflineManifest).toHaveBeenCalledWith("trip-1", "blue-mantis", 1),
     );
-    expect(await screen.findByText("Everything’s sent across these trips.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("shared.offlineManifest.reconcile.listAllCaughtUp")),
+    ).toBeInTheDocument();
   });
 
   it("keeps a foreign pending copy stored but hides its trip details after tenant verification", async () => {
@@ -237,11 +253,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     render(<OfflineManifestView />);
 
     await waitFor(() => expect(purgedFor("blue-mantis")).toBe(true));
-    expect(
-      await screen.findByRole("heading", {
-        name: "No saved manifest on this phone",
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: NONE_SAVED })).toBeInTheDocument();
     expect(screen.queryByText("Shop A's Trip")).not.toBeInTheDocument();
     expect(screen.queryByText(/Reef Runners/)).not.toBeInTheDocument();
     expect(
@@ -273,7 +285,9 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
 
     await screen.findByText("This shop's trip");
     await waitFor(() => expect(purgeOfflineManifestsExceptShop).toHaveBeenCalled());
-    expect(screen.queryByText("Offline changes were removed")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.discarded.heading")),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Private synthetic/)).not.toBeInTheDocument();
     expect(screen.queryByText(/trip-foreign-private/)).not.toBeInTheDocument();
   });
@@ -302,9 +316,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
 
     render(<OfflineManifestView />);
 
-    expect(
-      await screen.findByRole("heading", { name: "This trip isn’t available here" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: REMOVED })).toBeInTheDocument();
     expect(screen.queryByText("Private synthetic shop trip")).not.toBeInTheDocument();
     expect(screen.queryByText("Private synthetic shop")).not.toBeInTheDocument();
     expect(screen.queryByText("booking-private")).not.toBeInTheDocument();
@@ -546,13 +558,11 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
 
     // Says what is true and how to change it,
     // once, with a door back to the day rather than a dead end.
+    expect(await screen.findByRole("heading", { name: NONE_SAVED })).toBeInTheDocument();
+    expect(screen.getByText(staff("shared.offlineManifest.list.emptyHint"))).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "No saved manifest on this phone" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Open a departure’s manifest while online and it is kept here."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/shop");
+      screen.getByRole("link", { name: staff("shared.notFound.backToToday") }),
+    ).toHaveAttribute("href", "/shop");
     // The heading is said once, not again in the status line under it.
     expect(screen.getAllByText(/No saved manifest on this phone/)).toHaveLength(1);
   });
@@ -573,7 +583,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     expect(document.documentElement.dataset.offlineSettled).toBeUndefined();
 
     await act(async () => answer([]));
-    expect(await screen.findByText("No saved manifest on this phone")).toBeInTheDocument();
+    expect(await screen.findByText(NONE_SAVED)).toBeInTheDocument();
     expect(document.documentElement.dataset.offlineSettled).toBe("");
 
     view.unmount();
@@ -607,12 +617,12 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
       ]);
 
       render(<OfflineManifestView />);
-      expect(await screen.findByText("Saved copies are recent.")).toBeInTheDocument();
+      expect(await screen.findByText(ALL_CURRENT)).toBeInTheDocument();
 
       // 20 minutes later — past the 15-minute "current" threshold — but
       // nothing has re-rendered yet, so the row should still read stale info.
       process.env.DIVEDAY_CLOCK = new Date(FROZEN_MS + 20 * 60 * 1000).toISOString();
-      expect(screen.getByText("Saved copies are recent.")).toBeInTheDocument();
+      expect(screen.getByText(ALL_CURRENT)).toBeInTheDocument();
 
       expect(tick).toBeDefined();
       act(() => tick?.());
@@ -621,7 +631,7 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
       // its age — and the group line stops saying everything is fine.
       expect(await screen.findByText("Saved 20 minutes ago")).toBeInTheDocument();
       expect(screen.getByText("1 copy needs refreshing.")).toBeInTheDocument();
-      expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
+      expect(screen.queryByText(ALL_CURRENT)).not.toBeInTheDocument();
     } finally {
       process.env.DIVEDAY_CLOCK = originalClock;
     }
@@ -646,14 +656,14 @@ describe("OfflineManifestView — never claims what it hasn't read", () => {
 
     render(<OfflineManifestView />);
 
-    expect(screen.getByText("Opening this device’s saved copy")).toBeInTheDocument();
-    expect(screen.queryByText("Nothing saved on this phone yet")).not.toBeInTheDocument();
+    expect(screen.getByText(OPENING)).toBeInTheDocument();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
 
     await act(async () => {
       resolveLoad(null);
     });
 
-    expect(await screen.findByText("Nothing saved on this phone yet")).toBeInTheDocument();
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
   });
 
   it("does the same for the device-wide list", async () => {
@@ -667,14 +677,14 @@ describe("OfflineManifestView — never claims what it hasn't read", () => {
 
     render(<OfflineManifestView />);
 
-    expect(screen.getByText("Opening this device’s saved copy")).toBeInTheDocument();
-    expect(screen.queryByText("No saved manifest on this phone")).not.toBeInTheDocument();
+    expect(screen.getByText(OPENING)).toBeInTheDocument();
+    expect(screen.queryByText(NONE_SAVED)).not.toBeInTheDocument();
 
     await act(async () => {
       resolveList([]);
     });
 
-    expect(await screen.findByText("No saved manifest on this phone")).toBeInTheDocument();
+    expect(await screen.findByText(NONE_SAVED)).toBeInTheDocument();
   });
 });
 
@@ -770,10 +780,10 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
     // Not "Nothing saved on this phone yet" — the one sentence the captain
     // already knows is wrong — and not the hint telling them to open a live
     // manifest that isn't theirs to open.
-    expect(await screen.findByText("This trip isn’t available here")).toBeInTheDocument();
+    expect(await screen.findByText(REMOVED)).toBeInTheDocument();
     expect(screen.getByText(/A different shop is signed in on this tablet/)).toBeInTheDocument();
     expect(screen.getByText(/This trip belongs to a different shop/)).toBeInTheDocument();
-    expect(screen.queryByText("Nothing saved on this phone yet")).not.toBeInTheDocument();
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
     // And the roster — another shop's divers, emergency contacts and readiness
     // blockers, on a tablet now signed in as someone else — is off the screen,
     // along with the buttons that could only have thrown.
@@ -790,7 +800,7 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
     });
     await handOverTablet({ shown: preserved, signedInAs: "blue-mantis", afterPurge: preserved });
 
-    expect(await screen.findByText("This trip isn’t available here")).toBeInTheDocument();
+    expect(await screen.findByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Shop A's Trip" })).not.toBeInTheDocument();
   });
 
@@ -805,7 +815,7 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
       afterPurge: new Error("storage gone"),
     });
 
-    expect(await screen.findByText("This trip isn’t available here")).toBeInTheDocument();
+    expect(await screen.findByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Shop A's Trip" })).not.toBeInTheDocument();
   });
 
@@ -860,7 +870,7 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
       releaseFirstRead(foreign);
     });
 
-    expect(await screen.findByText("This trip isn’t available here")).toBeInTheDocument();
+    expect(await screen.findByText(REMOVED)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Shop A's Trip" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Mark boarded/ })).not.toBeInTheDocument();
   });
@@ -874,10 +884,10 @@ describe("OfflineManifestView — when a purge deletes the record on screen", ()
       afterPurge: null,
     });
 
-    expect(await screen.findByText("Nothing saved on this phone yet")).toBeInTheDocument();
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
     expect(
-      screen.getByText("There’s no current saved manifest for this trip on this device."),
+      screen.getByText(staff("shared.offlineManifest.reconcile.noneForTrip")),
     ).toBeInTheDocument();
-    expect(screen.queryByText("This trip isn’t available here")).not.toBeInTheDocument();
+    expect(screen.queryByText(REMOVED)).not.toBeInTheDocument();
   });
 });

@@ -3,12 +3,15 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HelpRequestActionResult } from "@/app/shop/[shopSlug]/actions";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 
 const { helpRequestAction } = vi.hoisted(() => ({ helpRequestAction: vi.fn() }));
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({ helpRequestAction }));
 
 import { HelpRequestControl, HelpRequestProvider } from "./HelpRequestControl";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -51,7 +54,7 @@ async function assign(requestId: string) {
   fireEvent.click(row.getByRole("button", { name: "Arrange help" }));
   fireEvent.change(row.getByLabelText("Crew member"), { target: { value: "person-1" } });
   await act(async () => {
-    fireEvent.click(row.getByRole("button", { name: "Confirm helper" }));
+    fireEvent.click(row.getByRole("button", { name: staff("today.helpRequest.confirmHelper") }));
   });
 }
 

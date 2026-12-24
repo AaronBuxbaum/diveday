@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { RecapSendControl } from "./RecapSendControl";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -25,8 +29,8 @@ describe("RecapSendControl", () => {
     );
     expect(screen.getByText("4h 00m")).toHaveAttribute("title", "Aug 16, 2026, 12:00 PM EDT");
     expect(screen.getByText(/Automatic recap sending begins in/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pause automatic sending" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.pause") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
   it("shows paused status and unpause button when automatic sending is paused", () => {
@@ -40,9 +44,11 @@ describe("RecapSendControl", () => {
         nowMs={new Date("2026-08-16T12:00:00.000Z").getTime()}
       />,
     );
-    expect(screen.getByText("Automatic recap sending is paused.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Unpause automatic sending" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+    expect(screen.getByText(staff("closeout.recap.paused"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("closeout.recap.unpause") }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
   it("shows failed status when automatic sending failed", () => {
@@ -58,7 +64,7 @@ describe("RecapSendControl", () => {
       />,
     );
     expect(screen.getByText("Automatic recap sending failed.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
   it("shows due status when autoSendAt has arrived", () => {
@@ -72,9 +78,9 @@ describe("RecapSendControl", () => {
         nowMs={new Date("2026-08-16T16:00:00.000Z").getTime()}
       />,
     );
-    expect(screen.getByText("Goes out within the hour.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pause automatic sending" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+    expect(screen.getByText(staff("closeout.recap.due"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.pause") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
   it("shows no scheduled return message when autoSendAt is null", () => {
@@ -88,11 +94,9 @@ describe("RecapSendControl", () => {
         nowMs={new Date("2026-08-16T12:00:00.000Z").getTime()}
       />,
     );
-    expect(
-      screen.getByText("No scheduled return time. Recaps will not be sent automatically."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(staff("closeout.recap.noScheduledReturn"))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /pause/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send recap now" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("closeout.recap.send") })).toBeEnabled();
   });
 
   it("recounts the time left every thirty seconds", () => {

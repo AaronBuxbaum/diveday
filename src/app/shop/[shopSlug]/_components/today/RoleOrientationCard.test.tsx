@@ -28,11 +28,11 @@ describe("RoleOrientationCard", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "New here? A few pointers for your role" }),
+      screen.getByRole("heading", { name: t("shopHome.orientation.heading") }),
     ).toBeInTheDocument();
-    expect(screen.getByText("You’re steering the whole shop")).toBeInTheDocument();
+    expect(screen.getByText(t("shopHome.orientation.roles.owner.title"))).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open Schedule to see this week’s departures." }),
+      screen.getByRole("link", { name: t("shopHome.orientation.roles.owner.tryThis") }),
     ).toHaveAttribute("href", "/shop/blue-mantis/schedule/board");
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
     // No emoji on a staff surface: the lightbulb that led both forms is gone and the words carry it
@@ -56,7 +56,7 @@ describe("RoleOrientationLine", () => {
 
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open Schedule to see this week’s departures." }),
+      screen.getByRole("link", { name: t("shopHome.orientation.roles.owner.tryThis") }),
     ).toHaveAttribute("href", "/shop/blue-mantis/schedule/board");
     // On a phone "Got it" wraps to a line of its own, where it sat 12px inside
     // the sentence above it (pixel probe, STAFF-DAY-1-17, K-06).
