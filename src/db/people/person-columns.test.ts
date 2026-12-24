@@ -3,7 +3,6 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTablesByName } from "@/test/schema-tables";
 import { PERSON_COLUMNS, personColumnKey } from "./person-columns";
 
 const ctx = fileScopedShopContext();
@@ -39,11 +38,10 @@ async function referencesToPeople(): Promise<string[]> {
 }
 
 describe("the person-column registry", () => {
-  it("has a row for every column that references people, whatever it is called", async () => {
+  it("has one row for each column that references people, whatever it is called", async () => {
     const inSchema = await referencesToPeople();
     expect(inSchema.length).toBeGreaterThan(100);
-    const registered = new Set(PERSON_COLUMNS.map(personColumnKey));
-    expect(inSchema.filter((pair) => !registered.has(pair))).toEqual([]);
+    expect(PERSON_COLUMNS.map(personColumnKey).toSorted()).toEqual(inSchema);
   });
 
   it("pairs composite FK columns with the referenced identity and keeps the tenant key separate", async () => {
@@ -60,21 +58,6 @@ describe("the person-column registry", () => {
     const registered = await referencesToPeople();
     expect(registered).toContain("recovery_activity_participants.person_id");
     expect(registered).not.toContain("recovery_activity_participants.shop_id");
-  });
-
-  it("names only columns the schema still has", async () => {
-    const live = new Set(await referencesToPeople());
-    expect(PERSON_COLUMNS.map(personColumnKey).filter((pair) => !live.has(pair))).toEqual([]);
-  });
-
-  it("has one row per column", () => {
-    const keys = PERSON_COLUMNS.map(personColumnKey);
-    expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
-  });
-
-  it("names tables that exist", () => {
-    const tables = schemaTablesByName();
-    expect(PERSON_COLUMNS.filter((row) => !tables.has(row.table)).map(personColumnKey)).toEqual([]);
   });
 
   /**
