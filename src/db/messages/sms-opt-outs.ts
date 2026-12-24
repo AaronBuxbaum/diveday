@@ -14,7 +14,7 @@ import type { PlainTextProvider } from "@/lib/messages/notifications";
  * `keywordAt`. A reply older than the one already recorded is ignored, so a
  * redelivered or late START never undoes a newer STOP.
  */
-// no-shop-ok: a provider callback; the provider's own id finds the shop
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function recordSmsKeyword(
   db: AppDb,
   input: { phone: string; optedOut: boolean; keywordAt: Date },

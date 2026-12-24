@@ -192,7 +192,7 @@ const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
 const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
 
 const NO_SHOP_FUNCTION =
-  /no-shop-ok:(?:(?!no-shop-ok:)[\s\S])*?\bexport (?:async )?(?:function|const) (\w+)/g;
+  /no-shop-ok:(?:(?!no-shop-ok:)[\s\S])*?\bexport (?:async )?(?:function\*?|const) (\w+)/g;
 
 /** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags (a `no-shop-ok` with its function) and the dead copy keys it lists. */
 export function excuses(file, source) {
