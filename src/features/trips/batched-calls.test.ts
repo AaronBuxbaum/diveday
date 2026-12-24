@@ -166,8 +166,9 @@ describe("callers whose reads once hid a query per row", () => {
       }
       ctx.reset();
       const loadOut = await readDayLoadOut(ctx.db, shop, day);
-      expect(loadOut?.departures).toBe(size);
-      expect(loadOut?.tanks.total).toBeGreaterThanOrEqual(size);
+      if (!loadOut || loadOut === "unread") throw new Error("load-out not read");
+      expect(loadOut.departures).toBe(size);
+      expect(loadOut.tanks.total).toBeGreaterThanOrEqual(size);
     });
   });
 
