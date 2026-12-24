@@ -145,7 +145,7 @@ describe("where a request's lines may break", () => {
       </ul>,
     );
     expect(
-      screen.getByRole("link", { name: "Open a departure for this date" }).getAttribute("href"),
+      screen.getByRole("link", { name: t("requests.openDeparture") }).getAttribute("href"),
     ).toContain("date=2027-03-06");
   });
 
@@ -186,7 +186,7 @@ describe("what one request says", () => {
 
   it("replies by email with the shop named in the subject", () => {
     row({});
-    const reply = screen.getByRole("link", { name: "Reply" });
+    const reply = screen.getByRole("link", { name: t("requests.reply") });
     expect(reply.getAttribute("href")).toBe(
       "mailto:tomas.ferreira@example.com?subject=Your%20request%20to%20Blue%20Mantis%20Divers",
     );
@@ -194,7 +194,7 @@ describe("what one request says", () => {
 
   it("replies by phone when the diver left only a number", () => {
     row({ email: null });
-    expect(screen.getByRole("link", { name: "Reply" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: t("requests.reply") }).getAttribute("href")).toBe(
       "tel:+13055550433",
     );
   });
@@ -256,7 +256,7 @@ describe("the door", () => {
 
   it("carries the request into the booking flow, whether or not it is linked", () => {
     row({});
-    const book = screen.getByRole("link", { name: "Create a booking" });
+    const book = screen.getByRole("link", { name: t("requests.createBooking") });
     expect(book.getAttribute("href")).toBe(`/shop/blue-mantis?call=1&request=${BASE.id}`);
   });
 });
@@ -264,10 +264,10 @@ describe("the door", () => {
 describe("a reply that was claimed and never settled", () => {
   it("says it may not have been sent, and only then", () => {
     row({});
-    expect(screen.queryByText("Reply may not have been sent")).toBeNull();
+    expect(screen.queryByText(t("requests.replyUnsettled"))).toBeNull();
     cleanup();
     row({ replyUnsettled: true });
-    expect(screen.getByText("Reply may not have been sent")).toBeTruthy();
+    expect(screen.getByText(t("requests.replyUnsettled"))).toBeTruthy();
   });
 });
 
@@ -275,7 +275,7 @@ describe("a reply that was claimed and never settled", () => {
 describe("a private charter request", () => {
   it("says it wants the whole boat, and what it was quoted once a quote went", () => {
     row({ charter: true });
-    expect(screen.getByText("Whole boat")).toBeTruthy();
+    expect(screen.getByText(t("requests.charter"))).toBeTruthy();
     expect(screen.queryByText(/^Quoted/)).toBeNull();
     cleanup();
     row({
@@ -322,6 +322,6 @@ describe("a private charter request", () => {
 
   it("names neither on an ordinary request", () => {
     row();
-    expect(screen.queryByText("Whole boat")).toBeNull();
+    expect(screen.queryByText(t("requests.charter"))).toBeNull();
   });
 });

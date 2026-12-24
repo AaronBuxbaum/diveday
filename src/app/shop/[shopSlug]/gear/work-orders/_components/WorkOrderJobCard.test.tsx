@@ -32,7 +32,7 @@ describe("a collected job", () => {
     expect(screen.getByText("Fogged display", { selector: "p" })).toBeVisible();
     expect(screen.getByText("Bench observation", { selector: "p" })).toBeVisible();
     expect(screen.getByText("Replaced seal", { selector: "p" })).toBeVisible();
-    expect(screen.getByText("Edit job")).toBeVisible();
+    expect(screen.getByText(t("workOrders.detail.editJob"))).toBeVisible();
     expect(container.querySelector("details")).not.toHaveAttribute("open");
     expect(container.querySelector('input[name="workOrderId"]')).toHaveValue("wo-1");
   });
@@ -40,7 +40,7 @@ describe("a collected job", () => {
     const { container, rerender } = render(<WorkOrderJobCard {...props} formOpen />);
     expect(container.querySelector("details")).toHaveAttribute("open");
     rerender(<WorkOrderJobCard {...props} readOnly />);
-    expect(screen.queryByText("Edit job")).toBeNull();
+    expect(screen.queryByText(t("workOrders.detail.editJob"))).toBeNull();
     expect(container.querySelector("form")).toBeNull();
     expect(screen.getByText("Fogged display", { selector: "p" })).toBeVisible();
   });

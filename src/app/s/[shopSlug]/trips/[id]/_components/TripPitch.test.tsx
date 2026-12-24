@@ -2,12 +2,15 @@
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PublicCrewMember } from "@/db/trips/trips";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { aCreature, aDiveBriefing, type DiveBriefingOverrides } from "@/test/dive-briefing";
 import { instance } from "@/test/narrow";
 import { pitchHasDoor, pitchOpensOnDoor, TripPitch } from "./TripPitch";
 import type { DiveBriefing } from "./types";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -327,9 +330,7 @@ describe("the log entry behind the door (issue #2430)", () => {
     expect(preview).toHaveAttribute("aria-hidden", "true");
     expect(within(preview).getByText("French Reef")).toBeInTheDocument();
     expect(
-      within(instance(door, HTMLElement)).getByText(
-        "After you dive, your log entry is waiting for you.",
-      ),
+      within(instance(door, HTMLElement)).getByText(diver("trip.logEntryWaiting")),
     ).toBeInTheDocument();
     // Nobody has recorded anything yet: no shop signature on the promise of a card.
     expect(within(preview).queryByText(/Recorded by/)).not.toBeInTheDocument();

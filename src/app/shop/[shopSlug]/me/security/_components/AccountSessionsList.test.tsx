@@ -48,7 +48,9 @@ describe("active account sessions", () => {
     expect(groups).toHaveLength(2);
     expect(groups[0]).toHaveTextContent("Safari · iOS");
     expect(
-      within(instance(groups[0], HTMLElement)).getAllByText("This device").length,
+      within(instance(groups[0], HTMLElement)).getAllByText(
+        t("settings.security.sessions.thisDevice"),
+      ).length,
     ).toBeGreaterThan(0);
     expect(groups[1]).toHaveTextContent("30 sessions");
     // Every session keeps its own Revoke, posting its own id.
@@ -56,7 +58,9 @@ describe("active account sessions", () => {
       container.querySelectorAll<HTMLInputElement>('input[name="sessionId"]'),
     ).map((input) => input.value);
     expect(ids.sort()).toEqual(rows.map((session) => session.id).sort());
-    expect(screen.getAllByRole("button", { name: "Revoke", hidden: true })).toHaveLength(31);
+    expect(
+      screen.getAllByRole("button", { name: t("settings.security.revoke"), hidden: true }),
+    ).toHaveLength(31);
   });
 
   it("marks a device row of several as including this device, and the session itself as this device", () => {
@@ -70,9 +74,11 @@ describe("active account sessions", () => {
     );
     const group = instance(container.querySelector("li.py-3"), HTMLElement);
     const header = instance(group.firstElementChild, HTMLElement);
-    expect(header).toHaveTextContent("Includes this device");
+    expect(header).toHaveTextContent(t("settings.security.sessions.includesThisDevice"));
     expect(header).not.toHaveTextContent(/^.*\bThis device/);
-    expect(within(group).getAllByText("This device", { exact: true })).toHaveLength(1);
+    expect(
+      within(group).getAllByText(t("settings.security.sessions.thisDevice"), { exact: true }),
+    ).toHaveLength(1);
   });
 
   it("shows five devices and folds the rest behind Show all", () => {
@@ -85,7 +91,7 @@ describe("active account sessions", () => {
         revokeAction={vi.fn(async () => {})}
       />,
     );
-    const showAll = screen.getByText("Show all");
+    const showAll = screen.getByText(t("settings.security.sessions.showAll"));
     const folded = instance(showAll.closest("details"), HTMLElement);
     expect(folded.querySelectorAll("li.py-3")).toHaveLength(2);
     expect(container.querySelectorAll("li.py-3")).toHaveLength(7);

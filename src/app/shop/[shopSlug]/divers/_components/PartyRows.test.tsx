@@ -5,12 +5,14 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { STAFF_MESSAGES } from "@/i18n/staff-messages";
+import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { PARTY_FORM, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { keysOf } from "@/lib/platform/typed-record";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { PartyRows } from "./PartyRows";
+
+const staff = staffTranslator("en-US");
 
 const SCOPE = "blue-mantis.p-desk";
 
@@ -41,18 +43,20 @@ describe("PartyRows", () => {
     );
     expect(served.querySelector("button")).toBeDisabled();
     renderRows(false);
-    expect(screen.getByRole("button", { name: "Add another person" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("divers.page.party.add") })).toBeEnabled();
   });
 
   it("asks each person what they are coming as, defaulting to Diver", async () => {
     renderRows(false);
-    await userEvent.click(screen.getByRole("button", { name: "Add another person" }));
-    expect(screen.getByRole("combobox", { name: "Coming as" })).toHaveValue("diver");
+    await userEvent.click(screen.getByRole("button", { name: staff("divers.page.party.add") }));
+    expect(
+      screen.getByRole("combobox", { name: staff("participants.roster.typeLabel") }),
+    ).toHaveValue("diver");
   });
 
   it("asks each person for their own optional email and phone", async () => {
     const { container } = renderRows(false);
-    await userEvent.click(screen.getByRole("button", { name: "Add another person" }));
+    await userEvent.click(screen.getByRole("button", { name: staff("divers.page.party.add") }));
     const email = screen.getByRole("textbox", { name: "Email" });
     const phone = screen.getByRole("textbox", { name: "Phone" });
     expect(email).toHaveAttribute("name", partyMemberField(1, "email"));
@@ -66,7 +70,7 @@ describe("PartyRows", () => {
 
   it("asks for a date of birth only once Under 18 is ticked", async () => {
     renderRows(false);
-    await userEvent.click(screen.getByRole("button", { name: "Add another person" }));
+    await userEvent.click(screen.getByRole("button", { name: staff("divers.page.party.add") }));
     const dob = screen.getByLabelText(/Date of birth/);
     expect(dob).not.toBeVisible();
     await userEvent.click(screen.getByRole("checkbox", { name: /Under 18/ }));
