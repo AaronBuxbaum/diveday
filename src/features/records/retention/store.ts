@@ -3,6 +3,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { asText } from "@/db/platform/sql-values";
+import type { RetainedTable } from "@/db/schema/facts";
 import {
   accountPasskeyChallenges,
   accountSessions,
@@ -58,7 +59,6 @@ import {
   dietaryNoteCutoff,
   PRUNE_BATCH_LIMIT,
   RETENTION_DAYS,
-  type RetainedTable,
   retentionCutoff,
 } from "./rules";
 

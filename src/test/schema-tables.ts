@@ -1,6 +1,9 @@
 import { getTableName, is, Table } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
+import { TABLE_FACTS } from "@/db/schema/facts";
+import type { TableFacts } from "@/db/schema/facts/table-facts";
+import { entriesOf } from "@/lib/platform/typed-record";
 
 function tableNameOf(value: unknown): string | null {
   return is(value, Table) ? getTableName(value) : null;
@@ -11,13 +14,6 @@ const schemaExports = new Map<string, unknown>(Object.entries(schema));
 /** The database name of the schema export called `identifier`, or null. */
 export function schemaTableNameOf(identifier: string): string | null {
   return tableNameOf(schemaExports.get(identifier));
-}
-
-/** Every table in the schema, by its database name. */
-export function schemaTableNames(): string[] {
-  return Object.values(schema)
-    .map(tableNameOf)
-    .filter((name): name is string => name !== null);
 }
 
 /** The schema's table export called `identifier`, or null. */
@@ -32,5 +28,14 @@ export function schemaTablesByName(): Map<string, PgTable> {
     Object.values(schema).flatMap((value) =>
       is(value, PgTable) ? [[getTableName(value), value] as const] : [],
     ),
+  );
+}
+
+export function schemaTablesWhere(matches: (facts: TableFacts) => boolean): Map<string, PgTable> {
+  return new Map(
+    entriesOf(TABLE_FACTS).flatMap(([identifier, facts]) => {
+      const table = matches(facts) ? schemaTableOf(identifier) : null;
+      return table ? [[getTableName(table), table] as const] : [];
+    }),
   );
 }

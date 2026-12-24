@@ -1,42 +1,16 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNames, schemaTablesByName } from "@/test/schema-tables";
+import { schemaTablesWhere } from "@/test/schema-tables";
 import {
   EXCLUDED_COLUMNS,
   SHOP_SCOPED,
 } from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
-import { EXCLUDED_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
-import { EXPORTED_TABLES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { loadShopExportBundleInput } from ".";
-
-/** Tables whose data rides inside another file rather than its own CSV. */
-const FOLDED_TABLES = [
-  "incident_alert_recipients", // incident_reports.csv: who the alarm reached and who was cleared
-  "person_roles", // people.csv / trip_assignments.csv `roles`
-  "booking_referrals", // bookings.csv `referred_by_booking_id`
-  "review_replies", // trip_reviews.csv `shop_reply`, the one live reply per review
-  "package_gifts", // dive_package_entitlements.csv: recipient `person_id` beside `order_id`
-  "dive_not_made_events", // activity_events.csv: a `dive_not_made` line with who and when
-];
 
 const ctx = fileScopedShopContext();
 
 describe("schema coverage", () => {
-  it("forces every schema table to be exported, folded, or deliberately excluded", () => {
-    const tableNames = schemaTableNames();
-    expect(tableNames.length).toBeGreaterThan(20);
-
-    const decided = new Set([...EXPORTED_TABLES, ...FOLDED_TABLES, ...EXCLUDED_TABLES]);
-    const undecided = tableNames.filter((name) => !decided.has(name));
-    // A new table lands in one of the three lists, and in the loader or the README's "not included".
-    expect(undecided).toEqual([]);
-
-    // And the lists must not carry stale names a rename would orphan.
-    const actual = new Set(tableNames);
-    expect([...decided].filter((name) => !actual.has(name))).toEqual([]);
-  });
-
   it("forces every column of an exported table to be exported or deliberately excluded", async () => {
     // Deliberately *not* `{ history: true }`. This assertion only reads
     // `table.header`, and every header in loadShopExportBundleInput is a static
@@ -53,11 +27,9 @@ describe("schema coverage", () => {
     // A column counts as exported if it appears in *any* file's header — some
     // ride in a rollup (contacts.csv) rather than their own table's CSV.
     const exportedColumns = new Set(input.tables.flatMap((table) => table.header));
-    const exportedTables = new Set(EXPORTED_TABLES);
 
     const undecided: Record<string, string[]> = {};
-    for (const [name, table] of schemaTablesByName()) {
-      if (!exportedTables.has(name)) continue;
+    for (const [name, table] of schemaTablesWhere((facts) => facts.export === "file")) {
       const missing = Object.values(getTableColumns(table))
         .map((column) => column.name)
         .filter((column) => !exportedColumns.has(column))
