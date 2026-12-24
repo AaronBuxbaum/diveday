@@ -36,28 +36,28 @@ export const integrationsFacts = {
     },
     export: {
       excluded:
-        "provider credentials, retry state and external ids that cannot be restored into another merchant or shop",
+        "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
   },
   integrationOauthStates: {
     retention: "window",
     export: {
       excluded:
-        "provider credentials, retry state and external ids that cannot be restored into another merchant or shop",
+        "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
   },
   integrationEvents: {
     retention: "window",
     export: {
       excluded:
-        "provider credentials, retry state and external ids that cannot be restored into another merchant or shop",
+        "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
   },
   integrationDeliveries: {
     retention: { outside: "cascades with its integration event, which has the window" },
     export: {
       excluded:
-        "provider credentials, retry state and external ids that cannot be restored into another merchant or shop",
+        "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
   },
   integrationSyncRecords: {
@@ -67,7 +67,7 @@ export const integrationsFacts = {
     },
     export: {
       excluded:
-        "provider credentials, retry state and external ids that cannot be restored into another merchant or shop",
+        "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
   },
 } satisfies TableFactsOf<typeof tables>;
