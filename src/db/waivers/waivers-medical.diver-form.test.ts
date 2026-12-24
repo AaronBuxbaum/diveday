@@ -44,6 +44,7 @@ const FORM_URL = `${MEDIA}/medical-clearances/diver-form.jpg`;
 const STAFF_URL = `${MEDIA}/medical-clearances/staff-letter.pdf`;
 /** After the referral was signed (`now`), and not in the future. */
 const EVALUATED_ON = "2026-07-18";
+const FORM_OPEN_READ = /from "activity_events" inner join "waiver_records"/;
 const later = new Date(now.getTime() + 60_000);
 
 // A URL only counts as one of DiveDay's own objects, and so only gets a
@@ -353,6 +354,32 @@ describe("the doctor's form a diver sends", () => {
     expect(await trail(db, "medical_diver_form_accepted")).toEqual([
       { actor: staff.id, subject: person.id },
     ]);
+  });
+
+  it("clears nobody with a form another staffer turned away as it was being recorded", async () => {
+    const { db, shop, person, staff, token, record } = await signed();
+    await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+    await opened(db, shop.id, person.id, staff.id, record.id);
+    const racing = withRacingStatement(db, FORM_OPEN_READ, (executor) =>
+      executor
+        .update(waiverRecords)
+        .set({ diverMedicalFormUrl: null, diverMedicalFormSentAt: null })
+        .where(eq(waiverRecords.id, record.id)),
+    );
+    expect(
+      await recordMedicalEvaluation(racing, {
+        outcome: "cleared",
+        shopId: shop.id,
+        timeZone: shop.timezone,
+        personId: person.id,
+        recordedByPersonId: staff.id,
+        evaluatedOn: EVALUATED_ON,
+        diverFormRecordId: record.id,
+        physicianName: "Dr. Imani Reyes",
+        now: later,
+      }),
+    ).toEqual({ ok: false, reason: "diver_form_not_opened" });
+    expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
   });
 
   it("does not count an open of an earlier form the staffer turned away", async () => {

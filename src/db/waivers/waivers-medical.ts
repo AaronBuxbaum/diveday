@@ -30,7 +30,7 @@ import {
 } from "@/db/waivers/waiver-records";
 import { can } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
-import { firstRow, mustExist } from "@/lib/platform/must-exist";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -455,17 +455,13 @@ async function staffOpenedDiverForm(
   actorPersonId: string,
   form: { recordId: string },
 ): Promise<boolean> {
-  const source = firstRow(
-    await tx
-      .select({ sentAt: waiverRecords.diverMedicalFormSentAt })
-      .from(waiverRecords)
-      .where(and(eq(waiverRecords.id, form.recordId), eq(waiverRecords.shopId, shopId)))
-      .limit(1),
-    "the release a diver's form sits on",
-  );
   const [read] = await tx
     .select({ id: activityEvents.id })
     .from(activityEvents)
+    .innerJoin(
+      waiverRecords,
+      and(eq(waiverRecords.id, form.recordId), eq(waiverRecords.shopId, activityEvents.shopId)),
+    )
     .where(
       and(
         eq(activityEvents.shopId, shopId),
@@ -473,7 +469,7 @@ async function staffOpenedDiverForm(
         eq(activityEvents.actorPersonId, actorPersonId),
         eq(activityEvents.subjectPersonId, personId),
         sql`${activityEvents.params}->>'record' = ${form.recordId}`,
-        gte(activityEvents.occurredAt, mustExist(source.sentAt, "when the diver's form arrived")),
+        gte(activityEvents.occurredAt, waiverRecords.diverMedicalFormSentAt),
       ),
     )
     .limit(1);
