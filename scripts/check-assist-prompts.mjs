@@ -1,4 +1,5 @@
-import { readdir, readFile } from "node:fs/promises";
+import { repoFiles } from "./source-tree.mjs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
@@ -70,25 +71,11 @@ const PROMPTS = PROMPT_ROOTS.join(" or ");
 const ASSIST_FEATURE_MODULE =
   /^src\/features\/[^/]+\/(?:[^/]*assist[^/]*(?:\/|\.ts$)|[^/]+\/[^/]*assist[^/]*\.ts$)/;
 
-async function walk(relative) {
-  let entries;
-  try {
-    entries = await readdir(path.join(ROOT, relative), { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  const files = [];
-  for (const entry of entries) {
-    const child = path.posix.join(relative, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(child)));
-    else if (SOURCE.test(entry.name) && !TEST.test(entry.name)) files.push(child);
-  }
-  return files;
-}
+const isProduction = (name) => SOURCE.test(name) && !TEST.test(name);
 
 const violations = [];
 let scanned = 0;
-for (const file of await walk("src")) {
+for (const file of await repoFiles(ROOT, "src", isProduction)) {
   const text = await readFile(path.join(ROOT, file), "utf8");
   if (
     !PROMPT_ROOTS.some((prefix) => file.startsWith(prefix)) &&
@@ -130,7 +117,7 @@ const indexText = await readFile(path.join(ROOT, INDEX_FILE), "utf8").catch(() =
 const indexProblems = [];
 if (indexText !== null) {
   const sentKeys = new Map();
-  for (const file of await walk("src")) {
+  for (const file of await repoFiles(ROOT, "src", isProduction)) {
     const text = await readFile(path.join(ROOT, file), "utf8");
     const sends =
       SENDS.test(text) &&

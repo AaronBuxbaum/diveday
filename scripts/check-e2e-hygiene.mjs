@@ -1,9 +1,9 @@
+import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { parseSync } from "oxc-parser";
 
-import { filesUnder } from "./files-under.mjs";
 
 /**
  * E2E specs may not paper over a race — they must wait for the thing the page
@@ -455,13 +455,7 @@ export function auditCopyLiterals(counts) {
   );
 }
 
-async function walk(relativeDirectory) {
-  return filesUnder(
-    relativeDirectory,
-    (directory) => readdir(path.join(process.cwd(), directory), { withFileTypes: true }),
-    (_relativePath, entry) => /\.tsx?$/.test(entry.name),
-  );
-}
+const isTypeScript = (name) => /\.tsx?$/.test(name);
 
 async function main() {
   const root = process.cwd();
@@ -469,7 +463,7 @@ async function main() {
   const quarantines = [];
   const literals = new Map();
   const keys = await loadCopyKeys(root);
-  for (const file of await walk("e2e")) {
+  for (const file of await repoFiles(root, "e2e", isTypeScript)) {
     const contents = await readFile(path.join(root, file), "utf8");
     for (const violation of findHygieneViolations(contents)) {
       const rule = rules.find((r) => r.id === violation.rule);

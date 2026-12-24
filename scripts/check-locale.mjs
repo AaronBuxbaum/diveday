@@ -1,3 +1,4 @@
+import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -306,28 +307,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
 const sourceExtensions = new Set([".ts", ".tsx"]);
 const localeLiteral = /["'`]en-US["'`]/;
 
-async function walk(relativeDirectory) {
-  let entries;
-  try {
-    entries = await readdir(path.join(ROOT, relativeDirectory), { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === "ENOENT") return [];
-    throw error;
-  }
-  const files = [];
-  for (const entry of entries) {
-    const relativePath = path.join(relativeDirectory, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(relativePath)));
-    else if (
-      sourceExtensions.has(path.extname(entry.name)) &&
-      !entry.name.endsWith(".test.ts") &&
-      !entry.name.endsWith(".test.tsx")
-    ) {
-      files.push(relativePath);
-    }
-  }
-  return files;
-}
+const isShipped = (name) => sourceExtensions.has(path.extname(name)) && !/\.test\.tsx?$/.test(name);
 
 /** Every leaf as `dotted.path` → message. */
 function flatten(node, prefix = "") {
@@ -486,7 +466,7 @@ async function main() {
   const violations = [];
 
   for (const root of guardedRoots) {
-    for (const file of await walk(root)) {
+    for (const file of await repoFiles(ROOT, root, isShipped)) {
       const contents = await readFile(path.join(ROOT, file), "utf8");
       contents.split("\n").forEach((line, index) => {
         if (localeLiteral.test(line)) {

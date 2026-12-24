@@ -1,3 +1,4 @@
+import { withoutComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -31,10 +32,6 @@ const SOURCE_READER_CALL = /\b(?:sourceFiles|readGlobalsCss|routeSource)\s*\(/g;
 const IMPORT_FROM = /import\s+(?:type\s+)?([^;]*?)\s+from\s+["']([^"']+)["']/g;
 const FIX =
   "Render the component or call the function and assert on what a person sees or what is returned (src/app/shop/[shopSlug]/gear/rentals/_components/RentOutPanel.composition.test.ts). A rule about code shape is a GritQL rule in scripts/lint-rules/ or a check:repo guard, never a test that reads source.";
-
-function withoutComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/[^\n]*/g, "$1");
-}
 
 function argumentOf(code, open) {
   let depth = 0;

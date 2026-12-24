@@ -206,6 +206,10 @@
       "plugins": ["./scripts/lint-rules/clock.grit"]
     },
     {
+      "includes": ["scripts/check-*.mjs"],
+      "plugins": ["./scripts/lint-rules/sourceKit.grit"]
+    },
+    {
       "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",

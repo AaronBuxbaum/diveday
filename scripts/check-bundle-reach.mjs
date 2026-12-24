@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -219,26 +220,9 @@ export function findReaches(source) {
   return { literals, dynamicPrefixes };
 }
 
-async function walk(root, relativeDirectory) {
-  let entries;
-  try {
-    entries = await readdir(path.join(root, relativeDirectory), { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === "ENOENT") return [];
-    throw error;
-  }
-  const files = [];
-  for (const entry of entries) {
-    const relativePath = `${relativeDirectory}/${entry.name}`;
-    if (entry.isDirectory()) files.push(...(await walk(root, relativePath)));
-    // The bundles themselves are not readers — a key's own JSON file names it
-    // by definition, and counting that would make every key reachable.
-    else if (/\.(?:ts|tsx)$/.test(entry.name) && !relativePath.startsWith(`${LOCALES_DIR}/`)) {
-      files.push(relativePath);
-    }
-  }
-  return files;
-}
+// The bundles themselves are not readers — a key's own JSON file names it by definition, and
+// counting that would make every key reachable.
+const isReader = (name, file) => /\.(?:ts|tsx)$/.test(name) && !file.startsWith(`${LOCALES_DIR}/`);
 
 /** Keys with no reader, as `bundleFile → [key…]`. */
 export async function findUnreachedKeys(root = ROOT) {
@@ -247,7 +231,7 @@ export async function findUnreachedKeys(root = ROOT) {
   const literals = new Set();
   const dynamicPrefixes = new Set();
   for (const readerRoot of READER_ROOTS) {
-    for (const file of await walk(root, readerRoot)) {
+    for (const file of await repoFiles(root, readerRoot, isReader)) {
       const source = await readFile(path.join(root, file), "utf8");
       const found = findReaches(source);
       for (const literal of found.literals) literals.add(literal);

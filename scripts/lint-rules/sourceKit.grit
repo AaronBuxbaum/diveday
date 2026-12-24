@@ -1,0 +1,13 @@
+// A guard takes its comment rule from scripts/source-tree.mjs rather than writing another, so two
+// guards cannot disagree about what is code. Scoped in biome.json to scripts/check-*.mjs.
+//
+// @rule scripts
+language js
+
+or {
+  `function withoutComments($_) { $_ }`,
+  `function blankComments($_) { $_ }`,
+  `function stripComments($_) { $_ }`
+} as $copy where {
+  register_diagnostic(span=$copy, message="sourceKit: import withoutComments or blankComments from scripts/source-tree.mjs instead of writing another comment stripper.", severity="error")
+}

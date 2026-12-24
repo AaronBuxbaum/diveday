@@ -1,3 +1,4 @@
+import { withoutComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -40,11 +41,8 @@ function importsOf(file, sources) {
   });
 }
 
-const QUOTED_OR_COMMENT =
-  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
-
 function reads(source, name, wholeModule) {
-  const code = source.replace(FROM, "").replace(QUOTED_OR_COMMENT, (_, quoted) => quoted ?? "");
+  const code = withoutComments(source.replace(FROM, ""));
   const member = wholeModule
     ? "\\s*(?:\\[|\\??\\.(?![A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*(?![\\w$])))"
     : "\\s*(?:\\[|\\.|\\?\\.)";

@@ -1,7 +1,7 @@
+import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { filesUnder } from "./files-under.mjs";
 import { declaredBodyFile } from "./staff-page-declaration.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
@@ -343,13 +343,7 @@ function isTypeOnlyClause(statement) {
   return names.length > 0 && names.every((name) => /^type\s/.test(name));
 }
 
-async function walk(root, relativeDirectory) {
-  return filesUnder(
-    relativeDirectory,
-    (directory) => readdir(path.join(root, directory), { withFileTypes: true }),
-    (_relativePath, entry) => sourceExtensions.has(path.extname(entry.name)),
-  );
-}
+const isSource = (name) => sourceExtensions.has(path.extname(name));
 
 /**
  * The repo-relative path an import resolves to, or null for a bare package
@@ -411,7 +405,7 @@ export async function collectViolations(root = ROOT) {
 
   // 1. Dependency direction.
   for (const { root: layerRoot, banned, allowed = {} } of forbidden) {
-    for (const file of await walk(root, layerRoot)) {
+    for (const file of await repoFiles(root, layerRoot, isSource)) {
       if (isTestFile(file)) continue;
       const contents = await readFile(path.join(root, file), "utf8");
       const allowedTargets = (allowed[file.replaceAll(path.sep, "/")] ?? []).map(path.normalize);
@@ -430,7 +424,7 @@ export async function collectViolations(root = ROOT) {
   // 2. The seams.
   for (const seam of seams) {
     for (const seamRoot of seam.roots) {
-      for (const file of await walk(root, seamRoot)) {
+      for (const file of await repoFiles(root, seamRoot, isSource)) {
         if (isTestFile(file) || seam.exempt?.(file)) continue;
         const contents = await readFile(path.join(root, file), "utf8");
         for (const { specifier, typeOnly } of importsOf(contents)) {
@@ -446,7 +440,7 @@ export async function collectViolations(root = ROOT) {
   // 5. An index is a door.
   const modules = await moduleDirectories(root);
   if (modules.length > 0) {
-    for (const file of await walk(root, "src")) {
+    for (const file of await repoFiles(root, "src", isSource)) {
       if (isTestFile(file)) continue;
       const posix = file.replaceAll(path.sep, "/");
       const contents = await readFile(path.join(root, file), "utf8");
@@ -465,7 +459,7 @@ export async function collectViolations(root = ROOT) {
   }
 
   // 6. A staff page reads through one reader.
-  for (const file of await walk(root, STAFF_PAGES_ROOT)) {
+  for (const file of await repoFiles(root, STAFF_PAGES_ROOT, isSource)) {
     if (isTestFile(file) || path.basename(file) !== "page.tsx") continue;
     const pageSource = await readFile(path.join(root, file), "utf8");
     const rendered = (await declaredBodyFile(root, file, pageSource)) ?? file;
@@ -488,7 +482,7 @@ export async function collectViolations(root = ROOT) {
 
   // 7. Data transitions retain their names when a table module moves into a feature.
   for (const layer of ["src/db", "src/features"]) {
-    for (const file of await walk(root, layer)) {
+    for (const file of await repoFiles(root, layer, isSource)) {
       if (isTestFile(file)) continue;
       const contents = await readFile(path.join(root, file), "utf8");
       if (
@@ -552,7 +546,7 @@ export async function collectViolations(root = ROOT) {
   // stops covering `src/i18n`, `src/test`, and any directory added later, and a
   // boundary with unwatched gaps is not a boundary.
   for (const scanRoot of ["src", "e2e", "scripts"]) {
-    for (const file of await walk(root, scanRoot)) {
+    for (const file of await repoFiles(root, scanRoot, isSource)) {
       if (isTestFile(file)) continue;
       const importerConcept = conceptOf(path.normalize(file));
       const contents = await readFile(path.join(root, file), "utf8");
@@ -582,7 +576,7 @@ export async function collectViolations(root = ROOT) {
   }
 
   // 10. A test reset stays in tests.
-  for (const file of await walk(root, "src")) {
+  for (const file of await repoFiles(root, "src", isSource)) {
     if (isTestFile(file) || TEST_SUPPORT.test(file)) continue;
     const contents = await readFile(path.join(root, file), "utf8");
     for (const match of contents.matchAll(TEST_RESET_IMPORT)) {
@@ -594,7 +588,7 @@ export async function collectViolations(root = ROOT) {
   }
 
   // 11. Test support stays in tests.
-  for (const file of await walk(root, "src")) {
+  for (const file of await repoFiles(root, "src", isSource)) {
     if (isTestFile(file) || TEST_SUPPORT.test(file)) continue;
     const contents = await readFile(path.join(root, file), "utf8");
     for (const { specifier } of importsOf(contents)) {
@@ -609,7 +603,7 @@ export async function collectViolations(root = ROOT) {
   }
 
   // 9. Leaving a concept folder names the target by @/.
-  for (const file of await walk(root, FEATURES_DIR)) {
+  for (const file of await repoFiles(root, FEATURES_DIR, isSource)) {
     const importerConcept = conceptOf(path.normalize(file));
     const contents = await readFile(path.join(root, file), "utf8");
     for (const { specifier } of importsOf(contents)) {

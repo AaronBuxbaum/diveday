@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { blankComments } from "./line-preserving-source.mjs";
-import { appFiles, pageRoutes, withoutComments } from "./source-tree.mjs";
+import { appFiles, blankComments, pageRoutes, withoutComments } from "./source-tree.mjs";
 import { renderedPageSource } from "./staff-page-declaration.mjs";
 
 /**

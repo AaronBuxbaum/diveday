@@ -1,3 +1,4 @@
+import { blankComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -13,12 +14,7 @@ const ROOT = process.cwd();
 const ROOTS = ["src/app", "src/components", "src/features"];
 const OPT_OUT = "diveday:allow-raw-submit:";
 
-/** Blanks block comments and whole-line `//` comments, keeping every newline in place. */
-export function blankComments(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
-    .replace(/^[ \t]*\/\/.*$/gm, (line) => " ".repeat(line.length));
-}
+export { blankComments };
 
 /** The index of the `>` that closes the tag opened at `start`, skipping braces. */
 function tagEnd(source, start) {

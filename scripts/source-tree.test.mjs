@@ -2,7 +2,14 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { allowMarker, pageRoutes, sourceFiles, withoutComments } from "./source-tree.mjs";
+import {
+  allowMarker,
+  blankComments,
+  pageRoutes,
+  repoFiles,
+  sourceFiles,
+  withoutComments,
+} from "./source-tree.mjs";
 
 async function tree(files) {
   const root = await mkdtemp(path.join(tmpdir(), "source-tree-"));
@@ -68,6 +75,35 @@ describe("withoutComments", () => {
     expect(withoutComments("a // gone\nb /* gone */ c\nhttps://x.test")).toBe(
       "a \nb  c\nhttps://x.test",
     );
+  });
+});
+
+describe("what a comment is", () => {
+  it.each([
+    'await context.route("**/api/offline-manifests/**", block); // x',
+    '!value.startsWith("//") && !value.startsWith("/*"); // x',
+    "const glob = 'image/*'; // x",
+    "const url = `//${host}/a`; // x",
+    "expect(url).toMatch(/\\/shop\\//); // x",
+  ])("leaves the code in %s and takes only the comment", (line) => {
+    const code = line.slice(0, -"// x".length);
+    expect(withoutComments(line)).toBe(code);
+    expect(blankComments(line)).toBe(`${code}    `);
+  });
+
+  it("does not let an apostrophe in prose open a string across lines", () => {
+    expect(withoutComments("<p>Don't</p>\n// gone\nb")).toBe("<p>Don't</p>\n\nb");
+  });
+});
+
+describe("repoFiles", () => {
+  it("lists what include keeps, relative to the root, and reads a missing directory as empty", async () => {
+    const root = await tree({ "src/a.ts": "", "src/b/c.ts": "", "src/b/d.md": "" });
+    expect(await repoFiles(root, "src", (name) => name.endsWith(".ts"))).toEqual([
+      "src/a.ts",
+      "src/b/c.ts",
+    ]);
+    expect(await repoFiles(root, "nowhere")).toEqual([]);
   });
 });
 

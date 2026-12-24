@@ -15,7 +15,7 @@ export function sourceFiles(dir: string): string[] {
 
 /**
  * `source` with its `//` line comments and block comments taken out, so a
- * sentence about a rule is never read as the rule. A `//` straight after a
- * colon is kept, because that is a URL (`https://`), not a comment.
+ * sentence about a rule is never read as the rule. A quoted string keeps what it
+ * holds, and a `//` after a colon or a backslash is kept.
  */
 export const stripComments: (source: string) => string = withoutComments;

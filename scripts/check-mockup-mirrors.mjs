@@ -1,3 +1,4 @@
+import { withoutComments } from "./source-tree.mjs";
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -34,10 +35,7 @@ export const PIN_FILE = "scripts/mockup-mirrors.json";
 
 /** The text a fingerprint is taken over: no comments, no whitespace. */
 export function normalize(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1")
-    .replace(/\s+/g, "");
+  return withoutComments(source).replace(/\s+/g, "");
 }
 
 export function fingerprint(source) {
