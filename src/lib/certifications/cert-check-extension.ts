@@ -13,7 +13,7 @@
  * Client-safe on purpose: the diver record's client component imports it.
  */
 import { isOneOf } from "@/lib/platform/is-one-of";
-import { type PageShape, parsePageShape } from "./page-shape";
+import type { PageShape } from "./page-shape";
 
 /** Set on `<html>` by the extension's content script, to its version. */
 export const EXTENSION_MARKER_ATTRIBUTE = "data-diveday-cert-check";
@@ -137,12 +137,18 @@ export type ExtensionCheckReply =
   | { ok: true; pageText: string }
   | { ok: false; reason: ExtensionFailureReason; pageShape?: PageShape };
 
+async function readPageShape(value: unknown): Promise<PageShape | null> {
+  if (value === undefined) return null;
+  const reader = await import("./page-shape").catch(() => null);
+  return reader?.parsePageShape(value) ?? null;
+}
+
 /** What a failed reply says, read with nothing taken on trust: a fixed reason, and a shape only if it parses. */
-export function extensionFailure(
+export async function extensionFailure(
   data: Record<string, unknown>,
-): Extract<ExtensionCheckReply, { ok: false }> {
+): Promise<Extract<ExtensionCheckReply, { ok: false }>> {
   const reason = extensionFailureReason(data.reason);
-  const pageShape = data.pageShape === undefined ? null : parsePageShape(data.pageShape);
+  const pageShape = await readPageShape(data.pageShape);
   return pageShape ? { ok: false, reason, pageShape } : { ok: false, reason };
 }
 
@@ -191,12 +197,14 @@ export type ExtensionDryRun =
     }
   | { ok: false; reason: ExtensionFailureReason };
 
-export function parseExtensionDryRun(data: Record<string, unknown>): ExtensionDryRun {
+export async function parseExtensionDryRun(
+  data: Record<string, unknown>,
+): Promise<ExtensionDryRun> {
   if (data.ok !== true) return { ok: false, reason: extensionFailureReason(data.reason) };
   const missing = Array.isArray(data.missing)
     ? data.missing.filter((field): field is string => /^[a-zA-Z]{1,20}$/.test(String(field)))
     : [];
-  const pageShape = data.pageShape === undefined ? null : parsePageShape(data.pageShape);
+  const pageShape = await readPageShape(data.pageShape);
   return {
     ok: true,
     filled: data.filled === true,
