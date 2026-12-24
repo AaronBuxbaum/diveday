@@ -12,10 +12,11 @@ import {
   removeIncidentPerson,
   startMissingDiverReport,
 } from "@/db/safety/incident-reports";
-import { activityEvents, incidentReportPeople, incidentReports, personRoles } from "@/db/schema";
+import { activityEvents, incidentReportPeople, incidentReports } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import {
   complete,
   OTHER_SHOP,
@@ -307,7 +308,7 @@ describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () =
     const { db, f, input } = await seat();
     const reportId = await raised(db, input, f.crew.id, recorder("failed").provider);
     // A second owner with a login, so there is a "between".
-    await db.insert(personRoles).values({ personId: f.crew.id, role: "owner" });
+    await insertRoles(db, f.crew.id, "owner");
     expect((await ownerLogins(db, input.shopId)).length).toBeGreaterThan(1);
     let alarms = 0;
     const provider: NotificationProvider = {

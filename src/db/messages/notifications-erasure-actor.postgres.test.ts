@@ -7,21 +7,22 @@ import "@/test/harness";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
 import { currentSendActor, type SendActor, withSendActor } from "@/db/messages/send-actor";
-import { bookings, shops } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { sendNotification } from "./notifications";
 
 beforeEach(() => vi.mocked(auth).mockReset());
 
 async function setup() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Actor Fence", slug: "actor-fence", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
+  const shop = await insertShop(pg.db, {
+    name: "Actor Fence",
+    slug: "actor-fence",
+    timezone: "UTC",
+  });
   const trip = await createTrip(pg.db, {
     shopId: shop.id,
     title: "Actor fence trip",

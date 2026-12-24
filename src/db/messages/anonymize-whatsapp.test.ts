@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookings,
   inboundMessages,
   notificationDeliveries,
   peopleWithRemoved,
@@ -17,6 +16,7 @@ import {
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { recordStaffReply } from "./inbound-messages";
 
 const ctx = fileScopedShopContext();
@@ -46,12 +46,7 @@ async function diverAt(
   shopId: string,
   values: { fullName: string; phone?: string | null; email?: string | null },
 ): Promise<string> {
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, ...values })
-    .returning({ id: peopleWithRemoved.id });
-  if (!diver) throw new Error("fixture insert failed");
-  await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+  const diver = await insertPerson(db, shopId, { ...values });
   return diver.id;
 }
 
@@ -63,11 +58,7 @@ async function bookOnto(db: AppDb, shopId: string, personId: string): Promise<st
     .orderBy(tripsWithDeleted.id)
     .limit(1);
   if (!trip) throw new Error("expected a seeded departure");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId: trip.id, personId })
-    .returning({ id: bookings.id });
-  if (!booking) throw new Error("fixture insert failed");
+  const booking = await insertBooking(db, { shopId, tripId: trip.id, personId });
   return booking.id;
 }
 

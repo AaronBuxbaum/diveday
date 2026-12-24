@@ -1,16 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import {
-  bookings,
-  notificationDeliveries,
-  peopleWithRemoved,
-  shops,
-  waiverRecords,
-  waiverTemplates,
-} from "@/db/schema";
+import { bookings, notificationDeliveries, waiverRecords, waiverTemplates } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { applyProviderEmailEvent, listNotificationDeliveryIssues } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 
@@ -287,16 +281,12 @@ describe("provider-reported delivery events", () => {
   it("scopes independent-waiver provider events to the given shop", async () => {
     const providerMessageId = "shared-provider-message-id";
     const { db, shop } = await independentWaiverDelivery(providerMessageId);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-provider-scope", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
-    const [otherPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other Diver" })
-      .returning();
-    if (!otherPerson) throw new Error("second shop person insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-provider-scope",
+      timezone: "UTC",
+    });
+    const otherPerson = await insertPerson(db, otherShop.id, { fullName: "Other Diver" });
     const [otherTemplate] = await db
       .insert(waiverTemplates)
       .values({

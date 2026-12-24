@@ -1,25 +1,22 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking, moveBooking } from "@/db/bookings/bookings";
-import { bookings, inboundMessages, shops } from "@/db/schema";
+import { bookings, inboundMessages } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { hasMoveAsk, recordMoveAsk } from "./inbound-messages";
 
 /** The expected departure is checked after a concurrent staff move commits. */
 describePostgres("a move request racing a staff move", () => {
   it("refuses the old departure after waiting for the staff move", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: "Move Request Reef",
-        slug: "move-request-reef",
-        timezone: "UTC",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(pg.db, {
+      name: "Move Request Reef",
+      slug: "move-request-reef",
+      timezone: "UTC",
+    });
     const startsAt = new Date(nowMs() + 5 * 86_400_000);
     const from = await createTrip(pg.db, {
       shopId: shop.id,

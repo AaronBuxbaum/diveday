@@ -1,19 +1,20 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
-import { notificationSendQueue, shops } from "@/db/schema";
+import { notificationSendQueue } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 describePostgres("notification retry claims across independent sessions", () => {
   it("sends once while overlapping drains compete for the same queued message", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Retry contention", slug: "retry-contention", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
+    const shop = await insertShop(pg.db, {
+      name: "Retry contention",
+      slug: "retry-contention",
+      timezone: "UTC",
+    });
     const notification: Notification = {
       kind: "password_reset_request",
       userAccountId: "00000000-0000-4000-8000-00000000a001",
