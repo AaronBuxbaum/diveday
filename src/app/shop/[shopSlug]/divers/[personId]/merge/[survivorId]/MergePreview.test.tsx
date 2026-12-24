@@ -126,7 +126,9 @@ describe("the merge preview", () => {
         .map((c) => c.textContent),
     ).toEqual(["2", "0"]);
     expect(screen.getByRole("rowheader", { name: "Medical answers" })).toBeInTheDocument();
-    expect(screen.queryByRole("rowheader", { name: "Staff notes" })).toBeNull();
+    expect(
+      screen.queryByRole("rowheader", { name: t("divers.mergePreview.groups.notes") }),
+    ).toBeNull();
   });
 
   it("offers the swap and one danger button naming the kept record", () => {
@@ -156,7 +158,7 @@ describe("the merge preview", () => {
 
   it("uses an honest no-contact fallback at the commit point", () => {
     const { container } = renderPreview(preview({ survivor: side({ email: null, phone: null }) }));
-    expect(container.querySelector("#merge")).toHaveTextContent("No contact details on file");
+    expect(container.querySelector("#merge")).toHaveTextContent(t("divers.mergePreview.noContact"));
   });
 
   it("names the shared departure and offers no button when both sit on it", () => {
@@ -214,11 +216,13 @@ describe("the merge preview", () => {
         acknowledgement: "read-these-three",
       }),
     );
-    expect(screen.getByRole("heading", { name: "These may be two people" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: t("divers.mergePreview.differentPeopleHeading") }),
+    ).toBeVisible();
     expect(screen.getByText(/Maya Rivera · Carmen Diaz/)).toBeVisible();
     expect(screen.getByText(/Only one record has a date of birth/)).toBeVisible();
     const box = screen.getByRole("checkbox", {
-      name: "I confirmed with the diver (or their ID) that these records are one person.",
+      name: t("divers.mergePreview.acknowledge"),
     });
     expect(box).toBeRequired();
     // The box posts the exact warnings it was ticked for, never a bare "yes".
@@ -233,9 +237,7 @@ describe("the merge preview", () => {
         warnings: ["open_medical_hold"],
       }),
     );
-    const flag = screen.getByText(
-      "A medical answer on this record still needs a physician’s sign-off.",
-    );
+    const flag = screen.getByText(t("divers.mergePreview.openMedicalHold"));
     expect(flag).toHaveClass("text-danger");
     expect(screen.getByText(/A medical answer is still waiting on a physician/)).toBeVisible();
     expect(screen.getByRole("checkbox")).toBeRequired();
@@ -250,11 +252,7 @@ describe("the merge preview", () => {
         warnings: ["different_birth_dates"],
       }),
     );
-    expect(
-      screen.getByText(
-        "The date you keep decides which releases need a parent or guardian’s signature.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(t("divers.mergePreview.birthDateMinorHint"))).toBeVisible();
   });
 
   it("says nothing about guardians when both dates are adults'", () => {
@@ -317,5 +315,5 @@ describe("the merge preview", () => {
 
 it("names retired media separately from prior visits when records merge", () => {
   renderPreview(preview({ source: side({ counts: { ...zeroCounts, media: 2 } }) }));
-  expect(screen.getByText("Removed files")).toBeInTheDocument();
+  expect(screen.getByText(t("divers.mergePreview.groups.media"))).toBeInTheDocument();
 });

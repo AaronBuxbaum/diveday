@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
+
+const diver = diverTranslator("en-US");
 
 // The demo door is a Server Action; rendering the pair needs only its
 // reference, not the session and database behind it.
@@ -28,7 +31,7 @@ describe("the funnel's two doors", () => {
     const button = screen.getByRole("button", { name: "Try the live demo" });
     expect(button.closest("form")?.querySelector('input[name="source"]')).toHaveValue("home-hero");
     expect(button.closest("form")?.querySelector('input[name="role"]')).toHaveValue("captain");
-    expect(screen.getByRole("link", { name: "Get set up" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("marketing.common.getSetUp") })).toHaveAttribute(
       "href",
       "/get-set-up?from=home-hero",
     );
@@ -37,20 +40,26 @@ describe("the funnel's two doors", () => {
 
   it("offers the 20-minute call only where a pair asks for it, tagged with the page's source", () => {
     const { rerender } = render(<FunnelCtas locale="en-US" source="pricing" />);
-    expect(screen.queryByRole("link", { name: "Book a 20-minute call" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: diver("marketing.common.bookCall") }),
+    ).not.toBeInTheDocument();
     rerender(<FunnelCtas locale="en-US" source="pricing" call />);
-    const door = screen.getByRole("link", { name: "Book a 20-minute call" });
+    const door = screen.getByRole("link", { name: diver("marketing.common.bookCall") });
     expect(door).toHaveAttribute(
       "href",
       "https://calendar.app.google/weoxPQBhbZDviHCp9?utm_source=dive.day&utm_content=pricing",
     );
     expect(door).toHaveAttribute("target", "_blank");
-    expect(screen.getByRole("link", { name: "Get set up" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: diver("marketing.common.getSetUp") }),
+    ).toBeInTheDocument();
   });
 
   it("leaves Get set up out when a page's concierge panel already carries it", () => {
     render(<FunnelCtas locale="en-US" source="switching-eve-close" setUp={false} />);
-    expect(screen.queryByRole("link", { name: "Get set up" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: diver("marketing.common.getSetUp") }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try the live demo" })).toBeInTheDocument();
   });
 
@@ -65,7 +74,7 @@ describe("the funnel's two doors", () => {
     );
     for (const door of [
       screen.getByRole("button", { name: "Try the live demo" }),
-      screen.getByRole("link", { name: "Get set up" }),
+      screen.getByRole("link", { name: diver("marketing.common.getSetUp") }),
     ]) {
       expect(door).toHaveClass("w-full", "sm:w-auto");
     }

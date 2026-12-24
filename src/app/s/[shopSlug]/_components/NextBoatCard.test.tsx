@@ -120,9 +120,9 @@ describe("next boat with space", () => {
     render(card({ filtered: true }));
 
     expect(
-      screen.getByRole("region", { name: "Next boat with space in this view" }),
+      screen.getByRole("region", { name: t("schedule.nextWithSpace.eyebrowFiltered") }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Next boat with space in this view")).toBeInTheDocument();
+    expect(screen.getByText(t("schedule.nextWithSpace.eyebrowFiltered"))).toBeInTheDocument();
   });
 
   /** **One rung for the identity band's eyebrows**. */

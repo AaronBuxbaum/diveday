@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { proveReceipts, regressionTestsFor, reviewTestsIn } from "./review-proof.mjs";
+import {
+  distinctReceipts,
+  proveReceipts,
+  regressionTestsFor,
+  reviewTestsIn,
+} from "./review-proof.mjs";
 
 const HEAD = "c".repeat(40);
 const receipt = {
@@ -17,6 +22,28 @@ const receipt = {
 };
 
 describe("review-proof", () => {
+  it("still proves a finding when a later report covers the same commit, and drops exact copies", () => {
+    const head = "e".repeat(40);
+    const agent = "dive-domain-expert";
+    const finding = {
+      agent,
+      head,
+      verdict: "ISSUES",
+      report:
+        "Verdict: ISSUES\n## Findings\n- confirmed: x; proof: `src/lib/a.review.test.ts`\n## Dropped\nnone",
+    };
+    const pass = {
+      agent,
+      head,
+      verdict: "PASS",
+      report: "Verdict: PASS\n## Findings\n## Dropped\nnone",
+    };
+    const kept = distinctReceipts([pass, finding, { ...finding }]);
+    expect(kept).toEqual([pass, finding]);
+    const [proof] = proveReceipts(kept, { changedSince: () => [], run: () => 0 });
+    expect(proof.ok).toBe(false);
+  });
+
   it("reads only the confirmed findings' review tests", () => {
     expect(reviewTestsIn(receipt)).toEqual(["src/lib/lapsed.review.test.ts"]);
   });

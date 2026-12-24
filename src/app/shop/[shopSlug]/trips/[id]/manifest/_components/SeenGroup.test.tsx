@@ -2,10 +2,13 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { rendersFlush } from "@/test/button-flush";
 import { router } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { SeenGroup } from "./SeenGroup";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The crew's Seen group** (slice 20r, the living reef). It rides the manifest
@@ -192,9 +195,7 @@ describe("SeenGroup", () => {
         deleteAction={noop}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Offline: a tap will not save until the boat has bars",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(staff("manifest.seen.offlineLabel"));
     // The chips stay tappable under it. A dead chip on a wet deck reads as a
     // broken app rather than as a missing bar, and the browser's flag is not
     // reachability: a boat with one bar reports itself online, and one with

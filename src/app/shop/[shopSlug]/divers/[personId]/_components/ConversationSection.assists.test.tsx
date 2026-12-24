@@ -80,7 +80,7 @@ describe("the conversation with the shop's assists on", () => {
     const user = userEvent.setup();
     const offered = assist();
     renderSection(offered);
-    await user.click(screen.getByRole("button", { name: "Draft with AI" }));
+    await user.click(screen.getByRole("button", { name: t("assistsFront.conversation.draft") }));
     await waitFor(() =>
       expect(document.getElementById("reply-body")).toHaveValue(
         "Yes, there is room on the 8:00 boat.",
@@ -104,21 +104,22 @@ describe("the conversation with the shop's assists on", () => {
         })),
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Draft with AI" }));
+    await user.click(screen.getByRole("button", { name: t("assistsFront.conversation.draft") }));
     await waitFor(() =>
       expect(document.getElementById("reply-body")).toHaveValue("Yes, we have room Saturday."),
     );
-    expect(screen.getByRole("link", { name: "Review the booking request" })).toHaveAttribute(
-      "href",
-      "/shop/x?call=1",
-    );
+    expect(
+      screen.getByRole("link", { name: t("assistsFront.conversation.followUp") }),
+    ).toHaveAttribute("href", "/shop/x?call=1");
     expect(router.push).not.toHaveBeenCalled();
   });
 
   it("sits on the Send row", () => {
     renderSection(assist());
     const row = screen.getByRole("button", { name: "Send" }).parentElement;
-    expect(row).toContainElement(screen.getByRole("button", { name: "Draft with AI" }));
+    expect(row).toContainElement(
+      screen.getByRole("button", { name: t("assistsFront.conversation.draft") }),
+    );
   });
 
   it("says why in a toast when nothing came back, and leaves the box alone", async () => {
@@ -128,7 +129,7 @@ describe("the conversation with the shop's assists on", () => {
         run: vi.fn(async () => ({ kind: "none" as const, reason: "unavailable" as const })),
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Draft with AI" }));
+    await user.click(screen.getByRole("button", { name: t("assistsFront.conversation.draft") }));
     expect(await screen.findByRole("status")).toHaveTextContent("AI isn’t available right now");
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
@@ -150,7 +151,9 @@ describe("the conversation with the shop's assists on", () => {
   it("offers no translation for a diver who writes in the shop's language", () => {
     renderSection(assist({ translate: null, diverLanguage: null }));
     expect(screen.queryByRole("button", { name: /Translate/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Draft with AI" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("assistsFront.conversation.draft") }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -159,7 +162,7 @@ describe("the conversation with the assists dark", () => {
     renderSection(undefined);
     expect(screen.queryByText("Translated from German")).toBeNull();
     expect(screen.queryByText("Is there room on Saturday?")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Draft with AI" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("assistsFront.conversation.draft") })).toBeNull();
   });
 });
 
@@ -178,12 +181,14 @@ describe("the conversation once the month's AI allowance is spent", () => {
         assistPausedUntil="AI drafts are back on Aug 1, 2026."
       />,
     );
-    expect(screen.getByRole("button", { name: "Draft with AI" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: t("assistsFront.conversation.draft") }),
+    ).toBeDisabled();
     expect(screen.getByText("AI drafts are back on Aug 1, 2026.")).toBeInTheDocument();
   });
 
   it("draws no Draft at all when the assists are off for any other reason", () => {
     renderSection();
-    expect(screen.queryByRole("button", { name: "Draft with AI" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("assistsFront.conversation.draft") })).toBeNull();
   });
 });

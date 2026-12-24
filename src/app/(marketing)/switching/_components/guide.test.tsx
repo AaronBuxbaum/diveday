@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
 
+const diver = diverTranslator("en-US");
+
 // The demo door is a Server Action; rendering the pair needs only its
 // reference, not the session and database behind it.
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
@@ -74,7 +76,7 @@ describe("the guide's back links", () => {
         lede="L"
       />,
     );
-    const link = screen.getByRole("link", { name: "← All switching guides" });
+    const link = screen.getByRole("link", { name: diver("switching.common.backToGuides") });
     expect(link).toHaveClass(...TAP_TARGET);
     // The line keeps the 14px text's own 20px, so the eyebrow below does not move; the target
     // bleeds 12px either side into the hero's padding and the eyebrow's `mt-6`, clear of both.
@@ -150,7 +152,7 @@ describe("the you-are-here band", () => {
 describe("the move rail's lede", () => {
   it("sits under its heading at the band lede's step", () => {
     render(<MovePath locale="en-US">{null}</MovePath>);
-    const heading = screen.getByRole("heading", { name: "How the move works" });
+    const heading = screen.getByRole("heading", { name: diver("switching.common.moveTitle") });
     const lede = heading.nextElementSibling;
     expect(lede?.tagName).toBe("P");
     expect(lede?.className).toBe(GUIDE_BAND_LEDE_CLASS);
@@ -321,15 +323,16 @@ describe("guide contents and import reference", () => {
     render(<GuideContents locale="en-US" />);
     const contents = screen.getByRole("navigation", { name: "On this page" });
     expect(contents.querySelectorAll("a")).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "See the dive-day workflow" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("switching.common.proofLink") })).toHaveAttribute(
       "href",
       "#dive-day",
     );
-    expect(screen.getByRole("link", { name: "Export your file" })).toHaveAttribute(
-      "href",
-      "#export",
-    );
-    expect(screen.getByRole("link", { name: "Make the move" })).toHaveAttribute("href", "#cutover");
+    expect(
+      screen.getByRole("link", { name: diver("switching.common.exportFile") }),
+    ).toHaveAttribute("href", "#export");
+    expect(
+      screen.getByRole("link", { name: diver("switching.common.cutoverLink") }),
+    ).toHaveAttribute("href", "#cutover");
   });
 
   it.each(["en-US", "es-ES"] as const)(
@@ -404,18 +407,17 @@ describe("FareHarbor transfer honesty", () => {
   it("states manual responsibilities before the source-specific scope link", () => {
     render(<FareHarborTransferChoice locale="en-US" />);
     expect(
-      screen.getByText(
-        "Manual transfer: changes do not travel automatically between FareHarbor and DiveDay.",
-      ),
+      screen.getByText(diver("marketing.guides.fareharbor.transferChoice.note")),
     ).toBeVisible();
     expect(
       screen.getByText(/Staff reconcile new bookings, changes, and cancellations/),
     ).toBeVisible();
     expect(screen.getByText(/does not replace FareHarbor’s distribution network/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Check the transfer scope" })).toHaveAttribute(
-      "href",
-      "#scope",
-    );
+    expect(
+      screen.getByRole("link", {
+        name: diver("marketing.guides.fareharbor.transferChoice.scopeLink"),
+      }),
+    ).toHaveAttribute("href", "#scope");
   });
 });
 

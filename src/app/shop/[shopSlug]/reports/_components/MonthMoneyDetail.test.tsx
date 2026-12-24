@@ -36,7 +36,7 @@ function detail(over: Partial<Detail> = {}): Detail {
 describe("the money-out lines", () => {
   it("sit in the Money in, by line section, in the order refunded, discounted, fees", () => {
     render(<MoneyByLine detail={detail()} t={t} money={money} />);
-    const section = screen.getByRole("region", { name: "Money in, by line" });
+    const section = screen.getByRole("region", { name: t("reports.byLine.heading") });
     expect(within(section).getByText("Refunded $40.00 of this month’s payments")).toBeTruthy();
     expect(within(section).getByText("Discount codes took $25.00 off")).toBeTruthy();
     expect(within(section).getByText("Stripe fees $31.00, on this month’s payouts")).toBeTruthy();

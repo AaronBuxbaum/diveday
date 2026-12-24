@@ -2,6 +2,7 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ReadinessRow } from "@/test/readiness-row";
 import { aBooking } from "@/test/roster";
@@ -10,6 +11,8 @@ import { renderStaff } from "@/test/staff-intl";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { entry, renderRoster, seatFacts } from "./roster.test-support";
 import { rowOutstanding } from "./roster-row-outstanding";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -148,7 +151,9 @@ describe("a seat a physician refused", () => {
 
   it("offers any staffer the paper form, which clears the diver", () => {
     seatOf(aSeatReadiness(["medical_not_cleared"]));
-    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeVisible();
   });
 
   it("offers it once, beside the fresh link, after the refusal is retired", () => {
@@ -158,7 +163,9 @@ describe("a seat a physician refused", () => {
         bookingWaiver: null,
       }),
     );
-    expect(screen.getAllByRole("button", { name: "Mark signed on paper" })).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toHaveLength(1);
   });
 
   it("leaves it off a rider's seat, which boards on the release alone", () => {
@@ -173,6 +180,8 @@ describe("a seat a physician refused", () => {
     });
     expect(readiness.seatWaiver.standing).toBe("medical_not_cleared");
     seatOf(readiness, "rider");
-    expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeNull();
   });
 });

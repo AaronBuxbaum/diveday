@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { QuietDay } from "./QuietDay";
 
+const staff = staffTranslator("en-US");
+
 // The thin-boats and suggestion lists read the database; its own tests cover it.
 vi.mock("./QuietDayThinBoats", () => ({ QuietDayThinBoats: () => null }));
 vi.mock("./QuietDaySuggestions", () => ({ QuietDaySuggestions: () => null }));
@@ -32,7 +34,7 @@ describe("QuietDay", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "Add a departure" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Tomorrow from tonight" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: staff("closeout.loadOut.heading") })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Print tomorrow" }).getAttribute("href")).toBe(
       "/shop/blue-mantis/print?day=tomorrow",
     );
@@ -46,6 +48,6 @@ describe("QuietDay", () => {
 
   it("says nothing of tomorrow when tomorrow has no load-out", () => {
     render(<QuietDay {...props} loadOut={null} />);
-    expect(screen.queryByRole("heading", { name: "Tomorrow from tonight" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: staff("closeout.loadOut.heading") })).toBeNull();
   });
 });

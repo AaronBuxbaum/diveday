@@ -138,9 +138,7 @@ describe("NoShowSalvage", () => {
 
   it("says so plainly when there is nothing to offer", () => {
     renderSalvage({ kind: "none" });
-    expect(
-      screen.getByText("Nobody is waiting, and no similar departure has room for them."),
-    ).toBeTruthy();
+    expect(screen.getByText(t("checkIn.noShow.nothing"))).toBeTruthy();
     expect(screen.queryAllByRole("link")).toHaveLength(1);
   });
 
@@ -152,9 +150,7 @@ describe("NoShowSalvage", () => {
   it("states the money on every branch and links to the diver's orders", () => {
     for (const offer of EVERY_OFFER) {
       const container = renderSalvage(offer);
-      expect(
-        screen.getByText("Marking someone not here does not charge or refund anything."),
-      ).toBeTruthy();
+      expect(screen.getByText(t("checkIn.noShow.money"))).toBeTruthy();
       expect(doors(container).at(-1)).toEqual({
         href: "/shop/blue-mantis/orders?personId=person-1",
         label: "Open their orders",
@@ -177,7 +173,7 @@ describe("NoShowSalvage", () => {
     const send = screen.getByRole("button", {
       name: "Email Nadia Petrov an offer for Two-Tank Reef, Sat 8:00 AM",
     });
-    expect(send).toHaveTextContent("Email them this date");
+    expect(send).toHaveTextContent(t("checkIn.noShow.offerSend"));
     const form = send.closest("form");
     expect(form?.querySelector<HTMLInputElement>('input[name="offerTripId"]')?.value).toBe(
       "trip-2",
@@ -194,7 +190,7 @@ describe("NoShowSalvage", () => {
   it("names only the move for a turned-away diver, and offers no new booking", () => {
     for (const offer of EVERY_OFFER) {
       const container = renderSalvage(offer, { turnedAway: true });
-      expect(screen.getByText("Nothing was charged or refunded.")).toBeTruthy();
+      expect(screen.getByText(t("checkIn.turnAway.money"))).toBeTruthy();
       expect(doors(container).at(-1)).toEqual({
         href: "/shop/blue-mantis/trips/trip-1#move-booking-booking-1",
         label: "Move the booking to another day",
@@ -203,12 +199,12 @@ describe("NoShowSalvage", () => {
       expect(container.querySelectorAll("button")).toHaveLength(0);
     }
     renderSalvage({ kind: "rebook", departures: [departure] }, { turnedAway: true });
-    expect(screen.getByText("Nobody is waiting for this seat.")).toBeTruthy();
+    expect(screen.getByText(t("checkIn.turnAway.noWaitlist"))).toBeTruthy();
   });
 
   it("links a seat that can no longer move to its row, where Remove is", () => {
     const container = renderSalvage({ kind: "none" }, { turnedAway: true, moveClosed: true });
-    expect(screen.getByText("Nothing was charged or refunded.")).toBeTruthy();
+    expect(screen.getByText(t("checkIn.turnAway.money"))).toBeTruthy();
     expect(doors(container)).toEqual([
       {
         href: "/shop/blue-mantis/trips/trip-1#booking-booking-1",
@@ -251,13 +247,13 @@ describe("SailedRebookLine", () => {
     const add = screen.getByRole("link", {
       name: "Add Nadia Petrov to Two-Tank Reef, Thu 7:00 AM",
     });
-    expect(add).toHaveTextContent("Add them");
+    expect(add).toHaveTextContent(t("checkIn.sailedRebook.add"));
     expect(add.getAttribute("href")).toBe("/shop/blue-mantis/trips/trip-2?add=1&person=person-1");
     expect(
       screen.getByRole("button", {
         name: "Email Nadia Petrov an offer for Two-Tank Reef, Thu 7:00 AM",
       }),
-    ).toHaveTextContent("Email them this date");
+    ).toHaveTextContent(t("checkIn.noShow.offerSend"));
     expect(container.querySelector<HTMLInputElement>('input[name="offerTripId"]')?.value).toBe(
       "trip-2",
     );

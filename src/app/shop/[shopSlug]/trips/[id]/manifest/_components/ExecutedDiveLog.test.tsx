@@ -4,12 +4,15 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutedDive } from "@/db/schema";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { anExecutedDive } from "@/test/executed-dive";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { ExecutedDiveLog } from "./ExecutedDiveLog";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **Issue #1055 — the executed-dive record stays on the boat, collapsed.**
@@ -237,7 +240,7 @@ describe("the executed-dive record is collapsed", () => {
       actualSite: { id: "site-1", name: "Molasses Reef" },
     };
     renderLog("Dive 1", [logged]);
-    expect(screen.queryByText("Why the plan changed")).toBeNull();
+    expect(screen.queryByText(staff("manifest.planChange.reasonLabel"))).toBeNull();
     expect(document.querySelector<HTMLInputElement>('input[name="planChangeReason"]')?.value).toBe(
       "weather",
     );
@@ -278,9 +281,11 @@ describe("the executed-dive record is collapsed", () => {
     renderLog("Dive 1", [], true, "meters", false, "", false, refuse);
     await userEvent.type(screen.getByLabelText("Visibility (optional)"), "20 m");
     await userEvent.type(screen.getByLabelText("Current (optional)"), "Strong");
-    await userEvent.click(screen.getByRole("button", { name: "Save dive record" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: staff("manifest.executedDive.save") }),
+    );
     expect(
-      await screen.findByText("Nothing was saved. Check the entries and try again."),
+      await screen.findByText(staff("manifest.executedDive.refusal.invalid")),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Visibility (optional)")).toHaveValue("20 m");
     expect(screen.getByLabelText("Current (optional)")).toHaveValue("Strong");
@@ -322,7 +327,10 @@ describe("the species picker", () => {
 
     await userEvent.click(chip);
     expect(chip.getAttribute("aria-pressed")).toBe("true");
-    await userEvent.type(screen.getByPlaceholderText("Something else? Search species"), "eagle");
+    await userEvent.type(
+      screen.getByPlaceholderText(staff("manifest.executedDive.speciesPlaceholder")),
+      "eagle",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Spotted eagle ray" }));
     expect(entries()).toEqual([
       { slug: "blue-tang", name: null },
@@ -341,9 +349,9 @@ describe("the species picker", () => {
 
   it("only asks why when the actual site differs from the plan", async () => {
     renderLog("Dive 1 — not recorded yet");
-    expect(screen.queryByText("Why the plan changed")).toBeNull();
+    expect(screen.queryByText(staff("manifest.planChange.reasonLabel"))).toBeNull();
     await userEvent.clear(screen.getByLabelText("Actual site (optional)"));
-    expect(screen.getByText("Why the plan changed")).toBeTruthy();
+    expect(screen.getByText(staff("manifest.planChange.reasonLabel"))).toBeTruthy();
   });
 
   it("draws the speciesShown marker beside the picker, so the save writes what it posts", () => {
@@ -356,7 +364,7 @@ describe("the species picker", () => {
 
   it("keeps catalog and free-text species when the site changes", async () => {
     renderLog("Dive 1 — not recorded yet");
-    const picker = screen.getByPlaceholderText("Something else? Search species");
+    const picker = screen.getByPlaceholderText(staff("manifest.executedDive.speciesPlaceholder"));
     await userEvent.type(picker, "Spotted eagle ray{Enter}");
     await userEvent.type(picker, "Tiny shrimp");
     await userEvent.click(screen.getByRole("button", { name: "Add “Tiny shrimp”" }));
@@ -393,7 +401,7 @@ describe("the dive log with sightings switched off", () => {
     renderLog("Dive 1 — Molasses Reef", [logged], false);
 
     expect(document.querySelector('select[name="observedSpeciesSlug"]')).toBeNull();
-    expect(screen.queryByText("Seen on this dive")).toBeNull();
+    expect(screen.queryByText(staff("manifest.executedDive.observedSpecies"))).toBeNull();
     expect(document.querySelector('[name="observedSpeciesSlug"]')).toBeNull();
     expect(document.querySelector('[name="speciesShown"]')).toBeNull();
   });
@@ -490,11 +498,11 @@ it("keeps the shown unit with an open edit across a preference refresh", async (
 describe("the Morning Report hint", () => {
   it("tells the crew their visibility and current go public while the report is on", () => {
     renderLog("Dive 1 — not recorded yet", [], true, "meters", false, "", true);
-    expect(screen.getAllByText("Shown on your public Morning Report")).toHaveLength(2);
+    expect(screen.getAllByText(staff("manifest.executedDive.onMorningReport"))).toHaveLength(2);
   });
 
   it("says nothing about a report the shop does not publish", () => {
     renderLog("Dive 1 — not recorded yet");
-    expect(screen.queryByText("Shown on your public Morning Report")).toBeNull();
+    expect(screen.queryByText(staff("manifest.executedDive.onMorningReport"))).toBeNull();
   });
 });

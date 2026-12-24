@@ -89,7 +89,7 @@ describe("GearRentalsList", () => {
       "/shop/blue-mantis/trips/trip-wreck/prep?diver=booking-ana",
     );
     // One state word for the set, not one per unit that agrees with it.
-    expect(screen.getAllByText("Reserved")).toHaveLength(1);
+    expect(screen.getAllByText(t("gear.phase.reserved"))).toHaveLength(1);
   });
 
   it("names a counter rental as one, with its own ticket and its invoice's money word", () => {
@@ -107,7 +107,7 @@ describe("GearRentalsList", () => {
         money: { source: "order", status: "open", orderId: "order-c" },
       }),
     ]);
-    expect(screen.getByText("Counter rental")).toBeInTheDocument();
+    expect(screen.getByText(t("gearRentals.counter"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Rental ticket for Walk In" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/gear/rentals/c",

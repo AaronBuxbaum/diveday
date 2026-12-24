@@ -284,7 +284,9 @@ describe("OfflineManifestView — the crew panel tells apart 'still to call' fro
     await openCrew("Sal Ortiz");
     const note = screen.getByText(/1 crew member still to call/);
     const panel = note.closest("section");
-    expect(panel).toBe(screen.getByRole("region", { name: "Crew aboard" }));
+    expect(panel).toBe(
+      screen.getByRole("region", { name: t("shared.offlineManifest.single.crewHeading") }),
+    );
     expect(panel?.className).not.toContain("warning");
     expect(panel?.className).not.toContain("danger");
   });

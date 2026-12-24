@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { type PackageOffer, PackagePurchaseForm } from "./PackagePurchaseForm";
+
+const diver = diverTranslator("en-US");
 
 vi.mock("../actions", () => ({ buyPackageAction: vi.fn() }));
 afterEach(cleanup);
@@ -57,14 +60,17 @@ describe("package tank accounting", () => {
 describe("a package as a gift (issue 4629)", () => {
   it("asks for the recipient and a send date only once it is a gift, today by default", () => {
     renderDiver(<PackagePurchaseForm shopSlug="blue-mantis" offers={offers} today="2026-11-16" />);
-    expect(screen.queryByLabelText("Their email")).toBeNull();
+    expect(screen.queryByLabelText(diver("packages.gift.recipientEmail"))).toBeNull();
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "This is a gift" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: diver("packages.gift.toggle") }));
     expect(screen.getByLabelText("Your name")).toBeRequired();
     expect(screen.getByLabelText("Their name")).toBeRequired();
-    expect(screen.getByLabelText("Their email")).toHaveAttribute("type", "email");
-    const date = screen.getByLabelText("Send the gift email on");
+    expect(screen.getByLabelText(diver("packages.gift.recipientEmail"))).toHaveAttribute(
+      "type",
+      "email",
+    );
+    const date = screen.getByLabelText(diver("packages.gift.sendOn"));
     expect(date).toHaveValue("2026-11-16");
     expect(date).toHaveAttribute("min", "2026-11-16");
     expect(screen.getByText(/The receipt is yours/)).toBeInTheDocument();

@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { instance } from "@/test/narrow";
 import { renderOnDeck } from "@/test/render-on-deck";
@@ -15,6 +16,8 @@ import {
   renderList,
   t,
 } from "./diver-roll-call.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -84,7 +87,9 @@ describe("a diver with no earlier boarding, after a dive", () => {
         }),
       ],
     });
-    expect(container.querySelector("[data-deck-flags]")).toHaveTextContent("Buddy not back aboard");
+    expect(container.querySelector("[data-deck-flags]")).toHaveTextContent(
+      staff("shared.buddyTeam.separatedAfterDive"),
+    );
   });
 
   it("stays quiet for a diver counted aboard earlier", () => {

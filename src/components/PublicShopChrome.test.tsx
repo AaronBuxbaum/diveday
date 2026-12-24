@@ -213,7 +213,7 @@ describe("the footer's desk hours and WhatsApp", () => {
       />,
     );
     expect(screen.getByText("Desk open 7:00 AM to 5:00 PM")).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "Message us on WhatsApp" });
+    const link = screen.getByRole("link", { name: t("shopChrome.whatsApp") });
     expect(link).toHaveAttribute("href", "https://wa.me/13055550142");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -221,7 +221,7 @@ describe("the footer's desk hours and WhatsApp", () => {
   it("prints neither when the shop has not saved hours or connected a sender", () => {
     render(<PublicShopFooter shop={shop} spokenLanguagesLine={null} t={t} />);
     expect(screen.queryByText(/Desk open/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Message us on WhatsApp" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("shopChrome.whatsApp") })).toBeNull();
   });
 
   it("draws the contact line for a shop whose only way in is WhatsApp", () => {
@@ -242,6 +242,6 @@ describe("the footer's desk hours and WhatsApp", () => {
         t={t}
       />,
     );
-    expect(screen.getByRole("link", { name: "Message us on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: t("shopChrome.whatsApp") })).toBeInTheDocument();
   });
 });

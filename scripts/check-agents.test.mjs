@@ -337,6 +337,7 @@ describe("a reviewer ends with what it dropped", () => {
       reviewerWithoutDroppedList("design-critic", "**Dropped**: end the report with…"),
     ).toEqual([]);
     expect(reviewerWithoutDroppedList("Explore", "Read-only scout.")).toEqual([]);
+    expect(reviewerWithoutDroppedList("poteto-agent", "Writes code.")).toEqual([]);
   });
 
   it("asks a receipt reviewer to cite the rubric its receipt hook checks", () => {

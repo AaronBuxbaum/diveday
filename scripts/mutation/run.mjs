@@ -4,7 +4,7 @@
 // A break no test notices is a survivor: that line is not really protected.
 //
 //   node scripts/mutation/run.mjs --diff [<base>]        the changed lines since <base> (origin/main)
-//   node scripts/mutation/run.mjs --file <path> [--write [--absorb "<why>"]]   one whole file, weekly
+//   node scripts/mutation/run.mjs --file <path>          one whole file, weekly
 //
 // Options: --out <json>, --summary <markdown file to append to>, --max-mutants <n>,
 // --budget-minutes <n>, --parallel <n>. The JSON is always written (.agent-out/mutation-diff.json
@@ -13,7 +13,7 @@
 // Each mutant runs as its own Vitest process (vitest.mutation.config.ts) with the mutated text
 // handed to Vite by scripts/mutation/vite-plugin.mjs, so no file on disk changes. Exit 1 when a
 // survivor is in a class scripts/mutation/policy.json sets to "block", when the unmutated tests
-// are red, or (file mode) when a score falls below its floor.
+// are red, or (file mode) on any survivor and on a run that did not try every break.
 
 import {
   appendFileSync,
@@ -33,7 +33,6 @@ import { stripVTControlCharacters } from "node:util";
 import { runBoundedAsync, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 import { changedLines, gitChangedFiles, gitDiff, gitHead } from "./diff.mjs";
 import { applyMutant, chooseMutants, isSkippedFile, mutantsFor } from "./engine.mjs";
-import { checkFloor, nextFloors, readFloors, score, writeFloors } from "./floors.mjs";
 import { classifyScope } from "./scope.mjs";
 import { buildTestIndex } from "./select-tests.mjs";
 
@@ -46,7 +45,7 @@ export const BUDGET_MS_FILE = 40 * 60_000;
 export const NOTHING_CHANGED = "No money or safety line changed.";
 
 const INSTRUCTION =
-  "Add a test that fails when this line is wrong, or, if the change cannot alter behavior, add `// mutation-ok: <why>`";
+  "Add a test that fails when this line is wrong. If the change cannot alter behavior, write the line so the break is impossible (name the empty case, drop the guard nothing reaches)";
 
 export function readPolicy(root) {
   const policy = JSON.parse(readFileSync(path.join(root, "scripts/mutation/policy.json"), "utf8"));
@@ -364,7 +363,6 @@ export async function runDrills({
   report.totals.notTried = report.eligible - report.tried;
   for (const entry of report.files) {
     entry.survivors.sort((a, b) => a.line - b.line || a.column - b.column);
-    if (mode === "file") entry.score = score(entry.killed, entry.survivors.length);
   }
   return { report, outcomes };
 }
@@ -376,7 +374,8 @@ export function describe(report) {
     lines.push(`Breakage drills: ${report.notRun}`);
     return {
       lines,
-      blocking: /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun),
+      blocking:
+        report.mode === "file" || /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun),
     };
   }
   const t = report.totals;
@@ -386,16 +385,14 @@ export function describe(report) {
       (report.capped ? " Capped: the rest were not tried." : "") +
       (report.timeBoxed ? " Out of time: the rest were not tried." : ""),
   );
-  let blocking = false;
+  let blocking = report.mode === "file" && t.notTried > 0;
   for (const file of report.files) {
     const protectedNote =
       file.survivors.length === 0
         ? "every drilled line is protected"
         : `${file.survivors.length} break(s) no test noticed`;
-    const scoreNote =
-      file.score === undefined || file.score === null ? "" : `, score ${file.score}%`;
     lines.push(
-      `${file.path} (${file.class ?? "unclassified"}): ${file.killed} caught, ${protectedNote}${scoreNote}`,
+      `${file.path} (${file.class ?? "unclassified"}): ${file.killed} caught, ${protectedNote}`,
     );
     for (const s of file.survivors) {
       lines.push(`${file.path}:${s.line}  ${s.operator}: ${s.was} -> ${s.became}  | ${s.snippet}`);
@@ -403,9 +400,8 @@ export function describe(report) {
     }
     for (const a of file.accepted) lines.push(`${file.path}:${a.line}  accepted: ${a.reason}`);
     if (
-      report.mode === "diff" &&
       file.survivors.length > 0 &&
-      report.policy[file.class] === "block"
+      (report.mode === "file" || report.policy[file.class] === "block")
     )
       blocking = true;
   }
@@ -413,7 +409,7 @@ export function describe(report) {
 }
 
 function parseArgs(argv) {
-  const args = { files: [], write: false, absorb: null };
+  const args = { files: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     const value = () => {
@@ -435,8 +431,6 @@ function parseArgs(argv) {
     else if (flag === "--max-mutants") args.maxMutants = Number(value());
     else if (flag === "--budget-minutes") args.budgetMs = Number(value()) * 60_000;
     else if (flag === "--parallel") args.parallel = Number(value());
-    else if (flag === "--write") args.write = true;
-    else if (flag === "--absorb") args.absorb = value() ?? "";
     else throw new Error(`unknown argument ${flag}`);
   }
   if (!args.mode) throw new Error("pass --diff [<base>] or --file <path>");
@@ -472,31 +466,6 @@ async function main() {
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 
   const { lines, blocking } = describe(report);
-  let failed = blocking;
-  if (report.mode === "file" && !report.notRun) {
-    const floors = readFloors(ROOT);
-    for (const file of report.files) {
-      if (args.write) {
-        if (args.absorb === "") {
-          lines.push('--absorb needs a reason: --absorb "<why>".');
-          failed = true;
-          continue;
-        }
-        const next = nextFloors(readFloors(ROOT), file.path, file.score, args.absorb);
-        if (next.refused) {
-          lines.push(`Refusing a lower floor without --absorb "<why>": ${next.refused}`);
-          failed = true;
-        } else {
-          writeFloors(ROOT, next.floors);
-          lines.push(`${file.path}: floor set to ${file.score}%.`);
-        }
-      } else {
-        const check = checkFloor(floors, file.path, file.score);
-        lines.push(check.message);
-        if (!check.ok) failed = true;
-      }
-    }
-  }
   console.log("");
   for (const line of lines) console.log(line);
   console.log(`Result: ${path.relative(ROOT, out)}`);
@@ -504,9 +473,9 @@ async function main() {
     appendFileSync(args.summary, `### Breakage drills\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`);
   if (blocking)
     console.log(
-      "A survivor in a class scripts/mutation/policy.json sets to block fails this run. See docs/engineering/testing.md#breakage-drills.",
+      "A survivor in a class scripts/mutation/policy.json sets to block fails a pull request; any survivor fails a whole file. See docs/engineering/testing.md#breakage-drills.",
     );
-  return failed ? 1 : 0;
+  return blocking ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -3,10 +3,13 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
 import { defaultPricing, emptyFit } from "./RentalFitForm.test-support";
+
+const diver = diverTranslator("en-US");
 
 const mockAction = vi.fn();
 
@@ -315,7 +318,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Bringing own gear, so no rental needed");
+    expect(indicator).toHaveTextContent(diver("rental.ownGear"));
   });
 
   it("renders 'Select sizes' when rentals are selected but size is missing", () => {
@@ -336,7 +339,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
   });
 
   it("renders the recorded-size and dock-check message when all sizes are confirmed", () => {
@@ -357,7 +360,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 
   it("updates dynamically when user checks a rental and inputs a size", () => {
@@ -377,7 +380,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Bringing own gear, so no rental needed");
+    expect(indicator).toHaveTextContent(diver("rental.ownGear"));
 
     // Check BCD rental checkbox by selecting specifically input[type="checkbox"] label
     const bcdCheckbox = instance(
@@ -389,7 +392,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     fireEvent.click(bcdCheckbox);
 
     // Indicator should now tell the user to select sizes
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
 
     // Select BCD size
     const bcdSelect = instance(
@@ -399,7 +402,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     fireEvent.change(bcdSelect, { target: { value: "L" } });
 
     // Indicator should now light up
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 
   it("renders the recorded-size message for a wetsuit once its size is provided", () => {
@@ -420,7 +423,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
 
     // Select wetsuit size
     const wetsuitSelect = instance(
@@ -429,7 +432,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
     fireEvent.change(wetsuitSelect, { target: { value: "M" } });
 
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 
   it("renders the recorded-size message for mask/fins because fin size is optional", () => {
@@ -450,7 +453,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 
   it("confirms gear match when BCD size is provided even if optional fin size is empty", () => {
@@ -471,7 +474,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     );
 
     const indicator = screen.getByTestId("gear-status-indicator");
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
 
     // Select BCD size
     const bcdSelect = instance(
@@ -481,7 +484,7 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     fireEvent.change(bcdSelect, { target: { value: "L" } });
 
     // Should be confirmed even though fin size is not provided
-    expect(indicator).toHaveTextContent("Sizes recorded");
+    expect(indicator).toHaveTextContent(diver("rental.matched"));
   });
 });
 
@@ -506,7 +509,9 @@ describe("RentalFitForm suit choice", () => {
 
   it("opens on the diver's own drysuit when that is what they said", () => {
     renderSuit({ ...emptyFit, divesDry: true }, ["bcd", "wetsuit", "drysuit"]);
-    expect(screen.getByRole("radio", { name: "My own drysuit" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: diver("rental.suitChoices.own_drysuit") }),
+    ).toBeChecked();
   });
 
   it("keeps a rented drysuit selected after the shop stops renting them", () => {
@@ -517,8 +522,10 @@ describe("RentalFitForm suit choice", () => {
 
   it("posts the one answer as `suit`", () => {
     renderSuit({ ...emptyFit, rentsWetsuit: true }, ["wetsuit", "drysuit"]);
-    fireEvent.click(screen.getByRole("radio", { name: "My own drysuit" }));
-    const form = screen.getByRole("radio", { name: "My own drysuit" }).closest("form");
+    fireEvent.click(screen.getByRole("radio", { name: diver("rental.suitChoices.own_drysuit") }));
+    const form = screen
+      .getByRole("radio", { name: diver("rental.suitChoices.own_drysuit") })
+      .closest("form");
     expect(new FormData(form ?? undefined).getAll("suit")).toEqual(["own_drysuit"]);
   });
 
@@ -528,7 +535,7 @@ describe("RentalFitForm suit choice", () => {
     renderSuit({ ...emptyFit, rentsWeights: true }, ["weights", "wetsuit"]);
     const weighting = () => screen.getByRole("textbox", { name: /^Usual weight setup/ });
     expect(weighting()).toHaveAttribute("placeholder", "e.g. 16 lb with a 3 mm suit");
-    fireEvent.click(screen.getByRole("radio", { name: "My own drysuit" }));
+    fireEvent.click(screen.getByRole("radio", { name: diver("rental.suitChoices.own_drysuit") }));
     expect(weighting()).toHaveAttribute("placeholder", "e.g. 22 lb with a drysuit and undersuit");
   });
 

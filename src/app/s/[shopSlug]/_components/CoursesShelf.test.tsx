@@ -41,7 +41,7 @@ describe("three cards and one door", () => {
     );
 
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "All courses" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("courses.shelf.allCourses") })).toHaveAttribute(
       "href",
       "/s/blue-mantis/courses",
     );
@@ -63,7 +63,7 @@ describe("three cards and one door", () => {
         allCoursesHref="/s/blue-mantis/courses"
       />,
     );
-    const door = screen.getByRole("link", { name: "All courses" });
+    const door = screen.getByRole("link", { name: t("courses.shelf.allCourses") });
 
     expect(door.className).toBe(buttonClass({ variant: "link", size: "sm", flush: true }));
     expect(door.parentElement).toHaveClass(...tapTargetLineClass.split(" "));

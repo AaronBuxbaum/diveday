@@ -2,7 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripLastMinutePromo } from "@/features/money/trip-promos";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { LastMinuteDealSection } from "./LastMinuteDealSection";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -61,10 +64,9 @@ describe("LastMinuteDealSection", () => {
 
   it("links to the panel to send another, and carries no sender of its own", () => {
     renderSection();
-    expect(screen.getByRole("link", { name: "Offer a seat with a discount" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/trip-1?phase=filling#who-wants-in",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("trips.lastMinute.offerWithDiscount") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1?phase=filling#who-wants-in");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();
@@ -80,7 +82,7 @@ describe("LastMinuteDealSection", () => {
       leadTime: <p>Saturday departures usually sell 40% of their seats in the last 3 days.</p>,
     });
     const line = screen.getByText(/usually sell 40%/);
-    const link = screen.getByRole("link", { name: "Offer a seat with a discount" });
+    const link = screen.getByRole("link", { name: staff("trips.lastMinute.offerWithDiscount") });
     expect(line.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
