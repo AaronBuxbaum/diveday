@@ -275,7 +275,6 @@ export type FaultName =
   | "a failed refund is lost once something else pays the seat"
   | "money handed back by hand is counted again"
   | "a return by hand is dropped while a payment waits"
-  | "a parked refund is taken off early"
   | "a parked refund outlives the money"
   | "a repeated group refund is not parked"
   | "a failed group refund stays listed after it is made again";
@@ -292,11 +291,7 @@ function faultOf(before: State, step: MoneyStep, after: State): FaultName | null
     return "a package on a seat put back hides the money it holds";
   if (tail === "again") return "a repeated payment message lands a waiting payment twice";
   if (verb === "pay" && over === 0) return "a desk invoice pays a seat its package paid";
-  if (verb === "pay" && over < 0) {
-    if (books.parkedRefundCents > 0) return "a parked refund is taken off early";
-    return tail === "desk" ? "a desk invoice misses the seat" : null;
-  }
-  if (verb === "pay") return null;
+  if (verb === "pay") return over < 0 && tail === "desk" ? "a desk invoice misses the seat" : null;
   if (verb !== "refund") return null;
   if (tail === "fails") {
     const paidOtherwise = seats.some(

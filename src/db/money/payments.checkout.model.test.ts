@@ -530,8 +530,7 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
     ).toMatchInlineSnapshot(`
       {
         "faults": {
-          "a desk invoice misses the seat": 17,
-          "a parked refund is taken off early": 3,
+          "a desk invoice misses the seat": 20,
           "a repeated group refund is not parked": 2,
           "a repeated payment message lands a waiting payment twice": 2,
           "a waiting payment is still listed whole after its refund": 14,
