@@ -10,8 +10,8 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { ReceiptSource } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
-import { heldBySource } from "@/test/seat-source-check";
+import { openSeatCheckout } from "@/test/seat-checkout";
+import { heldBySource } from "@/test/seat-source-held";
 
 type Receipt = {
   shopId: string;
