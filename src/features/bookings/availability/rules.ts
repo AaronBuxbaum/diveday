@@ -4,6 +4,7 @@ import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-rou
 import { absoluteUrl } from "@/lib/public-site/structured-data";
 import { nowDate } from "@/lib/time/clock";
 import { shiftInstantByCalendarDays, zonedIsoString } from "@/lib/time/zoned";
+import { spotsRemaining } from "@/lib/trips/trips";
 
 /**
  * The shop's open seats for a reader that is not a person (an AI travel agent): the next two weeks of public departures with a seat, each with one URL. The booking still happens on the booking page; nothing here accepts a POST.
@@ -78,7 +79,7 @@ export function seatsOpen(
   trip: Pick<AvailabilityTripInput, "capacity" | "booked" | "conditionsHold">,
 ) {
   if (trip.conditionsHold) return 0;
-  return Math.max(0, trip.capacity - trip.booked);
+  return spotsRemaining(trip);
 }
 
 /** The window and seat test are applied again here, so a caller handing in a wider list still publishes only what an agent can act on. */
