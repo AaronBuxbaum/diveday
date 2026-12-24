@@ -219,7 +219,8 @@ describe("DiverList empty state", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search divers" }), {
       target: { value: "Nora" },
     });
-    expect(container.querySelectorAll("[class*='animate-slide']")).toHaveLength(0);
+    expect(container.querySelectorAll("[class*='animate-'], [style*='animat']")).toHaveLength(0);
+    expect(container.querySelectorAll("[style*='--quick-add-shift']")).toHaveLength(0);
   });
 
   /**

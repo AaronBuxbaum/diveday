@@ -52,6 +52,12 @@ function mount(history: Parameters<typeof ComputerDives>[0]["history"] = [], loc
     locale,
   );
 }
+/** The record keeps one filled button, and it is not on this page. */
+function expectNoFilledButton() {
+  const buttons = screen.getAllByRole("button");
+  expect(buttons.filter((button) => button.classList.contains("bg-primary"))).toEqual([]);
+}
+
 async function openPreview(user: ReturnType<typeof userEvent.setup>) {
   await user.upload(
     screen.getByLabelText(copy.files, { exact: true }),
@@ -74,6 +80,7 @@ describe("computer file review", () => {
     const user = userEvent.setup();
     mount();
     await openPreview(user);
+    expectNoFilledButton();
     expect(actions.commitAction).not.toHaveBeenCalled();
     const commit = screen.getByRole("button", { name: copy.commit });
     expect(commit).toBeDisabled();
@@ -166,6 +173,7 @@ describe("computer file review", () => {
       },
     ]);
     await user.click(screen.getByText(`${record.localStart} · Fixture Computer`, { exact: true }));
+    expectNoFilledButton();
     expect(screen.getByRole("img", { name: copy.profile })).toBeVisible();
     expect(screen.getByText("0.32", { exact: true })).toBeVisible();
     expect(screen.getByText(copy.warningCodes.timezone_unknown, { exact: true })).toBeVisible();
