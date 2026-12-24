@@ -8,7 +8,6 @@ import {
 
 /** Read only committed evidence, including the original instant on an idempotent retry. */
 export async function offlineSyncInstants(db: AppDb, shopId: string, clientEventIds: string[]) {
-  if (clientEventIds.length === 0) return new Map<string | null, string>();
   const groups = await Promise.all([
     db
       .select({
