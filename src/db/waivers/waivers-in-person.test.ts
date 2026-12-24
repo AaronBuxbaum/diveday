@@ -1,13 +1,22 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, peopleWithRemoved, personRoles, userAccounts, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+  userAccounts,
+  waiverRecords,
+  waiverTemplates,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { insertRoles } from "@/test/rows";
 import {
@@ -233,6 +242,33 @@ describe("staff records a paper / in-person signature", () => {
       .from(waiverRecords)
       .where(eq(waiverRecords.bookingId, booking.id));
     expect(rows).toHaveLength(0);
+  });
+
+  it("refuses a seat that is not there, a departure called off, and a shop with no release", async () => {
+    const { db, shop, booking, trip } = await waiverContext();
+    const staff = await staffPerson(db, shop.id);
+    const attempt = (bookingId: string) =>
+      recordInPersonWaiver(db, {
+        shopId: shop.id,
+        subject: { bookingId },
+        recordedByPersonId: staff.id,
+        medicalAttested: true,
+        now,
+      });
+    expect(await attempt(crypto.randomUUID())).toEqual({ ok: false, reason: "booking_not_found" });
+    await db
+      .update(waiverTemplates)
+      .set({ deletedAt: now })
+      .where(eq(waiverTemplates.shopId, shop.id));
+    expect(await attempt(booking.id)).toEqual({ ok: false, reason: "template_not_found" });
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
+    expect(await attempt(booking.id)).toEqual({ ok: false, reason: "booking_unavailable" });
+    expect(
+      await db.select().from(waiverRecords).where(eq(waiverRecords.bookingId, booking.id)),
+    ).toHaveLength(0);
   });
 });
 

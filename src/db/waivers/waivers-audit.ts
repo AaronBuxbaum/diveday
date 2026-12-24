@@ -3,6 +3,7 @@
  * record for staff, a diver's own copy, and every signed release a person
  * holds. Imported through the `./waivers` barrel.
  */
+
 import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
@@ -17,6 +18,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { guardianSignatureOf } from "@/lib/people/guardian";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity, type WaiverSealedFields } from "@/lib/waivers/waiver-integrity";
@@ -176,7 +178,7 @@ export async function listWaiverIntegrityAudit(
     page: options.page,
     pageSize: options.limit ?? WAIVER_INTEGRITY_PAGE_SIZE,
     countRows: async () => {
-      const [counted] = await db
+      const rows = await db
         .select({ total: count() })
         .from(waiverRecords)
         .innerJoin(
@@ -187,7 +189,7 @@ export async function listWaiverIntegrityAudit(
           ),
         )
         .where(scope);
-      return counted?.total ?? 0;
+      return firstRow(rows, "a count").total;
     },
     fetchRows: async (offset, limit) =>
       db
@@ -390,7 +392,7 @@ export async function getSignedWaiverForDiver(
         ? { id: row.tripId, title: row.tripTitle, startsAt: row.tripStartsAt }
         : null,
     status: record.status,
-    signedAt: record.signedAt ?? record.completedAt,
+    signedAt: record.signedAt,
     signedName: identityHeld ? null : record.signedName,
     signatureMethod: record.signatureMethod,
     /** Which kind of door signed it; null on an import. */

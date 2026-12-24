@@ -35,8 +35,8 @@ import {
   effectiveWaiverForBooking,
   isCleanCompletion,
   isCompletedWaiverCurrent,
+  signatureTime,
   waiverClockInstant,
-  waiverStanding,
 } from "@/lib/waivers/waivers";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";
 import { seatMinorDeclared } from "./waiver-signing";
@@ -99,8 +99,8 @@ export async function issueWaiverRequest(
   db: DbExecutor,
   input: IssueWaiverInput,
 ): Promise<IssueWaiverOutcome> {
-  // mutation-ok: an actor id is a uuid or absent, never empty, so ?? and || agree
-  const opened = await openRelease(db, { ...input, actorPersonId: input.actorPersonId ?? null });
+  const { actorPersonId = null } = input;
+  const opened = await openRelease(db, { ...input, actorPersonId });
   if (!opened.ok) return opened;
   if (input.bookingId) {
     const key = await threadWaiverKey(db, { shopId: input.shopId, bookingId: input.bookingId });
@@ -163,30 +163,26 @@ async function standingRefusals(
   personIds: string[],
   at: Date,
 ): Promise<Map<string, Date>> {
-  // mutation-ok: a template's material generation starts at 1, so ?? and || agree
-  const generation = (await getCurrentWaiverTemplate(db, shopId))?.materialGeneration ?? null;
+  const template = await getCurrentWaiverTemplate(db, shopId);
   const signed = await listSignedWaiversByPerson(db, shopId, personIds);
   const refusals = new Map<string, Date>();
   for (const [personId, personSignedWaivers] of signed) {
     const effective = effectiveWaiverForBooking({
       bookingWaiver: null,
       personSignedWaivers,
-      currentTemplateVersion: generation,
+      currentTemplateVersion: template === null ? null : template.materialGeneration,
       now: at,
     });
-    // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
-    if (waiverStanding(effective) !== "medical_not_cleared") continue;
-    // mutation-ok: a standing refusal always carries its stamp
-    if (effective?.medicalClearanceDeclinedAt)
-      refusals.set(personId, effective.medicalClearanceDeclinedAt);
+    const declinedAt = effective?.medicalClearanceDeclinedAt;
+    if (declinedAt) refusals.set(personId, declinedAt);
   }
   return refusals;
 }
 
 async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
-  // mutation-ok: a null actor holds no staff role, so the lookup would answer false as well
-  if (actorPersonId === null) return false;
-  return can(await loadActiveStaffRoles(db, shopId, actorPersonId), "retireMedicalRefusal");
+  const actors = [actorPersonId ?? []].flat();
+  const held = await Promise.all(actors.map((id) => loadActiveStaffRoles(db, shopId, id)));
+  return held.some((roles) => can(roles, "retireMedicalRefusal"));
 }
 
 /** H-20261007-after-physician-says-no: a send that would open a release over a standing refusal. */
@@ -205,12 +201,8 @@ export async function refusalHoldsSend(
     .select({ personId: bookings.personId, bookingId: bookings.id })
     .from(bookings)
     .where(and(eq(bookings.shopId, input.shopId), inArray(bookings.id, [...bookingIds])));
-  const targets = [
-    // mutation-ok: no refusal stands over an absent person, so naming one changes nothing
-    ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
-    ...seats,
-  ];
-  if (targets.length === 0) return false; // mutation-ok: nobody to refuse; this only saves the reads
+  const seatless = [input.personId ?? []].flat();
+  const targets = [...seatless.map((personId) => ({ personId, bookingId: null })), ...seats];
   const refusals = await standingRefusals(
     db,
     input.shopId,
@@ -221,31 +213,32 @@ export async function refusalHoldsSend(
     const refusedAt = refusals.get(target.personId);
     return refusedAt ? [{ ...target, refusedAt }] : [];
   });
-  if (refused.length === 0) return false; // mutation-ok: nobody refused holds nothing below either
   const given = await db
-    .select({ personId: waiverRecords.personId, bookingId: waiverRecords.bookingId })
+    .select({
+      personId: waiverRecords.personId,
+      bookingId: waiverRecords.bookingId,
+      createdAt: waiverRecords.createdAt,
+    })
     .from(waiverRecords)
     .where(
       and(
         eq(waiverRecords.shopId, input.shopId),
         eq(waiverRecords.status, "pending"),
         isNull(waiverRecords.supersededAt),
-        or(
-          ...refused.map((target) =>
-            and(
-              eq(waiverRecords.personId, target.personId),
-              target.bookingId
-                ? eq(waiverRecords.bookingId, target.bookingId)
-                : isNull(waiverRecords.bookingId),
-              gt(waiverRecords.createdAt, target.refusedAt),
-            ),
-          ),
+        inArray(
+          waiverRecords.personId,
+          refused.map((target) => target.personId),
         ),
       ),
     );
   const held = refused.some(
     (target) =>
-      !given.some((row) => row.personId === target.personId && row.bookingId === target.bookingId),
+      !given.some(
+        (row) =>
+          row.personId === target.personId &&
+          row.bookingId === target.bookingId &&
+          row.createdAt > target.refusedAt,
+      ),
   );
   if (held) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
   return false;
@@ -444,9 +437,6 @@ async function openRelease(
     const clockAt = booking
       ? waiverClockInstant({ now, startsAt: booking.tripStartsAt, endsAt: booking.tripEndsAt })
       : now;
-    const signatureTime = (
-      signing: Pick<(typeof current)[number], "signedAt" | "completedAt" | "createdAt">,
-    ) => (signing.signedAt ?? signing.completedAt ?? signing.createdAt).getTime();
     const cleanPersonReleases = current.filter(
       (release) =>
         isCompletedWaiverCurrent(release, template.materialGeneration, clockAt) &&
@@ -469,7 +459,6 @@ async function openRelease(
     const outrankedByRefusal = (candidateRecord: (typeof current)[number]) =>
       refusedAt !== undefined &&
       isCleanCompletion(candidateRecord) &&
-      // mutation-ok: no clean signature shares the refusal's instant; the no is recorded after it
       signatureTime(candidateRecord) < refusedAt.getTime();
     const alreadyStanding = booking
       ? current.some(
@@ -530,7 +519,6 @@ async function openRelease(
       templateGeneration: template.materialGeneration,
       templateBody: template.body,
     });
-    if (!record) throw new Error("openRelease: insert returned no row");
     return { ok: true, recordId: record.id };
   };
   return isTransactionExecutor(db) ? issue(db) : db.transaction(issue);

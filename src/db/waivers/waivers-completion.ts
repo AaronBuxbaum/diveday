@@ -234,7 +234,7 @@ async function seatlessRecord(db: DbExecutor, key: { shopId: string; recordId: s
       ),
     )
     .limit(1);
-  return record ?? null;
+  return record;
 }
 
 /** The record a seat key pins, re-read inside the lock: still this person's, not cancelled, not held. */
@@ -1049,17 +1049,24 @@ async function signedThroughAnotherDoor(
   return linkSignedElsewhere(db, key.token, now);
 }
 
+/** The shop and release a counter or release link names while it still works. */
+async function unspentLink(db: DbExecutor, token: string, now: Date) {
+  if (token.length === 0) return null;
+  const counter = await verifyCapability(db, { purpose: "waiver_link", token });
+  const link = counter ?? (await verifyCapability(db, { purpose: "release_link", token }));
+  return link && !link.usedAt && !link.revokedAt && link.expiresAt && link.expiresAt > now
+    ? { shopId: link.shopId, subjectId: link.subjectId, counter: counter !== null }
+    : null;
+}
+
 /** The same question asked by token alone, once the page's key no longer opens anything. */
 async function linkSignedElsewhere(
   db: DbExecutor,
   token: string,
   now: Date,
 ): Promise<{ shopId: string; personId: string; recordId: string } | null> {
-  if (token.length === 0) return null;
-  const counter = await verifyCapability(db, { purpose: "waiver_link", token });
-  const link = counter ?? (await verifyCapability(db, { purpose: "release_link", token }));
-  if (!link || link.usedAt || link.revokedAt || !link.expiresAt || link.expiresAt <= now)
-    return null;
+  const link = await unspentLink(db, token, now);
+  if (!link) return null;
   const [record] = await db
     .select({
       id: waiverRecords.id,
@@ -1080,7 +1087,7 @@ async function linkSignedElsewhere(
     .limit(1);
   if (!record || record.status === "pending") return null;
   // A release link never names a seat's release (`waiverLinkDoor`).
-  if (!counter && record.bookingId !== null) return null;
+  if (!link.counter && record.bookingId !== null) return null;
   return { shopId: record.shopId, personId: record.personId, recordId: record.id };
 }
 

@@ -545,4 +545,20 @@ describe("a physician's letter that predates a re-signed referral", () => {
       await earlierReferralForOpenHold(ctx.db, ctx.shop.id, ctx.person.id, ctx.shop.timezone),
     ).toBeNull();
   });
+
+  it("covers nothing when the open referral's answers flag nobody for a physician", async () => {
+    const ctx = await signBoth(["q3"], ["q3"]);
+    const covering = () =>
+      earlierReferralForOpenHold(ctx.db, ctx.shop.id, ctx.person.id, ctx.shop.timezone);
+    expect(await covering()).toMatchObject({ referralId: expect.any(String) });
+    const open = (await referrals(ctx)).at(-1);
+    if (!open) throw new Error("open referral missing");
+    for (const medicalAnswers of [null, clearAnswers]) {
+      await ctx.db
+        .update(waiverRecords)
+        .set({ medicalAnswers })
+        .where(eq(waiverRecords.id, open.id));
+      expect(await covering()).toBeNull();
+    }
+  });
 });

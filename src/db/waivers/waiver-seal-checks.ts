@@ -21,6 +21,7 @@ import {
   sealWaiverRecord,
 } from "@/db/waivers/waiver-records";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import {
   computeWaiverIntegrityHash,
   isWaiverIntegrityVersion,
@@ -176,8 +177,7 @@ export async function recheckWaiverSeals(
         }
         // A sealed row always verifies to a verdict; one that somehow read
         // otherwise stops the pass rather than being selected again forever.
-        if (verdict.integrityValid === null)
-          throw new Error("recheckWaiverSeals: a due row read as unsealed");
+        mustExist(verdict.integrityValid, "a verdict on a sealed release");
         return { row, sealed, verdict, resealed };
       });
       // Read in the batch's transaction, after the rows are locked, so the
