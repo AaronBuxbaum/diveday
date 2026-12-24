@@ -21,7 +21,7 @@ function peopleToldAt(
 
 function idsAndNames(ids: readonly string[], personName: ReadonlyMap<string, string>) {
   if (ids.length === 0) return [null, null];
-  return [ids.join("; "), ids.map((id) => personName.get(id) ?? "").join("; ")];
+  return [ids.join("; "), ids.map((id) => personName.get(id)).join("; ")];
 }
 
 export const INCIDENT_FILES: ExportFileSpec<ShopExportContext>[] = [

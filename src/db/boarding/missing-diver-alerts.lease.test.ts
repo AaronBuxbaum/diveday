@@ -8,6 +8,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   alertLeasesOf,
+  alertRecipientsOf,
   writeAlertFact,
 } from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
 import {
@@ -77,5 +78,27 @@ describe("a pass whose lease another pass took", () => {
     await sendMissingDiverAlerts(db, { provider: recorder().provider });
     expect((await alertLeasesOf(db, reportId)).alarm).toBe(false);
     expect((await stateOf(db, reportId)).sentAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("Found while an owner's alarm is in flight", () => {
+  it("sends that owner the all-clear from the pass that alarmed them, and alarms nobody else", async () => {
+    const { db, f, reportId } = await untold();
+    const kinds: string[] = [];
+    const provider: NotificationProvider = {
+      async send(notification) {
+        kinds.push(notification.kind);
+        await db
+          .update(incidentReports)
+          .set({ missingFoundAt: nowDate(), missingFoundByPersonId: f.crew.id })
+          .where(eq(incidentReports.id, reportId));
+        return { status: "sent", providerMessageId: "msg" };
+      },
+    };
+    await sendMissingDiverAlerts(db, { provider });
+    expect(kinds).toEqual(["incident_missing_diver", "incident_missing_diver_found"]);
+    const { reached, allClearSent } = await alertRecipientsOf(db, reportId);
+    expect(reached).toHaveLength(1);
+    expect(allClearSent).toEqual(reached);
   });
 });

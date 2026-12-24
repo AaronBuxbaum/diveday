@@ -428,8 +428,7 @@ async function recordOutcome(
     log("incident.missing_diver_alert_unrecorded", "error", { reportId: report.id, personId });
     throw error;
   }
-  // Read after the outcome is committed: a Found that misses this owner is seen here.
-  if (!(await foundSince(db, report))) return;
+  // Does nothing until the diver is found, which it reads after the outcome is committed.
   await sendMissingDiverAllClear(db, {
     shopId: report.shopId,
     reportId: report.id,
