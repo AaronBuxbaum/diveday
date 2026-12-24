@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ThreadShell } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import {
   verifyCourseFormsLink,
 } from "@/db/training/course-forms";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
-import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
+import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
@@ -44,6 +45,83 @@ const ERRORS: Record<string, DiverMessageKey> = {
   rate: "waiver.rateLimited",
 };
 
+/** A dead forms-only link says so here; any other link the page cannot vouch for goes to `/ready`. */
+async function deadLinkPage(db: Awaited<ReturnType<typeof getDb>>, token: string) {
+  const dead = await staleBookingCapabilityForToken(db, { token, purpose: "course_forms" });
+  const deadShop = dead ? await getShopById(db, dead.shopId) : null;
+  if (!deadShop) redirect(`/ready/${token}`);
+  const t = diverTranslator(await requestLocale(deadShop.defaultLocale));
+  return (
+    <ThreadShell shopName={deadShop.name} title={t("courseForms.linkDeadTitle")}>
+      <p className="mt-4 text-base text-muted">
+        {t("courseForms.linkDeadBody", { shopName: deadShop.name })}
+      </p>
+    </ThreadShell>
+  );
+}
+
+/** The guardian's half, with the Sign button (`children`) at its foot. */
+function GuardianCard({
+  fullName,
+  t,
+  children,
+}: {
+  fullName: string;
+  t: DiverTranslator;
+  children: ReactNode;
+}) {
+  return (
+    <SectionCard padding="lg">
+      <h2 className={SECTION_TITLE_CLASS}>{t("waiver.guardianHeading")}</h2>
+      <p className="mt-2 text-sm text-muted">
+        {t("courseForms.guardianIntro", { name: fullName })}
+      </p>
+      <FieldGrid columns={1} className="mt-4">
+        <Field label={t("waiver.guardianName")}>
+          <input
+            id="guardianName"
+            name="guardianName"
+            autoComplete="off"
+            required
+            minLength={2}
+            maxLength={120}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("waiver.guardianRelationship", { name: fullName })}>
+          <select
+            id="guardianRelationship"
+            name="guardianRelationship"
+            required
+            defaultValue=""
+            className={controlClass}
+          >
+            <option value="" disabled>
+              {t("waiver.guardianRelationshipChoose")}
+            </option>
+            {diverGuardianRelationshipOptions(t).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </FieldGrid>
+      <ChoiceRow
+        type="checkbox"
+        id="guardianAcknowledged"
+        name="guardianAcknowledged"
+        value="on"
+        required
+        className="mt-4 text-base"
+      >
+        {t("courseForms.guardianAgreementCheckbox")}
+      </ChoiceRow>
+      {children}
+    </SectionCard>
+  );
+}
+
 /**
  * **The course's forms, signed one at a time on the diver's own link** (ADR
  * 20261008-course-forms).
@@ -61,7 +139,6 @@ const ERRORS: Record<string, DiverMessageKey> = {
  * must be the student's, an agreement box, and for a minor a guardian's card
  * carrying the Sign button, so nobody signs above words they have not reached.
  */
-// length-ok: over the limit when the rule was set
 export default async function CourseFormsPage({
   params,
   searchParams,
@@ -76,17 +153,7 @@ export default async function CourseFormsPage({
   const db = await getDb();
   const capability = await verifyCourseFormsLink(db, token);
   if (!capability) {
-    const dead = await staleBookingCapabilityForToken(db, { token, purpose: "course_forms" });
-    const deadShop = dead ? await getShopById(db, dead.shopId) : null;
-    if (!deadShop) redirect(prep);
-    const t = diverTranslator(await requestLocale(deadShop.defaultLocale));
-    return (
-      <ThreadShell shopName={deadShop.name} title={t("courseForms.linkDeadTitle")}>
-        <p className="mt-4 text-base text-muted">
-          {t("courseForms.linkDeadBody", { shopName: deadShop.name })}
-        </p>
-      </ThreadShell>
-    );
+    return deadLinkPage(db, token);
   }
   const [shop, forms] = await Promise.all([
     getShopById(db, capability.shopId),
@@ -215,54 +282,9 @@ export default async function CourseFormsPage({
           {guardianRequired ? null : signBlock}
         </SectionCard>
         {guardianRequired ? (
-          <SectionCard padding="lg">
-            <h2 className={SECTION_TITLE_CLASS}>{t("waiver.guardianHeading")}</h2>
-            <p className="mt-2 text-sm text-muted">
-              {t("courseForms.guardianIntro", { name: enrollment.fullName })}
-            </p>
-            <FieldGrid columns={1} className="mt-4">
-              <Field label={t("waiver.guardianName")}>
-                <input
-                  id="guardianName"
-                  name="guardianName"
-                  autoComplete="off"
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("waiver.guardianRelationship", { name: enrollment.fullName })}>
-                <select
-                  id="guardianRelationship"
-                  name="guardianRelationship"
-                  required
-                  defaultValue=""
-                  className={controlClass}
-                >
-                  <option value="" disabled>
-                    {t("waiver.guardianRelationshipChoose")}
-                  </option>
-                  {diverGuardianRelationshipOptions(t).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </FieldGrid>
-            <ChoiceRow
-              type="checkbox"
-              id="guardianAcknowledged"
-              name="guardianAcknowledged"
-              value="on"
-              required
-              className="mt-4 text-base"
-            >
-              {t("courseForms.guardianAgreementCheckbox")}
-            </ChoiceRow>
+          <GuardianCard fullName={enrollment.fullName} t={t}>
             {signBlock}
-          </SectionCard>
+          </GuardianCard>
         ) : null}
       </form>
       {offerPrep ? (

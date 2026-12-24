@@ -26,6 +26,145 @@ import { ReviewAsk } from "./ReviewAsk";
 import { ShareReviewButton } from "./ShareReviewButton";
 import { WhatsNextRow } from "./WhatsNextRow";
 
+function AfterGreeting({
+  shop,
+  trip,
+  when,
+  greeting,
+  celebrate,
+}: Pick<AfterStateProps, "shop" | "trip" | "when"> & { greeting: string; celebrate: boolean }) {
+  return celebrate ? (
+    <EarnedMoment as="h1" eyebrow={shop.name} title={greeting} titleClassName="font-brand-display">
+      <p className="text-base">
+        {trip.title} · {when}
+      </p>
+    </EarnedMoment>
+  ) : (
+    <header>
+      <p className={EYEBROW_CLASS}>{shop.name}</p>
+      <h1 className={`font-brand-display mt-2 ${SHELL_TITLE_CLASS} text-balance`}>{greeting}</h1>
+      <p className="mt-1 text-base text-muted">
+        {trip.title} · {when}
+      </p>
+    </header>
+  );
+}
+
+function ConservationFacts({
+  facts,
+  shopName,
+  locale,
+  t,
+}: { facts: NonNullable<AfterStateProps["conservation"]>; shopName: string } & Pick<
+  AfterStateProps,
+  "locale" | "t"
+>) {
+  if (facts.length === 0) return null;
+  return (
+    <section className="mt-10" aria-label={t("recap.conservation.heading")}>
+      <p className="text-sm text-muted">{t("recap.conservation.byShop", { shopName: shopName })}</p>
+      <ul className="mt-2 space-y-2">
+        {facts.map((fact) => (
+          <li key={fact.id}>
+            <p>
+              {t(`recap.conservation.${fact.kind}`, {
+                quantity: cachedFormatter("number", Intl.NumberFormat, locale, {
+                  maximumFractionDigits: 2,
+                }).format(fact.quantity),
+              })}
+              {fact.location ? ` · ${fact.location}` : ""}
+            </p>
+            {fact.note ? <p className="text-sm text-muted">{fact.note}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The one line the diver's body still needs after the record is closed
+ * : when they may fly, in the shop's zone, with the hours
+ * and who set them in the same sentence. A sentence and no panel — it
+ * informs, and a boxed warning would read as a gate. A section's `mt-10` like every one around it:
+ * at `mt-6` it broke the page's 40px rhythm under the record (K-532).
+ */
+function FlySafeLine({
+  flySafe,
+  shopName,
+  t,
+}: Pick<AfterStateProps, "flySafe" | "t"> & { shopName: string }) {
+  if (!flySafe) return null;
+  return (
+    <p data-testid={AFTER_STATE_TEST_IDS.flySafe} className="mt-10 text-base">
+      {t(`recap.${flySafeMessageKey(flySafe)}`, {
+        when: flySafe.when,
+        count: flySafe.hours,
+        shopName: shopName,
+      })}
+    </p>
+  );
+}
+
+function ExternalReviewRow({
+  url,
+  comment,
+  t,
+}: {
+  url: string | null;
+  comment: string | null;
+  t: AfterStateProps["t"];
+}) {
+  if (!url) return null;
+  return (
+    <li className="border-t border-border last:border-b">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">{t("recap.externalReviewHeading")}</p>
+          <p className="mt-0.5 text-sm text-muted">
+            {comment ? t("recap.externalReviewBody") : t("recap.externalReviewBodyNoComment")}
+          </p>
+        </div>
+        <ShareReviewButton
+          reviewUrl={url}
+          comment={comment}
+          cta={t("recap.externalReviewCta")}
+          copiedLabel={t("recap.commentCopied")}
+        />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * ——— **Bring a buddy next time**. One line under the day that just happened, and a link the
+ * diver hands to a friend. The friend books their own seat and signs
+ * their own waiver; the shop is told where the seat came from.
+ *
+ * **No discount, no code, no reward** — the roadmap's referral-program
+ * call stays parked. This is the door, counted.
+ */
+function BuddyLink({ url, t }: { url: string | null; t: AfterStateProps["t"] }) {
+  if (!url) return null;
+  return (
+    <section className="mt-10 rounded-panel bg-surface-sunken p-5 sm:p-6">
+      <h2 className={SECTION_TITLE_CLASS}>{t("recap.buddyHeading")}</h2>
+      <p className="mt-1 text-muted">{t("recap.buddyBody")}</p>
+      {/* The control is the affordance; the URL is not page furniture. It
+              used to print in full, mono, under a "Your link" caption — the
+              loudest thing in the block and the one thing nobody reads. It
+              reaches a screen reader as the button's description instead
+              (`BuddyShareButton`). */}
+      <BuddyShareButton
+        url={url}
+        action={t("recap.buddyCta")}
+        copied={t("recap.buddyCopied")}
+        copyFailed={t("recap.buddyCopyFailed")}
+      />
+    </section>
+  );
+}
+
 /**
  * **The thread's third state: after the dive** — ADR
  * 20260827-the-divers-thread, decision 4 (slice 7d).
@@ -91,7 +230,6 @@ import { WhatsNextRow } from "./WhatsNextRow";
  */
 export type { AfterStateProps };
 
-// length-ok: over the limit when the rule was set
 export function AfterState({
   context,
 }: {
@@ -198,28 +336,13 @@ export function AfterState({
           move, which is what keeps the review's primary and the tip's form on
           brand while a refusal never is. */}
         <BrandStyle brandColor={shop.brandColor} brandDisplayFont={shop.brandDisplayFont} />
-        {celebrate ? (
-          <EarnedMoment
-            as="h1"
-            eyebrow={shop.name}
-            title={greeting}
-            titleClassName="font-brand-display"
-          >
-            <p className="text-base">
-              {trip.title} · {when}
-            </p>
-          </EarnedMoment>
-        ) : (
-          <header>
-            <p className={EYEBROW_CLASS}>{shop.name}</p>
-            <h1 className={`font-brand-display mt-2 ${SHELL_TITLE_CLASS} text-balance`}>
-              {greeting}
-            </h1>
-            <p className="mt-1 text-base text-muted">
-              {trip.title} · {when}
-            </p>
-          </header>
-        )}
+        <AfterGreeting
+          shop={shop}
+          trip={trip}
+          when={when}
+          greeting={greeting}
+          celebrate={celebrate}
+        />
 
         <DiveRecord
           t={t}
@@ -241,43 +364,9 @@ export function AfterState({
 
         <RecordComputerDives t={t} shop={shop} computerDives={computerDives} />
 
-        {conservation.length > 0 ? (
-          <section className="mt-10" aria-label={t("recap.conservation.heading")}>
-            <p className="text-sm text-muted">
-              {t("recap.conservation.byShop", { shopName: shop.name })}
-            </p>
-            <ul className="mt-2 space-y-2">
-              {conservation.map((fact) => (
-                <li key={fact.id}>
-                  <p>
-                    {t(`recap.conservation.${fact.kind}`, {
-                      quantity: cachedFormatter("number", Intl.NumberFormat, locale, {
-                        maximumFractionDigits: 2,
-                      }).format(fact.quantity),
-                    })}
-                    {fact.location ? ` · ${fact.location}` : ""}
-                  </p>
-                  {fact.note ? <p className="text-sm text-muted">{fact.note}</p> : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <ConservationFacts facts={conservation} shopName={shop.name} locale={locale} t={t} />
 
-        {/* The one line the diver's body still needs after the record is closed
-          : when they may fly, in the shop's zone, with the hours
-          and who set them in the same sentence. A sentence and no panel — it
-          informs, and a boxed warning would read as a gate. A section's `mt-10` like every one around it:
-          at `mt-6` it broke the page's 40px rhythm under the record (K-532). */}
-        {flySafe ? (
-          <p data-testid={AFTER_STATE_TEST_IDS.flySafe} className="mt-10 text-base">
-            {t(`recap.${flySafeMessageKey(flySafe)}`, {
-              when: flySafe.when,
-              count: flySafe.hours,
-              shopName: shop.name,
-            })}
-          </p>
-        ) : null}
+        <FlySafeLine flySafe={flySafe} shopName={shop.name} t={t} />
 
         {shoutout ? (
           <figure className="mt-10">
@@ -376,26 +465,7 @@ export function AfterState({
             drawer is a heading apologising for having nothing behind it. */}
           <FieldGuideDoor t={t} groups={fieldGuideGroups} />
 
-          {externalReviewUrl ? (
-            <li className="border-t border-border last:border-b">
-              <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-base font-semibold">{t("recap.externalReviewHeading")}</p>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {ownReview?.comment
-                      ? t("recap.externalReviewBody")
-                      : t("recap.externalReviewBodyNoComment")}
-                  </p>
-                </div>
-                <ShareReviewButton
-                  reviewUrl={externalReviewUrl}
-                  comment={ownReview?.comment ?? null}
-                  cta={t("recap.externalReviewCta")}
-                  copiedLabel={t("recap.commentCopied")}
-                />
-              </div>
-            </li>
-          ) : null}
+          <ExternalReviewRow url={externalReviewUrl} comment={ownReview?.comment ?? null} t={t} />
         </ul>
 
         <NextDiveCard
@@ -421,29 +491,7 @@ export function AfterState({
           link (H-20261014-other-days-send-fresh). Only `/ready` fills it. */}
         {yourDays}
 
-        {/* ——— **Bring a buddy next time**. One line under the day that just happened, and a link the
-          diver hands to a friend. The friend books their own seat and signs
-          their own waiver; the shop is told where the seat came from.
-
-          **No discount, no code, no reward** — the roadmap's referral-program
-          call stays parked. This is the door, counted. */}
-        {buddyLinkUrl ? (
-          <section className="mt-10 rounded-panel bg-surface-sunken p-5 sm:p-6">
-            <h2 className={SECTION_TITLE_CLASS}>{t("recap.buddyHeading")}</h2>
-            <p className="mt-1 text-muted">{t("recap.buddyBody")}</p>
-            {/* The control is the affordance; the URL is not page furniture. It
-              used to print in full, mono, under a "Your link" caption — the
-              loudest thing in the block and the one thing nobody reads. It
-              reaches a screen reader as the button's description instead
-              (`BuddyShareButton`). */}
-            <BuddyShareButton
-              url={buddyLinkUrl}
-              action={t("recap.buddyCta")}
-              copied={t("recap.buddyCopied")}
-              copyFailed={t("recap.buddyCopyFailed")}
-            />
-          </section>
-        ) : null}
+        <BuddyLink url={buddyLinkUrl} t={t} />
 
         {/* ——— One fact, one link. The shop's next public departure is the only
           thing worth saying on the way out; when the board is empty the link
