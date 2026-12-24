@@ -3,9 +3,10 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { gearReservations, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { gearReservations } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 import {
   createGearItem,
   openGearReservation,
@@ -42,28 +43,19 @@ const HOUR_MS = 60 * 60 * 1000;
 /** A shop with one unit on the register and `count` booked divers wanting it. */
 async function unitWithRivals(db: AppDb, rivals: number) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `Gear Race Divers ${suffix}`,
-      slug: `gear-race-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Gear Race Divers ${suffix}`,
+    slug: `gear-race-${suffix}`,
+    timezone: "America/New_York",
+  });
 
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      capacity: 12,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity: 12,
+  });
 
   const item = await createGearItem(db, {
     shopId: shop.id,
@@ -116,11 +108,7 @@ describePostgres("a released hold on real Postgres (issue #2258)", () => {
       screen: SETUP_PICK,
     });
     if (!held.ok) throw new Error("first hold refused");
-    const [staff] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Kai Desk" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!staff) throw new Error("staff insert failed");
+    const staff = await insertPerson(pg.db, shopId, { fullName: "Kai Desk" });
 
     expect(
       await releaseGearReservation(pg.db, {

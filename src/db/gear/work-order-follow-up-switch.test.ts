@@ -16,6 +16,7 @@ import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 
 /**
  * **Gear servicing switched off** (the Features page): no ready message and no
@@ -26,11 +27,11 @@ const ctx = fileScopedShopContext();
 
 async function readyTicketForAPieceDueSoon() {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bench Divers", slug: "bench-switch", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Bench Divers",
+    slug: "bench-switch",
+    timezone: "America/New_York",
+  });
   const maya = await createDiver(db, {
     shopId: shop.id,
     fullName: "Maya Off",

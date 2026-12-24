@@ -10,6 +10,7 @@ import { restoreCard } from "@/features/certifications/card-restore";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { setBookingNitrox, verifiedNitroxPersonIds } from "./nitrox";
 
 async function context() {
@@ -154,19 +155,18 @@ describe("nitrox certification workflow", () => {
     // flagged imported with reviewedAt null: the fill waits for the one-tap
     // confirm (ADR 20260724-import-verified-cards, dive-domain-expert carve-out).
     const { db, shopId, bookingId, personId } = await context();
-    const [card] = await db
-      .insert(cards)
-      .values({
+    const card = await insertCard(
+      db,
+      { shopId, personId },
+      {
         kind: "nitrox",
-        shopId,
-        personId,
         agency: "padi",
         identifier: "NX-IMPORTED",
         status: "verified",
         importedAt: new Date("2026-07-01T00:00:00Z"),
         importedFromLabel: "Reef Runners",
-      })
-      .returning();
+      },
+    );
 
     // Verified, but imported-and-unconfirmed → does NOT authorize a fill.
     expect([...(await verifiedNitroxPersonIds(db, shopId))]).not.toContain(personId);
@@ -465,20 +465,18 @@ describe("unreviewCard", () => {
 
   it("returns an imported card to imported-and-unconfirmed, which authorizes no fill", async () => {
     const ctx = await context();
-    const [imported] = await ctx.db
-      .insert(cards)
-      .values({
+    const imported = await insertCard(
+      ctx.db,
+      { shopId: ctx.shopId, personId: ctx.personId },
+      {
         kind: "nitrox",
-        shopId: ctx.shopId,
-        personId: ctx.personId,
         agency: "padi",
         identifier: "NX-IMPORTED-UNDO",
         status: "verified",
         importedAt: new Date("2026-07-01T00:00:00Z"),
         importedFromLabel: "Reef Runners",
-      })
-      .returning();
-    if (!imported) throw new Error("card insert failed");
+      },
+    );
     await reviewCard(ctx.db, {
       kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(ctx.db, ctx.shopId),
@@ -560,19 +558,17 @@ describe("nitrox reads only nitrox cards (issue #2722)", () => {
   it("a verified level card never authorizes a fill, and a nitrox action keyed on its id touches nothing", async () => {
     const { db, shopId, personId, bookingId } = await context();
     await setShopRentalItems(db, shopId, ["nitrox"]);
-    const [level] = await db
-      .insert(cards)
-      .values({
+    const level = await insertCard(
+      db,
+      { shopId, personId },
+      {
         kind: "level",
-        shopId,
-        personId,
         agency: "padi",
         level: "advanced_open_water",
         identifier: "AOW-2722",
         status: "pending",
-      })
-      .returning();
-    if (!level) throw new Error("level card insert failed");
+      },
+    );
 
     // A nitrox review handed the level card's id finds no nitrox card.
     expect(
