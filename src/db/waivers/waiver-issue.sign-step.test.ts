@@ -6,7 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "./waiver-issue";
+import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "./waiver-join-send";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest, threadWaiverKey } from "./waivers";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));

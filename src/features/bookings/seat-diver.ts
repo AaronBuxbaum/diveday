@@ -21,12 +21,12 @@ import {
 } from "@/db/safety/fly-safe-correction";
 import { peopleWithRemoved, trips } from "@/db/schema/index";
 import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trips/trip-rescheduled";
+import { type IssueAndDeliverWaiverResult } from "@/db/waivers/waiver-delivery";
 import {
-  type IssueAndDeliverWaiverResult,
   issueWaiverOnJoin,
   openJoinSignStep,
   settleJoinWaiverDelivery,
-} from "@/db/waivers/waiver-issue";
+} from "@/db/waivers/waiver-join-send";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { trackEvent } from "@/lib/platform/analytics";

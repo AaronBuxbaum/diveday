@@ -13,13 +13,9 @@ import {
   shopStaffer,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { issueAndDeliverPersonWaiver } from "./waiver-issue";
-import {
-  completeWaiver,
-  refuseLinkSignedElsewhere,
-  signedElsewhereShop,
-  threadWaiverKey,
-} from "./waivers-completion";
+import { refuseLinkSignedElsewhere, signedElsewhereShop, threadWaiverKey } from "./waiver-doors";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
+import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 /**

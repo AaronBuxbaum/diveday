@@ -6,9 +6,9 @@ import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import {
   issueBookingCapability,
-  revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import {
   bookings,
   courseFormRecords,

@@ -1,5 +1,5 @@
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
-import { issueBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordNotificationDelivery, sendNotification } from "@/db/messages/notifications";
 import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";

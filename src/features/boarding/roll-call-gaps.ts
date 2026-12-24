@@ -4,12 +4,12 @@
  * because substrate callers need it.
  */
 import { and, asc, desc, eq, getViewSelectedFields, gte, inArray, lte, sql } from "drizzle-orm";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import {
   recountApplies,
   recountKey,
   rollCallProjectionForDb,
-} from "@/db/boarding/roll-call-causal-store";
-import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+} from "@/db/boarding/roll-call-recount";
 import { asCrewMark, asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { crewMarks, seatMarks } from "@/db/schema";

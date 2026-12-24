@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { capabilities, peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
-import { waiverLinkDoor } from "@/db/waivers/waivers-completion";
+import { waiverLinkDoor } from "@/db/waivers/waiver-doors";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

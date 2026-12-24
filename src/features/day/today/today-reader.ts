@@ -5,8 +5,8 @@ import {
   listDepartureCrewRollCallByTrip,
   listDepartureRollCallByTrip,
 } from "@/db/boarding/manifests";
+import { listOpenAnytimeWindows } from "@/db/bookings/interest-anytime";
 import { countWaitingDateInterests } from "@/db/bookings/interest-dates";
-import { listOpenAnytimeWindows } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { sharedWelcomeSeatsByTrip } from "@/db/day/welcome-cues";
 import {

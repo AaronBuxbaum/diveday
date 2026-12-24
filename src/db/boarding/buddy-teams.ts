@@ -1,41 +1,26 @@
-// file-length-ok: over the limit when the rule was set
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import { verifiedLevelCardsOfSeat } from "@/db/certifications/card-columns";
-import type { AppDb, DbExecutor } from "@/db/client";
-import { survivingPersonNames } from "@/db/people/people";
+import type { AppDb } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { queryAll, unshownOrder, violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
-  cards,
-  courses,
   includingDeleted,
   includingRemoved,
   peopleWithRemoved,
-  shops,
   tripAssignments,
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import {
-  type PartyDeparture,
-  type PartyLeftReason,
-  type PartyMember,
-  partyAgesUnconfirmed,
-  partyLeftReason,
-} from "@/lib/boarding/party-teams";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
-import { ageOnDate } from "@/lib/people/age";
 import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
-import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { publishManifestEvent } from "./manifest-events";
 
@@ -76,10 +61,13 @@ type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 /** A member resolved against the roster, with the name the trail records. */
 type ResolvedMember = BuddyTeamMemberInput & { fullName: string };
 
-const MIN_BUDDY_TEAM_SIZE = 2;
+export const MIN_BUDDY_TEAM_SIZE = 2;
 
 /** Stable display order inside a team, and the order the trail records names in. */
-function sortMembers<T extends { fullName: string }>(members: T[], key: (m: T) => string): T[] {
+export function sortMembers<T extends { fullName: string }>(
+  members: T[],
+  key: (m: T) => string,
+): T[] {
   return [...members].sort((a, b) =>
     a.fullName === b.fullName ? key(a).localeCompare(key(b)) : a.fullName.localeCompare(b.fullName),
   );
@@ -93,7 +81,11 @@ function memberKey(member: BuddyTeamMemberInput): string {
 }
 
 /** Same tenancy and trip-status gate `recordRollCall` applies. */
-async function requireScheduledTrip(tx: Tx, shopId: string, tripId: string): Promise<boolean> {
+export async function requireScheduledTrip(
+  tx: Tx,
+  shopId: string,
+  tripId: string,
+): Promise<boolean> {
   // Locked like every seat write, so a team forming and a seat leaving the water serialize (ADR 20261007-participant-types).
   const [trip] = await tx
     .select({ id: tripsWithDeleted.id })
@@ -384,7 +376,7 @@ export async function formBuddyTeam(
   return outcome;
 }
 
-async function formBuddyTeamInTx(
+export async function formBuddyTeamInTx(
   tx: Tx,
   input: {
     shopId: string;
@@ -447,244 +439,6 @@ async function formBuddyTeamInTx(
     adultsConfirmed: input.adultsConfirmed,
   });
   return { ok: true, teamId };
-}
-
-/** A party one tap may team, or one it left for the divemaster and why. */
-export type PartyTeamPlan = {
-  /** The same course and diver facts inform manual teams without gating them. */
-  departure: PartyDeparture;
-  members: Map<string, PartyMember>;
-  /** Each live seat's party key: the organizer's booking id, or its own. */
-  parties: Map<string, string>;
-  /** Diver seats not yet on a team, one list per party one tap would team. */
-  teamable: string[][];
-  /** Parties teamed only once a staffer confirms all are adults (`partyAgesUnconfirmed`). */
-  ageUnconfirmed: string[][];
-  /** Parties of two or more it leaves, with the reason the panel says. */
-  left: { bookingIds: string[]; reason: PartyLeftReason }[];
-  /** Diver seats still to team that came alone. */
-  alone: string[];
-  /** The name on each seat above, so the panel says the plan's own seats. */
-  names: Map<string, string>;
-};
-
-/**
- * Who came together and which parties one tap may team (dive-domain review r5-4), one read for button and action.
- * Parties per `partyLeadBookingId` (ADR 20260804-seat-claim-links), divers only; eligibility is `partyLeftReason`.
- */
-export async function planPartyTeams(
-  db: DbExecutor,
-  shopId: string,
-  tripId: string,
-): Promise<PartyTeamPlan> {
-  const [departure] = await db
-    .select({
-      startsAt: trips.startsAt,
-      timezone: shops.timezone,
-      requireAdultForTeens: shops.requireAdultBuddyForTeens,
-      courseId: trips.courseId,
-      intro: courses.isIntroCourse,
-    })
-    .from(trips)
-    .innerJoin(shops, eq(shops.id, trips.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-    .limit(1);
-  const plan: PartyTeamPlan = {
-    departure: {
-      course: departure?.courseId ? { intro: Boolean(departure.intro) } : null,
-      requireAdultForTeens: departure?.requireAdultForTeens ?? false,
-    },
-    members: new Map(),
-    parties: new Map(),
-    teamable: [],
-    ageUnconfirmed: [],
-    left: [],
-    alone: [],
-    names: new Map(),
-  };
-  if (!departure) return plan;
-  const [seats, teamed] = await queryAll(db, [
-    () =>
-      db
-        .select({
-          bookingId: bookings.id,
-          partyLeadBookingId: bookings.partyLeadBookingId,
-          participantType: bookings.participantType,
-          status: bookings.status,
-          heldAt: bookings.identityUnconfirmedAt,
-          declaredMinorAt: bookings.minorDeclaredAt,
-          fullName: peopleWithRemoved.fullName,
-          dateOfBirth: peopleWithRemoved.dateOfBirth,
-          certifications: verifiedLevelCardsOfSeat,
-        })
-        .from(bookings)
-        .innerJoin(
-          includingRemoved(peopleWithRemoved),
-          and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
-        )
-        .where(
-          and(
-            eq(bookings.shopId, shopId),
-            eq(bookings.tripId, tripId),
-            seatNotCancelled,
-            isNull(peopleWithRemoved.anonymizedAt),
-          ),
-        )
-        .orderBy(...unshownOrder(asc(bookings.createdAt), asc(bookings.id))),
-    () =>
-      db
-        .select({ bookingId: buddyTeamMembers.bookingId })
-        .from(buddyTeamMembers)
-        .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId))),
-  ]);
-  const onATeam = new Set(teamed.map((row) => row.bookingId));
-  const tripDay = calendarDateInTimezone(departure.startsAt, departure.timezone);
-  const byParty = new Map<string, { bookingId: string; member: PartyMember }[]>();
-  for (const seat of seats) {
-    const key = seat.partyLeadBookingId ?? seat.bookingId;
-    plan.parties.set(seat.bookingId, key);
-    const eligible =
-      seat.status === "booked" && seat.heldAt === null && isDiver(seat.participantType);
-    if (!eligible) continue;
-    const member: PartyMember = {
-      age: seat.dateOfBirth ? ageOnDate(seat.dateOfBirth, tripDay) : null,
-      declaredMinor: seat.declaredMinorAt !== null,
-      verifiedCard: seat.certifications.length > 0,
-      certifications: seat.certifications,
-    };
-    plan.members.set(seat.bookingId, member);
-    if (onATeam.has(seat.bookingId)) continue;
-    plan.names.set(seat.bookingId, seat.fullName);
-    byParty.set(key, [
-      ...(byParty.get(key) ?? []),
-      {
-        bookingId: seat.bookingId,
-        member,
-      },
-    ]);
-  }
-  for (const party of byParty.values()) {
-    const bookingIds = party.map((seat) => seat.bookingId);
-    if (party.length < MIN_BUDDY_TEAM_SIZE) {
-      plan.alone.push(...bookingIds);
-      continue;
-    }
-    const reason = partyLeftReason(
-      plan.departure,
-      party.map((seat) => seat.member),
-    );
-    if (reason) plan.left.push({ bookingIds, reason });
-    else if (partyAgesUnconfirmed(party.map((seat) => seat.member))) {
-      plan.ageUnconfirmed.push(bookingIds);
-    } else plan.teamable.push(bookingIds);
-  }
-  return plan;
-}
-
-/** A party's confirmation token, sorted booking ids: a party that changed since is asked again. */
-export function partyConfirmKey(bookingIds: readonly string[]): string {
-  return [...bookingIds].sort().join(",");
-}
-
-/**
- * "Team up each party": one team per party the plan allows, plus `ageUnconfirmed` parties whose exact
- * {@link partyConfirmKey} was confirmed. Each goes through `formBuddyTeam`. Returns how many formed.
- */
-export async function formPartyTeams(
-  db: AppDb,
-  input: {
-    shopId: string;
-    tripId: string;
-    recordedByPersonId: string;
-    confirmedAdultParties?: readonly string[];
-    now?: Date;
-  },
-): Promise<number | "busy"> {
-  let formed: number | "busy" = "busy";
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      formed = await db.transaction(async (tx) => {
-        // A stale form must not bypass a policy enabled while it was open. Hold
-        // both the departure and shop policy while deriving and writing teams.
-        if (!(await requireScheduledTrip(tx, input.shopId, input.tripId))) return 0;
-        await tx
-          .select({ id: shops.id })
-          .from(shops)
-          .where(eq(shops.id, input.shopId))
-          .for("no key update", { noWait: true });
-        // Lock order: seats, then people, then cards, each sorted; never wait while holding the trip (erasure
-        // may need it). A failed attempt rolls back every lock before a bounded retry.
-        const seats = await lockSeatRows(
-          tx
-            .select({ id: bookings.personId })
-            .from(bookings)
-            .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, input.tripId)))
-            .orderBy(asc(bookings.id)),
-          { strength: "no key update", noWait: true },
-        );
-        const seatedPeople = seats.flatMap((seat) => (seat.id ? [seat.id] : []));
-        const lockedPeople = await tx
-          .select({ id: peopleWithRemoved.id })
-          .from(includingRemoved(peopleWithRemoved))
-          .where(
-            and(
-              eq(peopleWithRemoved.shopId, input.shopId),
-              inArray(peopleWithRemoved.id, seatedPeople),
-            ),
-          )
-          .orderBy(asc(peopleWithRemoved.id))
-          .for("no key update", { noWait: true });
-        if (lockedPeople.length) {
-          await tx
-            .select({ id: cards.id })
-            .from(cards)
-            .where(
-              and(
-                eq(cards.shopId, input.shopId),
-                eq(cards.kind, "level"),
-                inArray(
-                  cards.personId,
-                  lockedPeople.map((person) => person.id),
-                ),
-              ),
-            )
-            .orderBy(asc(cards.id))
-            .for("update", { noWait: true });
-        }
-        const plan = await planPartyTeams(tx, input.shopId, input.tripId);
-        const confirmed = new Set(input.confirmedAdultParties ?? []);
-        const teamable = [
-          ...plan.teamable.map((bookingIds) => ({ bookingIds, adultsConfirmed: false })),
-          ...plan.ageUnconfirmed
-            .filter((bookingIds) => confirmed.has(partyConfirmKey(bookingIds)))
-            .map((bookingIds) => ({ bookingIds, adultsConfirmed: true })),
-        ];
-        let count = 0;
-        for (const { bookingIds, adultsConfirmed } of teamable) {
-          const outcome = await formBuddyTeamInTx(tx, {
-            shopId: input.shopId,
-            tripId: input.tripId,
-            members: bookingIds.map((bookingId) => ({ kind: "diver" as const, bookingId })),
-            recordedByPersonId: input.recordedByPersonId,
-            adultsConfirmed,
-            now: input.now,
-          });
-          if (outcome.ok) count += 1;
-        }
-        return count;
-      });
-      break;
-    } catch (error) {
-      if (violatesUniqueIndex(error, "buddy_team_members_booking_unique")) return 0;
-      if (!isLockWaitRefusal(error)) throw error;
-      if (attempt === 2) return "busy";
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-  }
-  if (typeof formed === "number" && formed > 0)
-    await publishManifestEvent(db, input.shopId, input.tripId);
-  return formed;
 }
 
 /** Add one member to a team that already stands. */
@@ -848,216 +602,4 @@ export async function dissolveBuddyTeam(
   });
   if (outcome.ok) await publishManifestEvent(db, input.shopId, input.tripId);
   return outcome;
-}
-
-/** One member of a team as every reader carries it. */
-type TripBuddyTeamMember =
-  | {
-      kind: "diver";
-      bookingId: string;
-      fullName: string;
-      /** The seat has since been cancelled; the team shows it and can be dissolved. */
-      cancelled: boolean;
-    }
-  | { kind: "crew"; personId: string; fullName: string };
-
-export type TripBuddyTeam = {
-  teamId: string;
-  createdAt: Date;
-  recordedByName: string;
-  members: TripBuddyTeamMember[];
-};
-
-/**
- * Every team on one trip, cancelled members included and marked. The array index is the team number on the
- * panel and the incident export, so order is: formation time, member names, then `teamId` (the frozen clock
- * ties formation times). Who formed the team, and when, comes from its `formed` event, never a member row.
- */
-export async function listTripBuddyTeams(
-  db: DbExecutor,
-  shopId: string,
-  tripId: string,
-): Promise<TripBuddyTeam[]> {
-  // `people` appears three times — the seated diver, the crew member, and the
-  // staff member who made the call — so two of the reads need their own alias.
-  const crewPeople = alias(includingRemoved(peopleWithRemoved), "crew_people");
-  const recordedBy = alias(includingRemoved(peopleWithRemoved), "recorded_by_people");
-  const rows = await db
-    .select({
-      teamId: buddyTeamMembers.pairId,
-      createdAt: buddyTeamMembers.createdAt,
-      bookingId: buddyTeamMembers.bookingId,
-      bookingStatus: bookings.status,
-      diverName: peopleWithRemoved.fullName,
-      diverPersonId: peopleWithRemoved.id,
-      diverMergedInto: peopleWithRemoved.mergedIntoPersonId,
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      identityBookedAs: bookings.identityBookedAs,
-      crewPersonId: buddyTeamMembers.crewPersonId,
-      crewName: crewPeople.fullName,
-      recordedByName: recordedBy.fullName,
-    })
-    .from(buddyTeamMembers)
-    .leftJoin(bookings, eq(bookings.id, buddyTeamMembers.bookingId))
-    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-    .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
-    .innerJoin(recordedBy, eq(recordedBy.id, buddyTeamMembers.pairedByPersonId))
-    .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
-    // biome-ignore lint/plugin/timeLastOrder: with no formed event, a team's first row seen is its earliest; members and teams are ordered on names after grouping
-    .orderBy(asc(buddyTeamMembers.createdAt));
-  // One query per trip; the `formed` event carries the same instant stamped on the member rows.
-  const formations = await db
-    .select({
-      teamId: buddyTeamEvents.pairId,
-      occurredAt: buddyTeamEvents.occurredAt,
-      recordedByName: peopleWithRemoved.fullName,
-    })
-    .from(buddyTeamEvents)
-    // Inner join is safe: `recorded_by_person_id` is notNull and erasure anonymises rather than deletes.
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
-    )
-    .where(
-      and(
-        eq(buddyTeamEvents.shopId, shopId),
-        eq(buddyTeamEvents.tripId, tripId),
-        eq(buddyTeamEvents.action, "formed"),
-      ),
-    )
-    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
-  const formedByTeam = new Map<string, { occurredAt: Date; recordedByName: string }>();
-  for (const row of formations) {
-    // Earliest wins. A team is formed once, but the trail is append-only and
-    // never pruned, so this reader does not get to assume that.
-    if (!formedByTeam.has(row.teamId)) formedByTeam.set(row.teamId, row);
-  }
-  // A cancelled seat left on a merged-away record is named as its survivor.
-  const survivorNames = await survivingPersonNames(
-    db,
-    shopId,
-    rows.flatMap((row) => (row.diverMergedInto && row.diverPersonId ? [row.diverPersonId] : [])),
-  );
-  const byTeam = new Map<string, TripBuddyTeam>();
-  for (const row of rows) {
-    // Fallback for membership rows that outlived their trail.
-    const formed = formedByTeam.get(row.teamId);
-    const team = byTeam.get(row.teamId) ?? {
-      teamId: row.teamId,
-      createdAt: formed?.occurredAt ?? row.createdAt,
-      recordedByName: formed?.recordedByName ?? row.recordedByName,
-      members: [],
-    };
-    if (row.bookingId) {
-      team.members.push({
-        kind: "diver",
-        bookingId: row.bookingId,
-        fullName: seatName(
-          (row.diverPersonId ? survivorNames.get(row.diverPersonId) : undefined) ??
-            row.diverName ??
-            "",
-          row,
-        ),
-        cancelled: row.bookingStatus === "cancelled",
-      });
-    } else if (row.crewPersonId) {
-      team.members.push({
-        kind: "crew",
-        personId: row.crewPersonId,
-        fullName: row.crewName ?? "",
-      });
-    }
-    byTeam.set(row.teamId, team);
-  }
-  // Stable member order inside a team, whatever order the rows came back in.
-  for (const team of byTeam.values()) {
-    team.members = sortMembers(team.members, (member) =>
-      member.kind === "diver" ? `booking:${member.bookingId}` : `crew:${member.personId}`,
-    );
-  }
-  // Teams in stable order, keyed by member names in display order: the index is the team number.
-  return [...byTeam.values()].sort((left, right) => {
-    const byCreated = left.createdAt.getTime() - right.createdAt.getTime();
-    if (byCreated !== 0) return byCreated;
-    const byMembers = teamNameKey(left).localeCompare(teamNameKey(right));
-    return byMembers !== 0 ? byMembers : left.teamId.localeCompare(right.teamId);
-  });
-}
-
-/** Members' names as one sortable key; `\u0000` keeps "Ana"+"Ben Okafor" apart from "Ana Ben"+"Okafor". */
-function teamNameKey(team: TripBuddyTeam): string {
-  return team.members.map((member) => member.fullName).join("\u0000");
-}
-
-/**
- * Flat CSV member rows in the panel's team order (H-20260916-tiebreaker-user-visible-list): formation, member
- * names, then `pair_id`. Formation is the earliest member row, which matches the event for unextended teams.
- */
-export function sortBuddyMemberRowsByTeam<
-  T extends { id: string; pairId: string; createdAt: Date },
->(rows: readonly T[], memberName: (row: T) => string): T[] {
-  const teams = new Map<string, { pairId: string; formedAt: number; members: T[] }>();
-  for (const row of rows) {
-    const team = teams.get(row.pairId) ?? {
-      pairId: row.pairId,
-      formedAt: row.createdAt.getTime(),
-      members: [],
-    };
-    team.formedAt = Math.min(team.formedAt, row.createdAt.getTime());
-    team.members.push(row);
-    teams.set(row.pairId, team);
-  }
-  const sorted = [...teams.values()].map((team) => {
-    const members = [...team.members].sort((a, b) => {
-      const byName = memberName(a).localeCompare(memberName(b));
-      return byName !== 0 ? byName : a.id.localeCompare(b.id);
-    });
-    // `\u0000` between names, as `teamNameKey` above: no name contains it.
-    return { ...team, members, nameKey: members.map(memberName).join("\u0000") };
-  });
-  sorted.sort((left, right) => {
-    const byFormed = left.formedAt - right.formedAt;
-    if (byFormed !== 0) return byFormed;
-    const byMembers = left.nameKey.localeCompare(right.nameKey);
-    return byMembers !== 0 ? byMembers : left.pairId.localeCompare(right.pairId);
-  });
-  return sorted.flatMap((team) => team.members);
-}
-
-/** One entry of the append-only pairing trail, oldest first. */
-export type TripBuddyTeamEvent = {
-  teamId: string;
-  action: "formed" | "dissolved" | "member_added" | "member_removed";
-  memberNames: string[];
-  recordedByName: string;
-  /** The recorder said everyone on the team is 18 or over. */
-  adultsConfirmed: boolean;
-  occurredAt: Date;
-  createdAt: Date;
-};
-
-/** The whole pairing trail for one departure, for the incident export's roll-call timeline. */
-export async function listTripBuddyTeamEvents(
-  db: DbExecutor,
-  shopId: string,
-  tripId: string,
-): Promise<TripBuddyTeamEvent[]> {
-  const rows = await db
-    .select({
-      teamId: buddyTeamEvents.pairId,
-      action: buddyTeamEvents.action,
-      memberNames: buddyTeamEvents.memberNames,
-      recordedByName: peopleWithRemoved.fullName,
-      adultsConfirmed: buddyTeamEvents.adultsConfirmed,
-      occurredAt: buddyTeamEvents.occurredAt,
-      createdAt: buddyTeamEvents.createdAt,
-    })
-    .from(buddyTeamEvents)
-    .innerJoin(
-      includingRemoved(peopleWithRemoved),
-      eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
-    )
-    .where(and(eq(buddyTeamEvents.shopId, shopId), eq(buddyTeamEvents.tripId, tripId)))
-    .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.seq));
-  return rows.map((row) => ({ ...row, memberNames: row.memberNames ?? [] }));
 }

@@ -320,132 +320,159 @@ const PRIOR_DIVERS_ANSWERS_CLEARED = {
   referralRecordByPersonId: null,
 } satisfies Partial<typeof bookings.$inferInsert>;
 
+type SeatWrite = {
+  req: BookingRequest;
+  trip: typeof tripsWithDeleted.$inferSelect;
+  person: typeof peopleWithRemoved.$inferSelect;
+  participantType: ParticipantType;
+  identityUnconfirmed: boolean;
+  identityClaim: IdentityClaim | null;
+  /** The shared inbox this seat's mail goes to; null mails the person's own. */
+  deliveryEmail: string | null;
+  admissionAdvisory: BookingAdmissionAdvisory | undefined;
+  pending: PendingDeclaration[];
+  gate: PartyTripGate | undefined;
+};
+
+type SeatRow = typeof bookings.$inferSelect;
+
+function seatWritten(
+  { person, identityUnconfirmed, admissionAdvisory }: SeatWrite,
+  bookingId: string,
+) {
+  return {
+    ok: true as const,
+    bookingId,
+    personId: person.id,
+    personName: person.fullName,
+    identityUnconfirmed,
+    admissionAdvisory,
+  };
+}
+
 /** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
-// length-ok: over the limit when the rule was set
-async function writeSeat(
-  tx: DbExecutor,
-  input: {
-    req: BookingRequest;
-    trip: typeof tripsWithDeleted.$inferSelect;
-    person: typeof peopleWithRemoved.$inferSelect;
-    participantType: ParticipantType;
-    identityUnconfirmed: boolean;
-    identityClaim: IdentityClaim | null;
-    /** The shared inbox this seat's mail goes to; null mails the person's own. */
-    deliveryEmail: string | null;
-    admissionAdvisory: BookingAdmissionAdvisory | undefined;
-    pending: PendingDeclaration[];
-    gate: PartyTripGate | undefined;
-  },
-): Promise<BookingOutcome> {
-  const { req, trip, person, participantType, identityUnconfirmed, identityClaim } = input;
-  const { admissionAdvisory, pending } = input;
-  const partyColumns = partySeatColumns(input.gate, req);
+async function writeSeat(tx: DbExecutor, input: SeatWrite): Promise<BookingOutcome> {
+  const { req, trip, person } = input;
   const [existing] = await tx
     .select()
     .from(bookings)
     .where(and(eq(bookings.tripId, trip.id), eq(bookings.personId, person.id)))
     .limit(1);
-  if (existing && rowCanBeReactivated(existing.status, trip.startsAt)) {
-    const link = await dateRequestOfferBookingFor(tx, {
-      shopId: req.shopId,
-      bookingId: existing.id,
-    });
-    if (link) {
-      if (
-        link.tripId !== req.tripId ||
-        (req.dateRequestInterestId && link.requestId !== req.dateRequestInterestId)
-      ) {
-        return { ok: false, reason: "date_request_departure_conflict" };
-      }
-      if (!req.dateRequestInterestId && link.requestId) {
-        const pinnedOffer = await lockDateRequestOffer(tx, {
-          shopId: req.shopId,
-          tripId: req.tripId,
-          requestId: link.requestId,
-          excludeBookingId: existing.id,
-        });
-        if (typeof pinnedOffer === "string") return { ok: false, reason: pinnedOffer };
-      }
-    }
+  if (!existing) return insertSeat(tx, input);
+  if (!rowCanBeReactivated(existing.status, trip.startsAt)) {
+    return { ok: false, reason: "already_booked" };
   }
-  if (existing) {
-    if (!rowCanBeReactivated(existing.status, trip.startsAt)) {
-      return { ok: false, reason: "already_booked" };
-    }
-    await resetReturnedTripCreditForReopenedBooking(tx, req.shopId, existing.id);
-    await tx
-      .update(bookings)
-      .set({
-        status: "booked",
-        offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
-        // A new life for the seat: the desk's trail is read from here on
-        // (ADR 20261104-arrival-is-a-trail, decision 5).
-        arrivalTrailAfterSeq: arrivalTrailHighWater,
-        seatReopenedAt: nowDate(),
-        // A new booking, so no turn-away from the row's last life.
-        turnedAwayReason: null,
-        turnedAwayAt: null,
-        // Nor the refund its last cancel left owed: a later cancel decides again.
-        cancellationRefundOwedAt: null,
-        cancellationRefundOwedReason: null,
-        cancellationRefundOwedBy: null,
-        // A reactivated row takes this booking's type; nitrox rides along only for a diver (column check).
-        participantType,
-        bookedAs: participantType,
-        ...(isDiver(participantType) ? {} : { wantsNitrox: false }),
-        conditionsBriefedAt: trip.conditionsUpdatedAt,
-        // A reactivated row starts with this booking's answers.
-        diveIntent: req.diveIntent ?? null,
-        reEntryAsk: req.reEntryAsk ?? null,
-        // Re-booking this seat re-evaluates identity: a matching name now clears
-        // any stale flag, a mismatch (re)raises it.
-        ...bookingIdentityColumns(identityUnconfirmed, identityClaim, nowDate()),
-        deliveryEmail: input.deliveryEmail,
-        // Never inherit party membership: a stale `party_lead_booking_id` would let the old organizer claim this seat
-        // (ADR 20260804-seat-claim-links). `createBookingParty` re-stamps it.
-        partyLeadBookingId: null,
-        groupHoldUntil: null,
-        groupHoldExpiredAt: null,
-        claimedAt: null,
-        contactTypedByLeadAt: null,
-        // A seat past the party's lead is re-stamped in this same write.
-        ...partyColumns,
-        // "Running late" (J3) was said about the seat's earlier life.
-        runningLateAt: null,
-        // This booking's referral, null included: a cancelled seat's old credit must not ride along, at the cost of a
-        // reactivating caller without a referral dropping a genuine one.
-        referralSource: partnerReferralSlug(req.referralSource),
-        minorDeclaredAt: req.minorDeclared ? nowDate() : null,
-        declaredAge: req.minorDeclared ? (req.declaredAge ?? null) : null,
-        ...(identityUnconfirmed ? PRIOR_DIVERS_ANSWERS_CLEARED : {}),
-      })
-      .where(eq(bookings.id, existing.id));
-    if (identityUnconfirmed) {
-      await retireCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
-    }
-    await settlePackageCoverage(tx, {
-      shopId: req.shopId,
-      personId: person.id,
-      bookingId: existing.id,
-      identityUnconfirmed,
-      trip,
-      participantType,
-    });
-    pending.push({ req, personId: person.id, identityUnconfirmed });
-    // The reopened row may already have been counted (a no-show waiting at the
-    // dock holds its place), so a party re-reads rather than adding one.
-    if (input.gate) input.gate.held = await heldSeatCounts(tx, trip.shopId, trip.id);
-    return {
-      ok: true,
-      bookingId: existing.id,
-      personId: person.id,
-      personName: person.fullName,
-      identityUnconfirmed,
-      admissionAdvisory,
-    };
-  }
+  const pinned = await pinnedOfferRefusal(tx, req, existing);
+  return pinned ? { ok: false, reason: pinned } : reopenSeat(tx, input, existing);
+}
 
+type DateRequestOfferRefusal = Extract<Awaited<ReturnType<typeof lockDateRequestOffer>>, string>;
+
+/** A cancelled seat a date-request offer holds reopens only for that offer. */
+async function pinnedOfferRefusal(
+  tx: DbExecutor,
+  req: BookingRequest,
+  existing: SeatRow,
+): Promise<"date_request_departure_conflict" | DateRequestOfferRefusal | null> {
+  const link = await dateRequestOfferBookingFor(tx, {
+    shopId: req.shopId,
+    bookingId: existing.id,
+  });
+  if (!link) return null;
+  if (
+    link.tripId !== req.tripId ||
+    (req.dateRequestInterestId && link.requestId !== req.dateRequestInterestId)
+  ) {
+    return "date_request_departure_conflict";
+  }
+  if (!req.dateRequestInterestId && link.requestId) {
+    const pinnedOffer = await lockDateRequestOffer(tx, {
+      shopId: req.shopId,
+      tripId: req.tripId,
+      requestId: link.requestId,
+      excludeBookingId: existing.id,
+    });
+    if (typeof pinnedOffer === "string") return pinnedOffer;
+  }
+  return null;
+}
+
+async function reopenSeat(
+  tx: DbExecutor,
+  input: SeatWrite,
+  existing: SeatRow,
+): Promise<BookingOutcome> {
+  const { req, trip, person, participantType, identityUnconfirmed, identityClaim } = input;
+  const partyColumns = partySeatColumns(input.gate, req);
+  await resetReturnedTripCreditForReopenedBooking(tx, req.shopId, existing.id);
+  await tx
+    .update(bookings)
+    .set({
+      status: "booked",
+      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
+      // A new life for the seat: the desk's trail is read from here on
+      // (ADR 20261104-arrival-is-a-trail, decision 5).
+      arrivalTrailAfterSeq: arrivalTrailHighWater,
+      seatReopenedAt: nowDate(),
+      // A new booking, so no turn-away from the row's last life.
+      turnedAwayReason: null,
+      turnedAwayAt: null,
+      // Nor the refund its last cancel left owed: a later cancel decides again.
+      cancellationRefundOwedAt: null,
+      cancellationRefundOwedReason: null,
+      cancellationRefundOwedBy: null,
+      // A reactivated row takes this booking's type; nitrox rides along only for a diver (column check).
+      participantType,
+      bookedAs: participantType,
+      ...(isDiver(participantType) ? {} : { wantsNitrox: false }),
+      conditionsBriefedAt: trip.conditionsUpdatedAt,
+      // A reactivated row starts with this booking's answers.
+      diveIntent: req.diveIntent ?? null,
+      reEntryAsk: req.reEntryAsk ?? null,
+      // Re-booking this seat re-evaluates identity: a matching name now clears
+      // any stale flag, a mismatch (re)raises it.
+      ...bookingIdentityColumns(identityUnconfirmed, identityClaim, nowDate()),
+      deliveryEmail: input.deliveryEmail,
+      // Never inherit party membership: a stale `party_lead_booking_id` would let the old organizer claim this seat
+      // (ADR 20260804-seat-claim-links). `createBookingParty` re-stamps it.
+      partyLeadBookingId: null,
+      groupHoldUntil: null,
+      groupHoldExpiredAt: null,
+      claimedAt: null,
+      contactTypedByLeadAt: null,
+      // A seat past the party's lead is re-stamped in this same write.
+      ...partyColumns,
+      // "Running late" (J3) was said about the seat's earlier life.
+      runningLateAt: null,
+      // This booking's referral, null included: a cancelled seat's old credit must not ride along, at the cost of a
+      // reactivating caller without a referral dropping a genuine one.
+      referralSource: partnerReferralSlug(req.referralSource),
+      minorDeclaredAt: req.minorDeclared ? nowDate() : null,
+      declaredAge: req.minorDeclared ? (req.declaredAge ?? null) : null,
+      ...(identityUnconfirmed ? PRIOR_DIVERS_ANSWERS_CLEARED : {}),
+    })
+    .where(eq(bookings.id, existing.id));
+  if (identityUnconfirmed) {
+    await retireCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
+  }
+  await settlePackageCoverage(tx, {
+    shopId: req.shopId,
+    personId: person.id,
+    bookingId: existing.id,
+    identityUnconfirmed,
+    trip,
+    participantType,
+  });
+  input.pending.push({ req, personId: person.id, identityUnconfirmed });
+  // The reopened row may already have been counted (a no-show waiting at the
+  // dock holds its place), so a party re-reads rather than adding one.
+  if (input.gate) input.gate.held = await heldSeatCounts(tx, trip.shopId, trip.id);
+  return seatWritten(input, existing.id);
+}
+
+async function insertSeat(tx: DbExecutor, input: SeatWrite): Promise<BookingOutcome> {
+  const { req, trip, person, participantType, identityUnconfirmed, identityClaim } = input;
+  const partyColumns = partySeatColumns(input.gate, req);
   const [created] = await tx
     .insert(bookings)
     .values({
@@ -469,7 +496,7 @@ async function writeSeat(
     })
     .returning();
   if (!created) throw new Error("createBooking: booking insert returned no row");
-  pending.push({ req, personId: person.id, identityUnconfirmed });
+  input.pending.push({ req, personId: person.id, identityUnconfirmed });
   if (input.gate) {
     input.gate.held = {
       aboard: input.gate.held.aboard + 1,
@@ -490,14 +517,7 @@ async function writeSeat(
     participantType,
   });
 
-  return {
-    ok: true,
-    bookingId: created.id,
-    personId: person.id,
-    personName: person.fullName,
-    identityUnconfirmed,
-    admissionAdvisory,
-  };
+  return seatWritten(input, created.id);
 }
 
 /** Who this seat is for, read under the trip lock; a walk-in's row is written after the gates (`pendingInsert`). */

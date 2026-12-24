@@ -120,39 +120,36 @@ function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
   return new Set(result.flaggedPrompts);
 }
 
-/** Staff record a physician's answer; `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "recordMedicalEvaluation". */
-// length-ok: over the limit when the rule was set
-export async function recordMedicalEvaluation(
-  db: AppDb,
-  input: {
-    shopId: string;
-    /** The shop's timezone, used for its calendar-date policy. */
-    timeZone: string;
-    personId: string;
-    recordedByPersonId: string;
-    /** Which way the physician answered. Never inferred — the staffer says which. */
-    outcome: MedicalEvaluationOutcome;
-    /** The day the physician evaluated the diver, as printed on the form. */
-    evaluatedOn: string;
-    /** The clinician who signed it. Required unless the evaluation itself is attached. */
-    physicianName?: string | null;
-    /** The physician's evaluation, already re-stored through `storeMedicalClearanceDocument`. */
-    documentUrl?: string | null;
-    /** The staffer's word that the physician evaluated the current condition; required when the letter predates the referral. */
-    earlierLetterConfirmed?: boolean;
-    /** The diver-sent form chosen as the evaluation, when no file is attached; must be on this diver's unanswered hold here. */
-    diverFormRecordId?: string | null;
-    now?: Date;
-  },
-): Promise<MedicalEvaluationResult> {
-  const now = input.now ?? nowDate();
-  const physicianName = input.physicianName?.trim() || null;
-  const documentUrl = input.documentUrl ?? null;
+type MedicalEvaluationInput = {
+  shopId: string;
+  /** The shop's timezone, used for its calendar-date policy. */
+  timeZone: string;
+  personId: string;
+  recordedByPersonId: string;
+  /** Which way the physician answered. Never inferred — the staffer says which. */
+  outcome: MedicalEvaluationOutcome;
+  /** The day the physician evaluated the diver, as printed on the form. */
+  evaluatedOn: string;
+  /** The clinician who signed it. Required unless the evaluation itself is attached. */
+  physicianName?: string | null;
+  /** The physician's evaluation, already re-stored through `storeMedicalClearanceDocument`. */
+  documentUrl?: string | null;
+  /** The staffer's word that the physician evaluated the current condition; required when the letter predates the referral. */
+  earlierLetterConfirmed?: boolean;
+  /** The diver-sent form chosen as the evaluation, when no file is attached; must be on this diver's unanswered hold here. */
+  diverFormRecordId?: string | null;
+  now?: Date;
+};
+
+/** What the staffer's own entry is missing before any record is read. */
+function entryRefusal(
+  input: MedicalEvaluationInput,
+  now: Date,
+): Extract<MedicalEvaluationResult, { ok: false }> | null {
   if (!isValidCalendarDate(input.evaluatedOn)) {
     return { ok: false, reason: "evaluation_date_required" };
   }
-  const diverFormRecordId = documentUrl ? null : (input.diverFormRecordId ?? null);
-  if (!documentUrl && !physicianName && !diverFormRecordId) {
+  if (!input.documentUrl && !input.physicianName?.trim() && !input.diverFormRecordId) {
     return { ok: false, reason: "evidence_required" };
   }
   // The shop's own day, not the host's: a form dated today follows the same
@@ -160,212 +157,291 @@ export async function recordMedicalEvaluation(
   if (input.evaluatedOn > calendarDateInTimezone(now, input.timeZone)) {
     return { ok: false, reason: "evaluation_in_future" };
   }
-  const result = await db.transaction(async (tx): Promise<MedicalEvaluationResult> => {
-    const recordedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
-    if (!recordedBy) return { ok: false, reason: "staff_not_found" };
+  return null;
+}
 
-    const held = await heldReferrals(tx, input.shopId, input.personId);
+/** An answer that already stands: the same answer twice is a double submit; the opposite answer is refused both ways. */
+function standingAnswer(
+  input: MedicalEvaluationInput,
+  recordId: string,
+  clearedAt: Date | null | undefined,
+): MedicalEvaluationResult {
+  const standing: MedicalEvaluationOutcome = clearedAt ? "cleared" : "not_cleared";
+  return standing === input.outcome
+    ? { ok: true, recordId, outcome: standing, alreadyRecorded: true }
+    : { ok: false, reason: "answer_already_recorded" };
+}
 
-    // "Answered" is either stamp: a refusal resolves the question as
-    // conclusively as a clearance does, and only an unanswered record is open
-    // to be written.
-    const answered = held.find(
-      (record) => record.medicalClearedAt !== null || record.medicalClearanceDeclinedAt !== null,
+/**
+ * The earlier referral a letter older than this record may stand on, or "predates" when none covers it: an open
+ * earlier referral must have flagged everything this one does, the letter must fall within its year, and the staffer
+ * must confirm the current condition was evaluated.
+ */
+async function referralTheLetterCovers(
+  tx: DbExecutor,
+  input: MedicalEvaluationInput,
+  held: WaiverRecord[],
+  open: WaiverRecord,
+  now: Date,
+): Promise<WaiverRecord | "predates"> {
+  const covering = earliestCoveringReferral(
+    held,
+    open,
+    await recordsOnPassedSeats(tx, input.shopId, input.personId),
+  );
+  const withinItsYear =
+    Date.parse(`${input.evaluatedOn}T00:00:00.000Z`) + WAIVER_SIGNATURE_VALIDITY_MS > now.getTime();
+  if (
+    covering === null ||
+    input.evaluatedOn < calendarDateInTimezone(signatureInstant(covering), input.timeZone) ||
+    !withinItsYear ||
+    input.earlierLetterConfirmed !== true
+  ) {
+    return "predates";
+  }
+  return covering;
+}
+
+/** File the diver's own form: used as evidence, or queued for deletion, with the trail saying which. */
+async function settleDiverForm(
+  tx: DbExecutor,
+  input: MedicalEvaluationInput,
+  settle: {
+    openId: string;
+    openForm: string | null;
+    usedForm: ReturnType<typeof diverFormToUse>;
+    evidenceUrl: string | null;
+    recordedBy: string;
+  },
+): Promise<void> {
+  const { openId, openForm, usedForm, evidenceUrl, recordedBy } = settle;
+  // A form used from another of the diver's holds moves: one column, one
+  // file. A form on this row the staffer did not use is not evidence of
+  // anything now, so it is queued for deletion rather than kept.
+  if (usedForm && usedForm.recordId !== openId) {
+    const moved = await releaseDiverMedicalFormFrom(
+      tx,
+      { shopId: input.shopId, waiverRecordId: usedForm.recordId },
+      usedForm.url,
     );
-    const open = openReferral(held);
-    if (!open) {
-      if (!answered) return { ok: false, reason: "no_medical_hold" };
-      const standing: MedicalEvaluationOutcome = answered.medicalClearedAt
-        ? "cleared"
-        : "not_cleared";
-      // The same answer twice is a double submit; the opposite answer is refused both ways.
-      return standing === input.outcome
-        ? { ok: true, recordId: answered.id, outcome: standing, alreadyRecorded: true }
-        : { ok: false, reason: "answer_already_recorded" };
-    }
+    if (!moved) throw new Error("recordMedicalEvaluation: the diver's form moved");
+  }
+  if (openForm && openForm !== evidenceUrl) {
+    await queueMediaDeletion(tx, {
+      shopId: input.shopId,
+      personId: input.personId,
+      kind: "waiver_document",
+      url: openForm,
+    });
+  }
+  // Either way the diver's form went, the trail says who decided: accepted
+  // as the evaluation, or received and not used (domain review 2 and 3).
+  const formOutcome = usedForm
+    ? { code: "medical_diver_form_accepted" as const, record: usedForm.recordId }
+    : openForm
+      ? { code: "medical_diver_form_not_used" as const, record: openId }
+      : null;
+  if (
+    formOutcome &&
+    !(await recordDiverActivity(tx, {
+      shopId: input.shopId,
+      personId: input.personId,
+      actorPersonId: recordedBy,
+      code: formOutcome.code,
+      waiverRecordId: formOutcome.record,
+    }))
+  ) {
+    throw new Error("recordMedicalEvaluation: the diver's form outcome was not recorded");
+  }
+}
 
-    // The evaluation must post-date the answers it clears. Both are calendar
-    // dates at the shop: the disclosure instant becomes the day the staff saw
-    // when the diver signed, and the doctor's form is dated the same way.
-    const disclosedOn = calendarDateInTimezone(signatureInstant(open), input.timeZone);
-    let covering: WaiverRecord | null = null;
-    if (input.evaluatedOn < disclosedOn) {
-      // A letter older than this record covers it only when an open earlier referral flagged everything this one does,
-      // the letter falls within its year, and the staffer confirms the current condition was evaluated.
-      covering = earliestCoveringReferral(
-        held,
-        open,
-        await recordsOnPassedSeats(tx, input.shopId, input.personId),
-      );
-      const withinItsYear =
-        Date.parse(`${input.evaluatedOn}T00:00:00.000Z`) + WAIVER_SIGNATURE_VALIDITY_MS >
-        now.getTime();
-      if (
-        covering === null ||
-        input.evaluatedOn < calendarDateInTimezone(signatureInstant(covering), input.timeZone) ||
-        !withinItsYear ||
-        input.earlierLetterConfirmed !== true
-      ) {
-        return { ok: false, reason: "evaluation_predates_disclosure" };
-      }
-    }
+/** Put the covering referral on the trail, and count the seats it still holds. */
+async function recordEarlierLetter(
+  tx: DbExecutor,
+  input: MedicalEvaluationInput,
+  letter: {
+    covering: WaiverRecord;
+    disclosedOn: string;
+    recordId: string;
+    recordedBy: string;
+    now: Date;
+  },
+): Promise<number> {
+  const { covering, disclosedOn, recordId, recordedBy, now } = letter;
+  const names = await tx
+    .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, input.shopId),
+        or(eq(peopleWithRemoved.id, recordedBy), eq(peopleWithRemoved.id, input.personId)),
+      ),
+    );
+  const actorName = names.find((row) => row.id === recordedBy)?.name;
+  const diverName = names.find((row) => row.id === input.personId)?.name;
+  if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
+  await tx.insert(activityEvents).values({
+    shopId: input.shopId,
+    tripId: null,
+    bookingId: null,
+    actorPersonId: recordedBy,
+    subjectPersonId: input.personId,
+    code: "medical_answered_by_earlier_letter",
+    params: {
+      actor: actorName,
+      diver: diverName,
+      evaluated: input.evaluatedOn,
+      referred: calendarDateInTimezone(signatureInstant(covering), input.timeZone),
+      signed: disclosedOn,
+      referral: covering.id,
+      record: recordId,
+      outcome: input.outcome,
+    },
+    occurredAt: now,
+  });
+  // The letter answered the open record only. A live seat still held by the
+  // covering referral stays blocked until the desk records the letter there
+  // too; counted here so the surface can say so plainly.
+  const seatsStillHeld = await tx
+    .select({ id: waiverRecords.id })
+    .from(waiverRecords)
+    .innerJoin(bookings, eq(bookings.id, waiverRecords.bookingId))
+    .where(
+      and(
+        eq(waiverRecords.shopId, input.shopId),
+        eq(waiverRecords.personId, input.personId),
+        eq(waiverRecords.status, "medical_review"),
+        isNull(waiverRecords.supersededAt),
+        isNull(waiverRecords.anonymizedAt),
+        isNull(waiverRecords.medicalClearedAt),
+        isNull(waiverRecords.medicalClearanceDeclinedAt),
+        eq(bookings.personId, waiverRecords.personId),
+        seatNotCancelled,
+      ),
+    );
+  return seatsStillHeld.length;
+}
 
-    // The answered row is locked first, so a concurrent diver form is used, deleted, or refused (`waiver_records_diver_medical_form_held`).
-    const [locked] = await tx
-      .select({
-        form: waiverRecords.diverMedicalFormUrl,
-      })
+async function answerOpenReferral(
+  tx: DbExecutor,
+  input: MedicalEvaluationInput,
+  now: Date,
+): Promise<MedicalEvaluationResult> {
+  const physicianName = input.physicianName?.trim() || null;
+  const documentUrl = input.documentUrl ?? null;
+  const diverFormRecordId = documentUrl ? null : (input.diverFormRecordId ?? null);
+  const recordedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
+  if (!recordedBy) return { ok: false, reason: "staff_not_found" };
+
+  const held = await heldReferrals(tx, input.shopId, input.personId);
+
+  // "Answered" is either stamp: a refusal resolves the question as
+  // conclusively as a clearance does, and only an unanswered record is open
+  // to be written.
+  const answered = held.find(
+    (record) => record.medicalClearedAt !== null || record.medicalClearanceDeclinedAt !== null,
+  );
+  const open = openReferral(held);
+  if (!open) {
+    if (!answered) return { ok: false, reason: "no_medical_hold" };
+    return standingAnswer(input, answered.id, answered.medicalClearedAt);
+  }
+
+  // The evaluation must post-date the answers it clears. Both are calendar
+  // dates at the shop: the disclosure instant becomes the day the staff saw
+  // when the diver signed, and the doctor's form is dated the same way.
+  const disclosedOn = calendarDateInTimezone(signatureInstant(open), input.timeZone);
+  const covering =
+    input.evaluatedOn < disclosedOn
+      ? await referralTheLetterCovers(tx, input, held, open, now)
+      : null;
+  if (covering === "predates") return { ok: false, reason: "evaluation_predates_disclosure" };
+
+  // The answered row is locked first, so a concurrent diver form is used, deleted, or refused (`waiver_records_diver_medical_form_held`).
+  const [locked] = await tx
+    .select({
+      form: waiverRecords.diverMedicalFormUrl,
+    })
+    .from(waiverRecords)
+    .where(eq(waiverRecords.id, open.id))
+    .for("update");
+  const openForm = locked?.form ?? null;
+  const usedForm = diverFormRecordId
+    ? diverFormToUse(held, open.id, openForm, diverFormRecordId)
+    : null;
+  const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
+  if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
+  // A diver's file becomes evidence only when the staffer read it: typed the
+  // physician from it, and opened it since it arrived.
+  if (usedForm) {
+    if (!physicianName) return { ok: false, reason: "diver_form_physician_required" };
+    if (!(await staffOpenedDiverForm(tx, input.shopId, input.personId, recordedBy, usedForm))) {
+      return { ok: false, reason: "diver_form_not_opened" };
+    }
+  }
+
+  const cleared = input.outcome === "cleared";
+  const answer = {
+    medicalClearedAt: cleared ? now : null,
+    medicalClearedByPersonId: cleared ? recordedBy : null,
+    medicalClearanceDeclinedAt: cleared ? null : now,
+    medicalClearanceDeclinedByPersonId: cleared ? null : recordedBy,
+    medicalClearanceEvaluatedOn: input.evaluatedOn,
+    medicalClearancePhysicianName: physicianName,
+    medicalClearanceDocumentFromDiver: usedForm !== null,
+    medicalClearanceDocumentUrl: evidenceUrl,
+    diverMedicalFormUrl: null,
+  };
+  const written = await answerMedicalReferral(tx, recordKeyOf(open), answer);
+  // Lost the race: somebody else answered in the same breath. Re-read rather
+  // than assume it was the same answer — reporting a refusal as a recorded
+  // clearance is the one mistake this whole path exists to prevent.
+  if (!written) {
+    const [current] = await tx
+      .select({ clearedAt: waiverRecords.medicalClearedAt })
       .from(waiverRecords)
       .where(eq(waiverRecords.id, open.id))
-      .for("update");
-    const openForm = locked?.form ?? null;
-    const usedForm = diverFormRecordId
-      ? diverFormToUse(held, open.id, openForm, diverFormRecordId)
-      : null;
-    const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
-    if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
-    // A diver's file becomes evidence only when the staffer read it: typed the
-    // physician from it, and opened it since it arrived.
-    if (usedForm) {
-      if (!physicianName) return { ok: false, reason: "diver_form_physician_required" };
-      if (!(await staffOpenedDiverForm(tx, input.shopId, input.personId, recordedBy, usedForm))) {
-        return { ok: false, reason: "diver_form_not_opened" };
-      }
-    }
-
-    const cleared = input.outcome === "cleared";
-    const answer = {
-      medicalClearedAt: cleared ? now : null,
-      medicalClearedByPersonId: cleared ? recordedBy : null,
-      medicalClearanceDeclinedAt: cleared ? null : now,
-      medicalClearanceDeclinedByPersonId: cleared ? null : recordedBy,
-      medicalClearanceEvaluatedOn: input.evaluatedOn,
-      medicalClearancePhysicianName: physicianName,
-      medicalClearanceDocumentFromDiver: usedForm !== null,
-      medicalClearanceDocumentUrl: evidenceUrl,
-      diverMedicalFormUrl: null,
-    };
-    const written = await answerMedicalReferral(tx, recordKeyOf(open), answer);
-    // Lost the race: somebody else answered in the same breath. Re-read rather
-    // than assume it was the same answer — reporting a refusal as a recorded
-    // clearance is the one mistake this whole path exists to prevent.
-    if (!written) {
-      const [current] = await tx
-        .select({ clearedAt: waiverRecords.medicalClearedAt })
-        .from(waiverRecords)
-        .where(eq(waiverRecords.id, open.id))
-        .limit(1);
-      const standing: MedicalEvaluationOutcome = current?.clearedAt ? "cleared" : "not_cleared";
-      return standing === input.outcome
-        ? { ok: true, recordId: open.id, outcome: standing, alreadyRecorded: true }
-        : { ok: false, reason: "answer_already_recorded" };
-    }
-    if (!cleared) {
-      await supersedeLiveWaivers(tx, { shopId: input.shopId, pendingOf: input.personId }, now);
-    }
-    // A form used from another of the diver's holds moves: one column, one
-    // file. A form on this row the staffer did not use is not evidence of
-    // anything now, so it is queued for deletion rather than kept.
-    if (usedForm && usedForm.recordId !== open.id) {
-      const moved = await releaseDiverMedicalFormFrom(
-        tx,
-        { shopId: input.shopId, waiverRecordId: usedForm.recordId },
-        usedForm.url,
-      );
-      if (!moved) throw new Error("recordMedicalEvaluation: the diver's form moved");
-    }
-    if (openForm && openForm !== evidenceUrl) {
-      await queueMediaDeletion(tx, {
-        shopId: input.shopId,
-        personId: input.personId,
-        kind: "waiver_document",
-        url: openForm,
-      });
-    }
-    // Either way the diver's form went, the trail says who decided: accepted
-    // as the evaluation, or received and not used (domain review 2 and 3).
-    const formOutcome = usedForm
-      ? { code: "medical_diver_form_accepted" as const, record: usedForm.recordId }
-      : openForm
-        ? { code: "medical_diver_form_not_used" as const, record: open.id }
-        : null;
-    if (
-      formOutcome &&
-      !(await recordDiverActivity(tx, {
-        shopId: input.shopId,
-        personId: input.personId,
-        actorPersonId: recordedBy,
-        code: formOutcome.code,
-        waiverRecordId: formOutcome.record,
-      }))
-    ) {
-      throw new Error("recordMedicalEvaluation: the diver's form outcome was not recorded");
-    }
-    if (!covering) {
-      return { ok: true, recordId: written.id, outcome: input.outcome, alreadyRecorded: false };
-    }
-    // The covering referral's id goes on the trail.
-    const names = await tx
-      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(
-          eq(peopleWithRemoved.shopId, input.shopId),
-          or(eq(peopleWithRemoved.id, recordedBy), eq(peopleWithRemoved.id, input.personId)),
-        ),
-      );
-    const actorName = names.find((row) => row.id === recordedBy)?.name;
-    const diverName = names.find((row) => row.id === input.personId)?.name;
-    if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
-    await tx.insert(activityEvents).values({
-      shopId: input.shopId,
-      tripId: null,
-      bookingId: null,
-      actorPersonId: recordedBy,
-      subjectPersonId: input.personId,
-      code: "medical_answered_by_earlier_letter",
-      params: {
-        actor: actorName,
-        diver: diverName,
-        evaluated: input.evaluatedOn,
-        referred: calendarDateInTimezone(signatureInstant(covering), input.timeZone),
-        signed: disclosedOn,
-        referral: covering.id,
-        record: written.id,
-        outcome: input.outcome,
-      },
-      occurredAt: now,
-    });
-    // The letter answered the open record only. A live seat still held by the
-    // covering referral stays blocked until the desk records the letter there
-    // too; counted here so the surface can say so plainly.
-    const seatsStillHeld = (
-      await tx
-        .select({ id: waiverRecords.id })
-        .from(waiverRecords)
-        .innerJoin(bookings, eq(bookings.id, waiverRecords.bookingId))
-        .where(
-          and(
-            eq(waiverRecords.shopId, input.shopId),
-            eq(waiverRecords.personId, input.personId),
-            eq(waiverRecords.status, "medical_review"),
-            isNull(waiverRecords.supersededAt),
-            isNull(waiverRecords.anonymizedAt),
-            isNull(waiverRecords.medicalClearedAt),
-            isNull(waiverRecords.medicalClearanceDeclinedAt),
-            eq(bookings.personId, waiverRecords.personId),
-            seatNotCancelled,
-          ),
-        )
-    ).length;
-    return {
-      ok: true,
-      recordId: written.id,
-      outcome: input.outcome,
-      alreadyRecorded: false,
-      earlierLetter: { referralId: covering.id, seatsStillHeld },
-    };
+      .limit(1);
+    return standingAnswer(input, open.id, current?.clearedAt);
+  }
+  if (!cleared) {
+    await supersedeLiveWaivers(tx, { shopId: input.shopId, pendingOf: input.personId }, now);
+  }
+  await settleDiverForm(tx, input, {
+    openId: open.id,
+    openForm,
+    usedForm,
+    evidenceUrl,
+    recordedBy,
   });
+  if (!covering) {
+    return { ok: true, recordId: written.id, outcome: input.outcome, alreadyRecorded: false };
+  }
+  const seatsStillHeld = await recordEarlierLetter(tx, input, {
+    covering,
+    disclosedOn,
+    recordId: written.id,
+    recordedBy,
+    now,
+  });
+  return {
+    ok: true,
+    recordId: written.id,
+    outcome: input.outcome,
+    alreadyRecorded: false,
+    earlierLetter: { referralId: covering.id, seatsStillHeld },
+  };
+}
+
+/** Staff record a physician's answer; `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "recordMedicalEvaluation". */
+export async function recordMedicalEvaluation(
+  db: AppDb,
+  input: MedicalEvaluationInput,
+): Promise<MedicalEvaluationResult> {
+  const now = input.now ?? nowDate();
+  const refused = entryRefusal(input, now);
+  if (refused) return refused;
+  const result = await db.transaction((tx) => answerOpenReferral(tx, input, now));
   // A physician's answer clears or holds every seat this diver has: open and
   // primed manifests re-read, after the commit.
   if (result.ok && !result.alreadyRecorded) {

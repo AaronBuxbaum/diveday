@@ -5,8 +5,8 @@ import {
   listDepartureRollCallByTrip,
 } from "@/db/boarding/manifests";
 import { listTripsReadiness } from "@/db/boarding/readiness";
-import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-recount";
 import type { AppDb } from "@/db/client";
 import {
   boats,

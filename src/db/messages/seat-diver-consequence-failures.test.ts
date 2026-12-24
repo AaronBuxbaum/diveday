@@ -44,8 +44,8 @@ vi.mock("./notifications", async (importOriginal) => {
   };
 });
 // db-mock-ok: there when the rule was set
-vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-join-send", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-join-send")>();
   return {
     ...actual,
     issueWaiverOnJoin: (...args: Parameters<typeof actual.issueWaiverOnJoin>) => {

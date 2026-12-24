@@ -12,7 +12,7 @@ import { getRedeemableShopPromo } from "@/db/money/shop-promos";
 import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
-import { openJoinSignStep } from "@/db/waivers/waiver-issue";
+import { openJoinSignStep } from "@/db/waivers/waiver-join-send";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { recovered } from "@/features/platform/action-failure";

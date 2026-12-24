@@ -26,8 +26,8 @@ vi.mock("@/db/bookings/bookings", async (importOriginal) => {
     getShopBookingTripId: vi.fn(async () => "33333333-3333-4333-8333-333333333333"),
   };
 });
-vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-join-send", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-join-send")>();
   return { ...actual, sendReleasesOnceIdentityKnown: vi.fn(async () => "not_needed") };
 });
 vi.mock("@/db/gear/rental-fit", async (importOriginal) => {

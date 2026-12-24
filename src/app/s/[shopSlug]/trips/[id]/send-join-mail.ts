@@ -10,7 +10,7 @@ import {
   type JoinSignStep,
   openJoinSignStep,
   settleJoinWaiverDelivery,
-} from "@/db/waivers/waiver-issue";
+} from "@/db/waivers/waiver-join-send";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/bookings/booking-capabilities";

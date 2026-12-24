@@ -8,7 +8,7 @@
  */
 
 import { and, asc, count, eq, getTableColumns, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { sortBuddyMemberRowsByTeam } from "@/db/boarding/buddy-teams";
+import { sortBuddyMemberRowsByTeam } from "@/db/boarding/buddy-team-reads";
 import { countRollCallMarks, splitRollCallRows } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { shopRehearsalIds } from "@/db/demo/rehearsals";

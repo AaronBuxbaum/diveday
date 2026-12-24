@@ -3,7 +3,8 @@ import {
   emergencyMedicalAlertStanding,
 } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { listTripBuddyTeams, planPartyTeams } from "@/db/boarding/buddy-teams";
+import { planPartyTeams } from "@/db/boarding/buddy-team-parties";
+import { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { rollCallOpenOnTrip } from "@/db/boarding/manifests";
 import {
   latestPreDepartureChecksForTrip,

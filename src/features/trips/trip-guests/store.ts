@@ -5,12 +5,9 @@ import {
   listTripReadiness,
 } from "@/db/boarding/readiness";
 import { sameNameHeldSeats as findSameNameHeldSeats } from "@/db/bookings/bookings";
+import { listOpenAnytimeInterests, specialtiesForFit } from "@/db/bookings/interest-anytime";
 import { listDateInterestsInReach } from "@/db/bookings/interest-dates";
-import {
-  listDepartureInterests,
-  listOpenAnytimeInterests,
-  specialtiesForFit,
-} from "@/db/bookings/interests";
+import { listDepartureInterests } from "@/db/bookings/interests";
 import {
   type CertificationSummary,
   listCertificationSummaries,
@@ -28,7 +25,7 @@ import type { DiveSpecialty } from "@/db/schema/index";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
 import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { getTripWithBooked } from "@/db/trips/trips";
-import { textableSeats } from "@/db/waivers/waiver-issue";
+import { textableSeats } from "@/db/waivers/waiver-delivery";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
 import {
   issuedCardsForTrip,

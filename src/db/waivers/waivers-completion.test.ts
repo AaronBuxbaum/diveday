@@ -15,17 +15,18 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { listSignedWaiversByPerson } from "./waivers-audit";
 import {
   claimCounterLink,
-  completeWaiver,
-  getEmergencyContactForBearer,
   getWaiverForToken,
-  recordBookingEmergencyContact,
-  recordWaiverDraft,
   staleWaiverRecordForToken,
   waiverLinkDoor,
-} from "./waivers-completion";
+} from "./waiver-doors";
+import {
+  getEmergencyContactForBearer,
+  recordBookingEmergencyContact,
+} from "./waiver-emergency-contacts";
+import { listSignedWaiversByPerson } from "./waivers-audit";
+import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 // One seeded database for the file and a rolled-back transaction per test

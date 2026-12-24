@@ -14,12 +14,9 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import * as completionDb from "@/db/waivers/waivers-completion";
-import {
-  completeWaiver,
-  doorNeedsDeskGuardian,
-  getWaiverForToken,
-} from "@/db/waivers/waivers-completion";
+import { doorNeedsDeskGuardian, getWaiverForToken } from "@/db/waivers/waiver-doors";
+import * as waiverDoorsDb from "@/db/waivers/waiver-doors";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
 import * as medicalDb from "@/db/waivers/waivers-medical";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import * as requestsDb from "@/db/waivers/waivers-requests";
@@ -809,10 +806,10 @@ describe("party release QR handoff", () => {
 
     it("prints nothing when the release has no key, is not signed, or has no doctor's page", async () => {
       const { f, input } = await referred();
-      const key = vi.spyOn(completionDb, "threadWaiverKey").mockResolvedValueOnce(null);
+      const key = vi.spyOn(waiverDoorsDb, "threadWaiverKey").mockResolvedValueOnce(null);
       expect(await getCounterDoctorReferral(f.db, input)).toBeNull();
       key.mockRestore();
-      vi.spyOn(completionDb, "getWaiverForToken").mockResolvedValueOnce({ state: "unavailable" });
+      vi.spyOn(waiverDoorsDb, "getWaiverForToken").mockResolvedValueOnce({ state: "unavailable" });
       expect(await getCounterDoctorReferral(f.db, input)).toBeNull();
       vi.restoreAllMocks();
       vi.spyOn(medicalDb, "getDoctorReferral").mockResolvedValueOnce(null);

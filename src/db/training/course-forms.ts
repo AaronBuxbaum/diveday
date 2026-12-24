@@ -4,10 +4,8 @@ import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "dri
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
-import {
-  lockBookingCapabilityForToken,
-  verifyBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { lockBookingCapabilityForToken } from "@/db/bookings/booking-capability-lifecycle";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";

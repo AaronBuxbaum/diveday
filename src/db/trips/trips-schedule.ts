@@ -2,7 +2,7 @@ import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
+import { realignTripLinkExpiry } from "@/db/bookings/booking-capability-lifecycle";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";

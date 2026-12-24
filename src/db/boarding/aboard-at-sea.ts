@@ -20,8 +20,8 @@ import { nowDate } from "@/lib/time/clock";
 import { departureUnderway } from "@/lib/trips/day-blowout";
 import { hasSailed } from "@/lib/trips/trips";
 import { onTheWaterByRollCall } from "./manifests";
-import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { newestMarkFirst } from "./roll-call-order";
+import { effectiveCausalRowsForDb } from "./roll-call-recount";
 
 /**
  * Why a seat is held (H-20261015-aboard-diver-removal-at). `on_the_water`: the crew's roll call puts the

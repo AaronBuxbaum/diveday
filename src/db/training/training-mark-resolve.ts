@@ -9,8 +9,8 @@ import {
   ne,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-recount";
 import type { DbExecutor } from "@/db/client";
 import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
 import {

@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-store";
+import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-evidence";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { bookings, rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";

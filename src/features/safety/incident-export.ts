@@ -2,7 +2,7 @@ import { and, asc, eq, getViewSelectedFields, inArray, isNotNull, or } from "dri
 import { alias } from "drizzle-orm/pg-core";
 import { canPerson } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
-import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-teams";
+import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { getTripManifests } from "@/db/boarding/manifests";
 import {
   latestPreDepartureChecksForTrip,

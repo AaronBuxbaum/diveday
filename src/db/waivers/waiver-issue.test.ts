@@ -2,10 +2,8 @@ import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import {
-  revokeBookingCapabilities,
-  verifyBookingCapability,
-} from "@/db/bookings/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { createBooking } from "@/db/bookings/bookings";
 import {
   applyProviderEmailEvent,
@@ -35,13 +33,9 @@ import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import {
-  issueAndDeliverPersonWaiver,
-  issueAndDeliverWaiver,
-  issueWaiverOnJoin,
-  openJoinSignStep,
-  settleJoinWaiverDelivery,
-} from "./waiver-issue";
+import { issueAndDeliverWaiver } from "./waiver-issue";
+import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "./waiver-join-send";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 import {
   completeWaiver,
   getDiverWaiverChannelStates,

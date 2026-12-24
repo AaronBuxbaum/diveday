@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listTripBuddyTeams } from "@/db/boarding/buddy-teams";
+import { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   bookings,

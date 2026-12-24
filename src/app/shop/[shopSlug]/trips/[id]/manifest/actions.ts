@@ -2,14 +2,13 @@
 
 import { z } from "zod";
 import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { formPartyTeams, planPartyTeams } from "@/db/boarding/buddy-team-parties";
 import {
   addBuddyTeamMember,
   type BuddyTeamMemberInput,
   type BuddyTeamRefusal,
   dissolveBuddyTeam,
   formBuddyTeam,
-  formPartyTeams,
-  planPartyTeams,
   removeBuddyTeamMember,
 } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
