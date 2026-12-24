@@ -88,7 +88,6 @@ const COUNTER_LINE_KINDS: ReadonlySet<string> = new Set([
   "other",
 ]);
 
-/** Whether the sale as typed is one a counter may record, before the database is asked anything. */
 function counterInputIsWellFormed(input: NewCounterOrderInput): boolean {
   if (!COUNTER_COLLECTIONS.has(input.collection)) return false;
   if (input.attemptId !== undefined && !isUuid(input.attemptId)) return false;
@@ -118,7 +117,6 @@ type CounterTotals = {
   tipCents: number;
 };
 
-/** The sale's figures, or null when the tax, tip and third-party fee do not fit inside the total. */
 function counterTotals(input: NewCounterOrderInput, currency: ShopCurrency): CounterTotals | null {
   const lineTotals = ancillaryTotals(input.lineItems, currency);
   if (!lineTotals) return null;
@@ -137,7 +135,6 @@ function counterTotals(input: NewCounterOrderInput, currency: ShopCurrency): Cou
   return { totalCents, passThroughCents, taxCents, tipCents };
 }
 
-/** A replayed attempt id: the order it already made when every figure and line agrees, otherwise null. */
 async function sameCounterOrderAlreadyRecorded(
   tx: AppTransaction,
   input: NewCounterOrderInput,

@@ -136,7 +136,6 @@ export type MissingDiverAlertSummary = {
 
 type DueReport = Awaited<ReturnType<typeof alertsDue>>[number];
 
-/** One pass over the reports: how it sends, what it has counted, and the first throw it met. */
 type AlertPass = {
   now: Date;
   origin: string;
@@ -194,7 +193,6 @@ function isOverdue(report: DueReport, now: Date): boolean {
   return startedAt !== null && startedAt <= new Date(now.getTime() - MISSING_DIVER_OVERDUE_MS);
 }
 
-/** Take the report's lease, or null when another pass holds it or it no longer needs one. */
 async function claimAlert(db: AppDb, report: DueReport, now: Date) {
   const lease = leaseClaim(missingAlertLease, now, MISSING_DIVER_LEASE_MS);
   const claimed = await db
@@ -213,7 +211,6 @@ async function claimAlert(db: AppDb, report: DueReport, now: Date) {
   return claimed.length === 0 ? null : lease;
 }
 
-/** Email every owner an earlier pass has not reached; true once every owner has been told. */
 async function emailOwners(
   db: AppDb,
   pass: AlertPass,
@@ -299,7 +296,6 @@ async function textOwners(
   }
 }
 
-/** Mark the report told, or give its lease back so the next pass tries again. */
 async function settleAlertLease(
   db: AppDb,
   pass: AlertPass,
@@ -367,7 +363,6 @@ async function alertOwners(db: AppDb, pass: AlertPass, report: DueReport): Promi
   }
 }
 
-/** The all-clear's retry: a found report still owing an owner theirs. */
 async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
   const { now, origin } = pass;
   const owing = await db

@@ -225,7 +225,6 @@ async function lockBothTrips(tx: DbExecutor, { shopId, fromTripId, toTripId }: M
   return { source, target };
 }
 
-/** Whether the seat itself may leave its departure now. */
 async function seatStaysPut(
   tx: DbExecutor,
   booking: BookingRow,
@@ -265,7 +264,6 @@ async function seatStaysPut(
   return null;
 }
 
-/** What the person or the seat already holds that a move would break: a seat there, a party, a team, a mark. */
 async function moveBlockedBy(
   tx: DbExecutor,
   booking: BookingRow,
@@ -330,7 +328,6 @@ async function moveBlockedBy(
   return null;
 }
 
-/** Put the seat on its new departure, dropping what was only true of the old one. */
 async function reseatBooking(
   tx: DbExecutor,
   booking: BookingRow,
@@ -393,7 +390,6 @@ async function reseatBooking(
   await realignTripLinkExpiry(tx, { shopId, bookingId: booking.id, endsAt: target.endsAt, now });
 }
 
-/** The diver's own open messages about the old departure: one follows the seat, one is answered by the move. */
 async function carryOpenAsks(tx: DbExecutor, booking: BookingRow, target: TripRow): Promise<void> {
   const { shopId } = booking;
   // The diver's one open ask follows them: it is about their day, and the

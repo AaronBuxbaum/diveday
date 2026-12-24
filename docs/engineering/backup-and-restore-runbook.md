@@ -130,7 +130,7 @@ rather than a backup-only path that rots.
 
 | Property | Reality |
 | --- | --- |
-| Scope | **Per shop, not full-database.** Every query in `src/db/export/index.ts` and its read list `src/db/export/tables.ts` is `where(eq(<table>.shopId, shopId))`. A platform backup is a loop over shops, one bundle each; there is no single "dump everything" call. |
+| Scope | **Per shop, not full-database.** Every query in `src/db/export/shop-context.ts`, `src/db/export/diver-context.ts` and their read list `src/db/export/tables.ts` is `where(eq(<table>.shopId, shopId))`. A platform backup is a loop over shops, one bundle each; there is no single "dump everything" call. |
 | Consistency | Each bundle is produced in one `read only` / `repeatable read` transaction (`src/db/export/index.ts`, the transaction options at the end of `loadShopExportBundleInput`), so a booking that commits mid-export can never appear in `bookings.csv` while its person is missing from `people.csv`. Bundles for *different* shops are separate transactions and are not consistent with each other. |
 | Coverage | 34 CSVs, including `waiver_records.csv` (26 columns — carrying `integrity_hash`, `integrity_version`, and `medical_answers`) and `waiver_templates.csv` (**including the full `body`**, so a restored waiver can be reconstructed against the text that was actually signed rather than against whatever the current template says). |
 | Photos | Every DiveDay-stored image or document URL referenced by any CSV is fetched and bundled byte-identically under `photos/<url pathname>` — including `import_source_document_url` and `import_source_medical_document_url` on waiver records. |

@@ -85,8 +85,8 @@ vi.mock("@/features/bookings/seat-claims", async (original) => {
   const real = await original<typeof import("@/features/bookings/seat-claims")>();
   return { ...real, issuePartySeatClaims: vi.fn(real.issuePartySeatClaims) };
 });
-vi.mock("@/db/training/course-forms", async (original) => {
-  const real = await original<typeof import("@/db/training/course-forms")>();
+vi.mock("@/db/training/course-forms-enrollment", async (original) => {
+  const real = await original<typeof import("@/db/training/course-forms-enrollment")>();
   return { ...real, getCourseFormsForBooking: vi.fn(real.getCourseFormsForBooking) };
 });
 vi.mock("./booking-actions", async (original) => ({
@@ -109,7 +109,7 @@ vi.mock("./day-of-actions", async (original) => ({
 
 const ctx = fileScopedShopContext({ history: true });
 
-import * as courseForms from "@/db/training/course-forms";
+import * as courseForms from "@/db/training/course-forms-enrollment";
 import * as recap from "@/features/after-the-dive/recap";
 import * as ready from "@/features/boarding/ready";
 import * as seatClaims from "@/features/bookings/seat-claims";

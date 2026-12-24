@@ -2,12 +2,14 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { drainNotificationRetries } from "@/db/messages/notifications";
 import {
-  acknowledgeFlySafeFollowUp,
   FLY_SAFE_CORRECTION_WINDOW_MS,
-  listShopFlySafeFollowUps,
-  recordFlySafeTold,
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
+import {
+  acknowledgeFlySafeFollowUp,
+  listShopFlySafeFollowUps,
+} from "@/db/safety/fly-safe-follow-ups";
+import { recordFlySafeTold } from "@/db/safety/fly-safe-told";
 import {
   bookings,
   notificationSendQueue,

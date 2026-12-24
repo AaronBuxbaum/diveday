@@ -18,7 +18,7 @@ import {
   departureBoatSafetySnapshot,
   departureChecklistAnswer,
 } from "@/db/safety/boat-safety";
-import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
+import { listDepartureLogIncidentReports } from "@/db/safety/incident-report-reads";
 import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEvents,

@@ -13,10 +13,10 @@ import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capability
 import { getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import {
-  courseFormDisplayDigest,
   getCourseFormsForBooking,
   verifyCourseFormsLink,
-} from "@/db/training/course-forms";
+} from "@/db/training/course-forms-enrollment";
+import { courseFormDisplayDigest } from "@/db/training/course-forms-sign";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";

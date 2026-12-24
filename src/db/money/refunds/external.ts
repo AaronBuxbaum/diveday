@@ -301,7 +301,6 @@ async function wholeRefundSettled(
   return giveBackEmptiedCheckout(tx, checkout.shopId, checkout, holding, cancelledSeatHolds);
 }
 
-/** Put a dashboard refund of an invoice on the order it paid, unless DiveDay's own refund of it is still running. */
 async function refundOrderCharge(
   db: DbExecutor,
   order: Order,
@@ -324,7 +323,6 @@ async function refundOrderCharge(
   return { status: "already_recorded" };
 }
 
-/** Count the refund on the checkout, without saying whose seat it was. */
 async function countRefundOnCheckout(
   tx: AppTransaction,
   current: BookingCheckout,
@@ -347,7 +345,6 @@ async function countRefundOnCheckout(
   );
 }
 
-/** Take the refund off the one seat that still holds this checkout's money. */
 async function takeRefundOffOnlySeat(
   tx: AppTransaction,
   current: BookingCheckout,
@@ -385,7 +382,6 @@ async function takeRefundOffOnlySeat(
   await recordCheckoutCollection(tx, current.shopId, current.id);
 }
 
-/** A refund no single seat answers for: drawn from the cancelled seats that held it, or parked for staff to match. */
 async function leaveRefundUnattributed(
   tx: AppTransaction,
   current: BookingCheckout,
@@ -435,7 +431,6 @@ async function leaveRefundUnattributed(
   return { status: "checkout_unattributed" };
 }
 
-/** Put a dashboard refund of a fare checkout on its seats, under the seats' and then the checkout's locks. */
 async function refundCheckoutCharge(
   db: DbExecutor,
   checkout: BookingCheckout,

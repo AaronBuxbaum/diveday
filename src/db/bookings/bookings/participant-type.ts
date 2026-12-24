@@ -240,7 +240,6 @@ async function lockTripThenSeat(
   return { trip, booking };
 }
 
-/** Whether the seat may change kind at all: its credit, its course, its buddy team, the seats left. */
 async function kindChangeRefusal(
   tx: DbExecutor,
   { shopId, to }: SetParticipantTypeInput,
@@ -278,7 +277,6 @@ async function kindChangeRefusal(
   return refusal ? { ok: false, reason: refusal } : null;
 }
 
-/** The cards a seat joining the dive must show, or the card blocks a seat leaving it is let off. */
 async function cardCheck(
   tx: DbExecutor,
   input: SetParticipantTypeInput,
@@ -319,7 +317,6 @@ async function cardCheck(
   return { ok: true, certCheck: "none", cleared: [] };
 }
 
-/** What a seat holds only because it dives, given back or taken up as it changes. */
 async function settleDivingExtras(
   tx: DbExecutor,
   { shopId, to, actorPersonId }: SetParticipantTypeInput,

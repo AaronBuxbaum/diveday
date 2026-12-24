@@ -21,6 +21,7 @@ import {
   sealWaiverRecord,
   signPendingWaiver,
 } from "@/db/waivers/waiver-records";
+import { readEmergencyContact } from "@/lib/messages/contact";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
@@ -53,7 +54,6 @@ import { clearWaiverDrafts, recordDoorDraft } from "./waiver-drafts";
 import {
   type EmergencyContactInput,
   recordPersonEmergencyContact,
-  saveEmergencyContact,
 } from "./waiver-emergency-contacts";
 import { seatMinorDeclared } from "./waiver-signing";
 import { getWaiverTemplateQuestions, shopTimezone } from "./waivers-templates";
@@ -479,4 +479,27 @@ async function closedOutcome(
   return (await refuseSignedElsewhere(db, token, now))
     ? { ok: false, reason: "signed_elsewhere" }
     : { ok: false, reason: "unavailable" };
+}
+
+/** Write the emergency contact as a pair or not at all (`readEmergencyContact`); blanks never wipe. Reached via the booking. */
+async function saveEmergencyContact(
+  db: DbExecutor,
+  bookingId: string,
+  contact: EmergencyContactInput,
+): Promise<void> {
+  const submitted = readEmergencyContact(contact);
+  if (submitted.kind !== "pair") return;
+  const patch: Partial<typeof peopleWithRemoved.$inferInsert> = {
+    emergencyContactName: submitted.name,
+    emergencyContactPhone: submitted.phone,
+  };
+  const [booking] = await db
+    .select({ personId: bookings.personId, identityUnconfirmedAt: bookings.identityUnconfirmedAt })
+    .from(bookings)
+    .where(eq(bookings.id, bookingId))
+    .limit(1);
+  // A held seat's link may be in someone else's hands: never write onto the
+  // diver record it was matched to until staff confirm who it is.
+  if (!booking || booking.identityUnconfirmedAt) return;
+  await db.update(peopleWithRemoved).set(patch).where(eq(peopleWithRemoved.id, booking.personId));
 }

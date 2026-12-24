@@ -12,7 +12,7 @@ import {
   shops,
   tripsWithDeleted,
 } from "@/db/schema";
-import { getCourseFormsForBooking } from "@/db/training/course-forms";
+import { getCourseFormsForBooking } from "@/db/training/course-forms-enrollment";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   courseFormsLinkPath,

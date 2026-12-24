@@ -126,7 +126,6 @@ const NO_CHARGE = { amountCents: 0, isDeposit: false, balanceDueCents: 0 } as co
 type CheckoutSeat = Awaited<ReturnType<typeof checkoutSeats>>[number];
 type SeatCharges = Map<string, ReturnType<typeof seatCheckoutCharge>>;
 
-/** What each seat owes for the trip, once the prepaid dives it has drawn come off. */
 async function uncoveredTripCents(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
@@ -167,7 +166,6 @@ async function anySeatAlreadySettled(
   return settledRows.length > 0;
 }
 
-/** The one promotion this attempt applies, with what it takes off, or null. */
 function promoToApply(input: StartCheckoutInput) {
   // The promo actually applied, gated on `promotionCode` (PAY-M3); trip deal first; a check keeps them exclusive.
   const resolvedPromo = input.promotionCode
@@ -218,7 +216,6 @@ function groupTripLines(
   return [...tripLines.values()];
 }
 
-/** Hold one use of the promotion for this attempt, or fail the attempt and give its claim back. */
 async function holdPromoUse(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
@@ -264,7 +261,6 @@ async function holdPromoUse(
   return { ok: true, expiresAt };
 }
 
-/** A one-off coupon worth the promotion's share of the discountable lines, so the third party's fee stays whole. */
 async function passThroughSafeCoupon(
   promotions: PromotionProvider,
   input: Pick<StartCheckoutInput, "shopId" | "tripId">,
@@ -295,7 +291,6 @@ async function passThroughSafeCoupon(
   return undefined;
 }
 
-/** Every line Stripe shows the diver: the seats, their gear, then the third party's fee. */
 function sessionLineItems(
   input: Pick<StartCheckoutInput, "describeLine" | "bookingIds">,
   lines: {
@@ -338,7 +333,6 @@ function sessionLineItems(
   ];
 }
 
-/** Each seat's own charge, and the one figure the checkout row quotes per diver. */
 function priceSeats(trip: Trip, course: Course | null, rows: CheckoutSeat[]) {
   // Each seat is charged for what it is (ADR 20261007-participant-types): a
   // diver the trip's own fare, a snorkeler or a rider their own price. A seat
@@ -352,7 +346,6 @@ function priceSeats(trip: Trip, course: Course | null, rows: CheckoutSeat[]) {
   return { seatCharges, charge, anySeatPriced: [...seatCharges.values()].some((c) => c !== null) };
 }
 
-/** The open page these seats already have, when it still quotes this charge; a stale one is retired instead. */
 async function reusableCheckout(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "bookingIds" | "customerEmail">,

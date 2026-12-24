@@ -117,7 +117,6 @@ export type WeekBoardSpan = {
  */
 export type WeekBoardHold = { boatId: string; spans: HullHeldSpan[] };
 
-/** Every departure with a meeting window inside the week, with what the board says about it. */
 function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date) {
   // Overlap, not containment: a course that met on Sunday and meets again on
   // Monday belongs to both weeks. The join is on the meeting windows rather
@@ -162,7 +161,6 @@ function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 }
 
-/** Every meeting window of these departures, by departure. */
 async function meetingLegsByTrip(
   db: DbExecutor,
   tripIds: string[],
@@ -189,7 +187,6 @@ async function meetingLegsByTrip(
   return legsByTrip;
 }
 
-/** Fill in who teaches each span. */
 async function nameSpanInstructors(db: DbExecutor, spans: WeekBoardSpan[]): Promise<void> {
   if (spans.length === 0) return;
   // Who is teaching it — the one fact a course bar carries that a departure

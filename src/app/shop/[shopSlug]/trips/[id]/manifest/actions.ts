@@ -13,7 +13,7 @@ import {
 } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
-import { addInternalNote } from "@/db/platform/operations";
+import { addInternalNote } from "@/db/platform/internal-notes";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trips/trip-read-marks";

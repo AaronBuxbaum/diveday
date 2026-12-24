@@ -12,7 +12,7 @@ import {
   getGlobalDiveSiteTemplate,
   listGlobalDiveSiteMapRows,
   listGlobalDiveSiteTemplates,
-} from "@/db/sites/dive-sites";
+} from "@/db/sites/dive-site-templates";
 import { type SiteListFilters, siteListHref } from "@/features/sites/dive-sites";
 import type { DiverTranslator } from "@/i18n/messages";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";

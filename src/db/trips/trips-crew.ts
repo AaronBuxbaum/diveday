@@ -26,7 +26,6 @@ import { legWindow, windowsOverlap } from "./trips-clashes";
 import { crewBusyElsewhere } from "./trips-crew-clashes";
 import {
   clearHelpRequestHelpers,
-  courseCrewKeepsInstructor,
   crewsAnotherBoatThen,
   crewWithRollCallHistory,
   lockTripForCrewChange,
@@ -305,6 +304,32 @@ async function mayChangePlace(
   return eligible !== undefined;
 }
 
+/** Whether a course session's crew, as the change leaves it, still has an instructor in the water (`countInWaterCrew`); ratio is not asked. */
+async function courseCrewKeepsInstructor(
+  tx: DbExecutor,
+  proposedRoles: ReadonlyMap<string, TripCrewRole | null>,
+): Promise<boolean> {
+  const roles = proposedRoles.size
+    ? await tx
+        .select({ personId: personRoles.personId, role: personRoles.role })
+        .from(personRoles)
+        .where(inArray(personRoles.personId, [...proposedRoles.keys()]))
+    : [];
+  const roleSets = new Map<string, string[]>();
+  for (const role of roles) {
+    const personRolesForMember = roleSets.get(role.personId) ?? [];
+    personRolesForMember.push(role.role);
+    roleSets.set(role.personId, personRolesForMember);
+  }
+  const proposedCrew = [...proposedRoles].map(([personId, tripRole]) => ({
+    tripRole,
+    shopRoles: roleSets.get(personId) ?? [],
+  }));
+  if (reviewManifestChange({ courseRequiresInstructor: true, proposedCrew }).blocking) return false;
+  // The roster's claim, as in `setTripCrew` (H-20260825-staff-credentials-renewal-clock).
+  return countInWaterCrew(proposedCrew).instructorCount > 0;
+}
+
 /** Whether a course session still has its instructor once this one change is made. */
 async function courseSurvivesChange(
   tx: AppTransaction,
@@ -345,7 +370,7 @@ async function assignToCrew(
   // **The one refusal that carries its own name.** Same predicate, same
   // vocabulary as the standing clash this panel now reports (`crewClashes`
   // above): one person, two hulls, these same hours.
-  if (await crewsAnotherBoatThen(tx, shopId, tripId, change.personId)) {
+  if (await crewsAnotherBoatThen(tx, { shopId, tripId, personId: change.personId })) {
     return { ok: false, refusal: "crew_clash" };
   }
   const [already] = await tx

@@ -3,15 +3,12 @@ import { markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import {
   crewMarks,
-  personRoles,
   tripAssignments,
   tripHelpRequests,
   tripScheduleDays,
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
-import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
-import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
 import { legWindow, windowsOverlap } from "./trips-clashes";
 
@@ -62,38 +59,10 @@ export async function lockTripForCrewChange(tx: AppTransaction, shopId: string, 
   return trip ?? null;
 }
 
-/** Whether a course session's crew, as the change leaves it, still has an instructor in the water (`countInWaterCrew`); ratio is not asked. */
-export async function courseCrewKeepsInstructor(
-  tx: DbExecutor,
-  proposedRoles: ReadonlyMap<string, TripCrewRole | null>,
-): Promise<boolean> {
-  const roles = proposedRoles.size
-    ? await tx
-        .select({ personId: personRoles.personId, role: personRoles.role })
-        .from(personRoles)
-        .where(inArray(personRoles.personId, [...proposedRoles.keys()]))
-    : [];
-  const roleSets = new Map<string, string[]>();
-  for (const role of roles) {
-    const personRolesForMember = roleSets.get(role.personId) ?? [];
-    personRolesForMember.push(role.role);
-    roleSets.set(role.personId, personRolesForMember);
-  }
-  const proposedCrew = [...proposedRoles].map(([personId, tripRole]) => ({
-    tripRole,
-    shopRoles: roleSets.get(personId) ?? [],
-  }));
-  if (reviewManifestChange({ courseRequiresInstructor: true, proposedCrew }).blocking) return false;
-  // The roster's claim, as in `setTripCrew` (H-20260825-staff-credentials-renewal-clock).
-  return countInWaterCrew(proposedCrew).instructorCount > 0;
-}
-
 /** Whether this person already crews another departure in this one's hours. */
 export async function crewsAnotherBoatThen(
   tx: AppTransaction,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<boolean> {
   const proposedDays = await tx
     .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })

@@ -141,25 +141,27 @@ export {
   moveTrip,
 } from "./trips-schedule";
 export {
+  createTripSeries,
+  createTripSeriesOrRefusal,
+  isSeriesBoatOutOfService,
+  type NewTripSeries,
+} from "./trips-series";
+export {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
   cancelOffCadenceSeriesTrips,
-  createTripSeries,
-  createTripSeriesOrRefusal,
   editSeriesCadence,
-  getSeriesStandingCrew,
-  getTripSeriesById,
-  getTripSeriesSummary,
-  isSeriesBoatOutOfService,
-  listOffCadenceSeriesTrips,
-  listRunningPublicSeries,
-  type NewTripSeries,
-  type RunningPublicSeries,
-  rollAllSeriesForward,
-  rollSeriesForward,
   setSeriesRepeat,
   setSeriesStandingCrew,
-} from "./trips-series";
+} from "./trips-series-edit";
+export { getSeriesStandingCrew, getTripSeriesSummary } from "./trips-series-materialize";
+export {
+  getTripSeriesById,
+  listOffCadenceSeriesTrips,
+  listRunningPublicSeries,
+  type RunningPublicSeries,
+} from "./trips-series-reads";
+export { rollAllSeriesForward, rollSeriesForward } from "./trips-series-roll";
 export {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,

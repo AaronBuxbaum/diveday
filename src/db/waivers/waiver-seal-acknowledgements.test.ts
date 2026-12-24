@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import { activityEvents, waiverRecords, waiverSealAcknowledgements } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";

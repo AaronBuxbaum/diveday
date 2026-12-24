@@ -27,8 +27,9 @@ import {
   markSeat,
   seatBlockerCodes,
 } from "@/test/training-mark-context";
-import { getCourseFormsForBooking, recordPaperCourseForm } from "./course-forms";
 import { signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import { recordPaperCourseForm } from "./course-forms-sign";
 import { clearTrainingDive } from "./training-marks";
 
 // Each gate a reviewer found open.

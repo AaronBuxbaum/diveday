@@ -23,6 +23,7 @@ import {
   tripScheduleDays,
   tripsWithDeleted,
 } from "@/db/schema";
+import { shopTimezone } from "@/db/waivers/waivers-templates";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
@@ -54,7 +55,6 @@ import {
   countedMeetingDayMoved,
   followScheduleEdit,
   replaceScheduleDays,
-  shopTimeZone,
 } from "./trips-record-days";
 
 /**
@@ -268,7 +268,7 @@ async function yardDayAfterEdit(
     shopId,
     nextBoatId,
     await legsAfterEdit(tx, tripId, patch),
-    await shopTimeZone(tx, shopId),
+    await shopTimezone(tx, shopId),
   );
 }
 
@@ -543,6 +543,15 @@ async function tellOfMovedStart(
   return true;
 }
 
+/**
+ * Edits a trip's own details/schedule/dives. Locks the trip row (mirroring
+ * the booking-creation lock in `createBookingRecord`) so a concurrent
+ * booking can't land between the active-booking count read and this
+ * update — capacity can never end up below the party actually on the
+ * manifest, and planned dives can never drop below a dive number staff have
+ * already recorded a roll call against (CR-006). Both invariants fail
+ * closed with a typed reason instead of silently discarding data.
+ */
 async function updateTripRecord(
   db: AppDb,
   shopId: string,

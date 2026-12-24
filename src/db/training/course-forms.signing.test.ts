@@ -6,15 +6,11 @@ import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
-import {
-  createCourseForm,
-  getCourseFormsForBooking,
-  listCourseForms,
-  recordCourseFormVersion,
-  recordPaperCourseForm,
-  setCourseFormRequirements,
-} from "./course-forms";
+import { createCourseForm, listCourseForms, recordCourseFormVersion } from "./course-forms";
 import { BODY, signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import { setCourseFormRequirements } from "./course-forms-requirements";
+import { recordPaperCourseForm } from "./course-forms-sign";
 
 const fileCtx = fileScopedShopContext();
 

@@ -47,7 +47,6 @@ type RetrySend = {
   now: Date;
 };
 
-/** Whether a reschedule notice still says what the departure and the shop say now. */
 async function rescheduleStillTrue(
   tx: DbExecutor,
   claimed: ClaimedRetry,
@@ -84,7 +83,6 @@ async function rescheduleStillTrue(
   );
 }
 
-/** Why a message about a seat may no longer go out, read under the seat's fence, or null when it still may. */
 async function staleSeatMessage(
   tx: DbExecutor,
   { claimed, notification, now }: Pick<RetrySend, "claimed" | "notification" | "now">,
@@ -153,7 +151,6 @@ async function staleSeatMessage(
   return null;
 }
 
-/** Send to a seat's diver under the erasure fence; null when the seat or its diver moved on. */
 function sendToSeat(
   db: AppDb,
   bookingId: string,
@@ -183,12 +180,10 @@ function sendToSeat(
   );
 }
 
-/** Send a release that hangs off the person rather than a seat; null when the person moved on. */
 async function sendToPerson(
   db: AppDb,
   notification: Extract<Notification, { kind: "waiver_request" | "guardian_release_copy" }>,
   { claimed, provider, senders }: Pick<RetrySend, "claimed" | "provider" | "senders">,
-  /** Out: set once the release's own delivery is written, even when the fence then throws. */
   tracking: { recorded: boolean },
 ): Promise<NotificationDelivery | null> {
   const expectedPersonId = claimed.recipientPersonId;

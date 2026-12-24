@@ -56,7 +56,6 @@ import { nowMs } from "@/lib/time/clock";
 type SignInCookie = ReturnType<typeof pendingCookie>;
 type SignInOrigins = ReturnType<typeof signInOrigins>;
 
-/** Hand the browser its new session, or delete the session when the cookie cannot be set. */
 async function setNewSessionCookie(
   ctx: Parameters<typeof setSessionCookie>[0],
   value: Parameters<typeof setSessionCookie>[1],
@@ -69,7 +68,6 @@ async function setNewSessionCookie(
   }
 }
 
-/** Sign in with a passkey assertion. */
 function passkeyEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
   return createAuthEndpoint(
     "/sign-in/diveday-passkey",
@@ -104,7 +102,6 @@ function passkeyEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInC
   );
 }
 
-/** Redeem a mailed sign-in link. */
 function magicLinkEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
   return createAuthEndpoint(
     "/sign-in/diveday-magic-link",
@@ -144,7 +141,6 @@ function magicLinkEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignI
   );
 }
 
-/** Sign in with an email and a password. */
 function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
   return createAuthEndpoint(
     "/sign-in/diveday-credentials",
@@ -191,7 +187,6 @@ function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: Sig
   );
 }
 
-/** Finish a sign-in that owes a second factor. */
 function secondFactorEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: SignInCookie) {
   return createAuthEndpoint(
     "/sign-in/diveday-second-factor",

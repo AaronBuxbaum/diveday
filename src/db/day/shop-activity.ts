@@ -458,7 +458,6 @@ type ActivityLine = {
   entry: ActivityEntry;
 };
 
-/** The order the line is about, and its payer. */
 async function orderLine(
   db: DbExecutor,
   shopId: string,
@@ -481,7 +480,6 @@ async function orderLine(
   };
 }
 
-/** The departure a checkout paid after it closed was for. */
 async function closedCheckoutLine(
   db: DbExecutor,
   shopId: string,
@@ -509,7 +507,6 @@ async function closedCheckoutLine(
   };
 }
 
-/** The seat, its departure and its diver. */
 async function seatLine(
   db: DbExecutor,
   shopId: string,
@@ -533,7 +530,6 @@ async function seatLine(
   };
 }
 
-/** The departure a review is about, never its reviewer. */
 async function reviewLine(
   db: DbExecutor,
   shopId: string,
@@ -558,7 +554,6 @@ async function reviewLine(
   };
 }
 
-/** The departure itself, deleted or not. */
 async function departureLine(
   db: DbExecutor,
   shopId: string,
@@ -594,7 +589,6 @@ async function departureLine(
   };
 }
 
-/** What one act writes down, or null when an id it names is not this shop's. */
 async function activityLineOf(
   db: DbExecutor,
   shopId: string,

@@ -3,7 +3,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { boats, bookings, courses, diveSites, trips, tripsWithDeleted } from "@/db/schema";
-import { listUpcomingDeparturesForSite } from "@/db/sites/dive-sites";
+import { listUpcomingDeparturesForSite } from "@/db/sites/dive-site-departures";
 import {
   applyDetailsToFutureSeries,
   createTrip,

@@ -5,20 +5,12 @@ import type { DbExecutor } from "@/db/client";
 import { rewindowTripGearReservations } from "@/db/gear/gear";
 import { asText } from "@/db/platform/sql-values";
 import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
-import { bookings, shops, type Trip, tripScheduleDays } from "@/db/schema";
+import { bookings, type Trip, tripScheduleDays } from "@/db/schema";
+import { shopTimezone } from "@/db/waivers/waivers-templates";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 
-/**
- * Edits a trip's own details/schedule/dives. Locks the trip row (mirroring
- * the booking-creation lock in `createBookingRecord`) so a concurrent
- * booking can't land between the active-booking count read and this
- * update — capacity can never end up below the party actually on the
- * manifest, and planned dives can never drop below a dive number staff have
- * already recorded a roll call against (CR-006). Both invariants fail
- * closed with a typed reason instead of silently discarding data.
- */
 /**
  * What a saved edit's new times move with it, under the same trip lock: the
  * boat's safety record follows a new start, and the departure's live booking
@@ -44,7 +36,7 @@ export async function followScheduleEdit(
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });
   }
   if (!startMoved && !endMoved) return { startMoved, gearReleased: 0 };
-  const timeZone = await shopTimeZone(tx, shopId);
+  const timeZone = await shopTimezone(tx, shopId);
   if (startMoved && !sameShopDay(before.startsAt, after.startsAt, timeZone)) {
     await forgetCheckInsForTheOldDay(tx, { shopId, tripId, now });
   }
@@ -172,14 +164,4 @@ function movedCountedMeetingDay(
     if (!same && (moved === null || day + 1 < moved)) moved = day + 1;
   }
   return moved;
-}
-
-export async function shopTimeZone(tx: DbExecutor, shopId: string) {
-  const [shop] = await tx
-    .select({ timeZone: shops.timezone })
-    .from(shops)
-    .where(eq(shops.id, shopId))
-    .limit(1);
-  if (!shop) throw new Error("shopTimeZone: the departure's shop is missing");
-  return shop.timeZone;
 }

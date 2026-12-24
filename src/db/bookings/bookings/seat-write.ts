@@ -368,7 +368,6 @@ async function writeSeat(tx: DbExecutor, input: SeatWrite): Promise<BookingOutco
 
 type DateRequestOfferRefusal = Extract<Awaited<ReturnType<typeof lockDateRequestOffer>>, string>;
 
-/** A cancelled seat a date-request offer holds reopens only for that offer. */
 async function pinnedOfferRefusal(
   tx: DbExecutor,
   req: BookingRequest,

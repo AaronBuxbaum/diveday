@@ -11,7 +11,7 @@ import {
   type PersonColumn,
   personColumnKey,
 } from "@/db/people/person-columns";
-import { addDiverNote } from "@/db/platform/operations";
+import { addDiverNote } from "@/db/platform/internal-notes";
 import {
   bookings,
   cards,

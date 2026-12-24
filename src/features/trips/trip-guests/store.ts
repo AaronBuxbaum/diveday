@@ -16,11 +16,8 @@ import type { AppDb } from "@/db/client";
 import { listTripPrepDivers } from "@/db/gear/rental-fit";
 import { spendableDivesForTrip } from "@/db/money/dive-packages";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
-import {
-  listBookingNotes,
-  listDiverNotesForTrip,
-  listTripActivity,
-} from "@/db/platform/operations";
+import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/internal-notes";
+import { listTripActivity } from "@/db/platform/operations";
 import type { DiveSpecialty } from "@/db/schema/index";
 import { courseCodeCounts, courseCodesByBooking } from "@/db/training/course-codes";
 import { trainingMarksForRoster } from "@/db/training/training-marks";

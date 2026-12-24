@@ -12,11 +12,8 @@ import {
   tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
-import {
-  createCourseForm,
-  listCourseForms,
-  setCourseFormRequirements,
-} from "@/db/training/course-forms";
+import { createCourseForm, listCourseForms } from "@/db/training/course-forms";
+import { setCourseFormRequirements } from "@/db/training/course-forms-requirements";
 import { markTrainingDive } from "@/db/training/training-marks";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";

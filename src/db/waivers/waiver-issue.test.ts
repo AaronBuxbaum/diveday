@@ -18,12 +18,10 @@ import {
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import {
-  createCourseForm,
-  getCourseFormsForBooking,
-  setCourseFormRequirements,
-} from "@/db/training/course-forms";
+import { createCourseForm } from "@/db/training/course-forms";
 import { signCourseForm } from "@/db/training/course-forms.test-support";
+import { getCourseFormsForBooking } from "@/db/training/course-forms-enrollment";
+import { setCourseFormRequirements } from "@/db/training/course-forms-requirements";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getDiverProfile } from "@/features/people/divers/diver-profile";

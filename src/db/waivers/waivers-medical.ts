@@ -141,7 +141,6 @@ type MedicalEvaluationInput = {
   now?: Date;
 };
 
-/** What the staffer's own entry is missing before any record is read. */
 function entryRefusal(
   input: MedicalEvaluationInput,
   now: Date,
@@ -202,7 +201,6 @@ async function referralTheLetterCovers(
   return covering;
 }
 
-/** File the diver's own form: used as evidence, or queued for deletion, with the trail saying which. */
 async function settleDiverForm(
   tx: DbExecutor,
   input: MedicalEvaluationInput,
@@ -255,7 +253,6 @@ async function settleDiverForm(
   }
 }
 
-/** Put the covering referral on the trail, and count the seats it still holds. */
 async function recordEarlierLetter(
   tx: DbExecutor,
   input: MedicalEvaluationInput,

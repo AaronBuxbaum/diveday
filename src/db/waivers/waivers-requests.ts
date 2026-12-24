@@ -251,7 +251,6 @@ export async function refusalHoldsSend(
   return false;
 }
 
-/** The seat a release is for, with what decides whether it can take one. */
 function releaseSeat(tx: DbExecutor, shopId: string, bookingId: string) {
   return tx
     .select({
@@ -275,10 +274,6 @@ function releaseSeat(tx: DbExecutor, shopId: string, bookingId: string) {
 
 type ReleaseSeat = Awaited<ReturnType<typeof releaseSeat>>[number];
 
-/**
- * Whose release it is, with the person locked before the seat: issuance and signing take that order.
- * A seat that changed hands or trips between the two reads is refused.
- */
 async function lockReleaseHolder(
   tx: DbExecutor,
   input: OpenReleaseInput,
@@ -369,7 +364,6 @@ function signatureTime(
   return (signing.signedAt ?? signing.completedAt ?? signing.createdAt).getTime();
 }
 
-/** Whether a signature already stands, so there is nothing to sign. */
 function signatureStands(input: {
   current: readonly HeldRelease[];
   booking: ReleaseSeat | null;

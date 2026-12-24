@@ -93,7 +93,6 @@ async function takeRefundOffSeat(
   });
 }
 
-/** How much of the money still held this patch gives back, resolved against the locked row, or null for no refund. */
 async function reversedCentsOf(
   tx: AppTransaction,
   current: Order,
@@ -119,14 +118,12 @@ async function reversedCentsOf(
     : Math.min(requestedReverseCents, current.amountPaidCents);
 }
 
-/** What is left of one part of the order after the same share of it goes back as of the whole. */
 function leftAfterReversal(partCents: number, reversedCents: number, amountPaidCents: number) {
   if (amountPaidCents <= 0) return 0;
   const reversedPart = Math.round((partCents * Math.max(0, reversedCents)) / amountPaidCents);
   return Math.max(0, partCents - Math.min(partCents, reversedPart));
 }
 
-/** Carry a paid or refunded order to its booking's payment, and grant what a paid order bought. */
 async function applyOrderToSeat(
   tx: AppTransaction,
   updated: Order,
@@ -171,7 +168,6 @@ async function applyOrderToSeat(
   }
 }
 
-/** Tell the shop's integrations what the order became. */
 async function announceOrderUpdate(
   tx: AppTransaction,
   updated: Order,

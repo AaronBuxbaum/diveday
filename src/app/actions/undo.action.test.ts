@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
 import { createCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/internal-notes";
 import { activityEvents, cards, internalNotes, peopleWithRemoved } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";

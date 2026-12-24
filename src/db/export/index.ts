@@ -18,6 +18,8 @@ import { loadShopExportContext } from "./shop-context";
 import { SHOP_EXPORT_FILES } from "./shop-files";
 import { buildExportTables } from "./tables";
 
+export { type ExportFileCount, loadShopExportCounts } from "./counts";
+
 /** Whose bundle to load: one shop's whole, or one diver's own inside it. */
 type ExportBundleScope =
   | { kind: "shop"; shopId: string }

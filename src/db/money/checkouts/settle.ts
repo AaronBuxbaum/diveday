@@ -62,10 +62,8 @@ function logPaidDisqualified(
   });
 }
 
-/** Stripe's own figures for a completed session, as the webhook or a re-read reported them. */
 type ReportedTotals = { settledTotalCents?: number | null; settledTaxCents?: number | null };
 
-/** Money that arrived for a checkout already closed here: recorded as owed back, and no seat is paid by it. */
 async function recordPaidAfterClose(
   tx: AppTransaction,
   checkout: BookingCheckout,
@@ -111,7 +109,6 @@ async function recordPaidAfterClose(
   logPaidDisqualified(checkout, checkout.status);
 }
 
-/** What Stripe's figures come to for this checkout, before anything is written. */
 function readSettlement(
   checkout: BookingCheckout,
   { settledTotalCents, settledTaxCents }: ReportedTotals,
@@ -190,7 +187,6 @@ function readSettlement(
   };
 }
 
-/** A replay over an already completed checkout: fills in what the first completion never had, or clears a review. */
 async function repairCompletedCheckout(
   tx: AppTransaction,
   checkout: BookingCheckout,
@@ -234,7 +230,6 @@ async function repairCompletedCheckout(
   return repaired ?? null;
 }
 
-/** The first completion, `pending -> completed`, or null when another writer closed the row. */
 async function completePendingCheckout(
   tx: AppTransaction,
   checkout: BookingCheckout,
@@ -262,7 +257,6 @@ async function completePendingCheckout(
   return completed ?? null;
 }
 
-/** Split what was captured across the checkout's seats, and pay each through the payment gate. */
 async function settleEverySeat(
   tx: AppTransaction,
   checkout: BookingCheckout,

@@ -11,9 +11,10 @@ import {
   listChecklistItems,
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/operations";
+import { listBookingNotes, listDiverNotesForTrip } from "@/db/platform/internal-notes";
 import { departureKitRecord } from "@/db/safety/boat-safety";
-import { mayStartTripIncidentReport, openMissingAlerts } from "@/db/safety/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-report-reads";
+import { openMissingAlerts } from "@/db/safety/missing-diver-report";
 import { listDiveSiteNames, listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { listCatchUpSince } from "@/db/trips/trip-read-marks";
 import { getTripMeetingPointFields, listTripDives } from "@/db/trips/trips";

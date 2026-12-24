@@ -14,10 +14,8 @@ import {
   trips,
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import {
-  courseFormSignaturesForBookings,
-  requiredCourseFormsForTrips,
-} from "@/db/training/course-forms";
+import { courseFormSignaturesForBookings } from "@/db/training/course-forms-enrollment";
+import { requiredCourseFormsForTrips } from "@/db/training/course-forms-requirements";
 import { type MarkedSeat, resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import {
   getCurrentWaiverGeneration,

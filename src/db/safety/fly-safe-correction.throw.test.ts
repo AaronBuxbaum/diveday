@@ -6,7 +6,8 @@ import { bookings, tripsWithDeleted as tripRows } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { recordFlySafeTold, sendFlySafeCorrections } from "./fly-safe-correction";
+import { sendFlySafeCorrections } from "./fly-safe-correction";
+import { recordFlySafeTold } from "./fly-safe-told";
 
 /**
  * **A throw mid-batch strands nobody**. Every

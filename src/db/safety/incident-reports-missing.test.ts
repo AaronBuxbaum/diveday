@@ -15,13 +15,9 @@ import {
   OTHER_SHOP,
   OTHER_TRIP,
 } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
-import {
-  addIncidentPerson,
-  fileIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-  startMissingDiverReport,
-} from "./incident-reports";
+import { startIncidentReport } from "./incident-report-start";
+import { addIncidentPerson, fileIncidentReport, recordIncidentDraft } from "./incident-reports";
+import { startMissingDiverReport } from "./missing-diver-report";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

@@ -47,7 +47,6 @@ type ManifestReads = NonNullable<Awaited<ReturnType<typeof readManifest>>>;
 type RosterSeats = Awaited<ReturnType<typeof getTripRoster>>;
 type SeatReadinessRows = Awaited<ReturnType<typeof listTripReadiness>>;
 
-/** Everything a departure's checkpoints are printed from, read once for all of them. */
 async function readManifest(
   db: DbExecutor,
   shopId: string,

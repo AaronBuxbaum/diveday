@@ -14,8 +14,8 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { doorNeedsDeskGuardian, getWaiverForToken } from "@/db/waivers/waiver-doors";
 import * as waiverDoorsDb from "@/db/waivers/waiver-doors";
+import { doorNeedsDeskGuardian, getWaiverForToken } from "@/db/waivers/waiver-doors";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import * as medicalDb from "@/db/waivers/waivers-medical";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";

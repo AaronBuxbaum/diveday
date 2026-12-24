@@ -168,7 +168,6 @@ function readTripRecapPhotoRows(tx: AppTransaction, shopId: string) {
     .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
 }
 
-// length-ok: over the limit when the rule was set
 /** Everybody on file, by name, with the roles each holds. */
 async function readPeopleAndRoles(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;

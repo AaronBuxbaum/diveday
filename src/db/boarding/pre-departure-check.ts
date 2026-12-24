@@ -371,7 +371,6 @@ type PreDepartureCheckInput = {
   occurredAt?: Date;
 };
 
-/** The trip's live row, locked: null when it is deleted or another shop's. */
 async function lockTripForCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
   // The trip's lock, so two requests carrying the same offline event take
   // turns: a device that gave up on a slow sync resends it while the first
@@ -413,7 +412,6 @@ async function checklistItemStands(
   return item !== undefined;
 }
 
-/** Why an offline tap may not be written now, or null: a bad snapshot, a newer tap, a superseded undo. */
 async function offlineCheckRefusal(
   tx: DbExecutor,
   input: PreDepartureCheckInput,
@@ -461,7 +459,6 @@ async function offlineCheckRefusal(
   return null;
 }
 
-/** A note from a snapshot the server cannot authenticate is dropped; the tap itself still counts. */
 function noteUnverified(input: PreDepartureCheckInput): boolean {
   // A checklist note is about a checklist item, never a person's own
   // data, so an erasure since the snapshot does not discard it (ADR
@@ -479,7 +476,6 @@ function noteUnverified(input: PreDepartureCheckInput): boolean {
   );
 }
 
-/** The stored answer when this offline event was already recorded. */
 async function replayedCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
   if (input.source !== "offline" || !input.clientEventId) return null;
   return replayVerdict(

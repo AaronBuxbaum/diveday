@@ -5,12 +5,11 @@ import { fileScopedShopContext } from "@/test/db";
 import {
   getDiveSiteTemplateUpdate,
   importGlobalDiveSiteTemplate,
-  listDiveSiteCreatures,
-  listGlobalDiveSiteTemplates,
   pullDiveSiteTemplateUpdates,
-  replaceDiveSiteCreatures,
   undoDiveSiteTemplateUpdate,
-} from "./dive-sites";
+} from "./dive-site-template-updates";
+import { listGlobalDiveSiteTemplates } from "./dive-site-templates";
+import { listDiveSiteCreatures, replaceDiveSiteCreatures } from "./dive-sites";
 
 const ctx = fileScopedShopContext();
 describe("template effective preservation", () => {

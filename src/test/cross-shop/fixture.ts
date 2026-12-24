@@ -8,7 +8,7 @@ import {
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   bookingPayments,
   bookings,

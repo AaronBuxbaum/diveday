@@ -21,10 +21,8 @@ import {
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import {
-  type SendRescheduleNoticesOptions,
-  sendMissedRescheduleNotice,
-} from "@/db/trips/trip-rescheduled";
+import { sendMissedRescheduleNotice } from "@/db/trips/trip-rescheduled";
+import type { SendRescheduleNoticesOptions } from "@/db/trips/trip-rescheduled-seat";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -302,7 +300,6 @@ type Split =
       seats: Array<{ bookingId: string; tripId: string }>;
     };
 
-/** The held seat and its departure, locked: undefined when the seat is no longer held. */
 async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
   const [booking] = await lockSeatRows(
     tx
@@ -436,7 +433,6 @@ async function emailHeldByAnother(tx: DbExecutor, shopId: string, email: string)
   return taken !== undefined;
 }
 
-/** The split's writes: the seats, then what is filed on them, each following the seat or staying behind. */
 async function moveSeatsToPerson(
   tx: DbExecutor,
   input: SplitBookingIdentityInput,

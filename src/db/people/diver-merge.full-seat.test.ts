@@ -29,7 +29,8 @@ import {
   insertShop,
   insertWaiverRecord,
 } from "@/test/rows";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
+import { mergeDiverRecords } from "./diver-merge";
+import { getDiverMergePreview } from "./diver-merge-preview";
 import { survivingPersonNames } from "./people";
 
 async function mergeFixtures() {

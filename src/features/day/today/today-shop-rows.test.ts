@@ -7,7 +7,7 @@ import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound
 import { startPaymentOperation } from "@/db/money/payment-operations";
 import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   inboundMessages,
   incidentReports,

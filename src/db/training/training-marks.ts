@@ -23,7 +23,8 @@ import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
 import { type TrainingMarkProblem, trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips/trips";
-import { courseFormSignaturesForBookings, requiredCourseFormsForTrips } from "./course-forms";
+import { courseFormSignaturesForBookings } from "./course-forms-enrollment";
+import { requiredCourseFormsForTrips } from "./course-forms-requirements";
 import {
   aboardKey,
   readTrainingEnrollments,
@@ -400,7 +401,6 @@ type RosterSeatInput = {
   trainingClearedReason: "forms_owed" | "mark_invalid" | null;
 };
 
-/** The course seats these divers hold that a mark on a departure leaving at `departsAt` could still name. */
 function markableCourseSeats(db: DbExecutor, shopId: string, personIds: string[], departsAt: Date) {
   return db
     .select({
@@ -429,7 +429,6 @@ function markableCourseSeats(db: DbExecutor, shopId: string, personIds: string[]
     );
 }
 
-/** Those seats by diver, soonest session first, without the sessions already over. */
 function optionsByDiver(
   optionRows: Awaited<ReturnType<typeof markableCourseSeats>>,
   now: Date,
@@ -451,7 +450,6 @@ function optionsByDiver(
   return optionsByPerson;
 }
 
-/** Whether nobody can say which site a mark on this departure was dived at: more than one dive, or no single site. */
 async function siteIsUnknown(
   db: DbExecutor,
   trip: { id: string; plannedDives: number },
@@ -468,12 +466,10 @@ async function siteIsUnknown(
   return trip.plannedDives !== 1 || siteIds.size !== 1;
 }
 
-/** One seat's mark, and whether it stands; null when the seat carries none. */
 function markOnSeat(
   seat: RosterSeatInput,
   departure: { startsAt: Date; siteAttributionUnknown: boolean },
   enrollment: TrainingEnrollmentRow | undefined,
-  /** Asked only of a mark whose course seat was found. */
   instructorAboard: (enrollment: TrainingEnrollmentRow) => boolean,
 ): TrainingMarkRosterSeat["mark"] {
   const enrollmentId = seat.trainingEnrollmentBookingId;
