@@ -313,6 +313,7 @@ export const INTERESTS_CSV = sharedFile<ShopRow<"interestRows">>({
     { header: "offered_at", in: "both", value: (row) => row.offeredAt },
     { header: "emailed_at", in: "both", value: (row) => row.emailedAt },
     { header: "promo_id", in: "shop", value: (row) => row.promoId },
+    { header: "deal_offered_at", in: "both", value: (row) => row.dealOfferedAt },
     // When the shop closed the interest, and how: `booked` when a seat answered it,
     // `done` when staff marked it, `unsubscribed` when the diver left the list.
     // The shop's bookkeeping, not the diver's, as `handled_as` was on main

@@ -55,6 +55,7 @@ export function aDepartureInterest(
       offeredAt: null,
       emailedAt: null,
       promoId: null,
+      dealOfferedAt: null,
       charter: false,
       charterQuoteCents: null,
       charterQuoteCurrency: null,

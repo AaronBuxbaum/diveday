@@ -230,6 +230,7 @@ exports[`the diver bundle's headers > are exactly the columns decided for the di
     "asked_at",
     "offered_at",
     "emailed_at",
+    "deal_offered_at",
     "charter",
     "charter_quote_cents",
     "charter_quote_currency",
