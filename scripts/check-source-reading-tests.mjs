@@ -1,9 +1,9 @@
-import { withoutComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { judgeFileTag } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
 // A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: one that must says `source-read-ok: <why>` in a comment.
 //
@@ -11,7 +11,6 @@ import { filesUnder } from "./files-under.mjs";
 // @rule surfaces
 
 const ROOT = process.cwd();
-const GUARD = "source-reading-tests";
 export const TESTS_ROOT = "src";
 export const HELPERS_ROOT = "src/test";
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;

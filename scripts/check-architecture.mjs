@@ -1,7 +1,7 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { repoFiles } from "./source-tree.mjs";
 import { declaredBodyFile } from "./staff-page-declaration.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 import { isDataModule, surfaceReaders } from "./surface-readers.mjs";

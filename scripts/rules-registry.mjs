@@ -69,7 +69,11 @@ function headerLines(source) {
 export function headerTags(source, name) {
   const tag = new RegExp(`^@${name}[ \\t]+(\\S.*)$`);
   return headerLines(source).flatMap((line) => {
-    const value = line.replace(COMMENT, "").replace(/\*\/\s*$/, "").trim().match(tag)?.[1];
+    const value = line
+      .replace(COMMENT, "")
+      .replace(/\*\/\s*$/, "")
+      .trim()
+      .match(tag)?.[1];
     return value ? [value] : [];
   });
 }

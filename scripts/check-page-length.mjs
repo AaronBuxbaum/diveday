@@ -1,10 +1,9 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-
 import { judgeFileTag, judgeTags } from "./exception-tags.mjs";
 import { LARGE_FILE_LINES } from "./guard-read.mjs";
+import { repoFiles } from "./source-tree.mjs";
 import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
 
 /**
@@ -79,18 +78,15 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  */
 
 const ROOT = process.cwd();
-const GUARD = "page-length";
 export const PAGE_LINE_LIMIT = 400;
 const GUARDED_ROOT = "src/app";
 const PAGE_FILES = new Set(["page.tsx", "page-body.tsx"]);
 
-const DECLARATION_GUARD = "staff-page-declarations";
 const STAFF_ROOT = "src/app/shop";
 const DECLARATION_ADVICE = {
   over: 'A staff page is a declaration: `export default staffPage(Body, { allow, refusal, uuids })` with `Body` imported from "./page-body" (src/app/shop/[shopSlug]/_components/declare-staff-page.ts).',
 };
 
-const FUNCTION_GUARD = "function-length";
 /** Code lines: blank and comment lines are not counted ({@link countCodeLines}). */
 export const FUNCTION_LINE_LIMIT = 150;
 /** The most a tagged function may reach. */
@@ -99,7 +95,6 @@ export const FUNCTION_ROOTS = ["src/app", "src/components", "src/features", "src
 const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
 
-const FILE_GUARD = "file-length";
 /** The read guard's own number: a file over it is never handed to an agent whole. */
 export const FILE_LINE_LIMIT = LARGE_FILE_LINES;
 /** The most a tagged file may reach. */
@@ -119,7 +114,6 @@ export const FILE_ROOTS = [
 /** Every test file under these is measured too. */
 const TEST_ROOTS = ["src", "scripts"];
 
-const SURFACE_GUARD = "surface-size";
 export const SURFACE_LIMITS = { "src/app/s": 20_000, "src/app/(token)": 22_000 };
 export const SURFACES = Object.keys(SURFACE_LIMITS);
 const SURFACE_FILE = /\.(?:ts|tsx|mjs|js|css)$/;
@@ -372,7 +366,8 @@ async function heldByLength() {
   const source = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
   const files = [];
   for (const root of FILE_ROOTS) files.push(...(await repoFiles(ROOT, root, source)));
-  for (const root of TEST_ROOTS) files.push(...(await repoFiles(ROOT, root, (name) => TEST_FILE.test(name))));
+  for (const root of TEST_ROOTS)
+    files.push(...(await repoFiles(ROOT, root, (name) => TEST_FILE.test(name))));
   files.push(...(await repoFiles(ROOT, WORKFLOW_ROOT, (name) => name.endsWith(".yml"))));
   return read(new Set(files));
 }

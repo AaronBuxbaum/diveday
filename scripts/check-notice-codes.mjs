@@ -1,8 +1,8 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * Every staff `?notice=` code that tsc cannot see is spelled one way: lower-case kebab,

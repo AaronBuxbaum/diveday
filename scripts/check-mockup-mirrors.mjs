@@ -1,8 +1,8 @@
-import { withoutComments } from "./source-tree.mjs";
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { withoutComments } from "./source-tree.mjs";
 
 /**
  * A drawn marketing screen is kept honest against the shipped screen it mirrors: when that

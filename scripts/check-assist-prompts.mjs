@@ -1,7 +1,7 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * **No medical answer can reach a Claude prompt** (ADR 20261018-claude-assists,

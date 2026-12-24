@@ -1,8 +1,8 @@
-import { withoutComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { loadMessages } from "./check-raw-messages.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
 /**
  * **Client copy has a provider above it.** Every Client Component that calls

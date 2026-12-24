@@ -1,8 +1,8 @@
-import { withoutComments } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
 /** A module the server renders may hand a client module's value on, never read into it.
  *

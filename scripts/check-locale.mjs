@@ -1,9 +1,9 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { PROPER_NAMES } from "../src/i18n/proper-names.ts";
 import { placeholders } from "./locale-placeholders.mjs";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * Locale guard contracts (details:

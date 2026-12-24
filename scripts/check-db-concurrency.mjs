@@ -1,8 +1,8 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { createScanner, LanguageVariant, SyntaxKind } from "typescript/unstable/ast";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * A function that can receive a database **transaction** may not fan its

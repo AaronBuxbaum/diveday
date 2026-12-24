@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * Every message-bundle key has a reader.

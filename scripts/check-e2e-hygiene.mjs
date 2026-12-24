@@ -1,9 +1,8 @@
-import { repoFiles } from "./source-tree.mjs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { parseSync } from "oxc-parser";
-
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * E2E specs may not paper over a race — they must wait for the thing the page
