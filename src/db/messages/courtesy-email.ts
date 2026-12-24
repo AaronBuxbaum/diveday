@@ -36,8 +36,7 @@ export async function issuePersonCourtesyEmailUnsubscribeToken(
  * "the purchaser" cannot be re-derived from the join — the address is the only
  * handle there is, and consent has to be resolved through it.
  *
- * Blind to
- * removed records: a deleted person is not somebody to email either way.
+ * Blind to removed records: a deleted person is not somebody to email either way.
  * Returns `null` when the address belongs to nobody in this shop, which is the
  * caller's signal that it has no opt-out to honour and no token to mint —
  * never a signal that the check passed

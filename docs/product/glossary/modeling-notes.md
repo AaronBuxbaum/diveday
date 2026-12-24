@@ -38,7 +38,7 @@
 - Bookings, waivers, certs, rental fit, and manifests all hang off the same trip/session spine —
   the manifest is a *view* of checked-in bookings plus staff, not a separate data entry task.
 - **Identity match key** — self-service paths (booking, wait-list, CSV import) treat a shop's
-  active people as unique by `(shop_id, lower(email))` and **reuse** the matching person on any
+  active people as unique by `(shop_id, email)`, the address stored lower-cased, and **reuse** the matching person on any
   submission with that email, so a re-typed regular collapses onto their own cert/waiver/rental-fit
   history (`findOrCreatePerson`, `src/db/people/people.ts`, CR-008). **Name-mismatch safeguard (H-20260724-one-person-per-email):** the
   reuse is never silent — `findOrCreatePerson` compares the submitted name to the stored one
