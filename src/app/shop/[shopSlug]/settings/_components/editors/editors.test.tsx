@@ -437,7 +437,9 @@ describe("the emergency reference editor", () => {
 
   // Owner review #3: a demo shop's form says it sends nothing.
   it("says a demo shop sends nothing", async () => {
-    expect(renderToStaticMarkup(anElement(await emergencyForm()))).toContain(EMERGENCY.shoreAlertDemo);
+    expect(renderToStaticMarkup(anElement(await emergencyForm()))).toContain(
+      EMERGENCY.shoreAlertDemo,
+    );
   });
 
   async function onFile(confirmedAt: Date | null, demo = true) {
