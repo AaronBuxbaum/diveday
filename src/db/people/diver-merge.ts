@@ -11,7 +11,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { refusedPersonOnlyTables, refusedPersonTables } from "@/db/people/person-columns";
 import { recordActivityRow } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { type UniqueIndexName, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,
@@ -754,6 +754,22 @@ function chosen<T>(
   return survivorValue ?? sourceValue;
 }
 
+export const MERGE_COLLISION_INDEXES: readonly UniqueIndexName[] = [
+  "bookings_trip_person_unique",
+  "capabilities_live_person_purpose_idx",
+  "computer_dives_fingerprint_unique",
+  "computer_import_request_unique",
+  "course_session_progress_step_unique",
+  "imported_payment_history_shop_person_dedupe_unique",
+  "interests_anytime_shop_person_unique",
+  "interests_departure_person_unique",
+  "people_shop_email_unique",
+  "prior_gear_assignments_shop_dedupe_unique",
+  "prior_visits_shop_person_dedupe_unique",
+  "recovery_activity_participants_person_unique",
+  "rental_fit_profiles_shop_person_unique",
+];
+
 /**
  * Move a diver's history and leave a pointer; locks both in id order, refuses via `assessMerge`, and turns unique
  * collisions into one refusal. Activity events stay with the original person. `choices` settle disagreements;
@@ -1023,7 +1039,7 @@ export async function mergeDiverRecords(input: {
     });
   } catch (error) {
     // A unique collision rolls back the whole merge and becomes a refusal.
-    if (isUniqueConstraintViolation(error)) {
+    if (violatesUniqueIndex(error, ...MERGE_COLLISION_INDEXES)) {
       return { ok: false, reason: "record_conflict" };
     }
     throw error;

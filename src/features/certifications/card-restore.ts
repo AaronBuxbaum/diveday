@@ -1,8 +1,9 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
+import { CARD_RULES } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { recordActivityRow } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { cards, includingRemoved, people, peopleWithRemoved } from "@/db/schema/index";
 import {
   type CardUndoRefusal,
@@ -138,7 +139,7 @@ export async function restoreCard(
     }
     return outcome;
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return "conflict";
+    if (violatesUniqueIndex(error, CARD_RULES[input.kind].numberIndex)) return "conflict";
     throw error;
   }
 }

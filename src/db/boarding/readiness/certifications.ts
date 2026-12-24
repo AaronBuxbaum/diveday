@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
 import { cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
@@ -93,7 +93,7 @@ export async function createCard<K extends CardKind>(
   try {
     return await (rule.createLocksPerson ? db.transaction(capture) : capture(db)); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return null;
+    if (violatesUniqueIndex(error, rule.numberIndex)) return null;
     throw error;
   }
 }

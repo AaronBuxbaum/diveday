@@ -5,7 +5,7 @@ export {
   reviewCard,
   unreviewCard,
 } from "./card-review";
-export type { CardKind, CardSighting, LevelCardSighting } from "./card-rules";
+export { CARD_RULES, type CardKind, type CardSighting, type LevelCardSighting } from "./card-rules";
 export { activeCertificationReviewerId, createCard } from "./certifications";
 export {
   type BookingReadinessDetail,

@@ -18,7 +18,7 @@ import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -412,7 +412,8 @@ export async function claimPartySeatRecord(
     .transaction((tx) => claimSeatRecord(tx, input))
     .catch((error: unknown): ClaimSeatResult => {
       // Two concurrent new-email claims on two seats both pass the serial check; the unique index catches the second, reported as the serial refusal.
-      if (isUniqueConstraintViolation(error)) return { ok: false, reason: "already_booked" };
+      if (violatesUniqueIndex(error, "bookings_trip_person_unique"))
+        return { ok: false, reason: "already_booked" };
       throw error;
     });
 }

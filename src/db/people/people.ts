@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { freshEachTurn, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   includingRemoved,
@@ -155,7 +155,7 @@ export async function findOrCreatePerson(
       return { person: inserted, created: true, nameMatches: true };
     });
   } catch (error) {
-    if (!isUniqueConstraintViolation(error)) throw error;
+    if (!violatesUniqueIndex(error, "people_shop_email_unique")) throw error;
     const winner = await selectActivePersonByEmail(tx, input.shopId, input.email);
     if (!winner) throw error; // the constraint violation proves a row exists; this would be a bug
     // The racing insert won with *its* name; compare ours to what landed so a
