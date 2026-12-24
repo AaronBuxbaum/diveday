@@ -33,12 +33,11 @@ export async function keepingSeatGeneration<T>(
   write: () => Promise<T>,
 ): Promise<T> {
   const seat = and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId));
-  const [held] = await tx
+  const held = await tx
     .select({ offlineAssignmentGeneration: bookings.offlineAssignmentGeneration })
     .from(bookings)
     .where(seat);
   const written = await write();
-  // mutation-ok: the caller holds the seat's lock, so its row is there
-  if (held) await tx.update(bookings).set(held).where(seat);
+  for (const number of held) await tx.update(bookings).set(number).where(seat);
   return written;
 }
