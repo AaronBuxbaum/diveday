@@ -1,31 +1,17 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { unseededTestDb } from "@/test/db";
-
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/seed", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/seed")>();
-  return {
-    ...actual,
-    seedIfEmpty: vi.fn(actual.seedIfEmpty),
-  };
-});
-
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/demo/demo-refresh", () => ({
-  refreshCanonicalDemoSchedule: vi.fn(async () => ({
-    found: true,
-    runwayDays: 30,
-    refreshed: false,
-    today: "already",
-  })),
-}));
-
-const { isDemoShopSeeded, refreshPgliteDemo, seedProductionDb, takeSeedLock } = await import(
-  "./dev-bootstrap"
-);
-const { seedIfEmpty } = await import("@/db/seed");
-const { refreshCanonicalDemoSchedule } = await import("@/db/demo/demo-refresh");
+import type { AppDb } from "@/db/client";
+import { tripsWithDeleted } from "@/db/schema";
+import { seedIfEmpty } from "@/db/seed";
+import { upcomingScheduleRange } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
+import { seededShopContext, unseededTestDb } from "@/test/db";
+import {
+  isDemoShopSeeded,
+  refreshPgliteDemo,
+  seedProductionDb,
+  takeSeedLock,
+} from "./dev-bootstrap";
 
 describe("seedProductionDb (cold-start fast path)", () => {
   it("runs the seed on a genuinely fresh database", async () => {
@@ -34,7 +20,6 @@ describe("seedProductionDb (cold-start fast path)", () => {
 
     await seedProductionDb(db);
 
-    expect(seedIfEmpty).toHaveBeenCalledTimes(1);
     await expect(isDemoShopSeeded(db)).resolves.toBe(true);
   });
 
@@ -44,26 +29,34 @@ describe("seedProductionDb (cold-start fast path)", () => {
     // is present before we exercise seedProductionDb.
     await seedIfEmpty(db);
     await expect(isDemoShopSeeded(db)).resolves.toBe(true);
-    vi.mocked(seedIfEmpty).mockClear();
 
+    // The seed and its lock both run inside one transaction, and nothing opens it.
+    const transaction = vi.spyOn(db, "transaction");
     const lock = vi.fn(async () => undefined);
     await seedProductionDb(db, { lock });
 
     expect(lock).not.toHaveBeenCalled();
-    expect(seedIfEmpty).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
   });
 });
 
 describe("refreshPgliteDemo", () => {
   it("runs the demo keeper for local PGlite and refuses configured databases", async () => {
-    const db = await unseededTestDb();
-    vi.mocked(refreshCanonicalDemoSchedule).mockClear();
-
-    await refreshPgliteDemo(db, "");
-    expect(refreshCanonicalDemoSchedule).toHaveBeenCalledWith(db);
+    const { db, shop } = await seededShopContext();
+    // A playground left alone for four months: every departure is in the past.
+    await db.update(tripsWithDeleted).set({
+      startsAt: sql`${tripsWithDeleted.startsAt} - interval '120 days'`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - interval '120 days'`,
+    });
+    const lastDeparture = async (executor: AppDb) =>
+      (await upcomingScheduleRange(executor, shop.id, nowDate())).last;
+    expect(await lastDeparture(db)).toBeNull();
 
     await refreshPgliteDemo(db, "postgres://configured.example/db");
-    expect(refreshCanonicalDemoSchedule).toHaveBeenCalledTimes(1);
+    expect(await lastDeparture(db)).toBeNull();
+
+    await refreshPgliteDemo(db, "");
+    expect(await lastDeparture(db)).not.toBeNull();
   });
 });
 

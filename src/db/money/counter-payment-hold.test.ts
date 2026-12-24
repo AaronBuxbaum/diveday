@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   claimHeldSend,
@@ -27,15 +27,20 @@ import { holdCounterPayment, pendingCounterPayment } from "./counter-payment-hol
  * is the shop row's call (`counter-actions.test.ts`).
  */
 
-// db-mock-ok: there when the rule was set
-vi.mock("./stripe-providers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./stripe-providers")>();
-  return {
-    ...actual,
-    invoicingProviderFromEnvironment: vi.fn(() => {
-      throw new Error("the demo path reached for Stripe");
-    }),
-  };
+// A key is set, so a reach for Stripe from this path would go out, and fails the test.
+const stripe = vi.fn<typeof fetch>(async () => {
+  throw new Error("the demo path reached for Stripe");
+});
+
+beforeEach(() => {
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_demo");
+  vi.stubGlobal("fetch", stripe);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  expect(stripe).not.toHaveBeenCalled();
 });
 
 // A fresh database per test: money, and its subject takes row locks

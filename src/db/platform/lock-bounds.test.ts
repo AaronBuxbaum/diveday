@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { lockSeat, lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -11,17 +11,16 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { setBookingPayment } from "@/test/seat-payment";
-import * as bounds from "./lock-bounds";
-
-// db-mock-ok: there when the rule was set
-vi.mock("./lock-bounds", async (importOriginal) => {
-  const real = await importOriginal<typeof import("./lock-bounds")>();
-  return { ...real, boundLockWaits: vi.fn(real.boundLockWaits) };
-});
+import { boundLockWaits, isLockWaitRefusal } from "./lock-bounds";
 
 async function lockTimeout(db: DbExecutor): Promise<string> {
   const { rows } = await db.execute<{ lock_timeout: string }>(sql`show lock_timeout`);
   return rows[0].lock_timeout;
+}
+
+/** Back to the server default, so the next lock shows whether it sets its own bound. */
+async function unbound(db: DbExecutor): Promise<void> {
+  await db.execute(sql`set local lock_timeout = 0`);
 }
 
 async function seat(db: AppDb, shopId: string, email?: string) {
@@ -34,6 +33,7 @@ async function seat(db: AppDb, shopId: string, email?: string) {
     capacity: 4,
   });
   if (!trip) throw new Error("trip not created");
+  await unbound(db);
   const party = await createBookingParty(db, [
     { actor: "staff" as const, shopId, tripId: trip.id, fullName: "Bounded Diver", email },
   ]);
@@ -43,36 +43,33 @@ async function seat(db: AppDb, shopId: string, email?: string) {
 
 describe("boundLockWaits", () => {
   const ctx = fileScopedShopContext();
-  const spy = vi.mocked(bounds.boundLockWaits);
 
   beforeEach(async () => {
     // Every test runs inside one transaction; start each from the server default.
-    await ctx.db.execute(sql`set local lock_timeout = 0`);
-    spy.mockClear();
+    await unbound(ctx.db);
   });
 
   it("sets the transaction's lock_timeout to five seconds", async () => {
     expect(await lockTimeout(ctx.db)).toBe("0");
-    await bounds.boundLockWaits(ctx.db);
+    await boundLockWaits(ctx.db);
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
   it("is applied by the booking transaction", async () => {
     await seat(ctx.db, ctx.shop.id);
-    expect(spy).toHaveBeenCalled();
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
   it("is applied by lockSeat, the counter's seat lock", async () => {
     const bookingId = await seat(ctx.db, ctx.shop.id);
-    await ctx.db.execute(sql`set local lock_timeout = 0`);
+    await unbound(ctx.db);
     await lockSeat(ctx.db, { shopId: ctx.shop.id, bookingId });
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
   it("is applied by lockSeatsInOrder, the checkout's seat lock", async () => {
     const bookingId = await seat(ctx.db, ctx.shop.id);
-    await ctx.db.execute(sql`set local lock_timeout = 0`);
+    await unbound(ctx.db);
     await ctx.db.transaction(async (tx) => {
       await lockSeatsInOrder(tx, [bookingId]);
       expect(await lockTimeout(tx)).toBe("5s");
@@ -81,7 +78,7 @@ describe("boundLockWaits", () => {
 
   it("is applied by the payment lock every booking_payments write takes", async () => {
     const bookingId = await seat(ctx.db, ctx.shop.id);
-    spy.mockClear();
+    await unbound(ctx.db);
     await setBookingPayment(ctx.db, {
       shopId: ctx.shop.id,
       bookingId,
@@ -89,7 +86,7 @@ describe("boundLockWaits", () => {
       amountCents: 10_000,
       currency: "usd",
     });
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
   it("is applied by the tip transaction that holds a seat across Stripe", async () => {
@@ -100,8 +97,7 @@ describe("boundLockWaits", () => {
       detailsSubmitted: true,
     });
     const bookingId = await seat(ctx.db, ctx.shop.id, "bounded-diver@example.com");
-    await ctx.db.execute(sql`set local lock_timeout = 0`);
-    spy.mockClear();
+    await unbound(ctx.db);
     const outcome = await startTipCheckout(
       ctx.db,
       {
@@ -115,21 +111,18 @@ describe("boundLockWaits", () => {
       fakeCheckout(),
     );
     expect(outcome.ok).toBe(true);
-    expect(spy).toHaveBeenCalledTimes(1);
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 
   it("is applied by the refund claim that holds a seat across Stripe", async () => {
     const bookingId = await seat(ctx.db, ctx.shop.id);
-    await ctx.db.execute(sql`set local lock_timeout = 0`);
-    spy.mockClear();
+    await unbound(ctx.db);
     const claim = await claimBookingRefund(
       ctx.db,
       { shopId: ctx.shop.id, bookingId },
       async () => ({ proceed: false, outcome: "nothing" }),
     );
     expect(claim).toEqual({ status: "refused", outcome: "nothing" });
-    expect(spy).toHaveBeenCalledTimes(1);
     expect(await lockTimeout(ctx.db)).toBe("5s");
   });
 });
@@ -139,11 +132,11 @@ describe("isLockWaitRefusal", () => {
     const driver = Object.assign(new Error("canceling statement due to lock timeout"), {
       code: "55P03",
     });
-    expect(bounds.isLockWaitRefusal(new Error("Failed query", { cause: driver }))).toBe(true);
-    expect(bounds.isLockWaitRefusal(driver)).toBe(true);
+    expect(isLockWaitRefusal(new Error("Failed query", { cause: driver }))).toBe(true);
+    expect(isLockWaitRefusal(driver)).toBe(true);
     const deadlock = Object.assign(new Error("deadlock detected"), { code: "40P01" });
-    expect(bounds.isLockWaitRefusal(new Error("Failed query", { cause: deadlock }))).toBe(false);
-    expect(bounds.isLockWaitRefusal(new Error("plain"))).toBe(false);
-    expect(bounds.isLockWaitRefusal(undefined)).toBe(false);
+    expect(isLockWaitRefusal(new Error("Failed query", { cause: deadlock }))).toBe(false);
+    expect(isLockWaitRefusal(new Error("plain"))).toBe(false);
+    expect(isLockWaitRefusal(undefined)).toBe(false);
   });
 });
