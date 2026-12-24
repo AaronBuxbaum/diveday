@@ -9,8 +9,9 @@
  * | `checkpoint-reads.ts` | the latest roll call per checkpoint, departure and after-dive reads by trip |
  * | `aboard-reads.ts` | who is unaccounted for, counted aboard or on the water |
  * | `roll-call-gates.ts` | the record outcome and the gates on an offline note |
- * | `roll-call.ts` | recording a diver's roll call |
- * | `crew-roll-call.ts` | recording a crew member's roll call |
+ * | `roll-call-write.ts` | the one write behind both, and every replay and retraction rule |
+ * | `roll-call.ts` | a diver's mark: the seat, its readiness, its review |
+ * | `crew-roll-call.ts` | a crew member's mark: the crew list, their credentials |
  */
 
 export {

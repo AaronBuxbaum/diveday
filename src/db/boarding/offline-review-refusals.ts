@@ -1,5 +1,4 @@
 import { and, eq, sql } from "drizzle-orm";
-import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { DbExecutor } from "@/db/client";
 import { offlineReviewRefusals } from "@/db/schema";
 
@@ -32,16 +31,4 @@ export async function refuseReviewConfirmation(
   clientEventId: string,
 ) {
   await db.insert(offlineReviewRefusals).values({ shopId, clientEventId }).onConflictDoNothing();
-}
-
-/** Authenticate before revealing whether a shared roll-call ID has been refused. */
-export async function authorizeCrewRollCallId(
-  db: DbExecutor,
-  { shopId, personId, clientEventId }: { shopId: string; personId: string; clientEventId?: string },
-) {
-  const staffId = await requireActiveStaffId(db, shopId, personId);
-  if (!staffId) return { ok: false as const, reason: "staff_not_found" as const };
-  if (clientEventId && (await lockReviewConfirmation(db, shopId, clientEventId)))
-    return { ok: false as const, reason: "client_event_conflict" as const };
-  return { ok: true as const, staffId };
 }
