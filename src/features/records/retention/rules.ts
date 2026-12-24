@@ -97,7 +97,7 @@
  * A table a clock does not govern says `outside` there, with its reason. `waiver_records`
  * and course-form records remain unresolved under H-20260730-evidence-retention-period-deletion.
  */
-import type { RetainedTable } from "@/db/schema/facts";
+import type { RetainedTable } from "@/db/schema";
 import { isDeskOnlyCode } from "@/lib/records/activity";
 import { DAY_MS } from "@/lib/time/clock";
 

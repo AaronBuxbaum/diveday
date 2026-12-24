@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { RetainedTable } from "@/db/schema/facts";
+import type { RetainedTable } from "@/db/schema";
 import * as schema from "@/db/schema/index";
 import { userAccounts } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";

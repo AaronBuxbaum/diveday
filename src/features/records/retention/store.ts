@@ -3,7 +3,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { asText } from "@/db/platform/sql-values";
-import type { RetainedTable } from "@/db/schema/facts";
+import type { RetainedTable } from "@/db/schema";
 import {
   accountPasskeyChallenges,
   accountSessions,

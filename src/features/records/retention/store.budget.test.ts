@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import type { RetainedTable } from "@/db/schema/facts";
+import type { RetainedTable } from "@/db/schema";
 import {
   notificationSendQueue,
   retentionPruneState,

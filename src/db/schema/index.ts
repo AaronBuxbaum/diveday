@@ -32,6 +32,7 @@ export * from "./departure-desk";
 export * from "./dive-day";
 export * from "./dive-sites";
 export * from "./erasure";
+export type { RetainedTable } from "./facts";
 export * from "./funnel";
 export * from "./gear";
 export * from "./group-lists";
