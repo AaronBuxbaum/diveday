@@ -150,33 +150,7 @@ export function closureWarningFor(
   return lines.length > 0 ? lines.join(" ") : null;
 }
 
-/**
- * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language, decision 5): seven
- * columns of departures, the multi-day spans across them, the days somebody asked for, and the
- * week's pager.
- */
-// length-ok: over the limit when the rule was set
-export function boardWeekView({
-  shopSlug,
-  weekStartIso,
-  todayIso,
-  range,
-  weekRows,
-  weekAsks,
-  openRollCalls,
-  weekConflicts = new Map(),
-  crewByTrip,
-  boatMap,
-  yardWindows = new Map(),
-  shop,
-  boatCount,
-  hasUpcoming,
-  currency,
-  locale,
-  tz,
-  st,
-  lastYear,
-}: {
+type WeekViewInput = {
   shopSlug: string;
   weekStartIso: string;
   todayIso: string;
@@ -199,122 +173,145 @@ export function boardWeekView({
   st: StaffTranslator;
   /** The same week a year before. */
   lastYear?: LastYearWeek;
-}): BuilderWeek | null {
-  // The week, for `xl` and up (ADR 20260827-clearwater-surface-language, decision 5).
-  const boardPath = `/shop/${shopSlug}/schedule/board`;
-  const weekDayIsos = weekDates(weekStartIso);
-  // **Scanned, not ledgered**: a price read down a column of seven is a figure to compare, not a
-  // line to reconcile, so "$95" rather than "$95.00" — in the narrowest column the app has.
-  const weekMoney = (cents: number | null) =>
-    cents === null ? null : formatMoneyScanned(cents, currency, locale);
-  // Every departure that came home with its head count still open, whatever page the *stream* is
-  // on.
-  const weekRollCalls = new Map<string, { diveNumber: number; uncounted: number }>();
+};
+
+type RollCallGaps = Map<string, { diveNumber: number; uncounted: number }>;
+
+type WeekReading = Omit<WeekViewInput, "weekConflicts" | "yardWindows"> &
+  Required<Pick<WeekViewInput, "weekConflicts" | "yardWindows">> & {
+    rollCalls: RollCallGaps;
+    allUnpriced: boolean;
+  };
+
+/**
+ * **Scanned, not ledgered**: a price read down a column of seven is a figure to compare, not a
+ * line to reconcile, so "$95" rather than "$95.00", in the narrowest column the app has.
+ */
+function weekMoney(cents: number | null, { currency, locale }: WeekReading) {
+  return cents === null ? null : formatMoneyScanned(cents, currency, locale);
+}
+
+// Every departure that came home with its head count still open, whatever page the *stream* is on.
+function rollCallGaps(openRollCalls: WeekViewInput["openRollCalls"]): RollCallGaps {
+  const rollCalls = new Map<string, { diveNumber: number; uncounted: number }>();
   const badgeDay = new Map<string, number>();
   for (const open of openRollCalls) {
     const day = open.dayNumber ?? 1;
     if ((badgeDay.get(open.tripId) ?? day) !== day) continue;
     badgeDay.set(open.tripId, day);
-    weekRollCalls.set(open.tripId, { diveNumber: open.diveNumber, uncounted: open.uncounted });
+    rollCalls.set(open.tripId, { diveNumber: open.diveNumber, uncounted: open.uncounted });
   }
-  // The same "say a shared fact once" gate the stream's price banner uses: a whole week with no
-  // price anywhere is one condition, not seven warnings.
-  const weekAllUnpriced = weekIsWhollyUnpriced(weekRows);
-  const weekViewDays = weekDayIsos.map((iso) => {
-    // A calendar date has no instant in it, so it is formatted through a
-    // UTC-midnight reference rather than converted from the shop's zone —
-    // which would only risk shifting a column onto the wrong day.
-    const dayInstant = calendarDateToUtcMidnight(iso);
-    const parts = formatDayParts(dayInstant, locale, "UTC");
-    const label = formatShortDate(dayInstant, locale, "UTC");
-    const entries: WeekEntry[] = (weekRows.days[iso] ?? []).map((entry) => {
-      const timeRange = formatTimeRange(entry.startsAt, entry.endsAt, locale, tz);
-      const price = weekMoney(entry.priceCents);
-      const seats = st("schedule.week.seats", {
-        booked: entry.booked,
-        capacity: entry.capacity,
-      });
-      return {
-        tripId: entry.tripId,
-        dateIso: iso,
-        startTime: toTimeInputValue(utcToWallTime(entry.startsAt, tz)),
-        title: entry.title,
-        time: formatTime(entry.startsAt, locale, tz),
-        // **The site leads, because it is what differs.** Every title in a column shares its prefix
-        // — "Dawn Two-Tank — …", "Morning Two-Tank — …" — and a 150px column clips exactly the half
-        // that distinguishes one from the next, so the site is stated here where it survives and
-        // the title is clamped to a single line above it.
-        meta: weekEntryMeta({
-          status: entry.status,
-          sailedLabel: st("schedule.week.sailed"),
-          siteName: entry.diveSiteName,
-          // **Which hull, or why there isn't one**: a scheduling surface may not quietly stop
-          // saying what a departure is on. History, not the live fleet — a departure that sailed on
-          // a hull the shop has since deleted still says which one (ADR
-          // 20260820-every-delete-is-soft).
-          vessel:
-            entry.diveMode === "shore"
-              ? st("boats.modeShore")
-              : entry.diveMode === "pool"
-                ? st("boats.modePool")
-                : entry.boatId
-                  ? (boatMap.get(entry.boatId) ?? null)
-                  : null,
-          price,
-        }),
-        seatsLabel: seats,
-        // **Who is crewing it**, in the shop's own lead-first order. The row decides nothing with
-        // this — `WeekBoard` votes on the week's habit and prints only the departures that differ
-        // (`src/lib/crew-and-boats/usual-crew.ts`).
-        crew: shop.crewScheduleEnabled
-          ? (crewByTrip.get(entry.tripId) ?? []).map((member) => member.name)
-          : null,
-        crewAway: crewAwayLine(crewByTrip.get(entry.tripId), st, locale),
-        // The two numbers the bar is a picture of.
-        seats: { booked: entry.booked, capacity: entry.capacity },
-        rollCallOpen: weekRollCalls.get(entry.tripId) ?? null,
-        conflicts: weekConflicts.get(entry.tripId) ?? null,
-        // Single-day by construction: `weekBoard` returns a multi-day course as a span, never as a
-        // day entry, so an entry's move panel never has a block of days to warn about.
-        dayCount: 1,
-        status: entry.status,
-        // A rehearsal is unpriced by design and says so instead.
-        unpriced: entry.priceCents === null && !entry.isRehearsal && !weekAllUnpriced,
-        rehearsal: entry.isRehearsal,
-        // The same shape the stream's controls use, so "Move X, Mon Jul 20 7:00 AM – 11:00 AM"
-        // names one departure whichever composition a staffer is reading.
-        ref: `${entry.title}, ${label} ${timeRange}`,
-      };
-    });
-    return {
-      dateIso: iso,
-      weekday: parts.weekday,
-      dayNumber: parts.day,
-      label,
-      isToday: iso === todayIso,
-      isPast: iso < todayIso,
-      // The board's whole question, asked of a column: more departures than hulls, or one hull in
-      // two places.
-      boatWarning:
-        [
-          boatWarningFor(
-            { hasBoatDiving: shop.hasBoatDiving, boatCount, boatMap, locale, st },
-            weekRows.days[iso] ?? [],
-          ),
-          closureWarningFor(
-            { yardWindows, boatMap, locale, st },
-            iso,
-            weekRows.days[iso] ?? [],
-            weekRows.held,
-          ),
-        ]
-          .filter((line): line is string => line !== null)
-          .join(" ") || null,
-      entries,
-    };
+  return rollCalls;
+}
+
+function weekEntry(
+  entry: WeekReading["weekRows"]["days"][string][number],
+  iso: string,
+  dayLabel: string,
+  week: WeekReading,
+): WeekEntry {
+  const { boatMap, crewByTrip, weekConflicts, shop, locale, tz, st, rollCalls, allUnpriced } = week;
+  const timeRange = formatTimeRange(entry.startsAt, entry.endsAt, locale, tz);
+  const price = weekMoney(entry.priceCents, week);
+  const seats = st("schedule.week.seats", {
+    booked: entry.booked,
+    capacity: entry.capacity,
   });
+  return {
+    tripId: entry.tripId,
+    dateIso: iso,
+    startTime: toTimeInputValue(utcToWallTime(entry.startsAt, tz)),
+    title: entry.title,
+    time: formatTime(entry.startsAt, locale, tz),
+    // **The site leads, because it is what differs.** Every title in a column shares its prefix
+    // — "Dawn Two-Tank — …", "Morning Two-Tank — …" — and a 150px column clips exactly the half
+    // that distinguishes one from the next, so the site is stated here where it survives and
+    // the title is clamped to a single line above it.
+    meta: weekEntryMeta({
+      status: entry.status,
+      sailedLabel: st("schedule.week.sailed"),
+      siteName: entry.diveSiteName,
+      // **Which hull, or why there isn't one**: a scheduling surface may not quietly stop
+      // saying what a departure is on. History, not the live fleet — a departure that sailed on
+      // a hull the shop has since deleted still says which one (ADR
+      // 20260820-every-delete-is-soft).
+      vessel:
+        entry.diveMode === "shore"
+          ? st("boats.modeShore")
+          : entry.diveMode === "pool"
+            ? st("boats.modePool")
+            : entry.boatId
+              ? (boatMap.get(entry.boatId) ?? null)
+              : null,
+      price,
+    }),
+    seatsLabel: seats,
+    // **Who is crewing it**, in the shop's own lead-first order. The row decides nothing with
+    // this — `WeekBoard` votes on the week's habit and prints only the departures that differ
+    // (`src/lib/crew-and-boats/usual-crew.ts`).
+    crew: shop.crewScheduleEnabled
+      ? (crewByTrip.get(entry.tripId) ?? []).map((member) => member.name)
+      : null,
+    crewAway: crewAwayLine(crewByTrip.get(entry.tripId), st, locale),
+    // The two numbers the bar is a picture of.
+    seats: { booked: entry.booked, capacity: entry.capacity },
+    rollCallOpen: rollCalls.get(entry.tripId) ?? null,
+    conflicts: weekConflicts.get(entry.tripId) ?? null,
+    // Single-day by construction: `weekBoard` returns a multi-day course as a span, never as a
+    // day entry, so an entry's move panel never has a block of days to warn about.
+    dayCount: 1,
+    status: entry.status,
+    // A rehearsal is unpriced by design and says so instead.
+    unpriced: entry.priceCents === null && !entry.isRehearsal && !allUnpriced,
+    rehearsal: entry.isRehearsal,
+    // The same shape the stream's controls use, so "Move X, Mon Jul 20 7:00 AM – 11:00 AM"
+    // names one departure whichever composition a staffer is reading.
+    ref: `${entry.title}, ${dayLabel} ${timeRange}`,
+  };
+}
+
+function weekDay(iso: string, week: WeekReading): BuilderWeek["days"][number] {
+  const { weekRows, yardWindows, boatMap, shop, boatCount, todayIso, locale, st } = week;
+  // A calendar date has no instant in it, so it is formatted through a
+  // UTC-midnight reference rather than converted from the shop's zone —
+  // which would only risk shifting a column onto the wrong day.
+  const dayInstant = calendarDateToUtcMidnight(iso);
+  const parts = formatDayParts(dayInstant, locale, "UTC");
+  const label = formatShortDate(dayInstant, locale, "UTC");
+  const entries = (weekRows.days[iso] ?? []).map((entry) => weekEntry(entry, iso, label, week));
+  return {
+    dateIso: iso,
+    weekday: parts.weekday,
+    dayNumber: parts.day,
+    label,
+    isToday: iso === todayIso,
+    isPast: iso < todayIso,
+    // The board's whole question, asked of a column: more departures than hulls, or one hull in
+    // two places.
+    boatWarning:
+      [
+        boatWarningFor(
+          { hasBoatDiving: shop.hasBoatDiving, boatCount, boatMap, locale, st },
+          weekRows.days[iso] ?? [],
+        ),
+        closureWarningFor(
+          { yardWindows, boatMap, locale, st },
+          iso,
+          weekRows.days[iso] ?? [],
+          weekRows.held,
+        ),
+      ]
+        .filter((line): line is string => line !== null)
+        .join(" ") || null,
+    entries,
+  };
+}
+
+function weekSpans(weekDayIsos: readonly string[], week: WeekReading): WeekSpan[] {
+  const { weekRows, weekStartIso, crewByTrip, weekConflicts, locale, tz, st } = week;
+  const { rollCalls, allUnpriced } = week;
   const lastWeekDayIso = weekDayIsos.at(-1) ?? weekStartIso;
-  const weekViewSpans: WeekSpan[] = weekRows.spans.flatMap((span) => {
+  return weekRows.spans.flatMap((span) => {
     // A course that started before this week, or runs past it, is clamped to
     // the columns there are — it is the same object read from either week.
     const first = span.firstDay < weekStartIso ? 0 : weekDayIsos.indexOf(span.firstDay);
@@ -326,7 +323,7 @@ export function boardWeekView({
         title: span.title,
         // `joinFacts`, as a boat's meta is (`weekEntryMeta`): no wrapped line
         // of it starts with "·".
-        meta: joinFacts([weekMoney(span.priceCents), span.instructorName]),
+        meta: joinFacts([weekMoney(span.priceCents, week), span.instructorName]),
         seatsLabel: st("schedule.week.seats", { booked: span.booked, capacity: span.capacity }),
         // The course's own first day and departure time, not the column the bar happens to start
         // in: a run that began before this week still moves from where it really starts.
@@ -337,10 +334,10 @@ export function boardWeekView({
         startTime: toTimeInputValue(utcToWallTime(span.startsAt, tz)),
         dayCount: span.dayCount,
         status: span.status,
-        unpriced: span.priceCents === null && !weekAllUnpriced,
+        unpriced: span.priceCents === null && !allUnpriced,
         // A rehearsal is a single departure, never a multi-day span.
         rehearsal: false,
-        rollCallOpen: weekRollCalls.get(span.tripId) ?? null,
+        rollCallOpen: rollCalls.get(span.tripId) ?? null,
         conflicts: weekConflicts.get(span.tripId) ?? null,
         crewAway: crewAwayLine(crewByTrip.get(span.tripId), st, locale),
         ref: `${span.title}, ${formatCalendarDateRange(span.firstDay, span.lastDay, locale)}`,
@@ -348,24 +345,15 @@ export function boardWeekView({
       },
     ];
   });
-  // **A visible week with nothing in it is a dead end without this.** The grid renders whenever the
-  // *board* has something upcoming, which is not the same as this week having it: a shop whose next
-  // departure is ten days out lands on seven blank columns, and the stream that would have listed
-  // them is `display:none` at this width.
-  const weekIsEmpty =
-    weekViewSpans.length === 0 && weekViewDays.every((day) => day.entries.length === 0);
-  const weekNextDeparture =
-    weekIsEmpty && range.first
-      ? {
-          label: st("schedule.week.nothingThisWeek", {
-            date: formatShortDate(range.first, locale, tz),
-          }),
-          href: `${boardPath}?week=${calendarDateInTimezone(range.first, tz)}`,
-        }
-      : null;
-  // **The days somebody asked for, against the days as they stand.**
+}
+
+// **The days somebody asked for, against the days as they stand.**
+function weekAsked(
+  weekDayIsos: readonly string[],
+  { shopSlug, weekAsks, locale, st }: WeekReading,
+): BuilderWeek["asked"] {
   const { groups: weekAskGroups } = groupDateRequests(weekAsks, (row) => row);
-  const weekAsked = weekAskGroups
+  return weekAskGroups
     .filter((group) => weekDayIsos.includes(group.date))
     .map((group) => {
       const rows = group.entries.map((entry) => entry.request);
@@ -396,7 +384,46 @@ export function boardWeekView({
         ),
       };
     });
+}
 
+/**
+ * **The week, for `xl` and up** (ADR 20260827-clearwater-surface-language, decision 5): seven
+ * columns of departures, the multi-day spans across them, the days somebody asked for, and the
+ * week's pager.
+ */
+export function boardWeekView({
+  weekConflicts = new Map(),
+  yardWindows = new Map(),
+  ...input
+}: WeekViewInput): BuilderWeek | null {
+  const { shopSlug, weekStartIso, todayIso, range, weekRows, hasUpcoming, lastYear } = input;
+  const { locale, tz, st } = input;
+  const boardPath = `/shop/${shopSlug}/schedule/board`;
+  const weekDayIsos = weekDates(weekStartIso);
+  const lastWeekDayIso = weekDayIsos.at(-1) ?? weekStartIso;
+  // The same "say a shared fact once" gate the stream's price banner uses: a whole week with no
+  // price anywhere is one condition, not seven warnings.
+  const allUnpriced = weekIsWhollyUnpriced(weekRows);
+  const rollCalls = rollCallGaps(input.openRollCalls);
+  const week = { ...input, weekConflicts, yardWindows, rollCalls, allUnpriced };
+  const weekViewDays = weekDayIsos.map((iso) => weekDay(iso, week));
+  const weekViewSpans = weekSpans(weekDayIsos, week);
+  const asked = weekAsked(weekDayIsos, week);
+  // **A visible week with nothing in it is a dead end without this.** The grid renders whenever the
+  // *board* has something upcoming, which is not the same as this week having it: a shop whose next
+  // departure is ten days out lands on seven blank columns, and the stream that would have listed
+  // them is `display:none` at this width.
+  const weekIsEmpty =
+    weekViewSpans.length === 0 && weekViewDays.every((day) => day.entries.length === 0);
+  const weekNextDeparture =
+    weekIsEmpty && range.first
+      ? {
+          label: st("schedule.week.nothingThisWeek", {
+            date: formatShortDate(range.first, locale, tz),
+          }),
+          href: `${boardPath}?week=${calendarDateInTimezone(range.first, tz)}`,
+        }
+      : null;
   // Null while the board has nothing upcoming at all: the terminal empty state is the whole page at
   // every width, and seven empty columns beneath it would be the same nothing said twice.
   return hasUpcoming
@@ -406,7 +433,7 @@ export function boardWeekView({
         previousHref: `${boardPath}?week=${shiftWeek(weekStartIso, -1)}`,
         nextHref: `${boardPath}?week=${shiftWeek(weekStartIso, 1)}`,
         thisWeekHref: weekStartIso === weekStartOf(todayIso) ? null : boardPath,
-        allUnpriced: weekAllUnpriced,
+        allUnpriced,
         // **Counted from the drawn rows, not from the query.** A span replaces the day cells it
         // covers rather than joining them, so summing these two lists is summing exactly what a
         // reader can see — and a course cannot be counted twice by a tally reading the same rows
@@ -438,8 +465,8 @@ export function boardWeekView({
         nextDeparture: weekNextDeparture,
         days: weekViewDays,
         spans: weekViewSpans,
-        asked: weekAsked,
-        askedCount: st("schedule.week.askedDays", { days: weekAsked.length }),
+        asked,
+        askedCount: st("schedule.week.askedDays", { days: asked.length }),
       }
     : null;
 }

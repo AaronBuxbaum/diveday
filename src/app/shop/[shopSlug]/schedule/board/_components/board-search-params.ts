@@ -48,9 +48,11 @@ export const ADD_PANEL_PARAMS = [
 ] as const satisfies readonly (keyof BoardSearchParams)[];
 
 /** Result-only parameters are consumed by the board notice and scrubbed afterward. */
-const BOARD_RESULT_PARAMS = ["builder", "count", "created", "on", "result", "series"] as const;
-
-export function clearBoardResultParams(url: URL): URL {
-  for (const key of BOARD_RESULT_PARAMS) url.searchParams.delete(key);
-  return url;
-}
+export const BOARD_RESULT_PARAMS: string[] = [
+  "builder",
+  "count",
+  "created",
+  "on",
+  "result",
+  "series",
+];

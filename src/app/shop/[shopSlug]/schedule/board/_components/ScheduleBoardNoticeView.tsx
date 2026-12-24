@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   RescheduleHold,
   type RescheduleNoticeSnapshot,
 } from "@/app/shop/[shopSlug]/_components/RescheduleHold";
+import { FlashParams } from "@/components/FlashParams";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
-import { clearBoardResultParams } from "./board-search-params";
+import { BOARD_RESULT_PARAMS } from "./board-search-params";
 
 type BoardNotice = { tone: "success" | "danger" | "warning"; message: string };
 type GearNotice = { id: string; message: string };
@@ -27,38 +28,16 @@ export function ScheduleBoardNoticeView({
   /** Action-result identity, including the unique signed token for a move. */
   resultKey?: string;
 }) {
-  const firstGearNotice = gearMessage && resultId ? { id: resultId, message: gearMessage } : null;
-  const [gearNotices, setGearNotices] = useState<GearNotice[]>(() =>
-    firstGearNotice ? [firstGearNotice] : [],
-  );
-  const seenGearResults = useRef(new Set(firstGearNotice ? [firstGearNotice.id] : []));
+  const gearNotice = gearMessage && resultId ? { id: resultId, message: gearMessage } : null;
+  const [gearNotices, setGearNotices] = useState<GearNotice[]>(gearNotice ? [gearNotice] : []);
+  if (gearNotice && !gearNotices.some(({ id }) => id === gearNotice.id)) {
+    setGearNotices([...gearNotices, gearNotice]);
+  }
   const [activeNotice, setActiveNotice] = useState(initialNotice);
-  const [hasVerifiedHold, setHasVerifiedHold] = useState(Boolean(initialNotice));
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (gearMessage && resultId && !seenGearResults.current.has(resultId)) {
-      seenGearResults.current.add(resultId);
-      setGearNotices((current) => [...current, { id: resultId, message: gearMessage }]);
-    }
-  }, [gearMessage, resultId]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!resultKey) return;
-    const url = clearBoardResultParams(new URL(window.location.href));
-    const next = `${url.pathname}${url.search}${url.hash}`;
-    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-      window.history.replaceState(window.history.state, "", next);
-    }
-  }, [resultKey]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!initialNotice) return;
-    setActiveNotice(initialNotice);
-    setHasVerifiedHold(true);
-  }, [initialNotice]);
+  if (initialNotice && initialNotice !== activeNotice) setActiveNotice(initialNotice);
+  const consumedParams = resultKey ? (
+    <FlashParams key={resultKey} params={BOARD_RESULT_PARAMS} />
+  ) : null;
 
   const hasGearWarning = gearNotices.length > 0;
   const tone = hasGearWarning
@@ -69,32 +48,35 @@ export function ScheduleBoardNoticeView({
     (!notice && !hasGearWarning && !activeNotice) ||
     (gearMessage && !hasGearWarning && !activeNotice)
   )
-    return null;
+    return consumedParams;
 
   return (
-    <ShopNotice
-      tone={tone}
-      role={noticeRole(tone)}
-      className="mb-6"
-      persistent={hasVerifiedHold}
-      occurrenceKey={resultId}
-    >
-      {gearMessage ? (
-        hasGearWarning ? (
-          <div className="space-y-1">
-            {gearNotices.map((entry) => (
-              <p key={entry.id}>{entry.message}</p>
-            ))}
+    <>
+      {consumedParams}
+      <ShopNotice
+        tone={tone}
+        role={noticeRole(tone)}
+        className="mb-6"
+        persistent={activeNotice !== null}
+        occurrenceKey={resultId}
+      >
+        {gearMessage ? (
+          hasGearWarning ? (
+            <div className="space-y-1">
+              {gearNotices.map((entry) => (
+                <p key={entry.id}>{entry.message}</p>
+              ))}
+            </div>
+          ) : null
+        ) : (
+          notice?.message
+        )}
+        {activeNotice ? (
+          <div className="mt-2">
+            <RescheduleHold key={activeNotice.ticket.id} initialNotice={activeNotice} />
           </div>
-        ) : null
-      ) : (
-        notice?.message
-      )}
-      {activeNotice ? (
-        <div className="mt-2">
-          <RescheduleHold key={activeNotice.ticket.id} initialNotice={activeNotice} />
-        </div>
-      ) : null}
-    </ShopNotice>
+        ) : null}
+      </ShopNotice>
+    </>
   );
 }
