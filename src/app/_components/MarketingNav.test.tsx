@@ -1,26 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { auth } from "@/db/accounts/auth";
 import { requestLocale, setRequestLocale } from "@/test/fake-i18n-request";
+import "@/test/fake-sign-in";
 
-const auth = vi.fn();
-
-// harness-mock-ok: there when the rule was set
-vi.mock("@/db/accounts/auth", () => ({ auth: () => auth() }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
 
 const { MarketingNav } = await import("./MarketingNav");
 
+type Session = Awaited<ReturnType<typeof auth>>;
+
 function pendingSession() {
-  let resolve: (value: unknown) => void = () => {};
-  auth.mockReturnValue(
+  let resolve: (value: Session) => void = () => {};
+  vi.mocked(auth).mockReturnValue(
     new Promise((settle) => {
       resolve = settle;
     }),
   );
-  return (value: unknown) => resolve(value);
+  return (value: Session) => resolve(value);
 }
 
 beforeEach(() => {
-  auth.mockReset();
   setRequestLocale("es-ES");
 });
 
