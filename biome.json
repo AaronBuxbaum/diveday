@@ -656,9 +656,12 @@
         "src/db/crew-and-boats/**/*.test.tsx",
         "src/db/messages/**/*.test.ts",
         "src/db/messages/**/*.test.tsx",
+        "src/db/people/**/*.test.ts",
+        "src/db/people/**/*.test.tsx",
         "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
         "!src/db/certifications/cards-ledger.test.ts",
-        "!src/db/certifications/self-declared-cards.test.ts"
+        "!src/db/certifications/self-declared-cards.test.ts",
+        "!src/db/people/people.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

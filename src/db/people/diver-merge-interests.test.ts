@@ -6,6 +6,7 @@ import {
 } from "@/db/bookings/interests";
 import { interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -21,18 +22,18 @@ async function twoRecords() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("merge fixture needs the seeded owner");
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("merge fixture people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya@example.com",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { db, shop, owner, source, survivor };
 }
 

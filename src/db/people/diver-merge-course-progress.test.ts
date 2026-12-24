@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseSessionProgress, courses, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 const ctx = fileScopedShopContext();
@@ -17,18 +18,18 @@ describe("merging course session progress", () => {
       .limit(1);
     const [course] = await db.select({ id: courses.id }).from(courses).limit(1);
     if (!owner || !course) throw new Error("merge fixture needs the seeded owner and a course");
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-        { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("fixture people insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Maya Rivera",
+      phone: "+1 (305) 555-0142",
+      roles: [],
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Maya Rivera",
+      email: "maya@example.com",
+      roles: [],
+    });
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
     const tick = (personId: string, stepTitle: string) => ({
       shopId: shop.id,
       personId,

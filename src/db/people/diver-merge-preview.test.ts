@@ -14,7 +14,6 @@ import {
   peopleWithRemoved,
   personRoles,
   rentalFitProfiles,
-  shops,
   trips,
   tripsWithDeleted,
   waiverRecords,
@@ -23,6 +22,7 @@ import {
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertBooking, insertEach, insertPerson, insertRoles, insertShop } from "@/test/rows";
 import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -56,32 +56,24 @@ async function fixtures({ fresh = false }: { fresh?: boolean } = {}) {
     .orderBy(asc(trips.startsAt), asc(trips.id))
     .limit(1);
   if (!owner || !trip) throw new Error("fixture needs the seeded owner and a trip");
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      {
-        shopId: shop.id,
-        fullName: "Maya Rivera",
-        email: "maya.rivera+dive@gmail.com",
-        phone: "+1 305 555 0142",
-        emergencyContactName: "Luis Rivera",
-        emergencyContactPhone: "+1 305 555 0100",
-      },
-      {
-        shopId: shop.id,
-        fullName: "Maya R. Rivera",
-        email: "mayarivera@gmail.com",
-        phone: "+1 786 555 0199",
-        emergencyContactName: "Ana Rivera",
-        emergencyContactPhone: "+1 786 555 0111",
-      },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("fixture people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya.rivera+dive@gmail.com",
+    phone: "+1 305 555 0142",
+    emergencyContactName: "Luis Rivera",
+    emergencyContactPhone: "+1 305 555 0100",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya R. Rivera",
+    email: "mayarivera@gmail.com",
+    phone: "+1 786 555 0199",
+    emergencyContactName: "Ana Rivera",
+    emergencyContactPhone: "+1 786 555 0111",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { db, shop, owner, trip, source, survivor };
 }
 
@@ -189,12 +181,10 @@ describe("likely duplicates", () => {
       .update(peopleWithRemoved)
       .set({ phone: "+1 305 555 0142" })
       .where(eq(peopleWithRemoved.id, f.survivor.id));
-    const [namesake] = await f.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: f.shop.id, fullName: "Maya Rivera", phone: "+1 305 555 0142" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!namesake) throw new Error("insert failed");
-    await f.db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
+    const namesake = await insertPerson(f.db, f.shop.id, {
+      fullName: "Maya Rivera",
+      phone: "+1 305 555 0142",
+    });
     const candidates = await listDiverMergeCandidates(f.db, f.shop.id, f.source.id);
     // Phone and name outrank phone alone, whatever the alphabet says.
     expect(candidates.slice(0, 2).map((c) => [c.id, c.reasons])).toEqual([
@@ -205,19 +195,16 @@ describe("likely duplicates", () => {
 
   it("offers the same name and birth date, and never a namesake born on another day", async () => {
     const { db, shop } = ctx;
-    const rows = await db
-      .insert(peopleWithRemoved)
-      .values([
+    const rows = await insertEach(
+      [
         { shopId: shop.id, fullName: "Tomás Okafor", dateOfBirth: "1988-03-14" },
         { shopId: shop.id, fullName: "tomas okafor", dateOfBirth: "1988-03-14" },
         { shopId: shop.id, fullName: "Tomás Okafor", dateOfBirth: "2014-07-01" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
+      ],
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const [father, again, son] = rows;
     if (!father || !again || !son) throw new Error("insert failed");
-    await db
-      .insert(personRoles)
-      .values(rows.map((row) => ({ personId: row.id, role: "diver" as const })));
 
     const candidates = await listDiverMergeCandidates(db, shop.id, father.id);
     expect(candidates.find((c) => c.id === again.id)?.reasons).toEqual([
@@ -230,9 +217,7 @@ describe("likely duplicates", () => {
 describe("the merge preview", () => {
   it("lays both records side by side with the fields they disagree on", async () => {
     const f = await fixtures();
-    await f.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.source.id });
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.source.id });
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera", true);
     await f.db.insert(rentalFitProfiles).values([
       { shopId: f.shop.id, personId: f.source.id, bcdSize: "M", finSize: "M" },
@@ -260,10 +245,8 @@ describe("the merge preview", () => {
 
   it("names every departure both records hold a live seat on", async () => {
     const f = await fixtures();
-    await f.db.insert(bookings).values([
-      { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.source.id },
-      { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id },
-    ]);
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.source.id });
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.survivor.id });
     const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("booking_conflict");
     expect(preview?.sharedDepartures).toEqual([
@@ -274,16 +257,12 @@ describe("the merge preview", () => {
 
   it("says when the kept record's seat is the cancelled one, so the fix is keeping the other", async () => {
     const f = await fixtures();
-    await f.db.insert(bookings).values([
-      { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.source.id },
-      {
-        shopId: f.shop.id,
-        tripId: f.trip.id,
-        bookedAs: "diver",
-        personId: f.survivor.id,
-        status: "cancelled",
-      },
-    ]);
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.source.id });
+    await insertBooking(
+      f.db,
+      { shopId: f.shop.id, tripId: f.trip.id, personId: f.survivor.id },
+      { status: "cancelled" },
+    );
     const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("booking_conflict");
     expect(preview?.sharedDepartures).toEqual([
@@ -301,16 +280,12 @@ describe("the merge preview", () => {
   it("does not count a cancelled seat it leaves behind as moving (issue #2177)", async () => {
     const f = await fixtures();
     const before = await getDiverMergePreview(f.db, keepingSurvivor(f));
-    await f.db.insert(bookings).values([
-      {
-        shopId: f.shop.id,
-        tripId: f.trip.id,
-        bookedAs: "diver",
-        personId: f.source.id,
-        status: "cancelled",
-      },
-      { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id },
-    ]);
+    await insertBooking(
+      f.db,
+      { shopId: f.shop.id, tripId: f.trip.id, personId: f.source.id },
+      { status: "cancelled" },
+    );
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.survivor.id });
     const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBeNull();
     expect(preview?.sharedDepartures).toEqual([]);
@@ -392,9 +367,7 @@ describe("the merge preview", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - HOUR), endsAt: new Date(now + 2 * HOUR) })
       .where(eq(tripsWithDeleted.id, f.trip.id));
-    await f.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id });
+    await insertBooking(f.db, { shopId: f.shop.id, tripId: f.trip.id, personId: f.survivor.id });
     const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("departure_underway");
     expect(await merge(f)).toEqual({ ok: false, reason: "departure_underway" });
@@ -408,7 +381,7 @@ describe("the merge preview", () => {
 
   it("answers null rather than lay a staff record's details beside a diver's", async () => {
     const f = await fixtures();
-    await f.db.insert(personRoles).values({ personId: f.survivor.id, role: "captain" });
+    await insertRoles(f.db, f.survivor.id, "captain");
     expect(await getDiverMergePreview(f.db, keepingSurvivor(f))).toBeNull();
     expect(
       await getDiverMergePreview(f.db, {
@@ -417,11 +390,7 @@ describe("the merge preview", () => {
         survivorId: f.source.id,
       }),
     ).toBeNull();
-    const [roleless] = await f.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: f.shop.id, fullName: "Maya Rivera" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!roleless) throw new Error("insert failed");
+    const roleless = await insertPerson(f.db, f.shop.id, { fullName: "Maya Rivera", roles: [] });
     expect(
       await getDiverMergePreview(f.db, {
         shopId: f.shop.id,
@@ -440,17 +409,12 @@ describe("the merge preview", () => {
         survivorId: f.source.id,
       }),
     ).toBeNull();
-    const [otherShop] = await f.db
-      .insert(shops)
-      .values({ slug: `elsewhere-${f.source.id.slice(0, 8)}`, name: "Elsewhere", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("shop insert failed");
-    const [stranger] = await f.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Maya Rivera" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!stranger) throw new Error("insert failed");
-    await f.db.insert(personRoles).values({ personId: stranger.id, role: "diver" });
+    const otherShop = await insertShop(f.db, {
+      slug: `elsewhere-${f.source.id.slice(0, 8)}`,
+      name: "Elsewhere",
+      timezone: "UTC",
+    });
+    const stranger = await insertPerson(f.db, otherShop.id, { fullName: "Maya Rivera" });
     expect(
       await getDiverMergePreview(f.db, {
         shopId: f.shop.id,
@@ -473,11 +437,11 @@ describe("choosing which value wins", () => {
   it("revokes source capabilities when a merge repoints a seat", async () => {
     const f = await fixtures();
     const now = nowDate();
-    const [sourceSeat] = await f.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.source.id })
-      .returning();
-    if (!sourceSeat) throw new Error("source seat insert failed");
+    const sourceSeat = await insertBooking(f.db, {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      personId: f.source.id,
+    });
     const capability = await issueBookingCapability(f.db, {
       shopId: f.shop.id,
       bookingId: sourceSeat.id,
@@ -635,33 +599,29 @@ describe("two people's legal records", () => {
     const f = await fixtures();
     // A parent and a child under one name, nothing else in common, and only
     // the parent's record carries a date: the case B1 of the domain review.
-    const [parent, child] = await f.db
-      .insert(peopleWithRemoved)
-      .values([
-        {
-          shopId: f.shop.id,
-          fullName: "Ana Sol",
-          email: "ana.sol@example.com",
-          dateOfBirth: "1980-02-02",
-        },
-        { shopId: f.shop.id, fullName: "Ana Sol", email: "anasol.kid@example.com" },
-      ])
-      .returning();
-    if (!parent || !child) throw new Error("insert failed");
-    await f.db.insert(personRoles).values([
-      { personId: parent.id, role: "diver" },
-      { personId: child.id, role: "diver" },
-    ]);
+    const parent = await insertPerson(f.db, f.shop.id, {
+      fullName: "Ana Sol",
+      email: "ana.sol@example.com",
+      dateOfBirth: "1980-02-02",
+      roles: [],
+    });
+    const child = await insertPerson(f.db, f.shop.id, {
+      fullName: "Ana Sol",
+      email: "anasol.kid@example.com",
+      roles: [],
+    });
+    await insertRoles(f.db, parent.id, "diver");
+    await insertRoles(f.db, child.id, "diver");
     const now = nowDate().getTime();
     await f.db
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now + 48 * HOUR), endsAt: new Date(now + 52 * HOUR) })
       .where(eq(tripsWithDeleted.id, f.trip.id));
-    const [seat] = await f.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: child.id })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("booking insert failed");
+    const seat = await insertBooking(f.db, {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      personId: child.id,
+    });
     const yesterday = new Date(nowDate().getTime() - 24 * HOUR);
     const hold = await signedRelease(f.db, f.shop.id, child.id, "Ana Sol", true, {
       status: "medical_review",
@@ -791,12 +751,7 @@ describe("adversarial merges", () => {
   it("refuses a record already merged, from either side", async () => {
     const f = await fixtures();
     expect((await merge(f)).ok).toBe(true);
-    const [third] = await f.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: f.shop.id, fullName: "Maya Rivera" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!third) throw new Error("insert failed");
-    await f.db.insert(personRoles).values({ personId: third.id, role: "diver" });
+    const third = await insertPerson(f.db, f.shop.id, { fullName: "Maya Rivera" });
     // Merging the merged-away record again, into anyone.
     expect(await merge(f, { survivorId: third.id })).toEqual({
       ok: false,

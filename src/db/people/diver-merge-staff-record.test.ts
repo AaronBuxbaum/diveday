@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 const ctx = fileScopedShopContext();
@@ -17,18 +18,18 @@ const HOUR = 3_600_000;
  */
 async function pair(tag: string) {
   const { db, shop } = ctx;
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: `Merge ${tag}`, email: `${tag}-old@example.com` },
-      { shopId: shop.id, fullName: `Merge ${tag}`, email: `${tag}-new@example.com` },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("fixture insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: `Merge ${tag}`,
+    email: `${tag}-old@example.com`,
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: `Merge ${tag}`,
+    email: `${tag}-new@example.com`,
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   const [owner] = await db
     .select({ id: peopleWithRemoved.id })
     .from(peopleWithRemoved)
@@ -74,11 +75,7 @@ describe("diver merge, staff records", () => {
       const { db, shop } = ctx;
       const p = await pair(`crew-${side}`);
       const trip = await departure();
-      await db.insert(tripAssignments).values({
-        tripId: trip.id,
-        personId: p[side].id,
-        shopId: shop.id,
-      });
+      await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: p[side].id });
       expect(await merge(p)).toMatchObject({ ok: false, reason: "staff_record" });
     });
   }

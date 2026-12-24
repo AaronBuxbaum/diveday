@@ -12,7 +12,6 @@ import {
   priorVisits,
   recapPulses,
   rentalFitProfiles,
-  shops,
   tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
@@ -25,6 +24,7 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertCard, insertPerson, insertRoles, insertShop } from "@/test/rows";
 import {
   DIVER_MERGE_COUNT_GROUPS,
   listDiverMergeCandidates,
@@ -47,18 +47,18 @@ async function mergeFixtures() {
     .limit(1);
   if (!owner || !trip) throw new Error("merge fixture needs the seeded owner and a trip");
 
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("merge fixture people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya@example.com",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { db, shop, owner, trip, source, survivor };
 }
 
@@ -110,12 +110,10 @@ describe("diver record merge", () => {
       expect.objectContaining({ id: survivor.id, reasons: ["same_phone", "same_name"] }),
     );
 
-    const [phoneMatch] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Jules Other", phone: "+1 305 555 0142" })
-      .returning();
-    if (!phoneMatch) throw new Error("phone candidate insert failed");
-    await db.insert(personRoles).values({ personId: phoneMatch.id, role: "diver" });
+    const phoneMatch = await insertPerson(db, shop.id, {
+      fullName: "Jules Other",
+      phone: "+1 305 555 0142",
+    });
     const withPhone = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(withPhone.find((candidate) => candidate.id === phoneMatch.id)?.reasons).toContain(
       "same_phone",
@@ -124,17 +122,19 @@ describe("diver record merge", () => {
 
   it("moves diver history atomically and leaves activity subjects on the original id", async () => {
     const { db, shop, owner, trip, source, survivor } = await mergeFixtures();
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: source.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: source.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "MAYA-OW-1",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: source.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: source.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "MAYA-OW-1",
+        status: "verified",
+      },
+    );
     await db.insert(rentalFitProfiles).values({
       shopId: shop.id,
       personId: source.id,
@@ -148,11 +148,11 @@ describe("diver record merge", () => {
       dedupeKey: "prior-maya-1",
       importedAt: new Date("2025-05-03T00:00:00.000Z"),
     });
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: source.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("booking fixture insert failed");
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: source.id,
+    });
     await db.insert(internalNotes).values({
       shopId: shop.id,
       personId: source.id,
@@ -236,10 +236,8 @@ describe("diver record merge", () => {
 
   it("refuses a shared trip, anonymized source, and unauthorized actor without moving rows", async () => {
     const { db, shop, owner, trip, source, survivor } = await mergeFixtures();
-    await db.insert(bookings).values([
-      { bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: source.id },
-      { bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: survivor.id },
-    ]);
+    await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: source.id });
+    await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: survivor.id });
     expect(
       await mergeDiverRecords({
         db,
@@ -482,17 +480,12 @@ describe("merging the no-certification stamp", () => {
 describe("merge tenant isolation", () => {
   it("refuses a survivor that belongs to another shop", async () => {
     const { db, shop, owner, source } = await mergeFixtures();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ slug: `other-${source.id.slice(0, 8)}`, name: "Other Shop", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("second shop insert failed");
-    const [foreign] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Maya Rivera" })
-      .returning();
-    if (!foreign) throw new Error("foreign person insert failed");
-    await db.insert(personRoles).values({ personId: foreign.id, role: "diver" });
+    const otherShop = await insertShop(db, {
+      slug: `other-${source.id.slice(0, 8)}`,
+      name: "Other Shop",
+      timezone: "UTC",
+    });
+    const foreign = await insertPerson(db, otherShop.id, { fullName: "Maya Rivera" });
 
     expect(
       await mergeDiverRecords({
@@ -534,17 +527,15 @@ describe("merge tenant isolation", () => {
   /** The candidate list is the door to the merge, and never crosses a shop. */
   it("never offers another shop's diver as a duplicate", async () => {
     const { db, shop, source } = await mergeFixtures();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ slug: `other2-${source.id.slice(0, 8)}`, name: "Other Shop 2", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("second shop insert failed");
-    const [foreign] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" })
-      .returning();
-    if (!foreign) throw new Error("foreign person insert failed");
-    await db.insert(personRoles).values({ personId: foreign.id, role: "diver" });
+    const otherShop = await insertShop(db, {
+      slug: `other2-${source.id.slice(0, 8)}`,
+      name: "Other Shop 2",
+      timezone: "UTC",
+    });
+    const foreign = await insertPerson(db, otherShop.id, {
+      fullName: "Maya Rivera",
+      phone: "+1 (305) 555-0142",
+    });
 
     const candidates = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(candidates.map((candidate) => candidate.id)).not.toContain(foreign.id);
@@ -704,12 +695,7 @@ describe("merging a diver's signed releases (issue #2080)", () => {
       survivorId: survivor.id,
       actorPersonId: owner.id,
     });
-    const [third] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Maya Rivera" })
-      .returning();
-    if (!third) throw new Error("third record insert failed");
-    await db.insert(personRoles).values({ personId: third.id, role: "diver" });
+    const third = await insertPerson(db, shop.id, { fullName: "Maya Rivera" });
 
     const again = await mergeDiverRecords({
       db,

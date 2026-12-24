@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, peopleWithRemoved } from "@/db/schema";
+import { people } from "@/db/schema";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertPerson } from "@/test/rows";
 import { personSearchMatch } from "./person-search";
 
 const ctx = fileScopedShopContext();
@@ -20,11 +21,7 @@ const ctx = fileScopedShopContext();
  */
 describe("personSearchMatch", () => {
   async function seatedDiver(db: AppDb, shopId: string, fullName: string, phone: string) {
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName, phone })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
+    const person = await insertPerson(db, shopId, { fullName, phone });
     return person;
   }
 
@@ -96,11 +93,10 @@ describe("personSearchMatch", () => {
 
   it("matches name and email as before, and nothing on an empty query", async () => {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Priya Namesake", email: "namesake@example.com" })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Priya Namesake",
+      email: "namesake@example.com",
+    });
 
     expect(await matches(db, shop.id, "namesake")).toContain(person.id);
     expect(await matches(db, shop.id, "NAMESAKE@example")).toContain(person.id);
@@ -131,12 +127,10 @@ describe("personSearchMatch", () => {
   it("treats % and _ as the characters typed, not as wildcards", async () => {
     const { db, shop } = ctx;
     const plain = await seatedDiver(db, shop.id, "Wildcard Plain", "+13055550111");
-    const literal = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Wildcard Odd", email: "odd_100%@example.com" })
-      .returning()
-      .then(([row]) => row);
-    if (!literal) throw new Error("person insert returned no row");
+    const literal = await insertPerson(db, shop.id, {
+      fullName: "Wildcard Odd",
+      email: "odd_100%@example.com",
+    });
 
     expect(await matches(db, shop.id, "%")).toEqual([literal.id]);
     expect(await matches(db, shop.id, "Wildcard_Plain")).toEqual([]);
