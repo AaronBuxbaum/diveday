@@ -11,6 +11,7 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import {
   countPendingCrewNotices,
   flushUrgentCrewNotices,
@@ -128,16 +129,12 @@ describe("the write path", () => {
     const { db, shop, owner, crew } = await context();
     const first = await departure(3);
     // A second departure in the same hours: the clash guard refuses it.
-    const [clashing] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Same hours",
-        capacity: 10,
-        startsAt: first.startsAt,
-        endsAt: first.endsAt,
-      })
-      .returning();
+    const clashing = await insertTrip(db, shop.id, {
+      title: "Same hours",
+      capacity: 10,
+      startsAt: first.startsAt,
+      endsAt: first.endsAt,
+    });
     const as = { actorPersonId: owner.id };
     await changeTripCrew(db, shop.id, first.id, { operation: "assign", personId: crew.id }, as);
     expect(

@@ -652,6 +652,8 @@
         "src/db/bookings/**/*.test.tsx",
         "src/db/certifications/**/*.test.ts",
         "src/db/certifications/**/*.test.tsx",
+        "src/db/crew-and-boats/**/*.test.ts",
+        "src/db/crew-and-boats/**/*.test.tsx",
         "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
         "!src/db/certifications/cards-ledger.test.ts",
         "!src/db/certifications/self-declared-cards.test.ts"

@@ -4,12 +4,9 @@ import { describe, expect, it } from "vitest";
 import { createStaffCredential } from "@/db/accounts/staff-credentials";
 import { createBooking } from "@/db/bookings/bookings";
 import {
-  bookings,
   courses,
   crewAssignmentRequests,
   crewAvailabilityBlocks,
-  peopleWithRemoved,
-  personRoles,
   staffCredentials,
 } from "@/db/schema";
 import { createTrip, setTripCrew } from "@/db/trips/trips";
@@ -20,6 +17,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import {
   decideCrewAssignmentRequest,
   decideCrewAvailabilityBlock,
@@ -47,11 +45,10 @@ async function context() {
 
 /** A live person of this shop who is not staff — the classic wrong actor. */
 async function diverPerson(db: Awaited<ReturnType<typeof context>>["db"], shopId: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Just A Diver", email: `diver-${randomUUID()}@x.test` })
-    .returning();
-  await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+  const person = await insertPerson(db, shopId, {
+    fullName: "Just A Diver",
+    email: `diver-${randomUUID()}@x.test`,
+  });
   return person;
 }
 
@@ -635,18 +632,11 @@ describe("tripRatioGapNeedsInstructor", () => {
       ).toMatchObject({ ok: true });
     }
     for (let i = withinRatio; i < withinRatio + overBy; i++) {
-      const [extraDiver] = await db
-        .insert(peopleWithRemoved)
-        .values({
-          shopId: shop.id,
-          fullName: `Ratio Diver ${i}`,
-          email: `crew-request-${tag}-diver-${i}@example.com`,
-        })
-        .returning();
-      if (!extraDiver) throw new Error("failed to insert extra diver");
-      await db
-        .insert(bookings)
-        .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: extraDiver.id });
+      const extraDiver = await insertPerson(db, shop.id, {
+        fullName: `Ratio Diver ${i}`,
+        email: `crew-request-${tag}-diver-${i}@example.com`,
+      });
+      await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: extraDiver.id });
     }
     return { db, shop, trip };
   }

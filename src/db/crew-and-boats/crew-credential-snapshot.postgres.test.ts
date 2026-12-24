@@ -2,18 +2,14 @@ import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import {
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  tripAssignments,
-} from "@/db/schema";
+import { personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { ensureTripAssignment, insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 
 describePostgres("crew boarding credential observation", () => {
   it("captures only committed credentials when a renewal is blocked, then sees the committed renewal", async () => {
@@ -25,10 +21,11 @@ describePostgres("crew boarding credential observation", () => {
     const trips = await upcomingTripsWithCounts(pg.db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!staff || !trip) throw new Error("staff or trip missing");
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: staff.person.id,
+    });
     const card = await createStaffCredential(pg.db, {
       shopId: shop.id,
       personId: staff.person.id,
@@ -98,15 +95,11 @@ describePostgres("crew boarding credential observation", () => {
       row.title.startsWith("Two-Tank Reef"),
     );
     if (!owner || !trip) throw new Error("owner or trip missing");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Former crew" })
-      .returning();
-    if (!person) throw new Error("person missing");
-    await pg.db.insert(personRoles).values({ personId: person.id, role: "captain" });
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Former crew",
+      roles: ["captain"],
+    });
+    await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: person.id });
     await createStaffCredential(pg.db, {
       shopId: shop.id,
       personId: person.id,
@@ -127,7 +120,7 @@ describePostgres("crew boarding credential observation", () => {
       }),
     ).toMatchObject({ ok: true });
     await pg.db.delete(personRoles).where(eq(personRoles.personId, person.id));
-    await pg.db.insert(personRoles).values({ personId: person.id, role: "diver" });
+    await insertRoles(pg.db, person.id, "diver");
     const gate = await holdRowLock(pg, sql`select id from trips where id = ${trip.id} for update`);
     const board = recordCrewRollCall(pg.connect(), {
       shopId: shop.id,

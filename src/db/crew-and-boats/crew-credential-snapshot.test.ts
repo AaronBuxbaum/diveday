@@ -2,18 +2,14 @@ import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import {
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  tripAssignments,
-} from "@/db/schema";
+import { personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment, insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -24,10 +20,7 @@ describe("crew credential evidence on live boarding marks", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!staff || !trip) throw new Error("seed crew or departure missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staff.person.id });
     const card = await createStaffCredential(db, {
       shopId: shop.id,
       personId: staff.person.id,
@@ -74,10 +67,7 @@ describe("crew credential evidence on live boarding marks", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!staff || !trip) throw new Error("seed crew or departure missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staff.person.id });
     const card = await createStaffCredential(db, {
       shopId: shop.id,
       personId: staff.person.id,
@@ -137,10 +127,7 @@ describe("crew credential evidence on live boarding marks", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!staff || !trip) throw new Error("seed crew or departure missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staff.person.id });
     const at = nowDate();
     expect(
       await recordCrewRollCall(db, {
@@ -178,15 +165,8 @@ describe("crew credential evidence on live boarding marks", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!owner || !trip) throw new Error("owner or trip missing");
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Former crew" })
-      .returning();
-    if (!person) throw new Error("person missing");
-    await db.insert(personRoles).values({ personId: person.id, role: "captain" });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
+    const person = await insertPerson(db, shop.id, { fullName: "Former crew", roles: ["captain"] });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: person.id });
     const card = await createStaffCredential(db, {
       shopId: shop.id,
       personId: person.id,
@@ -208,7 +188,7 @@ describe("crew credential evidence on live boarding marks", () => {
       }),
     ).toMatchObject({ ok: true });
     await db.delete(personRoles).where(eq(personRoles.personId, person.id));
-    await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+    await insertRoles(db, person.id, "diver");
     expect(
       await anonymizeDiver(db, {
         shopId: shop.id,
