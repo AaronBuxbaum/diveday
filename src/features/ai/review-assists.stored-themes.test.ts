@@ -9,7 +9,7 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext({ history: true });
 const now = new Date("2026-10-19T12:00:00.000Z");
 
-async function themesStoredAs(value: unknown) {
+async function themesStoredAs(value: Record<string, unknown>) {
   await recordAssistResult(ctx.db, {
     shopId: ctx.shop.id,
     feature: REVIEW_THEMES_FEATURE,
@@ -50,6 +50,6 @@ it("shows the themes that are whole and skips the ones that are not", async () =
   ]);
 });
 
-it.each(["themes", { themes: "Briefings" }, {}])("shows nothing for %j", async (value) => {
+it.each([{ themes: "Briefings" }, {}])("shows nothing for %j", async (value) => {
   expect(await themesStoredAs(value)).toEqual([]);
 });

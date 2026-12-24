@@ -3,6 +3,7 @@ import { webFetchTool } from "@/features/ai/claude";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { parseDeskHours } from "@/lib/messages/desk-hours";
 import { majorToMinor, maxPriceMinor } from "@/lib/money/money";
+import type { SetupLine } from "@/lib/shop-setup/setup-line";
 
 /**
  * **Setting a shop up from its own website** (ADR 20261018-claude-assists; the
@@ -85,51 +86,6 @@ export function websiteReadingCall(input: {
     maxTokens: 8_000,
   };
 }
-
-/** What a line proposes, by the writer that would take it. */
-const SETUP_LINE_KINDS = [
-  "tagline",
-  "description",
-  "phone",
-  "deskHours",
-  "coursePrice",
-  "departure",
-  "policy",
-] as const;
-export type SetupLineKind = (typeof SETUP_LINE_KINDS)[number];
-
-type SetupLineStatus = "open" | "accepted" | "dismissed";
-
-/**
- * One proposal as it is stored and shown. `text` is what would be written
- * (the tagline, the phone, a departure's title, a policy); the other fields
- * are present for the kinds that need them.
- */
-export type SetupLine = {
-  key: string;
-  kind: SetupLineKind;
-  text: string;
-  source: string;
-  status: SetupLineStatus;
-  courseId?: string;
-  priceCents?: number;
-  startTime?: string;
-  opensMinute?: number;
-  closesMinute?: number;
-};
-
-const SetupLineSchema = z.object({
-  key: z.string(),
-  kind: z.enum(SETUP_LINE_KINDS),
-  text: z.string(),
-  source: z.string(),
-  status: z.enum(["open", "accepted", "dismissed"]),
-  courseId: z.string().optional(),
-  priceCents: z.number().int().optional(),
-  startTime: z.string().optional(),
-  opensMinute: z.number().int().optional(),
-  closesMinute: z.number().int().optional(),
-});
 
 /** The bounds of the writers each kind lands in, so an accepted line always saves. */
 const SETUP_LIMITS = {
@@ -221,10 +177,4 @@ export function setupLines(
     if (value) push({ kind: "policy", text: value, source: source(item.source) });
   }
   return lines;
-}
-
-/** The stored lines, re-read: a row that no longer parses is no proposal at all. */
-export function readSetupLines(raw: unknown): SetupLine[] {
-  const parsed = z.array(SetupLineSchema).safeParse(raw);
-  return parsed.success ? parsed.data : [];
 }

@@ -182,7 +182,10 @@ describe("recording a paper waiver from the diver record", () => {
     // The case the booking-shaped writer could not serve, and the reason this
     // ADR exists: somebody hands the release over months before they book.
     const { db, shop } = await context();
-    const person = await insertPerson(db, shop.id, { fullName: "Paperwork Early Pat" });
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Paperwork Early Pat",
+      roles: [],
+    });
     expect(await db.select().from(bookings).where(eq(bookings.personId, person.id))).toHaveLength(
       0,
     );

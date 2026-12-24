@@ -59,9 +59,10 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 - **Change the schema through the schema-change skill**: `pnpm db:generate --name`, then before
   you push run the four coverage guards by path (the **verify** skill's checklist, step 3). `drizzle/`
   is generated (settings deny editing it). Its first folder is the baseline (ADR 20261121-one-baseline-migration).
-- **A new JSON column is `jsonOf(name, shape)`** (`src/db/schema/json.ts`): a write its zod shape
-  refuses throws, and a test's reads are checked too. An object shape is `z.strictObject`, so an
-  unknown key is refused, not dropped. The bare `jsonb(` columns left are waiting for their shape.
+- **A JSON column is `jsonOf(name, shape)`** (`src/db/schema/json.ts`; the `bareJsonb` lint rule): a
+  write its zod shape refuses throws, and a test's reads are checked too. An object shape is
+  `z.strictObject`, so an unknown key is refused. A crew mark or a signed waiver must always save:
+  its shape is `z.object` with `wordOf` for listed words, so an unknown key or word is stored as given.
 - **A test that reads "the latest" calls `advanceClock`** (`src/test/clock.ts`) between writes.
 - **There is no legacy**: drop what nothing writes, delete code that only tolerates old rows, write
   no backfill or dual-read for pre-pilot data (H-20260815-no-legacy). It does not relax the destructive-migration

@@ -224,6 +224,10 @@ Refuses, on the seat's path (`src/db/bookings/bookings/**`, `src/features/bookin
 
 Refuses `.defaultNow()` in `src/db/schema/**` outside `columns.ts` and tests. A column that defaults to now is `appNowTimestamp`, which keeps the database default for raw SQL and stamps a Drizzle insert with the app clock, so a row made under a pinned `DIVEDAY_CLOCK` carries that time. It replaces the source-reading case of `schema-clock-default.test.ts`; the behaviour cases stay there. Tests: `scripts/lint-rules/schemaClock.test.mjs`.
 
+## bareJsonb
+
+Refuses `jsonb(...)`, and importing `jsonb` under another name, in `src/db/schema/**` outside tests. A JSON column is `jsonOf(name, shape)` (`src/db/schema/json.ts`), which checks each write against its zod shape; `.$type` checks nothing. Content that really is open says so in its shape: `textRecord`, `scalarRecord` or `jsonObject`. There is no exception. Tests: `scripts/lint-rules/bareJsonb.test.mjs`.
+
 ## digestBlindSession
 
 Refuses the identifiers `listSessions`, `revokeSession`, `revokeSessions` and `revokeOtherSessions` in `src` outside tests. A session token is stored as its SHA-256, so those better-auth APIs can only hand back or match the digest; the handler refuses their paths (`DIGEST_BLIND_SESSION_PATHS`, proved in `auth-session-token.test.ts`). It replaces that file's walk of `src` for the names. Tests: `scripts/lint-rules/digestBlindSession.test.mjs`.

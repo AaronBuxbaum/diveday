@@ -6,7 +6,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -15,10 +14,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DraftShopAnswers, ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
+import { z } from "zod";
+import { draftShopAnswers, shopAnswers, shopQuestions } from "@/lib/waivers/waiver-shapes";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf } from "./json";
 import { notificationDeliveryStatus, notificationProviderStatus } from "./notifications";
 
 /**
@@ -44,7 +45,7 @@ export const waiverTemplates = pgTable(
      * **The shop's own questions on this version** (glossary *Shop question*), pinned by
      * `waiver_records.template_id`. They inform and never gate (`parseShopQuestions`).
      */
-    questions: jsonb("questions").$type<ShopQuestion[]>().notNull().default([]),
+    questions: jsonOf("questions", shopQuestions).notNull().default([]),
     /** ADR 20260820-every-delete-is-soft. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -107,23 +108,25 @@ export type WaiverSignedVia = (typeof waiverSignedVia.enumValues)[number];
  * A completed medical questionnaire, pinned to the questionnaire id and version it answered so
  * signed evidence is never re-read by a later edit.
  */
-export type MedicalAnswers = {
-  questionnaireId: string;
-  questionnaireVersion: number;
-  responses: Record<string, boolean>;
-};
+const medicalAnswers = z.object({
+  questionnaireId: z.string(),
+  questionnaireVersion: z.number(),
+  responses: z.record(z.string(), z.boolean()),
+});
+export type MedicalAnswers = z.infer<typeof medicalAnswers>;
 
 /**
  * A minor's release guardian section as saved for later: strings as typed, never what the record
  * attests to.
  */
-export type DraftGuardian = {
-  name: string | null;
-  relationship: string | null;
-  email: string | null;
+const draftGuardian = z.object({
+  name: z.string().nullable(),
+  relationship: z.string().nullable(),
+  email: z.string().nullable(),
   /** Kept across a refusal, as `waiver_drafts.acknowledged` is. */
-  acknowledged: boolean;
-};
+  acknowledged: z.boolean(),
+});
+export type DraftGuardian = z.infer<typeof draftGuardian>;
 
 /**
  * One issued link, one row. Completed rows are immutable evidence.
@@ -170,7 +173,7 @@ export const waiverRecords = pgTable(
     recordedByPersonId: uuid("recorded_by_person_id"),
     consentedAt: timestamp("consented_at", { withTimezone: true }),
     signedAt: timestamp("signed_at", { withTimezone: true }),
-    medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
+    medicalAnswers: jsonOf("medical_answers", medicalAnswers),
     medicalReviewRequired: boolean("medical_review_required").notNull().default(false),
     /**
      * **A physician cleared this diver to dive, and staff recorded it.** Why:
@@ -234,7 +237,7 @@ export const waiverRecords = pgTable(
      * never the client; null when none was asked, never `[]`. Sealed only when not null, so older
      * seals verify. Informs, never gates; destroyed by erasure.
      */
-    shopAnswers: jsonb("shop_answers").$type<ShopAnswer[]>(),
+    shopAnswers: jsonOf("shop_answers", shopAnswers),
     /**
      * **The medical alert for the crew** (glossary), the diver's own words (`readMedicalAlert`).
      * Informs and never gates. Sealed only when not null; read per `canReadMedicalAlert`; destroyed by
@@ -410,11 +413,11 @@ export const waiverDrafts = pgTable(
     linkId: uuid("link_id"),
     signerName: text("signer_name"),
     acknowledged: boolean("acknowledged").notNull().default(false),
-    medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
+    medicalAnswers: jsonOf("medical_answers", medicalAnswers),
     /** As typed, unvalidated. */
-    guardian: jsonb("guardian").$type<DraftGuardian>(),
+    guardian: jsonOf("guardian", draftGuardian),
     /** Re-validated on load. */
-    shopAnswers: jsonb("shop_answers").$type<DraftShopAnswers>(),
+    shopAnswers: jsonOf("shop_answers", draftShopAnswers),
     medicalAlert: text("medical_alert"),
     savedAt: appNowTimestamp("saved_at").notNull(),
   },
