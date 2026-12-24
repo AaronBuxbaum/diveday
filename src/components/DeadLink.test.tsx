@@ -17,9 +17,9 @@ describe("DeadLink", () => {
   it("says the one heading and the default next step under the wordmark", () => {
     const { container } = render(<DeadLink t={t} />);
     expect(screen.getByRole("heading", { name: "This link no longer works" })).toBeTruthy();
-    expect(screen.getByText("Ask the shop for a fresh link.")).toBeTruthy();
+    expect(screen.getByText(t("common.deadLinkNext"))).toBeTruthy();
     expect(container.textContent).toContain("DiveDay");
-    expect(screen.getByRole("link", { name: "Go to DiveDay" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("common.diveDayDoor") })).toBeTruthy();
   });
 
   it("keeps a page's own next step, and the wordmark, beside a named shop", () => {
@@ -27,11 +27,11 @@ describe("DeadLink", () => {
       <DeadLink t={t} next="We can email you a fresh one." shop={SHOP} />,
     );
     expect(screen.getByText("We can email you a fresh one.")).toBeTruthy();
-    expect(screen.queryByText("Ask the shop for a fresh link.")).toBeNull();
+    expect(screen.queryByText(t("common.deadLinkNext"))).toBeNull();
     expect(container.textContent).toContain("Blue Mantis Divers");
     expect(container.textContent).toContain("DiveDay");
     // The shop's hand, never DiveDay's sales door.
-    expect(screen.queryByRole("link", { name: "Go to DiveDay" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("common.diveDayDoor") })).toBeNull();
   });
 
   it("names nobody and offers no door on an account link", () => {
