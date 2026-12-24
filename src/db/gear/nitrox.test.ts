@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createCard, deleteCard, reviewCard, unreviewCard } from "@/db/boarding/readiness";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, peopleWithRemoved } from "@/db/schema";
@@ -9,14 +10,7 @@ import { restoreCard } from "@/features/certifications/card-restore";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  createNitroxCertification,
-  deleteNitroxCertification,
-  reviewNitroxCertification,
-  setBookingNitrox,
-  unreviewNitroxCertification,
-  verifiedNitroxPersonIds,
-} from "./nitrox";
+import { setBookingNitrox, verifiedNitroxPersonIds } from "./nitrox";
 
 async function context() {
   const { db, shop } = fileCtx;
@@ -49,14 +43,16 @@ async function context() {
 }
 
 async function certifyDiver(db: AppDb, shopId: string, personId: string) {
-  const cert = await createNitroxCertification(db, {
+  const cert = await createCard(db, {
+    kind: "nitrox",
     shopId,
     personId,
     agency: "padi",
     identifier: "NX-1",
   });
   if (!cert) throw new Error("cert insert failed");
-  await reviewNitroxCertification(db, {
+  await reviewCard(db, {
+    kind: "nitrox",
     reviewedByPersonId: await cardReviewerId(db, shopId),
     shopId,
     certificationId: cert.id,
@@ -81,7 +77,8 @@ const fileCtx = fileScopedShopContext();
 describe("nitrox certification workflow", () => {
   it("captures pending, and only a reviewed card becomes a gate", async () => {
     const { db, shopId, personId } = await context();
-    const cert = await createNitroxCertification(db, {
+    const cert = await createCard(db, {
+      kind: "nitrox",
       shopId,
       personId,
       agency: "padi",
@@ -92,7 +89,8 @@ describe("nitrox certification workflow", () => {
     expect(cert.identifier).toBe("NX-42"); // trimmed
     expect([...(await verifiedNitroxPersonIds(db, shopId))]).not.toContain(personId);
 
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: cert.id,
@@ -112,7 +110,8 @@ describe("nitrox certification workflow", () => {
       wantsNitrox: true,
       certified: false,
     });
-    const card = await createNitroxCertification(db, {
+    const card = await createCard(db, {
+      kind: "nitrox",
       shopId,
       personId,
       agency: "padi",
@@ -129,7 +128,8 @@ describe("nitrox certification workflow", () => {
     expect(pending.checklist.tanks.air).toBe(before.checklist.tanks.air);
 
     expect(
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         reviewedByPersonId: await cardReviewerId(db, shopId),
         shopId,
         certificationId: card.id,
@@ -178,7 +178,8 @@ describe("nitrox certification workflow", () => {
     // (ADR 20260814-one-tap-imported-card-confirm); what still stands between a
     // spreadsheet cell and an enriched-air fill is that a staffer confirms this
     // card, by hand, before any of it counts.
-    const confirmed = await reviewNitroxCertification(db, {
+    const confirmed = await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: card.id,
@@ -195,14 +196,16 @@ describe("nitrox certification workflow", () => {
 
   it("refuses a card whose identifier only differs by case from a live one (CR-009)", async () => {
     const { db, shopId, personId } = await context();
-    const cert = await createNitroxCertification(db, {
+    const cert = await createCard(db, {
+      kind: "nitrox",
       shopId,
       personId,
       agency: "padi",
       identifier: "nx1234",
     });
     expect(cert).not.toBeNull();
-    const duplicate = await createNitroxCertification(db, {
+    const duplicate = await createCard(db, {
+      kind: "nitrox",
       shopId,
       personId,
       agency: "padi",
@@ -241,7 +244,8 @@ describe("setBookingNitrox", () => {
 
   it("flags a request while the card is still pending review", async () => {
     const ctx = await context();
-    const cert = await createNitroxCertification(ctx.db, {
+    const cert = await createCard(ctx.db, {
+      kind: "nitrox",
       shopId: ctx.shopId,
       personId: ctx.personId,
       agency: "padi",
@@ -259,7 +263,8 @@ describe("setBookingNitrox", () => {
   it("flags a request after the card is archived", async () => {
     const ctx = await context();
     const cert = await certifyDiver(ctx.db, ctx.shopId, ctx.personId);
-    await deleteNitroxCertification(ctx.db, {
+    await deleteCard(ctx.db, {
+      kind: "nitrox",
       shopId: ctx.shopId,
       certificationId: cert.id,
       deletedByPersonId: ctx.personId,
@@ -325,7 +330,8 @@ describe("setBookingNitrox", () => {
     expect(await verifiedNitroxPersonIds(ctx.db, ctx.shopId)).toContain(ctx.personId);
 
     expect(
-      await deleteNitroxCertification(ctx.db, {
+      await deleteCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: cert.id,
         deletedByPersonId: ctx.personId,
@@ -339,7 +345,8 @@ describe("setBookingNitrox", () => {
     const ctx = await context();
     const cert = await certifyDiver(ctx.db, ctx.shopId, ctx.personId);
     expect(
-      await deleteNitroxCertification(ctx.db, {
+      await deleteCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: cert.id,
         deletedByPersonId: ctx.personId,
@@ -364,7 +371,8 @@ describe("setBookingNitrox", () => {
     const ctx = await context();
     const cert = await certifyDiver(ctx.db, ctx.shopId, ctx.personId);
     expect(
-      await deleteNitroxCertification(ctx.db, {
+      await deleteCard(ctx.db, {
+        kind: "nitrox",
         shopId: crypto.randomUUID(),
         certificationId: cert.id,
         deletedByPersonId: ctx.personId,
@@ -405,12 +413,12 @@ describe("setBookingNitrox", () => {
 });
 
 /**
- * **Undoing a nitrox card's review** (`unreviewNitroxCertification`). The
+ * **Undoing a nitrox card's review** (`unreviewCard`). The
  * fill gate reads the card live, so an undo has to take the diver back out of
  * it: a request already on the booking stays recorded and reads as flagged
  * again, exactly as it did before anyone looked at the card.
  */
-describe("unreviewNitroxCertification", () => {
+describe("unreviewCard", () => {
   async function card(db: AppDb, id: string) {
     const [row] = await db
       .select()
@@ -431,7 +439,8 @@ describe("unreviewNitroxCertification", () => {
     expect(before).toMatchObject({ ok: true, certified: true });
 
     expect(
-      await unreviewNitroxCertification(ctx.db, {
+      await unreviewCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: cert.id,
         reviewedAt: (await card(ctx.db, cert.id)).reviewedAt ?? new Date(0),
@@ -470,7 +479,8 @@ describe("unreviewNitroxCertification", () => {
       })
       .returning();
     if (!imported) throw new Error("card insert failed");
-    await reviewNitroxCertification(ctx.db, {
+    await reviewCard(ctx.db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(ctx.db, ctx.shopId),
       shopId: ctx.shopId,
       certificationId: imported.id,
@@ -479,7 +489,8 @@ describe("unreviewNitroxCertification", () => {
     expect(await verifiedNitroxPersonIds(ctx.db, ctx.shopId)).toContain(ctx.personId);
 
     expect(
-      await unreviewNitroxCertification(ctx.db, {
+      await unreviewCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: imported.id,
         reviewedAt: (await card(ctx.db, imported.id)).reviewedAt ?? new Date(0),
@@ -495,7 +506,8 @@ describe("unreviewNitroxCertification", () => {
     const cert = await certifyDiver(ctx.db, ctx.shopId, ctx.personId);
 
     expect(
-      await unreviewNitroxCertification(ctx.db, {
+      await unreviewCard(ctx.db, {
+        kind: "nitrox",
         shopId: crypto.randomUUID(),
         certificationId: cert.id,
         reviewedAt: (await card(ctx.db, cert.id)).reviewedAt ?? new Date(0),
@@ -516,7 +528,8 @@ describe("unreviewNitroxCertification", () => {
       .set({ selfDeclaredAt: new Date("2026-07-01T00:00:00Z") })
       .where(and(eq(cards.id, sighted.id), eq(cards.kind, "nitrox")));
     expect(
-      await unreviewNitroxCertification(ctx.db, {
+      await unreviewCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: sighted.id,
         reviewedAt: (await card(ctx.db, sighted.id)).reviewedAt ?? new Date(0),
@@ -524,7 +537,8 @@ describe("unreviewNitroxCertification", () => {
     ).toEqual({ ok: false, reason: "sighted_card" });
     expect((await card(ctx.db, sighted.id)).reviewedAt).not.toBeNull();
 
-    const unreviewed = await createNitroxCertification(ctx.db, {
+    const unreviewed = await createCard(ctx.db, {
+      kind: "nitrox",
       shopId: ctx.shopId,
       personId: ctx.personId,
       agency: "ssi",
@@ -532,7 +546,8 @@ describe("unreviewNitroxCertification", () => {
     });
     if (!unreviewed) throw new Error("cert insert failed");
     expect(
-      await unreviewNitroxCertification(ctx.db, {
+      await unreviewCard(ctx.db, {
+        kind: "nitrox",
         shopId: ctx.shopId,
         certificationId: unreviewed.id,
         reviewedAt: (await card(ctx.db, unreviewed.id)).reviewedAt ?? new Date(0),
@@ -561,7 +576,8 @@ describe("nitrox reads only nitrox cards (issue #2722)", () => {
 
     // A nitrox review handed the level card's id finds no nitrox card.
     expect(
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         reviewedByPersonId: await cardReviewerId(db, shopId),
         shopId,
         certificationId: level.id,
@@ -569,7 +585,8 @@ describe("nitrox reads only nitrox cards (issue #2722)", () => {
       }),
     ).toEqual({ ok: false, reason: "not_found" });
     expect(
-      await deleteNitroxCertification(db, {
+      await deleteCard(db, {
+        kind: "nitrox",
         shopId,
         certificationId: level.id,
         deletedByPersonId: personId,

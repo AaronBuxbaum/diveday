@@ -20,7 +20,7 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripManifest, recordRollCall } from "./manifests";
-import { createCertification, reviewCertification } from "./readiness";
+import { createCard, reviewCard } from "./readiness";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
 const ctx = fileScopedShopContext();
@@ -57,7 +57,8 @@ describe("departure-log certification captures", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: first.person.id,
       agency: "padi",
@@ -65,7 +66,8 @@ describe("departure-log certification captures", () => {
       identifier: "LATE-REVIEW",
     });
     if (!card) throw new Error("expected card");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -98,7 +100,8 @@ describe("departure-log certification captures", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: first.person.id,
       agency: "padi",
@@ -106,7 +109,8 @@ describe("departure-log certification captures", () => {
       identifier: "BOARD-CARD",
     });
     if (!card) throw new Error("expected card");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

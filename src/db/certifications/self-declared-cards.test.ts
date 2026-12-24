@@ -1,11 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  deleteCertification,
-  reviewCertification,
-} from "@/db/boarding/readiness";
-import { createNitroxCertification } from "@/db/gear/nitrox";
+import { createCard, deleteCard, reviewCard } from "@/db/boarding/readiness";
 import { cards } from "@/db/schema";
 import { calculateReadiness, isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
@@ -74,7 +69,7 @@ describe("recordSelfDeclaredCards", () => {
    *
    * They are evidence for a staffer to pre-check before the dive date, and
    * nothing else: the row stays `pending` and stamped, `decideTripAdmission`
-   * still decides on the rung, and `reviewCertification` still refuses the
+   * still decides on the rung, and `reviewCard` still refuses the
    * one-tap promote until somebody types what is on the card in their hand.
    */
   describe("the agency and card number a diver typed beside their level", () => {
@@ -159,7 +154,8 @@ describe("recordSelfDeclaredCards", () => {
         "Marina Sol",
         "marina@example.com",
       );
-      await createCertification(db, {
+      await createCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: other.id,
         agency: "padi",
@@ -239,7 +235,8 @@ describe("recordSelfDeclaredCards", () => {
 
       const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!card) throw new Error("no card written");
-      const promoted = await reviewCertification(db, {
+      const promoted = await reviewCard(db, {
+        kind: "level",
         reviewedByPersonId: await cardReviewerId(db, shop.id),
         shopId: shop.id,
         certificationId: card.id,
@@ -264,7 +261,8 @@ describe("recordSelfDeclaredCards", () => {
 
   it("treats an unticked nitrox box as silence, not as 'I am not nitrox certified'", async () => {
     const { db, shop, person } = await joiner();
-    await createNitroxCertification(db, {
+    await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
@@ -321,7 +319,8 @@ describe("self-declared cards and the booking gate", () => {
    */
   it("a self-declared level is believed, even beside a lower card the shop verified", async () => {
     const { db, shop, person } = await joiner();
-    const verified = await createCertification(db, {
+    const verified = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
@@ -329,7 +328,8 @@ describe("self-declared cards and the booking gate", () => {
       identifier: "OW-5555",
     });
     if (!verified) throw new Error("setup: card not created");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: verified.id,
@@ -373,7 +373,8 @@ describe("self-declared cards and the booking gate", () => {
 
   it("a self-declared nitrox tick clears the sale on a nitrox-gated trip", async () => {
     const { db, shop, person } = await joiner();
-    const verified = await createCertification(db, {
+    const verified = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
@@ -381,7 +382,8 @@ describe("self-declared cards and the booking gate", () => {
       identifier: "R-2020",
     });
     if (!verified) throw new Error("setup: card not created");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: verified.id,
@@ -467,7 +469,7 @@ describe("self-declared cards and the booking gate", () => {
   });
 });
 
-describe("reviewCertification on a self-declared card", () => {
+describe("reviewCard on a self-declared card", () => {
   it("refuses the one tap every other pending card gets", async () => {
     const { db, shop, person } = await joiner();
     await recordSelfDeclaredCards(db, {
@@ -478,7 +480,8 @@ describe("reviewCertification on a self-declared card", () => {
     const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     if (!card) throw new Error("setup: declaration not recorded");
 
-    const outcome = await reviewCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -500,7 +503,8 @@ describe("reviewCertification on a self-declared card", () => {
     const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     if (!card) throw new Error("setup: declaration not recorded");
 
-    const outcome = await reviewCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -536,7 +540,8 @@ describe("reviewCertification on a self-declared card", () => {
     const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     if (!card) throw new Error("setup: declaration not recorded");
 
-    const outcome = await reviewCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -567,8 +572,9 @@ describe("reviewCertification on a self-declared card", () => {
     const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     if (!card) throw new Error("setup: declaration not recorded");
     const off = { shopId: shop.id, certificationId: card.id, deletedByPersonId: person.id };
-    expect(await deleteCertification(db, off)).toBe(true);
-    const outcome = await reviewCertification(db, {
+    expect(await deleteCard(db, { ...off, kind: "level" })).toBe(true);
+    const outcome = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -587,7 +593,8 @@ describe("reviewCertification on a self-declared card", () => {
 
   it("never lets a sighting rewrite the number on a card a staffer captured", async () => {
     const { db, shop, person } = await joiner();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: person.id,
       agency: "ssi",
@@ -596,7 +603,8 @@ describe("reviewCertification on a self-declared card", () => {
     });
     if (!card) throw new Error("setup: card not created");
 
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,

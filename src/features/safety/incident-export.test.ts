@@ -7,7 +7,7 @@ import {
   listChecklistItems,
   recordPreDepartureCheck,
 } from "@/db/boarding/pre-departure-check";
-import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import {
   addIncidentAddendum,
   fileIncidentReport,
@@ -318,7 +318,8 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: first.person.id,
       agency: "padi",
@@ -327,7 +328,8 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     await expect(
-      reviewCertification(db, {
+      reviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         status: "verified",

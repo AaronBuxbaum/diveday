@@ -1,11 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  createNitroxCertification,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/gear/nitrox";
 import type { DiveSpecialty } from "@/db/schema";
 import { cards, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
@@ -14,14 +9,11 @@ import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
-  createCertification,
-  createSpecialtyCertification,
+  createCard,
   getBookingReadiness,
-  reverseCertificationReview,
-  reviewCertification,
-  reviewSpecialtyCertification,
-  unreviewCertification,
-  unreviewSpecialtyCertification,
+  reverseCardReview,
+  reviewCard,
+  unreviewCard,
   upsertTripRequirements,
 } from "./readiness";
 
@@ -59,7 +51,7 @@ async function specialtyReviewedAt(db: AppDb, id: string): Promise<Date> {
  * wrong card taps "Undo"; the diver's next departure must read blocked again
  * at once, not keep the clearance the mistaken tap gave them.
  */
-describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertification)", () => {
+describe("undoing a card review (unreviewCard / unreviewCard)", () => {
   async function gateOnly(
     db: ReturnType<typeof fileScopedShopContext>["db"],
     shopId: string,
@@ -80,7 +72,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
   it("blocks the diver's next trip again once a level card's review is undone", async () => {
     const { db, shop, reef, rosterEntry } = await readinessContext();
     await gateOnly(db, shop.id, reef.id, { level: "rescue" });
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -88,7 +81,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       identifier: "PADI-RESCUE-UNDO",
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -97,7 +91,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     expect((await getBookingReadiness(db, shop.id, rosterEntry.booking.id))?.status).toBe("ready");
 
     expect(
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         reviewedAt: await levelReviewedAt(db, card.id),
@@ -118,7 +113,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     await gateOnly(db, shop.id, reef.id, { specialty: "cavern" });
     const before = await getBookingReadiness(db, shop.id, rosterEntry.booking.id);
     expect(before?.blockers).toContainEqual(expect.objectContaining({ code: "specialty_missing" }));
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -126,7 +122,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       identifier: "PADI-CAVERN-UNDO",
     });
     if (!card) throw new Error("expected specialty card to insert");
-    await reviewSpecialtyCertification(db, {
+    await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -135,7 +132,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     expect((await getBookingReadiness(db, shop.id, rosterEntry.booking.id))?.status).toBe("ready");
 
     expect(
-      await unreviewSpecialtyCertification(db, {
+      await unreviewCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: card.id,
         reviewedAt: await specialtyReviewedAt(db, card.id),
@@ -150,14 +148,16 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
   it("answers not_found through another shop's id and leaves the review standing", async () => {
     const { db, shop, reef, rosterEntry } = await readinessContext();
     await gateOnly(db, shop.id, reef.id, { level: "rescue" });
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
       level: "rescue",
       identifier: "PADI-RESCUE-TENANT",
     });
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -165,13 +165,15 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       identifier: "PADI-CAVERN-TENANT",
     });
     if (!card || !specialty) throw new Error("expected cards to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
     });
-    await reviewSpecialtyCertification(db, {
+    await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: specialty.id,
@@ -184,14 +186,16 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     if (!rival) throw new Error("rival shop insert failed");
 
     expect(
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: rival.id,
         certificationId: card.id,
         reviewedAt: await levelReviewedAt(db, card.id),
       }),
     ).toEqual({ ok: false, reason: "not_found" });
     expect(
-      await unreviewSpecialtyCertification(db, {
+      await unreviewCard(db, {
+        kind: "specialty",
         shopId: rival.id,
         certificationId: specialty.id,
         reviewedAt: await specialtyReviewedAt(db, specialty.id),
@@ -215,21 +219,24 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
   it("refuses a stale Undo on all three card types, leaving the later review alone", async () => {
     const { db, shop, rosterEntry } = await readinessContext();
     const personId = rosterEntry.person.id;
-    const level = await createCertification(db, {
+    const level = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
       level: "rescue",
       identifier: "PADI-STALE-LEVEL",
     });
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
       specialty: "deep",
       identifier: "PADI-STALE-DEEP",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -243,22 +250,25 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       status: "verified",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
     } as const;
-    await reviewCertification(db, { ...base, certificationId: level.id });
-    await reviewSpecialtyCertification(db, { ...base, certificationId: specialty.id });
-    await reviewNitroxCertification(db, { ...base, certificationId: nitrox.id });
+    await reviewCard(db, { kind: "level", ...base, certificationId: level.id });
+    await reviewCard(db, { kind: "specialty", ...base, certificationId: specialty.id });
+    await reviewCard(db, { kind: "nitrox", ...base, certificationId: nitrox.id });
 
     for (const result of [
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: level.id,
         reviewedAt: offered,
       }),
-      await unreviewSpecialtyCertification(db, {
+      await unreviewCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: specialty.id,
         reviewedAt: offered,
       }),
-      await unreviewNitroxCertification(db, {
+      await unreviewCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         certificationId: nitrox.id,
         reviewedAt: offered,
@@ -277,7 +287,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
 
   it("refuses the one-tap Undo of an agency-checked review, and lets the agency check's own through", async () => {
     const { db, shop, rosterEntry } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -285,7 +296,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       identifier: "PADI-AGENCY-UNDO",
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -296,7 +308,12 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     const reviewedAt = await levelReviewedAt(db, card.id);
 
     expect(
-      await unreviewCertification(db, { shopId: shop.id, certificationId: card.id, reviewedAt }),
+      await unreviewCard(db, {
+        kind: "level",
+        shopId: shop.id,
+        certificationId: card.id,
+        reviewedAt,
+      }),
     ).toEqual({ ok: false, reason: "agency_checked" });
     const [kept] = await db
       .select()
@@ -306,7 +323,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     expect(kept?.agencyCheckedAt).not.toBeNull();
 
     expect(
-      await reverseCertificationReview(db, {
+      await reverseCardReview(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         reviewedAt,
@@ -322,14 +340,16 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
 
   it("refuses to undo a card staff issued or sighted, and one nobody reviewed", async () => {
     const { db, shop, rosterEntry } = await readinessContext();
-    const issued = await createCertification(db, {
+    const issued = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
       level: "rescue",
       identifier: "PADI-RESCUE-ISSUED",
     });
-    const fresh = await createCertification(db, {
+    const fresh = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -337,7 +357,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       identifier: "PADI-AOW-FRESH",
     });
     if (!issued || !fresh) throw new Error("expected cards to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: issued.id,
@@ -352,7 +373,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
       .where(and(eq(cards.kind, "level"), eq(cards.id, issued.id)));
 
     expect(
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: issued.id,
         reviewedAt: await levelReviewedAt(db, issued.id),
@@ -365,7 +387,8 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     expect(still?.reviewedAt).not.toBeNull();
 
     expect(
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: fresh.id,
         reviewedAt: await levelReviewedAt(db, fresh.id),

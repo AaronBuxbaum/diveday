@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createCertification, upsertTripRequirements } from "@/db/boarding/readiness";
+import { createCard, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
@@ -169,7 +169,8 @@ describe("nextDiveForBooking", () => {
       requiresNitrox: false,
       requiresPayment: false,
     });
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: diverId,
       agency: "padi",
@@ -186,7 +187,8 @@ describe("nextDiveForBooking", () => {
     // Every charter `createTrip` makes starts at Open Water.
     expect(openWater?.levelCovered).toBe("open_water");
 
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: diverId,
       agency: "padi",
@@ -310,7 +312,8 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
       .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines.duarte@example.com" })
       .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("person insert failed");
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: diver.id,
       agency: "padi",

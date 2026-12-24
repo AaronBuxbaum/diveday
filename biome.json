@@ -599,6 +599,25 @@
         "src/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/seed/**",
+        "!src/db/boarding/readiness/**",
+        "!src/db/certifications/self-declared-cards.ts",
+        "!src/features/certifications/agency-check.ts",
+        "!src/features/certifications/agency-processing.ts",
+        "!src/features/certifications/card-restore.ts",
+        "!src/features/certifications/certification-junior.ts",
+        "!src/features/records/anonymize/forms.ts",
+        "!src/features/records/import/import-evidence.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/cardWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
         "!src/db/waivers/waiver-records.ts",
         "!src/db/seed/**",
         "!src/test/shop-facts/mark-mixed-waiver-delivery.ts"
@@ -1104,6 +1123,7 @@
         "!src/test/**",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
         "!src/db/boarding/readiness/shop-issued.ts",
+        "!src/db/boarding/readiness/card-verbs.test-support.ts",
         "!src/db/boarding/readiness/index.ts"
       ],
       "plugins": ["./scripts/lint-rules/shopIssuedOneDoor.grit"]

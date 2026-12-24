@@ -1,0 +1,10 @@
+language js
+
+`$_.$write($table)` where {
+  $write <: r"(?:insert|update|delete)",
+  $table <: or {
+    `cards`,
+    `schema.cards`
+  },
+  register_diagnostic(span=$table, message="cardWrite: capture, review, undo, delete or issue a certification card through createCard, reviewCard, unreviewCard, deleteCard and issueShopCard in @/db/boarding/readiness, passing its kind. A second writer for one kind of card drifts from the others, and CARD_RULES is the only place they may differ. A new act on a card is a file biome.json names for this rule.", severity="error")
+}

@@ -58,7 +58,7 @@ const NOT_YET_OFFER_CODES = new Set<ReadinessBlockerCode>([
  * A typed card is stamped `self_declared_at`, so the staff list's one-tap
  * confirm cannot promote an invented number to `verified`, the state that
  * clears a depth gate past 18 m. The sighting guard in
- * `reviewSpecialtyCertification` and `isRealCard` in
+ * `reviewCard` and `isRealCard` in
  * `holdsRealCardOutsideLevels` are what this form rests on.
  */
 const SPECIALTY_ENTRY_CODES = new Set<ReadinessBlockerCode>(["specialty_missing"]);

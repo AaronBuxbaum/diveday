@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  createCertification,
-  reviewCertification,
-  unreviewCertification,
+  createCard,
+  reviewCard,
+  unreviewCard,
   upsertTripRequirements,
 } from "@/db/boarding/readiness";
 import { createPerson } from "@/db/people/people";
@@ -59,7 +59,8 @@ describe("a card review undone after the diver boarded", () => {
       .update(bookingsTable)
       .set({ personId: diver.id })
       .where(eq(bookingsTable.id, bookingId));
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: diver.id,
       agency: "padi",
@@ -67,7 +68,8 @@ describe("a card review undone after the diver boarded", () => {
       identifier: "PADI-RESCUE-ABOARD",
     });
     if (!card) throw new Error("expected certification to insert");
-    const reviewed = await reviewCertification(db, {
+    const reviewed = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -86,7 +88,8 @@ describe("a card review undone after the diver boarded", () => {
     expect(await aboardRows()).toEqual([]);
 
     expect(
-      await unreviewCertification(db, {
+      await unreviewCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         reviewedAt:

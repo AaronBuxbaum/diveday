@@ -1,10 +1,9 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
-import { reverseCertificationReview, reverseSpecialtyReview } from "@/db/boarding/readiness";
+import { reverseCardReview } from "@/db/boarding/readiness";
 import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { reverseNitroxReview } from "@/db/gear/nitrox";
 import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
 import {
   type Card,
@@ -776,8 +775,8 @@ async function undoListedCardCheck(
     .for("update")
     .limit(1);
   if (!card?.reviewedAt) return { ok: false };
-  const reverse = input.cardType === "nitrox" ? reverseNitroxReview : reverseSpecialtyReview;
-  const undone = await reverse(tx, {
+  const undone = await reverseCardReview(tx, {
+    kind: input.cardType,
     shopId: input.shopId,
     certificationId: input.certificationId,
     // The row is locked and was just read: this Undo reverses the review it
@@ -829,7 +828,8 @@ export async function undoAgencyCheck(
       .for("update")
       .limit(1);
     if (!card?.reviewedAt) return { ok: false } as const;
-    const undone = await reverseCertificationReview(tx, {
+    const undone = await reverseCardReview(tx, {
+      kind: "level",
       shopId: input.shopId,
       certificationId: input.certificationId,
       // The row is locked and was just read: this Undo reverses the review it

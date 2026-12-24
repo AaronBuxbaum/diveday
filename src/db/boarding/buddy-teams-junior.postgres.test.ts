@@ -23,7 +23,7 @@ import {
   partyConfirmKey,
   planPartyTeams,
 } from "./buddy-teams";
-import { createCertification } from "./readiness";
+import { createCard } from "./readiness";
 
 describePostgres("one-tap party decisions against junior evidence changes", () => {
   async function fixture() {
@@ -352,7 +352,8 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       pg,
       sql`select id from people where id = ${first.id} for no key update`,
     );
-    const insert = createCertification(pg.connect(), {
+    const insert = createCard(pg.connect(), {
+      kind: "level",
       shopId: shop.id,
       personId: first.id,
       agency: "sdi",
