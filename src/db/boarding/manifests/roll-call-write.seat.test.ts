@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createBooking } from "@/db/bookings/bookings";
 import { bookings, offlineReviewRefusals, seatMarks } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -177,6 +178,30 @@ describe("a physical-only observation", () => {
       ok: false,
       reason: "booking_unavailable",
     });
+  });
+});
+
+describe("a seat the desk turned away", () => {
+  beforeEach(async () => {
+    await setSeat({ status: "no_show", turnedAwayAt: nowDate() });
+  });
+
+  it("boards again while the boat has room", async () => {
+    expect(await seatMark()).toMatchObject({ ok: true });
+  });
+
+  it("is not the crew's to take back once it was sold", async () => {
+    const sold = await createBooking(ctx.db, {
+      actor: "staff",
+      shopId: boat.shopId,
+      tripId: boat.tripId,
+      fullName: "Walk In",
+      email: "walk.in@example.com",
+    });
+    expect(sold).toMatchObject({ ok: true });
+    await setTrip(ctx.db, { capacity: 1 });
+    expect(await seatMark()).toStrictEqual({ ok: false, reason: "boat_full" });
+    expect(await marks()).toEqual([]);
   });
 });
 
