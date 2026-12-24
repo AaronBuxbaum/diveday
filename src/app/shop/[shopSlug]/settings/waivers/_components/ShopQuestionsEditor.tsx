@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   newShopQuestionId,
@@ -18,84 +20,38 @@ import {
   shopQuestionProblem,
 } from "@/lib/waivers/waiver-questions";
 
-/**
- * Every word the editor renders, composed on the server: a staff Client
- * Component never translates for itself.
- */
-export type ShopQuestionsCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  // copy-type-ok: there when the rule was set
-  intro: string;
-  // copy-type-ok: there when the rule was set
-  alreadyAsked: string;
-  // copy-type-ok: there when the rule was set
-  optionalAdvice: string;
-  // copy-type-ok: there when the rule was set
-  empty: string;
-  // copy-type-ok: there when the rule was set
-  add: string;
-  // copy-type-ok: there when the rule was set
-  full: string;
-  // copy-type-ok: there when the rule was set
-  promptLabel: string;
-  // copy-type-ok: there when the rule was set
-  kindLabel: string;
-  kinds: Record<ShopQuestionKind, string>;
-  // copy-type-ok: there when the rule was set
-  requiredLabel: string;
-  // copy-type-ok: there when the rule was set
-  optionsLabel: string;
-  // copy-type-ok: there when the rule was set
-  optionsHint: string;
-  // copy-type-ok: there when the rule was set
-  moveUp: string;
-  // copy-type-ok: there when the rule was set
-  moveDown: string;
-  // copy-type-ok: there when the rule was set
-  delete: string;
-  /** The non-blocking line beside a prompt that names a health word. */
-  // copy-type-ok: there when the rule was set
-  healthWarning: string;
-  /** "Question {number}", already a template with `{number}` to fill. */
-  // copy-type-ok: there when the rule was set
-  questionLabel: string;
-  /**
-   * What is wrong with one question, by the rule the server refuses on
-   * (`shopQuestionProblem`), shown under the control it is about.
-   */
-  problems: {
-    // copy-type-ok: there when the rule was set
-    promptEmpty: string;
-    // copy-type-ok: there when the rule was set
-    promptTooLong: string;
-    // copy-type-ok: there when the rule was set
-    optionsCount: string;
-    // copy-type-ok: there when the rule was set
-    optionTooLong: string;
-    // copy-type-ok: there when the rule was set
-    duplicateOption: string;
-    // copy-type-ok: there when the rule was set
-    controlCharacter: string;
-  };
+type StaffClientTranslator = ReturnType<typeof useStaffTranslations>;
+
+const KIND_WORDS: Record<ShopQuestionKind, StaffMessageKey> = {
+  yes_no: "waiversStaff.questions.kind.yesNo",
+  text: "waiversStaff.questions.kind.text",
+  number: "waiversStaff.questions.kind.number",
+  date: "waiversStaff.questions.kind.date",
+  choice: "waiversStaff.questions.kind.choice",
 };
 
-/** The words for a problem, and whether it belongs under the options rather than the prompt. */
+/** What is wrong with one question, and whether it belongs under the options or the prompt. */
 function problemText(
   problem: ShopQuestionsRefusal,
-  problems: ShopQuestionsCopy["problems"],
+  t: StaffClientTranslator,
 ): { text: string; onOptions: boolean } {
   switch (problem) {
     case "prompt_empty":
-      return { text: problems.promptEmpty, onOptions: false };
+      return { text: t("waiversStaff.questions.problem.promptEmpty"), onOptions: false };
     case "prompt_too_long":
-      return { text: problems.promptTooLong, onOptions: false };
+      return {
+        text: t("waiversStaff.questions.problem.promptTooLong", { max: SHOP_QUESTION_PROMPT_MAX }),
+        onOptions: false,
+      };
     case "option_too_long":
-      return { text: problems.optionTooLong, onOptions: true };
+      return {
+        text: t("waiversStaff.questions.problem.optionTooLong", { max: SHOP_CHOICE_OPTION_MAX }),
+        onOptions: true,
+      };
     case "duplicate_option":
-      return { text: problems.duplicateOption, onOptions: true };
+      return { text: t("waiversStaff.questions.problem.duplicateOption"), onOptions: true };
     case "control_character":
-      return { text: problems.controlCharacter, onOptions: false };
+      return { text: t("waiversStaff.questions.problem.controlCharacter"), onOptions: false };
     case "bad_id":
     case "bad_kind":
     case "duplicate_id":
@@ -103,7 +59,7 @@ function problemText(
     case "option_empty":
     case "options_count":
     case "too_many":
-      return { text: problems.optionsCount, onOptions: true };
+      return { text: t("waiversStaff.questions.problem.optionsCount"), onOptions: true };
   }
 }
 
@@ -173,18 +129,17 @@ function validity(message: string) {
 export function ShopQuestionsEditor({
   initialQuestions,
   healthWords,
-  copy,
   refusedNumber,
   onChange,
 }: {
   initialQuestions: readonly ShopQuestion[];
   healthWords: readonly string[];
-  copy: ShopQuestionsCopy;
   /** The question (1-based) a refused publish named: its problem shows at once. */
   refusedNumber?: number;
   /** The list as it stands after each edit, for the publish choice's wording. */
   onChange?: (questions: ShopQuestion[]) => void;
 }) {
+  const t = useStaffTranslations();
   const [rows, setRows] = useState<DraftQuestion[]>(() =>
     initialQuestions.map((question) => ({
       id: question.id,
@@ -237,14 +192,16 @@ export function ShopQuestionsEditor({
     <section aria-labelledby="shop-questions-heading" className="flex flex-col gap-4">
       <div>
         <h3 id="shop-questions-heading" className="text-base font-semibold">
-          {copy.heading}
+          {t("waiversStaff.questions.heading")}
         </h3>
-        <p className="mt-1 text-sm text-muted">{copy.intro}</p>
-        <p className="mt-1 text-sm text-muted">{copy.alreadyAsked}</p>
-        <p className="mt-1 text-sm text-muted">{copy.optionalAdvice}</p>
+        <p className="mt-1 text-sm text-muted">{t("waiversStaff.questions.intro")}</p>
+        <p className="mt-1 text-sm text-muted">{t("waiversStaff.questions.alreadyAsked")}</p>
+        <p className="mt-1 text-sm text-muted">{t("waiversStaff.questions.optionalAdvice")}</p>
       </div>
       <input type="hidden" name="questions" value={serialised} />
-      {rows.length === 0 ? <p className="text-sm text-muted">{copy.empty}</p> : null}
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("waiversStaff.questions.empty")}</p>
+      ) : null}
       <ol className="flex flex-col gap-4">
         {rows.map((row, index) => (
           <QuestionRow
@@ -259,7 +216,6 @@ export function ShopQuestionsEditor({
               options: row.kind === "choice" ? optionLines(row.optionsText) : undefined,
             })}
             showProblem={touched.has(row.id)}
-            copy={copy}
             onUpdate={(patch) => update(row.id, patch)}
             onInvalid={() => touch(row.id)}
             onMove={(by) => move(index, by)}
@@ -274,10 +230,12 @@ export function ShopQuestionsEditor({
           disabled={rows.length >= SHOP_QUESTIONS_MAX}
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.add}
+          {t("waiversStaff.questions.add")}
         </button>
         {rows.length >= SHOP_QUESTIONS_MAX ? (
-          <p className="mt-2 text-sm text-muted">{copy.full}</p>
+          <p className="mt-2 text-sm text-muted">
+            {t("waiversStaff.questions.full", { max: SHOP_QUESTIONS_MAX })}
+          </p>
         ) : null}
       </div>
     </section>
@@ -291,7 +249,6 @@ function QuestionRow({
   healthWord,
   problem,
   showProblem,
-  copy,
   onUpdate,
   onInvalid,
   onMove,
@@ -303,29 +260,29 @@ function QuestionRow({
   healthWord: string | null;
   problem: ShopQuestionsRefusal | null;
   showProblem: boolean;
-  copy: ShopQuestionsCopy;
   onUpdate: (patch: Partial<DraftQuestion>) => void;
   onInvalid: () => void;
   onMove: (by: -1 | 1) => void;
   onDelete: () => void;
 }) {
-  const named = problem ? problemText(problem, copy.problems) : null;
+  const t = useStaffTranslations();
+  const named = problem ? problemText(problem, t) : null;
   const promptMessage = named && !named.onOptions ? named.text : "";
   const optionsMessage = named?.onOptions ? named.text : "";
   return (
     <li
       data-shop-question={row.id}
-      aria-label={copy.questionLabel.replace("{number}", String(index + 1))}
+      aria-label={t("waiversStaff.questions.questionLabel", { number: String(index + 1) })}
       className="rounded-lg border border-border p-4"
     >
       <FieldGrid columns={1} className="gap-y-4">
         <Field
-          label={copy.promptLabel}
+          label={t("waiversStaff.questions.promptLabel")}
           error={showProblem && promptMessage ? promptMessage : undefined}
           description={
             healthWord ? (
               <span className="text-warning-strong" data-health-warning="">
-                {copy.healthWarning}
+                {t("waiversStaff.questions.healthWarning")}
               </span>
             ) : undefined
           }
@@ -340,7 +297,7 @@ function QuestionRow({
             className={controlClass}
           />
         </Field>
-        <Field label={copy.kindLabel}>
+        <Field label={t("waiversStaff.questions.kindLabel")}>
           <select
             value={row.kind}
             onChange={(event) => {
@@ -351,15 +308,15 @@ function QuestionRow({
           >
             {SHOP_QUESTION_KINDS.map((kind) => (
               <option key={kind} value={kind}>
-                {copy.kinds[kind]}
+                {t(KIND_WORDS[kind])}
               </option>
             ))}
           </select>
         </Field>
         {row.kind === "choice" ? (
           <Field
-            label={copy.optionsLabel}
-            description={copy.optionsHint}
+            label={t("waiversStaff.questions.optionsLabel")}
+            description={t("waiversStaff.questions.optionsHint")}
             error={showProblem && optionsMessage ? optionsMessage : undefined}
           >
             <textarea
@@ -381,7 +338,7 @@ function QuestionRow({
         onChange={(event) => onUpdate({ required: event.target.checked })}
         className="mt-3 text-sm"
       >
-        {copy.requiredLabel}
+        {t("waiversStaff.questions.requiredLabel")}
       </ChoiceRow>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -390,7 +347,7 @@ function QuestionRow({
           disabled={index === 0}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.moveUp}
+          {t("waiversStaff.questions.moveUp")}
         </button>
         <button
           type="button"
@@ -398,14 +355,14 @@ function QuestionRow({
           disabled={last}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.moveDown}
+          {t("waiversStaff.questions.moveDown")}
         </button>
         <button
           type="button"
           onClick={onDelete}
           className={buttonClass({ variant: "danger-ghost", size: "sm" })}
         >
-          {copy.delete}
+          {t("waiversStaff.questions.delete")}
         </button>
       </div>
     </li>

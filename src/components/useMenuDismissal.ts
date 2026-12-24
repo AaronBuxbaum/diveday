@@ -30,7 +30,6 @@ export function useMenuDismissalEvents({
 }: {
   open: boolean;
   close: () => void;
-  /** What Escape does where it is not the same act as a tap elsewhere. */
   onEscape?: () => void;
   /** Everything a pointerdown may land on without dismissing. */
   inside: readonly React.RefObject<HTMLElement | null>[];
