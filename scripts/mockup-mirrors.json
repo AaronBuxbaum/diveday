@@ -11,7 +11,7 @@
   "src/app/shop/[shopSlug]/trips/[id]/_arrivals/CounterInstrument.tsx": "4c4a11da7655fa81",
   "src/app/shop/[shopSlug]/trips/[id]/_arrivals/seat-at-desk.tsx": "27101a5fdda6d597",
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx": "a4ab035dc9fc9b9b",
-  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "6ca11135ad017fed",
+  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "282adabf9f8f78e0",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx": "b6a586ebbc2cb259",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx": "23e7c7008598b513",
   "src/components/IdentityCheck.tsx": "ffe5d54d12eb3329",
