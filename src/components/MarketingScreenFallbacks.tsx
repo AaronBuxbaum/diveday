@@ -461,7 +461,7 @@ function ScrollIf({ scroll, children }: { scroll: boolean; children: React.React
  * The keepsake a diver keeps (ADR 20260827-the-divers-thread), in the real
  * page's order. Its caller's `marketing.home.steps.recap.mockupLabel` describes
  * it, so a redraw carries that label in both locales. Every control stays
- * `disabled` (`e2e/marketing.spec.ts`).
+ * `disabled` (`e2e/marketing-home.spec.ts`).
  */
 // length-ok: over the limit when the rule was set
 export function RecapPageFallback({
