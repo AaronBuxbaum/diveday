@@ -75,6 +75,7 @@ const NEVER_PLAIN_DELETED = [
   "incident_reports",
   "incident_report_people",
   "incident_report_addenda",
+  "incident_alert_recipients",
   "staff_credentials",
   "executed_dives",
   "trip_assignments",

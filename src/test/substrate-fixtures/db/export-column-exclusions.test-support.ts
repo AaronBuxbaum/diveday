@@ -176,14 +176,12 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
   incident_reports: [
     "shop_id",
     // H-20261016-missing-diver-report-alerts: send leases and the alert's subject row id, like `roll_call_alerted_at`.
-    "missing_alerted_at",
+    "missing_alert_lease_until",
+    "missing_alert_lease_token",
     "missing_all_clear_claimed_at",
-    "missing_all_clear_leased_at",
+    "missing_all_clear_lease_until",
+    "missing_all_clear_lease_token",
     "missing_subject_row_id",
-    "missing_alert_attempting_person_ids", // A send in flight; the reached set is exported
-    // H-20261220-text-owners-missing-diver: claims taken before a text, not proof it arrived.
-    "missing_alert_texted_person_ids",
-    "missing_all_clear_texted_person_ids",
   ],
   rental_fit_profiles: [
     "shop_id",

@@ -1,0 +1,663 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c0b41321-449f-45ef-94b9-af38909152c7",
+  "prevIds": [
+    "af1da457-af72-4004-97d1-ec3954d1a5e6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_alert_recipients"
+      ],
+      "writes": [
+        "s|tbl|public.incident_alert_recipients",
+        "n|tbl|public.incident_alert_recipients",
+        "e|tbl|public.incident_alert_recipients",
+        "n|rel|public.incident_alert_recipients",
+        "n|type|public.incident_alert_recipients",
+        "n|rel|public.incident_alert_recipients_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alert_lease_until"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alert_lease_until",
+        "n|col|public.incident_reports.missing_alert_lease_until",
+        "e|col|public.incident_reports.missing_alert_lease_until"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alert_lease_token"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alert_lease_token",
+        "n|col|public.incident_reports.missing_alert_lease_token",
+        "e|col|public.incident_reports.missing_alert_lease_token"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_all_clear_lease_until"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_all_clear_lease_until",
+        "n|col|public.incident_reports.missing_all_clear_lease_until",
+        "e|col|public.incident_reports.missing_all_clear_lease_until"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_all_clear_lease_token"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_all_clear_lease_token",
+        "n|col|public.incident_reports.missing_all_clear_lease_token",
+        "e|col|public.incident_reports.missing_all_clear_lease_token"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alerted_at"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alerted_at",
+        "n|col|public.incident_reports.missing_alerted_at",
+        "e|col|public.incident_reports.missing_alerted_at"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alert_reached_person_ids"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alert_reached_person_ids",
+        "n|col|public.incident_reports.missing_alert_reached_person_ids",
+        "e|col|public.incident_reports.missing_alert_reached_person_ids"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alert_attempting_person_ids"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alert_attempting_person_ids",
+        "n|col|public.incident_reports.missing_alert_attempting_person_ids",
+        "e|col|public.incident_reports.missing_alert_attempting_person_ids"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_all_clear_sent_person_ids"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_all_clear_sent_person_ids",
+        "n|col|public.incident_reports.missing_all_clear_sent_person_ids",
+        "e|col|public.incident_reports.missing_all_clear_sent_person_ids"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_all_clear_leased_at"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_all_clear_leased_at",
+        "n|col|public.incident_reports.missing_all_clear_leased_at",
+        "e|col|public.incident_reports.missing_all_clear_leased_at"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_alert_texted_person_ids"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_alert_texted_person_ids",
+        "n|col|public.incident_reports.missing_alert_texted_person_ids",
+        "e|col|public.incident_reports.missing_alert_texted_person_ids"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incident_reports",
+        "missing_all_clear_texted_person_ids"
+      ],
+      "writes": [
+        "s|col|public.incident_reports.missing_all_clear_texted_person_ids",
+        "n|col|public.incident_reports.missing_all_clear_texted_person_ids",
+        "e|col|public.incident_reports.missing_all_clear_texted_person_ids"
+      ],
+      "reads": [
+        "n|tbl|public.incident_reports",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incident_alert_recipients",
+        "incident_alert_recipients_person_idx"
+      ],
+      "writes": [
+        "s|idx|public.incident_alert_recipients_person_idx",
+        "n|idx|public.incident_alert_recipients_person_idx",
+        "e|idx|public.incident_alert_recipients_person_idx",
+        "n|rel|public.incident_alert_recipients_person_idx"
+      ],
+      "reads": [
+        "n|tbl|public.incident_alert_recipients",
+        "n|sch|public",
+        "n|col|public.incident_alert_recipients.person_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_alert_recipients"
+      ],
+      "writes": [
+        "s|fk|public.incident_alert_recipients.incident_alert_recipients_shop_id_shops_id_fkey",
+        "n|fk|public.incident_alert_recipients.incident_alert_recipients_shop_id_shops_id_fkey",
+        "e|fk|public.incident_alert_recipients.incident_alert_recipients_shop_id_shops_id_fkey",
+        "n|con|public.incident_alert_recipients.incident_alert_recipients_shop_id_shops_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.incident_alert_recipients",
+        "n|sch|public",
+        "n|tbl|public.shops",
+        "n|sch|public",
+        "n|col|public.incident_alert_recipients.shop_id",
+        "n|col|public.shops.id",
+        "e|uniqueness|public.shops.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_alert_recipients"
+      ],
+      "writes": [
+        "s|fk|public.incident_alert_recipients.incident_alert_recipients_person_id_fk",
+        "n|fk|public.incident_alert_recipients.incident_alert_recipients_person_id_fk",
+        "e|fk|public.incident_alert_recipients.incident_alert_recipients_person_id_fk",
+        "n|con|public.incident_alert_recipients.incident_alert_recipients_person_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_alert_recipients",
+        "n|sch|public",
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.incident_alert_recipients.shop_id",
+        "n|col|public.incident_alert_recipients.person_id",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.id",
+        "e|uniqueness|public.people.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incident_alert_recipients"
+      ],
+      "writes": [
+        "s|fk|public.incident_alert_recipients.incident_alert_recipients_report_id_fk",
+        "n|fk|public.incident_alert_recipients.incident_alert_recipients_report_id_fk",
+        "e|fk|public.incident_alert_recipients.incident_alert_recipients_report_id_fk",
+        "n|con|public.incident_alert_recipients.incident_alert_recipients_report_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.incident_alert_recipients",
+        "n|sch|public",
+        "n|tbl|public.incident_reports",
+        "n|sch|public",
+        "n|col|public.incident_alert_recipients.shop_id",
+        "n|col|public.incident_alert_recipients.report_id",
+        "n|col|public.incident_reports.shop_id",
+        "n|col|public.incident_reports.id",
+        "e|uniqueness|public.incident_reports.id.shop_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "incident_alert_recipients",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "shop_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "report_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "person_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "alarm_attempting_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "alarm_reached_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "alarm_text_claimed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "all_clear_sent_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "all_clear_text_claimed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "missing_alert_lease_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "missing_alert_lease_token",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "missing_all_clear_lease_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_reports",
+        "name": "missing_all_clear_lease_token",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_person_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "person_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_shop_id_shops_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "shop_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shops",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_person_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "person_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "people",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_report_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "report_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "incident_reports",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_pkey",
+        "columns": [
+          "report_id",
+          "person_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incident_alert_recipients",
+        "name": "incident_alert_recipients_cleared_by_text_after_alarm",
+        "value": "\"all_clear_text_claimed_at\" is null or \"alarm_text_claimed_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_alerted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_alert_reached_person_ids\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_alert_attempting_person_ids\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_all_clear_sent_person_ids\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_all_clear_leased_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_alert_texted_person_ids\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"incident_reports\",\"missing_all_clear_texted_person_ids\"]"
+    }
+  ]
+}

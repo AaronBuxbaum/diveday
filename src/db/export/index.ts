@@ -161,6 +161,7 @@ async function readSafetyRecordRows(tx: AppTransaction, scope: ShopExportScope) 
     staffCredentialRows: await readScoped(tx, "staffCredentials", scope),
     staffCredentialHistoryRows: await readScoped(tx, "staffCredentialHistory", scope),
     incidentReportRows: await readScoped(tx, "incidentReports", scope),
+    incidentRecipientRows: await readScoped(tx, "incidentAlertRecipients", scope),
     incidentPersonRows: await readScoped(tx, "incidentReportPeople", scope),
     incidentAddendumRows: await readScoped(tx, "incidentReportAddenda", scope),
   };

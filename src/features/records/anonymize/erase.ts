@@ -26,6 +26,7 @@ import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
   bookings,
+  incidentAlertRecipients,
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
@@ -134,7 +135,6 @@ async function linkedToHeldIncident(
     .from(bookings)
     .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, personId)));
   const outsiderPattern = buddyMemberNameMatch(fullName);
-  const asJson = JSON.stringify([personId]);
   const linked = await tx
     .select({ id: incidentReports.id, legalHoldAt: incidentReports.legalHoldAt })
     .from(incidentReports)
@@ -147,9 +147,12 @@ async function linkedToHeldIncident(
           eq(incidentReports.filedByPersonId, personId),
           eq(incidentReports.missingAlertRaisedByPersonId, personId),
           eq(incidentReports.missingFoundByPersonId, personId),
-          sql`${incidentReports.missingAlertReachedPersonIds} @> ${asJson}::jsonb`,
-          sql`${incidentReports.missingAllClearSentPersonIds} @> ${asJson}::jsonb`,
-          sql`${incidentReports.missingAlertTextedPersonIds} @> ${asJson}::jsonb`,
+          sql`exists (select 1 from ${incidentAlertRecipients}
+            where ${incidentAlertRecipients.reportId} = ${incidentReports.id}
+            and ${incidentAlertRecipients.personId} = ${personId}
+            and (${incidentAlertRecipients.alarmReachedAt} is not null
+              or ${incidentAlertRecipients.allClearSentAt} is not null
+              or ${incidentAlertRecipients.alarmTextClaimedAt} is not null))`,
           sql`exists (select 1 from ${incidentReportAddenda}
             where ${incidentReportAddenda.reportId} = ${incidentReports.id}
             and ${incidentReportAddenda.authorPersonId} = ${personId})`,
