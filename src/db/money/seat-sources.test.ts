@@ -8,7 +8,7 @@ import type { ReceiptSource, SeatSourceChange } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { seatSourceLine } from "./seat-sources";
 
