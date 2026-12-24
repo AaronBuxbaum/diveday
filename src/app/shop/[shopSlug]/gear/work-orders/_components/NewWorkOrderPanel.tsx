@@ -43,11 +43,12 @@ export type NewWorkOrderSearch = {
 /** The panel's own URL keys, which closing it drops. */
 export const NEW_WORK_ORDER_KEYS = ["diverq", "personId", "unitId"] as const;
 
+type NewPage = Awaited<ReturnType<typeof getWorkOrderNewPage>>;
+
 /**
  * **Opening a ticket, in the order a counter does it** (ADR 20261008-gear-work-orders): whose gear,
  * which pieces, then the job.
  */
-// length-ok: over the limit when the rule was set
 export async function NewWorkOrderPanel({
   surface: { db, shop, session },
   shopSlug,
@@ -92,65 +93,7 @@ export async function NewWorkOrderPanel({
           </p>
         </SectionCard>
       ) : (
-        <SectionCard title={t("workOrders.new.customerHeading")} padding="lg">
-          <PersonSearchForm
-            query={query}
-            hiddenFields={{ [ADD_PARAM]: ADD_ONE }}
-            label={t("workOrders.new.findLabel")}
-            placeholder={t("workOrders.new.findPlaceholder")}
-          />
-          {query ? (
-            candidates.length > 0 ? (
-              <ul className="mt-4">
-                {candidates.map((candidate) => (
-                  <LedgerRow
-                    key={candidate.id}
-                    href={addPanelHref(board, ADD_ONE, { personId: candidate.id })}
-                    linkLabel={candidate.fullName}
-                  >
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <span className="font-medium">{candidate.fullName}</span>
-                      <span className="text-muted text-xs">
-                        {[
-                          candidate.email,
-                          candidate.pieceCount > 0
-                            ? t("workOrders.board.pieces", { count: candidate.pieceCount })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                  </LedgerRow>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 text-muted text-sm">{t("workOrders.new.noMatches")}</p>
-            )
-          ) : null}
-
-          {units.length > 0 ? (
-            <form className="mt-8" method="get">
-              <input type="hidden" name={ADD_PARAM} value={ADD_ONE} />
-              <FieldGrid columns={2}>
-                <Field label={t("workOrders.new.unitHeading")} htmlFor="work-order-unit">
-                  <select id="work-order-unit" name="unitId" className={controlClass}>
-                    {units.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.label} · {gearItemKindLabel(t, row.kind)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <FieldActions>
-                  <button type="submit" className={buttonClass({ variant: "secondary" })}>
-                    {t("workOrders.new.unitSubmit")}
-                  </button>
-                </FieldActions>
-              </FieldGrid>
-            </form>
-          ) : null}
-        </SectionCard>
+        <WhoseGearCard board={board} query={query} candidates={candidates} units={units} t={t} />
       )}
 
       {personId ? (
@@ -178,34 +121,7 @@ export async function NewWorkOrderPanel({
             {chosenUnit ? <input type="hidden" name="gearItemId" value={chosenUnit.id} /> : null}
 
             {personId && pieces.length > 0 ? (
-              <ChoiceFieldset
-                legend={t("workOrders.new.piecesHeading")}
-                className="col-span-full"
-                bodyClassName="grid gap-1"
-              >
-                {pieces.map((piece) => {
-                  const dates = pieceDueLine(piece, locale, t);
-                  return (
-                    <ChoiceRow
-                      key={piece.id}
-                      type="checkbox"
-                      name="customerGearItemIds"
-                      value={piece.id}
-                    >
-                      <span className="font-medium">{gearItemKindLabel(t, piece.kind)}</span>
-                      {piece.brandModel ? (
-                        <span className="text-muted"> · {piece.brandModel}</span>
-                      ) : null}
-                      {piece.serialNumber ? (
-                        <span className="text-muted"> · {piece.serialNumber}</span>
-                      ) : null}
-                      {dates.length > 0 ? (
-                        <span className="block text-muted text-xs">{dates.join(" · ")}</span>
-                      ) : null}
-                    </ChoiceRow>
-                  );
-                })}
-              </ChoiceFieldset>
+              <PieceChoices pieces={pieces} locale={locale} t={t} />
             ) : null}
 
             <Field
@@ -354,5 +270,115 @@ function AddPieceForm({
         </FieldActions>
       </FieldGrid>
     </CompactDisclosureRow>
+  );
+}
+
+function WhoseGearCard({
+  board,
+  query,
+  candidates,
+  units,
+  t,
+}: {
+  board: string;
+  query: string;
+  candidates: NewPage["candidates"];
+  units: NewPage["units"];
+  t: StaffTranslator;
+}) {
+  return (
+    <SectionCard title={t("workOrders.new.customerHeading")} padding="lg">
+      <PersonSearchForm
+        query={query}
+        hiddenFields={{ [ADD_PARAM]: ADD_ONE }}
+        label={t("workOrders.new.findLabel")}
+        placeholder={t("workOrders.new.findPlaceholder")}
+      />
+      {query ? (
+        candidates.length > 0 ? (
+          <ul className="mt-4">
+            {candidates.map((candidate) => (
+              <LedgerRow
+                key={candidate.id}
+                href={addPanelHref(board, ADD_ONE, { personId: candidate.id })}
+                linkLabel={candidate.fullName}
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="font-medium">{candidate.fullName}</span>
+                  <span className="text-muted text-xs">
+                    {[
+                      candidate.email,
+                      candidate.pieceCount > 0
+                        ? t("workOrders.board.pieces", { count: candidate.pieceCount })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+              </LedgerRow>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-muted text-sm">{t("workOrders.new.noMatches")}</p>
+        )
+      ) : null}
+
+      {units.length > 0 ? (
+        <form className="mt-8" method="get">
+          <input type="hidden" name={ADD_PARAM} value={ADD_ONE} />
+          <FieldGrid columns={2}>
+            <Field label={t("workOrders.new.unitHeading")} htmlFor="work-order-unit">
+              <select id="work-order-unit" name="unitId" className={controlClass}>
+                {units.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.label} · {gearItemKindLabel(t, row.kind)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <FieldActions>
+              <button type="submit" className={buttonClass({ variant: "secondary" })}>
+                {t("workOrders.new.unitSubmit")}
+              </button>
+            </FieldActions>
+          </FieldGrid>
+        </form>
+      ) : null}
+    </SectionCard>
+  );
+}
+
+function PieceChoices({
+  pieces,
+  locale,
+  t,
+}: {
+  pieces: NewPage["pieces"];
+  locale: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <ChoiceFieldset
+      legend={t("workOrders.new.piecesHeading")}
+      className="col-span-full"
+      bodyClassName="grid gap-1"
+    >
+      {pieces.map((piece) => {
+        const dates = pieceDueLine(piece, locale, t);
+        return (
+          <ChoiceRow key={piece.id} type="checkbox" name="customerGearItemIds" value={piece.id}>
+            <span className="font-medium">{gearItemKindLabel(t, piece.kind)}</span>
+            {piece.brandModel ? <span className="text-muted"> · {piece.brandModel}</span> : null}
+            {piece.serialNumber ? (
+              <span className="text-muted"> · {piece.serialNumber}</span>
+            ) : null}
+            {dates.length > 0 ? (
+              <span className="block text-muted text-xs">{dates.join(" · ")}</span>
+            ) : null}
+          </ChoiceRow>
+        );
+      })}
+    </ChoiceFieldset>
   );
 }

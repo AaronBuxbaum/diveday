@@ -1,17 +1,13 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
-import {
-  requestExtensionHello,
-  requestPadiSession,
-  useCertCheckExtensionPresence,
-} from "@/components/useCertCheckExtension";
+import { useCertCheckAnswers } from "@/components/use-cert-check-answers";
+import { useCertCheckExtensionPresence } from "@/components/useCertCheckExtension";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   EXTENSION_STORE_URL,
-  type ExtensionHello,
   MIN_EXTENSION_VERSION,
   type PadiSession,
 } from "@/lib/certifications/cert-check-extension";
@@ -46,25 +42,7 @@ export function CertCheckReadinessProvider({
   children: ReactNode;
 }) {
   const presence = useCertCheckExtensionPresence();
-  const [hello, setHello] = useState<ExtensionHello | null | undefined>(undefined);
-  const [padi, setPadi] = useState<PadiSession | null | undefined>(undefined);
-  const current = presence.state === "current";
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!current) return;
-    let live = true;
-    void (async () => {
-      const answer = await requestExtensionHello();
-      if (!live) return;
-      setHello(answer);
-      if (!answer || !padiOn) return;
-      const session = await requestPadiSession();
-      if (live) setPadi(session);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [current, padiOn]);
+  const { hello, padi } = useCertCheckAnswers(presence.state === "current", padiOn);
   const readiness = certCheckReadiness({ presence, hello, padi, padiOn, agencies });
   return (
     <div className="hidden md:block">

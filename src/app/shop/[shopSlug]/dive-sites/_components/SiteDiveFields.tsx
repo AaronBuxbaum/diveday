@@ -9,7 +9,6 @@ import type { SiteFieldValues } from "./SiteFields";
  * The dive section: difficulty, snorkeling, depth, bottom time, current and the plan — the facts a
  * briefing states and a planner reads, depth entered in the shop's own unit and stored in metres.
  */
-// length-ok: over the limit when the rule was set
 export function SiteDiveFields({
   t,
   depthUnit,
@@ -20,14 +19,6 @@ export function SiteDiveFields({
   values?: SiteFieldValues;
   /** Why the max depth is read-only to this reader; absent, it is editable. */
 }) {
-  const unitKey = depthUnit === "feet" ? "Feet" : "Meters";
-  // The folded section's preview reads these off the two depth inputs, in
-  // page order (shallow, then deep): see `sectionPreview`.
-  const depthPreview = {
-    "data-preview-pair": "depth",
-    "data-preview-one": t.raw(`diveSites.form.depthPreview${unitKey}One`),
-    "data-preview-range": t.raw(`diveSites.form.depthPreview${unitKey}Range`),
-  };
   return (
     <>
       <FieldGrid columns={2} className="gap-y-5">
@@ -86,111 +77,139 @@ export function SiteDiveFields({
           />
         </Field>
       </FieldGrid>
-      <FieldGrid columns={2} className="gap-y-5">
-        {/* The shallow end of the range, beside the deep end below. Both are
+      <SiteDepthFields t={t} depthUnit={depthUnit} values={values} />
+      <SiteDiveNotes t={t} values={values} />
+    </>
+  );
+}
+
+function SiteDepthFields({
+  t,
+  depthUnit,
+  values,
+}: {
+  t: StaffTranslator;
+  depthUnit: DepthUnit;
+  values: SiteFieldValues | undefined;
+}) {
+  const unitKey = depthUnit === "feet" ? "Feet" : "Meters";
+  // The folded section's preview reads these off the two depth inputs, in
+  // page order (shallow, then deep): see `sectionPreview`.
+  const depthPreview = {
+    "data-preview-pair": "depth",
+    "data-preview-one": t.raw(`diveSites.form.depthPreview${unitKey}One`),
+    "data-preview-range": t.raw(`diveSites.form.depthPreview${unitKey}Range`),
+  };
+  return (
+    <FieldGrid columns={2} className="gap-y-5">
+      {/* The shallow end of the range, beside the deep end below. Both are
             typed in the shop's unit and stored in metres, so a briefing prints
             one unit whatever this shop typed or later switches to. */}
-        <Field
-          label={t(
-            depthUnit === "feet"
-              ? "diveSites.form.minDepthFeetLabel"
-              : "diveSites.form.minDepthMetersLabel",
-          )}
-          hint={t("diveSites.form.optionalHint")}
-        >
-          <input
-            name="minDepth"
-            {...depthPreview}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={maxEnteredDepth(depthUnit)}
-            step={1}
-            defaultValue={
-              values?.depthMinMeters == null ? "" : depthInUnit(values.depthMinMeters, depthUnit)
-            }
-            placeholder={depthUnit === "feet" ? "20" : "6"}
-            className={controlClass}
-          />
-        </Field>
-        {/* The one depth figure a certification ceiling can be compared
+      <Field
+        label={t(
+          depthUnit === "feet"
+            ? "diveSites.form.minDepthFeetLabel"
+            : "diveSites.form.minDepthMetersLabel",
+        )}
+        hint={t("diveSites.form.optionalHint")}
+      >
+        <input
+          name="minDepth"
+          {...depthPreview}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={maxEnteredDepth(depthUnit)}
+          step={1}
+          defaultValue={
+            values?.depthMinMeters == null ? "" : depthInUnit(values.depthMinMeters, depthUnit)
+          }
+          placeholder={depthUnit === "feet" ? "20" : "6"}
+          className={controlClass}
+        />
+      </Field>
+      {/* The one depth figure a certification ceiling can be compared
             against (H-20260724-certification-levels-agency-rules). Left blank it simply never warns — this advises,
             it never gates. */}
-        <Field
-          label={t(
-            depthUnit === "feet"
-              ? "diveSites.form.maxDepthFeetLabel"
-              : "diveSites.form.maxDepthMetersLabel",
-          )}
-          hint={t("diveSites.form.optionalHint")}
-          description={t("diveSites.form.maxDepthHint")}
-        >
-          <input
-            name="maxDepth"
-            {...depthPreview}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={maxEnteredDepth(depthUnit)}
-            step={1}
-            defaultValue={
-              values?.maxDepthMeters == null ? "" : depthInUnit(values.maxDepthMeters, depthUnit)
-            }
-            placeholder={depthUnit === "feet" ? "60" : "18"}
-            className={controlClass}
-          />
-        </Field>
-      </FieldGrid>
-      <FieldGrid columns={1} className="gap-y-5">
-        {/* The shop's own words about depth, for what two numbers cannot say.
+      <Field
+        label={t(
+          depthUnit === "feet"
+            ? "diveSites.form.maxDepthFeetLabel"
+            : "diveSites.form.maxDepthMetersLabel",
+        )}
+        hint={t("diveSites.form.optionalHint")}
+        description={t("diveSites.form.maxDepthHint")}
+      >
+        <input
+          name="maxDepth"
+          {...depthPreview}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={maxEnteredDepth(depthUnit)}
+          step={1}
+          defaultValue={
+            values?.maxDepthMeters == null ? "" : depthInUnit(values.maxDepthMeters, depthUnit)
+          }
+          placeholder={depthUnit === "feet" ? "60" : "18"}
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SiteDiveNotes({ t, values }: { t: StaffTranslator; values: SiteFieldValues | undefined }) {
+  return (
+    <FieldGrid columns={1} className="gap-y-5">
+      {/* The shop's own words about depth, for what two numbers cannot say.
             The briefing prints the numbers; this stands in only where they
             are blank. */}
-        <Field
-          label={t("diveSites.form.depthNoteLabel")}
-          hint={t("diveSites.form.optionalHint")}
-          description={t("diveSites.form.depthNoteHint")}
-        >
-          <input
-            name="depthRange"
-            maxLength={120}
-            defaultValue={values?.depthRange ?? ""}
-            className={controlClass}
-          />
-        </Field>
-        <Field label={t("diveSites.form.currentNoteLabel")} hint={t("diveSites.form.optionalHint")}>
-          <textarea
-            name="currentNote"
-            rows={2}
-            maxLength={500}
-            defaultValue={values?.currentNote ?? ""}
-            className={textareaClassFor(2)}
-          />
-        </Field>
-        <Field label={t("diveSites.form.divePlanLabel")} hint={t("diveSites.form.optionalHint")}>
-          <textarea
-            name="divePlan"
-            rows={3}
-            maxLength={1200}
-            defaultValue={values?.divePlan ?? ""}
-            placeholder={t("diveSites.form.divePlanPlaceholder")}
-            className={textareaClassFor(3)}
-          />
-        </Field>
-        <Field
-          label={t("diveSites.form.conservationNoteLabel")}
-          description={t("diveSites.form.conservationNoteHint")}
-          hint={t("diveSites.form.optionalHint")}
-        >
-          <textarea
-            name="conservationNote"
-            rows={3}
-            maxLength={600}
-            defaultValue={values?.conservationNote ?? ""}
-            placeholder={t("diveSites.form.conservationNotePlaceholder")}
-            className={textareaClassFor(3)}
-          />
-        </Field>
-      </FieldGrid>
-    </>
+      <Field
+        label={t("diveSites.form.depthNoteLabel")}
+        hint={t("diveSites.form.optionalHint")}
+        description={t("diveSites.form.depthNoteHint")}
+      >
+        <input
+          name="depthRange"
+          maxLength={120}
+          defaultValue={values?.depthRange ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("diveSites.form.currentNoteLabel")} hint={t("diveSites.form.optionalHint")}>
+        <textarea
+          name="currentNote"
+          rows={2}
+          maxLength={500}
+          defaultValue={values?.currentNote ?? ""}
+          className={textareaClassFor(2)}
+        />
+      </Field>
+      <Field label={t("diveSites.form.divePlanLabel")} hint={t("diveSites.form.optionalHint")}>
+        <textarea
+          name="divePlan"
+          rows={3}
+          maxLength={1200}
+          defaultValue={values?.divePlan ?? ""}
+          placeholder={t("diveSites.form.divePlanPlaceholder")}
+          className={textareaClassFor(3)}
+        />
+      </Field>
+      <Field
+        label={t("diveSites.form.conservationNoteLabel")}
+        description={t("diveSites.form.conservationNoteHint")}
+        hint={t("diveSites.form.optionalHint")}
+      >
+        <textarea
+          name="conservationNote"
+          rows={3}
+          maxLength={600}
+          defaultValue={values?.conservationNote ?? ""}
+          placeholder={t("diveSites.form.conservationNotePlaceholder")}
+          className={textareaClassFor(3)}
+        />
+      </Field>
+    </FieldGrid>
   );
 }

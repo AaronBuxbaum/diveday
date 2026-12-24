@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useFragmentChoice } from "@/components/use-fragment-choice";
 import { BASICS_GROUP_ID, SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "../settings-groups";
 
 const fragments: readonly string[] = SECTION_IDS;
@@ -32,93 +33,28 @@ export function SettingsSelection({
   initialSection: SectionId | null;
   children: ReactNode;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  const [selectionPending, setSelectionPending] = useState(false);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let pendingFrame: number | null = null;
-    let pendingSelection: string | null = null;
-    let listeningForRelease = false;
-    const cancelPendingFrame = () => {
-      if (pendingFrame === null) return;
-      window.cancelAnimationFrame(pendingFrame);
-      pendingFrame = null;
-    };
-    const removeReleaseListeners = () => {
-      if (!listeningForRelease) return;
-      document.removeEventListener("pointerup", applyAfterRelease, true);
-      document.removeEventListener("pointercancel", applyAfterRelease, true);
-      listeningForRelease = false;
-    };
-    const applyAfterRelease = () => {
-      cancelPendingFrame();
-      // effect-ok: over the limit when the rule was set
-      pendingFrame = window.requestAnimationFrame(() => {
-        pendingFrame = null;
-        // A second pointer may still be holding a control.
-        if (document.querySelector("[data-settings-group] :active")) return;
-        const selection = pendingSelection;
-        pendingSelection = null;
-        removeReleaseListeners();
-        setSelectionPending(false);
-        if (selection !== null) setSelected(selection);
-      });
-    };
-    const sync = () => {
-      cancelPendingFrame();
-      const fragment = window.location.hash.slice(1);
-      const nextSelection = fragments.includes(fragment)
-        ? fragment
-        : groupIds.includes(fragment)
-          ? `group:${fragment}`
-          : (initialSection ?? `group:${BASICS_GROUP_ID}`);
-      const pressedControl = document.querySelector<HTMLElement>("[data-settings-group] :active");
-
-      if (!pressedControl) {
-        pendingSelection = null;
-        removeReleaseListeners();
-        setSelectionPending(false);
-        setSelected(nextSelection);
-        return;
-      }
-
-      // A fragment can arrive while the reader is pressing a door or row in the server-rendered
-      // all-groups view.
-      pendingSelection = nextSelection;
-      setSelectionPending(true);
-      if (listeningForRelease) return;
-      document.addEventListener("pointerup", applyAfterRelease, true);
-      document.addEventListener("pointercancel", applyAfterRelease, true);
-      listeningForRelease = true;
-    };
-    setHydrated(true);
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => {
-      window.removeEventListener("hashchange", sync);
-      cancelPendingFrame();
-      removeReleaseListeners();
-    };
-  }, [initialSection]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!selected) return;
-    window.dispatchEvent(new CustomEvent(SETTINGS_SELECTION_EVENT, { detail: selected }));
-    const row = document.querySelector<HTMLDetailsElement>(
-      `[data-settings-selection] [data-settings-section="${selected}"] details`,
-    );
-    if (row) row.open = true;
-  }, [selected]);
+  const { chosen, hydrated, pending } = useFragmentChoice({
+    choose: (fragment) => {
+      if (fragments.includes(fragment)) return fragment;
+      return groupIds.includes(fragment) ? `group:${fragment}` : null;
+    },
+    fallback: initialSection ?? `group:${BASICS_GROUP_ID}`,
+    held: "[data-settings-group] :active",
+    onChosen: (selected) => {
+      window.dispatchEvent(new CustomEvent(SETTINGS_SELECTION_EVENT, { detail: selected }));
+      const row = document.querySelector<HTMLDetailsElement>(
+        `[data-settings-selection] [data-settings-section="${selected}"] details`,
+      );
+      if (row) row.open = true;
+    },
+  });
 
   return (
     <div
       data-hydrated={hydrated ? "true" : undefined}
-      data-selection-pending={selectionPending ? "true" : undefined}
+      data-selection-pending={pending ? "true" : undefined}
       data-settings-selection-root
-      data-settings-selection={selected ?? undefined}
+      data-settings-selection={chosen ?? undefined}
       className="space-y-10"
     >
       <style>{styles}</style>

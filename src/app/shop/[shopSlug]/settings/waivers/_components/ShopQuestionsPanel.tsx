@@ -2,55 +2,7 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
-import {
-  parseHealthWords,
-  SHOP_CHOICE_OPTION_MAX,
-  SHOP_QUESTION_PROMPT_MAX,
-  SHOP_QUESTIONS_MAX,
-} from "@/lib/waivers/waiver-questions";
-import type { ShopQuestionsCopy } from "./ShopQuestionsEditor";
-
-/** Every word `ShopQuestionsEditor` renders, in the reader's language. */
-export function shopQuestionsCopy(t: StaffTranslator): ShopQuestionsCopy {
-  return {
-    heading: t("waiversStaff.questions.heading"),
-    intro: t("waiversStaff.questions.intro"),
-    alreadyAsked: t("waiversStaff.questions.alreadyAsked"),
-    optionalAdvice: t("waiversStaff.questions.optionalAdvice"),
-    empty: t("waiversStaff.questions.empty"),
-    add: t("waiversStaff.questions.add"),
-    full: t("waiversStaff.questions.full", { max: SHOP_QUESTIONS_MAX }),
-    promptLabel: t("waiversStaff.questions.promptLabel"),
-    kindLabel: t("waiversStaff.questions.kindLabel"),
-    kinds: {
-      yes_no: t("waiversStaff.questions.kind.yesNo"),
-      text: t("waiversStaff.questions.kind.text"),
-      number: t("waiversStaff.questions.kind.number"),
-      date: t("waiversStaff.questions.kind.date"),
-      choice: t("waiversStaff.questions.kind.choice"),
-    },
-    requiredLabel: t("waiversStaff.questions.requiredLabel"),
-    optionsLabel: t("waiversStaff.questions.optionsLabel"),
-    optionsHint: t("waiversStaff.questions.optionsHint"),
-    moveUp: t("waiversStaff.questions.moveUp"),
-    moveDown: t("waiversStaff.questions.moveDown"),
-    delete: t("waiversStaff.questions.delete"),
-    healthWarning: t("waiversStaff.questions.healthWarning"),
-    questionLabel: String(t.raw("waiversStaff.questions.questionLabel")),
-    problems: {
-      promptEmpty: t("waiversStaff.questions.problem.promptEmpty"),
-      promptTooLong: t("waiversStaff.questions.problem.promptTooLong", {
-        max: SHOP_QUESTION_PROMPT_MAX,
-      }),
-      optionsCount: t("waiversStaff.questions.problem.optionsCount"),
-      optionTooLong: t("waiversStaff.questions.problem.optionTooLong", {
-        max: SHOP_CHOICE_OPTION_MAX,
-      }),
-      duplicateOption: t("waiversStaff.questions.problem.duplicateOption"),
-      controlCharacter: t("waiversStaff.questions.problem.controlCharacter"),
-    },
-  };
-}
+import { parseHealthWords } from "@/lib/waivers/waiver-questions";
 
 /**
  * The health words a prompt is warned about, from every locale's bundle: a

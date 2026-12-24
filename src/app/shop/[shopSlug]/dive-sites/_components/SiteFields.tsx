@@ -103,7 +103,6 @@ type SectionParts = {
  * 20260813-dive-site-briefings-are-the-shops-own-words). The section names are
  * chrome on the shop's own editor, never copy that reaches a diver.
  */
-// length-ok: over the limit when the rule was set
 export function SiteFields({
   t,
   depthUnit,
@@ -149,46 +148,9 @@ export function SiteFields({
    * or max depth: those controls show the stored values read-only and post them back unchanged.
    */
 }) {
-  const labels = siteFormSectionLabels(t);
-
   const sections: Record<SiteFormSection, SectionParts> = {
     about: {
-      body: (
-        <FieldGrid columns={1} className="gap-y-5">
-          <Field label={t("diveSites.form.nameLabel")}>
-            <input
-              name="name"
-              required
-              maxLength={120}
-              defaultValue={values?.name}
-              placeholder={values ? undefined : t("diveSites.form.namePlaceholder")}
-              className={controlClass}
-            />
-          </Field>
-          <Field label={t("diveSites.form.locationLabel")} hint={t("diveSites.form.optionalHint")}>
-            <input
-              name="locationName"
-              maxLength={160}
-              defaultValue={values?.locationName ?? ""}
-              placeholder={values ? undefined : t("diveSites.form.locationPlaceholder")}
-              className={controlClass}
-            />
-          </Field>
-          <Field
-            label={t("diveSites.form.descriptionLabel")}
-            hint={t("diveSites.form.optionalHint")}
-          >
-            <textarea
-              name="description"
-              rows={3}
-              maxLength={1200}
-              defaultValue={values?.description ?? ""}
-              className={textareaClassFor(3)}
-            />
-            {briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
-          </Field>
-        </FieldGrid>
-      ),
+      body: <SiteAboutFields t={t} values={values} briefAssist={briefAssist} />,
     },
 
     forecast: {
@@ -224,31 +186,7 @@ export function SiteFields({
     },
 
     underwater: {
-      body: (
-        <FieldGrid columns={1} className="gap-y-5">
-          <Field
-            label={t("diveSites.form.marineLifeLabel")}
-            hint={t("diveSites.form.optionalHint")}
-          >
-            <input
-              name="marineLife"
-              maxLength={400}
-              defaultValue={values?.marineLife ?? ""}
-              placeholder={values ? undefined : t("diveSites.form.marineLifePlaceholder")}
-              className={controlClass}
-            />
-          </Field>
-          <Field label={t("diveSites.form.briefingLabel")} hint={t("diveSites.form.optionalHint")}>
-            <textarea
-              name="marineLifeDescription"
-              rows={3}
-              maxLength={1200}
-              defaultValue={values?.marineLifeDescription ?? ""}
-              className={textareaClassFor(3)}
-            />
-          </Field>
-        </FieldGrid>
-      ),
+      body: <SiteUnderwaterFields t={t} values={values} />,
     },
 
     dive: {
@@ -258,63 +196,14 @@ export function SiteFields({
     // **What the shop wants to remember about running this site**, the one box on this form no
     // diver ever reads.
     planning: {
-      body: (
-        <FieldGrid columns={1} className="gap-y-5">
-          <Field
-            label={t("diveSites.form.planningNoteLabel")}
-            description={t("diveSites.form.planningNoteDescription")}
-            // The one thing the box cannot say for itself: when the note was written, and whether
-            // it has dropped off the site list.
-            hint={
-              values?.planningNote && values.planningNoteAt
-                ? t(
-                    planningNoteIsFresh(values.planningNoteAt)
-                      ? "diveSites.planningNote.noted"
-                      : "diveSites.planningNote.expired",
-                    { date: formatDateWithYear(values.planningNoteAt, locale, timezone) },
-                  )
-                : undefined
-            }
-          >
-            <textarea
-              name="planningNote"
-              rows={3}
-              maxLength={MAX_PLANNING_NOTE_LENGTH}
-              defaultValue={values?.planningNote ?? ""}
-              placeholder={t("diveSites.form.planningNotePlaceholder")}
-              className={textareaClassFor(3)}
-            />
-          </Field>
-        </FieldGrid>
-      ),
+      body: <SitePlanningFields t={t} values={values} locale={locale} timezone={timezone} />,
     },
 
     // Who this site suits, in the shop's own words.
     fit: {
       grouped: true,
       description: t("diveSites.form.fitDescription"),
-      body: (
-        <FieldGrid columns={1} className="gap-y-5">
-          <Field label={t("diveSites.form.fitToneLabel")}>
-            <select name="fitTone" defaultValue={values?.fitTone ?? ""} className={controlClass}>
-              <option value="">{t("diveSites.form.fitToneDerive")}</option>
-              <option value="welcoming">{t("diveSites.form.fitToneWelcoming")}</option>
-              <option value="demanding">{t("diveSites.form.fitToneDemanding")}</option>
-              <option value="unknown">{t("diveSites.form.fitToneAskCrew")}</option>
-            </select>
-          </Field>
-          <Field label={t("diveSites.form.fitNoteLabel")} hint={t("diveSites.form.optionalHint")}>
-            <textarea
-              name="fitNote"
-              rows={2}
-              maxLength={400}
-              defaultValue={values?.fitNote ?? ""}
-              placeholder={t("diveSites.form.fitNotePlaceholder")}
-              className={textareaClassFor(2)}
-            />
-          </Field>
-        </FieldGrid>
-      ),
+      body: <SiteFitFields t={t} values={values} />,
     },
 
     landmarks: {
@@ -333,21 +222,7 @@ export function SiteFields({
             catalog={marineLifeCatalog}
             siteId={siteId}
           />
-          <FieldGrid columns={1}>
-            <Field
-              label={t("diveSites.form.tipsHeadingLabel")}
-              hint={t("diveSites.form.optionalHint")}
-              description={t("diveSites.form.tipsHeadingHint")}
-            >
-              <input
-                name="fieldGuideTipsHeading"
-                maxLength={80}
-                defaultValue={values?.fieldGuideTipsHeading ?? ""}
-                placeholder={t("diveSites.form.tipsHeadingPlaceholder")}
-                className={controlClass}
-              />
-            </Field>
-          </FieldGrid>
+          <SiteTipsHeadingField t={t} values={values} />
         </>
       ),
     },
@@ -371,6 +246,196 @@ export function SiteFields({
     },
   };
 
+  return (
+    <SiteFormSections
+      {...{ t, sections, fieldGuideOn, spanish }}
+      prefilled={values !== undefined}
+    />
+  );
+}
+
+function SiteAboutFields({
+  t,
+  values,
+  briefAssist,
+}: {
+  t: StaffTranslator;
+  values: SiteFieldValues | undefined;
+  briefAssist: ReactNode;
+}) {
+  return (
+    <FieldGrid columns={1} className="gap-y-5">
+      <Field label={t("diveSites.form.nameLabel")}>
+        <input
+          name="name"
+          required
+          maxLength={120}
+          defaultValue={values?.name}
+          placeholder={values ? undefined : t("diveSites.form.namePlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("diveSites.form.locationLabel")} hint={t("diveSites.form.optionalHint")}>
+        <input
+          name="locationName"
+          maxLength={160}
+          defaultValue={values?.locationName ?? ""}
+          placeholder={values ? undefined : t("diveSites.form.locationPlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("diveSites.form.descriptionLabel")} hint={t("diveSites.form.optionalHint")}>
+        <textarea
+          name="description"
+          rows={3}
+          maxLength={1200}
+          defaultValue={values?.description ?? ""}
+          className={textareaClassFor(3)}
+        />
+        {briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SiteUnderwaterFields({
+  t,
+  values,
+}: {
+  t: StaffTranslator;
+  values: SiteFieldValues | undefined;
+}) {
+  return (
+    <FieldGrid columns={1} className="gap-y-5">
+      <Field label={t("diveSites.form.marineLifeLabel")} hint={t("diveSites.form.optionalHint")}>
+        <input
+          name="marineLife"
+          maxLength={400}
+          defaultValue={values?.marineLife ?? ""}
+          placeholder={values ? undefined : t("diveSites.form.marineLifePlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("diveSites.form.briefingLabel")} hint={t("diveSites.form.optionalHint")}>
+        <textarea
+          name="marineLifeDescription"
+          rows={3}
+          maxLength={1200}
+          defaultValue={values?.marineLifeDescription ?? ""}
+          className={textareaClassFor(3)}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SitePlanningFields({
+  t,
+  values,
+  locale,
+  timezone,
+}: {
+  t: StaffTranslator;
+  values: SiteFieldValues | undefined;
+  locale: string;
+  timezone: string;
+}) {
+  return (
+    <FieldGrid columns={1} className="gap-y-5">
+      <Field
+        label={t("diveSites.form.planningNoteLabel")}
+        description={t("diveSites.form.planningNoteDescription")}
+        // The one thing the box cannot say for itself: when the note was written, and whether
+        // it has dropped off the site list.
+        hint={
+          values?.planningNote && values.planningNoteAt
+            ? t(
+                planningNoteIsFresh(values.planningNoteAt)
+                  ? "diveSites.planningNote.noted"
+                  : "diveSites.planningNote.expired",
+                { date: formatDateWithYear(values.planningNoteAt, locale, timezone) },
+              )
+            : undefined
+        }
+      >
+        <textarea
+          name="planningNote"
+          rows={3}
+          maxLength={MAX_PLANNING_NOTE_LENGTH}
+          defaultValue={values?.planningNote ?? ""}
+          placeholder={t("diveSites.form.planningNotePlaceholder")}
+          className={textareaClassFor(3)}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SiteFitFields({ t, values }: { t: StaffTranslator; values: SiteFieldValues | undefined }) {
+  return (
+    <FieldGrid columns={1} className="gap-y-5">
+      <Field label={t("diveSites.form.fitToneLabel")}>
+        <select name="fitTone" defaultValue={values?.fitTone ?? ""} className={controlClass}>
+          <option value="">{t("diveSites.form.fitToneDerive")}</option>
+          <option value="welcoming">{t("diveSites.form.fitToneWelcoming")}</option>
+          <option value="demanding">{t("diveSites.form.fitToneDemanding")}</option>
+          <option value="unknown">{t("diveSites.form.fitToneAskCrew")}</option>
+        </select>
+      </Field>
+      <Field label={t("diveSites.form.fitNoteLabel")} hint={t("diveSites.form.optionalHint")}>
+        <textarea
+          name="fitNote"
+          rows={2}
+          maxLength={400}
+          defaultValue={values?.fitNote ?? ""}
+          placeholder={t("diveSites.form.fitNotePlaceholder")}
+          className={textareaClassFor(2)}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SiteTipsHeadingField({
+  t,
+  values,
+}: {
+  t: StaffTranslator;
+  values: SiteFieldValues | undefined;
+}) {
+  return (
+    <FieldGrid columns={1}>
+      <Field
+        label={t("diveSites.form.tipsHeadingLabel")}
+        hint={t("diveSites.form.optionalHint")}
+        description={t("diveSites.form.tipsHeadingHint")}
+      >
+        <input
+          name="fieldGuideTipsHeading"
+          maxLength={80}
+          defaultValue={values?.fieldGuideTipsHeading ?? ""}
+          placeholder={t("diveSites.form.tipsHeadingPlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function SiteFormSections({
+  t,
+  sections,
+  fieldGuideOn,
+  spanish,
+  prefilled,
+}: {
+  t: StaffTranslator;
+  sections: Record<SiteFormSection, SectionParts>;
+  fieldGuideOn: boolean;
+  spanish: ReactNode;
+  prefilled: boolean;
+}) {
+  const labels = siteFormSectionLabels(t);
   const order = siteFormSectionOrder(fieldGuideOn);
   const open = order.filter((section) => SITE_FORM_OPEN_SECTIONS.has(section));
   const closed = order.filter((section) => !SITE_FORM_OPEN_SECTIONS.has(section));
@@ -392,7 +457,7 @@ export function SiteFields({
           </OpenEditorSection>
         );
       })}
-      <DisclosureRowList className={values ? "" : undefined}>
+      <DisclosureRowList className={prefilled ? "" : undefined}>
         {closed.map((section) => {
           const parts = sections[section];
           return (
