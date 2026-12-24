@@ -135,8 +135,8 @@ export function HomeWalkthrough({
   // It plays only while the current slide's own screen is well in view (a third of it), not the whole tall list:
   // a reader who has scrolled to the controls has not yet reached the screen, and the first card's
   // hold runs only from the moment they do.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
   useEffect(() => {
     const target =
       rootRef.current?.querySelector<HTMLElement>("[data-walk-frame-current]") ?? rootRef.current;
@@ -167,8 +167,8 @@ export function HomeWalkthrough({
   };
 
   // A beat opened by hand or by the clock starts with an empty segment, on its first frame.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the index is the trigger
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the index is the trigger
   useEffect(() => {
     progress.current = 0;
     intro.current = index === 0 ? FIRST_CARD_HOLD_MS : 0;
@@ -181,13 +181,13 @@ export function HomeWalkthrough({
   const running = playing === true && onScreen && tabVisible && !held;
   // A walk that is not running holds where it is: stopped mid-play it keeps the frame it reached,
   // and a slide opened while it is stopped waits on its first frame (`globals.css`).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
   useEffect(() => {
     listEl()?.toggleAttribute("data-walk-still", !running);
   }, [running]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a move by hand restarts the beat's clock
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a move by hand restarts the beat's clock
   useEffect(() => {
     if (!running) return;
     const lead = beats[index]?.lead ?? DEFAULT_LEAD_MS;

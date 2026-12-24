@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   changedExpectations,
+  excuses,
   loweredFloors,
   newAbsorbedReasons,
   parseExpect,
@@ -535,5 +536,46 @@ describe("what a pull request must say", () => {
         `${said}\n## Reviews launched\n\n- \`referee-reviewer\`: yes\n`,
       ),
     ).toHaveLength(1);
+  });
+});
+
+describe("places excused from a fixed limit", () => {
+  const tag = "// effect-ok: the map owns its own timer\nuseEffect(draw);";
+  const texts = (files) => (file) => files[file] ?? null;
+
+  it.each([
+    ["product code", "src/app/a/page.tsx", tag],
+    ["a test", "src/db/a.test.ts", "// db-mock-ok: the driver throws here\nvi.mock();"],
+    ["a script", "scripts/run.mjs", "// file-length-ok: one table"],
+    ["a workflow", ".github/workflows/ci.yml", "# file-length-ok: one pipeline"],
+  ])("counts a new tag in %s as a loosening", (_name, file, source) => {
+    const found = report({ changes: [change(file)], after: texts({ [file]: source }) });
+    expect(found.loosens).toBe(1);
+    expect(found.needsEyes[0].what).toContain("1 place was excused");
+  });
+
+  it("counts a dead copy key added to the list", () => {
+    const list = (...keys) =>
+      `export const UNREACHED_OK = [\n${keys.map((key) => `  "${key}",\n`).join("")}];`;
+    const file = "scripts/check-bundle-reach.mjs";
+    expect(excuses(file, list("trip.wind", "trip.tide"))).toBe(2);
+    const found = report({
+      changes: [change(file, "M", 1, 0)],
+      before: texts({ [file]: list("trip.wind") }),
+      after: texts({ [file]: list("trip.wind", "trip.tide") }),
+    });
+    expect(found.loosens).toBe(1);
+  });
+
+  it("lets a tag move between files, fall, or be a drill's own", () => {
+    const moved = report({
+      changes: [change("src/a.ts", "D"), change("src/b.ts", "A")],
+      before: texts({ "src/a.ts": tag }),
+      after: texts({ "src/b.ts": tag }),
+    });
+    expect(moved.loosens).toBe(0);
+    expect(excuses("src/a.ts", "x(); // mutation-ok: nothing reads it")).toBe(0);
+    expect(excuses("scripts/check-effects.test.mjs", tag)).toBe(0);
+    expect(excuses("docs/a.md", tag)).toBe(0);
   });
 });

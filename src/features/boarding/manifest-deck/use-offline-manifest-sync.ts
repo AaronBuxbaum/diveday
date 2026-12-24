@@ -378,8 +378,8 @@ export function useOfflineManifestSync(
   // it already wrote. `payload` itself isn't read in this closure (`save`
   // reads it via `payloadRef`) but is listed deliberately — it's the signal
   // a fresh save is worth doing.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: payload is an intentional re-run signal, see above
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: payload is an intentional re-run signal, see above
   useEffect(() => {
     if (!tripId) return;
     let cancelled = false;

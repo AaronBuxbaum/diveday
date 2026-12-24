@@ -33,6 +33,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { reviewLaunched, reviewReceived, reviewsSection } from "./check-pr-body.mjs";
+import { exceptionTags } from "./exception-tags.mjs";
 import {
   areasOf,
   escapeHtml,
@@ -189,6 +190,19 @@ export function changedExpectations(hunks) {
 }
 
 // --- floors, ratchets, allowances -------------------------------------------------------------
+
+const ANY_TAG = "(?!mutation)[a-z]+(?:-[a-z]+)*";
+const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
+const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
+const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
+
+/** How many places a file excuses from a fixed limit: its `<tag>-ok:` tags, and each dead copy key listed. */
+export function excuses(file, source) {
+  if (!source || !TAGGABLE.test(file) || SCRIPT_TEST.test(file)) return 0;
+  const tags = exceptionTags(source, ANY_TAG, { hash: file.endsWith(".yml") }).length;
+  const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g)?.length ?? 0;
+  return tags + listed;
+}
 
 /** Every number in a JSON value, keyed by its path. */
 export function numericLeaves(value, prefix = "", into = new Map()) {
@@ -491,6 +505,19 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     }
     return null;
   });
+  const excused = changes.flatMap(({ path: file }) => {
+    const more = excuses(file, after(file)) - excuses(file, before(file));
+    return more === 0 ? [] : [{ file, more }];
+  });
+  const newExcuses = excused.reduce((sum, { more }) => sum + more, 0);
+  if (newExcuses > 0) {
+    loosens += 1;
+    const files = excused.filter(({ more }) => more > 0).map(({ file }) => `\`${file}\``);
+    needsEyes.push({
+      what: `${plural(newExcuses, "place was", "places were")} excused from a fixed limit with a tag or a listed name: ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}.`,
+      ask: `Could the code meet the limit instead? ${reason}`,
+    });
+  }
   const ruleEdits = [];
   for (const change of changes) {
     const kind = ruleFileKind(change.path);

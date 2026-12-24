@@ -7,7 +7,8 @@ import { filesUnder } from "./files-under.mjs";
 // A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: one that must says `source-read-ok: <why>` in a comment.
 
 const ROOT = process.cwd();
-const GUARD = "source-reading-tests";
+/** The most product files a tagged test may read. */
+export const CEILING = 9;
 export const TESTS_ROOT = "src";
 export const HELPERS_ROOT = "src/test";
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -111,12 +112,17 @@ export function readerHelpers(sources, known = KNOWN_READER_HELPERS) {
 }
 
 export function judgeSourceReads(file, source, reads) {
-  return judgeFileTag({
-    file,
-    source,
-    guard: "source-read",
-    breach: reads > 0 ? `reads product source as text (${reads}). ${FIX}` : null,
-  });
+  return [
+    ...judgeFileTag({
+      file,
+      source,
+      guard: "source-read",
+      breach: reads > 0 ? `reads product source as text (${reads}). ${FIX}` : null,
+    }),
+    ...(reads > CEILING
+      ? [`${file}: ${reads} reads of product source; no tag allows more than ${CEILING}. ${FIX}`]
+      : []),
+  ];
 }
 
 async function codeFiles(root, include) {
