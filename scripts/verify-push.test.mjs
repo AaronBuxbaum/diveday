@@ -3,25 +3,25 @@ import os from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
-
 import {
   baseReplayFiles,
-  browserSpecs,
   CORES_PER_E2E_WORKER,
-  E2E_CHUNK,
   e2eWorkers,
   excerpt,
   mergeOnly,
-  notRunHere,
-  plan,
   pushRoundWarning,
   quickBase,
-  quickPlan,
   runStep,
-  stampCoverage,
-  UNIT_SHARDS,
-  writeStamps,
 } from "./verify-push.mjs";
+import {
+  browserSpecs,
+  E2E_CHUNK,
+  notRunHere,
+  plan,
+  quickPlan,
+  UNIT_SHARDS,
+} from "./verify-push-plan.mjs";
+import { stampCoverage, writeStamps } from "./verify-push-stamps.mjs";
 
 const names = (steps) => steps.map((step) => step.name);
 const base = { specs: [] };

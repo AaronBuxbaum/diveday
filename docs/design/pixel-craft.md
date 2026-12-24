@@ -334,7 +334,7 @@ Before tuning, most checks were noise:
 - `off-centre`: 61 flags, 3% true.
 - `text-spill`: 126 flags, 1% true.
 
-Each fix is recorded as a "leaves alone" case in `scripts/pixel-probe/analyze.test.mjs`:
+Each fix is recorded as a "leaves alone" case in the `scripts/pixel-probe/*-checks.test.mjs` beside its check:
 
 - a card's border was not subtracted from the inset;
 - bands painted the page's own colour were counted as painted;
