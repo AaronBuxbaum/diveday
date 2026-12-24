@@ -4,46 +4,30 @@ import { fileURLToPath } from "node:url";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 /**
- * `pnpm regen`: rewrite every generated file a merge can leave stale, in one command.
- *
- * The merge drivers in `scripts/merge-drivers.mjs` keep a merge from stopping on these files;
- * this puts their content right afterwards. Each step is the command its own guard already
- * names, so nothing here decides a number.
- *
- * `--no-snapshot` skips the export-bundle snapshot, the one step that seeds a database.
+ * `pnpm regen`: rewrite the generated file a merge can leave stale, the export-bundle snapshot.
+ * The merge drivers in `scripts/merge-drivers.mjs` keep a merge from stopping on it.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export function steps({ snapshot = true } = {}) {
+export function steps() {
   return [
     {
-      label: "human decision index",
-      command: "node",
-      args: ["scripts/check-human-decisions.mjs", "--write"],
+      label: "export-bundle snapshot",
+      command: "pnpm",
+      args: ["exec", "vitest", "run", "src/db/export/bundle.snapshot.test.ts", "-u"],
+      timeoutMs: SUBPROCESS_TIMEOUTS.regenerateSnapshot,
     },
-    { label: "glossary index", command: "node", args: ["scripts/check-glossary.mjs", "--write"] },
-    ...(snapshot
-      ? [
-          {
-            label: "export-bundle snapshot",
-            command: "pnpm",
-            args: ["exec", "vitest", "run", "src/db/export/bundle.snapshot.test.ts", "-u"],
-            timeoutMs: SUBPROCESS_TIMEOUTS.regenerateSnapshot,
-          },
-        ]
-      : []),
   ];
 }
 
 function main() {
-  const snapshot = !process.argv.includes("--no-snapshot");
   let failed = 0;
-  for (const step of steps({ snapshot })) {
+  for (const step of steps()) {
     const result = runBounded(step.command, step.args, {
       cwd: ROOT,
       encoding: "utf8",
-      timeoutMs: step.timeoutMs ?? SUBPROCESS_TIMEOUTS.nodeScript,
+      timeoutMs: step.timeoutMs,
     });
     if (result.status === 0) {
       console.log(`regen: ${step.label} ok`);
