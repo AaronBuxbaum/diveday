@@ -9,6 +9,7 @@ import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { beginTotpEnrollment, enableTotp } from "./account-security";
 import { checkAccountToken, issueAccountToken, withdrawAccountTokens } from "./account-tokens";
 import { issueMagicSignIn, startMagicSignIn } from "./magic-sign-in";
@@ -205,9 +206,9 @@ describe("demo link security boundaries", () => {
   it("refuses owner demotion, withdrawal, and the operator kill switch", async () => {
     const h = await demo();
     await h.db.delete(personRoles).where(eq(personRoles.personId, h.person.id));
-    await h.db.insert(personRoles).values({ personId: h.person.id, role: "captain" });
+    await insertRoles(h.db, h.person.id, "captain");
     expect((await h.redeem(h.issued.token)).status).toBe("invalid");
-    await h.db.insert(personRoles).values({ personId: h.person.id, role: "owner" });
+    await insertRoles(h.db, h.person.id, "owner");
     vi.stubEnv(DEMO_BYPASS_ENV_VAR, "off");
     try {
       expect((await h.redeem(h.issued.token)).status).toBe("invalid");

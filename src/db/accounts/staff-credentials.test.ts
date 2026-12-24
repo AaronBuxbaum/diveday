@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, staffCredentialKind } from "@/db/schema";
+import { peopleWithRemoved, staffCredentialKind } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertEach, insertPerson, insertRoles } from "@/test/rows";
 import {
   createStaffCredential,
   deleteStaffCredential,
@@ -23,17 +24,16 @@ async function makePerson(
   opts: { name?: string; deleted?: boolean } = {},
 ): Promise<string> {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: opts.name ?? `Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert person");
+  const person = await insertPerson(db, shopId, {
+    fullName: opts.name ?? `Staff ${seq}`,
+    deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
+    roles: [],
+  });
   if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
+    await insertEach(
+      roles.map((role) => ({ personId: person.id, role })),
+      (row) => insertRoles(db, row.personId, row.role),
+    );
   }
   return person.id;
 }

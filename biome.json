@@ -623,7 +623,9 @@
         "src/app/actions/**/*.test.ts",
         "src/app/actions/**/*.test.tsx",
         "src/features/**/*.test.ts",
-        "src/features/**/*.test.tsx"
+        "src/features/**/*.test.tsx",
+        "src/db/accounts/**/*.test.ts",
+        "src/db/accounts/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

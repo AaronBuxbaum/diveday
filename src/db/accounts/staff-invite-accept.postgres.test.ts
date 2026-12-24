@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, userAccounts } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { issueAccountToken } from "./account-tokens";
 import { claimStaffInvite } from "./user-accounts";
 
@@ -23,23 +24,18 @@ describePostgres("accepting an invite while the invitee is removed", () => {
   it("never deadlocks, and leaves either an accepted invite or a withdrawn one", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Invite ${suffix}`, slug: `invite-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Invite ${suffix}`,
+      slug: `invite-${suffix}`,
+      timezone: "UTC",
+    });
     const email = `invitee-${suffix}@example.com`;
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Invitee", email })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    await pg.db.insert(personRoles).values({ personId: person.id, role: "instructor" });
-    const [account] = await pg.db
-      .insert(userAccounts)
-      .values({ personId: person.id, email, hashedPassword: "x", status: "invited" })
-      .returning();
-    if (!account) throw new Error("account insert returned no row");
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Invitee",
+      email,
+      roles: ["instructor"],
+    });
+    const account = await insertUserAccount(pg.db, person.id, { email, status: "invited" });
     const issued = await issueAccountToken(pg.db, {
       userAccountId: account.id,
       purpose: "invite",
