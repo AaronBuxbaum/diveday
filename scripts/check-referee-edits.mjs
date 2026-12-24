@@ -191,17 +191,23 @@ export function changedExpectations(hunks) {
 
 // --- floors, ratchets, allowances -------------------------------------------------------------
 
-const ANY_TAG = "(?!mutation)[a-z]+(?:-[a-z]+)*";
+const TAG_NAME = /\b([a-z]+(?:-[a-z]+)*)-ok\b/g;
 const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
 const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
 const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
 
-/** How many places a file excuses from a fixed limit: its `<tag>-ok:` tags, and each dead copy key listed. */
+/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags and the dead copy keys it lists. */
 export function excuses(file, source) {
-  if (!source || !TAGGABLE.test(file) || SCRIPT_TEST.test(file)) return 0;
-  const tags = exceptionTags(source, ANY_TAG, { hash: file.endsWith(".yml") }).length;
-  const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g)?.length ?? 0;
-  return tags + listed;
+  if (!source || !TAGGABLE.test(file)) return [];
+  const names = new Set([...source.matchAll(TAG_NAME)].map((match) => match[1]));
+  names.delete("mutation");
+  const held = [...names].filter((name) => name === "file-length" || !SCRIPT_TEST.test(file));
+  const hash = file.endsWith(".yml");
+  const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g) ?? [];
+  return [
+    ...held.flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...listed,
+  ];
 }
 
 /** Every number in a JSON value, keyed by its path. */
@@ -513,16 +519,25 @@ export function refereeReport({
     }
     return null;
   });
-  const excused = changes
-    .filter(({ path: file }) => excusable(file))
-    .flatMap(({ path: file }) => {
-      const more = excuses(file, after(file)) - excuses(file, before(file));
-      return more === 0 ? [] : [{ file, more }];
-    });
-  const newExcuses = excused.reduce((sum, { more }) => sum + more, 0);
+  const excused = new Map();
+  for (const { path: file } of changes.filter(({ path }) => excusable(path))) {
+    const tally = (names, step) => {
+      for (const name of names) {
+        const kind = excused.get(name) ?? { more: 0, files: new Map() };
+        kind.more += step;
+        kind.files.set(file, (kind.files.get(file) ?? 0) + step);
+        excused.set(name, kind);
+      }
+    };
+    tally(excuses(file, after(file)), 1);
+    tally(excuses(file, before(file)), -1);
+  }
+  const risen = [...excused.values()].filter(({ more }) => more > 0);
+  const newExcuses = risen.reduce((sum, { more }) => sum + more, 0);
   if (newExcuses > 0) {
     loosens += 1;
-    const files = excused.filter(({ more }) => more > 0).map(({ file }) => `\`${file}\``);
+    const rose = risen.flatMap(({ files }) => [...files].filter(([, more]) => more > 0));
+    const files = [...new Set(rose.map(([file]) => `\`${file}\``))];
     needsEyes.push({
       what: `${plural(newExcuses, "place was", "places were")} excused from a fixed limit with a tag or a listed name: ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}.`,
       ask: `Could the code meet the limit instead? ${reason}`,
