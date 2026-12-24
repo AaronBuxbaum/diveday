@@ -131,7 +131,7 @@ export function importsFakeSentry(source: string): boolean {
   return FAKE_SENTRY_IMPORT.test(source);
 }
 
-export function ownsModuleFakes(source: string): boolean {
+function ownsModuleFakes(source: string): boolean {
   return (
     importsHarness(source) ||
     importsFakeSession(source) ||

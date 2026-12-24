@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import * as projects from "../src/test/projects.ts";
 import {
   classifyTestFile,
   isSourceGuard,
   literalGlob,
-  ownsModuleFakes,
   PROJECT_NAMES,
   partitionTestFiles,
 } from "../src/test/projects.ts";
@@ -156,6 +156,12 @@ describe("partitionTestFiles", () => {
 });
 
 const HELPER = /^(?:import|export|\}) (?!type )[^;]*?["']@\/test\/([\w/-]+)["'];/gm;
+
+const FAKE_IMPORTS = Object.entries(projects).filter(([name]) => name.startsWith("imports"));
+
+function ownsModuleFakes(source) {
+  return FAKE_IMPORTS.some(([, imports]) => imports(source));
+}
 
 function helperSource(name) {
   for (const extension of ["ts", "tsx"]) {
