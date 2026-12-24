@@ -43,8 +43,6 @@ describe("Settings destinations keep their navigation", () => {
         },
         canPayments,
         canViewBilling: false,
-        account: null,
-        connectConfigured: false,
       });
       expect(hrefsIn(money).filter((href) => href.endsWith("/settings/bookkeeper"))).toEqual([
         `/shop/${ctx.shop.slug}/settings/bookkeeper`,

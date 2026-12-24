@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { passesGate } from "@/features/accounts/person-gate";
-import type { ShopSurfaceOptions } from "@/features/accounts/session";
+import { requireShopSurface, type ShopSurfaceOptions } from "@/features/accounts/session";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/fake-session";
 import { text } from "@/test/narrow";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -17,14 +18,6 @@ class AskedTheSurface extends Error {
   }
 }
 
-// harness-mock-ok: there when the rule was set
-vi.mock("@/features/accounts/session", () => ({
-  requireShopSurface: vi.fn(async (_slug: string, options?: ShopSurfaceOptions) => {
-    throw new AskedTheSurface(options);
-  }),
-  requireStaffSession: vi.fn(),
-}));
-
 const PAGES = import.meta.glob<{ default: (props: unknown) => Promise<unknown> }>("./**/page.tsx");
 
 function paramsFor(page: string) {
@@ -39,6 +32,9 @@ async function gateOf(page: string): Promise<ShopSurfaceOptions | undefined> {
   const load = PAGES[page];
   if (!load) throw new Error(`no page ${page}`);
   const { default: Page } = await load();
+  vi.mocked(requireShopSurface).mockImplementation(async (_slug, options) => {
+    throw new AskedTheSurface(options);
+  });
   try {
     await Page({ params: Promise.resolve(paramsFor(page)), searchParams: Promise.resolve({}) });
   } catch (error) {
@@ -61,6 +57,7 @@ describe("every settings page names its own gate", () => {
     const options = await gateOf(`./${page}`);
     const allow = options?.allow;
     if (allow === undefined) throw new Error(`${page} names no gate`);
+    expect(options?.refusal?.notice).toMatch(/not-authorized$/);
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
