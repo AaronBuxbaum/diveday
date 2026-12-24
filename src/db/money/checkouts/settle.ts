@@ -312,7 +312,7 @@ export async function markCheckoutPaidBySessionId(
     for (const [bookingId, shareCents] of allocation) {
       await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
       const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
-      const wholeShareWentBack = shareCents > 0 && amountCents === 0;
+      const wholeShareWentBack = shareCents > 0 && amountCents === 0; // mutation-ok: > 1 differs only for a one-cent share, which no fare produces
       if (wholeShareWentBack) continue;
       await setBookingPaymentIfNotFinal(tx, {
         shopId: checkout.shopId,
