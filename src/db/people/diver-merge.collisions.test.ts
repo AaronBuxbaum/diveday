@@ -16,7 +16,7 @@ describe("mergeDiverRecords and unique collisions", () => {
       sql`select tablename, indexname from pg_indexes where schemaname = 'public'
         and indexdef like 'CREATE UNIQUE%' and indexdef ~ '[( ]person_id[,)]'`,
     );
-    const moved = new Set(movedPersonTables());
+    const moved = new Set<string>(movedPersonTables());
     const expected = rows.filter((row) => moved.has(row.tablename)).map((row) => row.indexname);
     // The kept record takes an address too.
     expect([...MERGE_COLLISION_INDEXES].sort()).toEqual(
