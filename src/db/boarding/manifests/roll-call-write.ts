@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
@@ -131,7 +132,7 @@ export type AdmittedSubject<Refusal extends string> = {
     | Refused<Refusal>
     | {
         ok: true;
-        evidence: Partial<EventColumns>;
+        evidence: Partial<PgInsertValue<typeof rollCallEventsBothSubjects>>;
         /** The seat this person holds, when the counter had released it. */
         releasedSeat: { bookingId: string; personId: string } | null;
       }
