@@ -33,8 +33,7 @@ const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
 const HELD_BY_TEST_GUARDS = /^src\/.+\.test\.[cm]?[jt]sx?$/;
 const HELD_BY_PRODUCT_GUARDS = /^src\/(?!.*\.test\.)/;
 
-/** The files each tag's guard reads. The tag is a comment like any other anywhere else. */
-const TAG_SCOPES = {
+const FILES_EACH_TAGS_GUARD_READS = {
   effect: /^src\/(?:app|features)\/(?!.*\.test\.)/,
   "copy-type": /^src\/(?:app|components|features)\/(?!.*\.test\.)/,
   length: HELD_BY_PRODUCT_GUARDS,
@@ -113,14 +112,13 @@ function comments(source) {
 }
 
 const tagsAnException = (file, text) =>
-  TAG_SCOPES[EXCEPTION_TAG.exec(text)?.[1]]?.test(file) ?? false;
+  FILES_EACH_TAGS_GUARD_READS[EXCEPTION_TAG.exec(text)?.[1]]?.test(file) ?? false;
 
 /**
  * How many comment lines of a source count against the rule.
  *
  * @param {string} source
  * @param {Set<string>} decisions the ids a line may cite to go uncounted
- * @param {string} file
  */
 export function countComments(source, decisions, file) {
   let count = 0;

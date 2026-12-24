@@ -351,7 +351,15 @@ const quoteProse = (text, limit = 220) => {
  *   hunks     parseHunks(-U0 patch over the changed files)
  *   body      the pull request body
  */
-export function refereeReport({ changes, before, after, hunks, body, releaseCommit = () => null }) {
+export function refereeReport({
+  changes,
+  before,
+  after,
+  hunks,
+  body,
+  releaseCommit = () => null,
+  excusable = () => true,
+}) {
   const statement = statementOf(body);
   const reason = statement
     ? `The author's reason: "${quoteProse(statement)}"`
@@ -505,10 +513,12 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     }
     return null;
   });
-  const excused = changes.flatMap(({ path: file }) => {
-    const more = excuses(file, after(file)) - excuses(file, before(file));
-    return more === 0 ? [] : [{ file, more }];
-  });
+  const excused = changes
+    .filter(({ path: file }) => excusable(file))
+    .flatMap(({ path: file }) => {
+      const more = excuses(file, after(file)) - excuses(file, before(file));
+      return more === 0 ? [] : [{ file, more }];
+    });
   const newExcuses = excused.reduce((sum, { more }) => sum + more, 0);
   if (newExcuses > 0) {
     loosens += 1;
@@ -721,6 +731,9 @@ export function reportFor({ base, head, body }) {
     .map((change) => change.path);
   const patch =
     interesting.length > 0 ? git(["diff", "-U0", "--no-renames", range, "--", ...interesting]) : "";
+  const movedTags = new Set(
+    git(["diff", "-G-ok:", "--name-only", "--no-renames", range]).split("\n"),
+  );
   const report = refereeReport({
     changes,
     before: (file) => shown(fork, file),
@@ -728,6 +741,7 @@ export function reportFor({ base, head, body }) {
     hunks: parseHunks(patch),
     body,
     releaseCommit: publishedCommit,
+    excusable: (file) => movedTags.has(file) || file === "scripts/check-bundle-reach.mjs",
   });
   return { report, changes, fork };
 }

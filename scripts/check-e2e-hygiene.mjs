@@ -307,14 +307,8 @@ export function auditQuarantines(quarantines, today) {
   return problems;
 }
 
-/**
- * **Copy retyped as English, refused** (`.claude/rules/e2e.md`): a locator literal that exactly
- * one en-US key holds. A value several keys hold, or one with arguments or tags, passes. A
- * placeholder is an example, often seed data, so its key counts for `getByPlaceholder` alone.
- */
 export const COPY_LITERAL_RULE = "copy-literal";
 
-/** Calls whose first argument is the text looked for. */
 const TEXT_CALLS = new Set([
   "getByText",
   "getByLabel",
@@ -328,7 +322,6 @@ const TEXT_CALLS = new Set([
   "toHaveAccessibleDescription",
 ]);
 
-/** Calls that take the text in an options object: `method -> [argument index, property names]`. */
 const OPTION_CALLS = new Map([
   ["getByRole", [1, ["name"]]],
   ["filter", [0, ["hasText", "hasNotText"]]],
@@ -354,7 +347,6 @@ export function copyKeys({ diver, staff }) {
   return keys;
 }
 
-/** The en-US bundles, composed as `src/i18n/messages.ts` and `staff/index.ts` compose them. */
 export async function loadCopyKeys(root = process.cwd()) {
   const base = path.join(root, "src/i18n/locales/en-US");
   const read = async (file) => JSON.parse(await readFile(path.join(base, file), "utf8"));
@@ -433,7 +425,6 @@ export function findLocatorLiterals(file, source) {
 export const keyFits = ({ key }, method) =>
   method === "getByPlaceholder" || !/placeholder/i.test(key);
 
-/** Each locator literal one bundle key already holds: `[{ line, text, translator, key }]`. */
 export function findCopyLiterals(file, source, keys) {
   const lines = source.split("\n");
   const marker = `${ACKNOWLEDGEMENT} ${COPY_LITERAL_RULE}:`;

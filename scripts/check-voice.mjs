@@ -1284,8 +1284,7 @@ export async function scanBundles() {
   return { counts, details };
 }
 
-/** The most tells a tagged file may hold. */
-export const VOICE_CEILING = 1;
+export const TELLS_A_TAG_ALLOWS = 1;
 
 export function judgeVoice(counts, details, sources) {
   const sample = (file) =>
@@ -1301,9 +1300,9 @@ export function judgeVoice(counts, details, sources) {
     if (source === undefined) return breach ? [`${file}: ${breach}`] : [];
     return [
       ...judgeFileTag({ file, source, guard: "voice", breach }),
-      ...(count > VOICE_CEILING
+      ...(count > TELLS_A_TAG_ALLOWS
         ? [
-            `${file}: ${count} voice tells; no tag allows more than ${VOICE_CEILING}.${sample(file)}`,
+            `${file}: ${count} voice tells; no tag allows more than ${TELLS_A_TAG_ALLOWS}.${sample(file)}`,
           ]
         : []),
     ];
