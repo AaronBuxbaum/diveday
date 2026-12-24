@@ -626,6 +626,8 @@
         "src/app/actions/**/*.test.tsx",
         "src/features/**/*.test.ts",
         "src/features/**/*.test.tsx",
+        "src/app/s/**/*.test.ts",
+        "src/app/s/**/*.test.tsx",
         "src/db/**/*.test.ts",
         "src/db/**/*.test.tsx",
         "!src/db/money/**",
