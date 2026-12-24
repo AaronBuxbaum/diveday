@@ -7,10 +7,6 @@ import { BackOnHold } from "./BackOnHold";
 
 const BACK_ON_WORDS = ["trips.backOn", "shared.sendHold.undo"] as const;
 
-/**
- * **The divers on a reinstated departure still think it is off** (H-20261224-back-on-notices): how
- * many, and the message to them, until it is sent or the departure is called off again.
- */
 export async function BackOnOffer({
   db,
   shopId,
@@ -29,7 +25,10 @@ export async function BackOnOffer({
   const offer = await backOnOffer(db, shopId, tripId);
   if (!offer) return null;
   return (
-    <section data-back-on-offer="" className={`${TONE_PANEL_CLASS} space-y-3`}>
+    <section
+      data-back-on-offer=""
+      className={`${TONE_PANEL_CLASS} space-y-3 border-border bg-surface`}
+    >
       <div>
         {offer.toTell > 0 ? (
           <p className="text-pretty">{t("trips.backOn.untold", { count: offer.toTell })}</p>

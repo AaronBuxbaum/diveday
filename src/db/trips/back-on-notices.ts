@@ -25,15 +25,11 @@ import { type DepartureCallChannels, departureCallTexter } from "./departure-cal
 import { notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
-/** A seat stamped within this of the return was already booked: the demo shop spaces its rows apart. */
-const SAME_MOMENT_MS = 1_000;
+const SEED_ROW_SPACING_MS = 1_000;
 
 export type BackOnNoticeOutcome = { told: number; failed: number };
 
-/**
- * Seats held since before the return, so everyone here heard it was off. Told are those with an
- * identity the desk settled and money still in; the rest are for staff to call.
- */
+/** H-20261224-back-on-notices */
 async function heldSeats(db: AppDb, shopId: string, tripId: string, backOnAt: Date) {
   const rows = await db
     .select({
@@ -56,7 +52,7 @@ async function heldSeats(db: AppDb, shopId: string, tripId: string, backOnAt: Da
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripId),
         seatHeld,
-        lt(bookings.createdAt, new Date(backOnAt.getTime() + SAME_MOMENT_MS)),
+        lt(bookings.createdAt, new Date(backOnAt.getTime() + SEED_ROW_SPACING_MS)),
       ),
     );
   const paidUp = rows.filter((row) => row.paymentStatus !== "refunded");
@@ -68,7 +64,6 @@ async function heldSeats(db: AppDb, shopId: string, tripId: string, backOnAt: Da
   };
 }
 
-/** A departure whose divers are waiting to hear. One on a conditions hold is not back on yet. */
 async function untoldDeparture(db: AppDb, shopId: string, tripId: string) {
   const [row] = await db
     .select({ trip: getViewSelectedFields(trips), shop: shops })
@@ -86,7 +81,6 @@ async function untoldDeparture(db: AppDb, shopId: string, tripId: string) {
 
 export type BackOnDivers = { toTell: number; refunded: number; unconfirmed: number };
 
-/** What the trip page offers after a reinstatement; null when nobody is waiting to hear. */
 export async function backOnOffer(
   db: AppDb,
   shopId: string,
@@ -99,10 +93,6 @@ export async function backOnOffer(
   return divers.toTell + divers.refunded + divers.unconfirmed > 0 ? divers : null;
 }
 
-/**
- * Hold the notice for the departure's current return; null when there is nothing to say. A second
- * hold replaces the first, so one Undo takes the message back.
- */
 export async function holdBackOnNotice(
   db: AppDb,
   input: { shopId: string; tripId: string; actorPersonId: string | null },
@@ -142,11 +132,6 @@ export async function holdBackOnNotice(
   });
 }
 
-/**
- * **Tell the divers still on a reinstated departure that it is back on**, by email in their own
- * language and by text. The return is claimed first, by the instant the staffer saw, so two holds
- * tell everyone once, and a departure called off again during the hold tells nobody.
- */
 export async function sendBackOnNotices(
   db: AppDb,
   shopId: string,

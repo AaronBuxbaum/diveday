@@ -11,7 +11,6 @@ import { SendHold } from "@/components/SendHold";
 import { buttonClass } from "@/components/ui/button";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
-/** "Tell 6 divers", then the hold with Undo; what the send did is the trip page's notice. */
 export function BackOnHold({ tripId, count }: { tripId: string; count: number }) {
   const router = useRouter();
   const t = useStaffTranslations();

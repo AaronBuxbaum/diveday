@@ -2,7 +2,6 @@ import { ChoiceFieldset, ChoiceRow } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RemoveConfirm } from "./roster-seat";
 
-/** Refund or keep, on a diver removed past the cancellation window; refund unless they say. */
 export function RemovePaymentChoice({
   choice,
   t,
