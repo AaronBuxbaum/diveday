@@ -7,6 +7,7 @@ import { shopSubscriptions, shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
+import { drawnInPlace } from "@/test/element-of";
 import { findElements } from "@/test/jsx-inspect";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -44,10 +45,13 @@ async function render(
   await setup(db, shop.id);
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
-  const tree = await BillingSettingsPage({
-    params: Promise.resolve({ shopSlug: "blue-mantis" }),
-    searchParams: Promise.resolve(searchParams),
-  });
+  const tree = drawnInPlace(
+    await BillingSettingsPage({
+      params: Promise.resolve({ shopSlug: "blue-mantis" }),
+      searchParams: Promise.resolve(searchParams),
+    }),
+    new Set(["PercentFees", "ManageBilling"]),
+  );
   const [card] = findElements<{ description?: unknown; actions?: unknown }>(tree, SectionCard);
   const forms = findElements<{ action?: unknown }>(tree, "form");
   const lines = findElements<{ children?: unknown }>(tree, "p").map((p) => p.props.children);

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { Switch } from "@/components/ui/Switch";
+import { useDebouncedCall } from "@/components/use-debounced-call";
 
 type MapArea = { south: number; west: number; north: number; east: number };
 
@@ -22,17 +23,12 @@ export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: 
   const [, startTransition] = useTransition();
   const [following, setFollowing] = useState(scoped);
   const latestArea = useRef<MapArea | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => setFollowing(scoped), [scoped]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const { call: afterSettling, cancel } = useDebouncedCall(FOLLOW_DELAY_MS);
+  const [seenScoped, setSeenScoped] = useState(scoped);
+  if (scoped !== seenScoped) {
+    setSeenScoped(scoped);
+    setFollowing(scoped);
+  }
 
   const go = useCallback(
     (area: MapArea | null) => {
@@ -45,23 +41,18 @@ export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: 
 
   // The map reports every settle; the list only listens while the switch is on.
   const followingRef = useRef(following);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    followingRef.current = following;
-  }, [following]);
+  followingRef.current = following;
   const onViewChange = useCallback(
     (area: MapArea) => {
       latestArea.current = area;
       if (!followingRef.current) return;
-      if (timer.current) clearTimeout(timer.current);
-      // effect-ok: over the limit when the rule was set
-      timer.current = setTimeout(() => go(area), FOLLOW_DELAY_MS);
+      afterSettling(() => go(area));
     },
-    [go],
+    [go, afterSettling],
   );
   const toggle = (next: boolean) => {
     setFollowing(next);
-    if (timer.current) clearTimeout(timer.current);
+    cancel();
     go(next ? latestArea.current : null);
   };
   return { following, toggle, onViewChange };

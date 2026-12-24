@@ -1,10 +1,10 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
-import { useFormStatus } from "react-dom";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { forgetKeptTyped, KeepTypedOnRefusal } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
+import { useFormAnswered } from "@/components/use-form-answered";
 import { addWorkOrderLineAction } from "../actions";
 import { WorkOrderLineFields } from "./WorkOrderLineFields";
 
@@ -64,15 +64,14 @@ function LineOutcome({
   door: RefObject<HTMLDetailsElement | null>;
   scope: string;
 }) {
-  const { pending } = useFormStatus();
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (pending) return;
-    if (notice === "line-added") {
+  useFormAnswered(
+    notice === "line-added",
+    () => {
       forgetKeptTyped("work-order-add-line", scope);
       if (door.current) door.current.open = false;
       document.getElementById("work-order-total")?.focus({ preventScroll: true });
-    }
-  }, [notice, pending, door, scope]);
+    },
+    { evenUnsubmitted: true },
+  );
   return null;
 }

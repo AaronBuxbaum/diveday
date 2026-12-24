@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { useQrDataUrl } from "@/components/use-qr-data-url";
 
 import { SettingsRow } from "./_components/SettingsRows";
 
@@ -48,20 +49,7 @@ export function CounterQrCard({
   printLabel: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    void import("qrcode").then(async (QRCode) => {
-      const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 240 });
-      if (!cancelled) setQr(dataUrl);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, url]);
+  const qr = useQrDataUrl(open ? url : null);
 
   return (
     <SettingsRow

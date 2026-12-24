@@ -25,7 +25,6 @@ import type { SettingsShop } from "../groups/kit";
  * **Everything about renting gear, in one table and one save**: which pieces the shop rents, what
  * each costs, the terms a rental ticket prints and how often a customer's regulator is serviced.
  */
-// length-ok: over the limit when the rule was set
 export function RentalsForm({
   shop,
   t,
@@ -41,81 +40,10 @@ export function RentalsForm({
    */
   droppedFits?: number;
 }) {
-  const offeredKinds = new Set(toRentableKinds(shop.rentalItems));
-  const currency = toShopCurrency(shop.currency);
-  const copy = forgivingCopy(t);
-  const priceBox = (name: string, label: string, cents: number | null) => (
-    <ForgivingInput
-      className={controlClass}
-      kind="money"
-      name={name}
-      locale={locale}
-      currency={currency}
-      copy={copy}
-      defaultValue={cents === null ? "" : String(minorToMajor(cents, currency))}
-      placeholder={currencySymbol(currency, locale)}
-      aria-label={label}
-    />
-  );
   return (
     <form action={saveRentalsAction}>
       <p className="text-sm text-muted">{t("settings.main.rentals.priceRule")}</p>
-      <table className="mt-4 w-full text-sm">
-        <caption className="sr-only">{t("settings.main.rentals.caption")}</caption>
-        <THead>
-          <Th>{t("settings.main.rentals.columns.piece")}</Th>
-          <Th width="12rem">{t("settings.main.rentals.columns.price")}</Th>
-        </THead>
-        <TBody>
-          {SHOP_CATALOG_ITEMS.map((item) => {
-            const label = catalogItemLabel(t, item.kind);
-            const cents =
-              item.kind === "nitrox"
-                ? shop.rentalPricing.nitroxCents
-                : (shop.rentalPricing.perItemCents[item.kind] ?? null);
-            return (
-              <Tr key={item.kind}>
-                <Td clip={false} align="baseline">
-                  <ChoiceRow
-                    type="checkbox"
-                    name={item.name}
-                    defaultChecked={offeredKinds.has(item.kind)}
-                  >
-                    {label}
-                    {item.kind === "nitrox" ? (
-                      <span className="ms-1 text-muted">
-                        {t("settings.main.rentals.nitroxHint")}
-                      </span>
-                    ) : null}
-                  </ChoiceRow>
-                </Td>
-                <Td clip={false} align="baseline">
-                  <div className="group-has-[input[type=checkbox]:not(:checked)]:[&_input]:bg-surface-sunken group-has-[input[type=checkbox]:not(:checked)]:[&_input]:text-muted">
-                    {priceBox(
-                      item.kind === "nitrox" ? "nitroxPrice" : `price_${item.name}`,
-                      label,
-                      cents,
-                    )}
-                  </div>
-                </Td>
-              </Tr>
-            );
-          })}
-          <Tr>
-            <Td clip={false} align="baseline">
-              <span className="font-medium">{t("settings.main.rentals.fullSetLabel")}</span>{" "}
-              <span className="text-muted">{t("settings.main.rentals.fullSetHint")}</span>
-            </Td>
-            <Td clip={false} align="baseline">
-              {priceBox(
-                "setPrice",
-                t("settings.main.rentals.fullSetLabel"),
-                shop.rentalPricing.setCents,
-              )}
-            </Td>
-          </Tr>
-        </TBody>
-      </table>
+      <RentalPriceTable shop={shop} locale={locale} t={t} />
       {droppedFits > 0 ? (
         <p className="mt-3 text-sm text-muted">
           {t("settings.main.rentals.droppedFits", { count: droppedFits })}
@@ -179,5 +107,88 @@ export function RentalsForm({
         </FieldActions>
       </FieldGrid>
     </form>
+  );
+}
+
+function RentalPriceTable({
+  shop,
+  locale,
+  t,
+}: {
+  shop: SettingsShop;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  const offeredKinds = new Set(toRentableKinds(shop.rentalItems));
+  const currency = toShopCurrency(shop.currency);
+  const copy = forgivingCopy(t);
+  const priceBox = (name: string, label: string, cents: number | null) => (
+    <ForgivingInput
+      className={controlClass}
+      kind="money"
+      name={name}
+      locale={locale}
+      currency={currency}
+      copy={copy}
+      defaultValue={cents === null ? "" : String(minorToMajor(cents, currency))}
+      placeholder={currencySymbol(currency, locale)}
+      aria-label={label}
+    />
+  );
+  return (
+    <table className="mt-4 w-full text-sm">
+      <caption className="sr-only">{t("settings.main.rentals.caption")}</caption>
+      <THead>
+        <Th>{t("settings.main.rentals.columns.piece")}</Th>
+        <Th width="12rem">{t("settings.main.rentals.columns.price")}</Th>
+      </THead>
+      <TBody>
+        {SHOP_CATALOG_ITEMS.map((item) => {
+          const label = catalogItemLabel(t, item.kind);
+          const cents =
+            item.kind === "nitrox"
+              ? shop.rentalPricing.nitroxCents
+              : (shop.rentalPricing.perItemCents[item.kind] ?? null);
+          return (
+            <Tr key={item.kind}>
+              <Td clip={false} align="baseline">
+                <ChoiceRow
+                  type="checkbox"
+                  name={item.name}
+                  defaultChecked={offeredKinds.has(item.kind)}
+                >
+                  {label}
+                  {item.kind === "nitrox" ? (
+                    <span className="ms-1 text-muted">{t("settings.main.rentals.nitroxHint")}</span>
+                  ) : null}
+                </ChoiceRow>
+              </Td>
+              <Td clip={false} align="baseline">
+                <div className="group-has-[input[type=checkbox]:not(:checked)]:[&_input]:bg-surface-sunken group-has-[input[type=checkbox]:not(:checked)]:[&_input]:text-muted">
+                  {priceBox(
+                    item.kind === "nitrox" ? "nitroxPrice" : `price_${item.name}`,
+                    label,
+                    cents,
+                  )}
+                </div>
+              </Td>
+            </Tr>
+          );
+        })}
+        <Tr>
+          <Td clip={false} align="baseline">
+            <span className="font-medium">{t("settings.main.rentals.fullSetLabel")}</span>{" "}
+            <span className="text-muted">{t("settings.main.rentals.fullSetHint")}</span>
+          </Td>
+          <Td clip={false} align="baseline">
+            {priceBox(
+              "setPrice",
+              t("settings.main.rentals.fullSetLabel"),
+              shop.rentalPricing.setCents,
+            )}
+          </Td>
+        </Tr>
+      </TBody>
+    </table>
   );
 }
