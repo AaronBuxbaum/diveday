@@ -5,7 +5,7 @@ import { courses, tripsWithDeleted } from "@/db/schema";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { insertPerson } from "@/test/rows";
+import { insertPerson, insertTrip } from "@/test/rows";
 import { editTrip } from "./trips-record";
 import { applyDetailsToFutureSeries, createTripSeries } from "./trips-series";
 
@@ -54,11 +54,11 @@ describePostgres("five-dive course constraint", () => {
       endsAt: new Date("2030-07-14T20:00:00Z"),
       capacity: 6,
     };
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({ ...base, courseId: course.id, plannedDives: 5 })
-      .returning();
-    if (!trip) throw new Error("trip missing");
+    const trip = await insertTrip(pg.db, shop.id, {
+      ...base,
+      courseId: course.id,
+      plannedDives: 5,
+    });
     const gate = await holdRowLock(pg, sql`select id from trips where id = ${trip.id} for update`);
     const shrink = editTrip(pg.connect(), shop.id, trip.id, { ...base, plannedDives: 4 });
     const record = upsertExecutedDive(pg.connect(), {

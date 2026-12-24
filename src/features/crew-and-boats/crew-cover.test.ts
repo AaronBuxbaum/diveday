@@ -18,7 +18,7 @@ import { unfilteredToday } from "@/features/day/today/today.test-support";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertEach, insertRoles } from "@/test/rows";
+import { insertRoles } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const OTHER_SHOP = "22222222-2222-4222-8222-222222222222";
@@ -45,10 +45,7 @@ type Role = (typeof personRoles.$inferInsert)["role"];
 
 async function holdsOnly(personId: string, roles: Role[]) {
   await ctx.db.delete(personRoles).where(eq(personRoles.personId, personId));
-  await insertEach(
-    roles.map((role) => ({ personId, role })),
-    (row) => insertRoles(ctx.db, row.personId, row.role),
-  );
+  await insertRoles(ctx.db, personId, ...roles);
 }
 
 async function crewed(

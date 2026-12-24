@@ -30,6 +30,11 @@ describe("testRowInsert", () => {
     expect(lint(INSERT, file)).toEqual([`${file}:2`]);
   });
 
+  it("holds a src/db folder nobody listed", () => {
+    const file = "src/db/new-area/store.test.ts";
+    expect(lint(INSERT, file)).toEqual([`${file}:2`]);
+  });
+
   it.each(["src/test/rows.ts", "src/db/schema/bookings.test.ts", "src/db/money/a.test.ts"])(
     "leaves %s alone",
     (file) => {

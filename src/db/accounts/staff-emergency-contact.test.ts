@@ -6,7 +6,7 @@ import { listShopStaff, setStaffEmergencyContact } from "@/features/accounts/sta
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertEach, insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -23,14 +23,8 @@ async function makeStaff(
   const person = await insertPerson(db, shopId, {
     fullName: `Staff ${seq}`,
     email: `staff.${seq}@example.com`,
-    roles: [],
+    roles,
   });
-  if (roles.length > 0) {
-    await insertEach(
-      roles.map((role) => ({ personId: person.id, role })),
-      (row) => insertRoles(db, row.personId, row.role),
-    );
-  }
   const account = await insertUserAccount(db, person.id, {
     email: `staff.${seq}@example.com`,
     status: opts.status ?? "active",

@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, staffCredentialKind } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { insertEach, insertPerson, insertRoles } from "@/test/rows";
+import { insertPerson } from "@/test/rows";
 import {
   createStaffCredential,
   deleteStaffCredential,
@@ -27,14 +27,8 @@ async function makePerson(
   const person = await insertPerson(db, shopId, {
     fullName: opts.name ?? `Staff ${seq}`,
     deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    roles: [],
+    roles,
   });
-  if (roles.length > 0) {
-    await insertEach(
-      roles.map((role) => ({ personId: person.id, role })),
-      (row) => insertRoles(db, row.personId, row.role),
-    );
-  }
   return person.id;
 }
 

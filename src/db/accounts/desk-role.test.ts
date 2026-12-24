@@ -15,17 +15,14 @@ import { seatStandingCrew } from "@/db/trips/trips-crew-standing";
 import { PERMISSIONS, type Role } from "@/lib/accounts/authz";
 import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
-import { insertEach, insertRoles } from "@/test/rows";
+import { insertRoles } from "@/test/rows";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
 async function refile(personId: string, roles: readonly Role[]) {
   await ctx.db.delete(personRoles).where(eq(personRoles.personId, personId));
-  await insertEach(
-    roles.map((role) => ({ personId, role })),
-    (row) => insertRoles(ctx.db, row.personId, row.role),
-  );
+  await insertRoles(ctx.db, personId, ...roles);
 }
 
 async function deskHire() {

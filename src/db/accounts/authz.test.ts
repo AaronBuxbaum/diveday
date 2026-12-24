@@ -14,13 +14,7 @@ import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  insertEach,
-  insertPerson,
-  insertRoles,
-  insertTripAssignment,
-  insertUserAccount,
-} from "@/test/rows";
+import { insertPerson, insertTripAssignment, insertUserAccount } from "@/test/rows";
 import {
   canPerson,
   canPersonReadMedicalAlert,
@@ -44,14 +38,8 @@ async function makeStaff(
   const person = await insertPerson(db, shopId, {
     fullName: `Staff ${seq}`,
     deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    roles: [],
+    roles,
   });
-  if (roles.length > 0) {
-    await insertEach(
-      roles.map((role) => ({ personId: person.id, role })),
-      (row) => insertRoles(db, row.personId, row.role),
-    );
-  }
   await insertUserAccount(db, person.id, {
     email: `staff.${seq}@example.com`,
     status: opts.status ?? "active",
