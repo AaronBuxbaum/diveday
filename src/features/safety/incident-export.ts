@@ -228,6 +228,7 @@ function buddyTeamsAboard(
  * forgot to check" must not be the thing standing between a captain and the
  * document.
  */
+// length-ok: over the limit when the rule was set
 async function assembleIncidentExport(
   db: AppDb,
   shopId: string,

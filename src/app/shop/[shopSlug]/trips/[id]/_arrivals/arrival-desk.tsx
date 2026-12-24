@@ -143,6 +143,7 @@ function WelcomeLine({
  * **The desk, composed for the Trip page**: what the roster does not already have — the count, the
  * check-in tap and its undo, "Not here", the released seat's next step and the paper pass.
  */
+// length-ok: over the limit when the rule was set
 export async function buildArrivalDesk({
   db,
   shopId,

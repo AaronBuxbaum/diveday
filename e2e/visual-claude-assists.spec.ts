@@ -7,12 +7,12 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { demoEmail } from "../src/lib/messages/simulator-email";
+import { openIfClosed } from "./dom-helpers";
 import { expect, test } from "./fixtures";
 import {
   offlineCopySaved,
   openDeckDetails,
   openDiverFileGroup,
-  openIfClosed,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
@@ -96,7 +96,7 @@ test.describe("light mode — Claude's assists, lit", () => {
       expect(sent.ok()).toBe(true);
       await page.goto(`/shop/${privateShop.slug}/inbox`);
       const row = page.getByRole("listitem").filter({ hasText: "Hola, ¿podemos cambiar" });
-      await reloadUntil(page, row.getByText("Wants to move"));
+      await reloadUntil(page, row.getByText(staff("assistsFront.inbox.intent.move")));
       const late = page.getByRole("listitem").filter({ hasText: "traffic on the causeway" });
       const enquiry = page.getByRole("listitem").filter({ hasText: "Night dives next month?" });
       await reloadUntil(page, enquiry.getByText(staff("assistsFront.inbox.intent.question")));
@@ -109,19 +109,21 @@ test.describe("light mode — Claude's assists, lit", () => {
       // The list offers a conventional options menu; drafting happens on the record.
       await row.getByRole("button", { name: "More for the message from Diego Alvarez" }).click();
       await expect(row.getByRole("button", { name: "Draft response", exact: true })).toHaveCount(0);
-      await expect(row.getByRole("link", { name: "Reply by email" })).toBeVisible();
+      await expect(row.getByRole("link", { name: staff("inbox.replyByEmail") })).toBeVisible();
       // Preserve the capture name so CI can compare the changed inbox surface.
       await capture(page, "assist-inbox-response-draft", "light");
       await page.setViewportSize({ width: 390, height: 844 });
-      const reply = row.getByRole("link", { name: "Reply by email" });
+      const reply = row.getByRole("link", { name: staff("inbox.replyByEmail") });
       await reply.scrollIntoViewIfNeeded();
       await reply.click({ trial: true });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.keyboard.press("Escape");
       await row.getByRole("link", { name: "Diego Alvarez" }).click();
       await page.waitForURL(/\/divers\/[0-9a-f-]{36}/);
-      const conversation = page.getByRole("region", { name: "Conversation" });
-      await conversation.getByRole("button", { name: "Draft with AI" }).click();
+      const conversation = page.getByRole("region", { name: staff("inbox.thread.heading") });
+      await conversation
+        .getByRole("button", { name: staff("assistsFront.conversation.draft") })
+        .click();
       await expect(conversation.locator("textarea").first()).toHaveValue(
         /Thanks for getting in touch/,
       );
@@ -137,7 +139,7 @@ test.describe("light mode — Claude's assists, lit", () => {
     await lit(request, privateShop.slug, async () => {
       await page.goto(`/shop/${privateShop.slug}/settings/features`);
       const notes = page.locator("li#replyNotes");
-      const box = notes.getByLabel("What should AI know about your shop?");
+      const box = notes.getByLabel(staff("settings.main.features.replyNotes.label"));
       const typed = "Park behind the shop by the tank racks. The gate opens at 7:15.";
       // The staff chrome hydrating says nothing about this box: a fill that lands
       // before React owns it is cut beside the old notes (#2973). The exact value,
@@ -145,7 +147,9 @@ test.describe("light mode — Claude's assists, lit", () => {
       await expect(box).toHaveAttribute("data-hydrated", "true");
       await box.fill(typed);
       await expect(box).toHaveValue(typed);
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page
+        .getByRole("button", { name: staff("settings.main.features.save"), exact: true })
+        .click();
       await page.waitForURL(/notice=feature-saved/);
       await expect(box).toHaveValue(typed);
       // The save's "Saved" toast leaves on its own timer; the capture is of
@@ -166,10 +170,10 @@ test.describe("light mode — Claude's assists, lit", () => {
     test.setTimeout(FLOW_TIMEOUT_MS);
     await lit(request, privateShop.slug, async () => {
       await page.goto(`/shop/${privateShop.slug}/settings/import?what=website`);
-      const read = page.getByRole("button", { name: "Read the site" });
+      const read = page.getByRole("button", { name: staff("assistsFront.setup.read") });
       await page
         .locator("form", { has: read })
-        .getByLabel("Your website")
+        .getByLabel(staff("assistsFront.setup.siteLabel"))
         .fill("https://lit-lantern.example.com");
       await read.click();
       await page.waitForURL(/notice=setup-read/);
@@ -193,7 +197,7 @@ test.describe("light mode — Claude's assists, lit", () => {
             "Tomas Reyes,tomas.reyes@example.com,305 555 0177,Adv OW\n",
         ),
       });
-      await page.getByRole("button", { name: "Map the other columns" }).click();
+      await page.getByRole("button", { name: staff("assistsFront.import.map") }).click();
       await page
         .getByText(/, suggested$/)
         .first()
@@ -216,7 +220,10 @@ test.describe("light mode — Claude's assists, lit", () => {
       await group.getByText("Add certification", { exact: true }).click();
       const form = page
         .locator("form", {
-          has: page.getByRole("button", { name: "Capture for review", exact: true }),
+          has: page.getByRole("button", {
+            name: staff("divers.certifications.captureForReview"),
+            exact: true,
+          }),
         })
         .filter({ visible: true });
       await form
@@ -227,7 +234,10 @@ test.describe("light mode — Claude's assists, lit", () => {
       await capture(page, "assist-card-photo", "light");
 
       await page.goto(`/shop/${privateShop.slug}/reviews`);
-      await reloadUntil(page, page.getByText("Phone or email", { exact: true }).first());
+      await reloadUntil(
+        page,
+        page.getByText(staff("deskAssists.reviewFlags.contact_info"), { exact: true }).first(),
+      );
       await expect(page.getByText(WAITING_REVIEW_DIVER, { exact: true })).toBeVisible();
       await page.mouse.move(0, 0);
       await capture(page, "assist-review-flags", "light");
@@ -245,24 +255,24 @@ test.describe("light mode — Claude's assists, lit", () => {
       await openTripFromBoard(page, REEF_TRIP);
       await openTripAbout(page);
       await openTripAboutRow(page, "Name and description");
-      await page.getByRole("button", { name: "Draft it", exact: true }).click();
+      await page.getByRole("button", { name: staff("deskAssists.draft"), exact: true }).click();
       await expect(page.locator('textarea[name="description"]')).toHaveValue(
         /a crew who know the reef well/,
       );
       // The Spanish box is for a description already on file, so save first.
       await page.getByRole("button", { name: "Save changes" }).click();
-      await expect(page.getByRole("status")).toContainText("Changes saved");
-      await page.getByRole("button", { name: "Draft in Spanish" }).click();
-      await expect(page.getByLabel("Description, in Spanish", { exact: true })).toHaveValue(
-        /español/,
-      );
+      await expect(page.getByRole("status")).toContainText(staff("trips.notices.saved"));
+      await page.getByRole("button", { name: staff("deskAssists.translate.draft") }).click();
+      await expect(
+        page.getByLabel(staff("deskAssists.translate.descriptionLabel"), { exact: true }),
+      ).toHaveValue(/español/);
       await page.mouse.move(0, 0);
       await capture(page, "assist-trip-draft", "light");
 
       await page.goto(`/shop/${privateShop.slug}/dive-sites`);
       await page.getByRole("link", { name: "Molasses Reef", exact: true }).first().click();
       await page.getByRole("heading", { level: 1, name: "Molasses Reef" }).waitFor();
-      await page.getByRole("button", { name: "Draft from these fields" }).click();
+      await page.getByRole("button", { name: staff("deskAssists.siteBrief.draft") }).click();
       await expect
         .poll(() =>
           page
@@ -303,9 +313,12 @@ test.describe("light mode — Claude's assists, lit", () => {
       await expect(seen.getByRole("option").first()).toBeVisible();
       await capture(page, "sightings-autocomplete", "light");
       await seen
-        .getByRole("combobox", { name: "Or say what you saw" })
+        .getByRole("combobox", { name: staff("deskAssists.sightings.label") })
         .fill("two stingrays and a big grouper");
-      const add = seen.getByRole("button", { name: "Add", exact: true });
+      const add = seen.getByRole("button", {
+        name: staff("deskAssists.sightings.add"),
+        exact: true,
+      });
       await add.waitFor();
       await add.evaluate((button) => button.scrollIntoView({ block: "center" }));
       await page.mouse.move(0, 0);
@@ -331,10 +344,12 @@ test.describe("light mode — Claude's assists, lit", () => {
       await expect(seen.getByRole("listitem")).toHaveCount(2);
 
       await page.goto(`/shop/${privateShop.slug}`);
-      const recap = page.locator("details", { hasText: "Recap" }).first();
+      const recap = page
+        .locator("details", { hasText: staff("closeout.recap.summaryHeading") })
+        .first();
       await openIfClosed(recap);
-      await recap.getByRole("button", { name: "Draft it", exact: true }).click();
-      await expect(recap.getByLabel("Note to divers")).toHaveValue(/ at /);
+      await recap.getByRole("button", { name: staff("deskAssists.draft"), exact: true }).click();
+      await expect(recap.getByLabel(staff("trips.recapNote.heading"))).toHaveValue(/ at /);
       await page.mouse.move(0, 0);
       await capture(page, "assist-recap-line", "light");
     });

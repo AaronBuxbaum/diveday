@@ -48,29 +48,42 @@ test.describe("the dive arrival arc", () => {
     await openTripAbout(page);
     // Help can only promise someone assigned to this departure. A newly
     // created trip has no crew, so roster the helper before the diver asks.
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: helperName });
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: helperName });
     await expect(page.getByRole("button", { name: `Unassign ${helperName}` })).toBeVisible();
     await openTripAboutRow(page, "Meet");
     await page.locator('input[name="meetingPointLabel"]').fill("North Jetty Marina");
     await page.locator('input[name="meetingPointAddress"]').fill("12 Dock Rd");
-    await page.getByText("Arrival guidance", { exact: true }).click();
+    await page.getByText(staff("trips.details.arrivalGuidanceLegend"), { exact: true }).click();
     // By form name: "Landmark" is a substring of the photo control's own label
     // ("Landmark photo"), so a label match resolves to two elements.
     await page
       .locator('textarea[name="arrivalLandmark"]')
       .fill("Blue Mantis sign by the fuel dock");
-    await page.getByLabel("What to look for").fill("Look for the yellow dive flag");
-    await page.getByLabel("When you arrive").fill("Ask for Dana at the dock desk");
-    await page.getByLabel("Parking note").fill("Use the north gravel lot");
-    await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("status")).toContainText("Changes saved");
+    await page
+      .getByLabel(staff("trips.details.arrivalLookForLabel"))
+      .fill("Look for the yellow dive flag");
+    await page
+      .getByLabel(staff("trips.details.arrivalFirstInteractionLabel"))
+      .fill("Ask for Dana at the dock desk");
+    await page
+      .getByLabel(staff("trips.details.arrivalParkingLabel"))
+      .fill("Use the north gravel lot");
+    await page.getByRole("button", { name: staff("trips.details.saveChanges") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.saved"));
 
     await signOut(page);
     const publicPath = `/s/blue-mantis/trips/${tripId}`;
     await page.goto(publicPath);
-    await expect(page.getByRole("heading", { name: "Where to go" })).not.toBeVisible();
-    await expect(page.getByRole("heading", { name: "What changed" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: diver("trip.arrivalHeading") }),
+    ).not.toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: diver("trip.changeLedgerHeading") }),
+    ).toBeVisible();
     // The source word stays on the ledger's muted line (ADR 20260904, Budget rule 5).
     await expect(page.getByText(/^Changed by the shop on /).first()).toBeVisible();
     await expect(
@@ -97,7 +110,7 @@ test.describe("the dive arrival arc", () => {
     const readyPath = `${readyUrl.pathname}${readyUrl.search}`;
     const bookingToken = readyUrl.pathname.split("/").filter(Boolean).at(-1);
     expect(bookingToken).toBeTruthy();
-    await expect(page.getByRole("heading", { name: "Where to go" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: diver("trip.arrivalHeading") })).toBeVisible();
     await expect(
       page.getByText("Blue Mantis sign by the fuel dock", { exact: true }),
     ).toBeVisible();
@@ -112,8 +125,8 @@ test.describe("the dive arrival arc", () => {
     expect(cardHtml).toContain("Blue Mantis sign by the fuel dock");
 
     await openThreadStep(page, "dayof");
-    await page.getByRole("radio", { name: "Carry my gear" }).check();
-    await page.getByRole("button", { name: "Save day-of details" }).click();
+    await page.getByRole("radio", { name: diver("ready.helpCarryGear") }).check();
+    await page.getByRole("button", { name: diver("ready.dayOfSave") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved. The crew will see your answers" }),
     ).toBeVisible();
@@ -131,18 +144,20 @@ test.describe("the dive arrival arc", () => {
       .filter({ has: page.getByText(staff("today.actionKind.help_request"), { exact: true }) });
     await expect(helpRow).toHaveCount(1);
     await expect(helpRow.getByText("Asked for help: carry gear")).toBeVisible();
-    await helpRow.getByRole("button", { name: "Arrange help" }).click();
-    const crew = helpRow.getByLabel("Crew member");
+    await helpRow.getByRole("button", { name: staff("today.helpRequest.arrangeHelp") }).click();
+    const crew = helpRow.getByLabel(staff("today.helpRequest.crewSelector"));
     await expect(crew.locator("option").filter({ hasText: helperName })).toHaveText(helperName);
     await crew.selectOption({ label: helperName });
-    await helpRow.getByRole("button", { name: "Confirm helper" }).click();
+    await helpRow.getByRole("button", { name: staff("today.helpRequest.confirmHelper") }).click();
     await expect(
       helpRow.getByText(`${helperName} will help with carry gear`, { exact: true }),
     ).toBeVisible();
-    await helpRow.getByRole("button", { name: "Help completed" }).click();
+    await helpRow.getByRole("button", { name: staff("today.helpRequest.markHandled") }).click();
     // The row leaves the active queue after completion; the page-level outcome
     // keeps Undo available after its unmount.
-    await expect(page.getByText("Help marked complete.", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staff("today.helpRequest.completed"), { exact: true }),
+    ).toBeVisible();
     await expect(helpRow).not.toBeVisible();
 
     const diverPage = await page.context().newPage();

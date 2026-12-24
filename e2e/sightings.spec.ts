@@ -1,6 +1,9 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDeckDetails, openTripTab } from "./helpers";
+
+const diver = diverTranslator("en-US");
 
 const offlineLabelCopy = staffTranslator("en-US")("manifest.seen.offlineLabel");
 
@@ -63,11 +66,16 @@ test("the crew taps what they saw and the tally counts it", async ({ page }) => 
 
   // The site's own field guide leads the chip row (`seenChipSlugs`), and
   // Molasses names the southern stingray on its own (`seed/dive-sites.ts`).
-  const chip = seen.getByRole("button", { name: "Southern stingray", exact: true });
+  const chip = seen.getByRole("button", {
+    name: diver("marineLife.species.southern-stingray.name"),
+    exact: true,
+  });
   await chip.click();
   // The list under the chips is the tap's whole answer — wait on what it
   // renders rather than on the click, which resolves when the request leaves.
-  const tally = seen.getByRole("listitem").filter({ hasText: "Southern stingray" });
+  const tally = seen
+    .getByRole("listitem")
+    .filter({ hasText: diver("marineLife.species.southern-stingray.name") });
   await expect(tally).toContainText("1");
 
   // A second tap on the same chip counts a second one rather than adding a row.
@@ -113,7 +121,7 @@ test("a diver reads the crew's month under the site on the trip page", async ({ 
 
   const day = page.getByRole("heading", { name: "The day" });
   await expect(day).toBeVisible();
-  await expect(page.getByText("Seen here in the last 30 days").first()).toBeVisible();
+  await expect(page.getByText(diver("trip.seen.heading")).first()).toBeVisible();
   // A frequency with a denominator, not a species list: the whole point of the
   // beat is that it says how often, out of how many dives.
   await expect(page.getByText(/Southern stingray on \d+ of \d+ logged dives/)).toBeVisible();

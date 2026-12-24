@@ -11,6 +11,9 @@
 //
 // The quotes: a fenced block opening with a `// <path>:<line>` header must match the source it
 // cites (`quoteProblems`), so a code line an ADR quotes cannot silently rot (issue #1738).
+//
+// @guard adrs
+// @rule docs
 
 import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";

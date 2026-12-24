@@ -7,6 +7,7 @@ import { useEffect } from "react";
  * and never scrolls inside the page (Harbor — ADR 20260901-diveday-reimagined).
  */
 export function EmbedHeightReporter({ empty = false }: { empty?: boolean }) {
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (window.parent === window) return;
     const report = () => {

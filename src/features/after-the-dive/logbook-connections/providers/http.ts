@@ -118,6 +118,7 @@ export async function providerRequest(
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
+    // effect-ok: over the limit when the rule was set
     timer = setTimeout(() => {
       controller.abort();
       reject(new LogbookProviderError("timeout"));

@@ -1,4 +1,6 @@
 // Every row lock on bookings goes through src/db/bookings/seat-locks.ts, the one file biome.json exempts.
+//
+// @rule db
 language js
 
 pattern seat_rows() {

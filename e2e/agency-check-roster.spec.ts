@@ -5,13 +5,13 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addReturningGuest,
   findTripOnBoard,
-  guestAction,
   openDiverFileGroup,
   openNewGuestForm,
-  openRosterDetails,
   openTripTab,
-  rosterRow,
 } from "./helpers";
+import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -26,7 +26,7 @@ const matchedGUECopy = staffTranslator("en-US")("divers.certifications.agencyChe
 signedInAsOwner();
 
 async function showAllGuests(page: Page) {
-  const all = page.getByRole("button", { name: "All guests", exact: true });
+  const all = page.getByRole("button", { name: staff("trips.fixList.allGuests"), exact: true });
   if (await all.count()) await all.click();
 }
 
@@ -90,7 +90,7 @@ async function seatNewcomerWithPendingCard(page: Page, departure: RegExp, prefix
   await openNewGuestForm(page);
   await page.getByLabel("Full name").fill(newcomer);
   await page.getByLabel("Email").fill(`${prefix.toLowerCase()}-${stamp}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
   const guest = await rosterRow(page, newcomer);
@@ -98,14 +98,21 @@ async function seatNewcomerWithPendingCard(page: Page, departure: RegExp, prefix
   await guestAction(guest, "Open guest profile");
   await page.waitForURL(new RegExp(`/shop/${SHOP}/divers/[0-9a-f-]{36}`));
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
+    .locator("form", {
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill(`GUE-${prefix}-${stamp}`);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${prefix}-${stamp}`);
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
   const cards = await openDiverFileGroup(page, "Certification records");
   await expect(cards.getByRole("button", { name: "Check with GUE" })).toBeVisible();
 
@@ -221,14 +228,21 @@ async function newDiverWithPendingCard(page: Page) {
   await page.getByRole("button", { name: "Add diver" }).click();
   await page.waitForURL(new RegExp(`/shop/${SHOP}/divers/[0-9a-f-]{36}`));
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
+    .locator("form", {
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill(`GUE-${stamp}`);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`GUE-${stamp}`);
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
   const cards = await openDiverFileGroup(page, "Certification records");
   await expect(cards.getByRole("button", { name: "Check with GUE" })).toBeVisible();
   return name;
@@ -253,7 +267,7 @@ test("a certification-pending row on Today checks the card in place, with Undo",
     page
       .getByRole("listitem")
       .filter({ hasText: name })
-      .filter({ hasText: "Certification not verified yet" });
+      .filter({ hasText: staff("today.blockerRow.certificationPending") });
   const row = cardRow();
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Check with GUE" }).click();

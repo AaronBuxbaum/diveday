@@ -35,6 +35,7 @@ import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at } from "./today-shared";
 
+// length-ok: over the limit when the rule was set
 export function pushEquipmentRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { todayTrips, todayLocal, shopSlug, timeZone, locale, t, now } = ctx;
   const {

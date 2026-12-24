@@ -3,6 +3,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { expect, READ_ONLY, test } from "./fixtures";
 
+const diver = diverTranslator("en-US");
+
 /**
  * **The public dive-site page** — `/s/<shop>/sites/<site>` (N-48).
  *
@@ -83,11 +85,13 @@ test("a departure's site name opens that site's own page, which leads back to a 
   await expect(page.getByText("Follow the coral ridge")).toBeVisible();
   // DiveDay's words for the species the shop picked, resolved for this
   // reader (ADR 20260813-marine-life-is-diveday-copy).
-  await expect(page.getByRole("heading", { name: "Look for" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("trip.lookFor") })).toBeVisible();
 
   // The page's one act: a departure going here, opening the page that owns
   // capacity, readiness and payment.
-  await expect(page.getByRole("heading", { name: "Next departures here" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("site.page.departuresHeading") }),
+  ).toBeVisible();
   await page.locator('a[href^="/s/blue-mantis/trips/"]').first().click();
   await expect(page).toHaveURL(/\/s\/blue-mantis\/trips\/[0-9a-f-]{36}$/);
 });
@@ -115,7 +119,7 @@ test("a departure's site name opens that site's own page, which leads back to a 
 test("a segment no shop could have minted is a 404, and a site belongs to one shop", {
   tag: READ_ONLY,
 }, async ({ page }) => {
-  const notFound = page.getByRole("heading", { name: "That page isn’t here" });
+  const notFound = page.getByRole("heading", { name: diver("notFound.shop.heading") });
   /**
    * Each refusal is read twice, because the two halves fail apart. The body is
    * this page's own contract — the diver still lands somewhere, framed by the

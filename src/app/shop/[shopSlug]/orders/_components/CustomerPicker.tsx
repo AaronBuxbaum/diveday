@@ -88,6 +88,7 @@ export function CustomerPicker({
   const box = useRef<HTMLInputElement>(null);
   const resultsId = useId();
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const typed = query.trim();
     if (!typed) {
@@ -95,6 +96,7 @@ export function CustomerPicker({
       return;
     }
     const ask = ++asked.current;
+    // effect-ok: over the limit when the rule was set
     const timer = setTimeout(() => {
       startSearch(async () => {
         const found = await searchOrderCustomersAction(typed);
@@ -109,6 +111,7 @@ export function CustomerPicker({
   const restoring = keep?.restore ?? false;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!keptKey) return;
     if (!restoring) {
@@ -122,6 +125,7 @@ export function CustomerPicker({
   }, [keptKey, restoring]);
 
   // A required picker refuses the send while nobody is chosen, on the box.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     box.current?.setCustomValidity(required && !chosen ? chooseMessage : "");
   }, [required, chosen, chooseMessage]);
@@ -132,6 +136,7 @@ export function CustomerPicker({
     setQuery("");
     setAnswer(null);
     onChange?.(customer?.id ?? emptyValue);
+    // effect-ok: over the limit when the rule was set
     if (!customer) requestAnimationFrame(() => box.current?.focus());
   }
 

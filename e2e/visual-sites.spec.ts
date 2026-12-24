@@ -1,6 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openIfClosed } from "./helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capture,
@@ -9,6 +10,8 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -38,7 +41,7 @@ for (const scheme of ["light", "dark"] as const) {
         // and read the coordinate fields beside it.
         await openIfClosed(page.locator("details#briefing-route").filter({ visible: true }));
         await openIfClosed(page.locator("details#briefing-forecast").filter({ visible: true }));
-        await page.getByLabel("What the route is called").waitFor();
+        await page.getByLabel(staff("diveSites.form.route.labelLabel")).waitFor();
         // What the seven-digit station id actually names (issue #1468), read
         // off the fixture station the fleet serves in place of NOAA. Waited on
         // rather than assumed: a lookup that answered nothing renders no line
@@ -124,7 +127,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByText(staffCopy("diveSites.form.route.needsCoordinates")),
         ).toBeVisible();
-        const species = page.getByLabel("Find a species");
+        const species = page.getByLabel(staff("diveSites.form.fieldGuide.searchLabel"));
         await expect(species).toBeVisible();
         for (const width of [990, 1024, 1050]) {
           await page.setViewportSize({ width, height: 800 });
@@ -157,14 +160,14 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await page.goto("/shop/blue-mantis/dive-sites/new");
         await page.locator("form[data-hydrated]").filter({ visible: true }).waitFor();
-        await page.getByLabel("Name").fill("Turtle Ledge");
-        await page.getByLabel("Depth note").fill("20-45 ft");
+        await page.getByLabel(staff("diveSites.form.nameLabel")).fill("Turtle Ledge");
+        await page.getByLabel(staff("diveSites.form.depthNoteLabel")).fill("20-45 ft");
         await page.getByText("Unsaved changes in 2 sections").waitFor();
         // **Focus is put back before each width** (issue #2570). The capture
         // shoots 390 first, where the folded depth section is
         // `max-lg:hidden`, so the field loses focus there and the 1280 shot
         // showed no ring. A hidden field is left alone.
-        const depth = page.getByLabel("Depth note");
+        const depth = page.getByLabel(staff("diveSites.form.depthNoteLabel"));
         await capture(page, "dive-site-editor-unsaved", scheme, {
           beforeShot: async () => {
             if (await depth.isVisible()) await depth.focus();

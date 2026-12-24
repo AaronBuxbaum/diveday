@@ -10,19 +10,31 @@ import type { ElearningCheckResult } from "../elearning-actions";
 
 /** Every word this control renders, translated on the server. */
 export type ElearningCheckCopy = {
+  // copy-type-ok: there when the rule was set
   check: string;
+  // copy-type-ok: there when the rule was set
   checking: string;
+  // copy-type-ok: there when the rule was set
   complete: string;
+  // copy-type-ok: there when the rule was set
   notComplete: string;
+  // copy-type-ok: there when the rule was set
   noRecord: string;
+  // copy-type-ok: there when the rule was set
   unreadable: string;
   /** "Sign in to the PADI Pros’ Site first": the extension met PADI's sign-in. */
+  // copy-type-ok: there when the rule was set
   signedOut: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
   /** Someone ticked the materials first (or re-ticked since): the check or its Undo changed nothing. */
+  // copy-type-ok: there when the rule was set
   alreadyDone: string;
+  // copy-type-ok: there when the rule was set
   undo: string;
+  // copy-type-ok: there when the rule was set
   undoPending: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
 };
 

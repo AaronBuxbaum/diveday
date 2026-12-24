@@ -44,6 +44,7 @@ export function GearReturnPane({
           noteLabel: t("gear.prep.backNoteLabel"),
           notePlaceholder: t("gear.prep.backNotePlaceholder"),
         };
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (concernOpen) {
       opened.current = true;

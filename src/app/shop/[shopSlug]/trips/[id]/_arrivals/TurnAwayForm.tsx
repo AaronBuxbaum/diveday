@@ -10,12 +10,18 @@ import { RowActionForm } from "./RowActionForm";
  * preselects a sole reason.
  */
 export type TurnAwayCopy = {
+  // copy-type-ok: there when the rule was set
   legend: string;
+  // copy-type-ok: there when the rule was set
   consequence: string;
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   confirming: string;
   /** Names the diver, so one row's confirm does not read like every other's. */
+  // copy-type-ok: there when the rule was set
   confirmAriaLabel: string;
+  // copy-type-ok: there when the rule was set
   sendFailed: string;
 };
 

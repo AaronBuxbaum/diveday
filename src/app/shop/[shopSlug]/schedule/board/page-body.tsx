@@ -76,6 +76,7 @@ const BUILDER_WORDS = [
 ] as const;
 
 /** The staff operations board — KPI tiles and the add/move/copy/remove departure builder. */
+// length-ok: over the limit when the rule was set
 export async function ScheduleBoardPageBody({
   surface: { session, db, shop },
   params: { shopSlug },

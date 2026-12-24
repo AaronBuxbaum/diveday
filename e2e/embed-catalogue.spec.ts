@@ -1,7 +1,12 @@
 import { DEMO_SHOP_BRAND_COLOR } from "@/db/seed/identifiers";
 import { deriveBrandTheme } from "@/lib/shop-setup/brand";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { cancelEmbeddedDeparture } from "./embed-departure-helpers";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * The embed catalogue (ADR 20260901-diveday-reimagined, decision 2, slice 13d):
@@ -32,7 +37,7 @@ test.describe("the widget views", () => {
     const response = await page.goto("/s/blue-mantis/embed/grid");
     expect(response?.status()).toBe(200);
     expect(response?.headers()["x-frame-options"]).toBeUndefined();
-    await expect(page.getByRole("link", { name: "Bookings by DiveDay" })).toBeVisible();
+    await expect(page.getByRole("link", { name: diver("shopChrome.credit") })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Public shop" })).toHaveCount(0);
     // Every card's action leaves the frame for the real page.
     const first = page.getByRole("link", { name: "Book" }).first();
@@ -51,13 +56,13 @@ test.describe("the widget views", () => {
     const response = await page.goto("/s/blue-mantis/embed/reviews");
     expect(response?.status()).toBe(200);
     expect(response?.headers()["x-frame-options"]).toBeUndefined();
-    await expect(page.getByRole("region", { name: "What divers say" })).toBeVisible();
+    await expect(page.getByRole("region", { name: diver("reviews.sectionTitle") })).toBeVisible();
     await expect(page.getByText(/\d+ reviews?$/).first()).toBeVisible();
-    const all = page.getByRole("link", { name: "All reviews" });
+    const all = page.getByRole("link", { name: diver("reviews.allTitle") });
     await expect(all).toHaveAttribute("target", "_top");
     await expect(all).toHaveAttribute("href", /\/s\/blue-mantis\/reviews$/);
     await expect(page.getByRole("navigation", { name: "Public shop" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Bookings by DiveDay" })).toBeVisible();
+    await expect(page.getByRole("link", { name: diver("shopChrome.credit") })).toBeVisible();
   });
 
   test("an unknown widget is a plain 404", async ({ page }) => {
@@ -167,7 +172,7 @@ test.describe("the loader on a host page", () => {
     );
     // The crawlable credit sits on the host page, after the frame, as the old
     // iframe snippet carried it.
-    await expect(page.getByRole("link", { name: "Bookings by DiveDay" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: diver("shopChrome.credit") })).toHaveAttribute(
       "href",
       /utm_source=embed/,
     );
@@ -196,7 +201,7 @@ test.describe("the loader on a host page", () => {
       timeout: 15_000,
     });
     await expect.poll(() => frame.evaluate((el) => el.style.height)).toBe("0px");
-    await expect(page.getByRole("link", { name: "Bookings by DiveDay" })).toBeHidden();
+    await expect(page.getByRole("link", { name: diver("shopChrome.credit") })).toBeHidden();
   });
 
   test("a lightbox link opens the booking page over the host page, and Escape closes it", async ({
@@ -208,7 +213,7 @@ test.describe("the loader on a host page", () => {
       <script async src="${baseURL}/embed.js"></script>
       <a href="${baseURL}/s/blue-mantis" data-diveday="lightbox" data-shop="blue-mantis" data-look="light" data-lang="auto">Book a dive</a>
       </body></html>`);
-    const link = page.getByRole("link", { name: "Book a dive" });
+    const link = page.getByRole("link", { name: staff("settings.embed.bookButton.buttonText") });
     // **This assertion is the wait for `embed.js`, not a check on a settled
     // page.** `setContent` above hands the browser an `async` script tag; the
     // style asserted here is the first thing the loader does once that script
@@ -221,7 +226,7 @@ test.describe("the loader on a host page", () => {
     await link.click();
     // A native modal <dialog>: the browser owns the top layer, the inert page
     // behind it, Escape and the Tab loop; this is the loader's side of it.
-    const sheet = page.getByRole("dialog", { name: "Book a dive" });
+    const sheet = page.getByRole("dialog", { name: staff("settings.embed.bookButton.buttonText") });
     await expect(sheet.locator("iframe")).toHaveAttribute(
       "src",
       /\/s\/blue-mantis\/embed\/calendar(\?|$)/,
@@ -250,19 +255,19 @@ test.describe("the generator", () => {
   test("composes the snippet from what the shop chose", async ({ page }) => {
     await page.goto("/shop/blue-mantis/settings/embed");
     await page.locator('[data-hydrated="true"], main').first().waitFor();
-    const snippet = page.getByLabel("Embed code");
+    const snippet = page.getByLabel(staff("settings.embed.code"));
     await expect(snippet).toHaveValue(/data-diveday="calendar"/);
     // The radios are screen-reader-only inside their tile labels, so the tile
     // (the label) is what a pointer hits — clicking the input itself waits
     // forever on a 1px clipped box.
     const tile = (text: RegExp) => page.locator("label").filter({ hasText: text });
-    await page.getByText("More formats", { exact: true }).click();
+    await page.getByText(staff("settings.embed.moreFormats"), { exact: true }).click();
     await tile(/^Grid/).click();
     await expect(snippet).toHaveValue(/data-diveday="grid"/);
     await tile(/^DiveDay$/).click();
     await expect(snippet).toHaveValue(/data-look="light"/);
     await tile(/^QR code/).click();
-    await expect(page.getByAltText("QR code to your booking page")).toBeVisible();
+    await expect(page.getByAltText(staff("settings.embed.qrAlt"))).toBeVisible();
     await tile(/^Partner link/).click();
     // By role: "Partner" also labels the tile's radio and the section, and
     // "Referral link" the section and its Copy button.

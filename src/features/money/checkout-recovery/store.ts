@@ -90,6 +90,7 @@ export type SendDueCheckoutRecoveriesOptions = {
  * written back `expired` at once, or it would refill every run's `BATCH_LIMIT`.
  * (ADR 20260726-abandoned-checkout-recovery)
  */
+// length-ok: over the limit when the rule was set
 export async function sendDueCheckoutRecoveries(
   db: AppDb,
   options: SendDueCheckoutRecoveriesOptions = {},

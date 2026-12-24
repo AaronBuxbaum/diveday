@@ -39,6 +39,27 @@ describe("which comment lines count", () => {
     expect(countComments(source, DECISIONS)).toBe(0);
   });
 
+  it("leaves an exception tag with its reason uncounted, and counts one without", () => {
+    const tag = "// effect-ok: over the limit when the rule was set";
+    expect(countComments(tag, DECISIONS, "src/app/a/page.tsx")).toBe(0);
+    expect(countComments("// effect-ok", DECISIONS, "src/app/a/page.tsx")).toBe(1);
+  });
+
+  it("leaves a check script's own registration lines uncounted, and nothing else like them", () => {
+    const header = "// @guard comments\n// @rule domain\n// @guard-off the runner";
+    expect(countComments(header, DECISIONS, "scripts/check-comments.mjs")).toBe(0);
+    expect(countComments(header, DECISIONS, "src/app/a/page.tsx")).toBe(3);
+    const prose = "// @rule of thumb: this works around the retry bug";
+    expect(countComments(prose, DECISIONS, "scripts/check-comments.mjs")).toBe(1);
+  });
+
+  it("counts a tag no guard reads in that file", () => {
+    const tag = "// effect-ok: over the limit when the rule was set";
+    expect(countComments(tag, DECISIONS, "src/db/trips/trips.ts")).toBe(1);
+    expect(countComments(tag, DECISIONS, "src/app/a/page.test.tsx")).toBe(1);
+    expect(countComments("// english-ok: a name", DECISIONS, "src/app/a/page.tsx")).toBe(1);
+  });
+
   it("leaves a mutation-ok line with its reason uncounted, and counts one without", () => {
     expect(countComments("// mutation-ok: nothing reads the copy's id", DECISIONS)).toBe(0);
     expect(countComments("// mutation-ok", DECISIONS)).toBe(1);
@@ -73,12 +94,13 @@ describe("which comment lines count", () => {
     expect(countComments(source, DECISIONS)).toBe(1);
   });
 
-  it("holds src and e2e source, not content data, scripts or docs", () => {
+  it("holds src, e2e and scripts source, not content data, script tests or docs", () => {
     expect(isHeld("src/lib/a.ts")).toBe(true);
     expect(isHeld("src/lib/a.test.ts")).toBe(true);
     expect(isHeld("e2e/trip.spec.ts")).toBe(true);
     expect(isHeld("src/content/sites/reef.ts")).toBe(false);
-    expect(isHeld("scripts/check-comments.mjs")).toBe(false);
+    expect(isHeld("scripts/check-comments.mjs")).toBe(true);
+    expect(isHeld("scripts/check-comments.test.mjs")).toBe(false);
     expect(isHeld("src/i18n/locales/en-US/diver.json")).toBe(false);
   });
 });

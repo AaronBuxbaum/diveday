@@ -13,6 +13,9 @@ import { withoutComments } from "./source-tree.mjs";
  * map's every code in every locale. A map is private to its module, so there is nothing to import:
  * the maps are found as `const NAME: Record<…MessageKey…>` in the source, and the rows as their
  * literal `module: "…", map: "…"` pair.
+ *
+ * @guard label-maps
+ * @rule i18n
  */
 
 const GUARD = "label-maps";

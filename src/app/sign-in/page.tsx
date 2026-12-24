@@ -54,6 +54,7 @@ export default async function SignInPage({
   );
 }
 
+// length-ok: over the limit when the rule was set
 async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearchParams> }) {
   const { error, session, callbackUrl } = await searchParams;
   const t = diverTranslator(await requestLocale());

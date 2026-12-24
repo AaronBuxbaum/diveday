@@ -68,6 +68,7 @@ type CloseProvider = Pick<
 >;
 
 /** **The percent plan's monthly close** (ADR 20261108-configured-pricing). */
+// length-ok: over the limit when the rule was set
 export async function closePercentMonths(
   db: AppDb,
   options: {

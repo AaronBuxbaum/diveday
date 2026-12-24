@@ -25,7 +25,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 ## Public surface
 
 Everything importable from outside is re-exported by `./index.ts`. Deep imports
-(`@/features/crew-and-boats/calendar-sync/feed-store`) are a `pnpm check:architecture` failure — the index is the
+(`@/features/crew-and-boats/calendar-sync/feed-store`) are a `pnpm check:repo architecture` failure — the index is the
 contract, so an internal file can be split or renamed without a cross-repo edit.
 
 ## May import

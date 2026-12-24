@@ -66,6 +66,7 @@ function courseFormNoticeFor(
  * query is scoped to the shop `requireShopSurface` resolved from the *session*,
  * never the `shopSlug` route param.
  */
+// length-ok: over the limit when the rule was set
 export async function WaiversPageBody({
   surface: { db, shop },
   params: { shopSlug },

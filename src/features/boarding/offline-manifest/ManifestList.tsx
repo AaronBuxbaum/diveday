@@ -26,6 +26,7 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
 
 /** Every copy saved on this device: `/offline-manifest` with no `?trip=`. */
+// length-ok: over the limit when the rule was set
 export function OfflineManifestList({
   t,
   shellVersionCopy,

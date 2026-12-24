@@ -4,6 +4,8 @@
 // in the catch is a refusal decided by the failure, and is correct. Tests are exempt in
 // biome.json: asserting a helper throws means catching the sentinel. Why, in full:
 // docs/agents/repo-checks.md ("Now Biome rules").
+//
+// @rule surfaces
 language js
 
 // The unwinding calls: Next's five, this repo's three cross-file wrappers whose throw happens

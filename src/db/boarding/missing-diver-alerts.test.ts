@@ -26,6 +26,10 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
+  alertLeasesOf,
+  crashedAlarmPass,
+} from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
+import {
   MISSING_DIVER_ALERT_LOOKBACK_MS,
   MISSING_DIVER_LEASE_MS,
   MISSING_DIVER_OVERDUE_MS,
@@ -36,6 +40,7 @@ import {
 // The push half of the send path, counted and made to throw on demand: the
 // email half reports a provider failure as a status, so a throw is the database's.
 const push = vi.hoisted(() => ({ calls: 0, throws: false, reaches: 0 }));
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
@@ -115,12 +120,8 @@ async function draft(fields: IncidentDraftFields, tripId?: string) {
   return { db, shop, trip, owner, target: { ...target, reportId: started.reportId } };
 }
 
-async function claimOf(reportId: string) {
-  const [row] = await ctx.db
-    .select({ at: incidentReports.missingAlertedAt })
-    .from(incidentReports)
-    .where(eq(incidentReports.id, reportId));
-  return row?.at ?? null;
+async function claimed(reportId: string) {
+  return (await alertLeasesOf(ctx.db, reportId)).alarm;
 }
 
 async function sentAtOf(reportId: string) {
@@ -234,7 +235,7 @@ describe("filing a report of a missing diver", () => {
     expect(await fileIncidentReport(db, { ...target, provider: failing.provider })).toEqual({
       ok: true,
     });
-    expect(await claimOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
 
     const retry = recorder();
     expect(await sendMissingDiverAlerts(db, { provider: retry.provider })).toMatchObject({
@@ -250,7 +251,7 @@ describe("filing a report of a missing diver", () => {
     push.reaches = 1;
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
     expect(push.calls).toBe(1);
-    expect(await claimOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
     expect(await sentAtOf(target.reportId)).toBeNull();
     const retry = recorder();
     expect(await sendMissingDiverAlerts(db, { provider: retry.provider })).toMatchObject({
@@ -275,7 +276,7 @@ describe("filing a report of a missing diver", () => {
     await fileIncidentReport(db, { ...target, provider: half.provider });
     expect(half.sent).toHaveLength(1);
     expect(await sentAtOf(target.reportId)).toBeNull();
-    expect(await claimOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
 
     const retry = recorder();
     expect(await sendMissingDiverAlerts(db, { provider: retry.provider })).toMatchObject({
@@ -296,10 +297,7 @@ describe("filing a report of a missing diver", () => {
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
     // A pass that took the report and died before it sent anything.
     const crashedAt = nowDate();
-    await db
-      .update(incidentReports)
-      .set({ missingAlertedAt: crashedAt })
-      .where(eq(incidentReports.id, target.reportId));
+    await crashedAlarmPass(db, target.reportId, crashedAt);
     const early = recorder();
     expect(
       await sendMissingDiverAlerts(db, {
@@ -400,7 +398,7 @@ describe("filing a report of a missing diver", () => {
       .from(incidentReports)
       .where(eq(incidentReports.id, target.reportId));
     expect(row?.status).toBe("filed");
-    expect(await claimOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
 
     await expect(
       sendMissingDiverAlerts(db, { provider: recorder("failed").provider }),
@@ -457,7 +455,7 @@ describe("filing a report of a missing diver", () => {
       overdue: 1,
     });
     expect(sent).toHaveLength(0);
-    expect(await claimOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
   });
 });
 

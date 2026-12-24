@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 `$rows.offset($at)` as $skip where {

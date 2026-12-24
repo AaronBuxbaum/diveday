@@ -32,6 +32,7 @@ export async function resolveHost(hostname: string): Promise<ResolvedAddress[]> 
     return await Promise.race([
       dnsLookup(hostname, { all: true }),
       new Promise<never>((_, reject) => {
+        // effect-ok: over the limit when the rule was set
         timer = setTimeout(() => reject(new Error("DNS lookup timed out")), DNS_LOOKUP_TIMEOUT_MS);
       }),
     ]);

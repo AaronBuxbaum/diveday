@@ -82,7 +82,7 @@ anybody's memory — is what says which surfaces are still the canvas's business
 | 5b | shipped | `src/…/Thing.tsx` | `src/…/Thing.test.tsx` |
 ```
 
-`pnpm check:design-canvases` enforces the half a script can see, which is exactly the half that rots
+`pnpm check:repo design-canvases` enforces the half a script can see, which is exactly the half that rots
 quietly:
 
 - Every row carries a status of `open`, `in progress`, `shipped`, or `dropped`.
@@ -158,7 +158,7 @@ Its authority is bounded on both sides:
   or an existing primitive that already fits uses it and says so in the PR — the spec pins shapes
   and behavior, not baptisms. What is *not* negotiable is behavior a listed acceptance test pins.
 
-`pnpm check:design-canvases` treats `SPEC.md` as any other file (the size ceiling applies); its
+`pnpm check:repo design-canvases` treats `SPEC.md` as any other file (the size ceiling applies); its
 content is reviewed like the ADR's, not checked by script — which is one more reason every
 behavioral claim in it should name the test that will pin it.
 
@@ -271,7 +271,7 @@ stylesheet block once, each board scaled to fit the viewport, and the canvas's i
 Publish that page with its images. It is a reading copy, not an editor payload: the artboards stay
 the source, and a session that has the skill re-seeds from them to the same URL.
 
-`pnpm check:design-canvases` (inside `pnpm check:repo`) holds the mechanical half of this document:
+`pnpm check:repo design-canvases` (inside `pnpm check:repo`) holds the mechanical half of this document:
 every canvas directory has a README carrying a status word, that README names an ADR that exists
 (unless the canvas is `Superseded` and its own record is deleted),
 the artboards are named correctly, and no build output has been committed.

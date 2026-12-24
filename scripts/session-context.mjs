@@ -478,7 +478,7 @@ export function sessionBlock(
   const lines = [];
   if (mergeDrivers === "not installed") {
     lines.push(
-      "Merge drivers: not installed (git config failed), so a merge or restack can stop on scripts/ratchets.json and the generated files — run `node scripts/merge-drivers.mjs install`.",
+      "Merge drivers: not installed (git config failed), so a merge or restack can stop on the generated files — run `node scripts/merge-drivers.mjs install`.",
     );
   }
   if (fetched === "failed") {

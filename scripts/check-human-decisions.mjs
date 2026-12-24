@@ -15,6 +15,9 @@
 //
 // The index sits between two marker comments and nothing else in the README is touched. On a
 // merge conflict inside it, take either side and run `--write` again, never merge rows by hand.
+//
+// @guard human-decisions
+// @rule docs
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

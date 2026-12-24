@@ -99,7 +99,7 @@ listener silently answers on the pre-fix build and reports its own bloated curve
 
 ## A race is fixed by naming what you wait for
 
-`pnpm check:e2e-hygiene` refuses sleeps, `networkidle`, and retry shims in `e2e/` because every
+`pnpm check:repo e2e-hygiene` refuses sleeps, `networkidle`, and retry shims in `e2e/` because every
 one of them has already been tried here and failed the same way — by moving the race instead of
 closing it:
 

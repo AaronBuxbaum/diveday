@@ -30,6 +30,7 @@ export function CopyLinkButton({
   const [url, setUrl] = useState(path);
   const field = useRef<HTMLInputElement>(null);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (status !== "failed") return;
     field.current?.focus();

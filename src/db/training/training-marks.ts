@@ -414,6 +414,7 @@ type RosterSeatInput = {
  * (`courseInstructorAboard`), for the warning beside it and the level the
  * seat answers to.
  */
+// length-ok: over the limit when the rule was set
 export async function trainingMarksForRoster(
   db: DbExecutor,
   shopId: string,

@@ -132,6 +132,7 @@ async function seedRecapComputerDive(
  * counter matched off its name prompt under a different name, which the
  * roster shows as a fail-closed "Confirm identity" gate.
  */
+// length-ok: over the limit when the rule was set
 export async function seedBookings(
   db: DbExecutor,
   shopId: string,

@@ -2,8 +2,13 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
-/** A module the server renders may hand a client module's value on, never read into it. */
+/** A module the server renders may hand a client module's value on, never read into it.
+ *
+ * @guard client-values
+ * @rule surfaces
+ */
 const ROOT = process.cwd();
 const ENTRY =
   /^src\/app\/(?:.*\/)?(?:page|page-body|layout|route|loading|error|not-found|default|template)\.tsx?$/;
@@ -36,11 +41,8 @@ function importsOf(file, sources) {
   });
 }
 
-const QUOTED_OR_COMMENT =
-  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
-
 function reads(source, name, wholeModule) {
-  const code = source.replace(FROM, "").replace(QUOTED_OR_COMMENT, (_, quoted) => quoted ?? "");
+  const code = withoutComments(source.replace(FROM, ""));
   const member = wholeModule
     ? "\\s*(?:\\[|\\??\\.(?![A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*(?![\\w$])))"
     : "\\s*(?:\\[|\\.|\\?\\.)";

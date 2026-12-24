@@ -3,7 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { focusReceiptSoItStays } from "./deck-receipt";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openCounterFor, openDeckPerson, openGuestFolio } from "./helpers";
+import { offlineCopySaved, openCounterFor, openDeckPerson } from "./helpers";
+import { openGuestFolio } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capture,
@@ -46,8 +47,8 @@ for (const scheme of ["light", "dark"] as const) {
         await openCounterFor(page, "blue-mantis", "Tomás Ferreira");
         await openGuestFolio(page, "Tomás Ferreira");
         const folio = page.locator("[data-guest-folio]");
-        await expect(folio.getByText("Payment is outstanding for this trip.")).toBeVisible();
-        await expect(folio.getByText("Waiver not signed. Not sent yet.")).toBeVisible();
+        await expect(folio.getByText(t("shared.readiness.blockers.paymentDue"))).toBeVisible();
+        await expect(folio.getByText(t("shared.readiness.blockers.waiverNotSent"))).toBeVisible();
         await capture(page, "trip-guest-folio-multiple-blockers", scheme);
       });
       test(`Deck records a named person through a separate receipt (${scheme})`, async ({

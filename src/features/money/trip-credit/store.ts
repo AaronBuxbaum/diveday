@@ -211,6 +211,7 @@ const untouched = (payment: BookingPayment) =>
   (payment.amountCents ?? 0) === 0 && // mutation-ok: ?? and || agree, since the only falsy amount is 0
   payment.manualHeldCents === 0;
 
+// length-ok: over the limit when the rule was set
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },

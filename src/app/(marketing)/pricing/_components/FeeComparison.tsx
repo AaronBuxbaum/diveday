@@ -17,16 +17,27 @@ import { MoneySlider } from "./MoneySlider";
 
 /** Words resolved on the server; `totalNote` holds a percent, `otaFootnote` the share of bookings. */
 export type FeeComparisonLabels = {
+  // copy-type-ok: there when the rule was set
   sliderLabel: string;
+  // copy-type-ok: there when the rule was set
   subscription: string;
+  // copy-type-ok: there when the rule was set
   free: string;
+  // copy-type-ok: there when the rule was set
   bookingFee: string;
+  // copy-type-ok: there when the rule was set
   otaFee: string;
+  // copy-type-ok: there when the rule was set
   processing: string;
+  // copy-type-ok: there when the rule was set
   total: string;
+  // copy-type-ok: there when the rule was set
   totalNote: string;
+  // copy-type-ok: there when the rule was set
   otaFootnote: string;
+  // copy-type-ok: there when the rule was set
   otaSource: string;
+  // copy-type-ok: there when the rule was set
   systems: { fareharbor: { name: string; estimated: string }; diveday: { name: string } };
 };
 
@@ -39,6 +50,7 @@ const START_CENTS = 3_000_000;
  * fee and a column per system, every percent taken off the whole amount, and FareHarbor's OTA fee
  * on the 37% of it counted as through online travel agencies (footnoted, with its source).
  */
+// length-ok: over the limit when the rule was set
 export function FeeComparison({
   labels,
   locale,

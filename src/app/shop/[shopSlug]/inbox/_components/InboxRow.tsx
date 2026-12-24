@@ -61,6 +61,7 @@ function excerpt(body: string): string {
 /**
  * A linked row opens the exact message on the diver record; an unmatched sender has no record door.
  */
+// length-ok: over the limit when the rule was set
 export function InboxRow({
   row,
   shopSlug,

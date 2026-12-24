@@ -109,7 +109,7 @@ describe("the marine-life catalog", () => {
       it("holds no copy for a species the catalog dropped", () => {
         // The direction the compiler cannot see. Removing a species leaves 3
         // strings per locale behind that nothing renders and nobody will think
-        // to delete, and `pnpm check:locale` is happy either way because both
+        // to delete, and `pnpm check:repo locale` is happy either way because both
         // locales are equally wrong.
         const slugs = new Set<string>(MARINE_LIFE_CATALOG.map((species) => species.slug));
         const orphans = Object.keys(bundles[locale].species).filter((slug) => !slugs.has(slug));

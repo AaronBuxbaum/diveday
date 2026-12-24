@@ -16,6 +16,9 @@ import {
  *
  * ADR 20260901-diveday-reimagined draws the night palette; ADR 20261001-logbook, decision 6, as
  * amended by H-20261006-boat-mode-dark-sun, draws Boat mode light by day and navy at night.
+ *
+ * @guard palette
+ * @rule surfaces
  */
 
 const GUARD = "palette";

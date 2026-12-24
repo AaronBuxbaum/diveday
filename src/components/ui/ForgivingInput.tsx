@@ -13,6 +13,7 @@ import {
 export type ForgivingKind = "time" | "phone" | "name" | "money";
 
 export type ForgivingCopy = {
+  // copy-type-ok: there when the rule was set
   typedAs: string;
 };
 

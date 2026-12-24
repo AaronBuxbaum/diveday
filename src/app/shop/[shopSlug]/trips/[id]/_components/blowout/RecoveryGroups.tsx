@@ -25,6 +25,7 @@ const MESSAGE_BADGE: Record<
 };
 
 /** Recovery groups retain independent delivery, payment and offered-departure facts. */
+// length-ok: over the limit when the rule was set
 export function RecoveryGroups({
   divers,
   shopSlug,

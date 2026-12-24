@@ -7,7 +7,7 @@ import { placeholderParity } from "./locale-placeholders.mjs";
 
 /**
  * **Draft the missing translations** (issue #4250, ADR
- * 20261116-claude-drafts-missing-locale-strings). `pnpm check:locale` fails on
+ * 20261116-claude-drafts-missing-locale-strings). `pnpm check:repo locale` fails on
  * a key one locale lacks; this sends exactly those keys to Claude, one request
  * per locale, and prints the drafts. `--write` puts them in the locale's bundle
  * files, in the English file's key order, where `git diff` is the review.
@@ -77,7 +77,7 @@ export function missingMessages(file, reference, other) {
 /**
  * The locale's bundle with the drafts filled in, in the English file's key
  * order (the README's rule: key names and order never change). A key only the
- * locale has is kept at the end, for `pnpm check:locale` to report.
+ * locale has is kept at the end, for `pnpm check:repo locale` to report.
  */
 export function mergeDrafts(reference, other, drafts, prefix = "") {
   const out = {};
@@ -270,7 +270,7 @@ async function main() {
     console.log("Dry run. Pass --write to put the drafts in the working tree for review.");
   else
     console.log(
-      "Review every drafted line with git diff before committing, then run pnpm check:locale.",
+      "Review every drafted line with git diff before committing, then run pnpm check:repo locale.",
     );
   if (failed) process.exitCode = 1;
 }

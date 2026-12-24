@@ -286,6 +286,7 @@ function courseSessionFacts(
   };
 }
 
+// length-ok: over the limit when the rule was set
 export async function getTripGuests(
   db: AppDb,
   shop: TripGuestsShop,

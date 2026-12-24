@@ -31,6 +31,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const staff = staffTranslator("en-US");
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
@@ -69,7 +71,10 @@ for (const scheme of ["light", "dark"] as const) {
       // between runs.
       test(`the command palette renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/me/calendar");
-        await page.getByRole("button", { name: "Create subscription link" }).first().waitFor();
+        await page
+          .getByRole("button", { name: staff("calendar.actions.create") })
+          .first()
+          .waitFor();
         // The keypress is lost if it lands before the palette's listener is
         // attached; the fixture's `goto` waits for its trigger to say it is
         // (issue #2366, `settleStaffHydration` in e2e/fixtures.ts).
@@ -90,7 +95,10 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/me/calendar");
-        await page.getByRole("button", { name: "Create subscription link" }).first().waitFor();
+        await page
+          .getByRole("button", { name: staff("calendar.actions.create") })
+          .first()
+          .waitFor();
         // The keypress is lost if it lands before the palette's listener is
         // attached; the fixture's `goto` waits for its trigger to say it is
         // (issue #2366, `settleStaffHydration` in e2e/fixtures.ts).
@@ -125,7 +133,9 @@ for (const scheme of ["light", "dark"] as const) {
       // is an auth redirect, never this page.
       test(`the not-found page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/no-such-page");
-        await page.getByRole("heading", { level: 1, name: "We couldn’t find that page" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("shared.notFound.heading") })
+          .waitFor();
         await capture(page, "not-found", scheme);
       });
 

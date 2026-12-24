@@ -24,9 +24,8 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-import { listDirs, measure, rules } from "./check-context-budget.mjs";
+import { BUDGETS as budgets, listDirs, measure, rules } from "./check-context-budget.mjs";
 import { loadCoverage } from "./check-route-coverage.mjs";
-import { readRatchet } from "./ratchet.mjs";
 import { readRevertRate } from "./revert-rate.mjs";
 
 const ROOT = process.cwd();
@@ -44,7 +43,6 @@ console.log("Agent environment\n=================\n");
 
 // ---------------------------------------------------------------- context
 const measured = await measure(ROOT);
-const { budgets } = await readRatchet(ROOT, "context-budget");
 const total = Object.values(measured).reduce((sum, count) => sum + count, 0);
 
 console.log(
@@ -143,5 +141,5 @@ console.log(
     : "\nRevert rate: origin/main is not readable here",
 );
 console.log(
-  "\nNothing here is a gate. `pnpm check:context-budget` is the only one of these numbers that can fail a build.",
+  "\nNothing here is a gate. `pnpm check:repo context-budget` is the only one of these numbers that can fail a build.",
 );

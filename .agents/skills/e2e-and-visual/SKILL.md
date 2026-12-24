@@ -5,7 +5,7 @@ description: Write stable Playwright E2E specs and visual-regression captures. U
 
 # E2E flows and visual regression
 
-Which tests a change needs is [testing.md](../../../docs/engineering/testing.md#how-a-change-decides-its-tests)'s six-step list, and the browser floor is its [critical journeys](../../../docs/engineering/testing.md#critical-journeys) table (`pnpm check:critical-journeys` fails when a journey's test disappears; renaming that test renames its row). Functional specs live under `e2e/`; captures in `e2e/visual*.spec.ts` with helpers in `e2e/visual-harness.ts` use `page.screenshot()`, and [captures.md](captures.md) says which states earn one. Diffs and reference comparisons are handled by `reg-suit` against baselines stored in S3. Keep three concerns separate: functional specs prove behavior; request-level tests (the `request` fixture) prove an HTTP contract; visual specs capture rendered surfaces.
+Which tests a change needs is [testing.md](../../../docs/engineering/testing.md#how-a-change-decides-its-tests)'s six-step list, and the browser floor is its [critical journeys](../../../docs/engineering/testing.md#critical-journeys) table (`pnpm check:repo critical-journeys` fails when a journey's test disappears; renaming that test renames its row). Functional specs live under `e2e/`; captures in `e2e/visual*.spec.ts` with helpers in `e2e/visual-harness.ts` use `page.screenshot()`, and [captures.md](captures.md) says which states earn one. Diffs and reference comparisons are handled by `reg-suit` against baselines stored in S3. Keep three concerns separate: functional specs prove behavior; request-level tests (the `request` fixture) prove an HTTP contract; visual specs capture rendered surfaces.
 
 **A geometry fix is proven by a capture**: the overlap, clip or misalignment is gone in the PNG. A class-name assertion beside the component proves nothing a render shows; a rule over source is a `check:repo` guard.
 
@@ -48,7 +48,7 @@ fail) when source under `src/` looks newer than the build; rebuild if a failure 
 - Exercise real Next, Auth.js, and PGlite boundaries. Disable third-party HTTP in the server, and answer browser-only Google Maps requests with an empty page: an aborted frame draws Chrome's broken-frame glyph, and every capture with a map baselined it.
 - Reuse the per-worker owner session with `signedInAsOwner()` for staff flows; keep auth lifecycle coverage on the live sign-in form.
 - Keep safety-critical failure paths (capacity, waiver/medical state, cert/nitrox gating, and manifest/roll call) explicit.
-- Find elements by role and accessible name, or by the sentence's message key (`diverTranslator("en-US")`, `staffTranslator("en-US")`); a new `getByText`/`toContainText` literal of 40+ characters fails `check:e2e-hygiene` (`.claude/rules/e2e.md` has the example).
+- Find elements by role and accessible name, or by the sentence's message key (`diverTranslator("en-US")`, `staffTranslator("en-US")`); a locator literal that one en-US key holds fails `check:e2e-hygiene` (`.claude/rules/e2e.md` has the example).
 - A proven flake is fixed, or quarantined with `@quarantine` and `// diveday:quarantine #<issue> until <date>` (at most 7 days, 3 at once); it then runs nightly only (testing.md "Flakes").
 
 ## Reference

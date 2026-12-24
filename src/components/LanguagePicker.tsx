@@ -11,8 +11,10 @@ import { motionMs } from "@/lib/platform/motion";
 
 export type LanguagePickerCopy = {
   /** Names the control for a screen reader — "Change language". */
+  // copy-type-ok: there when the rule was set
   ariaLabel: string;
   /** Heads the open panel. */
+  // copy-type-ok: there when the rule was set
   heading: string;
 };
 

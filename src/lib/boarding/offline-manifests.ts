@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { fieldOf, isRecord } from "@/lib/platform/unknown-value";

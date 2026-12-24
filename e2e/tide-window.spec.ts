@@ -1,5 +1,9 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, test } from "./fixtures";
-import { openIfClosed, openTripAbout, openTripAboutRow } from "./helpers";
+import { openTripAbout, openTripAboutRow } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The tide window** (ADR 20260907-noaa-tide-predictions): a site that names
@@ -40,8 +44,8 @@ test.describe("the tide window", () => {
       openIfClosed(page.locator("details#briefing-forecast").filter({ visible: true }));
     await forecast();
     // The demo's Key Largo reef reads Carysfort Reef's table (seed/tides.ts).
-    await expect(page.getByLabel("NOAA tide station")).toHaveValue("8723583");
-    await expect(page.getByLabel("Dives best")).toHaveValue("any");
+    await expect(page.getByLabel(staff("diveSites.form.tideStationLabel"))).toHaveValue("8723583");
+    await expect(page.getByLabel(staff("diveSites.form.tidePreferenceLabel"))).toHaveValue("any");
     // Upcoming use opens on demand; the form's station stays visible above it.
     await openIfClosed(
       page
@@ -66,17 +70,17 @@ test.describe("the tide window", () => {
     // An id of the wrong shape is refused by name, and nothing typed is lost.
     await page.goto(siteUrl);
     await forecast();
-    await page.getByLabel("NOAA tide station").fill("87235");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByLabel(staff("diveSites.form.tideStationLabel")).fill("87235");
+    await page.getByRole("button", { name: staff("diveSites.form.save"), exact: true }).click();
     await expect(page.getByText(/A NOAA tide station id is seven digits/)).toBeVisible();
-    await expect(page.getByLabel("NOAA tide station")).toHaveValue("87235");
+    await expect(page.getByLabel(staff("diveSites.form.tideStationLabel"))).toHaveValue("87235");
 
     // Clearing it takes the line off every surface — a blank says nothing.
     await page.goto(siteUrl);
     await forecast();
-    await page.getByLabel("NOAA tide station").fill("");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await page.getByText("Dive site saved").waitFor();
+    await page.getByLabel(staff("diveSites.form.tideStationLabel")).fill("");
+    await page.getByRole("button", { name: staff("diveSites.form.save"), exact: true }).click();
+    await page.getByText(staff("diveSites.edit.savedNotice")).waitFor();
     await expect(page.getByText(STAFF_LINE)).toHaveCount(0);
     await expect(page.getByText(STATION)).toHaveCount(0);
   });

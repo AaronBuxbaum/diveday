@@ -51,6 +51,7 @@ const REFUSED_KEYS = {
  * **The trip leader's page** (glossary, "Group list"): who is ready, a nudge for the rest, and the
  * list sent to the boat.
  */
+// length-ok: over the limit when the rule was set
 export default async function LeaderPage({
   params,
   searchParams,

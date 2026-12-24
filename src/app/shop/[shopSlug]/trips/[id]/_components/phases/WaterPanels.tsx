@@ -9,6 +9,7 @@ import { CARD_INSET, FactList, QUIET_ACTION as LINK, TripCard } from "../trip-in
 import { waterPersonStatus } from "../water-copy";
 import type { StopState, WaterStanding, WaterStop } from "../water-standing";
 
+// copy-type-ok: there when the rule was set
 type Words = { locale: string; timeZone: string; t: StaffTranslator };
 
 /**

@@ -1,4 +1,9 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -24,11 +29,11 @@ test("a boat tag printed from Boats opens that boat's day for its crew", async (
 test("the Dock Board link made in Settings opens today's boats", async ({ page }) => {
   await page.goto("/shop/blue-mantis/settings/dock-board");
   await page.getByRole("button", { name: /Make a (new|board) link/ }).click();
-  const open = page.getByRole("link", { name: "Open the board" });
+  const open = page.getByRole("link", { name: staff("dock.boardOpen") });
   await expect(open).toBeVisible();
   const href = await open.getAttribute("href");
   await page.goto(new URL(href ?? "", "http://localhost").pathname);
-  await expect(page.getByRole("heading", { name: "Today’s boats" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("dockBoard.title") })).toBeVisible();
 });
 
 test("the Morning Report is a public page of the week's crew records", async ({ page }) => {

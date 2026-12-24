@@ -1,3 +1,4 @@
+// @rule surfaces
 language css
 
 `$property: $style` as $numbered where {

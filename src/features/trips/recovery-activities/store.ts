@@ -3,7 +3,7 @@ import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   includingRemoved,
@@ -120,7 +120,15 @@ async function activeCount(tx: DbExecutor, shopId: string, activityId: string) {
 }
 function catchBusy(error: unknown): ActivityResult {
   if (isLockWaitRefusal(error)) return fail("busy");
-  if (isUniqueConstraintViolation(error)) return fail("invalid");
+  if (
+    violatesUniqueIndex(
+      error,
+      "recovery_activities_pkey",
+      "recovery_activity_events_pkey",
+      "recovery_activity_offers_pkey",
+    )
+  )
+    return fail("invalid");
   throw error;
 }
 
@@ -202,6 +210,7 @@ type TransitionInput = Context & { activityId: string; expectedRevision: number 
     | { kind: "cancel_activity" }
     | { kind: "capacity"; capacity: number }
   );
+// length-ok: over the limit when the rule was set
 export async function transitionRecoveryActivity(
   db: AppDb,
   input: TransitionInput,

@@ -46,13 +46,13 @@ test("an unpriced trip leads with readiness, and the add says who the links reac
   await openNewGuestForm(page);
   const stamp = e2eNow().getTime();
   await page.getByLabel("Full name").first().fill("Elsa Elsewhere");
-  await page.getByLabel("Email").first().fill(`elsa-${stamp}@example.com`);
-  await page.getByRole("button", { name: "Add another person" }).click();
+  await page.getByLabel(t("trips.fixList.facts.email")).first().fill(`elsa-${stamp}@example.com`);
+  await page.getByRole("button", { name: t("divers.page.party.add") }).click();
   await page
     .getByRole("group", { name: "Person 2" })
     .getByLabel("Full name")
     .fill("Nico Nocontact");
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: t("trips.addDiver.addToTrip") }).click();
 
   await expect(page).toHaveURL(/\/party\/[0-9a-f-]{36}\/waivers\?reached=/);
   const nico = page.getByRole("listitem").filter({ hasText: "Nico Nocontact" });

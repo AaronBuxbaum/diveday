@@ -3,7 +3,13 @@ import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
 import { chromium, type Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import {
+  diverWithPendingCard,
+  diverWithPendingPadiCard,
+  diverWithPendingSsiCard,
+} from "./agency-extension-cards";
 import { extensionManifest, stagedManifest, storedState } from "./agency-extension-shapes";
 import {
   type AgencyPages,
@@ -22,14 +28,15 @@ import { test as base, expect, makeActivitySafe } from "./fixtures";
 import {
   addReturningGuest,
   findTripOnBoard,
-  openDiverFileGroup,
   openNewGuestForm,
   openTripTab,
-  rosterRow,
   scheduleCrewedOpenWaterSession,
 } from "./helpers";
 import { processStudent } from "./process-with-agency-helper";
+import { rosterRow } from "./roster-helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
+
+const diver = diverTranslator("en-US");
 
 const staff = staffTranslator("en-US");
 const ssiPageChangedCopy = staff("divers.certifications.agencyCheck.pageChanged", {
@@ -75,7 +82,7 @@ const matchedPADICopy = staff("divers.certifications.agencyCheck.matched", { age
  */
 
 async function showAllGuests(page: Page) {
-  const all = page.getByRole("button", { name: "All guests", exact: true });
+  const all = page.getByRole("button", { name: staff("trips.fixList.allGuests"), exact: true });
   if (await all.count()) await all.click();
 }
 
@@ -404,69 +411,6 @@ function restarted(at: number): [number, string] {
   return [at, "worker:restarted"];
 }
 
-/** A new diver with a pending SSI card, made on the diver pages; the page is on their record after. */
-async function diverWithPendingSsiCard(page: Page, prefix: string) {
-  const stamp = Date.now();
-  const name = `${prefix} Realext${stamp}`;
-  await page.goto(`/shop/${SHOP}/divers`);
-  await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
-  await page.getByRole("button", { name: "Add diver", exact: true }).click();
-  await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
-  await page.getByLabel("Date of birth").fill("1990-04-12");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
-  const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
-  const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
-    .filter({ visible: true });
-  await form.locator('select[name="agency"]').selectOption("ssi");
-  await form.locator('select[name="card"]').selectOption("level:open_water");
-  const cardNumber = `SSI-${stamp}`;
-  await form.getByLabel("Certification number").fill(cardNumber);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
-  const cards = await openDiverFileGroup(page, "Certification records");
-  await expect(cards.getByRole("button", { name: "Check with SSI" })).toBeVisible();
-  return { name, cardNumber, cards };
-}
-
-/**
- * A new diver born 12 April 1990 with a pending Open Water card from this
- * agency, made on the diver pages; the page is on their record after.
- */
-async function diverWithPendingCard(page: Page, agency: string, cardNumber: string) {
-  const name = `${agency.toUpperCase()} Realext${Date.now()}`;
-  await page.goto(`/shop/${SHOP}/divers`);
-  await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
-  await page.getByRole("button", { name: "Add diver", exact: true }).click();
-  await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
-  await page.getByLabel("Date of birth").fill("1990-04-12");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
-  const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
-  const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
-    .filter({ visible: true });
-  await form.locator('select[name="agency"]').selectOption(agency);
-  await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill(cardNumber);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
-  const cards = await openDiverFileGroup(page, "Certification records");
-  return { name, cards };
-}
-
-/**
- * A pending PADI Open Water card on a new diver's record. The seeded demo
- * runs the PADI checks (`shops.padi_checks_enabled`), so the card offers one.
- */
-async function diverWithPendingPadiCard(page: Page) {
-  const cardNumber = `1506AB${String(Date.now()).slice(-4)}`;
-  const { name, cards } = await diverWithPendingCard(page, "padi", cardNumber);
-  await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeVisible();
-  return { name, cardNumber, cards };
-}
-
 test("DiveDay sees the installed extension, and settings says this browser has it", async ({
   page,
   extensionId,
@@ -475,12 +419,17 @@ test("DiveDay sees the installed extension, and settings says this browser has i
   expect(extensionId).toMatch(/^[a-p]{32}$/);
   await page.goto(`/shop/${SHOP}/settings#certCheck`);
   await expect(page.locator("html")).toHaveAttribute("data-diveday-cert-check", extensionVersion);
-  const row = page
-    .locator("details")
-    .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
+  const row = page.locator("details").filter({
+    has: page.getByRole("heading", {
+      name: staff("settings.main.certCheck.heading"),
+      exact: true,
+    }),
+  });
   // Worked out when Settings loads, from the extension's own answer: nothing to press.
   await expect(row.getByText(/^Ready for SSI, NAUI, SDI, TDI, GUE, CMAS · PADI: /)).toBeVisible();
-  await expect(row.getByText("Not added", { exact: true })).toHaveCount(0);
+  await expect(
+    row.getByText(staff("settings.main.certCheck.notAdded"), { exact: true }),
+  ).toHaveCount(0);
 });
 
 test("SSI opens a manual lookup and fills after the staffer reveals the form", async ({
@@ -505,7 +454,9 @@ test("SSI opens a manual lookup and fills after the staffer reveals the form", a
   await expect(lookup.locator("#firstname")).toHaveValue("Ada");
   await expect(lookup.locator("#lastname")).toHaveValue(name.split(" ").at(-1) ?? "");
   await expect(lookup.locator("#dob")).toHaveValue("1990-04-12");
-  await expect(cards.getByRole("button", { name: "Mark certified" })).toBeVisible();
+  await expect(
+    cards.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toBeVisible();
   await expect(cards.getByText(/^Checked with SSI by /)).toHaveCount(0);
   expect(agencyPages.requests.filter((request) => request.includes("?"))).toEqual([]);
 });
@@ -521,12 +472,12 @@ test("signed out of PADI, the check says to sign in first and types nothing into
   const signInFirst = cards.getByText(signedOutCopy);
 
   // DiveChek's own address showing PADI's sign-in form.
-  await cards.getByRole("button", { name: "Check with PADI" }).click();
+  await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
   await expect(signInFirst).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   expect(agencyPages.requests).toContain("GET https://pro.padi.com/divechek");
   expect(agencyPages.typedIntoSignIn).toEqual([]);
   expect(agencyPages.requests.filter((request) => request.startsWith("POST"))).toEqual([]);
-  await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
+  await expect(cards.getByText(staff("trips.roster.elearningCheck.unreadable"))).toHaveCount(0);
   await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
 
   // DiveChek sending the tab to PADI's sign-in on a host the extension has no permission for.
@@ -537,12 +488,14 @@ test("signed out of PADI, the check says to sign in first and types nothing into
   await expect(reloaded).toHaveAttribute("open", "");
   const signInAgain = reloaded.getByText(signedOutCopy);
   await expect(signInAgain).toHaveCount(0);
-  await reloaded.getByRole("button", { name: "Check with PADI" }).click();
+  await reloaded.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
   await expect(signInAgain).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   expect(agencyPages.requests).toContain("GET https://login.padi.com/sign-in?return=%2Fdivechek");
   expect(agencyPages.typedIntoSignIn).toEqual([]);
   expect(agencyPages.requests.filter((request) => request.startsWith("POST"))).toEqual([]);
-  await expect(reloaded.getByRole("button", { name: "Check with PADI" })).toBeEnabled();
+  await expect(
+    reloaded.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+  ).toBeEnabled();
 });
 
 test("signed in to PADI, DiveChek sent on to pros.padi.com is read, its Run Report pressed, and the card certified", async ({
@@ -556,11 +509,9 @@ test("signed in to PADI, DiveChek sent on to pros.padi.com is read, its Run Repo
   const { name, cardNumber, cards } = await diverWithPendingPadiCard(page);
   agencyPages.padiCardNumber = cardNumber;
 
-  await cards.getByRole("button", { name: "Check with PADI" }).click();
+  await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
 
-  const toast = page
-    .getByRole("status")
-    .filter({ hasText: "PADI shows this certification. Marked certified." });
+  const toast = page.getByRole("status").filter({ hasText: diver("fallback.cardCheck.matched") });
   await expect(toast).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   await expect(cards.getByText(/^Checked with PADI by /)).toBeVisible();
   await expect(cards.getByText(signedOutCopy)).toHaveCount(0);
@@ -579,7 +530,9 @@ test("signed in to PADI, DiveChek sent on to pros.padi.com is read, its Run Repo
   expect(agencyPages.typedIntoSignIn).toEqual([]);
 
   await toast.getByRole("button", { name: "Undo" }).click();
-  await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeVisible();
+  await expect(
+    cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+  ).toBeVisible();
 });
 
 test("signed out of PADI between the form and its answer, the check says to sign in and certifies nothing", async ({
@@ -593,7 +546,7 @@ test("signed out of PADI between the form and its answer, the check says to sign
   const { cardNumber, cards } = await diverWithPendingPadiCard(page);
   agencyPages.padiCardNumber = cardNumber;
 
-  await cards.getByRole("button", { name: "Check with PADI" }).click();
+  await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
 
   await expect(cards.getByText(signedOutCopy)).toBeVisible({ timeout: EXTENSION_REPLY_MS });
   // The search was sent, and answered with PADI's sign-in, which nothing was typed into.
@@ -669,7 +622,7 @@ test("other PADI cards shown after an automatic match remain pending until confi
   agencyPages.padiListsMore = true;
   const { cards, cardNumber } = await diverWithPendingPadiCard(page);
   agencyPages.padiCardNumber = cardNumber;
-  await cards.getByRole("button", { name: "Check with PADI" }).click();
+  await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
   await expect(page.getByRole("status").filter({ hasText: PADI_CERTIFIED })).toBeVisible({
     timeout: EXTENSION_REPLY_MS,
   });
@@ -677,10 +630,14 @@ test("other PADI cards shown after an automatic match remain pending until confi
   await expect(offer.getByRole("checkbox", { name: "Enriched Air Diver" })).toBeChecked();
   await expect(offer.getByRole("checkbox", { name: "Deep Diver" })).toBeChecked();
   await offer.getByRole("checkbox", { name: "Deep Diver" }).uncheck();
-  await offer.getByRole("button", { name: "Add" }).click();
+  await offer
+    .getByRole("button", { name: staff("divers.certifications.agencyCheck.listed.add") })
+    .click();
   const nitrox = cards.getByRole("listitem").filter({ hasText: "PADI · Nitrox" });
   await expect(nitrox.getByText("Listed on PADI’s page.")).toBeVisible();
-  await expect(nitrox.getByRole("button", { name: "Mark certified" })).toBeVisible();
+  await expect(
+    nitrox.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toBeVisible();
   await expect(cards.getByRole("listitem").filter({ hasText: "PADI · Deep" })).toHaveCount(0);
 });
 
@@ -732,28 +689,31 @@ test("the Card checks Details run every sample lookup in the extension, read PAD
   test.setTimeout(90_000);
   void extensionId;
   await page.goto(`/shop/${SHOP}/settings#certCheck`);
-  const row = page
-    .locator("details")
-    .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
+  const row = page.locator("details").filter({
+    has: page.getByRole("heading", {
+      name: staff("settings.main.certCheck.heading"),
+      exact: true,
+    }),
+  });
   await expect(row).toHaveAttribute("open", "");
-  await row.getByText("Details", { exact: true }).click();
+  await row.getByText(staff("settings.main.certCheck.details"), { exact: true }).click();
   await expect(page).toHaveURL(`/shop/${SHOP}/settings#certCheck`);
-  await expect(row.getByRole("button", { name: "Run the checks" })).toBeEnabled();
+  await expect(row.getByRole("button", { name: staff("settings.certChecks.run") })).toBeEnabled();
 
-  await page.getByRole("button", { name: "Run the checks" }).click();
+  await page.getByRole("button", { name: staff("settings.certChecks.run") }).click();
 
-  const samples = page.getByRole("list", { name: "Sample lookups" });
+  const samples = page.getByRole("list", { name: staff("settings.certChecks.samples") });
   for (const agency of ["SSI", "NAUI", "SDI", "GUE", "CMAS"]) {
     await expect(samples.getByRole("listitem").filter({ hasText: agency })).toContainText(
-      "Passed",
+      staff("settings.certChecks.passed"),
       { timeout: 30_000 },
     );
   }
-  await expect(page.getByText("No PADI tab open")).toBeVisible();
+  await expect(page.getByText(staff("settings.certChecks.noTab"))).toBeVisible();
   // No agency was searched: the samples are the extension's own pages.
   expect(agencyPages.requests).toEqual([]);
-  await row.getByRole("button", { name: "Send to DiveDay" }).click();
-  await expect(row.getByText("Sent. Thanks.", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: staff("settings.certChecks.send") }).click();
+  await expect(row.getByText(staff("settings.certChecks.sent"), { exact: true })).toBeVisible();
 
   // A signed-in Pros' Site tab is read for that alone: nothing is searched in it.
   agencyPages.padi = "signed-in-on-pros";
@@ -762,8 +722,10 @@ test("the Card checks Details run every sample lookup in the extension, read PAD
   await padi.getByRole("button", { name: "Run Report" }).waitFor();
   agencyPages.requests.length = 0;
   await page.bringToFront();
-  await page.getByRole("button", { name: "Run the checks" }).click();
-  await expect(page.getByText("Signed in", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: staff("settings.certChecks.run") }).click();
+  await expect(page.getByText(staff("settings.certChecks.signedIn"), { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   expect(agencyPages.requests.filter((request) => request.includes("first_name="))).toEqual([]);
 });
 
@@ -838,17 +800,19 @@ test("PADI's eLearning showing finished ticks the student's materials, read from
   await openNewGuestForm(page);
   await page.getByLabel("Full name").fill(student);
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
   agencyPages.record = [student, email, "Open Water Diver Online", "Complete"];
 
   const row = await rosterRow(page, student);
-  await row.getByRole("button", { name: "Check eLearning with PADI" }).click();
+  await row.getByRole("button", { name: staff("trips.roster.elearningCheck.check") }).click();
 
   await expect(
     page.getByRole("status").filter({ hasText: /^PADI shows the eLearning finished\./ }),
   ).toBeVisible({ timeout: EXTENSION_REPLY_MS });
-  await expect(row.getByRole("button", { name: "Mark not done", exact: true })).toBeVisible();
+  await expect(
+    row.getByRole("button", { name: staff("trips.roster.materialsMarkNotDone"), exact: true }),
+  ).toBeVisible();
   expect(agencyPages.requests).toContain(
     `GET https://pro.padi.com/?student_email=${encodeURIComponent(email)}`,
   );
@@ -887,9 +851,12 @@ test.describe("an agency site Chrome keeps the extension off", () => {
     test.setTimeout(90_000);
     void extensionId;
     await page.goto(`/shop/${SHOP}/settings#certCheck`);
-    const row = page
-      .locator("details")
-      .filter({ has: page.getByRole("heading", { name: "Card checks", exact: true }) });
+    const row = page.locator("details").filter({
+      has: page.getByRole("heading", {
+        name: staff("settings.main.certCheck.heading"),
+        exact: true,
+      }),
+    });
     await expect(row.getByText(/^Ready for SSI, SDI, TDI, GUE, CMAS · PADI: /)).toBeVisible();
     await expect(row.getByText(/^Chrome keeps the extension off NAUI’s site\./)).toBeVisible();
 

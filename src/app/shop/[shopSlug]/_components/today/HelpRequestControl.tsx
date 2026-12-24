@@ -18,22 +18,39 @@ import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
 
 export type HelpRequestCopy = {
+  // copy-type-ok: there when the rule was set
   complete: string;
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   cancel: string;
+  // copy-type-ok: there when the rule was set
   selector: string;
+  // copy-type-ok: there when the rule was set
   speakFirst: string;
+  // copy-type-ok: there when the rule was set
   saving: string;
+  // copy-type-ok: there when the rule was set
   assigned: string;
+  // copy-type-ok: there when the rule was set
   completed: string;
+  // copy-type-ok: there when the rule was set
   undone: string;
+  // copy-type-ok: there when the rule was set
   reopened: string;
+  // copy-type-ok: there when the rule was set
   stale: string;
+  // copy-type-ok: there when the rule was set
   invalidHelper: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
+  // copy-type-ok: there when the rule was set
   undoRefused: string;
+  // copy-type-ok: there when the rule was set
   undo: string;
+  // copy-type-ok: there when the rule was set
   undoPending: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
 };
 
@@ -99,6 +116,7 @@ export type HelpRequestRowFace = {
   closed: boolean;
 };
 
+// length-ok: over the limit when the rule was set
 export function HelpRequestControl({
   requestId,
   revision,
@@ -127,6 +145,7 @@ export function HelpRequestControl({
   const trigger = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const editorId = useId();
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (open) picker.current?.focus({ preventScroll: true });
   }, [open]);
@@ -141,6 +160,7 @@ export function HelpRequestControl({
       ? (helperPersonId ?? "")
       : "";
   const ownResult = result?.requestId === requestId ? result : null;
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (ownResult?.ok && ownResult.effect === "assigned") {
       setOpen(false);

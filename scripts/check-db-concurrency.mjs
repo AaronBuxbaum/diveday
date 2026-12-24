@@ -1,8 +1,8 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { createScanner, LanguageVariant, SyntaxKind } from "typescript/unstable/ast";
-import { filesUnder } from "./files-under.mjs";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * A function that can receive a database **transaction** may not fan its
@@ -28,6 +28,9 @@ import { filesUnder } from "./files-under.mjs";
  * the end-of-file token is `SyntaxKind.EndOfFile` (the old name reads `undefined` and the loop
  * hangs), and the scanner emits trivia tokens. The migration target is `typescript/unstable/sync`'s
  * `Program`/`Project`; measure first, it builds a program per run.
+ *
+ * @guard db-concurrency
+ * @rule db
  */
 
 const ROOT = process.cwd();
@@ -45,13 +48,7 @@ const ESCAPE_HATCH = /diveday:allow-db-concurrency:\s*\S/;
 /** `src/db/platform/query-helpers.ts` is where `queryAll` decides this, so it is where the fan-out lives. */
 const ALLOWED_FILES = new Set([path.normalize("src/db/platform/query-helpers.ts")]);
 
-async function walk(relativeDirectory) {
-  return filesUnder(
-    relativeDirectory,
-    (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
-    (_relativePath, entry) => SOURCE_EXTENSIONS.has(path.extname(entry.name)),
-  );
-}
+const isSource = (name) => SOURCE_EXTENSIONS.has(path.extname(name));
 
 /**
  * Every `Promise.all`/`allSettled` reachable from a parameter that can be a transaction, as
@@ -285,7 +282,7 @@ export function findMisplacedRealServerSuites(file, contents) {
 async function main() {
   const violations = [];
   for (const root of GUARDED_ROOTS) {
-    for (const file of await walk(root)) {
+    for (const file of await repoFiles(ROOT, root, isSource)) {
       if (ALLOWED_FILES.has(path.normalize(file))) continue;
       const contents = await readFile(path.join(ROOT, file), "utf8");
       if (!contents.includes("Promise.all")) continue;
@@ -298,7 +295,7 @@ async function main() {
 
   const parentLocks = [];
   for (const root of [...GUARDED_ROOTS, "src/lib"]) {
-    for (const file of await walk(root)) {
+    for (const file of await repoFiles(ROOT, root, isSource)) {
       if (file.endsWith(".test.ts")) continue;
       const contents = await readFile(path.join(ROOT, file), "utf8");
       if (!UPDATE_LOCK.test(contents)) continue;
@@ -317,7 +314,7 @@ async function main() {
   }
 
   const misplaced = [];
-  for (const file of await walk("src")) {
+  for (const file of await repoFiles(ROOT, "src", isSource)) {
     const contents = await readFile(path.join(ROOT, file), "utf8");
     if (!REAL_SERVER_NAMES.test(contents)) continue;
     for (const finding of findMisplacedRealServerSuites(file, contents)) {

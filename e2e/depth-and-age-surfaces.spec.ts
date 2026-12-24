@@ -9,9 +9,9 @@ import {
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
-  rosterRow,
   tripPathByTitle,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 
 const SHOP = DEMO_SHOP_SLUG;
 const staff = staffTranslator("en-US");
@@ -33,7 +33,7 @@ async function setSiteDepth(page: Page, siteName: string, depth: string, unitLab
   await page.goto(href);
   await page.getByLabel(unitLabel).fill(depth);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Dive site saved")).toBeVisible();
+  await expect(page.getByText(staff("diveSites.edit.savedNotice"))).toBeVisible();
   await page.goto(href);
   await expect(page.getByLabel(unitLabel)).toHaveValue(depth);
   return href;
@@ -180,8 +180,10 @@ test.describe("staff", () => {
     // Switch the shop to metres; 60 ft must read back as 18 m, not as 60.
     await page.goto(`/shop/${SHOP}/settings`);
     await openSettingsRow(page, "Units");
-    await page.getByLabel("Show depths in", { exact: true }).selectOption("meters");
-    await page.getByRole("button", { name: "Save units" }).click();
+    await page
+      .getByLabel(staff("settings.main.units.depthLabel"), { exact: true })
+      .selectOption("meters");
+    await page.getByRole("button", { name: staff("settings.main.units.submit") }).click();
     await expect(page.getByText(/Units saved/)).toBeVisible();
 
     await page.goto(siteHref);
@@ -192,7 +194,7 @@ test.describe("staff", () => {
     // A number typed in metres round-trips exactly too.
     await metersField.fill("18");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Dive site saved")).toBeVisible();
+    await expect(page.getByText(staff("diveSites.edit.savedNotice"))).toBeVisible();
     await page.goto(siteHref);
     await expect(page.getByLabel(/Maximum depth \(meters\)/)).toHaveValue("18");
   });
@@ -213,7 +215,7 @@ test.describe("staff", () => {
     await openTripAbout(page);
     await openTripAboutRow(page, "Conditions");
     await page.getByLabel("Water temp °F").fill("81");
-    await page.getByRole("button", { name: "Publish crew prediction" }).click();
+    await page.getByRole("button", { name: staff("trips.conditions.publish") }).click();
     await expect(page.getByRole("status")).toContainText("Crew prediction published");
 
     // Its own field, independent of the depth unit even though the two now
@@ -221,8 +223,10 @@ test.describe("staff", () => {
     // visibility in feet.
     await page.goto(`/shop/${SHOP}/settings`);
     await openSettingsRow(page, "Units");
-    await page.getByLabel("Show water temperature in", { exact: true }).selectOption("celsius");
-    await page.getByRole("button", { name: "Save units" }).click();
+    await page
+      .getByLabel(staff("settings.main.units.temperatureLabel"), { exact: true })
+      .selectOption("celsius");
+    await page.getByRole("button", { name: staff("settings.main.units.submit") }).click();
     await expect(page.getByText(/Units saved/)).toBeVisible();
 
     // 81°F reads back as 27°C — the stored Celsius never moved.
@@ -244,7 +248,7 @@ test.describe("staff", () => {
         url.searchParams.get("form") === "conditions"
       );
     });
-    await page.getByRole("button", { name: "Publish crew prediction" }).click();
+    await page.getByRole("button", { name: staff("trips.conditions.publish") }).click();
     await conditionsRedirect;
     await expect(page.getByRole("status")).toContainText("Crew prediction published");
 

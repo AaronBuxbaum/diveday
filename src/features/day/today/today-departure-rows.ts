@@ -39,6 +39,7 @@ import { pushCrewGapRows } from "./today-crew-gap-rows";
 import type { TodayRowsContext } from "./today-rows-context";
 import { at, shopDay } from "./today-shared";
 
+// length-ok: over the limit when the rule was set
 export function pushDepartureRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { inWindow, readinessByTrip, shopSlug, timeZone, locale, t, now, helpRequestsByTrip } = ctx;
   const { boatWork, seatWanted, deliveryIssues, lastMinuteWindows, boardedAnywhere } = ctx.wave;

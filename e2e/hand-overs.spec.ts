@@ -1,5 +1,6 @@
 import { DEMO_COMPLETED_TRIP_TITLE } from "../src/db/seed/more-trip-defs";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
@@ -11,6 +12,8 @@ import {
   seededTripId,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **What the boat day hands to the next one** (fifth-loop ideas, items 1, 2,
@@ -35,20 +38,24 @@ test("a snag noted on the boat check reaches that boat's next crew, who mark it 
     .getByRole("listitem")
     .filter({ has: page.getByRole("button", { name: "VHF radio checked" }) });
   // One "Note a problem" for the list, with an item picker (B07).
-  await page.getByText("Note a problem").click();
-  await page.getByLabel("Which item?").selectOption({ label: "VHF radio checked" });
-  await page.getByLabel("What’s wrong?").fill("VHF crackles on 16");
-  await page.getByRole("button", { name: "Save note" }).click();
+  await page.getByText(staff("trips.preDepartureCheck.noteProblem")).click();
+  await page
+    .getByLabel(staff("trips.preDepartureCheck.noteItemLabel"))
+    .selectOption({ label: "VHF radio checked" });
+  await page.getByLabel(staff("trips.preDepartureCheck.noteLabel")).fill("VHF crackles on 16");
+  await page.getByRole("button", { name: staff("trips.preDepartureCheck.noteSave") }).click();
   await expect(radio.getByText("VHF crackles on 16")).toBeVisible();
 
   await page.goto("/shop/blue-mantis/schedule/board");
   await openTripFromBoard(page, "Night Dive — City of Washington");
   await openTripTab(page, "Manifest");
   await openDeckDetails(page);
-  const carried = page.getByRole("region", { name: "Open on this boat" });
+  const carried = page.getByRole("region", { name: staff("trips.preDepartureCheck.snagsHeading") });
   await expect(carried.getByText("VHF radio checked: VHF crackles on 16")).toBeVisible();
-  await carried.getByRole("button", { name: "Fixed" }).click();
-  await expect(page.getByRole("region", { name: "Open on this boat" })).toHaveCount(0);
+  await carried.getByRole("button", { name: staff("trips.preDepartureCheck.snagFixed") }).click();
+  await expect(
+    page.getByRole("region", { name: staff("trips.preDepartureCheck.snagsHeading") }),
+  ).toHaveCount(0);
 });
 
 test("the plan says what the reef was like the last time a boat went", async ({ page }) => {
@@ -63,7 +70,7 @@ test("the plan says what the reef was like the last time a boat went", async ({ 
 
   await openTripTab(page, "Manifest");
   await openDeckDetails(page);
-  const plan = page.getByRole("region", { name: "The plan" });
+  const plan = page.getByRole("region", { name: staff("manifest.planChange.heading") });
   await expect(plan.getByText(/Molasses Reef: last dived /)).toBeVisible();
 });
 
@@ -82,13 +89,15 @@ test("the closing evening adds tomorrow's boats together and prints tomorrow", a
   test.setTimeout(45_000);
   await seedFacts(request, [{ name: "evening", heads: "closed" }]);
   await page.goto("/shop/blue-mantis");
-  const tomorrow = page.getByRole("region", { name: "Tomorrow from tonight" });
+  const tomorrow = page.getByRole("region", { name: staff("closeout.loadOut.heading") });
   await expect(tomorrow.getByText(/\d+ tanks? to fill/)).toBeVisible();
   const print = tomorrow.getByRole("link", { name: "Print tomorrow" });
   await expect(print).toHaveAttribute("href", "/shop/blue-mantis/print?day=tomorrow");
 
   // The printed day for tomorrow: its own title, and the same load-out line.
   await page.goto("/shop/blue-mantis/print?day=tomorrow");
-  await expect(page.getByRole("heading", { level: 1, name: "Tomorrow’s packet" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("shared.printPacket.dayTitleTomorrow") }),
+  ).toBeVisible();
   await expect(page.getByText(/\d+ tanks? to fill/).first()).toBeVisible();
 });

@@ -1,6 +1,9 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
-import { openCounterFor, openRosterDetails, rosterRow } from "./helpers";
+import { openCounterFor } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 
@@ -42,7 +45,7 @@ test.describe("the shop on paper", () => {
     await expect(row.getByRole("button", { name: `Undo check-in for ${diverName}` })).toBeVisible();
 
     await openRosterDetails(row);
-    await row.getByRole("link", { name: "Print a pass" }).click();
+    await row.getByRole("link", { name: staff("print.counter.passDoor") }).click();
     await page.waitForURL(new RegExp(`/shop/${privateShop.slug}/trips/[^/?]+\\?pass=`));
     // Scoped to the sheet, not the page: the staff chrome around it carries a
     // nav badge, and what this asserts is what comes out of the printer.

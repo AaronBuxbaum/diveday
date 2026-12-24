@@ -32,13 +32,16 @@
 // spec or capture vanished; it refuses instead, and `--absorb` is the escape hatch for a merge
 // from a branch that deleted the spec. A writer for this ledger carries every field it does not
 // itself compute.
+//
+// @guard route-coverage
+// @rule e2e
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { DAY_STATES } from "../src/features/day/world.ts";
-import { pageRoutes } from "./source-tree.mjs";
+import { blankComments, pageRoutes } from "./source-tree.mjs";
 import { isVisualSpec, visualSpecs } from "./visual-specs.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,20 +91,9 @@ export async function collectSpecFiles(root) {
   );
 }
 
-/**
- * Blank comments while preserving source offsets and quoted paths. The small
- * source reader below deliberately recognises static names, not expressions.
- */
-function withoutComments(source) {
-  return source.replace(
-    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g,
-    (match, quoted) => quoted ?? match.replace(/[^\n]/g, " "),
-  );
-}
-
 function captureCalls(source) {
   return [
-    ...withoutComments(source).matchAll(
+    ...blankComments(source).matchAll(
       /\b(capture|capturePrint)\(\s*page\s*,\s*(["'`])([^"'`\r\n]+)\2(?:\s*,\s*(?:"(light|dark)"|'(light|dark)'|(scheme)\b))?/g,
     ),
   ]
@@ -159,7 +151,7 @@ export async function collectVisualSources(root) {
     if (sources.has(file)) return;
     const source = await readFile(path.join(root, E2E_DIR, file), "utf8");
     sources.set(file, source);
-    for (const match of withoutComments(source).matchAll(
+    for (const match of blankComments(source).matchAll(
       /^\s*import\s+(?:type\s+)?[^;]*?\s+from\s*["']\.\/(visual-[a-z0-9-]+)(?:\.ts)?["']/gm,
     )) {
       await visit(`${match[1]}.ts`);
@@ -308,7 +300,7 @@ export function deriveCoverage({ routes, specSources = new Map(), visualSources 
   const visuals = visualSources ?? new Map([...specSources].filter(([spec]) => isVisualSpec(spec)));
   for (const visual of visuals.values()) {
     if (visual === undefined) continue;
-    const code = withoutComments(visual);
+    const code = blankComments(visual);
     const events = [
       ...[...code.matchAll(TEST_START)].map((match) => ({ kind: "test", index: match.index })),
       ...pathLiterals(code).map((literal) => ({ kind: "path", ...literal })),

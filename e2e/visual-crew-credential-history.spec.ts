@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   capture,
@@ -7,6 +8,8 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -48,7 +51,7 @@ test.describe("light mode", () => {
     });
     test("Safety shows the demo crew's credentials", async ({ page }) => {
       await page.goto("/shop/blue-mantis/safety");
-      const crew = page.locator("dl > div").filter({ hasText: "Credentialed crew" });
+      const crew = page.locator("dl > div").filter({ hasText: staff("incidents.safety.crew") });
       await expect(crew).toBeVisible();
       await expect(crew).toContainText("6 of 6");
       await expect(page.getByText(/Credential history unavailable/)).toHaveCount(0);
@@ -60,7 +63,7 @@ test.describe("light mode", () => {
     test("Safety shows the demo crew's yearly credentials", async ({ page }) => {
       await page.goto("/shop/blue-mantis/safety");
       await page.getByRole("link", { name: staffCopy("reports.year.thisYear") }).click();
-      const crew = page.locator("dl > div").filter({ hasText: "Credentialed crew" });
+      const crew = page.locator("dl > div").filter({ hasText: staff("incidents.safety.crew") });
       await expect(crew).toContainText("6 of 6");
       await expect(page.getByText(/Credential history unavailable/)).toHaveCount(0);
       await capture(page, "safety-credentialed-crew-year", "light");
@@ -69,7 +72,7 @@ test.describe("light mode", () => {
       await page.goto("/shop/blue-mantis/safety/print");
       const record = page.getByRole("region", { name: staffCopy("incidents.safety.figuresLabel") });
       await expect(record.locator("dt")).toHaveCount(6);
-      await expect(record).toContainText("Credentialed crew");
+      await expect(record).toContainText(staff("incidents.safety.crew"));
       await capturePrint(page, "safety-credentialed-crew-month");
     });
   });

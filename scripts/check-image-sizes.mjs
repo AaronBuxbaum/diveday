@@ -9,7 +9,11 @@ import {
 } from "./image-sizes-lib.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-/** Every `sizes` attribute is checked against the slot it fills, as arithmetic over the source, because the visual suite runs with image optimization off and cannot see a `sizes` change. */
+/** Every `sizes` attribute is checked against the slot it fills, as arithmetic over the source, because the visual suite runs with image optimization off and cannot see a `sizes` change.
+ *
+ * @guard image-sizes
+ * @rule surfaces
+ */
 
 const ROOT = process.cwd();
 const REGISTRY = "scripts/image-sizes.json";

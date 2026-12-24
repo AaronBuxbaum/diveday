@@ -87,6 +87,7 @@ const DEMO_PRICE_BY_RUNG = {
   instructor: 95000,
 } as const;
 
+// length-ok: over the limit when the rule was set
 export async function seedCatalog(db: DbExecutor, shopId: string) {
   const templateKey = (agency: string, title: string) => `${agency.toLowerCase()}:${title}`;
   const templateByKey = new Map(

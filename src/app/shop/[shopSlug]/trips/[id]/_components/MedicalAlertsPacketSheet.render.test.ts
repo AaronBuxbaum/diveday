@@ -22,6 +22,7 @@ const steps = vi.hoisted(() => {
   return { log };
 });
 
+// harness-mock-ok: there when the rule was set
 vi.mock("@/features/accounts/session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/accounts/session")>();
   return { ...actual, requireShopSurface: vi.fn(actual.requireShopSurface) };

@@ -31,6 +31,6 @@ export async function saveCardAtCheckIn(page: Page) {
   await page.reload();
   const step = await openThreadStep(page, "certification");
   await expect(step.getByText(t("ready.checklistDetail.certificationSelfDeclared"))).toBeVisible();
-  await expect(step).toContainText("With the shop");
+  await expect(step).toContainText(t("ready.stateWaiting"));
   return step;
 }

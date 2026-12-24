@@ -518,12 +518,12 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   from `lg`), the register pane and the trip layout's shell take theirs from the same module.
   Five widths across sibling pages moved the heading's left edge and the header actions' right
   edge on every tab change (visual review 2026-10-24, A04). A `max-w-*` inside a staff page bounds
-  a paragraph's measure, never the page: `pnpm check:loading-skeletons` (in `pnpm check:repo`) refuses
+  a paragraph's measure, never the page: `pnpm check:repo loading-skeletons` (in `pnpm check:repo`) refuses
   any other in a staff `page.tsx` or `loading.tsx`, and holds a skeleton to its page's declared
   width. Diver-facing and marketing pages keep their own measures; this system does not reach
   outside staff surfaces. And a route's `loading.tsx` wears the **exact same width** as its page,
   because a skeleton narrower or wider than what replaces it is a sideways layout jump on every
-  navigation into the route. `pnpm check:loading-skeletons` (in `pnpm check:repo`) enforces that
+  navigation into the route. `pnpm check:repo loading-skeletons` (in `pnpm check:repo`) enforces that
   a page *has* a sibling skeleton, because a route with none silently paints its nearest
   ancestor's, a picture of a different page at a different width, and that only shows up on a
   cold navigation over a slow link. It compares the container each file spells (`max-w-*`) and
@@ -562,7 +562,7 @@ measurements as WCAG conformance, in docs, a page, or a PR description.
 
 **What CI checks.** `scripts/check-palette.mjs` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
-public/staff samples in both schemes. `pnpm check:styles` also guards opaque tinted fills.
+public/staff samples in both schemes. `pnpm check:repo styles` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.
 
 **That mechanism, because it is the one to know:** a `bg-<hue>/10` fill is *translucent*, so text
@@ -612,7 +612,7 @@ DiveDay's layout is written to be **direction-agnostic**: logical properties (`m
 `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e`) rather than their physical twins, so a
 margin that means "after the text" stays after the text whichever way the text runs. About 190 of them
 are already in `src/components` against a few dozen physical ones, and
-`pnpm check:styles` is what keeps that ratio moving one way — ratcheted per file, with the
+`pnpm check:repo styles` is what keeps that ratio moving one way — ratcheted per file, with the
 existing ones grandfathered.
 
 `<html dir>` is derived from the negotiated locale (`localeDirection`, `src/i18n/lang-script.ts`),

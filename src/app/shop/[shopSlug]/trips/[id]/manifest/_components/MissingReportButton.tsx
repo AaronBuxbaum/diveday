@@ -67,6 +67,7 @@ export function MissingReportButton({
       : action,
     null,
   );
+  // effect-ok: over the limit when the rule was set
   useEffect(() => watchRollCallTouches(), []);
   return (
     <form action={formAction} className="mt-3">

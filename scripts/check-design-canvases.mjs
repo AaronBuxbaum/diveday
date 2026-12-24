@@ -26,6 +26,9 @@ import process from "node:process";
  *
  * A Superseded canvas whose record is deleted owes no ADR. Nothing here reads the
  * artboards: a picture is not checkable, which is why the ADR and not the canvas is normative.
+ *
+ * @guard design-canvases
+ * @rule docs
  */
 
 const CANVAS_ROOT = path.join(process.cwd(), "docs/design/canvases");

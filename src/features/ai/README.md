@@ -20,7 +20,7 @@ Prompts that belong to another area's subject stay there (`src/features/gear/ben
 
 ## Invariants
 
-- A prompt module never reads medical data or the medical alert: `pnpm check:assist-prompts`.
+- A prompt module never reads medical data or the medical alert: `pnpm check:repo assist-prompts`.
 - Dark is a normal state, never an error (ADR 20261018-claude-assists): with no key, external
   HTTP disabled, the shop's switch off or a spend cap reached, an assist answers "no assist" and
   the feature behind it works exactly as it does without Claude (`claude/dark.ts`).
@@ -29,7 +29,7 @@ Prompts that belong to another area's subject stay there (`src/features/gear/ben
 
 One row per `runAssist` feature key: where its prompt is written, which model role answers it,
 and the most output it may ask for, which sets what the call reserves against the shop's cap
-(`reservedMicroUsd`). `pnpm check:assist-prompts` fails when a key in `src/` has no row, a row
+(`reservedMicroUsd`). `pnpm check:repo assist-prompts` fails when a key in `src/` has no row, a row
 names a key nothing sends, or a prompt file has moved.
 
 <!-- assist-index:start -->

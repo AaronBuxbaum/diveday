@@ -242,7 +242,7 @@ because `step="0.01"` would invite ¥1,234.56, which does not exist.
 `currency` and `locale` are both required rather than defaulted. A defaulted
 currency is exactly how a page silently keeps charging dollars after the shop
 switched (ADR 20260731-shop-currency), and a defaulted locale is the hard-coded
-formatting `pnpm check:locale` exists to keep out — the caller has the
+formatting `pnpm check:repo locale` exists to keep out — the caller has the
 negotiated one in hand either way.
 
 **The symbol is in the box, once.** A money box settles to a label that

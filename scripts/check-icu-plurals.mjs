@@ -7,7 +7,7 @@ import process from "node:process";
  *
  * `{blocked} bloqueados` renders "1 bloqueados" on the shop home the first time
  * a single diver is blocked, and the same message renders "1 seats open" in
- * English. Nothing fails: `pnpm check:locale` proves every key exists in every
+ * English. Nothing fails: `pnpm check:repo locale` proves every key exists in every
  * locale, not that a count agrees with the word beside it, and the seeded demo
  * shop produces counts above one for almost everything — so a reviewer looking
  * at the demo sees correct Spanish and correct English (issue #778).
@@ -35,6 +35,9 @@ import process from "node:process";
  * makes a new counting placeholder something you add here deliberately. The
  * cost of the list being short is a miss; the cost of guessing from the call
  * site is a check nobody trusts.
+ *
+ * @guard icu-plurals
+ * @rule i18n
  */
 
 const ROOT = process.cwd();

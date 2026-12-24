@@ -36,7 +36,7 @@ overuses. It left the shapes. Measured over the five marketing pages' bundle str
 ## What every strategy does, whichever is picked
 
 - **One author, one sitting.** Each page is drafted as a whole document, then split into bundle keys. The keys are written one at a time today, which is how "from day one" arrived seven times.
-- **Ban shapes, not words.** `pnpm check:voice` gains four refusals: a sentence that mirrors itself, a list of three with a tail, a sentence under six words carrying no noun or number, and a phrase appearing on more than two pages.
+- **Ban shapes, not words.** `pnpm check:repo voice` gains four refusals: a sentence that mirrors itself, a list of three with a tail, a sentence under six words carrying no noun or number, and a phrase appearing on more than two pages.
 - **Uneven on purpose.** Every page has a sentence under five words and one over thirty, and one place the writer visibly cares more.
 - **A sentence may just be true.** A consequence clause ("so you…") is cut unless the reader could not have inferred it.
 - **Facts only a person has** come from the owner, once (the questions at the end). Nothing is invented on his behalf.
@@ -356,7 +356,7 @@ shape.
 Done 2026-09-24, in the change that recorded H-20260903-voice-public-pages-speak: every public page rewritten in the chosen voice
 (the homepage as four annotated screens, `/product` as chapters with notes, `/pricing` as an
 annotated invoice, the switching hub's preview as an annotated screen, `/about` as speech); the
-four shape refusals in `pnpm check:voice` (the mirrored pair, the anaphoric triplet, the tag
+four shape refusals in `pnpm check:repo voice` (the mirrored pair, the anaphoric triplet, the tag
 sentence, the house phrase), scoped to the public pages' strings; the voice in [brand.md](brand.md)
 as current; `e2e/marketing.spec.ts`'s pinned headlines and `src/app/(marketing)/about/copy.test.ts` moved
 with the copy. The questions above stay open, and nothing was written on the owner's behalf: no

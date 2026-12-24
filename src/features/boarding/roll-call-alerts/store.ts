@@ -148,6 +148,7 @@ function alertingGap(gaps: readonly OpenRollCall[]): AlertingGap | null {
   };
 }
 
+// length-ok: over the limit when the rule was set
 export async function sendStaleRollCallAlerts(
   db: AppDb,
   input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},

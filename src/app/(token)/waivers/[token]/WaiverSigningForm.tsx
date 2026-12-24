@@ -56,6 +56,7 @@ export type WaiverFormSearch = {
  * A function the page awaits rather than an async component, so each page
  * returns finished markup, as it did when the form was inline.
  */
+// length-ok: over the limit when the rule was set
 export async function waiverSigningForm({
   db,
   record,

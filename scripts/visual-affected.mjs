@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// file-length-ok: over the limit when the rule was set
 // Which visual captures a pull request can move, so a layer that moves nothing visual stops
 // re-photographing every surface. This narrows the capture on `pull_request` only:
 //

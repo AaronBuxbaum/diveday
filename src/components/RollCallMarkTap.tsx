@@ -11,7 +11,7 @@ import type { RollCallRowState } from "@/lib/boarding/manifests";
  * learned at the rail is the one they meet the moment the signal drops.
  *
  * It lives in `src/components` because the offline view may not import from
- * `src/app` (`pnpm check:architecture`), the same reason `RollCallMark` does.
+ * `src/app` (`pnpm check:repo architecture`), the same reason `RollCallMark` does.
  */
 
 /**

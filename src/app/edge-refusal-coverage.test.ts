@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";

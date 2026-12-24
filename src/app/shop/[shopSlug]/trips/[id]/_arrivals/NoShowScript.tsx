@@ -12,14 +12,20 @@ import { RowActionForm } from "./RowActionForm";
 
 export type NoShowScriptCopy = {
   /** The closed disclosure: two words, no promise and no question mark. */
+  // copy-type-ok: there when the rule was set
   door: string;
   /** What the confirm does, in one sentence, including that it can be undone. */
+  // copy-type-ok: there when the rule was set
   consequence: string;
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   confirming: string;
   /** Names the diver — one row's confirm must not read like every other row's. */
+  // copy-type-ok: there when the rule was set
   confirmAriaLabel: string;
   /** What this script says when the send did not go through. */
+  // copy-type-ok: there when the rule was set
   sendFailed: string;
 };
 
@@ -66,21 +72,27 @@ export type NoShowSalvageCopy = {
    * One line naming the offer **and who it is for**: the divers waiting for
    * this seat, or the diver, by name, the shop can put on another day.
    */
+  // copy-type-ok: there when the rule was set
   line: string;
   /** Where to act on it. At most two — the wait list, or two days to seat them on. */
   links: readonly {
+    // copy-type-ok: there when the rule was set
     href: string;
+    // copy-type-ok: there when the rule was set
     label: string;
     /**
      * The same day, sent to the diver instead of seated by the desk: the departure the button
      * invites them to, and the
      * button's name for a screen reader, which names the diver and the day.
      */
+    // copy-type-ok: there when the rule was set
     offer?: { tripId: string; ariaLabel: string };
   }[];
   /** The send button's words and whom it sends to; present only on the rebooking offer. */
+  // copy-type-ok: there when the rule was set
   offerCopy?: { personId: string; label: string; pending: string; sendFailed: string };
   /** Fare handling is copy and a link only; there is no charge or refund control. */
+  // copy-type-ok: there when the rule was set
   money: { line: string; href?: string; label?: string };
 };
 

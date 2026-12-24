@@ -359,6 +359,7 @@ function minorDeclaredOf(
   );
 }
 
+// length-ok: over the limit when the rule was set
 export async function listTripsReadiness(
   db: DbExecutor,
   shopId: string,

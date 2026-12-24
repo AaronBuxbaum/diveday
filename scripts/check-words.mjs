@@ -17,6 +17,9 @@ import { pathToFileURL } from "node:url";
  *
  * A key that genuinely needs its own value (a participle that agrees in Spanish with its noun)
  * is named in `EXEMPT` with the reason.
+ *
+ * @guard words
+ * @rule i18n
  */
 
 const ROOT = process.cwd();

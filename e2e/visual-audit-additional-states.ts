@@ -30,9 +30,9 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
 
     test("a refused sign-in renders the outcome beside the submit control", async ({ page }) => {
       await page.goto("/sign-in");
-      await page.getByLabel("Email").fill(DEV_STAFF_LOGINS.owner.email);
-      await page.getByLabel("Password").fill("wrong-password");
-      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await page.getByLabel(diver("account.common.email")).fill(DEV_STAFF_LOGINS.owner.email);
+      await page.getByLabel(diver("account.common.password")).fill("wrong-password");
+      await page.getByRole("button", { name: diver("account.signIn.submit"), exact: true }).click();
       await page
         .getByRole("alert")
         .filter({ hasText: diver("account.signIn.error") })
@@ -56,9 +56,9 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
       await page.goto("/s/blue-mantis");
       const composer = page.locator("#find-my-booking");
       await composer.getByText(diver("findMyBooking.heading"), { exact: true }).click();
-      await composer.getByLabel("Email").fill("nora.review@example.com");
+      await composer.getByLabel(diver("account.common.email")).fill("nora.review@example.com");
       await capture(page, "find-my-booking-composer", "light");
-      await composer.getByRole("button", { name: "Send my link" }).click();
+      await composer.getByRole("button", { name: diver("findMyBooking.submit") }).click();
       await composer.getByRole("heading", { name: diver("findMyBooking.sentHeading") }).waitFor();
       await capture(page, "find-my-booking-sent", "light");
     });
@@ -70,10 +70,12 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
       const composer = page.locator("#last-minute-list");
       await composer.locator("summary").click();
       await composer.getByLabel("Name", { exact: true }).fill("Tess Alvarez");
-      await composer.getByLabel("Email", { exact: true }).fill("tess.list.review@example.com");
-      await composer.getByLabel("Certification level").selectOption("open_water");
+      await composer
+        .getByLabel(diver("account.common.email"), { exact: true })
+        .fill("tess.list.review@example.com");
+      await composer.getByLabel(diver("common.certification.level")).selectOption("open_water");
       await capture(page, "last-minute-list-composer", "light");
-      await composer.getByRole("button", { name: "Notify me" }).click();
+      await composer.getByRole("button", { name: diver("lastMinute.submit") }).click();
       await composer.getByRole("heading", { name: diver("lastMinute.joinedHeading") }).waitFor();
       await capture(page, "last-minute-list-joined", "light");
     });
@@ -96,7 +98,9 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
     test("a payment needing a check opens its Stripe reference", async ({ page, request }) => {
       await seedFacts(request, ["troublePanels", "owedRefund", "heldForCancelledSeat"]);
       await page.goto("/shop/blue-mantis/orders");
-      const checks = page.getByRole("region", { name: "Payments that need a check" });
+      const checks = page.getByRole("region", {
+        name: staff("orders.index.paymentOps.sectionLabel"),
+      });
       const reference = checks
         .locator("details")
         .filter({ hasText: staff("orders.index.paymentOps.reference") })

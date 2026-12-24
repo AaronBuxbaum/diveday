@@ -17,6 +17,7 @@ class AskedTheSurface extends Error {
   }
 }
 
+// harness-mock-ok: there when the rule was set
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async (_slug: string, options?: ShopSurfaceOptions) => {
     throw new AskedTheSurface(options);

@@ -99,7 +99,7 @@ const header = {
 
 const lines = ENV_KEYS.filter((key) => goesTo(key, target))
   // A key the stack has no value for is written blank rather than omitted, so
-  // the file always shows the whole shape and `pnpm check:env` can say what is
+  // the file always shows the whole shape and `pnpm check:repo env` can say what is
   // unset. For Vercel and GitHub an empty value is dropped instead: pushing one
   // would overwrite a variable set by hand in a console with nothing.
   .map((key) => [key, values[key] ?? ""])

@@ -11,10 +11,14 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  */
 export type PagerWords = {
   /** The navigation landmark's name ("Pages"). */
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   previous: string;
+  // copy-type-ok: there when the rule was set
   next: string;
   /** "Page 3 of 7". */
+  // copy-type-ok: there when the rule was set
   position: (page: number, pageCount: number) => string;
 };
 

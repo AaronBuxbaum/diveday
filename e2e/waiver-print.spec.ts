@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { openRosterDetails, openTripFromBoard, openTripTab, rosterRow } from "./helpers";
+import { openTripFromBoard, openTripTab } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+
+const diverCopy = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * **A signed waiver prints as its own sheet** (issue #4142): the record's
@@ -18,9 +23,11 @@ async function openRowansWaiver(page: Page) {
   await openTripTab(page, "Trip");
   const diver = await rosterRow(page, "Rowan Pike");
   await openRosterDetails(diver);
-  await diver.getByRole("link", { name: "View signed record" }).click();
+  await diver.getByRole("link", { name: staff("trips.roster.viewSignedRecord") }).click();
   await page.waitForURL(/\/divers\/[^/]+\/waivers\/[^/]+$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Signed waiver" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("waiversStaff.record.title") }),
+  ).toBeVisible();
 }
 
 async function printIt(page: Page) {
@@ -32,7 +39,7 @@ async function printIt(page: Page) {
   await page.emulateMedia({ media: "print" });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("Rowan Pike");
-  await expect(sheet).toContainText("Blue Mantis Divers");
+  await expect(sheet).toContainText(diverCopy("notifications.whatsappTemplate.exampleShopName"));
   // The signed time names its zone: a printed release outlives the screen.
   await expect(sheet).toContainText(/E[DS]T/);
   await expect(sheet).toContainText(t("waiversStaff.record.sealLabel"));

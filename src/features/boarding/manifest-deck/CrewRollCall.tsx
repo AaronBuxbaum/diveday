@@ -11,6 +11,7 @@ import { BUDDY_NAMES_WRAP, buddyNamesList, reTap } from "./shared";
 import type { OfflineTripView } from "./trip-view";
 
 /** The crew half of the head count (H-20260814-where-diveday-sit-between). */
+// length-ok: over the limit when the rule was set
 export function DeckCrewRows({
   view,
   controls,

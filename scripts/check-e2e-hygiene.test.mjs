@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-
 import {
   ACKNOWLEDGEMENT,
+  auditCopyLiterals,
   auditLongLiterals,
   auditQuarantines,
+  copyKeys,
+  findCopyLiterals,
   findHygieneViolations,
   findLongLiterals,
   findQuarantines,
+  loadCopyKeys,
   QUARANTINE_CAP,
 } from "./check-e2e-hygiene.mjs";
 
@@ -632,6 +635,70 @@ describe("quarantine", () => {
 
   it("ignores the word in a comment", () => {
     expect(findQuarantines("// a test tagged @quarantine runs nightly")).toEqual([]);
+  });
+});
+
+describe("copy retyped as English", () => {
+  const keys = copyKeys({
+    diver: {
+      reviews: { savedPending: "Saved, pending review" },
+      form: { namePlaceholder: "Molasses Reef", heading: "Add diver" },
+    },
+    staff: { divers: { add: "Add diver", save: "Save the diver", count: "{count} divers" } },
+  });
+  const hits = (source) => findCopyLiterals("e2e/a.spec.ts", source, keys);
+  const texts = (source) => hits(source).map((hit) => hit.text);
+
+  it("names the key and the translator, at the literal's line", () => {
+    expect(hits('// é\nawait page.getByText("Saved, pending review");')).toEqual([
+      { line: 2, text: "Saved, pending review", translator: "diver", key: "reviews.savedPending" },
+    ]);
+  });
+
+  it("reads every way a spec hands a locator its words", () => {
+    const calls = [
+      'page.getByRole("button", { name: "Save the diver", exact: true })',
+      'page.getByLabel("Save the diver")',
+      'expect(row).not.toContainText("Save the diver")',
+      'expect(row).toHaveText(["Save the diver"])',
+      'row.filter({ hasText: "Save the diver" })',
+      'page.locator("li", { hasNotText: "Save the diver" })',
+      "page.getByText(`Save the diver`)",
+      'page.getByText(open ? "Save the diver" : other)',
+    ];
+    for (const call of calls) expect(texts(call), call).toEqual(["Save the diver"]);
+  });
+
+  it("allows a value two keys hold, and a value with arguments", () => {
+    expect(texts('page.getByText("Add diver"); page.getByText("{count} divers")')).toEqual([]);
+  });
+
+  it("counts a placeholder's key only when the placeholder is what is looked for", () => {
+    expect(texts('page.getByRole("link", { name: "Molasses Reef" })')).toEqual([]);
+    expect(texts('page.getByPlaceholder("Molasses Reef")')).toEqual(["Molasses Reef"]);
+  });
+
+  it("leaves strings that are not looked for, comments, and acknowledged data", () => {
+    expect(texts('await field.fill("Save the diver");')).toEqual([]);
+    expect(texts('// page.getByText("Save the diver")')).toEqual([]);
+    expect(
+      texts(
+        '// diveday:allow-e2e-hygiene copy-literal: seeded title\npage.getByText("Save the diver");',
+      ),
+    ).toEqual([]);
+  });
+
+  it("loads the real bundles, content and shared words included", async () => {
+    const real = await loadCopyKeys();
+    expect(real.get("Never mind")?.map((held) => held.translator)).toEqual(["diver", "staff"]);
+  });
+
+  it("fails one file with each line and its key", () => {
+    const failures = auditCopyLiterals(
+      new Map([["e2e/a.spec.ts", hits('page.getByText("Save the diver")')]]),
+    );
+    expect(failures[0]).toContain('1: "Save the diver" is staff("divers.save")');
+    expect(auditCopyLiterals(new Map())).toEqual([]);
   });
 });
 

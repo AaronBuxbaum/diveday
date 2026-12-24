@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  docLineProblems,
+  budgetProblems,
   frontmatterDescription,
   installedSkillFiles,
   isPathScoped,
@@ -218,19 +218,12 @@ it("reports a separate canonical provider profile including user-only listings",
   expect(profiles.excludes).toContain("cache");
 });
 
-describe("docLineProblems", () => {
-  it("refuses a docs/agents page over the cap that is not banked, or grew past its bank", () => {
-    expect(docLineProblems({ "docs/agents/new.md": 301 }, {}, 300)[0]).toContain(
-      "over the 300-line cap",
+describe("budgetProblems", () => {
+  it("refuses a surface over its budget and a long page, and passes within", () => {
+    const budgets = { "AGENTS.md": 10 };
+    expect(budgetProblems({ "AGENTS.md": 11 }, { "docs/agents/a.md": 400 }, budgets)).toHaveLength(
+      2,
     );
-    expect(
-      docLineProblems({ "docs/agents/old.md": 401 }, { "docs/agents/old.md": 400 }, 300)[0],
-    ).toContain("over its banked 400");
-  });
-
-  it("leaves a banked page that held or shrank alone", () => {
-    expect(
-      docLineProblems({ "docs/agents/old.md": 390 }, { "docs/agents/old.md": 400 }, 300),
-    ).toEqual([]);
+    expect(budgetProblems({ "AGENTS.md": 10 }, {}, budgets)).toEqual([]);
   });
 });

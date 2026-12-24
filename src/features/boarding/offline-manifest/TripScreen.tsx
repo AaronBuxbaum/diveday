@@ -57,6 +57,7 @@ function OfflineCrewAttention({
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function OfflineTripScreen({
   view,
   controls,

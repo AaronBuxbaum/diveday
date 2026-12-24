@@ -88,6 +88,7 @@ const EVENING_NOTICES: EveningNoticeMap = {
   "unknown-person": { key: "closeout.notice.unknownPerson", tone: "danger" },
 };
 
+// length-ok: over the limit when the rule was set
 export async function TodayBody({
   session,
   db,

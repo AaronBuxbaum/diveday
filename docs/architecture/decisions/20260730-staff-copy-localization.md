@@ -7,7 +7,7 @@
 
 [20260729-diver-copy-localization](20260729-diver-copy-localization.md) localized the diver-facing
 surface and named its own gap plainly: staff screens still have English prose compiled into them.
-`pnpm check:locale` guarantees that every message *already in a bundle* is translated into every
+`pnpm check:repo locale` guarantees that every message *already in a bundle* is translated into every
 locale — it cannot see copy that never reached a bundle, and its own header says so:
 
 > Deliberately not checked: that no English string literal appears anywhere in a diver-facing
@@ -33,7 +33,7 @@ Client Components receive their words as props. `useTranslations()` types agains
 `AppConfig.Messages` augmentation, so a second client bundle would either widen every diver `t()`
 call's key space or ship staff copy to anonymous visitors. Neither is worth a provider.
 
-**2. `pnpm check:copy`, a ratchet.** `scripts/copy-baseline.json` records how much un-extracted copy
+**2. `pnpm check:repo copy`, a ratchet.** `scripts/copy-baseline.json` records how much un-extracted copy
 each file still holds. The build fails when:
 
 - a file not in the baseline has any hard-coded copy (no new debt, anywhere);

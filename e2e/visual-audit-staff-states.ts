@@ -73,18 +73,30 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
         .getByRole("link", { name: /Breathes wet at depth/ })
         .first()
         .click();
-      await page.getByRole("heading", { name: "Parts and labor" }).waitFor();
+      await page.getByRole("heading", { name: copy("workOrders.detail.linesHeading") }).waitFor();
       await page.getByText(copy("workOrders.detail.addPartOrLabor"), { exact: true }).click();
-      await page.getByLabel("Description").last().fill("Second-stage service kit");
-      await page.getByLabel("Price each").last().fill("42");
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-      await expect(page.getByText("Line added")).toBeVisible();
-      await expect(page.getByText("Line added")).toBeHidden();
+      await page
+        .getByLabel(copy("workOrders.form.description"))
+        .last()
+        .fill("Second-stage service kit");
+      await page.getByLabel(copy("workOrders.form.unitAmount")).last().fill("42");
+      await page
+        .getByRole("button", { name: copy("workOrders.detail.addLine"), exact: true })
+        .click();
+      await expect(page.getByText(copy("workOrders.notice.lineAdded"))).toBeVisible();
+      await expect(page.getByText(copy("workOrders.notice.lineAdded"))).toBeHidden();
       await page.getByRole("button", { name: "Change Second-stage service kit" }).last().click();
-      await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
+      await page
+        .getByRole("button", { name: copy("workOrders.detail.editLine"), exact: true })
+        .waitFor();
       await capture(page, "work-order-line-menu", "light");
-      await page.getByRole("button", { name: "Edit", exact: true }).click();
-      await page.locator("[data-row-menu]").getByLabel("Price each").waitFor();
+      await page
+        .getByRole("button", { name: copy("workOrders.detail.editLine"), exact: true })
+        .click();
+      await page
+        .locator("[data-row-menu]")
+        .getByLabel(copy("workOrders.form.unitAmount"))
+        .waitFor();
       await capture(page, "work-order-line-editor", "light");
     });
 
@@ -101,7 +113,7 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
       });
       const open = async () => {
         if (!(await addUnit.isVisible())) {
-          const door = page.getByRole("button", { name: "Add a unit", exact: true });
+          const door = page.getByRole("button", { name: copy("gear.addUnit.title"), exact: true });
           await expect(door).toHaveAttribute("data-hydrated", "true");
           await door.click();
         }
@@ -110,13 +122,13 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
       await page.goto("/shop/blue-mantis/gear");
       await open();
       await tag.fill("Review regulator");
-      await page.getByRole("button", { name: "Add to the register" }).click();
+      await page.getByRole("button", { name: copy("gear.addUnit.submit") }).click();
       await expect(page.getByRole("link", { name: "Review regulator", exact: true })).toBeVisible();
       await open();
       await tag.fill("Review regulator");
-      await page.getByLabel("Serial number").fill("SN-4471");
-      await page.getByLabel("Brand & model").fill("Apeks XTX50");
-      await page.getByRole("button", { name: "Add to the register" }).click();
+      await page.getByLabel(copy("gear.form.serialNumber")).fill("SN-4471");
+      await page.getByLabel(copy("gear.form.brandModel")).fill("Apeks XTX50");
+      await page.getByRole("button", { name: copy("gear.addUnit.submit") }).click();
       await expect(tag).toHaveAttribute("aria-invalid", "true");
       await capture(page, "gear-duplicate-tag-refusal", "light");
     });
@@ -127,8 +139,8 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
         .getByRole("link", { name: /Second stage free-flows on the surface/ })
         .first()
         .click();
-      await page.getByRole("button", { name: "Delete work order" }).click();
-      await expect(page.getByText("Work order deleted")).toBeVisible();
+      await page.getByRole("button", { name: copy("workOrders.detail.delete") }).click();
+      await expect(page.getByText(copy("workOrders.notice.deleted"))).toBeVisible();
       await page.getByRole("button", { name: "Undo", exact: true }).waitFor();
       await capture(page, "work-order-deleted-undo", "light");
     });
@@ -155,13 +167,13 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
       const ready = await bookOpenWaterSession(page, "Ines Costa", "ines.forms.review@example.com");
       await page.goto(ready);
       const sign = await openThreadStep(page, "sign");
-      await sign.getByRole("link", { name: "Sign course forms" }).click();
+      await sign.getByRole("link", { name: diverCopy("ready.signCourseForms") }).click();
       await page.getByRole("heading", { level: 1, name: title }).waitFor();
       await capture(page, "course-form-active", "light");
-      await page.getByLabel("Type your full name").fill("Ines Costa");
+      await page.getByLabel(diverCopy("waiver.typeFullName")).fill("Ines Costa");
       await page.getByRole("checkbox", { name: /I have read this form/ }).check();
-      await page.getByRole("button", { name: "Sign form" }).click();
-      await page.getByText("Course forms signed").waitFor();
+      await page.getByRole("button", { name: diverCopy("courseForms.signButton") }).click();
+      await page.getByText(diverCopy("ready.savedCourseForms")).waitFor();
       await capture(page, "course-form-signed", "light");
     });
 
@@ -238,7 +250,7 @@ globalThis.Date = new Proxy(__RealDate, {
       await page.goto(`/shop/${privateShop.slug}/settings/team`);
       await page.getByRole("button", { name: "Disable Sal Moretti" }).click();
       const row = page.locator("li").filter({ hasText: "Sal Moretti" }).filter({ visible: true });
-      await row.getByText("Disabled", { exact: true }).waitFor();
+      await row.getByText(copy("settings.team.statusBadge.disabled"), { exact: true }).waitFor();
       await row.getByRole("button", { name: "Delete Sal Moretti" }).click();
       await page.getByRole("button", { name: "Undo", exact: true }).waitFor();
       await capture(page, "team-deleted-undo", "light");
@@ -254,8 +266,10 @@ globalThis.Date = new Proxy(__RealDate, {
         privateShop,
       }) => {
         await page.goto(`/shop/${privateShop.slug}/me/security`);
-        await page.getByRole("heading", { level: 1, name: "Account settings" }).waitFor();
-        await page.getByRole("button", { name: "Start setup" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: copy("settings.security.title") })
+          .waitFor();
+        await page.getByRole("button", { name: copy("settings.security.start") }).waitFor();
         await captureAudit(page, "settings-security", "light");
       });
       test("account security renders enrollment, refused code and recovery states for review", async ({
@@ -264,8 +278,8 @@ globalThis.Date = new Proxy(__RealDate, {
       }) => {
         test.setTimeout(flowTimeout);
         await page.goto(`/shop/${privateShop.slug}/me/security`);
-        await page.getByRole("button", { name: "Start setup" }).click();
-        await page.getByRole("textbox", { name: "Authenticator code" }).waitFor();
+        await page.getByRole("button", { name: copy("settings.security.start") }).click();
+        await page.getByRole("textbox", { name: copy("settings.security.codeLabel") }).waitFor();
         await captureAudit(page, "settings-security-enrollment", "light");
         const secret = (await page.locator("code").first().innerText()).trim();
         const valid = totpCode(secret, Date.parse(E2E_FROZEN_CLOCK));
@@ -281,13 +295,19 @@ globalThis.Date = new Proxy(__RealDate, {
           (code) => !acceptedCodes.has(code),
         );
         if (!invalid) throw new Error("No refused authenticator fixture was found");
-        await page.getByRole("textbox", { name: "Authenticator code" }).fill(invalid);
-        await page.getByRole("button", { name: "Enable", exact: true }).click();
+        await page
+          .getByRole("textbox", { name: copy("settings.security.codeLabel") })
+          .fill(invalid);
+        await page
+          .getByRole("button", { name: copy("settings.security.enable"), exact: true })
+          .click();
         await page.getByText(copy("settings.security.notice.codeInvalid")).waitFor();
         await captureAudit(page, "settings-security-code-refused", "light");
-        await page.getByRole("textbox", { name: "Authenticator code" }).fill(valid);
-        await page.getByRole("button", { name: "Enable", exact: true }).click();
-        await page.getByRole("button", { name: "Disable two-factor" }).waitFor();
+        await page.getByRole("textbox", { name: copy("settings.security.codeLabel") }).fill(valid);
+        await page
+          .getByRole("button", { name: copy("settings.security.enable"), exact: true })
+          .click();
+        await page.getByRole("button", { name: copy("settings.security.disable") }).waitFor();
         await expect(page.locator("code")).toHaveCount(10);
         await page.getByText(copy("settings.security.recoveryHeading"), { exact: true }).waitFor();
         await captureAudit(page, "settings-security-recovery-codes", "light");
@@ -296,7 +316,7 @@ globalThis.Date = new Proxy(__RealDate, {
         // secret, session and every other cookie remain the actual saved state.
         await page.context().clearCookies({ name: "diveday_totp_recovery_codes" });
         await page.reload();
-        await page.getByRole("button", { name: "Disable two-factor" }).waitFor();
+        await page.getByRole("button", { name: copy("settings.security.disable") }).waitFor();
         await expect(
           page.getByText(copy("settings.security.recoveryHeading"), { exact: true }),
         ).toHaveCount(0);

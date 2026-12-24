@@ -18,6 +18,7 @@ const fileCtx = fileScopedShopContext();
  * test environment otherwise degrades to the composer fallback before either
  * question is asked.
  */
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };

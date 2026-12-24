@@ -1,3 +1,4 @@
+// @rule domain
 language js
 
 `$name` where {

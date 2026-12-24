@@ -7,7 +7,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
@@ -290,6 +290,7 @@ export async function sameNameHeldSeats(
  * signed releases stay with the matched person and are superseded; a medical hold refuses (`medical_hold`). Orders
  * stay; every bearer link is revoked; a cancelled seat is refused. Two trail lines, as `confirmBookingIdentity`.
  */
+// length-ok: over the limit when the rule was set
 export async function splitBookingIdentity(
   db: AppDb,
   input: SplitBookingIdentityInput,
@@ -552,7 +553,8 @@ export async function splitBookingIdentity(
   } catch (error) {
     // Two splits racing for the same address: the loser is told it is taken,
     // the same as if it had lost the read above.
-    if (email && isUniqueConstraintViolation(error)) return { ok: false, reason: "email_in_use" };
+    if (violatesUniqueIndex(error, "people_shop_email_unique"))
+      return { ok: false, reason: "email_in_use" };
     throw error;
   }
   if (split.refused) return { ok: false, reason: split.refused };

@@ -52,6 +52,7 @@ function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
  * the row words of `offlineDiverRowFacts`. Expiry holds at print time: every print asks the clock first.
  * It never prints a medical alert's words; that is the recorded medical-alerts packet's job.
  */
+// length-ok: over the limit when the rule was set
 export function OfflineManifestSheet({
   view,
   controls,
@@ -79,6 +80,7 @@ export function OfflineManifestSheet({
       </p>
     ) : null;
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const expired = () => isOfflineManifestExpired(envelope.snapshot, nowDate());
     // `flushSync`: the browser photographs the page as soon as this returns.
@@ -87,6 +89,7 @@ export function OfflineManifestSheet({
       else flushSync(() => setPrintedAt(nowDate()));
     };
     window.addEventListener("beforeprint", beforePrint);
+    // effect-ok: over the limit when the rule was set
     const timer = window.setInterval(() => {
       if (expired()) onBack();
     }, SHEET_EXPIRY_CHECK_MS);

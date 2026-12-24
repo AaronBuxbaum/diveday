@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The crew schedule is a shop setting** (ADR
@@ -21,9 +24,11 @@ test("an owner turns the crew schedule off and on again", async ({ page, private
   await expect(crewTab).toBeVisible();
 
   await page.goto(features);
-  await crewRow.getByLabel("Plan crew in DiveDay").uncheck();
+  await crewRow.getByLabel(staff("settings.main.crewSchedule.label")).uncheck();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("settings.main.features.saved") }),
+  ).toBeVisible();
 
   await page.goto(board);
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
@@ -34,12 +39,14 @@ test("an owner turns the crew schedule off and on again", async ({ page, private
   await expect(page).toHaveURL(new RegExp(`${board}$`));
 
   await page.goto(features);
-  await crewRow.getByLabel("Plan crew in DiveDay").check();
+  await crewRow.getByLabel(staff("settings.main.crewSchedule.label")).check();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("settings.main.features.saved") }),
+  ).toBeVisible();
 
   await page.goto(board);
   await crewTab.click();
   await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}/staffing`));
-  await expect(page.getByRole("region", { name: "Who’s working" })).toBeVisible();
+  await expect(page.getByRole("region", { name: staff("staffing.week.ariaLabel") })).toBeVisible();
 });

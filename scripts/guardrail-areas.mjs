@@ -59,12 +59,12 @@ const RULE_FILES = [
   [
     "registry",
     "the list of repository checks",
-    /^scripts\/(?:rules-registry|ratchet|coverage-floors|coverage-safety-files|coverage-relevant)\.mjs$/,
+    /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant)\.mjs$/,
   ],
   [
     "floors",
     "a coverage floor or allowance",
-    /^scripts\/(?:coverage-floors|ratchets|cross-shop-coverage|mutation\/floors)\.json$/,
+    /^scripts\/(?:coverage-floors|cross-shop-coverage|mutation\/floors)\.json$/,
   ],
   [
     "policy",

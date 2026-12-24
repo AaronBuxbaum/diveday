@@ -27,6 +27,7 @@ import { LISTED_SHOP_SLUGS } from "./identifiers";
  */
 export { LISTED_SHOP_SLUGS } from "./identifiers";
 
+// length-ok: over the limit when the rule was set
 export async function seedListedShops(db: DbExecutor): Promise<void> {
   const address = {
     addressLocality: "Key Largo",

@@ -89,6 +89,7 @@ const SHOP_CERTIFIED_DIVES: readonly {
  * on the second afternoon, the way `issueShopCard` writes it, so
  * their recaps carry the card and Reports counts them as certified here.
  */
+// length-ok: over the limit when the rule was set
 export async function seedShopCertified(
   db: DbExecutor,
   shopId: string,

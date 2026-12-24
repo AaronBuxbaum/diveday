@@ -1,6 +1,11 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow } from "./helpers";
 import type { AuditCapture } from "./visual-audit-capture";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /** Open controls whose resting pages already have their own captures. */
 export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
@@ -12,9 +17,9 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
       await page.goto("/shop/blue-mantis/gear");
       await page.getByRole("link", { name: "BCD #6", exact: true }).click();
       await page.getByRole("heading", { level: 1, name: "BCD #6" }).waitFor();
-      await page.getByRole("button", { name: "Pull for service" }).click();
-      const dialog = page.getByRole("dialog", { name: "Pull for service" });
-      await dialog.getByLabel("Why it’s coming off the wall").fill("Dump valve leaks");
+      await page.getByRole("button", { name: staff("gear.unit.status.pull") }).click();
+      const dialog = page.getByRole("dialog", { name: staff("gear.unit.status.pull") });
+      await dialog.getByLabel(staff("gear.unit.status.pullNote")).fill("Dump valve leaks");
       await capture(page, "gear-pull-for-service-dialog", "light");
     });
 
@@ -22,9 +27,15 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
       await page.goto("/shop/blue-mantis/gear");
       await page.getByRole("link", { name: "Reg #1", exact: true }).click();
       await page.getByRole("heading", { level: 1, name: "Reg #1" }).waitFor();
-      const service = page.getByRole("region", { name: "Service", exact: true });
-      await service.locator("summary").filter({ hasText: "Log a service" }).click();
-      await service.getByLabel("Note").waitFor();
+      const service = page.getByRole("region", {
+        name: staff("gear.unit.service.title"),
+        exact: true,
+      });
+      await service
+        .locator("summary")
+        .filter({ hasText: staff("gear.unit.service.logDoor") })
+        .click();
+      await service.getByLabel(staff("gear.unit.service.note")).waitFor();
       await capture(page, "gear-log-service-editor", "light");
     });
 
@@ -32,13 +43,24 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
       await page.goto("/shop/blue-mantis/gear");
       await page.getByRole("link", { name: "Reg #1", exact: true }).click();
       await page.getByRole("heading", { level: 1, name: "Reg #1" }).waitFor();
-      const service = page.getByRole("region", { name: "Service", exact: true });
-      await service.locator("summary").filter({ hasText: "Log a service" }).click();
-      await service.getByLabel("Note").fill("Second stage rebuilt on the bench");
-      await service.getByRole("button", { name: "Log it" }).click();
+      const service = page.getByRole("region", {
+        name: staff("gear.unit.service.title"),
+        exact: true,
+      });
+      await service
+        .locator("summary")
+        .filter({ hasText: staff("gear.unit.service.logDoor") })
+        .click();
+      await service
+        .getByLabel(staff("gear.unit.service.note"))
+        .fill("Second stage rebuilt on the bench");
+      await service.getByRole("button", { name: staff("gear.unit.service.log") }).click();
       await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeVisible();
       await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeHidden();
-      await service.locator("summary").filter({ hasText: "History" }).click();
+      await service
+        .locator("summary")
+        .filter({ hasText: staff("workOrders.detail.historyHeading") })
+        .click();
       await service.getByText("Second stage rebuilt on the bench", { exact: true }).waitFor();
       await capture(page, "gear-service-history-open", "light");
     });
@@ -47,11 +69,14 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
       await page.goto("/shop/blue-mantis/gear");
       await page.getByRole("link", { name: "Reg #1", exact: true }).click();
       await page.getByRole("heading", { level: 1, name: "Reg #1" }).waitFor();
-      const notes = page
-        .locator("details")
-        .filter({ has: page.locator("summary").filter({ hasText: "Add a note" }) });
-      await notes.locator("summary").filter({ hasText: "Add a note" }).click();
-      await notes.getByLabel("Add a note").fill("Mouthpiece needs replacing");
+      const notes = page.locator("details").filter({
+        has: page.locator("summary").filter({ hasText: staff("gear.unit.notes.addLabel") }),
+      });
+      await notes
+        .locator("summary")
+        .filter({ hasText: staff("gear.unit.notes.addLabel") })
+        .click();
+      await notes.getByLabel(staff("gear.unit.notes.addLabel")).fill("Mouthpiece needs replacing");
       await capture(page, "gear-add-note-editor", "light");
     });
   });
@@ -74,21 +99,21 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
       });
       await form.locator("> summary").click();
       await form.getByLabel("Staff member").selectOption({ label: "Keiko Tanaka" });
-      await form.getByLabel("Starts").fill("01:00");
-      await form.getByLabel("Ends").fill("01:30");
+      await form.getByLabel(staff("staffing.addShift.starts")).fill("01:00");
+      await form.getByLabel(staff("staffing.addShift.ends")).fill("01:30");
       await form.getByLabel("Note").fill("Boat 2");
       await capture(page, "staffing-add-shift-editor", "light");
-      await form.getByRole("button", { name: "Add shift" }).click();
-      await expect(page.getByText("Shift saved")).toBeVisible();
+      await form.getByRole("button", { name: staff("staffing.addShift.submit") }).click();
+      await expect(page.getByText(staff("staffing.notice.shiftSaved"))).toBeVisible();
       // The toast leaves on a real 4-second timer: whether the first width
       // caught it depended on how long the capture took (two one-worker runs
       // of one tree disagreed at vw-390). The shift is the subject.
-      await expect(page.getByText("Shift saved")).toBeHidden();
+      await expect(page.getByText(staff("staffing.notice.shiftSaved"))).toBeHidden();
       // The form lives on the Shifts tab; the week it adds to is the Crew tab.
       // The phone calendar opens one day, so open the day the shift is on.
       const shiftDay = daysFromNow(2);
       await page.goto(`/shop/${privateShop.slug}/staffing?week=${shiftDay}&day=${shiftDay}`);
-      const week = page.getByRole("region", { name: "Who’s working" });
+      const week = page.getByRole("region", { name: staff("staffing.week.ariaLabel") });
       await week.getByText("Boat 2", { exact: true }).first().waitFor();
       await capture(page, "staffing-shift-remove-disclosure", "light", {
         // The grid has a disclosure; the phone day-list keeps Remove in the
@@ -130,11 +155,13 @@ export function registerGearStaffOverlayAuditCaptures(capture: AuditCapture) {
     }) => {
       await page.goto("/s/blue-mantis");
       const header = page.getByRole("banner");
-      await header.getByRole("button", { name: "Change language" }).click();
-      await expect(header.getByRole("button", { name: "English", exact: true })).toHaveAttribute(
-        "aria-current",
-        "true",
-      );
+      await header.getByRole("button", { name: diver("shopChrome.languageAriaLabel") }).click();
+      await expect(
+        header.getByRole("button", {
+          name: staff("settings.diverMessages.languages.en-US"),
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-current", "true");
       await header.getByRole("button", { name: "Español", exact: true }).waitFor();
       await capture(page, "public-language-picker-open", "light");
     });

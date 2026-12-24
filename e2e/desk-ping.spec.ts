@@ -1,6 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, test } from "./fixtures";
 
+const staff = staffTranslator("en-US");
+
 const deskHoursInvalidCopy = staffTranslator("en-US")("settings.main.notice.deskHoursInvalid");
 
 /**
@@ -24,7 +26,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
   }) => {
     test.setTimeout(60_000);
     await page.goto(emailFor(privateShop.slug));
-    const card = page.getByRole("region", { name: "After-hours messages" });
+    const card = page.getByRole("region", { name: staff("emailSettings.afterHours.heading") });
     await expect(card.getByText(/outside desk hours, 8:00\s?AM to 6:00\s?PM/)).toBeVisible();
     await expect(card.getByRole("switch")).toBeChecked();
 
@@ -33,7 +35,7 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
     await expect(card.getByRole("switch")).not.toBeChecked();
     // The Monday email beside it is its own answer, untouched.
     await expect(
-      page.getByRole("region", { name: "Monday email" }).getByRole("switch"),
+      page.getByRole("region", { name: staff("emailSettings.digest.heading") }).getByRole("switch"),
     ).toBeChecked();
 
     await page.reload();
@@ -49,22 +51,24 @@ test.describe("the after-hours ping, on a shop of the test's own", () => {
     test.setTimeout(60_000);
     // The fragment opens the row by itself (`AutoOpenDetails`).
     await page.goto(`${settingsFor(privateShop.slug)}#deskHours`);
-    await expect(page.getByLabel("Opens")).toBeVisible();
-    await page.getByLabel("Opens").fill("07:30");
-    await page.getByLabel("Closes").fill("17:00");
-    await page.getByRole("button", { name: "Save desk hours" }).click();
+    await expect(page.getByLabel(staff("settings.main.deskHours.opens"))).toBeVisible();
+    await page.getByLabel(staff("settings.main.deskHours.opens")).fill("07:30");
+    await page.getByLabel(staff("settings.main.deskHours.closes")).fill("17:00");
+    await page.getByRole("button", { name: staff("settings.main.deskHours.submit") }).click();
     // The notice is the wait: the hub strips `?notice=` once it has said it.
-    await expect(page.getByRole("status").filter({ hasText: "Desk hours saved" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("settings.main.notice.deskHoursSaved") }),
+    ).toBeVisible();
 
-    await page.getByLabel("Opens").fill("19:00");
-    await page.getByRole("button", { name: "Save desk hours" }).click();
+    await page.getByLabel(staff("settings.main.deskHours.opens")).fill("19:00");
+    await page.getByRole("button", { name: staff("settings.main.deskHours.submit") }).click();
     await expect(page.getByText(deskHoursInvalidCopy)).toBeVisible();
 
     // The staffer's own Email settings read the shop's hours back.
     await page.goto(emailFor(privateShop.slug));
     await expect(
       page
-        .getByRole("region", { name: "After-hours messages" })
+        .getByRole("region", { name: staff("emailSettings.afterHours.heading") })
         .getByText(/7:30\s?AM to 5:00\s?PM/),
     ).toBeVisible();
   });
@@ -75,7 +79,7 @@ test.describe("the after-hours ping for a staffer who is not an owner", () => {
 
   test("is off by default", async ({ page }) => {
     await page.goto(emailFor("blue-mantis"));
-    const card = page.getByRole("region", { name: "After-hours messages" });
+    const card = page.getByRole("region", { name: staff("emailSettings.afterHours.heading") });
     await expect(card.getByRole("switch")).not.toBeChecked();
   });
 });

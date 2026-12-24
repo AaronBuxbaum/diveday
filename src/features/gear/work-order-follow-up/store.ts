@@ -457,6 +457,7 @@ export type SendServiceRemindersOptions = FollowUpProviders & {
  * Sent only inside the shop's own daytime, so this rides the hourly pass and
  * a held reminder goes out on the shop's next morning.
  */
+// length-ok: over the limit when the rule was set
 export async function sendDueServiceReminders(
   db: AppDb,
   options: SendServiceRemindersOptions = {},

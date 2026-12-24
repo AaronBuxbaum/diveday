@@ -102,6 +102,7 @@ function processorErasureFailureFact(t: StaffTranslator, lastError: string | nul
  * processor erasures) and whether this reader may close an erasure are read here, so the group
  * streams under its own `<Suspense>`.
  */
+// length-ok: over the limit when the rule was set
 export async function DataGroup({
   view,
   db,

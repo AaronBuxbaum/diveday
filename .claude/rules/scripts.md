@@ -7,7 +7,7 @@ paths:
 
 # Rules for `scripts/`, `.claude/` and `.github/`
 
-The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#scripts) is generated; the reasoning and incidents are in
+The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. `node scripts/rule-tables.mjs scripts` prints what a machine holds; the reasoning and incidents are in
 [docs/agents/repo-checks/rules-scripts.md](../../docs/agents/repo-checks/rules-scripts.md).
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
@@ -19,11 +19,11 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   and reasoning: [docs/agents/session-hooks.md](../../docs/agents/session-hooks.md).
 - **A guard gets a test beside it** (`scripts/check-<name>.test.mjs`, `scripts/<name>.test.mjs` for
   a hook), "leaves alone" cases included; `pnpm agent:health` lists the ones without.
-- **A rule is one row in `scripts/rules-registry.mjs`**: a guard is a line in its `GUARDS` table,
-  which `pnpm check:repo` spawns, and a rule test is found by the Vitest `guards` project. Each
-  guard and GritQL rule is in `RULE_FILES`, which renders [held-by-a-machine.md](../../docs/agents/repo-checks/held-by-a-machine.md). Its
-  holder opens with the sentence it holds; `pnpm check:agents` refuses a guard missing from
-  `GUARDS`, a holder with no header sentence, or a cited ADR that does not exist. State no counts.
+- **A guard registers itself**: its header ends `@guard <id>` and `@rule <file>` (a `.grit` rule
+  takes `@rule` alone), `pnpm check:repo` spawns every one, and a `check-*.mjs` that is not a guard
+  says `@guard-off <why>`. A rule test is found by the Vitest `guards` project. The holder opens
+  with the sentence it holds; `pnpm check:repo agents` refuses one with no sentence, no rule file
+  or a cited ADR that does not exist. State no counts.
 - **Ratchets turn one way**: `--write` banks a fall, `--absorb "<why>"` records a rise with its
   reason. `locale` refuses any es-ES value identical to the English; name a deliberate one in
   `DELIBERATELY_IDENTICAL`; a brand, acronym, course or place name goes in `src/i18n/proper-names.ts`.
@@ -41,4 +41,4 @@ The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents,
   (ADR 20261105-ci-runs-on-the-top-of-the-stack).
 - **Skills state how, docs state what and why**; a skill that contradicts an ADR or the code is
   fixed in the same change. A reviewer agent lists only the tools it needs.
-- **A rule you loosen, you say so**: a deleted or weakened test, a changed expected answer, a lowered floor, a raised ratchet or an edited check needs `## Rules changed` and a `referee-reviewer` line in the PR body (`scripts/check-referee-edits.mjs`).
+- **A rule you loosen, you say so**: a deleted or weakened test, a changed expected answer, a lowered floor, a new `<tag>-ok:` exception or an edited check needs `## Rules changed` and a `referee-reviewer` line in the PR body (`scripts/check-referee-edits.mjs`).

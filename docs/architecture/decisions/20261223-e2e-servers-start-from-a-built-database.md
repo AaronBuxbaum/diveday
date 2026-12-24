@@ -23,7 +23,7 @@ clock.
 - **A server hydrates from it** (`openLocalDb`, `src/db/platform/e2e-snapshot.ts`), skipping migrate
   and seed, and its first reset adopts the saved plan, so that reset is already a replay.
 - **Only the e2e fleet can load it**: `DIVEDAY_E2E=1`, no `DATABASE_URL`, `PGLITE_DATA_DIR=memory`
-  and `DIVEDAY_E2E_DB_SNAPSHOT` naming the directory, a key `pnpm check:env` refuses in production.
+  and `DIVEDAY_E2E_DB_SNAPSHOT` naming the directory, a key `pnpm check:repo env` refuses in production.
 - **Missing is a fallback, broken is an error.** With no `db.tar` a server migrates and seeds as
   before. A `db.tar` that does not load, or one without a readable plan, stops the server.
 - **A server at another instant passes it over.** The one-day simulation moves `DIVEDAY_CLOCK`; it

@@ -328,6 +328,7 @@ export type DaySpineContext = {
   now: Date;
 };
 
+// length-ok: over the limit when the rule was set
 export function DaySpine({ context }: { context: DaySpineContext }) {
   const {
     spine,

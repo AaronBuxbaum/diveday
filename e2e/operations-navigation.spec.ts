@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -9,7 +12,7 @@ test("Courses leads with the catalog and keeps follow-up one tab away", async ({
   await page.getByRole("link", { name: "Follow-up", exact: true }).click();
   await expect(page).toHaveURL("/shop/blue-mantis/courses/follow-up");
   await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Next steps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: staff("courses.ladder.heading") })).toBeVisible();
 });
 
 test("Safety and Reports figures remain readable beside the tablet sidebar", async ({ page }) => {

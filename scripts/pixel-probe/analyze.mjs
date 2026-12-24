@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /**
  * **The pixel probe's judgement: pure functions over collected geometry.**
  *

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -6,14 +7,15 @@ import {
   createTrip,
   daysFromNow,
   e2eNow,
-  guestAction,
-  openBookingActions,
   openRosterRow,
   openTripFromBoard,
-  rosterRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { guestAction, openBookingActions, rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const waitlistCarriedTwoCopy = staffTranslator("en-US")("trips.notices.waitlistCarriedCount", {
   count: 2,
@@ -38,7 +40,7 @@ async function joinWaitlist(page: Page, tripId: string, name: string) {
   await page
     .getByLabel("Email")
     .fill(`${name.toLowerCase().replace(/[^a-z]+/g, "-")}-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Join the wait list" }).click();
+  await page.getByRole("button", { name: diver("booking.waitlistHeading") }).click();
   await expect(page.getByRole("heading", { name: /You’re on the wait list/ })).toBeVisible();
 }
 
@@ -85,10 +87,10 @@ test("staff carry a full boat's wait list to another departure, then move a seat
   await page.goto(fromUrl);
 
   // The demand banner's second door: the departure already on the board.
-  const carry = page.getByLabel("Or offer them a departure already on the board");
+  const carry = page.getByLabel(staff("trips.guests.carryWaitlistTo"));
   const laterOption = carry.locator("option", { hasText: later });
   await carry.selectOption((await laterOption.getAttribute("value")) ?? "");
-  await page.getByRole("button", { name: "Carry who’s waiting" }).click();
+  await page.getByRole("button", { name: staff("trips.guests.carryWaitlist") }).click();
   await page.waitForURL((url) => /\/trips\//.test(url.pathname) && !url.pathname.includes(fromId));
   await expect(page.getByRole("status")).toContainText(waitlistCarriedTwoCopy);
   const laterUrl = page.url();

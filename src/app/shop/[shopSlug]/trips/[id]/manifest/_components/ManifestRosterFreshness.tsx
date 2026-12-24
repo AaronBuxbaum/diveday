@@ -32,6 +32,7 @@ function withinDeadline(start: ReadStarted | null, limit: number): boolean {
 }
 
 /** Confirms the rendered roster, independently of the age of the offline copy. */
+// length-ok: over the limit when the rule was set
 export function ManifestRosterFreshness({
   renderToken,
   renderProof,
@@ -54,6 +55,7 @@ export function ManifestRosterFreshness({
   readCompletedAt: number;
   readCompletedLabel: string;
   requireCommit?: boolean;
+  // copy-type-ok: there when the rule was set
   copy: { unconfirmed: string; confirmed: string };
   compact?: boolean;
 }) {
@@ -125,6 +127,7 @@ export function ManifestRosterFreshness({
 
   // React Activity tears down effects when a cached page is hidden and runs
   // them again when history returns to it. Each activation gets a new token.
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     // A later activation may belong to a newly signed-in session. Its roster
     // must pass the live post-render session check before confirmation.
@@ -159,6 +162,7 @@ export function ManifestRosterFreshness({
     };
   }, [requestRead, tripId]);
 
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     if (
       !requestToken ||
@@ -196,6 +200,7 @@ export function ManifestRosterFreshness({
     const sessionGeneration = sessionInvalidationGeneration();
     let unsubscribeCommit = () => {};
     let superseded = false;
+    // effect-ok: over the limit when the rule was set
     const timeout = setTimeout(() => controller.abort(), 10_000);
     void fetch(`/api/offline-manifests/${tripId}/roster-confirmation`, {
       method: "POST",
@@ -285,6 +290,7 @@ export function ManifestRosterFreshness({
     requestRead,
   ]);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!confirmed) return;
     const withdrawIfExpired = () => {
@@ -295,6 +301,7 @@ export function ManifestRosterFreshness({
     const age = readStarted.current
       ? Math.max(0, nowMs() - readStarted.current.wall)
       : CONFIRMATION_MS;
+    // effect-ok: over the limit when the rule was set
     const expiry = setTimeout(withdrawIfExpired, Math.max(0, CONFIRMATION_MS - age));
     window.addEventListener("focus", withdrawIfExpired);
     document.addEventListener("visibilitychange", withdrawIfExpired);

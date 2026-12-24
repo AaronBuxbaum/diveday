@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, test } from "./fixtures";
 import { STAFF_DAY_HEADING } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 /**
  * READ_ONLY holds here: all three tests land on Today and read what the lens leads with.
@@ -23,7 +26,9 @@ test.describe("as captain", () => {
     // the one badge a station may wear. It is **not** moved up the spine for
     // them: clock order wins for every reader (ADR
     // 20260827-clearwater-surface-language, decision 4).
-    await expect(page.getByText("You’re crewing", { exact: false }).first()).toBeVisible();
+    await expect(
+      page.getByText(staff("shopHome.spine.crewing"), { exact: false }).first(),
+    ).toBeVisible();
     // The stations themselves read in clock order, ascending, whoever is
     // looking — the badge marks the boat, it never moves it up the spine.
     const stamps = await page
@@ -48,7 +53,9 @@ test.describe("as divemaster", () => {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    await expect(page.getByText("You’re crewing", { exact: false }).first()).toBeVisible();
+    await expect(
+      page.getByText(staff("shopHome.spine.crewing"), { exact: false }).first(),
+    ).toBeVisible();
     await expect(page.getByText(/jobs? for the front desk/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Send waiver" })).toHaveCount(0);
   });
@@ -63,8 +70,12 @@ test.describe("as instructor", () => {
     await page.goto("/shop/blue-mantis");
     // Its own labeled group, between the summary sentence and the first
     // station — not a stack of sunken cards.
-    await expect(page.getByRole("heading", { name: "Your sessions" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open divers" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("today.yourSessions.heading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staff("today.yourSessions.openRoster") }).first(),
+    ).toBeVisible();
   });
 });
 
@@ -76,8 +87,10 @@ test.describe("as owner", () => {
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(STAFF_DAY_HEADING);
-    await expect(page.getByRole("heading", { name: "Your sessions" })).toHaveCount(0);
-    await expect(page.getByText("You’re crewing")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("today.yourSessions.heading") }),
+    ).toHaveCount(0);
+    await expect(page.getByText(staff("shopHome.spine.crewing"))).toHaveCount(0);
     // And no view control, on any lens: the two views the switch chose between
     // are gone, and the clock decides the order.
     await expect(page.getByRole("navigation", { name: "How to read the queue" })).toHaveCount(0);

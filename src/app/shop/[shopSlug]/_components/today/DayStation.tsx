@@ -56,6 +56,7 @@ function lastWordApart(title: string): [head: string, last: string] {
   return [match[1] ?? "", match[2]];
 }
 
+// length-ok: over the limit when the rule was set
 export function DayStation({
   station,
   shopSlug,

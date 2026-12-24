@@ -22,7 +22,7 @@ const all = [
   {
     id: "copy",
     kind: "guard",
-    holder: "pnpm check:copy",
+    holder: "pnpm check:repo copy",
     sentence: "Copy comes from a bundle | always.",
   },
 ];
@@ -34,7 +34,7 @@ describe("rule-tables", () => {
       "",
       "| Holder | Holds |",
       "| --- | --- |",
-      "| pnpm check:copy | Copy comes from a bundle \\| always. |",
+      "| pnpm check:repo copy | Copy comes from a bundle \\| always. |",
       "| Biome rule `clock` | read time through the clock. |",
     ]);
     expect(renderPage(all, { domain: ["clock"], db: [] })).toMatch(
@@ -49,14 +49,14 @@ describe("rule-tables", () => {
       '  - "src/**"',
       "---",
       "- **Time** comes from the clock (Biome rule `clock`).",
-      "- **Copy** is checked by `pnpm check:copy`.",
+      "- **Copy** is checked by `pnpm check:repo copy`.",
       "- **Delight** first.",
       "- **Proven** by `src/lib/a.test.ts`.",
     ].join("\n");
     expect(proseOnlyRules(text, all)).toEqual({ rules: 4, proseOnly: 1 });
   });
 
-  it("refuses a holder no rule file owns, an assignment to nothing, a missing rule file and a drifted page", () => {
+  it("refuses a holder no rule file owns, an assignment to nothing, and a missing rule file", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "rule-tables-"));
     mkdirSync(path.join(root, ".claude/rules"), { recursive: true });
     mkdirSync(path.join(root, "scripts/lint-rules"), { recursive: true });
@@ -75,14 +75,13 @@ describe("rule-tables", () => {
     ]);
     const { problems } = ruleTableProblems(root, { domain: ["clock", "gone"], db: [] }, all);
     expect(problems).toEqual([
-      expect.stringContaining("pnpm check:copy belongs to no rule file"),
-      expect.stringContaining('RULE_FILES names "gone"'),
+      expect.stringContaining("pnpm check:repo copy belongs to no rule file"),
+      expect.stringContaining('the rule files name "gone"'),
       expect.stringContaining(".claude/rules/db.md, which does not exist"),
-      expect.stringContaining("held-by-a-machine.md drifted"),
     ]);
   });
 
-  it("holds the repository's page in step with the registry", () => {
+  it("finds every holder a rule file that exists", () => {
     expect(ruleTableProblems().problems).toEqual([]);
   });
 });

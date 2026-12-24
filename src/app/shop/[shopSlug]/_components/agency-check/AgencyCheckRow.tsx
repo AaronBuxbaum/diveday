@@ -68,6 +68,7 @@ export function AgencyCheckRow({
 }
 
 /** One card's check on the row: its button, what it came to, and the step after. */
+// length-ok: over the limit when the rule was set
 function AgencyCheckRowItem({
   card,
   pending,

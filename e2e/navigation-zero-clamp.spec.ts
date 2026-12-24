@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 test.describe("warm navigation with a viewport-height fallback", () => {
   signedInAsOwner();
@@ -17,7 +20,7 @@ test.describe("warm navigation with a viewport-height fallback", () => {
     await departure.click();
     await expect(page.locator("#roster")).toBeVisible();
     await page
-      .getByRole("navigation", { name: "Main", exact: true })
+      .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
       .getByRole("link", { name: "Schedule" })
       .click();
     await expect(departure).toBeVisible();

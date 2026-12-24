@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
 import { z } from "zod";
 import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
+
+const diver = diverTranslator("en-US");
 
 signedInAsOwner();
 const staff = staffTranslator("en-US");
@@ -163,8 +166,14 @@ test("zooming out restores sites while the selected site stays open", async ({ p
     has: page.getByRole("heading", { name, exact: true }),
   });
   await expect(selected).toBeVisible();
-  const zoomIn = map.getByRole("button", { name: "Zoom in", exact: true });
-  const zoomOut = map.getByRole("button", { name: "Zoom out", exact: true });
+  const zoomIn = map.getByRole("button", {
+    name: staff("diveSites.form.route.zoomIn"),
+    exact: true,
+  });
+  const zoomOut = map.getByRole("button", {
+    name: staff("diveSites.form.route.zoomOut"),
+    exact: true,
+  });
   const zoom = async (button: typeof zoomIn) => {
     const before = await mapCamera(page, "library");
     await button.click();
@@ -188,9 +197,11 @@ test("the dive center stays separate and identifies itself without opening a pop
   await page.goto("/shop/blue-mantis/dive-sites?view=catalog");
   await waitForMarkerLayer(page);
   const shop = page.locator(".leaflet-shop-marker [role=img]");
-  await expect(shop).toHaveAccessibleName("Blue Mantis Divers");
+  await expect(shop).toHaveAccessibleName(diver("notifications.whatsappTemplate.exampleShopName"));
   await shop.hover();
-  await expect(page.locator(".leaflet-site-tooltip")).toContainText("Blue Mantis Divers");
+  await expect(page.locator(".leaflet-site-tooltip")).toContainText(
+    diver("notifications.whatsappTemplate.exampleShopName"),
+  );
   await shop.click();
   await expect(page.locator(".leaflet-popup")).toHaveCount(0);
   await shop.focus();
@@ -279,7 +290,7 @@ async function zoomOutOnTheCatalog(page: Page) {
   expect(await catalogCamera(page)).toBeNull();
   await page
     .locator(".leaflet-container")
-    .getByRole("button", { name: "Zoom out", exact: true })
+    .getByRole("button", { name: staff("diveSites.form.route.zoomOut"), exact: true })
     .click();
   // The stored camera is written on moveend, which Leaflet fires once the zoom
   // has ended, so the first camera stored is the settled one.
@@ -350,7 +361,7 @@ test("catalog pins load their briefing only after keyboard selection and keep th
   if (!target) throw new Error("No isolated geocoded catalog fixture");
   await page
     .locator(".leaflet-container")
-    .getByRole("button", { name: "Zoom in", exact: true })
+    .getByRole("button", { name: staff("diveSites.form.route.zoomIn"), exact: true })
     .click();
   await expect.poll(() => catalogCamera(page)).not.toBeNull();
   await page.evaluate(

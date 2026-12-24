@@ -262,6 +262,7 @@ function SiteSeen({
  * **"The day" and "Look for": the pitch, in two ledger beats.** ADR 20260827-the-divers-thread,
  * decision 2: the content that answers "is this my day?" leads, and the form closes.
  */
+// length-ok: over the limit when the rule was set
 export function TripDayPlan({
   briefings,
   shop,

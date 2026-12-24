@@ -245,6 +245,7 @@ async function stampIntent(
     .where(and(eq(inboundMessages.shopId, shopId), eq(inboundMessages.id, messageId)));
 }
 
+// length-ok: over the limit when the rule was set
 export async function handleInboundReplyKeyword(
   db: AppDb,
   input: HandleReplyKeywordInput,

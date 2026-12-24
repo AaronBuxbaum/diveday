@@ -62,7 +62,7 @@ These are the obligations that keep the design and the code in sync as the produ
 in the same PR as the slice:
 
 1. **The component that must not drift names the ADR in its doc comment.** Not "see the design" —
-   the ADR's id, so the next reader can find the reasoning. `pnpm check:design-canvases` fails if a
+   the ADR's id, so the next reader can find the reasoning. `pnpm check:repo design-canvases` fails if a
    slice is marked shipped and the file it names does not mention its ADR.
 2. **A test pins the rule, not the pixels.** Test the invariant the ADR states ("the destructive
    path is never a single tap", "no danger tone renders with nothing recorded"), never a screenshot

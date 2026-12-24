@@ -67,6 +67,7 @@ export type CallPanelSearch = {
  * (`callPanelHref`). It keeps a draft as it is typed (ADR 20260906-before-you-ask, decision 3),
  * which is what a call interrupted mid-sentence needs.
  */
+// length-ok: over the limit when the rule was set
 export async function CallPanel({
   db,
   shop,

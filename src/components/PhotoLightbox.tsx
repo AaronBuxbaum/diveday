@@ -9,9 +9,13 @@ export type LightboxPhoto = { src: string; alt: string };
 
 export type LightboxWords = {
   /** Names the open dialog, for a screen reader. */
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   close: string;
+  // copy-type-ok: there when the rule was set
   previous: string;
+  // copy-type-ok: there when the rule was set
   next: string;
 };
 

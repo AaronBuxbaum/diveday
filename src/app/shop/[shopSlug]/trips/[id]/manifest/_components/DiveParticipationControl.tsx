@@ -10,9 +10,13 @@ export type DiveParticipationAction = (formData: FormData) => Promise<{ ok: bool
 
 export type DiveParticipationCopy = {
   /** "Dive 2", the group's name. */
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   dived: string;
+  // copy-type-ok: there when the rule was set
   satOut: string;
+  // copy-type-ok: there when the rule was set
   error: string;
 };
 

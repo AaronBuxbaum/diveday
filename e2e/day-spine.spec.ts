@@ -1,6 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { HELD_SEND_TIMEOUT_MS, openCounterFor, rosterRow, STAFF_DAY_HEADING } from "./helpers";
+import { HELD_SEND_TIMEOUT_MS, openCounterFor, STAFF_DAY_HEADING } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 
 const staff = staffTranslator("en-US");
 
@@ -196,8 +197,12 @@ test("the one-tap waiver send works from a station row, without leaving the home
   await expect(
     outcome.getByRole("link", { name: staff("trips.partyWaiverQueue.counter") }),
   ).toBeVisible();
-  await expect(outcome.getByRole("button", { name: "Send by text" })).toHaveCount(0);
-  await expect(outcome.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  await expect(
+    outcome.getByRole("button", { name: staff("shared.waiverSend.sendByText") }),
+  ).toHaveCount(0);
+  await expect(
+    outcome.getByRole("button", { name: staff("shared.waiverSend.copyLink") }),
+  ).toHaveCount(0);
 
   // Still on the home: the sweep never left it.
   await expect(page).toHaveURL(/\/shop\/blue-mantis$/);
@@ -207,7 +212,10 @@ test("arrival lookup takes initial focus after client navigation", async ({ page
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/shop/blue-mantis/divers");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav).toHaveAttribute("data-hydrated", "true");
     await nav.getByRole("link", { name: /^Today/ }).click();
     await expect(page.locator("#arrival-search:visible")).toHaveAttribute("data-hydrated", "true");

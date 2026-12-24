@@ -65,54 +65,86 @@ const MAX_SETTINGS_SHORTCUTS = 6;
 const NO_SETTINGS_SHORTCUTS: readonly SettingsShortcut[] = [];
 
 export type CommandPaletteCopy = {
+  // copy-type-ok: there when the rule was set
   search: string;
+  // copy-type-ok: there when the rule was set
   dialogAriaLabel: string;
+  // copy-type-ok: there when the rule was set
   comboboxAriaLabel: string;
+  // copy-type-ok: there when the rule was set
   placeholder: string;
+  // copy-type-ok: there when the rule was set
   emptyShort: string;
+  // copy-type-ok: there when the rule was set
   emptyNoMatches: string;
+  // copy-type-ok: there when the rule was set
   searching: string;
+  // copy-type-ok: there when the rule was set
   searchFailed: string;
+  // copy-type-ok: there when the rule was set
   searchUnauthorized: string;
+  // copy-type-ok: there when the rule was set
   retry: string;
+  // copy-type-ok: there when the rule was set
   signInAgain: string;
+  // copy-type-ok: there when the rule was set
   groupDivers: string;
+  // copy-type-ok: there when the rule was set
   addDiver: string;
+  // copy-type-ok: there when the rule was set
   groupTrips: string;
+  // copy-type-ok: there when the rule was set
   groupDiveSites: string;
+  // copy-type-ok: there when the rule was set
   groupCourses: string;
+  // copy-type-ok: there when the rule was set
   groupOrders: string;
+  // copy-type-ok: there when the rule was set
   groupGear: string;
+  // copy-type-ok: there when the rule was set
   groupWorkOrders: string;
   /** Every gear status, worded — the palette has the translator, `src/db` does not. */
   gearStatuses: Record<GearItemStatus, string>;
+  // copy-type-ok: there when the rule was set
   groupGoTo: string;
   /** What this staffer opened from here on this device, before anything is typed. */
+  // copy-type-ok: there when the rule was set
   groupRecent: string;
   /** Today's departures, before anything is typed. */
+  // copy-type-ok: there when the rule was set
   groupToday: string;
   /** Heading over the language rows — also what a staffer types to find them. */
+  // copy-type-ok: there when the rule was set
   language: string;
   /** Heading over the rows about this session rather than this shop's work. */
+  // copy-type-ok: there when the rule was set
   groupSession: string;
   /** The same word the shop-name menu signs out under — one act, one label. */
+  // copy-type-ok: there when the rule was set
   signOut: string;
   /** The legend along the panel's bottom edge: which keys actually work. */
+  // copy-type-ok: there when the rule was set
   hintMove: string;
+  // copy-type-ok: there when the rule was set
   hintOpen: string;
+  // copy-type-ok: there when the rule was set
   hintClose: string;
+  // copy-type-ok: there when the rule was set
   close: string;
   /** The nav's own destination labels (src/lib/platform/staff-destinations.ts), so the words cannot drift. */
   destinationLabels: StaffDestinationLabels;
   /** What a destination calls itself on its page; searched, never shown. */
   destinationTitles: StaffDestinationTitles;
   /** Today's departure — a live href, not a fixed destination. */
+  // copy-type-ok: there when the rule was set
   goToBoarding: string;
   /** The per-device offline snapshot, which is not shop-scoped. */
+  // copy-type-ok: there when the rule was set
   goToOfflineRollCall: string;
 };
 
 /** What the palette offers for this query, group by group. Pure; memoised per query. */
+// length-ok: over the limit when the rule was set
 function paletteGroups({
   results,
   searchSucceeded,
@@ -388,6 +420,7 @@ function gotoItems({
  * Global search for the front desk (⌘K / Ctrl-K). A hand-rolled combobox;
  * results are shop-scoped server-side and debounced. A diver opens as a sheet over the day.
  */
+// length-ok: over the limit when the rule was set
 export function CommandPalette({
   shopSlug,
   boatBoardingHref,

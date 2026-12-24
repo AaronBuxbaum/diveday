@@ -1,4 +1,6 @@
 /** The seeded checklist respects course context on the phone and printed pass. */
+
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
 import { bookASeatAndOpenThread } from "./helpers";
 import {
@@ -11,6 +13,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const diver = diverTranslator("en-US");
+
 installVisualBuildGuard();
 test.use(VISUAL_STEP_BOUNDS);
 test.describe("light mode", () => {
@@ -22,7 +26,10 @@ test.describe("light mode", () => {
       test.setTimeout(FLOW_TIMEOUT_MS);
       if (intro) {
         await page.goto("/s/blue-mantis/courses/discover-scuba-diving");
-        await page.getByRole("link", { name: "Enroll on this date" }).first().click();
+        await page
+          .getByRole("link", { name: diver("course.enrollOnThisDate") })
+          .first()
+          .click();
         await bookASeatAndOpenThread(page, "First Dive Packing Student");
       } else {
         await bookAVisualRegressionSeat(page, "light");

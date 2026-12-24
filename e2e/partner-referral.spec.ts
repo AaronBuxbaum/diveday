@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   choosePartySize,
@@ -7,6 +8,8 @@ import {
   signInAsOwner,
   signOut,
 } from "./helpers";
+
+const diver = diverTranslator("en-US");
 
 /**
  * **A hotel's link, all the way to the shop's month** (issue #1285).
@@ -67,7 +70,7 @@ test.describe("a partner's referral", () => {
       { waitUntil: "domcontentloaded" },
     );
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")
@@ -119,7 +122,7 @@ test.describe("a partner's referral", () => {
       (await page.context().cookies()).find((cookie) => cookie.name === "diveday_ref"),
     ).toBeUndefined();
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")

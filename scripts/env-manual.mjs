@@ -52,7 +52,7 @@ const HEADER = [
   "# generated .env.local instead, and has no override here on purpose: a private",
   "# copy of a minted credential is a stale copy waiting to happen.",
   "#",
-  "# Blank is a supported state for every line below. `pnpm check:env` lists what",
+  "# Blank is a supported state for every line below. `pnpm check:repo env` lists what",
   "# is unset and what each one switches off. Regenerate the scaffolding with",
   "# `node scripts/env-manual.mjs`; your values are never overwritten.",
   "",

@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readFileSync } from "node:fs";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
@@ -74,6 +75,7 @@ const NEVER_PLAIN_DELETED = [
   "incident_reports",
   "incident_report_people",
   "incident_report_addenda",
+  "incident_alert_recipients",
   "staff_credentials",
   "executed_dives",
   "trip_assignments",

@@ -32,6 +32,7 @@ function NoSelected({ label }: { label: string }) {
  * the guardian's line. From a 448px panel the form and the signature stand
  * side by side; the page itself is one column.
  */
+// length-ok: over the limit when the rule was set
 export function WaiverSigningFallback({
   locale,
   state = "open",

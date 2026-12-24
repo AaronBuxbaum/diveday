@@ -9,6 +9,7 @@ import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trips/trip
 /** Follow one of the form's own inputs by name; `null` until it has a value. */
 function useFormValue(anchor: React.RefObject<HTMLInputElement | null>, name: string) {
   const [value, setValue] = useState<string | null>(null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const input = anchor.current?.form?.elements.namedItem(name);
     if (!(input instanceof HTMLInputElement)) return;
@@ -103,6 +104,7 @@ export function MeetingDaysField({
   // A later day's own hours, or null where it follows day one's.
   const [hours, setHours] = useState<(MeetingDayHours | null)[] | null>(null);
   const hoursSeed = useRef(defaultLaterHours);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (hours !== null || firstStart === null || firstEnd === null) return;
     setHours(
@@ -112,6 +114,7 @@ export function MeetingDaysField({
     );
   }, [firstStart, firstEnd, hours]);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (offsets !== null || !firstDate) return;
     const stored = seed.current

@@ -14,7 +14,7 @@ Every hook keeps three properties:
 A session runs the hooks of the checkout it started in, as they stood at its start: a hook added
 in a worktree runs for nobody until that checkout has it and a new session begins.
 `pnpm agent:doctor`'s "hooks checkout" row names each hook this checkout wires that the session
-does not run. `pnpm check:agents` holds the table below to `.claude/settings.json`, both ways.
+does not run. `pnpm check:repo agents` holds the table below to `.claude/settings.json`, both ways.
 
 ## The events, in the order a session meets them
 
@@ -105,7 +105,7 @@ message.
 
 - **A pre-commit formatter**: CI's lint job catches what reaches the index another way.
 - **A typecheck after every edit**: too slow; `pnpm typecheck` runs before a commit.
-- **A locale check after editing a bundle**: the pair is edited in sequence; run `pnpm check:locale`
+- **A locale check after editing a bundle**: the pair is edited in sequence; run `pnpm check:repo locale`
   when both are done.
 - **Blocking a ranged `Read` or an overridden Bash command**: the guards make the cheap path the
   default, not argue with a decision.

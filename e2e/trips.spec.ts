@@ -7,17 +7,16 @@ import {
   daysFromNow,
   e2eNow,
   findTripOnBoard,
-  guestAction,
-  openBookingActions,
   openDeckDetails,
-  openGuestFolio,
   openNewGuestForm,
   openTripAbout,
   openTripAboutRow,
   openTripMore,
-  rosterRow,
   seededTripId,
 } from "./helpers";
+import { guestAction, openBookingActions, openGuestFolio, rosterRow } from "./roster-helpers";
+
+const diverCopy = diverTranslator("en-US");
 
 const bookingRemovedCopy = staffTranslator("en-US")("trips.notices.bookingRemoved");
 const bookingRestoreCancelledCopy = staffTranslator("en-US")(
@@ -31,7 +30,7 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
 }) => {
   await page.goto("/s/blue-mantis");
   // Schedule leads with date choices; the shop's authored identity follows the board.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Schedule");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(diverCopy("schedule.title"));
   await expect(
     page.getByRole("heading", { level: 2, name: diverTranslator("en-US")("schedule.aboutShop") }),
   ).toBeVisible();
@@ -41,7 +40,7 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
   ).toBeVisible();
   // A count, not visibility: a capacity badge can double-render for a sub-frame during hydration, and
   // strict mode throws without retrying. Scoped to the list: the "Next departure" card repeats one.
-  const tripList = page.getByRole("list", { name: "Upcoming trips" });
+  const tripList = page.getByRole("list", { name: diverCopy("schedule.tripListLabel") });
   await expect(tripList.getByText("3 seats", { exact: true })).toHaveCount(1); // 11 of 14 booked, two of them not diving
   // The sold-out wreck trip, and the weekly Saturday run sold out on its next date.
   await expect(
@@ -54,13 +53,13 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
   await expect(page.getByText(DEMO_SHOP_BRAND.tagline)).toBeVisible();
 
   // A labeled region, not a `<nav>` landmark: the embed promises no navigation landmarks.
-  const monthNav = page.getByRole("region", { name: "Browse by month" });
+  const monthNav = page.getByRole("region", { name: diverCopy("schedule.monthNav") });
   await expect(monthNav).toBeVisible();
   // The rail opens on the first upcoming departure's month, read from the frozen clock, not the real one.
   const currentYear = e2eNow().getUTCFullYear();
   await expect(monthNav.getByText(new RegExp(`\\b${currentYear}\\b`))).toBeVisible();
   // The seed schedules departures into next month, so the rail offers it.
-  await expect(monthNav.getByRole("link", { name: "Next month" })).toBeVisible();
+  await expect(monthNav.getByRole("link", { name: diverCopy("schedule.nextMonth") })).toBeVisible();
 
   // The card names every site the departure visits, not just dive one's.
   const twoSiteCard = tripList
@@ -81,8 +80,12 @@ test("the public schedule lists seeded trips with capacity states, a month rail,
     .click();
   // The run of dives in plan order (ADR 20260827-the-divers-thread). The second tank's site is read in
   // its own dive row: "French Reef" is also over that site's notes behind the pitch's door.
-  await expect(page.getByRole("heading", { name: "The day" })).toBeVisible();
-  await expect(page.getByText("Dive 1", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverCopy("fallback.siteBriefing.theDay") }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(diverCopy("fallback.siteBriefing.diveNumber"), { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Dive 2", { exact: true })).toBeVisible();
   await expect(
     page
@@ -101,20 +104,22 @@ test("a tank with no site yet says so on the booking page, so one site and two d
 }) => {
   await page.goto("/s/blue-mantis");
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diverCopy("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Benwood & Elbow" })
     .getByRole("link", { name: "Two-Tank Reef — Benwood & Elbow" })
     .click();
-  await expect(page.getByRole("heading", { name: "The day" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverCopy("fallback.siteBriefing.theDay") }),
+  ).toBeVisible();
   // Read off the dive list: the log-entry preview under it names the day's sites too.
   const dives = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "The day" }) })
+    .filter({ has: page.getByRole("heading", { name: diverCopy("fallback.siteBriefing.theDay") }) })
     .getByRole("list")
     .first();
   await expect(dives.getByText("Benwood Wreck", { exact: true })).toBeVisible();
-  await expect(page.getByText("Site to be confirmed")).toHaveCount(1);
+  await expect(page.getByText(diverCopy("trip.siteToBeConfirmed"))).toHaveCount(1);
 });
 
 /** The per-trip crew role picker (ADR 20260803-per-trip-crew-role). */
@@ -143,8 +148,13 @@ test.describe("per-trip crew role", () => {
     // The crew row opens itself while the boat has nobody on it, so every visit after the first assign
     // takes a tap.
     await openTripAboutRow(page, "Crew");
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: "Keiko Tanaka" });
+    await expect(page.getByLabel(staffCopy("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page
+      .getByLabel(staffCopy("trips.crew.assignLabel"))
+      .selectOption({ label: "Keiko Tanaka" });
     await expect(page.getByRole("button", { name: "Unassign Keiko Tanaka" })).toBeVisible();
 
     const picker = page.getByLabel("Job Keiko Tanaka is doing on this trip");
@@ -224,16 +234,15 @@ test.describe("trip pulse", () => {
     await expect(page.getByText(filteredByTrip, { exact: true })).toBeVisible();
     expect(await rows.count()).toBeLessThan(shopWide);
     // The way back to the departure, and the way back out of the filter.
-    await expect(page.getByRole("link", { name: "Open the departure" })).toHaveAttribute(
-      "href",
-      `/shop/blue-mantis/trips/${tripId}`,
-    );
+    await expect(
+      page.getByRole("link", { name: staffCopy("orders.index.openFilteredTrip") }),
+    ).toHaveAttribute("href", `/shop/blue-mantis/trips/${tripId}`);
     await expect(page.getByRole("link", { name: "Clear filters" }).first()).toBeVisible();
 
     // Another filter keeps the departure as a hidden rider. The toolbar applies on change, so wait for its
     // handler first.
     await page.locator('#orders-search[data-hydrated="true"]').waitFor();
-    await page.getByLabel("Date range").selectOption("recent");
+    await page.getByLabel(staffCopy("orders.index.filters.rangeLabel")).selectOption("recent");
     await expect(page).toHaveURL(new RegExp(`tripId=${tripId}`));
     await expect(page.getByText(filteredByTrip, { exact: true })).toBeVisible();
   });
@@ -246,22 +255,28 @@ test.describe("trip print packet", () => {
     const tripId = await seededTripId(page, "blue-mantis", "Two-Tank Reef — Molasses & French");
     await page.goto(`/shop/blue-mantis/trips/${tripId}`);
     await openTripAbout(page);
-    await expect(page.getByRole("button", { name: "Print packet" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: staffCopy("trips.about.printPacket") }),
+    ).toBeVisible();
 
     const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("button", { name: "Print packet" }).click();
+    await page.getByRole("button", { name: staffCopy("trips.about.printPacket") }).click();
     const popup = await popupPromise;
     await popup.waitForLoadState("domcontentloaded");
     await expect(popup).toHaveURL(new RegExp(`/shop/blue-mantis/trips/${tripId}\\?print=1$`));
     await expect(
-      popup.getByRole("heading", { name: "Trip packet with medical alerts" }),
+      popup.getByRole("heading", { name: staffCopy("manifest.medicalAlertsPrintedTitle") }),
     ).toBeVisible();
     await popup.emulateMedia({ media: "print" });
     // Three sections, not four: the Trip tab is a working page, not a document. Its dive plan is rendered
     // as words under "Dive plan".
     await expect(popup.getByRole("heading", { name: "Dive plan", exact: true })).toHaveCount(1);
-    await expect(popup.getByRole("heading", { name: "Manifest", exact: true })).toHaveCount(1);
-    await expect(popup.getByRole("heading", { name: "Prep", exact: true })).toHaveCount(1);
+    await expect(
+      popup.getByRole("heading", { name: staffCopy("trips.surfaces.manifest"), exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      popup.getByRole("heading", { name: staffCopy("trips.surfaces.prep"), exact: true }),
+    ).toHaveCount(1);
     await expect(popup.getByRole("heading", { name: "Overview", exact: true })).toHaveCount(0);
     await expect(popup.getByRole("heading", { name: "Divers", exact: true })).toHaveCount(0);
 
@@ -280,7 +295,9 @@ test.describe("trip print packet", () => {
     const tripId = await seededTripId(page, "blue-mantis", "Two-Tank Reef — Molasses & French");
     for (const tab of ["manifest", "prep"]) {
       await page.goto(`/shop/blue-mantis/trips/${tripId}/${tab}`);
-      await expect(page.getByRole("button", { name: "Print packet" })).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: staffCopy("trips.about.printPacket") }),
+      ).toHaveCount(0);
     }
   });
 });
@@ -317,13 +334,15 @@ test.describe("undoing a removal after the trip is canceled", () => {
     await page.goto(`${tripPath}`);
     await openNewGuestForm(page);
     await page.getByLabel("Full name").fill(diver);
-    await page.getByLabel("Email").fill(`ursula-${e2eNow().getTime()}@example.com`);
-    await page.getByRole("button", { name: "Add to trip" }).click();
+    await page
+      .getByLabel(staffCopy("trips.fixList.facts.email"))
+      .fill(`ursula-${e2eNow().getTime()}@example.com`);
+    await page.getByRole("button", { name: staffCopy("trips.addDiver.addToTrip") }).click();
     await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
     // Prefix match: with no email provider, the notice takes its "…waiver wasn't emailed" variant.
     await expect(
-      page.getByRole("alert").filter({ hasText: "Diver added to the trip" }),
-    ).toContainText("Diver added to the trip");
+      page.getByRole("alert").filter({ hasText: staffCopy("trips.notices.diverAdded") }),
+    ).toContainText(staffCopy("trips.notices.diverAdded"));
 
     // A cancel inside a refund window moves money, so the removal keeps its two-tap confirm.
     await openGuestFolio(page, diver);
@@ -333,9 +352,15 @@ test.describe("undoing a removal after the trip is canceled", () => {
     await expect(row).toBeVisible();
     await openBookingActions(row);
     await guestAction(row, "Cancel booking");
-    await expect(row.getByRole("button", { name: "Yes, cancel booking" })).toBeVisible();
-    await row.getByRole("button", { name: "Yes, cancel booking" }).click();
-    const removedNotice = page.getByRole("status").filter({ hasText: "Booking canceled" });
+    await expect(
+      row.getByRole("button", { name: staffCopy("trips.roster.removeBookingConfirmButton") }),
+    ).toBeVisible();
+    await row
+      .getByRole("button", { name: staffCopy("trips.roster.removeBookingConfirmButton") })
+      .click();
+    const removedNotice = page
+      .getByRole("status")
+      .filter({ hasText: staffCopy("divers.file.sentKind.booking_cancelled") });
     await expect(removedNotice).toContainText(bookingRemovedCopy);
     const undo = removedNotice.getByRole("button", { name: "Undo" });
     await expect(undo).toBeVisible();
@@ -347,9 +372,13 @@ test.describe("undoing a removal after the trip is canceled", () => {
       await other.goto(tripPath);
       // Standing a departure down lives in the About panel's call-off card.
       await openTripMore(other);
-      await other.getByRole("button", { name: "Cancel this trip", exact: true }).click();
-      await other.getByRole("button", { name: "Yes, cancel this trip" }).click();
-      await expect(other.getByRole("button", { name: "Reinstate trip" })).toBeVisible();
+      await other
+        .getByRole("button", { name: staffCopy("trips.about.cancel"), exact: true })
+        .click();
+      await other.getByRole("button", { name: staffCopy("trips.detail.cancelConfirm") }).click();
+      await expect(
+        other.getByRole("button", { name: staffCopy("trips.detail.reinstate") }),
+      ).toBeVisible();
     } finally {
       await other.close();
     }
@@ -491,7 +520,9 @@ test.describe("the printed trip packet", () => {
     const { path: tripPath, title } = await seededTrip(page);
     await page.goto(`${tripPath}?print=1`);
     // The packet's own heading — the destination's render, not a timing guess.
-    await page.getByRole("heading", { name: "Trip packet with medical alerts" }).waitFor();
+    await page
+      .getByRole("heading", { name: staffCopy("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
 
     // What the printer sees, which is not what the screen shows.
     await page.emulateMedia({ media: "print" });
@@ -534,9 +565,13 @@ test.describe("the printed trip packet", () => {
     await expect(page.getByText(/Dive 1 ·/)).toBeVisible();
     await expect(page.getByText(/Souls on board/)).toBeVisible();
     // The missing-diver procedure, and the kit blanks the crew fills in by hand.
-    await expect(page.getByRole("heading", { name: "If someone is missing" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Oxygen and first aid" })).toBeVisible();
-    await expect(page.getByText("First aid kit is kept")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("print.packet.missingHeading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("print.packet.kitHeading") }),
+    ).toBeVisible();
+    await expect(page.getByText(staffCopy("print.packet.firstAidKept"))).toBeVisible();
   });
 
   /**
@@ -548,7 +583,9 @@ test.describe("the printed trip packet", () => {
   }) => {
     const tripPath = await seededTripPath(page);
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet with medical alerts" }).waitFor();
+    await page
+      .getByRole("heading", { name: staffCopy("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
 
     const clipped = await page.evaluate(() =>
@@ -578,7 +615,7 @@ test.describe("the printed trip packet", () => {
   test("says the tank count as one line on screen and on paper", async ({ page }) => {
     const tripPath = await seededTripPath(page);
     await page.goto(`${tripPath}/prep`);
-    const tanks = page.getByRole("heading", { name: "Tanks" });
+    const tanks = page.getByRole("heading", { name: staffCopy("trips.clock.ready.tanks") });
     await tanks.waitFor();
     const section = page.locator("section").filter({ has: tanks });
     const line = section.getByText(/^\d+ tanks?(, air|: \d+ air, \d+ nitrox)$/);
@@ -586,7 +623,9 @@ test.describe("the printed trip packet", () => {
     await expect(line).toBeVisible();
     // On paper it is the packet's prep sheet that carries it, as one line.
     await page.goto(`${tripPath}?print=1`);
-    await page.getByRole("heading", { name: "Trip packet with medical alerts" }).waitFor();
+    await page
+      .getByRole("heading", { name: staffCopy("manifest.medicalAlertsPrintedTitle") })
+      .waitFor();
     await page.emulateMedia({ media: "print" });
     await expect(
       page.locator(".paper-sheet").getByText(/^\d+ tanks?(, air|: \d+ air, \d+ nitrox)$/),

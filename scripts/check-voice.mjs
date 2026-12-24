@@ -1,7 +1,11 @@
+// file-length-ok: over the limit when the rule was set
+//
+// @guard voice
+// @rule docs
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
+import { judgeFileTag } from "./exception-tags.mjs";
 
 /**
  * The copy does not sound like a language model wrote it: the mechanical subset of
@@ -12,9 +16,9 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * three periods, British spelling, and four shapes on the public pages. A locale with no word
  * list fails. `docs/` is not scanned.
  *
- * Ratcheted like `check:copy`: a per-file count in `scripts/ratchets.json`'s `voice` section
- * that may only fall. `--write` banks a fall, `--absorb` records growth that arrived in a
- * merge, `--report [prefix]` prints every hit.
+ * A tell fails. A TypeScript file whose words are a proper noun's own spelling says
+ * `voice-ok: <why>`; a bundle holds no comment and takes none. `--report [prefix]` prints
+ * every hit.
  */
 
 const ROOT = process.cwd();
@@ -1283,6 +1287,31 @@ export async function scanBundles() {
   return { counts, details };
 }
 
+export const TELLS_A_TAG_ALLOWS = 1;
+
+export function judgeVoice(counts, details, sources) {
+  const sample = (file) =>
+    details
+      .get(file)
+      .slice(0, 5)
+      .map((hit) => `\n    ${hit.key}  [${hit.rule}]  ${hit.text}`)
+      .join("");
+  return [...new Set([...counts.keys(), ...sources.keys()])].flatMap((file) => {
+    const count = counts.get(file) ?? 0;
+    const breach = count > 0 ? `${count} voice tell(s).${sample(file)}` : null;
+    const source = sources.get(file);
+    if (source === undefined) return breach ? [`${file}: ${breach}`] : [];
+    return [
+      ...judgeFileTag({ file, source, guard: "voice", breach }),
+      ...(count > TELLS_A_TAG_ALLOWS
+        ? [
+            `${file}: ${count} voice tells; no tag allows more than ${TELLS_A_TAG_ALLOWS}.${sample(file)}`,
+          ]
+        : []),
+    ];
+  });
+}
+
 async function main() {
   const bundles = await scanBundles();
   const metadata = await scanMetadata();
@@ -1313,61 +1342,12 @@ async function main() {
     process.exit(0);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "voice");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "voice",
-        counts: counts,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",
-        refusal: 'Rewrite the sentence instead — docs/design/brand.md, "What gives us away"',
-        absorb,
-        summary: (files, total) => `${files} files, ${total} tells left`,
-      }),
-    );
+  const sources = new Map();
+  for (const file of new Set([...(await sourceFiles(SOURCE_DIR)), ...counts.keys()])) {
+    if (!/\.tsx?$/.test(file)) continue;
+    sources.set(file, await readFile(path.join(ROOT, file), "utf8"));
   }
-
-  const violations = [];
-  for (const [file, count] of counts) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      const sample = details
-        .get(file)
-        .slice(0, 5)
-        .map((hit) => `\n    ${hit.key}  [${hit.rule}]  ${hit.text}`)
-        .join("");
-      violations.push(
-        `${file}: ${count} voice tell${count === 1 ? "" : "s"} in a file with no baseline entry.${sample}`,
-      );
-      continue;
-    }
-    if (count > allowed) {
-      const sample = details
-        .get(file)
-        .slice(0, 5)
-        .map((hit) => `\n    ${hit.key}  [${hit.rule}]  ${hit.text}`)
-        .join("");
-      violations.push(
-        `${file}: ${count} voice tells, baseline allows ${allowed}. Rewrite the sentence rather than raising the number.${sample}`,
-      );
-    }
-    if (count < allowed) {
-      violations.push(
-        `${file}: down to ${count} from ${allowed}. Lower the baseline in this change (\`node scripts/check-voice.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!counts.has(file)) {
-      violations.push(
-        `${file}: fully swept or gone. Remove its baseline entry (\`node scripts/check-voice.mjs --write\`).`,
-      );
-    }
-  }
+  const violations = judgeVoice(counts, details, sources);
 
   if (violations.length > 0) {
     console.error(`Voice violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
@@ -1377,10 +1357,7 @@ async function main() {
     process.exit(1);
   }
 
-  const remaining = [...counts.values()].reduce((sum, n) => sum + n, 0);
-  console.log(
-    `voice: ${remaining} tell${remaining === 1 ? "" : "s"} across ${counts.size} file${counts.size === 1 ? "" : "s"} (message bundles, route metadata and source literals)`,
-  );
+  console.log("voice: no untagged tells (message bundles, route metadata and source literals)");
 }
 
 if (import.meta.main) await main();

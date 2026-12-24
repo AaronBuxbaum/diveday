@@ -94,6 +94,7 @@ function readyLine(
  * message and the bill, on a customer's ticket only — a ticket on the shop's own unit has nobody to
  * tell and nobody to bill, so the card is not drawn.
  */
+// length-ok: over the limit when the rule was set
 export async function BillAndPickupCard({
   db,
   shop,

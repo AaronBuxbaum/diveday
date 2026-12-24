@@ -5,6 +5,7 @@ import { parseCourseTemplateSnapshot } from "@/lib/training/course-template-sync
 import type { CourseFaq } from "@/lib/training/courses";
 
 type TemplateBackedCourseCopy = {
+  // copy-type-ok: there when the rule was set
   sourceTemplateSlug: string | null;
   sourceTemplateSnapshot: unknown;
   includes: string[];
@@ -12,8 +13,11 @@ type TemplateBackedCourseCopy = {
 };
 
 export type OpenWaterTemplateCopy = {
+  // copy-type-ok: there when the rule was set
   certificationFees: string;
+  // copy-type-ok: there when the rule was set
   elearningQuestion: string;
+  // copy-type-ok: there when the rule was set
   elearningAnswer: string;
 };
 
@@ -77,14 +81,21 @@ function spanishTemplateCopy(): ReadonlyMap<string, string> {
 }
 
 type LocalizableCourseCopy = {
+  // copy-type-ok: there when the rule was set
   description?: string | null;
+  // copy-type-ok: there when the rule was set
   summary: string | null;
+  // copy-type-ok: there when the rule was set
   overview: string | null;
+  // copy-type-ok: there when the rule was set
   durationText: string | null;
+  // copy-type-ok: there when the rule was set
   groupSizeText: string | null;
+  // copy-type-ok: there when the rule was set
   prerequisiteNote: string | null;
   includes: string[];
   excludes: string[];
+  // copy-type-ok: there when the rule was set
   scheduleDays: { title: string; items: string[] }[];
   faqs: CourseFaq[];
 };

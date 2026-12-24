@@ -388,7 +388,7 @@ describe("dispatchDueIntegrationDeliveries", () => {
  * The cadence lives beside the dispatcher it drives, and `config/crons.json` is what
  * actually runs. Asserted here rather than in `src/lib/time/cron-schedule.test.ts`
  * with the other four, because `src/lib` may not import `src/features` —
- * `pnpm check:architecture` enforces the direction, and a test is not an
+ * `pnpm check:repo architecture` enforces the direction, and a test is not an
  * exemption from it.
  */
 describe("the outbox drain's cadence", () => {

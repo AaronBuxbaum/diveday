@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /**
  * One shop's full export (ADR 20260722-full-shop-export, ADR 20260806-export-operational-records), scoped by shopId,
  * archived rows included. `index.test.ts` forces every table into the export or the exclusion list; plain reads
@@ -160,6 +161,7 @@ async function readSafetyRecordRows(tx: AppTransaction, scope: ShopExportScope) 
     staffCredentialRows: await readScoped(tx, "staffCredentials", scope),
     staffCredentialHistoryRows: await readScoped(tx, "staffCredentialHistory", scope),
     incidentReportRows: await readScoped(tx, "incidentReports", scope),
+    incidentRecipientRows: await readScoped(tx, "incidentAlertRecipients", scope),
     incidentPersonRows: await readScoped(tx, "incidentReportPeople", scope),
     incidentAddendumRows: await readScoped(tx, "incidentReportAddenda", scope),
   };
@@ -307,6 +309,7 @@ function readTripRecapPhotoRows(tx: AppTransaction, shopId: string) {
     .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
 }
 
+// length-ok: over the limit when the rule was set
 async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const [shop] = await tx.select().from(shops).where(eq(shops.id, shopId)).limit(1);
   if (!shop) return null;
@@ -739,6 +742,7 @@ function readTripsById(tx: AppTransaction, shopId: string, ids: string[]) {
 }
 
 /** The per-diver twin of {@link loadShopExportContext}, scoped to shop and person; null when not this shop's. */
+// length-ok: over the limit when the rule was set
 async function loadDiverExportContext(tx: AppTransaction, shopId: string, personId: string) {
   const [person] = await tx
     .select()
@@ -1088,6 +1092,7 @@ export type DiverExportContext = NonNullable<Awaited<ReturnType<typeof loadDiver
 export type ExportFileCount = { file: string; note: string; count: number };
 
 /** Row counts for settings, same file list as the bundle; a sync test keeps them aligned. */
+// length-ok: over the limit when the rule was set
 export async function loadShopExportCounts(
   db: DbExecutor,
   shopId: string,

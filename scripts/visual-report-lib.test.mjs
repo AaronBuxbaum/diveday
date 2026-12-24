@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { EventEmitter } from "node:events";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";

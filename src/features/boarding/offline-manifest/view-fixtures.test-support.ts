@@ -93,6 +93,7 @@ export function envelope(
 type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"][number];
 
 /** A payload with a real roster across "departure" and "after_dive_1". */
+// length-ok: over the limit when the rule was set
 export function richPayload(
   tripId: string,
   opts: {

@@ -6,8 +6,10 @@ import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 /** Start the SDK on idle, or immediately when the root error boundary needs it. */
 function whenIdle(run: () => void) {
   if (typeof window.requestIdleCallback === "function") {
+    // effect-ok: over the limit when the rule was set
     window.requestIdleCallback(run, { timeout: 4000 });
   } else {
+    // effect-ok: over the limit when the rule was set
     setTimeout(run, 1);
   }
 }

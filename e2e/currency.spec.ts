@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openSettingsRow } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
 
 const t = staffTranslator("en-US");
 
@@ -27,8 +30,8 @@ const t = staffTranslator("en-US");
 async function chooseCurrency(page: Page, shopSlug: string, code: string) {
   await page.goto(`/shop/${shopSlug}/settings`);
   await openSettingsRow(page, "Units");
-  await page.getByLabel("Charge and display in", { exact: true }).selectOption(code);
-  await page.getByRole("button", { name: "Save units" }).click();
+  await page.getByLabel(t("settings.main.units.currencyLabel"), { exact: true }).selectOption(code);
+  await page.getByRole("button", { name: t("settings.main.units.submit") }).click();
 }
 
 async function setCurrency(page: Page, shopSlug: string, code: string) {
@@ -49,7 +52,7 @@ async function onboardShopWithNoMoney(page: Page, onboardForm: string, slug: str
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await page.waitForURL(new RegExp(`/shop/${slug}$`));
 }
 
@@ -91,7 +94,9 @@ test.describe("shop currency", () => {
     await openSettingsRow(page, "Units");
 
     // The name is exactly the label, with nothing folded into it.
-    await expect(page.getByLabel("Charge and display in", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel(t("settings.main.units.currencyLabel"), { exact: true }),
+    ).toBeVisible();
     // A seeded shop has priced departures, so the warning is on screen — the
     // point being that it is beside the control, not part of it.
     await expect(page.getByText(/does not convert your prices/)).toBeVisible();
@@ -162,12 +167,16 @@ test.describe("shop currency", () => {
     const slug = "first-currency";
     await onboardShopWithNoMoney(page, onboardForm, slug);
     await page.goto(`/shop/${slug}/settings/rentals`);
-    await page.getByLabel("Full set", { exact: true }).fill("45");
-    await page.getByRole("button", { name: "Save rentals" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rentals saved" })).toBeVisible();
+    await page.getByLabel(t("settings.main.rentals.fullSetLabel"), { exact: true }).fill("45");
+    await page.getByRole("button", { name: t("settings.main.rentals.submit") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: t("settings.main.notice.rentalsSaved") }),
+    ).toBeVisible();
 
     await setCurrency(page, slug, "eur");
     await page.goto(`/shop/${slug}/settings/rentals`);
-    await expect(page.getByLabel("Full set", { exact: true })).toHaveValue("€45");
+    await expect(
+      page.getByLabel(t("settings.main.rentals.fullSetLabel"), { exact: true }),
+    ).toHaveValue("€45");
   });
 });

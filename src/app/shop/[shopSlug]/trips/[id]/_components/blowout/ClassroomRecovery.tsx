@@ -22,6 +22,7 @@ import {
 import { ClassroomActivityForm } from "./ClassroomActivityForm";
 
 type Page = NonNullable<Awaited<ReturnType<typeof getBlowoutPage>>>;
+// length-ok: over the limit when the rule was set
 export function ClassroomRecovery({
   page,
   shopSlug,

@@ -4,6 +4,8 @@ import { offlineCopySaved, openDeckDetails, openTripFromBoard, openTripTab } fro
 import { seedFacts } from "./shop-facts";
 import { eveningAnswer } from "./wire-shapes";
 
+const staff = staffTranslator("en-US");
+
 signedInAsOwner();
 
 /**
@@ -78,7 +80,9 @@ for (const width of [390, 1280]) {
     await expect(
       station.getByText(t("closeout.departures.status.all_home"), { exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("region", { name: "What today made" })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: staff("closeout.takings.heading") }),
+    ).toBeVisible();
     await page.goto(`${tripPath}/manifest`);
     await offlineCopySaved(page);
     await openDeckDetails(page);
@@ -98,7 +102,9 @@ for (const width of [390, 1280]) {
     await expect(
       station.getByText(t("closeout.departures.status.all_home"), { exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: staff("closeout.takings.heading") })).toHaveCount(
+      0,
+    );
     await page.reload();
     await expect(
       station.getByText(t("closeout.departures.status.still_out"), { exact: true }),

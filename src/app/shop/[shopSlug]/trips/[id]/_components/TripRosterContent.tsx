@@ -215,6 +215,7 @@ export type TripRosterContentContext = {
 };
 
 /** The Trip ledger body, which the departure's Trip page renders. */
+// length-ok: over the limit when the rule was set
 export function TripRosterContent({ context }: { context: TripRosterContentContext }) {
   const {
     guests,

@@ -290,6 +290,7 @@ function answersTheirJob(
   return missing.length < jobs.length;
 }
 
+// length-ok: over the limit when the rule was set
 export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
   const diverResult = standing(input.diverEvents);
   const crewResult = standing(input.crewEvents);

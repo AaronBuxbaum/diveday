@@ -41,6 +41,7 @@ const MAP_WORDS = [
  * DiveDay's published site catalog, folded in from its own former route (ADR
  * 20260806-dive-site-catalog-is-a-view).
  */
+// length-ok: over the limit when the rule was set
 export async function CatalogView({
   shopSlug,
   shop,

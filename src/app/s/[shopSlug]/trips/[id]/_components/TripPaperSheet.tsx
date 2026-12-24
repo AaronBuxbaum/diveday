@@ -39,6 +39,7 @@ import type { DiveBriefing, Shop, Trip, TripMeetingDay } from "./types";
  * booking, wait-list or handoff state is drawn, and a page opened by one of
  * those links (`bearer`) prints with no margin (`PublicPaperSheet`).
  */
+// length-ok: over the limit when the rule was set
 export function TripPaperSheet({
   shop,
   trip,

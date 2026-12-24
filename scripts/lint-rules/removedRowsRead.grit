@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 pattern raw_table() { r"(?:peopleWithRemoved|tripsWithDeleted)" }

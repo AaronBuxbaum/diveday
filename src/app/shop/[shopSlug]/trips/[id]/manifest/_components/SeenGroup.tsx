@@ -15,12 +15,17 @@ import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
  * server-side only, and each row's delete label interpolates a species name.
  */
 export type SeenGroupCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
   /** "At Molasses Reef. Divers read this on the trip page." — composed with the site. */
+  // copy-type-ok: there when the rule was set
   consequence: string;
+  // copy-type-ok: there when the rule was set
   delete: string;
+  // copy-type-ok: there when the rule was set
   refusal: string;
   /** Said before the tap, while the device reports no connection. */
+  // copy-type-ok: there when the rule was set
   offlineLabel: string;
   connectivity: ConnectivityStatusCopy;
 };

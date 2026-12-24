@@ -25,14 +25,14 @@ replaced stays, with a status line that says which part.
 ## Quoting code
 
 A fenced block whose first line is `// <path>:<line>` (or `<line>-<line>`) quotes that file from that
-line on, and `pnpm check:adrs` fails when a line differs after trimming, naming the line actually
+line on, and `pnpm check:repo adrs` fails when a line differs after trimming, naming the line actually
 there. A bare `` `path:line` `` citation is not checked, so quote the lines a reader must trust.
 
 ## Length
 
 An ADR dated after 2026-10-10 holds at most 500 words, HTML comments not counted: the decision and
 the reasons a reviewer needs. The incident narrative, the measurements and the rejected drafts go in
-the PR, an issue or `docs/`, linked from Context. `pnpm check:adrs` enforces it; older records are
+the PR, an issue or `docs/`, linked from Context. `pnpm check:repo adrs` enforces it; older records are
 left as they are.
 
 ## Index

@@ -25,6 +25,7 @@ import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from 
  * Every select names its columns: that is the privacy control, since `waiver_records` holds medical
  * answers and the sheet leaves the shop. Every table is shop-scoped; null means no sheet.
  */
+// length-ok: over the limit when the rule was set
 export async function getDisputeSheet(
   db: DbExecutor,
   {

@@ -47,6 +47,7 @@ export const NEW_WORK_ORDER_KEYS = ["diverq", "personId", "unitId"] as const;
  * **Opening a ticket, in the order a counter does it** (ADR 20261008-gear-work-orders): whose gear,
  * which pieces, then the job.
  */
+// length-ok: over the limit when the rule was set
 export async function NewWorkOrderPanel({
   surface: { db, shop, session },
   shopSlug,

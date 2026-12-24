@@ -108,6 +108,7 @@ function groupRequestFor(shop: Shop, trip: Trip, remaining: number) {
 }
 
 /** Also the framed page, `embed/trip/[id]`, which sets `isEmbed`: never the query (ADR 20260726-schedule-embed). */
+// length-ok: over the limit when the rule was set
 export async function TripDetailPage({
   params,
   searchParams,

@@ -3,6 +3,8 @@ import { REHEARSAL_KEPT_DAYS } from "../src/lib/demo/rehearsal-clearing";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const rehearsalBodyCopy = staffTranslator("en-US")("trips.rehearsal.body", {
   days: REHEARSAL_KEPT_DAYS,
 });
@@ -22,18 +24,18 @@ const SHOP = "blue-mantis";
 test("staff add a rehearsal from the builder, and its trip page says so", async ({ page }) => {
   const title = `Training Drill ${e2eNow().getTime()}`;
   await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
-  await page.getByLabel("What is it").fill(title);
-  await page.getByLabel("Date").fill(daysFromNow(2));
-  await page.getByLabel("Departs").fill("09:00");
-  await page.getByLabel("Returns").fill("12:00");
-  await page.getByLabel("Passenger places").fill("6");
-  await page.getByLabel("Rehearsal for training day").check();
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+  await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(2));
+  await page.getByLabel(staff("schedule.builder.departs")).fill("09:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("12:00");
+  await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+  await page.getByLabel(staff("schedule.builder.isRehearsalLabel")).check();
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
 
   await page.getByRole("link", { name: title, exact: true }).first().click();
   await page.waitForURL(/\/shop\/blue-mantis\/trips\/[0-9a-f-]{36}/);
-  const banner = page.getByRole("region", { name: "Practice departure for training day" });
+  const banner = page.getByRole("region", { name: staff("trips.rehearsal.title") });
   await expect(banner).toBeVisible();
   await expect(banner).toContainText(rehearsalBodyCopy);
 
@@ -48,7 +50,7 @@ test("staff add a rehearsal from the builder, and its trip page says so", async 
 
 test("an ordinary departure carries no rehearsal flag", async ({ page }) => {
   await page.goto(`/shop/${SHOP}/schedule/board`);
-  await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+  await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
   await page.locator("[data-week-board] a[data-departure-door]").first().click();
   await page.waitForURL(/\/shop\/blue-mantis\/trips\/[0-9a-f-]{36}/);
   await expect(page.locator("[data-trip-phases]")).toBeVisible();

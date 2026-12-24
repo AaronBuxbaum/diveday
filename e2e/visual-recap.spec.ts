@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import { AFTER_STATE_TEST_IDS } from "../src/app/(token)/ready/[token]/_components/after-state-test-ids";
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
@@ -24,6 +25,9 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 async function expectProfileLabelsInsideChart(page: Page, stopLabel: string) {
   const chart = page.getByTestId(AFTER_STATE_TEST_IDS.computerDives).locator("svg");
@@ -143,14 +147,19 @@ for (const scheme of ["light", "dark"] as const) {
         await reviewSettingsPage
           .getByLabel("Review link (optional)", { exact: true })
           .fill("https://g.page/r/blue-mantis/review");
-        await reviewSettingsPage.getByRole("button", { name: "Save review link" }).click();
-        await reviewSettingsPage.getByText("Review link saved").filter({ visible: true }).waitFor();
+        await reviewSettingsPage
+          .getByRole("button", { name: staff("settings.main.reviewLink.submit") })
+          .click();
+        await reviewSettingsPage
+          .getByText(staff("settings.main.notice.reviewUrlSaved"))
+          .filter({ visible: true })
+          .waitFor();
         await reviewSettingsContext.close();
 
         await seedFacts(request, ["stripeAccount"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
         await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         await expect(
           page
             .getByTestId(AFTER_STATE_TEST_IDS.computerDives)
@@ -159,7 +168,7 @@ for (const scheme of ["light", "dark"] as const) {
         // The tip door renders at all only for a shop that can take a tip, and
         // that is what the seed-stripe-account write above buys — so waiting on
         // it is what proves the whole run of doors is in the frame.
-        await page.getByText("Tip the crew", { exact: true }).waitFor();
+        await page.getByText(diver("recap.tipCrew"), { exact: true }).waitFor();
         await capture(page, "recap", scheme, {
           beforeScreenshot: () =>
             expectProfileLabelsInsideChart(page, diverCopy("recap.profile.stop", { minutes: 4 })),
@@ -201,7 +210,10 @@ for (const scheme of ["light", "dark"] as const) {
         const ownerPage = makeActivitySafe(await ownerContext.newPage());
         await ownerPage.goto("/shop/blue-mantis/reviews");
         await ownerPage.getByRole("region", { name: /^Needs you/ }).waitFor();
-        await ownerPage.getByRole("button", { name: "Pass thanks to the crew" }).first().waitFor();
+        await ownerPage
+          .getByRole("button", { name: staff("reviews.passThanks") })
+          .first()
+          .waitFor();
         await capture(ownerPage, "staff-reviews-crew-thanks", scheme);
         await ownerContext.close();
       });
@@ -227,7 +239,7 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["changedDiveSite"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         // The "Planned" row is the whole subject: waiting on it is what proves
         // the comparison fired rather than photographing the calm variant
         // twice.
@@ -261,7 +273,7 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["observedSpecies"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         // Waiting on the line itself, not on the page: photographing the calm
         // variant twice is the failure this exists to avoid.
         await page.getByTestId(AFTER_STATE_TEST_IDS.seen).filter({ visible: true }).waitFor();
@@ -281,9 +293,9 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["sharedRecapPhoto"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         await page
-          .getByRole("button", { name: "Stop sharing" })
+          .getByRole("button", { name: diver("recap.stopSharing") })
           .filter({ visible: true })
           .waitFor();
         await capture(page, "recap-shared-photo", scheme);
@@ -298,8 +310,10 @@ for (const scheme of ["light", "dark"] as const) {
         const { bookingId } = factValue(values, "secondarySharedPhoto");
         expect(bookingId).not.toBe(DEMO_RECAP_BOOKING_ID);
         await page.goto(`/recap/${signRecapToken(bookingId, 0)}`);
-        await expect(page.getByRole("heading", { name: "Dive log entry" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Stop sharing" })).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: diver("recap.logbookHeading") }),
+        ).toBeVisible();
+        await expect(page.getByRole("button", { name: diver("recap.stopSharing") })).toBeVisible();
         await capture(page, "recap-secondary-demo-shared-photo", scheme);
       });
 
@@ -318,7 +332,7 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["certifiedRecap"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         await page.getByTestId(AFTER_STATE_TEST_IDS.certified).filter({ visible: true }).waitFor();
         await capture(page, "recap-certified", scheme);
       });
@@ -343,7 +357,7 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["diveTimes"]);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         // Waiting on the line itself, not on the page — see the capture above.
         await page.getByTestId(AFTER_STATE_TEST_IDS.flySafe).filter({ visible: true }).waitFor();
         await capture(page, "recap-fly-safe", scheme);
@@ -364,7 +378,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the recap's field guide renders true to the design (${scheme})`, async ({ page }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-        await page.getByRole("heading", { name: "Dive log entry" }).waitFor();
+        await page.getByRole("heading", { name: diver("recap.logbookHeading") }).waitFor();
         await page.locator("[data-recap-door='field-guide'] summary").click();
         // A species name is what proves the drawer opened *and* that the
         // catalog copy resolved — an open door with no faces in it would

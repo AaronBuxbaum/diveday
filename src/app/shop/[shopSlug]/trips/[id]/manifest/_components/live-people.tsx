@@ -52,6 +52,7 @@ function diverSubtitle(diver: TripManifest["divers"][number], t: StaffTranslator
 }
 
 /** One person opened (ADR 20260827-the-departure-is-two-working-surfaces). */
+// length-ok: over the limit when the rule was set
 export function livePeople({
   divers: context,
   crew: crewContext,

@@ -1,6 +1,8 @@
 // A staff route handler builds its Location through shopPath, never from a raw ${shopSlug}
 // (issue 1569): Next hands the slug over decoded, so a ? or # in it rewrites the rest of the URL
 // and ../ walks off the /shop/ prefix. Scoped in biome.json to src/app/shop/**/route.ts.
+//
+// @rule surfaces
 language js
 
 JsPropertyObjectMember(name=$key, value=$value) as $member where {

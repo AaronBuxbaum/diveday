@@ -123,6 +123,7 @@ export async function summarizeStripePayout(
   db: DbExecutor,
   lookup: PayoutSummaryLookup,
   payout: { stripeAccountId: string; payoutId: string; automatic: boolean },
+  // effect-ok: over the limit when the rule was set
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<PayoutSummaryRun> {
   let answer = await lookup.summarize(payout.stripeAccountId, payout.payoutId, {

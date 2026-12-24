@@ -217,7 +217,7 @@ function refusedShopQuestion(
  * The field names a zod refusal names, as a set. Aliased rather than written
  * inline three times: a `ReadonlySet<PropertyKey>` parameter followed by
  * another one puts a `>` and a `<` around two lines of prose-shaped text,
- * which `pnpm check:copy` reads — correctly, by its own rule — as a JSX text
+ * which `pnpm check:repo copy` reads — correctly, by its own rule — as a JSX text
  * node in a `.tsx` file.
  */
 type IssuePaths = ReadonlySet<PropertyKey | undefined>;

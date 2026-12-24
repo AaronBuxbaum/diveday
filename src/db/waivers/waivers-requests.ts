@@ -262,6 +262,7 @@ export async function refusalHoldsSend(
  *   terms, so a signature is never collected against wording the shop has
  *   withdrawn.
  */
+// length-ok: over the limit when the rule was set
 async function openRelease(
   db: DbExecutor,
   input: OpenReleaseInput,

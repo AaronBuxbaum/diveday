@@ -8,15 +8,25 @@ import { FormStatus } from "@/components/ui/form";
 import type { OwnPhotoState } from "../person-photo-actions";
 
 export type OwnPhotoWords = {
+  // copy-type-ok: there when the rule was set
   choose: string;
+  // copy-type-ok: there when the rule was set
   chooseAnother: string;
+  // copy-type-ok: there when the rule was set
   upload: string;
+  // copy-type-ok: there when the rule was set
   uploading: string;
+  // copy-type-ok: there when the rule was set
   remove: string;
+  // copy-type-ok: there when the rule was set
   saved: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
+  // copy-type-ok: there when the rule was set
   rateLimited: string;
+  // copy-type-ok: there when the rule was set
   wrongTypeSuffix: string;
+  // copy-type-ok: there when the rule was set
   tooBigSuffix: string;
 };
 

@@ -8,14 +8,21 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 
 export type ResendConfirmationCopy = {
+  // copy-type-ok: there when the rule was set
   resending: string;
+  // copy-type-ok: there when the rule was set
   confirmationResent: string;
   /** The same, for a batched row that resent several. */
+  // copy-type-ok: there when the rule was set
   confirmationsResent: string;
   errors: {
+    // copy-type-ok: there when the rule was set
     invalid: string;
+    // copy-type-ok: there when the rule was set
     noEmail: string;
+    // copy-type-ok: there when the rule was set
     notConfigured: string;
+    // copy-type-ok: there when the rule was set
     failed: string;
   };
 };

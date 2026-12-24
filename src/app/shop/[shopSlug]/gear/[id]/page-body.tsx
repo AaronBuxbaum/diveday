@@ -35,6 +35,7 @@ const PULL_WORDS = [
   "words.dismiss.neverMind",
 ] as const;
 
+// length-ok: over the limit when the rule was set
 export async function GearUnitPageBody({
   surface: { db, shop },
   params: { shopSlug, id },

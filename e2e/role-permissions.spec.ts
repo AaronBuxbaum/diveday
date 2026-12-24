@@ -5,6 +5,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, test } from "./fixtures";
 import { openTripAbout, openTripAboutRow, openTripMore } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const boardViewOnlyCopy = staffTranslator("en-US")("schedule.builder.viewOnlyNotice");
 
 /**
@@ -92,18 +94,26 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // page's forms exist for them at all.
       await page.goto(`/shop/${SHOP}/settings`);
       await expect(page).toHaveURL(new RegExp(`/shop/${SHOP}(\\?|$)`));
-      await expect(page.getByRole("button", { name: "Save rentals" })).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: staff("settings.main.rentals.submit") }),
+      ).toHaveCount(0);
       // The address card has no Save button any more — picking a place is the
       // save — so its search box is what must not be here.
-      await expect(page.getByRole("combobox", { name: "Find your shop" })).toHaveCount(0);
+      await expect(
+        page.getByRole("combobox", { name: staff("settings.main.address.searchLabel") }),
+      ).toHaveCount(0);
 
       // Trip creation is hidden — and the board says whose job it is rather
       // than just omitting the control (ADR 20260806-one-trip-create-form).
       await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
       await expect(page.getByText(boardViewOnlyCopy)).toBeVisible();
-      await expect(page.getByRole("link", { name: "Add a departure" })).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: staff("schedule.builder.addDeparture") }),
+      ).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Add a departure/ })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Put it on the board" })).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }),
+      ).toHaveCount(0);
 
       // Diver deletion is hidden. Erasure is not asserted alongside it: since
       // 2026-08-21 that control renders only on a deleted record, so on this
@@ -112,7 +122,12 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // assertion because it reads like coverage. The gate is driven per role
       // in actions.authz.test.ts (ADR 20260802-diver-data-erasure).
       await page.goto(await firstDiverDetailHref(page));
-      await expect(page.getByRole("heading", { name: "Delete", exact: true })).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", {
+          name: staff("settings.main.divePackages.delete"),
+          exact: true,
+        }),
+      ).toHaveCount(0);
 
       // On a trip's Overview, trip *definition* is hidden, but the day-of operating
       // actions the glossary assigns to crew — conditions, crew, weather cancel —
@@ -134,7 +149,7 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // Cancelling the trip is one of the rare acts, on Edit trip's call-off
       // card: still a captain's to reach.
       const more = await openTripMore(page);
-      await expect(more.getByRole("button", { name: "Cancel this trip" })).toBeVisible();
+      await expect(more.getByRole("button", { name: staff("trips.about.cancel") })).toBeVisible();
     });
 
     /**
@@ -198,7 +213,9 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // The worklist's own heading, not a bounce to Today with a notice on it
       // — which is what every refusal in the test above looks like.
       await expect(page).toHaveURL(`/shop/${SHOP}/inbox`);
-      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") }),
+      ).toBeVisible();
 
       // Through the row to the record, the way a captain would reach it. The
       // composer's presence is the whole assertion: nothing is typed and
@@ -234,7 +251,9 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       await page.goto(`/shop/${SHOP}/requests`);
       // The page's own heading, not a bounce to Today carrying a notice.
       await expect(page).toHaveURL(new RegExp(`/shop/${SHOP}/requests`));
-      await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") }),
+      ).toBeVisible();
       // That it is also a place a captain can *get to* rather than only type
       // is a nav question, and it is asserted where the nav is: the More
       // menu's captain list in `staff-nav.spec.ts`, and the registry three
@@ -246,7 +265,9 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
         .getByRole("button", { name: /Actions for/ })
         .first()
         .click();
-      await expect(page.getByRole("link", { name: "Create a booking" }).first()).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: staff("requests.createBooking") }).first(),
+      ).toBeVisible();
 
       // **Turning one into a departure is not this role's** — that is
       // `can(…, "configureTrips")` (owner, manager, instructor), and the board draws
@@ -254,7 +275,7 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // (issue #1831, ADR 20260724-role-gated-surfaces-hide-not-explain). The
       // instructor lens below queries the same name positively, which is what
       // keeps this absence honest.
-      await expect(page.getByRole("link", { name: "Open a departure for this date" })).toHaveCount(
+      await expect(page.getByRole("link", { name: staff("requests.openDeparture") })).toHaveCount(
         0,
       );
     });
@@ -268,7 +289,9 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
     }) => {
       // Trip configuration is instructor work — the form is present.
       await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
-      await expect(page.getByRole("button", { name: "Put it on the board" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }),
+      ).toBeVisible();
 
       // Money and the legal waiver are still owner/manager only — including
       // the signed-record ledger on the waiver page.
@@ -283,7 +306,9 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       // An instructor runs courses, not the shop's configuration.
       await page.goto(`/shop/${SHOP}/settings`);
       await expect(page).toHaveURL(new RegExp(`/shop/${SHOP}(\\?|$)`));
-      await expect(page.getByRole("button", { name: "Save rentals" })).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: staff("settings.main.rentals.submit") }),
+      ).toHaveCount(0);
     });
 
     /**
@@ -304,11 +329,13 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
       page,
     }) => {
       await page.goto(`/shop/${SHOP}/requests`);
-      const addDeparture = page.getByRole("link", { name: "Open a departure for this date" });
+      const addDeparture = page.getByRole("link", { name: staff("requests.openDeparture") });
       await expect(addDeparture.first()).toBeVisible();
       await addDeparture.first().click();
 
-      await expect(page.getByRole("group", { name: "Starting from requests" })).toBeVisible();
+      await expect(
+        page.getByRole("group", { name: staff("schedule.builder.requestPlanHeading") }),
+      ).toBeVisible();
     });
   });
 
@@ -327,15 +354,21 @@ test.describe("H-20260724-staff-role-reach role permissions", () => {
 
       // The catalog form is a page of its own off the settings hub (#1854).
       await page.goto(`/shop/${SHOP}/settings/rentals`);
-      await expect(page.getByRole("button", { name: "Save rentals" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: staff("settings.main.rentals.submit") }),
+      ).toBeVisible();
 
       await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
-      await expect(page.getByRole("button", { name: "Put it on the board" })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }),
+      ).toBeVisible();
 
       await page.goto(await firstDiverDetailHref(page));
       // Delete and Download record sit behind the record's "Record actions" menu.
-      await page.getByRole("button", { name: "Record actions" }).click();
-      await expect(page.getByRole("button", { name: "Delete diver" })).toBeVisible();
+      await page.getByRole("button", { name: staff("divers.record.menuLabel") }).click();
+      await expect(
+        page.getByRole("button", { name: staff("divers.remove.removeDiver") }),
+      ).toBeVisible();
       // Erasure is deliberately *not* asserted here any more. It moved behind
       // `people.deleted_at` on 2026-08-21, so it is absent on a live record for
       // everyone including the owner, and this test is READ_ONLY — it cannot

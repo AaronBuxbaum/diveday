@@ -206,6 +206,10 @@
       "plugins": ["./scripts/lint-rules/clock.grit"]
     },
     {
+      "includes": ["scripts/check-*.mjs"],
+      "plugins": ["./scripts/lint-rules/sourceKit.grit"]
+    },
+    {
       "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",
@@ -637,6 +641,17 @@
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx"],
       "plugins": ["./scripts/lint-rules/rawSqlType.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/platform/query-helpers.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/uniqueViolation.grit"]
     },
     {
       "includes": [

@@ -10,9 +10,12 @@ import {
   openNamedScheduleTrip,
   openTripAbout,
   openTripAboutRow,
-  rosterRow,
   seededTripId,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const advancedRequirementCopy = diverTranslator("en-US")("trip.requirementNote", {
   list: diverTranslator("en-US")("trip.requirementLevel", { level: "Advanced Open Water" }),
@@ -77,7 +80,7 @@ test.describe("as owner", () => {
     const requirement = page.getByText(advancedRequirementCopy);
     await expect(requirement).toBeVisible();
     // And the way through, beside it: a level is not a refusal (issue #1866).
-    await expect(requirement).toContainText("Not yet at that level? Ask the shop.");
+    await expect(requirement).toContainText(diver("trip.requirementAskShop"));
     await expect(page.getByRole("heading", { name: "Who this trip is for" })).toHaveCount(0);
     const partySize = page.getByLabel("People", { exact: true });
     await expect(partySize).toHaveAttribute("data-hydrated", "true");
@@ -136,7 +139,7 @@ test.describe("as owner", () => {
     await page.goto(`/s/blue-mantis/trips/${tripId}`);
     await expect(page.getByRole("heading", { name: DEEP_CHARTER })).toBeVisible();
 
-    await expect(page.getByText("Usually 45 minutes in the water").first()).toBeVisible();
+    await expect(page.getByText(diver("fallback.siteBriefing.bottomTime")).first()).toBeVisible();
     await expect(page.getByText("Usually 60 minutes on the surface")).toBeVisible();
     await expect(page.getByLabel("See these depths against your card")).toHaveCount(0);
     await expect(page.getByText(/your card covers/)).toHaveCount(0);
@@ -282,15 +285,17 @@ test.describe("as owner", () => {
     // The requirements form waits behind its Edit disclosure.
     await openTripAbout(page);
     await openTripAboutRow(page, "Who can book");
-    await page.getByLabel("Minimum certification").selectOption("advanced_open_water");
-    await page.getByRole("button", { name: "Save requirements" }).click();
-    await expect(page.getByRole("status")).toContainText("Trip readiness requirements updated");
+    await page
+      .getByLabel(staff("trips.requirements.minimumCertificationLabel"))
+      .selectOption("advanced_open_water");
+    await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.requirements"));
 
     // The diver is typed on the walk-in form, and the refusal speaks the boat's one vocabulary.
     await page.goto(addDiverFormPath("blue-mantis", tripId));
     // Diego Alvarez is carded at Open Water, so he fails an Advanced Open Water gate.
     await page.getByLabel("Full name").fill("Diego Alvarez");
-    await page.getByRole("button", { name: "Add to trip" }).click();
+    await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
     await page.getByRole("button", { name: "Diego Alvarez" }).click();
 
     // The signed `?gate=` is bound to the departure in the Trip page's path, so the banner can say which
@@ -312,7 +317,7 @@ test.describe("as owner", () => {
     await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Kwame+Asante`);
     await addFoundGuest(page, "Kwame Asante");
     // The seated notice, not the URL: `FlashParams` strips `notice` on mount.
-    await expect(page.getByRole("status")).toContainText("Diver added to the trip");
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.diverAdded"));
     await expect(await rosterRow(page, "Kwame Asante")).toBeVisible();
 
     // The site's gate is still stated, and says it never blocks enrolment.
@@ -324,7 +329,9 @@ test.describe("as owner", () => {
     // The carve-out clause must survive a copy trim, whatever the sentence around it.
     await expect(requirements.getByText(/never blocks? enrollment/)).toBeVisible();
     // A course session's rules are frozen; there is no form to tighten them.
-    await expect(requirements.getByRole("button", { name: "Save requirements" })).toHaveCount(0);
+    await expect(
+      requirements.getByRole("button", { name: staff("trips.requirements.save") }),
+    ).toHaveCount(0);
   });
 
   test("tightening a booked trip's requirements says how many divers it just blocked", async ({
@@ -344,21 +351,26 @@ test.describe("as owner", () => {
     // Seated while the trip states the Open Water default, which his card clears.
     await page.goto(`/shop/blue-mantis/trips/${tripId}?diverq=Diego+Alvarez`);
     await addFoundGuest(page, "Diego Alvarez");
-    await expect(page.getByRole("status")).toContainText("Diver added to the trip");
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.diverAdded"));
 
     await page.goto(`/shop/blue-mantis/trips/${tripId}`);
     // The requirements form waits behind its Edit disclosure.
     await openTripAbout(page);
     await openTripAboutRow(page, "Who can book");
-    await page.getByLabel("Minimum certification").selectOption("advanced_open_water");
-    await page.getByRole("button", { name: "Save requirements" }).click();
+    await page
+      .getByLabel(staff("trips.requirements.minimumCertificationLabel"))
+      .selectOption("advanced_open_water");
+    await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
 
     // A notice, never a refusal: the save lands, and the staffer learns who it caught. Asserted on the
     // sentence: `FlashParams` strips the params.
     const outcome = page.getByRole("alert").filter({ hasText: "Requirements updated." });
     await expect(outcome).toContainText(oneDiverBlockedCopy);
     // The warning stays tied to the requirements editor; the timed toast keeps it in reach.
-    const requirements = page.getByRole("group", { name: "Who can book", exact: true });
+    const requirements = page.getByRole("group", {
+      name: staff("trips.about.whoCanBook"),
+      exact: true,
+    });
     await expect(
       requirements.getByRole("alert").filter({ hasText: "Requirements updated." }),
     ).toContainText("Requirements updated.");

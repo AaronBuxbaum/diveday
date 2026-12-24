@@ -22,6 +22,9 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  * Each contract in `CONTRACTS` reads the stylesheet as rules (`scripts/stylesheet.mjs`) or as text,
  * and asks jsdom what a selector matches where a selector read as a string cannot say. The paper
  * contract also refuses a `print:` variant in any tracked file under `src`.
+ *
+ * @guard stylesheet
+ * @rule surfaces
  */
 
 const GUARD = "stylesheet";

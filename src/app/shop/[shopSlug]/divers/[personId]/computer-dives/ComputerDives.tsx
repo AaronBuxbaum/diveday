@@ -276,6 +276,7 @@ function useComputerDives(personId: string) {
   const fileInput = useRef<HTMLInputElement>(null);
   const returnToFiles = useRef(false);
   const previewHeading = useRef<HTMLHeadingElement>(null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (reviewing) previewHeading.current?.focus();
     else if (returnToFiles.current) {
@@ -502,6 +503,7 @@ function HistoryLedger({
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function ComputerDives({
   canExport = false,
   shopSlug,

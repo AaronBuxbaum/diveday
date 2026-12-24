@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /**
  * Every column that references `people`, and what merge, erasure, export and the reap do with it. One row per
  * column; `person-columns.test.ts` fails on any FK to `people` or `%person_id` column without one.
@@ -579,6 +580,18 @@ const rows = [
     erase: "keep",
     eraseWhy:
       "a staffer named in a report, the shop's liability record; a diver is named by seat, which the booking sweep reaches, and an outsider by the name `scrubIncidentReports` matches",
+  },
+  {
+    table: "incident_alert_recipients",
+    column: "person_id",
+    export: "withheld",
+    exportWhy:
+      "an owner told a diver was missing, in the shop's liability record; the shop's own bundle lists them",
+    kind: "crew",
+    merge: "leave",
+    why: "which owner's login the alarm went to, as it was then",
+    erase: "keep",
+    eraseWhy: "the shop's liability record of who was told; names nobody but by the person row",
   },
   // A repeating trip's standing crew (`trip_series_crew`): only staff sail on
   // it, so a record holding one is a staff record and the merge is refused.

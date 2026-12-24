@@ -428,6 +428,7 @@ export function rosterCutoff(
     );
 }
 
+// length-ok: over the limit when the rule was set
 export function buildIncidentExport(input: IncidentExportInput): IncidentExportDocument {
   const departure = input.manifests[0];
   if (!departure) throw new Error("buildIncidentExport: no departure manifest");

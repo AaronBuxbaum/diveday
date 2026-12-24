@@ -1,10 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
-import { reverseCardReview } from "@/db/boarding/readiness";
+import { CARD_RULES, reverseCardReview } from "@/db/boarding/readiness";
 import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
+import { queryAll, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   type Card,
   type Certification,
@@ -332,6 +332,7 @@ const checkerJoin = and(
  * as {@link certificationForAgencyCheck}, so nothing is offered that the
  * action would refuse. A diver with none is absent.
  */
+// length-ok: over the limit when the rule was set
 export async function listAgencyCheckableCards(
   db: AppDb,
   input: {
@@ -741,7 +742,14 @@ export async function addAgencyListedCards(
       return { ok: true, added: input.cards.map((card) => card.kind) } as const;
     });
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return { ok: false };
+    if (
+      violatesUniqueIndex(
+        error,
+        CARD_RULES.nitrox.liveNumberIndex,
+        CARD_RULES.specialty.liveNumberIndex,
+      )
+    )
+      return { ok: false };
     throw error;
   }
 }

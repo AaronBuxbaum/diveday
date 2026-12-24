@@ -96,7 +96,7 @@ The bypass is now greppable, unit-testable without a database, and impossible to
 each of the three conditions has a test that fails if it is dropped, including one that flips
 `is_demo` on and moves the account to a routable address and asserts the bypass still refuses.
 Operators gain `DIVEDAY_DEMO_BYPASS=off` as a documented kill switch (optional, like
-`DEMO_SHOP_MAX_LIVE`; not in `.env.example` and not checked by `pnpm check:env`).
+`DEMO_SHOP_MAX_LIVE`; not in `.env.example` and not checked by `pnpm check:repo env`).
 
 **Condition (3) is enforced, not emergent** (amended 2026-08-04). As first written it depended on a
 behavioural argument — the two writers of `user_accounts.email` for a *real* shop both mail the

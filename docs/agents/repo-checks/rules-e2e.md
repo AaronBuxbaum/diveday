@@ -13,7 +13,7 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   it and it does not survive the failure it is there for. Each invocation derives a per-worktree
   base port; `E2E_BASE_PORT` overrides it.
 - **No timing guesses.** `waitForTimeout`, `networkidle`, spec-level `retries:` and hand-rolled retry
-  loops are refused by `pnpm check:e2e-hygiene` unless the line carries
+  loops are refused by `pnpm check:repo e2e-hygiene` unless the line carries
   `diveday:allow-e2e-hygiene <rule>: <why>` naming the mechanism that makes it deterministic. The
   suite runs `retries: 0` so a flake fails loudly and gets root-caused; the fix for a race is always
   waiting for what the destination page itself renders.
@@ -25,11 +25,11 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   [docs/agents/repo-checks.md](../repo-checks.md)).
 - **A failing or flaky test is part of the work, even when unrelated to your change.** Fix it, or,
   for a proven flake, quarantine it with an open issue and an expiry at most 7 days out
-  (`@quarantine`, [above](e2e-hygiene.md#quarantine-and-long-literals-both-in-e2e-hygiene)); never skip it,
+  (`@quarantine`, [above](e2e-hygiene.md#quarantine-and-retyped-copy-both-in-e2e-hygiene)); never skip it,
   widen a timeout, or leave it red. Search open PRs first for a fix already in flight on the same
   spec.
-- **Find by role and message key, not a sentence.** A new `getByText`/`toContainText` literal of
-  40+ characters is refused by `check:e2e-hygiene`'s long-literal rule.
+- **Find by role and message key, not a sentence.** A locator literal that one en-US bundle
+  key holds is refused by `check:e2e-hygiene`'s `copy-literal` rule.
 - **Screenshots are full-size and unfiltered; bound the *page*, not the capture.** A surface that
   screenshots enormous is telling you the page is unbounded, and the fix is pagination (or a default
   range) in the product — never a `?filter=` in the spec that shrinks the picture. Narrowing a
@@ -45,7 +45,7 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   holds only the exceptions — specs and captures that reach a route by clicks, and exemptions.
   `--write` prunes the file back to them, `--absorb` records a merge-in loss, `--report` prints the
   table. `loadCoverage` is the computed ledger `pnpm agent:health` reads for the visual share.
-- **Fixtures**: prefer `staffContext.newPage()` and the exported fixtures; `pnpm check:e2e-fixtures`
+- **Fixtures**: prefer `staffContext.newPage()` and the exported fixtures; `pnpm check:repo e2e-fixtures`
   flags a hand-built context.
 - **The clock is frozen at the harness boundary** (`TEST_FROZEN_CLOCK`); never stabilise a capture
   by masking moving text.
@@ -53,5 +53,5 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   20260729-reg-suit-visual-regression) — nothing to regenerate locally. "Approving" an intentional
   change means saying in the PR *why* the pixels moved and merging. Baselines are rendered on CI's
   Linux runners; on macOS nearly everything reads as changed — triage from the CI report.
-- **The critical journeys keep their test** (`pnpm check:critical-journeys`); every other flow
+- **The critical journeys keep their test** (`pnpm check:repo critical-journeys`); every other flow
   and surface takes what testing.md's six-step list gives it.

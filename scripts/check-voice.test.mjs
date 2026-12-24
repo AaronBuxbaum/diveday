@@ -8,6 +8,7 @@ import {
   exclamations,
   findTells,
   housePhrases,
+  judgeVoice,
   metadataStrings,
   mirroredPairs,
   oxfordCommas,
@@ -841,5 +842,28 @@ describe("the Oxford comma", () => {
 
   it("skips a value its key exempts", () => {
     expect(missing("a, b and c", "main.profile.heroHint")).toEqual([]);
+  });
+});
+
+describe("the tag", () => {
+  const counts = new Map([["src/content/x.ts", 1]]);
+  const details = new Map([
+    ["src/content/x.ts", [{ key: "literal", rule: "spelling", text: "x" }]],
+  ]);
+  const tag = "// voice-ok: the place's own name\n";
+
+  it("refuses an untagged tell and a stale tag, and passes a tagged one", () => {
+    expect(judgeVoice(counts, details, new Map([["src/content/x.ts", ""]]))).toHaveLength(1);
+    expect(judgeVoice(counts, details, new Map([["src/content/x.ts", tag]]))).toEqual([]);
+    expect(
+      judgeVoice(
+        new Map([["src/content/x.ts", 2]]),
+        details,
+        new Map([["src/content/x.ts", tag]]),
+      )[0],
+    ).toContain("no tag allows more than 1");
+    expect(judgeVoice(new Map(), details, new Map([["src/a.ts", tag]]))[0]).toContain(
+      "nothing to excuse",
+    );
   });
 });

@@ -57,6 +57,7 @@ export type AddDiverContext = {
  * re-typed — the "enter once, reuse everywhere" path that keeps the roster from spawning a second
  * person row and orphaning the first diver's certs, waivers, and rental fit.
  */
+// length-ok: over the limit when the rule was set
 export function AddDiverSection({ context }: { context: AddDiverContext }) {
   const {
     shopSlug,

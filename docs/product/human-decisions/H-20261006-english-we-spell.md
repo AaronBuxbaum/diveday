@@ -13,7 +13,7 @@ US or UK English for every word a shop or a diver reads.
 
 ## Outcome
 
-**Decided 2026-10-06 (Aaron Buxbaum, in session):** “Let’s use American copy style instead of British (for example, color instead of colour) everywhere.” Every English bundle, route metadata block, prose literal under `src/`, the brand guide and the pilot kit are spelled the American way; proper names and another system’s imported words keep theirs. Recorded in [design/brand.md](../../design/brand.md)’s copy rules; `pnpm check:voice` refuses a British spelling (`BRITISH_SPELLINGS` in `scripts/check-voice.mjs`).
+**Decided 2026-10-06 (Aaron Buxbaum, in session):** “Let’s use American copy style instead of British (for example, color instead of colour) everywhere.” Every English bundle, route metadata block, prose literal under `src/`, the brand guide and the pilot kit are spelled the American way; proper names and another system’s imported words keep theirs. Recorded in [design/brand.md](../../design/brand.md)’s copy rules; `pnpm check:repo voice` refuses a British spelling (`BRITISH_SPELLINGS` in `scripts/check-voice.mjs`).
 
 ## Unblocks / follow-up
 

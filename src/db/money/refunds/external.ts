@@ -301,6 +301,7 @@ async function wholeRefundSettled(
   return giveBackEmptiedCheckout(tx, checkout.shopId, checkout, holding, cancelledSeatHolds);
 }
 
+// length-ok: over the limit when the rule was set
 async function applyStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,

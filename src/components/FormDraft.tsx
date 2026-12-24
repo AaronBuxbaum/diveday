@@ -17,7 +17,9 @@ import {
 
 export type FormDraftCopy = {
   /** "Picked up from the desk, {time}." */
+  // copy-type-ok: there when the rule was set
   pickedUp: string;
+  // copy-type-ok: there when the rule was set
   startOver: string;
 };
 
@@ -64,6 +66,7 @@ function snapshot(element: HTMLFormElement): Array<[string, string]> {
  * change the way it sees a keystroke; fields on the never-list are neither
  * saved nor applied.
  */
+// length-ok: over the limit when the rule was set
 export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [applied, setApplied] = useState(false);

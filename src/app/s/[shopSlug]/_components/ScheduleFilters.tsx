@@ -8,20 +8,32 @@ import { useHydrated } from "@/components/use-hydrated";
 import { SchedulePartySize } from "./SchedulePartySize";
 
 export type ScheduleFiltersCopy = {
+  // copy-type-ok: there when the rule was set
   partySize: string;
+  // copy-type-ok: there when the rule was set
   anyPartySize: string;
   /** The one word the rail shows at rest, on the disclosure that holds the rest. */
+  // copy-type-ok: there when the rule was set
   disclosure: string;
+  // copy-type-ok: there when the rule was set
   tripType: string;
+  // copy-type-ok: there when the rule was set
   allTrips: string;
+  // copy-type-ok: there when the rule was set
   funDive: string;
+  // copy-type-ok: there when the rule was set
   course: string;
+  // copy-type-ok: there when the rule was set
   hasSpace: string;
   /** "What can you dive?" — the one question a diver can answer about themselves. */
+  // copy-type-ok: there when the rule was set
   canDive: string;
+  // copy-type-ok: there when the rule was set
   canDiveUnsaid: string;
   /** Each declarable level, in ladder order, already worded for this reader. */
+  // copy-type-ok: there when the rule was set
   canDiveLevels: ReadonlyArray<{ value: string; label: string }>;
+  // copy-type-ok: there when the rule was set
   hideAboveLevel: string;
 };
 

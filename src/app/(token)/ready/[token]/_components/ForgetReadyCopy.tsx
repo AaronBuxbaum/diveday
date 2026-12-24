@@ -13,6 +13,7 @@ import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
  */
 export function ForgetReadyCopy({ failedText }: { failedText: string }) {
   const [state, setState] = useState<"pending" | "forgotten" | "failed">("pending");
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     void forgetThisReadyPage().then((ok) => setState(ok ? "forgotten" : "failed"));
   }, []);

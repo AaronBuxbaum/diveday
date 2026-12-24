@@ -463,6 +463,7 @@ function ScrollIf({ scroll, children }: { scroll: boolean; children: React.React
  * it, so a redraw carries that label in both locales. Every control stays
  * `disabled` (`e2e/marketing.spec.ts`).
  */
+// length-ok: over the limit when the rule was set
 export function RecapPageFallback({
   locale,
   view = "report",

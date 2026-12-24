@@ -167,6 +167,7 @@ export function useAgencyCheckHost(): HostValue | null {
 }
 
 function pause(ms: number): Promise<void> {
+  // effect-ok: over the limit when the rule was set
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
@@ -195,6 +196,7 @@ function pause(ms: number): Promise<void> {
  * "Check all" leaves on each row it certified. There is no Undo for a whole
  * departure, so one wrong tap can never uncertify a boat.
  */
+// length-ok: over the limit when the rule was set
 export function AgencyCheckHost({
   action,
   addListedAction,
@@ -236,6 +238,7 @@ export function AgencyCheckHost({
   const inFlight = useRef(false);
   const stopRequested = useRef(false);
   const toasts = useRef(0);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     alive.current = true;
     return () => {

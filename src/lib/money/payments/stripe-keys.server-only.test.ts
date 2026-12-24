@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // A module that holds a secret or a server-only SDK opens with import "server-only", so a browser bundle that reaches it fails the build.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

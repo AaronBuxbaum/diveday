@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 `activityEvents` as $name where {

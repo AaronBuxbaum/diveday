@@ -11,11 +11,13 @@ import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 const INPUT_GAP_MS = 60_000;
 
 /** Input renews only this session. Background reads never do. */
+// length-ok: over the limit when the rule was set
 export function StaffActivity({
   sessionId,
   copy,
 }: {
   sessionId: string;
+  // copy-type-ok: there when the rule was set
   copy: { title: string; body: string; retry: string; signIn: string };
 }) {
   const [locked, setLocked] = useState(false);

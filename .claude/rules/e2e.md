@@ -8,7 +8,7 @@ paths:
 # Rules for `e2e/`
 
 The **e2e-and-visual** and **visual-triage** skills are the procedures; the **debug** skill covers a
-red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#e2e) is generated; the reasoning and the incidents are in
+red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds; the reasoning and the incidents are in
 [docs/agents/repo-checks/rules-e2e.md](../../docs/agents/repo-checks/rules-e2e.md).
 
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
@@ -19,7 +19,7 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   configuration (`RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`; ADR
   20260815-per-test-private-shops).
 - **No timing guesses**: `waitForTimeout`, `networkidle`, spec-level `retries:` and retry loops fail
-  `pnpm check:e2e-hygiene` unless the line says `diveday:allow-e2e-hygiene <rule>: <why>`. The suite
+  `pnpm check:repo e2e-hygiene` unless the line says `diveday:allow-e2e-hygiene <rule>: <why>`. The suite
   runs `retries: 0`; CI allows one `--last-failed` rerun only when the structured per-test proof in
   `scripts/e2e-retry-policy.mjs` classifies every failure as a wedge; mixed or unknown failures stay
   red (#2633). On main only, a visual shard reruns any failed capture once and files one that passed
@@ -36,14 +36,14 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   `// diveday:quarantine #<open issue> until <YYYY-MM-DD>: <what flakes>` on its line or the four
   above, at most 7 days out, at most 3 at once (`check:e2e-hygiene`). It then runs only in
   `e2e-nightly.yml` (`DIVEDAY_RUN_QUARANTINE=1`); the day after expiry every branch goes red.
-- **Find by role and message key, never a sentence**: a new `getByText`/`toContainText` literal of
-  40+ characters fails `check:e2e-hygiene`.
+- **Find by role and message key, never a sentence**: a locator literal that one en-US bundle key
+  holds fails `check:e2e-hygiene`, `copy-literal`, which prints the key.
   ```ts
   import { diverTranslator } from "../src/i18n/messages";
   import { staffTranslator } from "../src/i18n/staff-messages";
   const diver = diverTranslator("en-US");
   const staff = staffTranslator("en-US");
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
   await expect(page.getByText(diver("reviews.savedPending"))).toBeVisible();
   await expect(page.getByText(staff("reviews.notice.publishedManyOther", { count }))).toBeVisible();
   ```
@@ -63,12 +63,12 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   never seeded into the demo shop.
 - **Every route has a spec and a capture**, derived from the path literals in `e2e/`, or a hand
   entry in `scripts/route-coverage.json` (click-reached coverage, or a written `exempt` reason):
-  `pnpm check:route-coverage`.
+  `pnpm check:repo route-coverage`.
 - **The clock is frozen at the harness** (`TEST_FROZEN_CLOCK`); never mask moving text (`screenshotMask` lint rule).
 - **Visual baselines live in S3 by commit**, rendered on CI's Linux runners (ADR
   20260729-reg-suit-visual-regression); approving a change is saying in the PR why the pixels moved.
   A capture whose test you rename or delete reads as deleted, not as a lost capture; one whose test
   still runs but no longer shoots it fails the compare (the ADR's 2026-11-06 amendment).
 - **A test that proves a user story says so**: `// story: ID` on the line above it
-  ([stories](../../docs/product/stories/README.md), `pnpm check:stories`); a changed behavior edits
+  ([stories](../../docs/product/stories/README.md), `pnpm check:repo stories`); a changed behavior edits
   its story in the same PR.

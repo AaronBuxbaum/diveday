@@ -306,6 +306,7 @@ function statementMonth(month: MonthRef): string {
  * computed at the original statement's rate and rounding, never old volume
  * repriced at today's rate. A linked reversal cannot refund a free collection.
  */
+// length-ok: over the limit when the rule was set
 export async function closePricingMonth(
   db: AppDb,
   input: {

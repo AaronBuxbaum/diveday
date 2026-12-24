@@ -135,6 +135,7 @@ export type WeekBoardHold = { boatId: string; spans: HullHeldSpan[] };
  * Reads through the `trips` view, so a departure taken off the board is gone from
  * the week as well as from the stream.
  */
+// length-ok: over the limit when the rule was set
 export async function weekBoard(
   db: DbExecutor,
   shopId: string,

@@ -1,4 +1,6 @@
 // A test's time budget is one call: test.slow() or test.setTimeout(), never both in one test.
+//
+// @rule e2e
 language js
 
 `test($name, $body)` where {

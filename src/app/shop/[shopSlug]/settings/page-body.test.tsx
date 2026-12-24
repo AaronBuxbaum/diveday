@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";

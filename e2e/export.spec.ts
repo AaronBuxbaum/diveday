@@ -3,6 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const staff = staffTranslator("en-US");
+
 const crewSheetNoteCopy = staffTranslator("en-US")("settings.crewSheet.note");
 
 const exportNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.exportNotAuthorized");
@@ -32,7 +34,9 @@ test.describe("full-shop data export", () => {
     // a closed disclosure — 44 cards of it used to push Backups off the bottom
     // of the page. Closed, the card still states how many files are in there;
     // opening it is what the promise "one CSV per record type" is read from.
-    const bundle = page.getByRole("group").filter({ hasText: "What’s in the bundle" });
+    const bundle = page
+      .getByRole("group")
+      .filter({ hasText: staff("settings.export.bundle.heading") });
     await expect(bundle.getByText(/\d+ files, with a row count for each/)).toBeVisible();
     // `exact` because a file's *note* may name another file: `contacts.csv`'s
     // now ends "people.csv carries the raw stamp and its clearance separately",
@@ -40,17 +44,19 @@ test.describe("full-shop data export", () => {
     // two elements. The assertion here is about the bundle listing the file, so
     // it wants the file-name line and not any prose mentioning it.
     await expect(page.getByText("people.csv", { exact: true })).toBeHidden();
-    await bundle.getByText("What’s in the bundle").click();
+    await bundle.getByText(staff("settings.export.bundle.heading")).click();
     await expect(page.getByText("people.csv", { exact: true })).toBeVisible();
     await expect(page.getByText("waiver_records.csv", { exact: true })).toBeVisible();
     await expect(page.getByText("whatsapp_delivered_usage.csv", { exact: true })).toBeVisible();
     await expect(
-      page.getByText("WhatsApp delivered-message accounting", { exact: true }),
+      page.getByText(staff("settings.export.filePurposes.whatsapp_delivered_usage"), {
+        exact: true,
+      }),
     ).toBeVisible();
 
     // The button is a real download, named for the shop and the day.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download export" }).click();
+    await page.getByRole("link", { name: staff("settings.export.downloadButton.idle") }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(
       /^diveday-export-blue-mantis-\d{4}-\d{2}-\d{2}\.zip$/,
@@ -121,12 +127,14 @@ test.describe("the crew sheet", () => {
     request,
   }) => {
     await page.goto("/shop/blue-mantis/settings/export");
-    await expect(page.getByRole("heading", { name: "Crew sheet" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("settings.crewSheet.heading") }),
+    ).toBeVisible();
     // The one sentence that keeps this from reading as a pay run.
     await expect(page.getByText(crewSheetNoteCopy, { exact: false })).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download crew sheet" }).click();
+    await page.getByRole("button", { name: staff("settings.crewSheet.download") }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^crew-sheet-blue-mantis-\d{4}-\d{2}\.csv$/);
 
@@ -213,13 +221,15 @@ test.describe("one diver's own record export", () => {
 
   test("downloads one diver's own record, and only their own", async ({ page, request }) => {
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Priya Sharma");
+    await page
+      .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+      .fill("Priya Sharma");
     await page.getByRole("link", { name: "Priya Sharma" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Priya Sharma" })).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Record actions" }).click();
-    await page.getByRole("link", { name: "Download record" }).click();
+    await page.getByRole("button", { name: staff("divers.record.menuLabel") }).click();
+    await page.getByRole("link", { name: staff("divers.export.downloadButton.idle") }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(
       /^diveday-diver-export-blue-mantis-[0-9a-f]{8}-\d{4}-\d{2}-\d{2}\.zip$/,

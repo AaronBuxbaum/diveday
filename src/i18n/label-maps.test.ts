@@ -28,7 +28,7 @@ import { diveSiteDepthText } from "./unit-labels";
  *
  * A `Record<Code, StaffMessageKey>` proves every code has a valid key name.
  * It does not prove that the key a code is mapped **to** resolves to a
- * sentence, and `pnpm check:locale` deliberately does not either — its own doc
+ * sentence, and `pnpm check:repo locale` deliberately does not either — its own doc
  * comment scopes it to "what is extracted is translated", which is a
  * comparison of two JSON files and renders nothing. So the gap is invisible
  * from both ends, and `readiness-labels.ts` — the module AGENTS.md names as the
@@ -61,7 +61,7 @@ import { diveSiteDepthText } from "./unit-labels";
  *
  * ## Every map, not most of them
  *
- * Every map in the directory has a row, with no deferral list. `pnpm check:label-maps`
+ * Every map in the directory has a row, with no deferral list. `pnpm check:repo label-maps`
  * has no allowlist, and holds the table to the maps both ways, so a row left
  * behind by a deleted map fails too. A map keyed by
  * `string` is keyed on its closed source instead: `today-office-labels.ts`'s two

@@ -8,6 +8,6 @@ import type { StaffTranslator } from "./staff-messages";
  * `t("schedule.builder.cancel")` reads alike on either side of the boundary and a helper that takes
  * a `StaffTranslator` serves both. `useTranslations` itself types against the diver
  * `AppConfig.Messages`, so the staff type is declared here. A key the bundle lacks is a type
- * error here, and a key the provider above does not carry fails `pnpm check:intl-providers`.
+ * error here, and a key the provider above does not carry fails `pnpm check:repo intl-providers`.
  */
 export const useStaffTranslations: () => StaffTranslator = useTranslations;

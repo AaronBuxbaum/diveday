@@ -25,8 +25,10 @@ export type BulkOfferBatch = {
 /** What the panel says once the send has answered; templates, filled in the browser. */
 export type BulkOfferResultCopy = {
   /** "{sent} of {total} sent." */
+  // copy-type-ok: there when the rule was set
   sent: string;
   /** "Already emailed in the last 24 hours: {names}." */
+  // copy-type-ok: there when the rule was set
   alreadyEmailed: string;
 };
 
@@ -40,6 +42,7 @@ const idsOf = (batch: BulkOfferBatch) => batch.interests.map((each) => each.inte
 export function OfferSeatsReveal({ id, children }: { id: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const reveal = (hash: string) => {
       if (hash !== `#${id}`) return;

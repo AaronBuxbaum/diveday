@@ -10,17 +10,28 @@ import { fill } from "@/i18n/fill";
 
 export type LostItemRowCopy = {
   /** A template: `{name}` is the owner. */
+  // copy-type-ok: there when the rule was set
   tell: string;
   /** A template: `{channel}` is how they were told. */
+  // copy-type-ok: there when the rule was set
   told: string;
+  // copy-type-ok: there when the rule was set
   channels: { email: string; sms: string; whatsapp: string };
+  // copy-type-ok: there when the rule was set
   returned: string;
+  // copy-type-ok: there when the rule was set
   more: string;
+  // copy-type-ok: there when the rule was set
   discarded: string;
+  // copy-type-ok: there when the rule was set
   reopen: string;
+  // copy-type-ok: there when the rule was set
   unclaimed: string;
+  // copy-type-ok: there when the rule was set
   statusReturned: string;
+  // copy-type-ok: there when the rule was set
   statusDiscarded: string;
+  // copy-type-ok: there when the rule was set
   refusals: Record<string, string> & { other: string };
 };
 

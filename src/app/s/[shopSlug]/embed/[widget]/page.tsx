@@ -68,6 +68,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
  * booking and its payment never run inside someone else's iframe (ADR
  * 20260726-schedule-embed).
  */
+// length-ok: over the limit when the rule was set
 export default async function EmbedWidgetPage({
   params,
   searchParams,

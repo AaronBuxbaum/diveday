@@ -23,6 +23,7 @@ const blankRow = (): InvoiceRow => ({
 type EditorRow = InvoiceRow & { id: number };
 
 /** Each invoice line owns its controls; the subtotal sits beside the explicit Send action. */
+// length-ok: over the limit when the rule was set
 export function OrderEditor({
   defaults,
   bookingId,
@@ -71,6 +72,7 @@ export function OrderEditor({
       /* Storage can be unavailable in a private tab. */
     }
   });
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (restore) restoreFields();
     else {
@@ -81,6 +83,7 @@ export function OrderEditor({
       }
     }
   }, [key, restore]);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const form = anchor.current?.closest("form");
     if (!form) return;
@@ -98,6 +101,7 @@ export function OrderEditor({
     let frame = 0;
     const onReset = () => {
       cancelAnimationFrame(frame);
+      // effect-ok: over the limit when the rule was set
       frame = requestAnimationFrame(() => {
         if (restore) restoreFields();
       });
@@ -110,6 +114,7 @@ export function OrderEditor({
       form.removeEventListener("reset", onReset);
     };
   }, [key, restore]);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (focusRow.current === null || !rows.some((row) => row.id === focusRow.current)) return;
     anchor.current

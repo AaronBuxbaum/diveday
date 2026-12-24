@@ -173,6 +173,7 @@ async function insertSeatPayments(db: DbExecutor, payments: readonly PaymentEntr
  * A trailing quarter of sailed trips with payments, waivers and invoices, derived from a counter (never clock or
  * randomness) so the frozen-clock e2e fleet renders identical history. Today's board is untouched.
  */
+// length-ok: over the limit when the rule was set
 export async function seedHistory(
   db: DbExecutor,
   shopId: string,

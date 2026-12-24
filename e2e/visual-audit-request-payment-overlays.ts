@@ -1,18 +1,18 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   createTrip,
   daysFromNow,
-  openIfClosed,
   openNewGuestForm,
   openRosterRow,
   openTripFromBoard,
   openTripTab,
-  rosterRow,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import type { AuditCapture } from "./visual-audit-capture";
 
@@ -24,13 +24,15 @@ const namesakeEmail = (index: number) => `jordan.review.${index}@example.com`;
 /** Each duplicate is created through the counter's actual confirmation door. */
 async function addNamesake(page: Page, shopSlug: string, index: number) {
   await page.goto(`/shop/${shopSlug}/divers?add=1`);
-  await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
-  await page.getByLabel("Full name").fill(NAMESAKE);
-  await page.getByLabel("Email").fill(namesakeEmail(index));
-  await page.getByRole("button", { name: "Add diver", exact: true }).click();
+  await page
+    .getByRole("heading", { level: 2, name: staffCopy("divers.page.newDiverTitle") })
+    .waitFor();
+  await page.getByLabel(staffCopy("divers.page.fullNameLabel")).fill(NAMESAKE);
+  await page.getByLabel(staffCopy("divers.page.emailLabel")).fill(namesakeEmail(index));
+  await page.getByRole("button", { name: staffCopy("divers.page.addDiver"), exact: true }).click();
   if (index > 1) {
     await page.getByRole("heading", { name: /^Is this the same Jordan Alexanderson/ }).waitFor();
-    await page.getByRole("button", { name: "Create new diver anyway" }).click();
+    await page.getByRole("button", { name: staffCopy("divers.page.confirmMatchesSubmit") }).click();
   }
   await page.waitForURL(new RegExp(`/shop/${shopSlug}/divers/[0-9a-f-]{36}(?:\\?|$)`));
 }
@@ -94,12 +96,12 @@ export function registerRequestPaymentOverlayAuditCaptures(
       await openTripFromBoard(page, title);
       await openTripTab(page, "Trip");
       await openNewGuestForm(page);
-      await page.getByLabel("Full name").fill(NAMESAKE);
+      await page.getByLabel(staffCopy("divers.page.fullNameLabel")).fill(NAMESAKE);
       // This trip hand-entry door requires contact details before its on-file prompt.
       await page
         .getByLabel(staffCopy("divers.page.emailLabel"), { exact: true })
         .fill("jordan.booking.review@example.com");
-      await page.getByRole("button", { name: "Add to trip" }).click();
+      await page.getByRole("button", { name: staffCopy("trips.addDiver.addToTrip") }).click();
       await page.getByRole("heading", { name: /^Is this the same Jordan Alexanderson/ }).waitFor();
       await page
         .getByRole("listitem")

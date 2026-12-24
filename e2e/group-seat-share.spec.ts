@@ -22,9 +22,9 @@ test("one group link lets each companion choose and claim their own seat", async
     ).toBeVisible();
     await expect(guest.getByRole("link", { name: "Guest 3", exact: true })).toBeVisible();
     await guest.getByRole("link", { name: "Guest 2", exact: true }).click();
-    await guest.getByLabel("Your name").fill("Group Companion");
-    await guest.getByLabel("Your email").fill("group-companion@example.com");
-    await guest.getByRole("button", { name: "Claim this seat" }).click();
+    await guest.getByLabel(diver("seatClaim.nameLabel")).fill("Group Companion");
+    await guest.getByLabel(diver("seatClaim.emailLabel")).fill("group-companion@example.com");
+    await guest.getByRole("button", { name: diver("seatClaim.submit") }).click();
     await expect(
       guest.getByRole("heading", { name: diver("seatClaim.claimedHeading") }),
     ).toBeVisible();

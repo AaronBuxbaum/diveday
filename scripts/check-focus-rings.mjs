@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { sourceFiles } from "./source-tree.mjs";
+import { blankComments, sourceFiles } from "./source-tree.mjs";
 
 /**
  * A component under `src` draws focus with the global ring or the `focus-ring` and
@@ -11,6 +11,9 @@ import { sourceFiles } from "./source-tree.mjs";
  *
  * The stylesheet half (the global ring and the two utilities) is `scripts/check-stylesheet.mjs`.
  * What renders is the pixel probe's to measure; this reads class strings.
+ *
+ * @guard focus-rings
+ * @rule surfaces
  */
 
 const GUARD = "focus-rings";
@@ -86,14 +89,6 @@ export const FOCUS_SHOWN_ELSEWHERE = [
   ],
 ];
 
-/** Comments carry class names as prose: blank them, keeping every offset. */
-function withoutComments(source) {
-  const blank = (text) => text.replace(/[^\n]/g, " ");
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, blank)
-    .replace(/(^|[^:"'`\\])(\/\/[^\n]*)/g, (_, lead, comment) => lead + blank(comment));
-}
-
 /**
  * The JSX tag whose attributes end `before`, or `null` when the nearest tag has closed. A tag opens
  * after anything but an identifier (`useState<number>` is a generic), and a `>` outside braces that
@@ -115,7 +110,7 @@ function openTagAround(before) {
 
 /** Every outline switched off in `source`, with its tag (`null` outside one), class-string run and line. */
 export function outlinesOff(source) {
-  const code = withoutComments(source);
+  const code = blankComments(source);
   const runs = [...code.matchAll(/"[^"\n]*"|`[^`]*`/g)];
   return [...code.matchAll(/[^\s"'`{}()$,]+/g)].flatMap((match) => {
     if (!OUTLINE_OFF.test(segments(match[0]).at(-1) ?? "")) return [];
@@ -137,7 +132,7 @@ function focusShownElsewhere(file, source, off) {
   if (off.tag !== null && /^[a-z]/.test(off.tag) && !RINGED.has(off.tag)) return true;
   return FOCUS_SHOWN_ELSEWHERE.some(
     ([where, anchor, shownBy]) =>
-      file === where && off.run.includes(anchor) && withoutComments(source).includes(shownBy),
+      file === where && off.run.includes(anchor) && blankComments(source).includes(shownBy),
   );
 }
 

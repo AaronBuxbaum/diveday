@@ -60,16 +60,16 @@ For `src/lib/` and `src/features/`; the rules themselves are in `.claude/rules/d
   it does not and its invariants; a concept is `<area>/<concept>.ts` or a folder whose `index.ts`
   is its door, and `@/features/<area>/<concept>` is the only importable form. A deep import, a
   concept folder with no index, an area with no README, or a file loose under `src/features` fails
-  `pnpm check:architecture` (ADR 20261121-feature-areas). Integrations
+  `pnpm check:repo architecture` (ADR 20261121-feature-areas). Integrations
   (`src/features/shop-setup/integrations/`): one registry (`registry.ts`) names each provider and its event types,
   `dispatcher.ts` drains the outbox, one adapter per provider; a Zapier hook URL is pinned to
   `hooks.zapier.com` over https — never an arbitrary host.
 
 ## Dependency direction
 
-`app → features → lib/db`, one way, enforced by `pnpm check:architecture`: `src/lib`/`src/db` may
+`app → features → lib/db`, one way, enforced by `pnpm check:repo architecture`: `src/lib`/`src/db` may
 import neither `src/app` nor `src/features`. Routes stay thin; the rules live here. Five seams
-inside that direction are enforced too (ratcheted in `scripts/ratchets.json`): `src/lib` takes only
+inside that direction are enforced too (see `scripts/check-architecture.mjs`): `src/lib` takes only
 *types* from `src/db` (a loader that reads belongs in `src/db` or a feature module), nothing under
 `src/app` imports `drizzle-orm` (a query is a named `src/db` function), `src/lib` takes only
 *types* from `drizzle-orm` (its query half is the `src/db` twin), `src/db` takes no translator value
@@ -87,7 +87,7 @@ with TypeScript 7 and cannot check the feature README or run the ratchet (ADR
 ## Codes, not sentences
 
 `src/lib` and `src/db` return **codes, not sentences**; the UI picks the words (ADR
-20260731-domain-layer-copy-leaks, enforced by `pnpm check:copy`). A data module that
+20260731-domain-layer-copy-leaks, enforced by `pnpm check:repo copy`). A data module that
 *feeds* the UI (marketing claims, switching guides, demo roles) holds **message-bundle keys, never
 words** — the key-registry pattern of `src/lib/public-site/marketing.ts` / `src/lib/demo/demo-roles.ts` — and the
 registries listed in `scripts/check-copy.mjs`'s `proseFreeFiles` hard-fail on any

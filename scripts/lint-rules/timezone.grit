@@ -2,6 +2,8 @@
 // family fall back to the host zone (UTC on every server) when no timeZone is given. The rule is
 // "name a zone", not "name the shop's zone": timeZone: "UTC" is a visible choice and passes.
 // Why: docs/agents/repo-checks.md ("Now Biome rules").
+//
+// @rule surfaces
 language js
 
 file(body=$body) where {

@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The paper day** (N-54): one printable document holding every departure of
@@ -59,11 +62,13 @@ test.describe("the paper day", () => {
     }
 
     const popupPromise = page.waitForEvent("popup");
-    await page.getByRole("link", { name: "Print the day" }).click();
+    await page.getByRole("link", { name: staff("shared.printPacket.dayDoor") }).click();
     const popup = await popupPromise;
     await popup.waitForLoadState("domcontentloaded");
     await expect(popup).toHaveURL(/\/shop\/blue-mantis\/print$/);
-    await expect(popup.getByRole("heading", { level: 1, name: "Day packet" })).toBeVisible();
+    await expect(
+      popup.getByRole("heading", { level: 1, name: staff("shared.printPacket.dayTitle") }),
+    ).toBeVisible();
 
     // Three sections per departure, and the same three the single-trip packet
     // prints: the dive plan rendered as words, the manifest (which carries the
@@ -76,12 +81,15 @@ test.describe("the paper day", () => {
     // would read a partial number, and the `toHaveCount(departures)` lines
     // below would then auto-wait to that wrong number and pass.
     await expect(popup.locator("[data-packet-ready]")).toBeAttached();
-    const divePlans = popup.getByRole("heading", { name: "Dive plan", exact: true });
+    const divePlans = popup.getByRole("heading", {
+      name: staff("shared.printPacket.divesHeading"),
+      exact: true,
+    });
     const departures = await divePlans.count();
     expect(departures).toBeGreaterThan(0);
-    await expect(popup.getByRole("heading", { name: "Manifest", exact: true })).toHaveCount(
-      departures,
-    );
+    await expect(
+      popup.getByRole("heading", { name: staff("trips.surfaces.manifest"), exact: true }),
+    ).toHaveCount(departures);
     await expect(popup.getByRole("heading", { name: "Prep", exact: true })).toHaveCount(departures);
 
     // Every boat the day spine showed is on the paper. The packet can hold

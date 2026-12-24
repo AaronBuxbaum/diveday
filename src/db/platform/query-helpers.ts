@@ -101,13 +101,55 @@ function* errorChain(error: unknown): Generator<Record<string, unknown>> {
 }
 
 /**
- * True for a unique violation raised by one **named** index, so a caller can
- * turn that one collision into a worded refusal without also swallowing an
- * unrelated 23505 from another index the same write touched.
+ * Every unique index product code words an answer for; `query-helpers.test.ts` holds each to the
+ * live schema.
  */
-export function violatesUniqueIndex(error: unknown, indexName: string): boolean {
+export const UNIQUE_INDEX_NAMES = [
+  "bookings_trip_person_unique",
+  "buddy_team_members_booking_unique",
+  "capabilities_live_person_purpose_idx",
+  "cards_level_shop_agency_identifier_unique",
+  "cards_nitrox_shop_agency_identifier_unique",
+  "cards_specialty_shop_agency_specialty_identifier_unique",
+  "computer_dives_fingerprint_unique",
+  "computer_import_request_unique",
+  "course_elearning_codes_booking_unique",
+  "course_session_progress_step_unique",
+  "dive_sites_shop_name_unique",
+  "gear_items_shop_label_unique",
+  "imported_payment_history_shop_person_dedupe_unique",
+  "interests_anytime_shop_person_unique",
+  "interests_departure_person_unique",
+  "people_shop_email_unique",
+  "pre_departure_check_events_shop_client_event_unique",
+  "pre_departure_checklist_items_shop_label_unique",
+  "prior_gear_assignments_shop_dedupe_unique",
+  "prior_visits_shop_person_dedupe_unique",
+  "recovery_activities_pkey",
+  "recovery_activity_events_pkey",
+  "recovery_activity_offers_pkey",
+  "recovery_activity_participants_person_unique",
+  "rental_fit_profiles_shop_person_unique",
+  "roll_call_events_shop_client_event_unique",
+  "shop_subscriptions_stripe_customer_unique",
+  "shop_subscriptions_stripe_subscription_unique",
+  "shop_whatsapp_accounts_phone_number_unique",
+  "shops_slug_key",
+  "staff_credentials_live_identity_unique",
+  "stripe_webhook_events_pkey",
+  "user_accounts_email_unique",
+] as const;
+
+export type UniqueIndexName = (typeof UNIQUE_INDEX_NAMES)[number];
+
+/**
+ * True for a unique violation raised by one of the **named** indexes, so a caller can turn that
+ * collision into a worded refusal, or a re-read after a lost race (CR-008), without also
+ * swallowing an unrelated 23505 from another index the same write touched.
+ */
+export function violatesUniqueIndex(error: unknown, ...indexNames: UniqueIndexName[]): boolean {
   for (const link of errorChain(error)) {
-    if (link.code === "23505" && link.constraint === indexName) return true;
+    if (link.code === "23505" && indexNames.some((name) => name === link.constraint)) return true;
   }
   return false;
 }
@@ -122,19 +164,6 @@ export function violatesUniqueIndex(error: unknown, indexName: string): boolean 
 export function violatesExclusionConstraint(error: unknown, constraintName: string): boolean {
   for (const link of errorChain(error)) {
     if (link.code === "23P01" && link.constraint === constraintName) return true;
-  }
-  return false;
-}
-
-/**
- * True for a Postgres unique-constraint violation (SQLSTATE 23505), however
- * many wrapper layers deep the driver buried it.
- * Callers use this to turn a losing race against a concurrent insert into a
- * graceful re-read instead of an unhandled throw (CR-008).
- */
-export function isUniqueConstraintViolation(error: unknown): boolean {
-  for (const link of errorChain(error)) {
-    if (link.code === "23505") return true;
   }
   return false;
 }

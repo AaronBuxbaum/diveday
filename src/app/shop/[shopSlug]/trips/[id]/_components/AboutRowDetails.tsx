@@ -48,6 +48,7 @@ export function AboutRowDetails({
   const [isOpen, setIsOpen] = useOpenFloor(open);
   const ref = useRef<HTMLDetailsElement>(null);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const openOnHash = () => {
       const target = window.location.hash

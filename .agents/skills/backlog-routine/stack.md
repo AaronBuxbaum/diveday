@@ -29,7 +29,7 @@ always non-interactive** — see the **stacked-prs** skill and ADR
 [20261105-gh-stack-is-the-stack](../../../docs/architecture/decisions/20261105-gh-stack-is-the-stack.md).
 
 **Why, concretely.** Thirteen branches cut from one `main` in a single session all edited
-`AGENTS.md`'s `check:repo` row, a `docs/design/*.md` section, and a section of `scripts/ratchets.json`. Every
+`AGENTS.md`'s `check:repo` row, a `docs/design/*.md` section, and a generated index. Every
 one conflicted with every other, and resolving them afterwards by hand is the same merge done
 thirteen times with none of the context that produced it. On a stack each layer already contains the
 layers below, so those files merge **once, while the change is being written**.

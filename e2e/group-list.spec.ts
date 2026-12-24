@@ -1,7 +1,10 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 /**
  * A trip leader's group list end to end, through the real pages and actions:
@@ -78,7 +81,9 @@ test("a leader gets two divers ready and sends the boat their list", async ({ pa
   );
   await page.goto(boatPath);
   await expect(page.getByTestId("boat-diver-row")).toHaveCount(2);
-  await expect(page.getByRole("rowheader", { name: "Ana Ruiz" })).toBeVisible();
+  await expect(
+    page.getByRole("rowheader", { name: staff("settings.diverMessages.sample.diverName") }),
+  ).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "Ben Okafor" })).toBeVisible();
   await expect(page.getByRole("button", { name: copy("groupList.boat.print") })).toBeVisible();
   await page.emulateMedia({ media: "print" });

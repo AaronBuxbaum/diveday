@@ -1,8 +1,10 @@
 /** Visual captures: the schedule: the walk-in and Add-booking forms, the board, the move and add panels, blow-outs. */
 import type { Page, Request, Route } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { weekStartOf } from "../src/lib/crew-and-boats/week-board";
 import { mustExist } from "../src/lib/platform/must-exist";
+import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -10,23 +12,20 @@ import {
   createTrip,
   daysFromNow,
   e2eNow,
-  guestFact,
   manifestRow,
   openCounterFor,
   openDeckDetails,
-  openIfClosed,
   openMoreSettings,
-  openRosterDetails,
   openSeriesPage,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
   publicTripUrl,
-  rosterRow,
   seededTripId,
   selectCrewByName,
   tripPathByTitle,
 } from "./helpers";
+import { guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capture,
@@ -39,6 +38,9 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -196,14 +198,14 @@ for (const scheme of ["light", "dark"] as const) {
             moved = true;
             break;
           }
-          await page.getByRole("button", { name: "Cancel" }).click();
+          await page.getByRole("button", { name: staff("schedule.builder.cancel") }).click();
         }
         expect(moved).toBe(true);
-        const date = page.getByLabel("New date");
+        const date = page.getByLabel(staff("schedule.builder.newDate"));
         const next = new Date(`${await date.inputValue()}T12:00:00Z`);
         next.setUTCDate(next.getUTCDate() + 1);
         await date.fill(next.toISOString().slice(0, 10));
-        await page.getByRole("button", { name: "Move it" }).click();
+        await page.getByRole("button", { name: staff("schedule.builder.moveIt") }).click();
         await page.getByText(staffTranslator("en-US")("shared.rescheduleHold.telling")).waitFor();
         await undoWithSessionRefresh(page);
         await expectSettledRescheduleNotice(page);
@@ -214,7 +216,9 @@ for (const scheme of ["light", "dark"] as const) {
       const openWalkInForm = async (page: Page) => {
         const tripId = await openCounterFor(page, "blue-mantis", "Priya Sharma");
         await page.goto(addDiverFormPath("blue-mantis", tripId));
-        await page.getByRole("heading", { name: "Add a diver", level: 2 }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("divers.page.newDiverTitle"), level: 2 })
+          .waitFor();
       };
 
       /**
@@ -223,8 +227,8 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`the desk phone's door renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis?call=1&outcome=date-request#call");
-        await page.getByRole("heading", { name: "Log a call" }).waitFor();
-        await page.getByLabel("What they asked about").waitFor();
+        await page.getByRole("heading", { name: staff("calls.title") }).waitFor();
+        await page.getByLabel(staff("calls.interestLabel")).waitFor();
         await page.locator("#call").scrollIntoViewIfNeeded();
         await capture(page, "took-a-call", scheme);
       });
@@ -237,15 +241,15 @@ for (const scheme of ["light", "dark"] as const) {
       // **A walk-in family on one form**: two more people, one ticked "Under 18". Pinned words.
       test(`the walk-in party rows render true to the design (${scheme})`, async ({ page }) => {
         await openWalkInForm(page);
-        await page.getByLabel("Full name").first().fill("Ana Brightwater");
-        await page.getByRole("button", { name: "Add another person" }).click();
+        await page.getByLabel(staff("divers.page.fullNameLabel")).first().fill("Ana Brightwater");
+        await page.getByRole("button", { name: staff("divers.page.party.add") }).click();
         const second = page.getByRole("group", { name: "Person 2" });
-        await second.getByLabel("Full name").fill("Mia Brightwater");
+        await second.getByLabel(staff("divers.page.fullNameLabel")).fill("Mia Brightwater");
         await second.getByLabel(/Under 18/).check();
-        await page.getByRole("button", { name: "Add another person" }).click();
+        await page.getByRole("button", { name: staff("divers.page.party.add") }).click();
         await page
           .getByRole("group", { name: "Person 3" })
-          .getByLabel("Full name")
+          .getByLabel(staff("divers.page.fullNameLabel"))
           .fill("Leo Brightwater");
         await capture(page, "trip-seat-party", scheme);
       });
@@ -258,7 +262,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis?call=1");
         // The day headings are the composition; wait for the first one.
         await page
-          .getByRole("region", { name: "Which departure?" })
+          .getByRole("region", { name: staff("bookings.new.tripHeading") })
           .getByRole("heading")
           .first()
           .waitFor();
@@ -271,14 +275,14 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis?call=1");
         // Scoped to the picker: "Relevant requests" rows reopen this panel and never reach a departure.
         await page
-          .getByRole("region", { name: "Which departure?" })
+          .getByRole("region", { name: staff("bookings.new.tripHeading") })
           .getByRole("listitem")
           .first()
           .getByRole("link")
           .first()
           .click();
         await page.waitForURL(/\/trips\/[^/?]+\?add=1/);
-        const find = page.getByRole("searchbox", { name: "Find a returning diver" });
+        const find = page.getByRole("searchbox", { name: staff("trips.addDiver.findLabel") });
         await expect(find).toBeFocused();
         await find.fill("Priya");
         await find.press("Enter");
@@ -334,7 +338,9 @@ for (const scheme of ["light", "dark"] as const) {
           .locator("[data-week-board]")
           .getByRole("link", { name: "Open Water Diver — three-day course", exact: true })
           .locator("..");
-        await expect(course.getByText("8:00 AM", { exact: true })).toBeVisible();
+        await expect(
+          course.getByText(diver("fallback.scheduleWeek.wreckTime"), { exact: true }),
+        ).toBeVisible();
         await expect(course.getByText("3 days", { exact: true })).toBeVisible();
         await capture(page, "schedule-multi-day-course-time", scheme);
       });
@@ -350,7 +356,10 @@ for (const scheme of ["light", "dark"] as const) {
         await createTrip(page, { title, date: day, departsAt: "09:00", returnsAt: "12:00" });
         await page.goto(await tripPathByTitle(page, "blue-mantis", title));
         await openTripAbout(page);
-        await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+        await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+          "data-hydrated",
+          "true",
+        );
         await selectCrewByName(page, "Marcus Webb");
         await page.getByRole("button", { name: "Unassign Marcus Webb" }).waitFor();
         await page.goto(`/shop/blue-mantis/schedule/board?week=${weekStartOf(day)}`);
@@ -373,9 +382,9 @@ for (const scheme of ["light", "dark"] as const) {
         day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
         const asked = day.toISOString().slice(0, 10);
         await page.goto(`/shop/blue-mantis/schedule/board?week=${asked}`);
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
         await boardListSettled(page);
-        await page.getByText("Asked for").waitFor();
+        await page.getByText(staff("schedule.week.asked")).waitFor();
         await capture(page, "schedule-builder-asked", scheme);
       });
 
@@ -383,7 +392,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a row's ⋯ list opens under its row (${scheme})`, async ({ page }) => {
         const title = "Wreck Trip — Spiegel Grove";
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
         await boardListSettled(page);
         await page
           .getByRole("button", { name: new RegExp(`^Move, copy, or remove ${title},`) })
@@ -401,7 +410,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the move panel says what a move will cost (${scheme})`, async ({ page }) => {
         const title = "Wreck Trip — Spiegel Grove";
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
         await boardListSettled(page);
         await page
           .getByRole("button", { name: new RegExp(`^Move, copy, or remove ${title},`) })
@@ -411,7 +420,7 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("button", { name: new RegExp(`^Move ${title},`) })
           .first()
           .click();
-        await page.getByText("If you move it").waitFor();
+        await page.getByText(staff("schedule.builder.impactTitle")).waitFor();
         await capture(page, "schedule-builder-move-impact", scheme);
       });
 
@@ -425,7 +434,7 @@ for (const scheme of ["light", "dark"] as const) {
         const title = "Wreck Trip — Spiegel Grove";
         const host = "Two-Tank Reef — Christ of the Abyss";
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
         await boardListSettled(page);
         await page
           .getByRole("button", { name: new RegExp(`^Move, copy, or remove ${title},`) })
@@ -435,13 +444,13 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("button", { name: new RegExp(`^Move ${title},`) })
           .first()
           .click();
-        await page.getByLabel("New date").fill(daysFromNow(7));
+        await page.getByLabel(staff("schedule.builder.newDate")).fill(daysFromNow(7));
         await page.getByLabel(/^New departure time/).fill("11:30");
         // One alert per clashing person, with the muted list still under them.
         await expect(
           page.getByText(new RegExp(`is already scheduled on ${host} at that time`)),
         ).toHaveCount(2);
-        await expect(page.getByText("If you move it")).toBeVisible();
+        await expect(page.getByText(staff("schedule.builder.impactTitle"))).toBeVisible();
         await capture(page, "schedule-builder-move-clash", scheme);
       });
 
@@ -463,7 +472,7 @@ for (const scheme of ["light", "dark"] as const) {
           new RegExp(`^${verb} ${moveBlocked.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")},`);
 
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
         await boardListSettled(page);
         await page
           .getByRole("button", { name: rowAction("Move, copy, or remove") })
@@ -533,8 +542,10 @@ for (const scheme of ["light", "dark"] as const) {
       // The add-a-departure form's quick path, price included, the rest behind "More options".
       test(`the add-a-departure panel renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
-        await page.getByRole("link", { name: "Add a departure", exact: true }).click();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
+        await page
+          .getByRole("link", { name: staff("schedule.builder.addDeparture"), exact: true })
+          .click();
         await addPanelSettled(page);
         await capture(page, "schedule-builder-add", scheme);
       });
@@ -545,8 +556,10 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/schedule/board");
-        await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
-        await page.getByRole("link", { name: "Add a departure", exact: true }).click();
+        await page.getByRole("heading", { name: staff("schedule.boardTitle"), level: 1 }).waitFor();
+        await page
+          .getByRole("link", { name: staff("schedule.builder.addDeparture"), exact: true })
+          .click();
         await addPanelSettled(page);
         // By control name: the quick row and dive one both carry a hidden-or-shown "Dive site" select.
         await page.locator('select[name="diveSiteId"]').selectOption({ label: "Molasses Reef" });
@@ -561,8 +574,8 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/schedule/board?add=full");
-        await page.getByLabel("What is it").waitFor();
-        await page.getByRole("button", { name: "Fewer options" }).waitFor();
+        await page.getByLabel(staff("schedule.builder.whatIsIt")).waitFor();
+        await page.getByRole("button", { name: staff("schedule.builder.fewerOptions") }).waitFor();
         await addPanelSettled(page);
         await capture(page, "schedule-builder-add-full", scheme);
       });
@@ -572,12 +585,12 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the repeating-trip panel renders true to the design (${scheme})`, async ({ page }) => {
         const title = "Standing Saturday charter";
         await page.goto("/shop/blue-mantis/schedule/board?add=full");
-        await page.getByLabel("What is it").fill(title);
-        await page.getByLabel("Date").fill(daysFromNow(4));
-        await page.getByLabel("Departs").fill("08:00");
-        await page.getByLabel("Returns").fill("11:00");
-        await page.getByLabel("How often").selectOption("1");
-        await page.getByRole("button", { name: "Put it on the board" }).click();
+        await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+        await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(4));
+        await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+        await page.getByLabel(staff("schedule.builder.returns")).fill("11:00");
+        await page.getByLabel(staff("schedule.builder.howOftenLabel")).selectOption("1");
+        await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
         // The write's own signal: the board's heading is already on screen, and the crawl below reads with
         // `count()`, which does not wait (`action-race`).
         await expect(page.getByRole("status")).toContainText(title);
@@ -589,7 +602,7 @@ for (const scheme of ["light", "dark"] as const) {
 
         // The run's page under Schedule, with its weekday chips.
         await openSeriesPage(page);
-        await page.getByRole("group", { name: "Repeats on" }).waitFor();
+        await page.getByRole("group", { name: staff("schedule.builder.repeatsOnLabel") }).waitFor();
         await capture(page, "trip-repeating-cadence", scheme);
         await page.goBack();
 
@@ -607,7 +620,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the blow-out confirm page renders true to the design (${scheme})`, async ({ page }) => {
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
         await page.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
-        await page.getByRole("heading", { level: 1, name: "Call a blow-out?" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("blowout.confirm.title") })
+          .waitFor();
         await capture(page, "blowout-confirm", scheme);
       });
 
@@ -624,20 +639,20 @@ for (const scheme of ["light", "dark"] as const) {
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
         await page.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
         await page.getByRole("link", { name: /Call several departures at once/ }).click();
-        await page
-          .getByRole("heading", { level: 1, name: "Call a blow-out for the day?" })
-          .waitFor();
-        await page.getByRole("button", { name: "Review the call" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("blowout.day.title") }).waitFor();
+        await page.getByRole("button", { name: staff("blowout.day.review") }).waitFor();
         await capture(page, "blowout-day", scheme);
-        await page.getByRole("link", { name: "All departures" }).click();
+        await page.getByRole("link", { name: staff("blowout.day.pickAll") }).click();
         await page.waitForURL(/pick=all/);
-        await page.getByRole("button", { name: "Review the call" }).click();
-        await page.getByRole("heading", { level: 1, name: "Cancel these departures?" }).waitFor();
+        await page.getByRole("button", { name: staff("blowout.day.review") }).click();
+        await page
+          .getByRole("heading", { level: 1, name: staff("blowout.day.confirmTitle") })
+          .waitFor();
         await capture(page, "blowout-day-review", scheme, {
           beforeScreenshot: async () => {
             await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
             await expect(
-              page.getByRole("heading", { level: 1, name: "Cancel these departures?" }),
+              page.getByRole("heading", { level: 1, name: staff("blowout.day.confirmTitle") }),
             ).toBeVisible();
           },
         });
@@ -649,11 +664,13 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         const tripId = await seededTripId(page, "blue-mantis", REEF_TRIP);
         await page.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
-        await page.getByRole("button", { name: "Call the blow-out" }).click();
-        await page.getByRole("heading", { level: 1, name: "Cancellation record" }).waitFor();
+        await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
+        await page
+          .getByRole("heading", { level: 1, name: staff("blowout.record.title") })
+          .waitFor();
         await page
           .getByRole("region", { name: /^Needs follow-up/ })
-          .getByRole("columnheader", { name: "Diver" })
+          .getByRole("columnheader", { name: staff("blowout.record.table.diver") })
           .waitFor();
         // The call's toast leaves on a real 4-second timer: photograph the record once it has gone.
         const called = page

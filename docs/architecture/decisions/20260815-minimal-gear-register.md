@@ -171,7 +171,7 @@ schema sketch above, each for a reason worth keeping:
 - **No feature module.** The sketch said `src/features/gear`; the shipped shape is
   `src/lib/gear/gear.ts` + `src/db/gear/gear.ts`, because the Today queue's gear rows live in
   `src/features/day/today/today-reader.ts`, and `src/db` may not import `src/features` (the one-way layering
-  `pnpm check:architecture` enforces). The surface is ordinary app routes at
+  `pnpm check:repo architecture` enforces). The surface is ordinary app routes at
   `/shop/[shopSlug]/gear`, like every other pillar's.
 - **Reservations cascade from bookings and items** (`ON DELETE CASCADE`) rather than blocking
   them — a deleted booking frees its units, and pre-pilot (H-20260815-no-legacy) nothing mourns the row. A

@@ -62,7 +62,7 @@ species needs:
 
 - a row in `src/lib/sites/marine-life-catalog.ts`;
 - a name, a description and a tip in both `src/i18n/locales/*/diver.json`, in the voice the
-  **i18n-copy** skill describes. Run `pnpm check:voice` and `pnpm check:locale`; a name that is
+  **i18n-copy** skill describes. Run `pnpm check:repo voice` and `pnpm check:repo locale`; a name that is
   the same in Spanish goes in `DELIBERATELY_IDENTICAL`.
 
 ## 5. Photograph everything

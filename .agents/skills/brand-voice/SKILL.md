@@ -34,7 +34,7 @@ the workflow for applying it.
    it is not, or tell you it is true. No em-dash in prose, no "not a project, a file", no
    "No X. No Y. No Z.", no *actually*/*genuinely*/*plainly*, no "Here's how", no aphorism or
    rhetorical question as a heading, no closing flourish, no mirrored pair, no triplet for rhythm,
-   no tag sentence, no phrase reused on a third page. `pnpm check:voice` refuses the mechanical
+   no tag sentence, no phrase reused on a third page. `pnpm check:repo voice` refuses the mechanical
    half in every message bundle, the four shapes on the public pages' strings; the rest is this
    step. A public page is also written in its register ("The two registers of the public pages"
    in the same doc): the selling register (what the shop gets, the screen as proof with the
@@ -71,9 +71,9 @@ the workflow for applying it.
 For documentation-only work, run:
 
 ```bash
-pnpm check:docs
-pnpm check:agents
-pnpm check:voice
+pnpm check:repo docs
+pnpm check:repo agents
+pnpm check:repo voice
 ```
 
 If code or public pages changed, also follow the relevant `design-review`, `marketing-page`, or

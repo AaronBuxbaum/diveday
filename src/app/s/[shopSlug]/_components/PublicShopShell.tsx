@@ -73,6 +73,7 @@ import { everHadDepartureRead } from "./schedule-reads";
  * Everything above the page: the negotiated skip link, the demo banner and its role switcher, the
  * "you work here" staff bar, and the shop's own header nav.
  */
+// length-ok: over the limit when the rule was set
 export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   // Set only by src/proxy.ts on a genuine embed request — a layout is never handed searchParams

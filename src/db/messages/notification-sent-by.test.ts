@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/send-actor", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/messages/send-actor")>()),
   currentSendActor: vi.fn(),

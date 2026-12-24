@@ -69,6 +69,7 @@ type Delivery =
  * Reply to a date request and close it as `replied`. The address is the request's, never the form's. Email via `staff_reply`, else a text via `sendCourtesyMessage`.
  * Claimed before sending (a conditional update on an open row), so two staffers send one reply; a failed send gives the claim back. Every attempt is recorded; nothing retries later.
  */
+// length-ok: over the limit when the rule was set
 export async function sendInterestReply(
   db: AppDb,
   input: {

@@ -31,6 +31,9 @@ import { ciFiles, isWorkflow } from "./workflow-files.mjs";
  * `packageManager` to pnpm 11.25.0 left that sentence saying 11.24.0, which is
  * the same defect one column over. `packageManager` is the source of truth
  * there (Renovate bumps it); the README has to follow.
+ *
+ * @guard node-version
+ * @rule infra
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

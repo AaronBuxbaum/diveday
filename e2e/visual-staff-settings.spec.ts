@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "../src/lib/certifications/cert-check-extension";
 import { factValue } from "./fact-values";
@@ -26,6 +27,9 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 import { logPackingCounts, logSettingsRail } from "./visual-state-diagnostics";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -80,7 +84,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.locator('input[name="minimum"]').fill("3");
         await page.locator('input[name="snorkeler"]').fill("0");
         await page.getByRole("button", { name: "Save" }).click();
-        await expect(page.getByText("Trip defaults saved.")).toBeVisible();
+        await expect(page.getByText(staff("settings.tripDefaults.saved"))).toBeVisible();
         await createTrip(page, {
           shopSlug: privateShop.slug,
           title: "Default reef",
@@ -114,7 +118,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("heading", {
             level: 1,
-            name: "Settings",
+            name: staff("settings.main.eyebrow"),
             exact: true,
           }),
         ).toBeVisible();
@@ -129,8 +133,10 @@ for (const scheme of ["light", "dark"] as const) {
       /** What the shop rents and charges: a tick and a price box per piece, the terms and service interval, one save. */
       test(`the rentals page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/rentals");
-        await page.getByRole("heading", { level: 1, name: "Rentals" }).waitFor();
-        await page.getByRole("button", { name: "Save rentals" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.main.rentals.heading") })
+          .waitFor();
+        await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).waitFor();
         await capture(page, "settings-rentals", scheme);
       });
 
@@ -141,14 +147,14 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the shop address card renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings");
         await openSettingsRow(page, "Shop address");
-        await page.getByRole("button", { name: "Remove address" }).waitFor();
+        await page.getByRole("button", { name: staff("settings.main.address.remove") }).waitFor();
         await capture(page, "settings-address", scheme);
       });
 
       /** The shop's fleet, with the delete confirm that names how many departures a hull has carried. */
       test(`the boats page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/boats");
-        await page.getByRole("heading", { level: 1, name: "Boats" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("boats.heading") }).waitFor();
         const boat = page.locator('details[id^="boat-"]:not(#boat-new)').first();
         await boat.locator("summary").waitFor();
         await capture(page, "settings-boats", scheme);
@@ -157,14 +163,14 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "settings-boats-edit", scheme);
         await boat.locator("summary").click();
         await page.locator("#boat-new summary").click();
-        await page.getByRole("button", { name: "Add a boat", exact: true }).waitFor();
+        await page.getByRole("button", { name: staff("boats.addBoat"), exact: true }).waitFor();
         await capture(page, "settings-boats-add", scheme);
       });
 
       /** The shop's trip tags (ADR 20260904-reef-all-the-way-down), which divers filter the schedule by. */
       test(`the trip-tags page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/trip-tags");
-        await page.getByRole("heading", { level: 1, name: "Trip tags" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("lenses.heading") }).waitFor();
         await capture(page, "settings-trip-tags", scheme);
         const tag = page.locator('details[id^="tag-"]:not(#tag-new)').first();
         await tag.locator("summary").click();
@@ -178,7 +184,9 @@ for (const scheme of ["light", "dark"] as const) {
 
       test(`the trip defaults page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/trip-defaults");
-        await page.getByRole("heading", { level: 1, name: "Trip defaults" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.tripDefaults.heading") })
+          .waitFor();
         await page.locator('input[name="deposit"]').fill("50");
         await page.locator('input[name="minimum"]').fill("3");
         await page.locator('input[name="snorkeler"]').fill("0");
@@ -192,7 +200,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the dock-day rhythm card renders true to the design (${scheme})`, async ({ page }) => {
         // A page of its own since #1854.
         await page.goto("/shop/blue-mantis/settings/dock-day");
-        await page.getByRole("heading", { level: 1, name: "Dock-day rhythm" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.main.dockCall.heading") })
+          .waitFor();
         await page.getByLabel("Surface interval between dives").waitFor();
         await capture(page, "settings-dock-day-rhythm", scheme);
       });
@@ -203,8 +213,10 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         // A page of its own since #1854.
         await page.goto("/shop/blue-mantis/settings/emergency-reference");
-        await page.getByRole("heading", { level: 1, name: "Emergency reference" }).waitFor();
-        await page.getByRole("button", { name: "Save emergency reference" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.main.emergency.heading") })
+          .waitFor();
+        await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).waitFor();
         await capture(page, "settings-emergency", scheme);
         const contact = page
           .locator('details[id^="emergency-contact-"]:not(#emergency-contact-new)')
@@ -283,10 +295,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings");
         await openSettingsRow(page, "Card checks");
         await page.getByText(/^Ready for .* · PADI: /).waitFor();
-        await page.getByText("Details", { exact: true }).click();
-        await page.getByRole("button", { name: "Run the checks" }).click();
-        await page.getByText("Signed in", { exact: true }).waitFor();
-        await page.getByRole("button", { name: "Send to DiveDay" }).waitFor();
+        await page.getByText(staff("settings.main.certCheck.details"), { exact: true }).click();
+        await page.getByRole("button", { name: staff("settings.certChecks.run") }).click();
+        await page.getByText(staff("settings.certChecks.signedIn"), { exact: true }).waitFor();
+        await page.getByRole("button", { name: staff("settings.certChecks.send") }).waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "settings-cert-checks", scheme);
       });
@@ -299,7 +311,9 @@ for (const scheme of ["light", "dark"] as const) {
         await page.locator("#package-new summary").waitFor();
         await capture(page, "settings-dive-packages", scheme);
         await page.locator("#package-new summary").click();
-        await page.getByRole("button", { name: "Add package", exact: true }).waitFor();
+        await page
+          .getByRole("button", { name: staff("settings.main.divePackages.submit"), exact: true })
+          .waitFor();
         await capture(page, "settings-dive-packages-add", scheme);
       });
 
@@ -309,7 +323,9 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`the features page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/features");
-        await page.getByRole("heading", { level: 1, name: "Features" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.main.groups.features") })
+          .waitFor();
         await page.getByRole("button", { name: "Save" }).waitFor();
         await capture(page, "settings-features", scheme);
       });
@@ -318,21 +334,27 @@ for (const scheme of ["light", "dark"] as const) {
       // state every shop sees today.
       test(`WhatsApp settings render true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/whatsapp");
-        await page.getByRole("heading", { name: "No WhatsApp number connected" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("whatsapp.status.notConnectedHeading") })
+          .waitFor();
         await capture(page, "settings-whatsapp", scheme);
       });
 
       // Every message a diver gets, from sample facts (notifications-15).
       test(`diver messages render true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/diver-messages");
-        await page.getByRole("heading", { level: 1, name: "Messages your divers get" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.main.diverMessages.heading") })
+          .waitFor();
         await capture(page, "settings-diver-messages", scheme);
       });
 
       // Provider OAuth secrets are not configured, so each provider reads as one muted line with no control.
       test(`integrations settings render true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/integrations");
-        await page.getByRole("heading", { level: 1, name: "Integrations" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("settings.data.integrations") })
+          .waitFor();
         await capture(page, "settings-integrations", scheme);
       });
 
@@ -359,10 +381,18 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await seedFacts(request, ["troublePanels", "owedRefund"]);
         await page.goto("/shop/blue-mantis/orders");
-        await page.getByRole("region", { name: "Payments that need a check" }).waitFor();
-        await page.getByRole("region", { name: "Refunds you still owe" }).waitFor();
-        await page.getByRole("region", { name: "Paid after the checkout closed" }).waitFor();
-        await page.getByRole("region", { name: "Refunds that failed" }).waitFor();
+        await page
+          .getByRole("region", { name: staff("orders.index.paymentOps.sectionLabel") })
+          .waitFor();
+        await page
+          .getByRole("region", { name: staff("orders.index.owedRefunds.sectionLabel") })
+          .waitFor();
+        await page
+          .getByRole("region", { name: staff("orders.index.paidAfterClose.sectionLabel") })
+          .waitFor();
+        await page
+          .getByRole("region", { name: staff("orders.index.failedRefunds.sectionLabel") })
+          .waitFor();
         await capture(page, "orders-unconfirmed-and-owed", scheme);
       });
 
@@ -379,9 +409,9 @@ for (const scheme of ["light", "dark"] as const) {
           .first()
           .click();
         // "Diver record", for the reason given below.
-        await page.getByRole("link", { name: "Diver record" }).waitFor();
+        await page.getByRole("link", { name: staff("orders.detail.diverRecord") }).waitFor();
         // The refund control is the subject, so wait for it.
-        await page.getByRole("button", { name: "Refund payment" }).waitFor();
+        await page.getByRole("button", { name: staff("orders.detail.refundPayment") }).waitFor();
         await capture(page, "order-detail-partly-refunded", scheme);
       });
 
@@ -393,7 +423,7 @@ for (const scheme of ["light", "dark"] as const) {
         await ledgerRow.locator('a[href*="/orders/"]').filter({ visible: true }).first().click();
         // Not "Money": the index just left wears it as its `<h1>`, so the wait would resolve on the old page.
         // "Diver record" exists only on the detail page.
-        await page.getByRole("link", { name: "Diver record" }).waitFor();
+        await page.getByRole("link", { name: staff("orders.detail.diverRecord") }).waitFor();
         await capture(page, "order-detail", scheme);
       });
 
@@ -421,7 +451,7 @@ for (const scheme of ["light", "dark"] as const) {
         const ledgerRow = page.locator('ul[aria-labelledby^="orders-day-"] > li');
         await ledgerRow.filter({ visible: true }).first().waitFor();
         await ledgerRow.locator('a[href*="/orders/"]').filter({ visible: true }).first().click();
-        await page.getByRole("link", { name: "Open the departure" }).waitFor();
+        await page.getByRole("link", { name: staff("orders.index.openFilteredTrip") }).waitFor();
         await capture(page, "order-detail-deposit", scheme);
       });
 
@@ -433,7 +463,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings/export");
         await page.getByRole("heading", { level: 1, name: "Export" }).waitFor();
         // The crew sheet (N-43) is the second thing that leaves this page.
-        await page.getByRole("heading", { name: "Crew sheet" }).waitFor();
+        await page.getByRole("heading", { name: staff("settings.crewSheet.heading") }).waitFor();
         await capture(page, "settings-export", scheme);
       });
 
@@ -441,7 +471,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the backups tab renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/backups");
         await page.getByRole("heading", { level: 1, name: "Backups" }).waitFor();
-        await page.getByRole("heading", { name: "Delivery history" }).waitFor();
+        await page.getByRole("heading", { name: staff("backup.history.heading") }).waitFor();
         // The history rows: a capture on the heading alone banks an empty table.
         await page.getByRole("cell", { name: "Failed" }).waitFor();
         await capture(page, "settings-backups", scheme);
@@ -459,7 +489,9 @@ for (const scheme of ["light", "dark"] as const) {
       // The import surface: the honesty table, before any file is chosen.
       test(`the data-import page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/settings/import");
-        await page.getByText("What comes across", { exact: true }).waitFor();
+        await page
+          .getByText(staff("settings.import.comesAcross.heading"), { exact: true })
+          .waitFor();
         await capture(page, "settings-import", scheme);
       });
 
@@ -495,7 +527,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/settings/import?what=gear");
-        await page.getByRole("link", { name: "Download gear CSV template" }).waitFor();
+        await page.getByRole("link", { name: staff("gear.import.downloadTemplate") }).waitFor();
         await page.locator('input[type="file"]').setInputFiles({
           name: "gear.csv",
           mimeType: "text/csv",
@@ -529,7 +561,9 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "settings-dive-site-import", scheme, {
           beforeScreenshot: async () => {
             await logSettingsRail(page, "before-screenshot");
-            const rail = page.getByRole("navigation", { name: "Settings sections" });
+            const rail = page.getByRole("navigation", {
+              name: staff("settings.main.rail.ariaLabel"),
+            });
             await expect(rail.locator('[aria-current="true"]')).toBeVisible();
             await expect(rail.locator('[aria-current="true"]')).toBeInViewport({ ratio: 1 });
           },
@@ -546,8 +580,16 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await seedFacts(request, ["troublePanels", "staffCalendarFeed"]);
         await page.goto("/shop/blue-mantis/settings");
-        await page.getByRole("region", { name: "Photos that didn’t finish deleting" }).waitFor();
-        await page.getByRole("region", { name: "Erasures not finished at Stripe" }).waitFor();
+        await page
+          .getByRole("region", {
+            name: staff("settings.main.dataJobs.mediaDeletions.sectionLabel"),
+          })
+          .waitFor();
+        await page
+          .getByRole("region", {
+            name: staff("settings.main.dataJobs.processorErasures.sectionLabel"),
+          })
+          .waitFor();
         await capture(page, "settings-data-unfinished", scheme);
       });
 
@@ -557,7 +599,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/settings/embed");
         await page.getByRole("heading", { name: "Website embed" }).waitFor();
         // The snippets are a Client Component: wait for a control it renders once mounted.
-        await page.getByRole("button", { name: "Copy" }).first().waitFor();
+        await page
+          .getByRole("button", { name: staff("settings.embed.snippetField.copy") })
+          .first()
+          .waitFor();
         // The preview box is drawn only once its frame has loaded.
         await expect(page.getByTitle(staffCopy("settings.embed.preview"))).not.toHaveClass(
           /\bh-0\b/,
@@ -581,7 +626,7 @@ for (const scheme of ["light", "dark"] as const) {
               exact: true,
             });
             const value = summary.locator(":scope > span").last();
-            await expect(label).toContainText("Credentials");
+            await expect(label).toContainText(staff("staffing.credentials.heading"));
             await expect(value).toHaveText(
               staffCopy("staffing.credentials.onFileCount", { count: 3 }),
             );
@@ -620,7 +665,7 @@ for (const scheme of ["light", "dark"] as const) {
           },
           beforeShot: async () => {
             const date = form.locator('input[name="dateOfBirth"]');
-            const aboard = form.getByRole("group", { name: "Aboard as" });
+            const aboard = form.getByRole("group", { name: staff("desk.dockRider.aboardAs") });
             await expect(date).toBeVisible();
             await expect(aboard).toBeVisible();
             const dateBox = await date.boundingBox();
@@ -669,11 +714,17 @@ for (const scheme of ["light", "dark"] as const) {
         // The invite form opens from its button under the team (ideas item 58).
         const inviteSection = page.locator("#invite");
         await inviteSection.locator("summary").click();
-        await inviteSection.getByLabel("Full name").fill("Priya Nair");
-        await inviteSection.getByLabel("Email").fill(email);
-        await inviteSection.getByLabel("Instructor", { exact: true }).check();
-        await inviteSection.getByRole("button", { name: "Send invite" }).click();
-        await expect(page.getByText("Invite sent")).toBeVisible();
+        await inviteSection
+          .getByLabel(staff("settings.team.invite.fullNameLabel"))
+          .fill("Priya Nair");
+        await inviteSection.getByLabel(staff("settings.team.invite.emailLabel")).fill(email);
+        await inviteSection
+          .getByLabel(staff("settings.team.roleLabels.instructor"), { exact: true })
+          .check();
+        await inviteSection
+          .getByRole("button", { name: staff("settings.team.invite.submit") })
+          .click();
+        await expect(page.getByText(staff("settings.team.notice.invited"))).toBeVisible();
 
         const values = await seedFacts(request, [
           { name: "accountToken", email, purpose: "invite" },
@@ -683,7 +734,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`/invite/${token}`);
         // Streams behind a loading.tsx: wait for the page's own h1.
         await page.locator("h1").first().waitFor();
-        await page.getByLabel("Password", { exact: true }).waitFor();
+        await page.getByLabel(diver("account.common.password"), { exact: true }).waitFor();
         await capture(page, "staff-invite", scheme);
       });
 
@@ -695,7 +746,10 @@ for (const scheme of ["light", "dark"] as const) {
         await seedFacts(request, ["noStaffCalendarFeed"]);
         await page.goto("/shop/blue-mantis/me/calendar");
         // Wait on the panel's button: the panels are Client Components, and the heading resolves first.
-        await page.getByRole("button", { name: "Create subscription link" }).first().waitFor();
+        await page
+          .getByRole("button", { name: staff("calendar.actions.create") })
+          .first()
+          .waitFor();
         await capture(page, "settings-calendar", scheme);
       });
 
@@ -703,7 +757,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the email settings render true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/me/email");
         await page
-          .getByRole("region", { name: "After-hours messages" })
+          .getByRole("region", { name: staff("emailSettings.afterHours.heading") })
           .getByRole("switch")
           .waitFor();
         await capture(page, "settings-email", scheme);

@@ -4,6 +4,9 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { waitForMapTilesToSettle, waitForSelectedMapToSettle } from "./selected-map-capture";
 import { E2E_FROZEN_CLOCK } from "./servers";
@@ -19,6 +22,9 @@ import {
   waitForSiteLibrary,
   waitForSiteMap,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -149,7 +155,9 @@ for (const scheme of ["light", "dark"] as const) {
             await shop.focus();
             await shop.hover();
             await expect(page.locator(".leaflet-site-tooltip")).toHaveCount(1);
-            await expect(page.locator(".leaflet-site-tooltip")).toContainText("Blue Mantis Divers");
+            await expect(page.locator(".leaflet-site-tooltip")).toContainText(
+              diver("notifications.whatsappTemplate.exampleShopName"),
+            );
             await waitForMapTilesToSettle(page);
           },
         });
@@ -180,7 +188,9 @@ for (const scheme of ["light", "dark"] as const) {
       // are the sites the chip leaves.
       test(`the dive-site filters narrow the list and the map (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/dive-sites?difficulty=advanced");
-        await page.getByRole("heading", { level: 1, name: "Dive sites" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("diveSites.list.title") })
+          .waitFor();
         await waitForSiteMap(page);
         await expect(page.getByRole("switch", { name: /Filter by map/ })).toBeVisible();
         await expect(page.getByRole("link", { name: /^Advanced: / })).toBeVisible();
@@ -190,10 +200,16 @@ for (const scheme of ["light", "dark"] as const) {
       // Search and filters stay on the catalog view: same toolbar, same map switch.
       test(`the dive-site catalog keeps its search and filters (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/dive-sites?view=catalog&difficulty=beginner");
-        await page.getByRole("heading", { level: 1, name: "DiveDay common dive sites" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("diveSites.catalog.title") })
+          .waitFor();
         await waitForSiteMap(page);
-        await expect(page.getByRole("searchbox", { name: "Find a site" })).toBeVisible();
-        await expect(page.locator("summary", { hasText: "Filters" })).toBeVisible();
+        await expect(
+          page.getByRole("searchbox", { name: staff("diveSites.list.searchLabel") }),
+        ).toBeVisible();
+        await expect(
+          page.locator("summary", { hasText: staff("diveSites.list.filters") }),
+        ).toBeVisible();
         await expect(page.getByRole("switch", { name: /Filter by map/ })).toBeVisible();
         await capture(page, "dive-sites-catalog-filtered", scheme);
       });
@@ -206,7 +222,9 @@ for (const scheme of ["light", "dark"] as const) {
       // directly and keeps the `dive-sites-catalog` capture name.
       test(`the dive-site catalog renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/dive-sites?view=catalog");
-        await page.getByRole("heading", { level: 1, name: "DiveDay common dive sites" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("diveSites.catalog.title") })
+          .waitFor();
         await waitForSiteMap(page);
         await capture(page, "dive-sites-catalog", scheme, {
           beforeShot: () => expectOverviewMapSites(page, CATALOG_MAP_SITE_COUNT),

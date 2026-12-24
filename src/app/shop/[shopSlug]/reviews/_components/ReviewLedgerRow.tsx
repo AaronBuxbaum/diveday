@@ -22,6 +22,7 @@ export type ReviewReasonWords = Record<ReviewModerationReason, StaffMessageKey>;
 
 export type ReviewGroup = "waiting" | "published" | "hidden";
 
+// length-ok: over the limit when the rule was set
 export function ReviewLedgerRow({
   review,
   group,

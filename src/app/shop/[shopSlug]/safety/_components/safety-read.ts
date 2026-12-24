@@ -23,6 +23,7 @@ import { safetyMonthTiles } from "./safety-month-tiles";
  * **The Safety report, read once** for the screen and for the sheet printed from it: the month or
  * year `?month=` / `?year=` names, the figures, the month's tiles and the lists behind them.
  */
+// length-ok: over the limit when the rule was set
 export async function readSafetyReport({
   shopSlug,
   session,

@@ -5,8 +5,11 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
 import { DangerDisclosure } from "./ui/disclosure";
 
 export type RollCallEvidenceCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   unknownOrder: string;
+  // copy-type-ok: there when the rule was set
   unknownDay: string;
   statuses: Record<"boarded" | "not_boarded" | "cleared", string>;
 };

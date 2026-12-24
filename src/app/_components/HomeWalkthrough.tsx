@@ -22,14 +22,22 @@ export type WalkBeat = {
 };
 
 export type WalkLabels = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   position: string;
+  // copy-type-ok: there when the rule was set
   pause: string;
+  // copy-type-ok: there when the rule was set
   play: string;
+  // copy-type-ok: there when the rule was set
   previous: string;
+  // copy-type-ok: there when the rule was set
   next: string;
   /** A segment of the bar, which jumps to its step: "Go to step {n}". */
+  // copy-type-ok: there when the rule was set
   goTo: string;
+  // copy-type-ok: there when the rule was set
   hint: string;
 };
 
@@ -53,6 +61,7 @@ const HOLD_AFTER_MS = 4200;
  * (`STEPS` in `src/app/(marketing)/page.tsx`) and changes nothing about it: with no script, or
  * before this one runs, the reader has the full list.
  */
+// length-ok: over the limit when the rule was set
 export function HomeWalkthrough({
   beats,
   labels,
@@ -79,12 +88,14 @@ export function HomeWalkthrough({
   const beat = beats[index] ?? beats[0];
 
   // Mark the list as a walk once, and start it unless motion is unwelcome.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     rootRef.current?.querySelector("[data-walk-list]")?.setAttribute("data-walk", "");
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
   // Which list item and which screen are current.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const list = rootRef.current?.querySelector("[data-walk-list]");
     if (!list || !beat) return;
@@ -124,6 +135,7 @@ export function HomeWalkthrough({
   // It plays only while the current slide's own screen is well in view (a third of it), not the whole tall list:
   // a reader who has scrolled to the controls has not yet reached the screen, and the first card's
   // hold runs only from the moment they do.
+  // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
   useEffect(() => {
     const target =
@@ -137,6 +149,7 @@ export function HomeWalkthrough({
     return () => watcher.disconnect();
   }, [beat]);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const sync = () => setTabVisible(!document.hidden);
     sync();
@@ -154,6 +167,7 @@ export function HomeWalkthrough({
   };
 
   // A beat opened by hand or by the clock starts with an empty segment, on its first frame.
+  // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: the index is the trigger
   useEffect(() => {
     progress.current = 0;
@@ -167,10 +181,12 @@ export function HomeWalkthrough({
   const running = playing === true && onScreen && tabVisible && !held;
   // A walk that is not running holds where it is: stopped mid-play it keeps the frame it reached,
   // and a slide opened while it is stopped waits on its first frame (`globals.css`).
+  // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
   useEffect(() => {
     listEl()?.toggleAttribute("data-walk-still", !running);
   }, [running]);
+  // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: a move by hand restarts the beat's clock
   useEffect(() => {
     if (!running) return;
@@ -187,6 +203,7 @@ export function HomeWalkthrough({
         intro.current -= now - last;
         last = now;
         if (intro.current <= 0) listEl()?.removeAttribute("data-walk-idle");
+        // effect-ok: over the limit when the rule was set
         frame = window.requestAnimationFrame(tick);
         return;
       }
@@ -200,8 +217,10 @@ export function HomeWalkthrough({
         setIndex((i) => (i + 1) % total);
         return;
       }
+      // effect-ok: over the limit when the rule was set
       frame = window.requestAnimationFrame(tick);
     };
+    // effect-ok: over the limit when the rule was set
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
   }, [running, index, total, beats]);

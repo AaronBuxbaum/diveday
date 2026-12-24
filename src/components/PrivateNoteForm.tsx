@@ -5,9 +5,13 @@ import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form
 export type PrivateNoteAction = (formData: FormData) => void | Promise<void>;
 
 export type PrivateNoteFormCopy = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   placeholder?: string;
+  // copy-type-ok: there when the rule was set
   add: string;
+  // copy-type-ok: there when the rule was set
   adding: string;
 };
 

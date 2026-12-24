@@ -8,15 +8,12 @@ import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  * Git merge drivers for the files this repo generates, so a merge never stops on them.
  *
  * Restacking merges every layer into the one above, and on 2026-10-05..12 the files that
- * conflicted most were not anyone's code: `scripts/ratchets.json` (30 merges),
+ * conflicted most were not anyone's code: a stored-counts file since removed (30 merges),
  * `src/db/export/__snapshots__/bundle.shop.snap` (10), the generated glossary and ADR indexes.
  * Each stop cost a session a conflict read, a hand resolution and often a red CI round. Every
  * one of these files is rewritten by a command, so the right resolution is mechanical:
  *
- * - `diveday-ratchets` merges `scripts/ratchets.json` as JSON, key by key. A count both sides
- *   moved takes the larger, which no guard can refuse as growth; `pnpm regen` then banks the
- *   true number. Absorb logs are unioned, so neither side's recorded reason is lost.
- * - `diveday-durations` merges `scripts/test-durations.json` (path → milliseconds) the same way
+ * - `diveday-durations` merges `scripts/test-durations.json` (path → milliseconds) as JSON, taking the larger number,
  *   and writes it in `merge-test-durations.mjs`'s code-unit key order, so a merge does not
  *   reorder the file. It had no driver until 2026-10-13, when two layer merges stopped on it.
  * - `diveday-generated` merges line by line and settles a clashing hunk with our side
@@ -30,10 +27,6 @@ import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const DRIVERS = {
-  "diveday-ratchets": {
-    name: "DiveDay ratchet counts (larger count wins; pnpm regen banks the truth)",
-    driver: "node scripts/merge-drivers.mjs ratchets %O %A %B %P",
-  },
   "diveday-durations": {
     name: "DiveDay test durations (larger duration wins; the next refresh measures again)",
     driver: "node scripts/merge-drivers.mjs durations %O %A %B %P",
@@ -74,24 +67,6 @@ export function mergeJson(base, ours, theirs) {
   return ours;
 }
 
-/** The ratchet file merged, in the shape `writeRatchet` writes. */
-export function mergeRatchetText(baseText, oursText, theirsText) {
-  const parse = (text) => {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return {};
-    }
-  };
-  const merged = mergeJson(parse(baseText), JSON.parse(oursText), JSON.parse(theirsText));
-  const { "//": note, ...guards } = merged;
-  const ordered = {
-    ...(note === undefined ? {} : { "//": note }),
-    ...Object.fromEntries(Object.entries(guards).sort(([a], [b]) => a.localeCompare(b))),
-  };
-  return `${JSON.stringify(ordered, null, 2)}\n`;
-}
-
 /** The durations file merged, in the shape `merge-test-durations.mjs` writes. */
 export function mergeDurationsText(baseText, oursText, theirsText) {
   let base = {};
@@ -109,22 +84,6 @@ export function mergeDurationsText(baseText, oursText, theirsText) {
 
 const NOTE = (file) =>
   `merge-drivers: ${file} merged mechanically; run \`pnpm regen\` before you commit the merge.`;
-
-function ratchets([base, ours, theirs, file]) {
-  try {
-    const text = mergeRatchetText(
-      readFileSync(base, "utf8"),
-      readFileSync(ours, "utf8"),
-      readFileSync(theirs, "utf8"),
-    );
-    writeFileSync(ours, text);
-  } catch {
-    // Unparseable on one side: fall back to a line merge that settles clashes our way.
-    return generated([base, ours, theirs, file]);
-  }
-  console.error(NOTE(file));
-  return 0;
-}
 
 function durations([base, ours, theirs, file]) {
   try {
@@ -167,8 +126,8 @@ function gitRunner(cwd) {
  *
  * Every session start calls this. In a linked worktree `--local` is the clone's one shared
  * `.git/config`, so parallel starts used to contend for `config.lock` with eight writes each;
- * the loser returned false, nobody read it, and its next restack stopped on `ratchets.json`
- * exactly as before the drivers existed (2026-10-13 re-review, item 20). Now a definition that
+ * the loser returned false, nobody read it, and its next restack stopped on a generated
+ * file exactly as before the drivers existed (2026-10-13 re-review, item 20). Now a definition that
  * already reads back as wanted is not written at all, so the usual start writes nothing, and a
  * write that loses the race still counts as installed when the winner wrote the same value.
  */
@@ -192,7 +151,6 @@ export function install(cwd = ROOT, { git = gitRunner(cwd) } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
-  if (command === "ratchets") process.exit(ratchets(args));
   if (command === "durations") process.exit(durations(args));
   if (command === "generated") process.exit(generated(args));
   if (command === "install") {
@@ -200,8 +158,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(ok ? "merge-drivers: installed in .git/config" : "merge-drivers: install failed");
     process.exit(ok ? 0 : 1);
   }
-  console.error(
-    "usage: node scripts/merge-drivers.mjs install | ratchets|durations|generated %O %A %B %P",
-  );
+  console.error("usage: node scripts/merge-drivers.mjs install | durations|generated %O %A %B %P");
   process.exit(2);
 }

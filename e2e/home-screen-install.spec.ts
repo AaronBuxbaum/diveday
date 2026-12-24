@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -6,8 +7,9 @@ import {
   INSTALL_SAFARI_UA,
   offerNativeInstall,
 } from "./home-screen-install-helper";
-
 import { mintOnboardFormPath } from "./setup-link";
+
+const diver = diverTranslator("en-US");
 
 const t = staffTranslator("en-US");
 const hint = "[data-home-screen-install]";
@@ -155,7 +157,7 @@ test.describe("home-screen entry on the first morning", () => {
       .locator('input[name="ownerPassword"]')
       .filter({ visible: true })
       .fill("owner-pass-123");
-    await page.getByRole("button", { name: "Create your shop" }).click();
+    await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
     await expect(page).toHaveURL(new RegExp(`/shop/${slug}$`));
     const primary = page.locator('[data-first-run-primary="true"]');
     await expect(primary).toBeVisible();

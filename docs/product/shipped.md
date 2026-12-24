@@ -6,7 +6,7 @@ lives in [features/roadmap.md](features/roadmap.md), which this file keeps unclu
 
 One line per shipped slice, newest first, with a link to its ADR or doc: move an item here when
 its slice ships, and delete it when the feature is removed. If code and this list disagree, one of
-them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that is not in the tree.
+them is wrong — fix it. `pnpm check:repo docs` refuses a backticked code path that is not in the tree.
 
 - **A shop is free, with no trial, and every price line follows the configuration** (built
   2026-11-24): The 14-day trial is gone: no trial timer, no "Free trial, N days left" or "Trial

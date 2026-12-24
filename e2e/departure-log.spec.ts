@@ -1,11 +1,9 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import {
-  offlineCopySaved,
-  openDeckPerson,
-  openIfClosed,
-  openTripFromBoard,
-  openTripTab,
-} from "./helpers";
+import { offlineCopySaved, openDeckPerson, openTripFromBoard, openTripTab } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -41,7 +39,9 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
   await page.getByRole("button", { name: "Record Tom Okafor aboard", exact: true }).click();
   await expect(page.locator("[data-deck-receipt]")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tom Okafor", exact: true })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Aboard recorded" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("manifest.deck.savedAboard") }),
+  ).toBeVisible();
 
   // The manifest keeps the printer and nothing else — this door moved.
   await expect(page.getByRole("link", { name: "Departure log" })).toHaveCount(0);
@@ -72,21 +72,25 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
   ).toBeVisible();
 
   // The roll-call write just recorded is on the timeline, attributed.
-  await expect(page.getByRole("heading", { name: "Roll-call timeline" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }),
+  ).toBeVisible();
   await expect(page.getByText("Recorded by Dana Reyes").first()).toBeVisible();
 
   // Waiver status renders as status; a diver with none gets a stated absence
   // (Priya is the reef trip's unsigned straggler), never a blank row.
   await expect(
-    page.getByRole("heading", { name: "Certification evidence and waiver status" }),
+    page.getByRole("heading", { name: staff("incidentExport.evidenceHeading") }),
   ).toBeVisible();
-  await expect(page.getByText("No current signed waiver on record.").first()).toBeVisible();
+  await expect(page.getByText(staff("incidentExport.waiverNotSigned")).first()).toBeVisible();
 
   // Who dived with whom is on the document — the pairing staff recorded, not a
   // derived verdict about it. Tom Okafor and Lena Fischer are the seeded reef
   // pair (src/db/seed/buddy-teams.ts), so each names the other.
   const roster = page.getByRole("table").first();
-  await expect(roster.getByRole("columnheader", { name: "Buddy team" })).toBeVisible();
+  await expect(
+    roster.getByRole("columnheader", { name: staff("incidentExport.colBuddy") }),
+  ).toBeVisible();
   // Anchored on the numbered Diver cell, not row text: a pairing prints both
   // names, so "Tom Okafor" appears in two rows and a row-level text filter
   // would be a strict-mode violation by construction.
@@ -104,13 +108,15 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
   await expect(rowFor("02 Tom Okafor")).toContainText(/Recorded by \w/);
   // Priya is deliberately unteamed: that is a normal boat, and the document
   // says so in words rather than leaving the cell blank.
-  await expect(rowFor("01 Priya Sharma")).toContainText("No buddy team recorded");
+  await expect(rowFor("01 Priya Sharma")).toContainText(staff("incidentExport.noBuddyRecorded"));
   // The seeded trio is a divemaster leading two divers. The crew member is
   // marked as crew, and the crew table names the teams she led.
   await expect(rowFor("04 Diego Alvarez")).toContainText("June Park");
   await expect(rowFor("04 Diego Alvarez")).toContainText("Keiko Tanaka (crew)");
   const crewTable = page.getByRole("table").nth(1);
-  await expect(crewTable.getByRole("columnheader", { name: "Buddy teams" })).toBeVisible();
+  await expect(
+    crewTable.getByRole("columnheader", { name: staff("incidentExport.colCrewTeams") }),
+  ).toBeVisible();
   await expect(
     crewTable.getByRole("row").filter({ hasText: "Keiko Tanaka" }).first(),
   ).toContainText("Team 02");
@@ -118,22 +124,28 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
   // The pairing trail in the timeline: a pairing cannot be rewritten or erased
   // after an incident without a mark.
   const timeline = page.locator("section", {
-    has: page.getByRole("heading", { name: "Roll-call timeline" }),
+    has: page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }),
   });
-  await expect(timeline.getByText("Buddy team formed").first()).toBeVisible();
+  await expect(
+    timeline.getByText(staff("incidentExport.timelineBuddyFormed")).first(),
+  ).toBeVisible();
   await expect(timeline.getByText(/Members at that moment: .*Tom Okafor/).first()).toBeVisible();
 
   // The shop's own pre-departure checklist (ADR 20260824-pre-departure-safety-check):
   // seeded (src/db/seed/pre-departure-checklist.ts) but never tapped on this
   // departure, so every line states its absence rather than rendering blank.
-  await expect(page.getByRole("heading", { name: "Pre-departure check" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("incidentExport.checklistHeading") }),
+  ).toBeVisible();
   const checklistTable = page.getByRole("table").filter({ hasText: "VHF radio checked" });
   await expect(
     checklistTable.getByRole("row").filter({ hasText: "VHF radio checked" }),
-  ).toContainText("Not checked");
+  ).toContainText(staff("incidentExport.checklistNotChecked"));
 
   // The departure's incident reports end the document, and none is stated, not left blank.
-  await expect(page.getByRole("heading", { name: "Incident reports" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("incidentExport.reportsHeading") }),
+  ).toBeVisible();
   await expect(page.getByText(/^No incident report has been started/)).toBeVisible();
 
   // The tamper-evidence code: a full SHA-256 in the footer, with its recipe's version.
@@ -162,7 +174,9 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
       '.paper-sheet-frame:not([data-paper-print-only]) section[aria-labelledby="incident-crew-heading"] img',
     ),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Roll-call timeline" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }),
+  ).toBeVisible();
 });
 
 test("a trip id that is not this shop's renders the not-found refusal, never a document", async ({
@@ -174,12 +188,14 @@ test("a trip id that is not this shop's renders the not-found refusal, never a d
   // e2e/tenant-isolation.spec.ts). The not-found backstop must render, and
   // not one fact of the document may accompany it.
   await page.goto("/shop/blue-mantis/trips/00000000-0000-0000-0000-0000000000ff/log");
-  await expect(page.getByRole("heading", { name: "We couldn’t find that page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: staff("shared.notFound.heading") })).toBeVisible();
   // Zero document content: no kicker/entry label, no section headings, no
   // integrity code — nothing an authority-facing document is made of.
   await expect(page.getByText("Departure log")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Roll-call timeline" })).toHaveCount(0);
-  await expect(page.getByText("Integrity code (SHA-256)")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }),
+  ).toHaveCount(0);
+  await expect(page.getByText(staff("incidentExport.footerHashLabel"))).toHaveCount(0);
   await expect(page.getByText(/^[0-9a-f]{64}$/)).toHaveCount(0);
 });
 
@@ -204,7 +220,7 @@ test.describe("the log is the owner's to produce", () => {
     // Wrapped up's More is theirs to read; this one door is not in it.
     await page.goto(`${tripUrl.pathname.replace(/\/manifest$/, "")}?phase=wrapped`);
     await openIfClosed(page.locator("details#wrapped-more"));
-    await expect(page.getByRole("link", { name: "View public page" })).toBeVisible();
+    await expect(page.getByRole("link", { name: staff("trips.about.viewPublic") })).toBeVisible();
     await expect(page.getByRole("link", { name: "Departure log" })).toHaveCount(0);
 
     // And the route itself refuses, however it was reached — a bookmark, a
@@ -218,7 +234,9 @@ test.describe("the log is the owner's to produce", () => {
     await page.waitForURL(/\/shop\/blue-mantis(\?|$)/);
     await expect(page.getByText(/[Oo]nly an owner can generate/)).toBeVisible();
     // Not one fact of the document travels with the refusal.
-    await expect(page.getByRole("heading", { name: "Roll-call timeline" })).toHaveCount(0);
-    await expect(page.getByText("Integrity code (SHA-256)")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }),
+    ).toHaveCount(0);
+    await expect(page.getByText(staff("incidentExport.footerHashLabel"))).toHaveCount(0);
   });
 });

@@ -26,13 +26,20 @@ export function CallNoteAssist({
 }: {
   read: (text: string) => Promise<CallNoteReading | null>;
   words: {
+    // copy-type-ok: there when the rule was set
     label: string;
+    // copy-type-ok: there when the rule was set
     hint: string;
+    // copy-type-ok: there when the rule was set
     optional: string;
+    // copy-type-ok: there when the rule was set
     fill: string;
+    // copy-type-ok: there when the rule was set
     filling: string;
     /** "On file: {name}". */
+    // copy-type-ok: there when the rule was set
     onFile: string;
+    // copy-type-ok: there when the rule was set
     nothing: string;
   };
 }) {

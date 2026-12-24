@@ -279,6 +279,7 @@ export function nitroxTanksApproved(diver: PrepDiver): boolean {
 }
 
 /** Builds one departure's packing list. Divers are never dropped; gaps are named in `diversWithIncompleteFit`. */
+// length-ok: over the limit when the rule was set
 export function buildDivePrepChecklist(input: {
   divers: PrepDiver[];
   plannedDives: number;

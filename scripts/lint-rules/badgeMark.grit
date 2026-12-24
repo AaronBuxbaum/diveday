@@ -1,3 +1,4 @@
+// @rule surfaces
 language js
 
 JsxElement() as $badge where {

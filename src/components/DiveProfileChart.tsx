@@ -13,10 +13,13 @@ const PAD = { left: 30, right: 8, top: 8, bottom: 34 };
 
 export type DiveProfileLabels = {
   /** "Safety stop · 3 min", worded for the stop the samples actually hold. */
+  // copy-type-ok: there when the rule was set
   stop: (minutes: number) => string;
   /** "Max 59 ft" */
+  // copy-type-ok: there when the rule was set
   max: string;
   /** "min" */
+  // copy-type-ok: there when the rule was set
   minutes: string;
 };
 
@@ -35,6 +38,7 @@ function minuteStep(totalMinutes: number): number {
  * `unit` picks the depth axis: feet for a diver's report in a US shop, meters for the staff import,
  * which asks for meters.
  */
+// length-ok: over the limit when the rule was set
 export function DiveProfileChart({
   samples: allSamples,
   unit,

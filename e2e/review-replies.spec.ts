@@ -1,8 +1,12 @@
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { expect, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const savedPendingCopy = diverTranslator("en-US")("reviews.savedPending");
 
@@ -24,8 +28,8 @@ test("an owner replies under a published review, and the reply reaches the publi
   // A diver's review with words, published by staff, so it leads every list.
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
-  await page.getByLabel("Anything you’d tell another diver?").fill(comment);
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByLabel(diver("reviews.commentLabel")).fill(comment);
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
   await expect(page.getByText(savedPendingCopy)).toBeVisible();
 
   await signInAsOwner(page);
@@ -34,18 +38,18 @@ test("an owner replies under a published review, and the reply reaches the publi
   await waiting
     .locator("li")
     .filter({ hasText: comment })
-    .getByRole("button", { name: "Publish" })
+    .getByRole("button", { name: staff("reviews.publish") })
     .click();
-  await expect(page.getByText("Review published to your schedule page")).toBeVisible();
+  await expect(page.getByText(staff("reviews.notice.published"))).toBeVisible();
 
   const row = page
     .getByRole("region", { name: /^Published/ })
     .locator("li")
     .filter({ hasText: comment });
-  await row.getByRole("button", { name: "Reply in public" }).click();
-  await row.getByLabel("Your reply").fill(reply);
-  await row.getByRole("button", { name: "Save reply" }).click();
-  await expect(row.getByText("Reply published")).toBeVisible();
+  await row.getByRole("button", { name: staff("reviews.reply.open") }).click();
+  await row.getByLabel(staff("reviews.reply.fieldLabel")).fill(reply);
+  await row.getByRole("button", { name: staff("reviews.reply.save") }).click();
+  await expect(row.getByText(staff("reviews.reply.replied"))).toBeVisible();
   await expect(row.getByText(/^Reply from /)).toBeVisible();
   await expect(row.getByText(reply)).toBeVisible();
 
@@ -57,9 +61,9 @@ test("an owner replies under a published review, and the reply reaches the publi
 
   // Deleted, it is gone from the public page as well.
   await page.goto("/shop/blue-mantis/reviews");
-  await row.getByRole("button", { name: "Delete", exact: true }).click();
-  await row.getByRole("button", { name: "Delete reply" }).click();
-  await expect(row.getByText("Reply deleted")).toBeVisible();
+  await row.getByRole("button", { name: staff("reviews.reply.delete"), exact: true }).click();
+  await row.getByRole("button", { name: staff("reviews.reply.deleteConfirm") }).click();
+  await expect(row.getByText(staff("reviews.reply.deleted"))).toBeVisible();
   await page.goto("/s/blue-mantis/reviews");
   await expect(publicReview).toHaveCount(1);
   await expect(publicReview.locator("[data-review-reply]")).toHaveCount(0);

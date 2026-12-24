@@ -1,17 +1,21 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
   daysFromNow,
   e2eNow,
   findTripOnBoard,
-  openIfClosed,
   openThreadStep,
   openTripAbout,
   threadStatus,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const fitKeptByCrewKeikoBCDMCopy = diverTranslator("en-US")("ready.fitKeptByCrew", {
   name: "Keiko Tanaka",
@@ -46,8 +50,8 @@ test.describe("staff-prepared trip", () => {
     await openTripAbout(page);
     const requirements = page.locator("details#requirements");
     await openIfClosed(requirements);
-    await requirements.getByLabel("Require payment to board").check();
-    await requirements.getByRole("button", { name: "Save requirements" }).click();
+    await requirements.getByLabel(staff("trips.requirements.requirePayment")).check();
+    await requirements.getByRole("button", { name: staff("trips.requirements.save") }).click();
     // Wait for the save's redirect: dropping the session mid-flight lands it on /sign-in.
     await expect(page.getByRole("status")).toContainText("requirements updated");
     // The visitor below is anyone without the staff cookie (see
@@ -56,7 +60,7 @@ test.describe("staff-prepared trip", () => {
 
     await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")
@@ -76,8 +80,10 @@ test.describe("staff-prepared trip", () => {
 
     // Both ride inside Day-of details, which gates on neither (ADR 20260827-the-divers-thread).
     await openThreadStep(page, "dayof");
-    await expect(page.getByRole("heading", { name: "Want a pickup?" })).toBeVisible();
-    await expect(page.getByLabel("Where you’re staying")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: diver("ready.hotelPickupLabel") }),
+    ).toBeVisible();
+    await expect(page.getByLabel(diver("ready.hotelPickupFieldLabel"))).toBeVisible();
   });
 
   /** Shared by two tests that together did not fit the 15s budget on a loaded machine. */
@@ -99,7 +105,7 @@ test.describe("staff-prepared trip", () => {
     await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
     // Scoped to the trip list: other lists on the page never carry a trip's title.
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")
@@ -126,10 +132,10 @@ test.describe("staff-prepared trip", () => {
     // The status is said once (ADR 20260827-the-divers-thread, decision 3).
     await expect(threadStatus(page)).toHaveCount(1);
     await expect(threadStatus(page)).toContainText("Next:");
-    await expect(page.getByText("Gear and sizes")).toBeVisible();
+    await expect(page.getByText(diver("thread.stepGear"))).toBeVisible();
     // At most one step is open at rest: the waiver's, as the first thing on this diver.
     await expect(page.locator("[data-thread-step] details[open]")).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Sign your waiver" })).toBeVisible();
+    await expect(page.getByRole("button", { name: diver("ready.signWaiver") })).toBeVisible();
     // The emergency contact is asked only by the waiver: asking twice is how a
     // diver ends up correcting the copy the crew is not reading.
     await expect(page.getByRole("heading", { name: "Emergency contact" })).toHaveCount(0);
@@ -137,25 +143,29 @@ test.describe("staff-prepared trip", () => {
     // Written to the note column alone, so it cannot blank the sizes beside it;
     // one Save keeps the pickup answered beside it too.
     await openThreadStep(page, "dayof");
-    await page.getByLabel("Anything else the crew should know?").fill("Titanium hip, I run heavy.");
-    await page.getByLabel("Where you’re staying").fill("Ocean Pointe, room 12");
-    await page.getByRole("button", { name: "Save day-of details" }).click();
+    await page.getByLabel(diver("rental.anythingElse")).fill("Titanium hip, I run heavy.");
+    await page.getByLabel(diver("ready.hotelPickupFieldLabel")).fill("Ocean Pointe, room 12");
+    await page.getByRole("button", { name: diver("ready.dayOfSave") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved. The crew will see your answers" }),
     ).toBeVisible();
     // Re-opened first: the save redirects, and the fresh render opens whichever
     // step is first on the diver.
     await openThreadStep(page, "dayof");
-    await expect(page.getByLabel("Anything else the crew should know?")).toHaveValue(
+    await expect(page.getByLabel(diver("rental.anythingElse"))).toHaveValue(
       "Titanium hip, I run heavy.",
     );
-    await expect(page.getByLabel("Where you’re staying")).toHaveValue("Ocean Pointe, room 12");
+    await expect(page.getByLabel(diver("ready.hotelPickupFieldLabel"))).toHaveValue(
+      "Ocean Pointe, room 12",
+    );
 
     // One card says the address, phone, email and map link.
     const arrivalCard = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Where to go" }) });
-    await expect(arrivalCard.getByText("Blue Mantis Divers")).toBeVisible();
+      .filter({ has: page.getByRole("heading", { name: diver("trip.arrivalHeading") }) });
+    await expect(
+      arrivalCard.getByText(diver("notifications.whatsappTemplate.exampleShopName")),
+    ).toBeVisible();
     await expect(arrivalCard.getByText("100 Ocean Drive")).toBeVisible();
     await expect(arrivalCard.getByText("Key Largo, FL 33037")).toBeVisible();
     await expect(
@@ -170,14 +180,14 @@ test.describe("staff-prepared trip", () => {
     // answer round-trips and the row settles.
     await openThreadStep(page, "dayof");
     await page
-      .getByLabel("When did you last dive?")
-      .selectOption({ label: "More than five years ago" });
-    await page.getByRole("button", { name: "Save day-of details" }).click();
+      .getByLabel(diver("ready.lastDivedHeading"))
+      .selectOption({ label: diver("ready.diveRecency.over_five_years") });
+    await page.getByRole("button", { name: diver("ready.dayOfSave") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved. The crew will see your answers" }),
     ).toBeVisible();
     // The settled line reads without opening anything, and the figure moved.
-    await expect(page.getByText("More than five years ago")).toBeVisible();
+    await expect(page.getByText(diver("ready.diveRecency.over_five_years"))).toBeVisible();
   });
 
   // story: BOOK-05
@@ -187,13 +197,14 @@ test.describe("staff-prepared trip", () => {
     const title = await bookStaffPreparedTrip(page);
     // Cancelling revokes this very token, so the confirmation is served through
     // the relaxed-revocation branch a unit test cannot reach.
-    await page.getByRole("button", { name: "Cancel my seat" }).click();
-    await page.getByRole("button", { name: "Yes, cancel my seat" }).click();
-    await expect(page.getByRole("heading", { name: "This booking was canceled" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "See what’s coming up" })).toHaveAttribute(
-      "href",
-      /^\/s\/[^/]+$/,
-    );
+    await page.getByRole("button", { name: diver("ready.cancelSpot") }).click();
+    await page.getByRole("button", { name: diver("ready.cancelConfirmButton") }).click();
+    await expect(
+      page.getByRole("heading", { name: diver("ready.cancelledHeading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: diver("ready.cancelledSeeSchedule") }),
+    ).toHaveAttribute("href", /^\/s\/[^/]+$/);
 
     // `/ready` reopened later without `?cancelled=1` (as from the reminder email)
     // still names the shop.
@@ -209,17 +220,20 @@ test.describe("staff-prepared trip", () => {
 
     // A cancelled seat must not be mailed a working link back into it, so the
     // rescue refuses; the successful send is in readiness-link-rescue.test.ts.
-    await page.getByRole("button", { name: "Email me a fresh link" }).click();
+    await page.getByRole("button", { name: diver("ready.emailFreshLink") }).click();
     await expect(page.getByText(/can.t send a new link for this booking/)).toBeVisible();
     // The refusal names no address, so the diver's own is not on the page.
     await expect(page.locator("body")).not.toContainText("nemo-");
     // Tapping again can never change a cancelled seat, so the button goes.
-    await expect(page.getByRole("button", { name: "Email me a fresh link" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: diver("ready.emailFreshLink") })).toHaveCount(0);
 
     // The seat is genuinely back on the boat: six seats read as six again.
     await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
     await expect(
-      page.getByRole("list", { name: "Upcoming trips" }).locator("li").filter({ hasText: title }),
+      page
+        .getByRole("list", { name: diver("schedule.tripListLabel") })
+        .locator("li")
+        .filter({ hasText: title }),
     ).toContainText("6 seats");
   });
 });
@@ -229,7 +243,10 @@ test("a tampered readiness token reveals nothing, and still leaves a door", asyn
   await page.goto("/ready/not-a-real-token");
   await expect(page.getByRole("heading", { name: /This link no longer works/ })).toBeVisible();
   // No shop to name, so DiveDay's own door rather than a dead end.
-  await expect(page.getByRole("link", { name: "Go to DiveDay" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: diver("common.diveDayDoor") })).toHaveAttribute(
+    "href",
+    "/",
+  );
 });
 
 // A forged course-forms link opens no form and falls back to the prep link.
@@ -250,7 +267,7 @@ test("a booked diver's thread carries the packing list, and no briefing deck", a
   test.setTimeout(60_000);
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Molasses & French" })
     .getByRole("link")
@@ -262,7 +279,7 @@ test("a booked diver's thread carries the packing list, and no briefing deck", a
   await page.getByRole("button", { name: /^Book/ }).click();
   await expect(page).toHaveURL(/\/ready\//);
 
-  await expect(page.getByRole("heading", { name: "Pack with confidence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toBeVisible();
   // The suit: this page has no conditions card, so the packing list is the only
   // place it can say anything about the water.
   await expect(page.getByText(/most divers are comfortable in a 3 mm/i)).toBeVisible();
@@ -281,7 +298,7 @@ test("a link into one step of the thread opens that step", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Molasses & French" })
     .getByRole("link")
@@ -318,7 +335,7 @@ test("a returning diver is asked once, and answering one fact leaves the others 
 
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: "Two-Tank Reef — Molasses & French" })
     .getByRole("link")
@@ -343,11 +360,11 @@ test("a returning diver is asked once, and answering one fact leaves the others 
   await expect(page.locator('[data-thread-step="gear"]')).toHaveCount(0);
   // The question is a step of the thread, not a thing that jumps the queue.
   await expect(threadStatus(page)).toContainText("of 4 done");
-  await expect(threadStatus(page)).toContainText("Next: sign your waiver");
+  await expect(threadStatus(page)).toContainText(diver("thread.next.signWaiver"));
 
   const changes = await openThreadStep(page, "changes");
-  await expect(changes.getByText("Sizes")).toBeVisible();
-  await expect(changes.getByText("Tanks")).toBeVisible();
+  await expect(changes.getByText(diver("ready.changesSizesLabel"))).toBeVisible();
+  await expect(changes.getByText(diver("ready.changesTanksLabel"))).toBeVisible();
   await expect(changes.getByText("Emergency contact")).toBeVisible();
   await expect(changes.getByText(/BCD M/)).toBeVisible();
   await expect(changes.getByText(fitKeptByCrewKeikoBCDMCopy)).toBeVisible();
@@ -355,26 +372,29 @@ test("a returning diver is asked once, and answering one fact leaves the others 
 
   const before = await threadStatus(page).innerText();
 
-  await changes.getByRole("button", { name: "Nothing changed" }).click();
-  await expect(page.getByText("Thanks for checking.")).toBeVisible();
+  await changes.getByRole("button", { name: diver("ready.changesNothing") }).click();
+  await expect(page.getByText(diver("ready.savedChanges"))).toBeVisible();
   // No new sentence for one fact, and nothing saying "you confirmed".
   await expect(page.locator('[data-thread-step="changes"]')).toContainText(
-    "Your sizes are with the crew.",
+    diver("ready.gearOnFile"),
   );
   expect(await threadStatus(page).innerText()).not.toBe(before);
 
   // A post to one fact may never reach another's columns. Each fact is its own
   // `<details>` inside the step, so wait on that door's `open` attribute.
   const reopened = await openThreadStep(page, "changes");
-  const tanks = reopened.locator("details").filter({ hasText: "Air or nitrox?" }).first();
+  const tanks = reopened
+    .locator("details")
+    .filter({ hasText: diver("ready.tanksLegend") })
+    .first();
   await tanks.locator(":scope > summary").click();
   await expect(tanks).toHaveAttribute("open", "");
-  await tanks.getByLabel("Air or nitrox?").selectOption("on");
-  await tanks.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Tank choice saved")).toBeVisible();
+  await tanks.getByLabel(diver("ready.tanksLegend")).selectOption("on");
+  await tanks.getByRole("button", { name: diver("ready.saveChange") }).click();
+  await expect(page.getByText(diver("ready.savedTanks"))).toBeVisible();
 
   const after = await openThreadStep(page, "changes");
-  await expect(after.getByText("Nitrox").first()).toBeVisible();
+  await expect(after.getByText(diver("ready.tanksNitrox")).first()).toBeVisible();
   await expect(after.getByText(/BCD M/)).toBeVisible();
   await expect(after.getByText(/Marisol Vega/)).toBeVisible();
 });

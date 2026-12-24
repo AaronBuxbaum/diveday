@@ -19,6 +19,7 @@ export function WaitlistConfirmation({
 }) {
   const t = useTranslations();
   const heading = useRef<HTMLHeadingElement>(null);
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // The submitted form (and its focused button) has gone.
     if (document.activeElement === document.body) {

@@ -1,6 +1,6 @@
 # source-reading-tests
 
-`scripts/check-source-reading-tests.mjs` finds the tests under `src` (`*.test.*` and `*.spec.*`, any of `.ts .tsx .mts .cts .js .jsx .mjs .cjs`) that read a product source file as text, and holds them to a named list in `scripts/ratchets.json` (section `source-reading-tests`, each file with its number of reads). A test that is not on the list and reads source is refused; a listed test that reads more is refused; a test that leaves the list or reads less must be banked with `node scripts/check-source-reading-tests.mjs --write`, so the list only shrinks.
+`scripts/check-source-reading-tests.mjs` finds the tests under `src` (`*.test.*` and `*.spec.*`, any of `.ts .tsx .mts .cts .js .jsx .mjs .cjs`) that read a product source file as text, and refuses each unless it says `// source-read-ok: <why>`. The tag covers the file; one with no reason, or in a test that reads no source, is refused.
 
 Such a test asserts on substrings of the code: it passes when the screen is broken and fails on a harmless refactor. Render the component or call the function and assert on what a person sees or what comes back (`src/app/shop/[shopSlug]/gear/rentals/_components/RentOutPanel.composition.test.ts`). A rule about the shape of code is a GritQL rule under `scripts/lint-rules/` or a `check:repo` guard.
 

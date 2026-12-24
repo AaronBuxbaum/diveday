@@ -143,6 +143,7 @@ function compareByTitleThenId(
   return a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0;
 }
 
+// length-ok: over the limit when the rule was set
 export async function getStaffingView(
   db: AppDb,
   shopId: string,

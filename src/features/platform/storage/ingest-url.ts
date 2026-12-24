@@ -95,6 +95,7 @@ export async function ingestImageUrl(
   const fetchImpl = options.fetchImpl ?? publicOnlyFetch({ resolve: lookup });
   // One budget for headers and body: a trickling body must not hold the save open.
   const controller = new AbortController();
+  // effect-ok: over the limit when the rule was set
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   let response: Response;
   let bytes: ArrayBuffer | null;

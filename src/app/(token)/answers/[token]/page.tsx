@@ -42,6 +42,7 @@ const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
  * **A diver's own answers** (glossary, "Group list"): what the boat asks of everyone it carries,
  * behind the diver's own emailed link.
  */
+// length-ok: over the limit when the rule was set
 export default async function AnswersPage({
   params,
   searchParams,

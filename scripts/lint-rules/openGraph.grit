@@ -1,6 +1,8 @@
 // Every openGraph block under src/app spreads openGraphSite or sharedLinkCard. Next merges
 // metadata shallowly, so a page-level openGraph replaces the root layout's and og:site_name and
 // og:type leave with it, a failure that only shows in someone else's chat window.
+//
+// @rule surfaces
 language js
 
 JsPropertyObjectMember(name=$key, value=$block) as $member where {

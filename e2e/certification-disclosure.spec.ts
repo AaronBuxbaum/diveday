@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 for (const width of [390, 1280]) {
   test.describe(`${width}px`, () => {
@@ -16,9 +19,13 @@ for (const width of [390, 1280]) {
     }) => {
       await seedFacts(request, [{ name: "claudeAssists" }], { slug: privateShop.slug });
       await page.goto(`/shop/${privateShop.slug}/divers`);
-      await page.getByRole("searchbox", { name: "Search divers" }).fill("Diego Alvarez");
+      await page
+        .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+        .fill("Diego Alvarez");
       await page.getByRole("link", { name: /Diego Alvarez/ }).click();
-      const summary = page.locator("summary").filter({ hasText: "What this trip needs" });
+      const summary = page
+        .locator("summary")
+        .filter({ hasText: staff("divers.certifications.tripNeeds.heading") });
       await expect(summary).toBeVisible();
       const bounds = await summary.boundingBox();
       if (!bounds) throw new Error("The visible requirements disclosure has no bounding box");

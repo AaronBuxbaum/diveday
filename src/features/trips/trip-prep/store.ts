@@ -186,6 +186,7 @@ export async function listPrepChecklists(
   );
 }
 
+// length-ok: over the limit when the rule was set
 export async function getTripPrep(
   db: AppDb,
   shop: TripPrepShop,

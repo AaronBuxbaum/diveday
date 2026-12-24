@@ -23,7 +23,7 @@
  *
  * Add it to a group here and nothing else. `.env.example` is generated from
  * this file, the credentials secret is generated from that, the three target
- * files are generated from the secret plus `.env.manual`, and `pnpm check:env`
+ * files are generated from the secret plus `.env.manual`, and `pnpm check:repo env`
  * reads the same rows. `pnpm check:repo` fails if `.env.example` has drifted.
  */
 
@@ -93,7 +93,7 @@
  * local run has no Stripe account and nowhere to ship logs. A row marked
  * `requiredInProduction: true` is the exception: its absence from a production
  * deployment is a security gap, not a feature turned off, so
- * `pnpm check:env` refuses it when run with VERCEL_ENV=production.
+ * `pnpm check:repo env` refuses it when run with VERCEL_ENV=production.
  * `forbiddenInProduction: true` is the mirror image: a value whose *presence*
  * in production is the gap, refused by the same check.
  */
@@ -851,7 +851,7 @@ export const ENV_GROUPS = /** @type {const} */ ([
       "SECRET_ENCRYPTION_KEY_PREVIOUS first, which opens what the old key sealed while the",
       "new one seals everything written from then on. The rotation runbook is in",
       "docs/engineering/infrastructure-runbook.md. A production deploy without it fails",
-      "at build (`pnpm check:env` under VERCEL_ENV=production); previews are not asked.",
+      "at build (`pnpm check:repo env` under VERCEL_ENV=production); previews are not asked.",
     ],
     keys: [
       {
@@ -1355,7 +1355,7 @@ export const ENV_GROUPS = /** @type {const} */ ([
       "starts and never anywhere else. DIVEDAY_E2E=1 re-opens the /api/test/* routes in",
       "a production runtime; DIVEDAY_E2E_SECRET is the bearer token those routes also",
       "require (src/features/platform/e2e-test-routes/rules.ts). Both stay closed while DATABASE_URL is",
-      "set, and `pnpm check:env` fails a production build that carries either one.",
+      "set, and `pnpm check:repo env` fails a production build that carries either one.",
     ],
     keys: [
       {

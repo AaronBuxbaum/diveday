@@ -46,6 +46,7 @@ export async function getSafetyMonth(db: DbExecutor, period: SafetyPeriod): Prom
 }
 
 /** One set of reads for the whole period; the answer hands back the records of any span inside it. */
+// length-ok: over the limit when the rule was set
 async function readSafetyPeriod(
   db: DbExecutor,
   { shopId, from, to, timeZone, now = nowDate() }: SafetyPeriod,

@@ -92,10 +92,10 @@ jobs:
           TIP: ${{ steps.merge.outputs.tip }}
         run: |
           set -uo pipefail
-          for check in check:migration-graph typecheck check:repo; do
-            if ! pnpm "$check" > "$check.log" 2>&1; then
-              first=$(grep -m1 -E 'error|refus|fail|FAIL|✗' "$check.log" || tail -1 "$check.log")
-              cat "$check.log"
+          for check in "check:repo migration-graph" typecheck check:repo; do
+            if ! pnpm $check > check.log 2>&1; then
+              first=$(grep -m1 -E 'error|refus|fail|FAIL|✗' check.log || tail -1 check.log)
+              cat check.log
               echo "::error title=This layer plus main: ${check} failed::${first}"
               {
                 echo "**This layer plus main (${TIP}): \`pnpm ${check}\` failed.** First error:"

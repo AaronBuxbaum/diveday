@@ -320,6 +320,7 @@ const PRIOR_DIVERS_ANSWERS_CLEARED = {
 } satisfies Partial<typeof bookings.$inferInsert>;
 
 /** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
+// length-ok: over the limit when the rule was set
 async function writeSeat(
   tx: DbExecutor,
   input: {

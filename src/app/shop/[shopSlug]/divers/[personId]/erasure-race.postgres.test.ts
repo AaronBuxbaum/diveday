@@ -11,6 +11,7 @@ import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
+// harness-mock-ok: there when the rule was set
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`REDIRECT:${to}`);
@@ -19,7 +20,9 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   }),
 }));
+// harness-mock-ok: there when the rule was set
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// harness-mock-ok: there when the rule was set
 vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );

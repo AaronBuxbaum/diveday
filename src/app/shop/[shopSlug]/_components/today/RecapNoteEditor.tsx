@@ -63,6 +63,7 @@ export type RecapNoteEditorContext = {
  * the shop home's evening reading, on the settled station of the departure it belongs to (ADR
  * 20260827-clearwater-surface-language, decision 4).
  */
+// length-ok: over the limit when the rule was set
 export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }) {
   const {
     action,

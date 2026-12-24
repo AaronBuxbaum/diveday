@@ -66,6 +66,7 @@ function logPaidDisqualified(
  * Mark a checkout paid from Stripe's evidence and cascade every booking through the payment gate in one transaction.
  * Idempotent and self-healing: a completed checkout re-runs the cascade; refunded or waived seats never regress (CR-004).
  */
+// length-ok: over the limit when the rule was set
 export async function markCheckoutPaidBySessionId(
   db: DbExecutor,
   {

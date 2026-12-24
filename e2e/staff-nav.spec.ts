@@ -1,6 +1,11 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { exposeDeviceBody } from "./device-text-size-fixture";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -174,7 +179,10 @@ test.describe("owner", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await exposeDeviceBody(page, 53);
     await page.goto("/shop/blue-mantis/settings/profile");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav).toHaveAttribute("data-staff-tab-scroll-state", "right");
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect(nav).toHaveAttribute("data-staff-tab-scroll-state", "none");
@@ -184,11 +192,13 @@ test.describe("owner", () => {
       scrollWidth: element.scrollWidth,
     }));
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
-    const inbox = nav.getByRole("link", { name: "Inbox", exact: true });
+    const inbox = nav.getByRole("link", { name: staff("shared.shopSections.inbox"), exact: true });
     await inbox.focus();
     await expect(inbox).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(nav.getByRole("button", { name: "More", exact: true })).toBeFocused();
+    await expect(
+      nav.getByRole("button", { name: staff("shared.shopSections.more"), exact: true }),
+    ).toBeFocused();
   });
 
   /**
@@ -202,18 +212,21 @@ test.describe("owner", () => {
   test("the sidebar names every section, and the one you are on is lit", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
 
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav.getByRole("link")).toHaveText([
       /^Today/,
-      "Schedule",
-      "Divers",
-      "Inbox",
-      "Money",
-      "Safety",
-      "Courses",
+      staff("shared.shopSections.schedule"),
+      staff("shared.shopSections.divers"),
+      staff("shared.shopSections.inbox"),
+      staff("shared.shopSections.money"),
+      staff("shared.shopSections.safety"),
+      staff("shared.shopSections.courses"),
       "Dive sites",
-      "Gear",
-      "Settings",
+      staff("shared.shopSections.gear"),
+      staff("shared.shopSections.settings"),
     ]);
     // Not `exact`: Today's blocked-count badge is part of its accessible name.
     await expect(nav.getByRole("link", { name: /^Today/ })).toHaveAttribute("aria-current", "page");
@@ -221,7 +234,10 @@ test.describe("owner", () => {
     // **The sidebar owns its own hydration**: it streams apart from the Search trigger the fixture waits
     // on, and a row pressed before React redraws it can be lost.
     await expect(nav).toHaveAttribute("data-hydrated", "true");
-    const divers = nav.getByRole("link", { name: "Divers", exact: true });
+    const divers = nav.getByRole("link", {
+      name: staff("shared.shopSections.divers"),
+      exact: true,
+    });
     await divers.click();
     await expect(page).toHaveURL(/\/divers$/);
     await expect(divers).toHaveAttribute("aria-current", "page");
@@ -233,7 +249,10 @@ test.describe("owner", () => {
     // must not keep the board's `aria-current`.
     await page.goto("/shop/blue-mantis/schedule/board", { waitUntil: "commit" });
     await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     const door = page.locator("[data-week-board] a[data-departure-door]").first();
     const title = (await door.getAttribute("aria-label")) ?? "";
     // diveday:allow-e2e-hygiene pre-hydration-click: beating the sidebar's hydration is what this test is about (#2273); a native link navigation is not lost the way a button press is.
@@ -242,10 +261,9 @@ test.describe("owner", () => {
     // The address moves before the page commits; the nav can still read the board.
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     // `"true"` rather than `"page"`: the board claims `/trips`, but its link does not open this URL.
-    await expect(nav.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await expect(
+      nav.getByRole("link", { name: staff("shared.shopSections.schedule") }),
+    ).toHaveAttribute("aria-current", "true");
   });
 
   /**
@@ -265,8 +283,8 @@ test.describe("owner", () => {
     await expect(page).toHaveURL(/\/trips\//);
     await expect(page.locator("#roster")).toBeVisible();
     await page
-      .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: "Schedule" })
+      .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+      .getByRole("link", { name: staff("shared.shopSections.schedule") })
       .click();
     await expect(page).toHaveURL(/\/schedule\/board$/);
     await expect(departure).toBeVisible();
@@ -322,8 +340,8 @@ test.describe("owner", () => {
     await departure.click();
     await expect(page.locator("#roster")).toBeVisible();
     await page
-      .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: "Schedule" })
+      .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+      .getByRole("link", { name: staff("shared.shopSections.schedule") })
       .click();
     await expect(departure).toBeVisible();
     await page.evaluate((y) => window.scrollTo(0, y), BOARD_SCROLL_PX);
@@ -396,7 +414,10 @@ test.describe("owner", () => {
     ["/reports", "Money", "true"],
   ] as const) {
     test(`${suffix} lights ${section}`, async ({ page }) => {
-      const nav = page.getByRole("navigation", { name: "Main", exact: true });
+      const nav = page.getByRole("navigation", {
+        name: staff("shared.shopSections.navAriaLabel"),
+        exact: true,
+      });
       await page.goto(`/shop/blue-mantis${suffix}`);
       await expect(nav.getByRole("link", { name: section }), suffix).toHaveAttribute(
         "aria-current",
@@ -433,15 +454,26 @@ test.describe("owner", () => {
     await page.goto("/shop/blue-mantis");
     await page.locator("header [data-identity-menu]").click();
     const header = page.locator("header[data-chrome-bar]");
-    await expect(header.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(
+      header.getByRole("button", { name: staff("shared.shopNav.signOut") }),
+    ).toBeVisible();
     await expect(header.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
     // The reader's own things are one row, Account settings; Boat mode stays in the menu for every role.
-    await expect(header.getByRole("button", { name: "Boat mode" })).toBeVisible();
-    await header.getByRole("link", { name: "Account settings" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toBeVisible();
     await expect(
-      page.getByRole("navigation", { name: "Account settings" }).getByRole("link"),
-    ).toHaveText(["Calendar subscription", "Email settings"]);
+      header.getByRole("button", { name: staff("shared.shopNav.boatMode") }),
+    ).toBeVisible();
+    await header.getByRole("link", { name: staff("shared.shopNav.accountSettings") }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("shared.shopNav.accountSettings") }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: staff("shared.shopNav.accountSettings") })
+        .getByRole("link"),
+    ).toHaveText([
+      staff("shared.shopNavLinks.calendarFeed"),
+      staff("shared.shopNavLinks.emailSettings"),
+    ]);
   });
 
   test("keeps the Inbox title and tabs mounted across tab navigation and back", async ({
@@ -449,30 +481,27 @@ test.describe("owner", () => {
   }) => {
     await page.goto("/shop/blue-mantis/inbox");
     const main = page.getByRole("main");
-    const title = main.getByRole("heading", { level: 1, name: "Inbox" });
-    const tabs = main.getByRole("navigation", { name: "Inbox" });
+    const title = main.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") });
+    const tabs = main.getByRole("navigation", { name: staff("shared.shopSections.inbox") });
     await expect(title).toBeVisible();
-    await expect(tabs.getByRole("link", { name: "Messages" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      tabs.getByRole("link", { name: staff("shared.shopNavLinks.inbox") }),
+    ).toHaveAttribute("aria-current", "page");
     await title.evaluate((node) => node.setAttribute("data-navigation-probe", "title"));
     await tabs.evaluate((node) => node.setAttribute("data-navigation-probe", "tabs"));
-    await tabs.getByRole("link", { name: "Date requests" }).focus();
+    await tabs.getByRole("link", { name: staff("shared.shopNavLinks.requests") }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/requests$/);
-    await expect(tabs.getByRole("link", { name: "Date requests" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      tabs.getByRole("link", { name: staff("shared.shopNavLinks.requests") }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(title).toHaveAttribute("data-navigation-probe", "title");
     await expect(tabs).toHaveAttribute("data-navigation-probe", "tabs");
     await page.goBack();
     await expect(page).toHaveURL(/\/inbox$/);
-    await expect(tabs.getByRole("link", { name: "Messages" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      tabs.getByRole("link", { name: staff("shared.shopNavLinks.inbox") }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(title).toHaveAttribute("data-navigation-probe", "title");
     await expect(tabs).toHaveAttribute("data-navigation-probe", "tabs");
   });
@@ -499,8 +528,8 @@ test.describe("owner", () => {
     // A tab is a page: Discounts opens the codes.
     await page
       .getByRole("main")
-      .getByRole("navigation", { name: "Money" })
-      .getByRole("link", { name: "Discounts" })
+      .getByRole("navigation", { name: staff("shared.shopSections.money") })
+      .getByRole("link", { name: staff("shared.shopNavLinks.promoCodes") })
       .click();
     await expect(page).toHaveURL(/\/promos$/);
   });
@@ -511,10 +540,15 @@ test.describe("captain", () => {
 
   test("a section the role cannot open is absent, not shown and refused", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     // Settings is gated for a captain; Money stays: Orders is open to every staff role.
-    await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
-    await expect(nav.getByRole("link", { name: "Money" })).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: staff("shared.shopSections.settings") }),
+    ).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: staff("shared.shopSections.money") })).toBeVisible();
   });
 
   test("the search offers a captain only what their role can open", async ({ page }) => {
@@ -539,26 +573,38 @@ test.describe("the phone", () => {
 
   test("carries four sections and More in a tab bar at the foot", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
-    await expect(tabs.getByRole("link")).toHaveText([/^Today/, "Schedule", "Divers", "Inbox"]);
-    await expect(tabs.getByRole("button", { name: "More" })).toBeVisible();
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    await expect(tabs.getByRole("link")).toHaveText([
+      /^Today/,
+      staff("shared.shopSections.schedule"),
+      staff("shared.shopSections.divers"),
+      staff("shared.shopSections.inbox"),
+    ]);
+    await expect(
+      tabs.getByRole("button", { name: staff("shared.shopSections.more") }),
+    ).toBeVisible();
 
     // Fixed to the foot of the screen.
     const box = await tabs.boundingBox();
     if (!box) throw new Error("the tab bar has no box");
     expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(844 - 1);
 
-    await tabs.getByRole("link", { name: "Schedule" }).click();
+    await tabs.getByRole("link", { name: staff("shared.shopSections.schedule") }).click();
     await expect(page).toHaveURL(/\/schedule\/board$/);
-    await expect(tabs.getByRole("link", { name: "Schedule" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      tabs.getByRole("link", { name: staff("shared.shopSections.schedule") }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   test("spaces phone navigation targets evenly at normal text size", async ({ page }) => {
     await page.goto("/shop/blue-mantis/inbox");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav).toHaveAttribute("data-hydrated", "true");
     const centers = await nav
       .locator("[data-staff-tab-scroll] a, :scope > div > div > button")
@@ -577,27 +623,33 @@ test.describe("the phone", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis");
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
-    await tabs.getByRole("button", { name: "More" }).click();
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    await tabs.getByRole("button", { name: staff("shared.shopSections.more") }).click();
     await expect(tabs.getByRole("link")).toHaveText([
       /^Today/,
-      "Schedule",
-      "Divers",
-      "Inbox",
-      "Money",
-      "Safety",
-      "Courses",
+      staff("shared.shopSections.schedule"),
+      staff("shared.shopSections.divers"),
+      staff("shared.shopSections.inbox"),
+      staff("shared.shopSections.money"),
+      staff("shared.shopSections.safety"),
+      staff("shared.shopSections.courses"),
       "Dive sites",
-      "Gear",
-      "Settings",
+      staff("shared.shopSections.gear"),
+      staff("shared.shopSections.settings"),
       // The boats saved on this phone, outside any one shop's routes.
-      "Saved boats",
+      staff("shared.shopSections.savedBoats"),
     ]);
-    await tabs.getByRole("link", { name: "Money" }).click();
+    await tabs.getByRole("link", { name: staff("shared.shopSections.money") }).click();
     await expect(page).toHaveURL(/\/orders$/);
-    await expect(tabs.getByRole("button", { name: "More" }).locator("span").first()).toHaveClass(
-      /text-primary/,
-    );
+    await expect(
+      tabs
+        .getByRole("button", { name: staff("shared.shopSections.more") })
+        .locator("span")
+        .first(),
+    ).toHaveClass(/text-primary/);
   });
 
   /**
@@ -606,7 +658,10 @@ test.describe("the phone", () => {
    */
   test("comes back after the manifest, without a reload", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    const tabs = page.getByRole("navigation", { name: "Main", exact: true });
+    const tabs = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(tabs).toBeVisible();
 
     await page.locator("ol li h3 a").first().click();
@@ -619,7 +674,7 @@ test.describe("the phone", () => {
     await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+$/);
     await expect(tabs).toBeVisible();
 
-    await tabs.getByRole("link", { name: "Schedule" }).click();
+    await tabs.getByRole("link", { name: staff("shared.shopSections.schedule") }).click();
     await expect(page).toHaveURL(/\/schedule\/board$/);
     await expect(tabs).toBeVisible();
   });
@@ -650,7 +705,7 @@ test.describe("a long shop name on a phone", () => {
       .locator('input[name="ownerPassword"]')
       .filter({ visible: true })
       .fill("owner-pass-123");
-    await page.getByRole("button", { name: "Create your shop" }).click();
+    await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
     await expect(page).toHaveURL(new RegExp(`/shop/${unique}$`));
 
     const name = page

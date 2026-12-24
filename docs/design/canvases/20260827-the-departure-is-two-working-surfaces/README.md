@@ -64,7 +64,7 @@ here that disagrees is stale ([design-artifacts.md](../../design-artifacts.md)).
 | 5e — Overview folds into Trip's Details panel | shipped | `src/app/shop/[shopSlug]/trips/[id]/_components/TripAboutSection.tsx` | `src/app/shop/[shopSlug]/trips/[id]/_components/TripAboutSection.test.tsx` |
 | 5f — emoji status marks become drawn SVG | shipped | `src/components/ui/StatusMark.tsx` | `src/components/ui/StatusMark.test.tsx` |
 
-`pnpm check:design-canvases` holds this table: a `shipped` row must name a file that exists and
+`pnpm check:repo design-canvases` holds this table: a `shipped` row must name a file that exists and
 mentions this canvas's ADR id, and a canvas whose slices are all `shipped` or `dropped` may not
 still call itself `Live`.
 

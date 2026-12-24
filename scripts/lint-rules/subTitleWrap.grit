@@ -1,3 +1,4 @@
+// @rule surfaces
 language js
 
 JsTemplateExpression() as $title where {

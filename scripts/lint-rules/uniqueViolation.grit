@@ -1,0 +1,6 @@
+// @rule domain
+language js
+
+`"23505"` as $code where {
+  register_diagnostic(span=$code, message="uniqueViolation: ask violatesUniqueIndex in src/db/platform/query-helpers.ts which index was violated. A catch that answers every 23505 words the wrong refusal when another index fires.", severity="error")
+}

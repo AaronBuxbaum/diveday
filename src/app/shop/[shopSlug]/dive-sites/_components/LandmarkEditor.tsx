@@ -25,6 +25,7 @@ import {
  * Shop-authored landmark notes post as JSON and are normalized by
  * `parseDiveSiteLandmarks`; refused submits restore the submitted list.
  */
+// length-ok: over the limit when the rule was set
 export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSiteLandmark[] }) {
   const t = useStaffTranslations();
   const [landmarks, setLandmarks] = useState<DiveSiteLandmark[]>(initialLandmarks);

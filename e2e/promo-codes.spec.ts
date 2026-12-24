@@ -5,12 +5,15 @@ import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow, findTripOnBoard } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
+
 const promosNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.promosNotAuthorized");
 const stripeHintCopy = diverTranslator("en-US")("booking.stripeHint");
 
 /** The composer is a panel the header's "New code" opens; every spec that types a code opens it first. */
 async function openNewCodeForm(page: Page) {
-  await page.getByRole("link", { name: "New code" }).click();
+  await page.getByRole("link", { name: staff("promos.newCode.heading") }).click();
   await expect(page.locator("#new-code")).toBeVisible();
 }
 
@@ -50,18 +53,20 @@ test.describe("as owner", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/promos");
-    await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("settings.main.groups.money") }),
+    ).toBeVisible();
 
     const standing = page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true });
     await expect(standing.getByText("10% off")).toBeVisible();
     await expect(standing.getByText(/Trips and courses/)).toBeVisible();
     await expect(standing.getByText(/Redeemed 1 time/)).toBeVisible();
 
-    const live = page.getByRole("list", { name: "Live" });
+    const live = page.getByRole("list", { name: staff("promos.group.live") });
     await expect(live.locator("li").filter({ hasText: "REEF10" })).toHaveCount(1);
-    await expect(page.getByText("Live", { exact: true })).toHaveCount(1);
+    await expect(page.getByText(staff("promos.group.live"), { exact: true })).toHaveCount(1);
 
-    const ended = page.getByRole("list", { name: "Ended" });
+    const ended = page.getByRole("list", { name: staff("promos.group.ended") });
     await expect(ended.locator("li").filter({ hasText: "OPENWATER25" })).toHaveCount(1);
     await expect(page.getByText("Not live right now")).toHaveCount(0);
   });
@@ -73,7 +78,7 @@ test.describe("as owner", () => {
     await expect(
       page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true }),
     ).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "New code" })).toBeVisible();
+    await expect(page.getByRole("link", { name: staff("promos.newCode.heading") })).toBeVisible();
     await openNewCodeForm(page);
     await expect(page.getByText(/before creating a code/)).toBeVisible();
   });
@@ -86,13 +91,13 @@ test.describe("as owner", () => {
     await page.goto("/shop/blue-mantis/promos");
     await openNewCodeForm(page);
 
-    await page.getByRole("textbox", { name: "Code" }).fill("E2ETEST");
-    await page.getByRole("spinbutton", { name: "Discount" }).fill("15");
-    await page.getByRole("button", { name: "Create code" }).click();
+    await page.getByRole("textbox", { name: staff("promos.fields.code") }).fill("E2ETEST");
+    await page.getByRole("spinbutton", { name: staff("promos.fields.discount") }).fill("15");
+    await page.getByRole("button", { name: staff("promos.createCode") }).click();
     await expect(page.getByText(/Stripe didn’t create that code/)).toBeVisible();
 
     const failed = page.locator("li").filter({ hasText: "E2ETEST" }).filter({ visible: true });
-    await expect(failed.getByText("Failed at Stripe")).toBeVisible();
+    await expect(failed.getByText(staff("promos.status.failed"))).toBeVisible();
     // No switch-on/off affordance: enabling it would validate locally then
     // fail at checkout, which is worse than staying visibly broken. "Copy
     // code", "Try again", and "Delete" are all legitimate for a failed row.
@@ -107,10 +112,12 @@ test.describe("as owner", () => {
     await page.goto("/shop/blue-mantis/promos");
     await openNewCodeForm(page);
 
-    await page.getByRole("textbox", { name: "Code" }).fill("E2EFLAT");
-    await page.getByRole("combobox", { name: "Discount type" }).selectOption("amount");
-    await page.getByRole("spinbutton", { name: "Discount" }).fill("20");
-    await page.getByRole("button", { name: "Create code" }).click();
+    await page.getByRole("textbox", { name: staff("promos.fields.code") }).fill("E2EFLAT");
+    await page
+      .getByRole("combobox", { name: staff("promos.fields.discountKind") })
+      .selectOption("amount");
+    await page.getByRole("spinbutton", { name: staff("promos.fields.discount") }).fill("20");
+    await page.getByRole("button", { name: staff("promos.createCode") }).click();
 
     const row = page.locator("li").filter({ hasText: "E2EFLAT" }).filter({ visible: true });
     await expect(row.getByText("$20 off each booking")).toBeVisible();
@@ -124,13 +131,13 @@ test.describe("as owner", () => {
     await page.goto("/shop/blue-mantis/promos");
 
     // REEF10 is seeded, so this is a genuine duplicate.
-    await expect(page.getByRole("textbox", { name: "Code" })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: staff("promos.fields.code") })).toHaveCount(0);
     await openNewCodeForm(page);
-    await page.getByRole("textbox", { name: "Code" }).fill("REEF10");
-    await page.getByRole("spinbutton", { name: "Discount" }).fill("15");
-    await page.getByRole("button", { name: "Create code" }).click();
+    await page.getByRole("textbox", { name: staff("promos.fields.code") }).fill("REEF10");
+    await page.getByRole("spinbutton", { name: staff("promos.fields.discount") }).fill("15");
+    await page.getByRole("button", { name: staff("promos.createCode") }).click();
 
-    const codeBox = page.getByRole("textbox", { name: "Code" });
+    const codeBox = page.getByRole("textbox", { name: staff("promos.fields.code") });
     await expect(codeBox).toHaveAttribute("aria-invalid", "true");
     const describedBy = await codeBox.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
@@ -147,14 +154,14 @@ test.describe("as owner", () => {
     await page.goto("/shop/blue-mantis/promos");
 
     await openNewCodeForm(page);
-    await page.getByRole("textbox", { name: "Code" }).fill("E2EUNDO");
-    await page.getByRole("spinbutton", { name: "Discount" }).fill("15");
-    await page.getByRole("button", { name: "Create code" }).click();
+    await page.getByRole("textbox", { name: staff("promos.fields.code") }).fill("E2EUNDO");
+    await page.getByRole("spinbutton", { name: staff("promos.fields.discount") }).fill("15");
+    await page.getByRole("button", { name: staff("promos.createCode") }).click();
     await expect(page.getByText(/Stripe didn’t create that code/)).toBeVisible();
     const failed = page.locator("li").filter({ hasText: "E2EUNDO" }).filter({ visible: true });
-    await expect(failed.getByText("Failed at Stripe")).toBeVisible();
+    await expect(failed.getByText(staff("promos.status.failed"))).toBeVisible();
 
-    await failed.getByRole("button", { name: "Delete" }).click();
+    await failed.getByRole("button", { name: staff("promos.delete") }).click();
     await expect(
       page.locator("li").filter({ hasText: "E2EUNDO" }).filter({ visible: true }),
     ).toHaveCount(0);
@@ -169,21 +176,21 @@ test.describe("as owner", () => {
         .locator("li")
         .filter({ hasText: "E2EUNDO" })
         .filter({ visible: true })
-        .getByText("Failed at Stripe"),
+        .getByText(staff("promos.status.failed")),
     ).toBeVisible();
   });
 
   test("a code the shop switched off stops being live", async ({ page }) => {
     await page.goto("/shop/blue-mantis/promos");
     const standing = page.locator("li").filter({ hasText: "REEF10" });
-    await standing.getByRole("button", { name: "Switch off" }).click();
+    await standing.getByRole("button", { name: staff("promos.switchOff") }).click();
     await expect(page.getByText(/Code switched off/)).toBeVisible();
     await expect(
       page
         .locator("li")
         .filter({ hasText: "REEF10" })
         .filter({ visible: true })
-        .getByText("Switched off"),
+        .getByText(staff("promos.status.disabled")),
     ).toBeVisible();
   });
 
@@ -193,7 +200,9 @@ test.describe("as owner", () => {
     const row = page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true });
     // `count()` does not auto-wait: straight after `goto`, behind `loading.tsx`, it answers 0 and skips the click.
     await expect(row).toBeVisible();
-    const target = row.getByRole("button", { name: live ? "Switch on" : "Switch off" });
+    const target = row.getByRole("button", {
+      name: live ? staff("promos.switchOn") : staff("promos.switchOff"),
+    });
     if ((await target.count()) > 0) {
       await target.click();
       await expect(page.getByText(live ? /Code switched on/ : /Code switched off/)).toBeVisible();
@@ -201,11 +210,14 @@ test.describe("as owner", () => {
     const settled = page.locator("li").filter({ hasText: "REEF10" }).filter({ visible: true });
     if (live) {
       await expect(
-        page.getByRole("list", { name: "Live" }).locator("li").filter({ hasText: "REEF10" }),
+        page
+          .getByRole("list", { name: staff("promos.group.live") })
+          .locator("li")
+          .filter({ hasText: "REEF10" }),
       ).toHaveCount(1);
-      await expect(settled.getByText("Switched off")).toHaveCount(0);
+      await expect(settled.getByText(staff("promos.status.disabled"))).toHaveCount(0);
     } else {
-      await expect(settled.getByText("Switched off")).toBeVisible();
+      await expect(settled.getByText(staff("promos.status.disabled"))).toBeVisible();
     }
   }
 
@@ -216,13 +228,13 @@ test.describe("as owner", () => {
    */
   async function pricedTripAsVisitor(page: Page, title: string) {
     await page.goto("/shop/blue-mantis/schedule/board?add=full");
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(daysFromNow(6));
-    await page.getByLabel("Departs").fill("08:00");
-    await page.getByLabel("Returns").fill("11:30");
-    await page.getByLabel("Passenger places").fill("6");
+    await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(6));
+    await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+    await page.getByLabel(staff("schedule.builder.returns")).fill("11:30");
+    await page.getByLabel(staff("schedule.builder.seats")).fill("6");
     await page.getByLabel(/Price per diver/).fill("120");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
     await expect(page.getByRole("status")).toBeVisible();
 
     const tripLink = await findTripOnBoard(page, "blue-mantis", title);
@@ -259,9 +271,9 @@ test.describe("as owner", () => {
     await expect(page.getByRole("button", { name: /^Book and pay/ })).toBeVisible();
     await expect(page.getByText(stripeHintCopy)).toBeVisible();
 
-    const promoField = page.getByLabel("Promo code");
+    const promoField = page.getByLabel(diver("booking.promoLabel"));
     await expect(promoField).toBeVisible();
-    await expect(page.getByText("(if you have one)")).toBeVisible();
+    await expect(page.getByText(diver("booking.promoHint"))).toBeVisible();
 
     // REEF10 is resolved before the party is booked, so acceptance is the absence of a refusal.
     await page.getByLabel("Name", { exact: true }).fill("Promo Diver");
@@ -274,7 +286,7 @@ test.describe("as owner", () => {
     // Without a real STRIPE_SECRET_KEY checkout fails closed to book-now-pay-later
     // (20260721-checkout-at-booking); the seat is what is asserted.
     await expect(page.getByRole("heading", { name: /You’ve got a seat, Promo/ })).toBeVisible();
-    await expect(page.getByText("That code isn’t active.")).toHaveCount(0);
+    await expect(page.getByText(diver("booking.fieldErrors.promoInvalid"))).toHaveCount(0);
   });
 
   // A spent real code (OPENWATER25) and an unknown one must be the same string: no oracle for a shop's codes.
@@ -287,7 +299,7 @@ test.describe("as owner", () => {
     await seedFacts(request, ["stripeAccount"]);
     await setSeededCodeLive(page, true);
     await pricedTripAsVisitor(page, `Promo Refusal Check ${e2eNow().getTime()}`);
-    const promoField = page.getByLabel("Promo code");
+    const promoField = page.getByLabel(diver("booking.promoLabel"));
     await expect(promoField).toBeVisible();
     await page.getByLabel("Name", { exact: true }).fill("Refused Diver");
     await page
@@ -295,7 +307,7 @@ test.describe("as owner", () => {
       .fill(`promo-refused-${e2eNow().getTime()}@example.com`);
 
     const bookButton = page.getByRole("button", { name: /^Book and pay/ });
-    const refusal = page.getByText("That code isn’t active.");
+    const refusal = page.getByText(diver("booking.fieldErrors.promoInvalid"));
 
     await promoField.fill("OPENWATER25");
     await bookButton.click();
@@ -322,7 +334,7 @@ test.describe("as owner", () => {
     await setSeededCodeLive(page, false);
     await pricedTripAsVisitor(page, `Promo None Live ${e2eNow().getTime()}`);
     await expect(page.getByRole("button", { name: /^Book and pay/ })).toBeVisible();
-    await expect(page.getByLabel("Promo code")).toHaveCount(0);
+    await expect(page.getByLabel(diver("booking.promoLabel"))).toHaveCount(0);
   });
 
   test("a shop that can't take a card books without a payment step or a promo box", async ({
@@ -334,8 +346,8 @@ test.describe("as owner", () => {
     await expect(
       page.getByRole("button", { name: /^Book (this seat|\d+ seats|the last seat)$/ }),
     ).toBeVisible();
-    await expect(page.getByLabel("Promo code")).toHaveCount(0);
-    await expect(page.getByText("(if you have one)")).toHaveCount(0);
+    await expect(page.getByLabel(diver("booking.promoLabel"))).toHaveCount(0);
+    await expect(page.getByText(diver("booking.promoHint"))).toHaveCount(0);
     await expect(page.getByText(stripeHintCopy)).toHaveCount(0);
   });
 });

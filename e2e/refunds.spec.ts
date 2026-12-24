@@ -1,19 +1,21 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
   daysFromNow,
   e2eNow,
-  guestAction,
-  openBookingActions,
-  openRosterDetails,
   openTripAbout,
   openTripAboutRow,
   openTripActivity,
-  rosterRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * A **diver-initiated** cancel refunds itself only inside a stated window and
@@ -57,8 +59,8 @@ test.describe("refunds", () => {
     // Overview).
     await openTripAbout(page);
     await openTripAboutRow(page, "Who can book");
-    await page.getByLabel("Require payment to board").check();
-    await page.getByRole("button", { name: "Save requirements" }).click();
+    await page.getByLabel(staff("trips.requirements.requirePayment")).check();
+    await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
     await expect(page.getByRole("status")).toContainText("requirements updated");
   }
 
@@ -77,7 +79,7 @@ test.describe("refunds", () => {
     // departures — day rules and other lists on the page never carry a
     // trip's title.
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")
@@ -101,16 +103,20 @@ test.describe("refunds", () => {
     // The payment control is one of the row's fixes, behind its fold; the
     // save holds the row open on the way back.
     await openRosterDetails(noraRow);
-    await noraRow.getByRole("combobox", { name: "Payment status" }).selectOption("paid");
+    await noraRow
+      .getByRole("combobox", { name: staff("trips.roster.paymentStatusLabel") })
+      .selectOption("paid");
     // The Paid mark asks how much and how (batch 6 item 1). The amount opens
     // holding what the seat owes, so a staffer taking the usual fare only says
     // how it came in.
-    await expect(noraRow.getByLabel("Amount received now")).toHaveValue(/\d/);
-    await noraRow.getByRole("radio", { name: "Cash" }).check();
-    await noraRow.getByRole("button", { name: "Update" }).click();
-    await expect(page.getByRole("status")).toContainText("Payment status updated");
+    await expect(noraRow.getByLabel(staff("trips.roster.paymentAmountLabel"))).toHaveValue(/\d/);
+    await noraRow.getByRole("radio", { name: staff("trips.roster.paymentMethodCash") }).check();
+    await noraRow.getByRole("button", { name: staff("trips.roster.paymentUpdate") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.payment"));
     await openRosterDetails(noraRow);
-    await expect(noraRow.getByRole("combobox", { name: "Payment status" })).toHaveValue("paid");
+    await expect(
+      noraRow.getByRole("combobox", { name: staff("trips.roster.paymentStatusLabel") }),
+    ).toHaveValue("paid");
     return noraRow;
   }
 
@@ -139,7 +145,9 @@ test.describe("refunds", () => {
     await openRosterDetails(noraRow);
     await openBookingActions(noraRow);
     await guestAction(noraRow, "Cancel booking");
-    await noraRow.getByRole("button", { name: "Yes, cancel booking" }).click();
+    await noraRow
+      .getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") })
+      .click();
     await expect(
       page.getByRole("alert").filter({ hasText: "a refund is owed but must be issued by hand" }),
     ).toBeVisible();
@@ -173,7 +181,9 @@ test.describe("refunds", () => {
     await openRosterDetails(noraRow);
     await openBookingActions(noraRow);
     await guestAction(noraRow, "Cancel booking");
-    await noraRow.getByRole("button", { name: "Yes, cancel booking" }).click();
+    await noraRow
+      .getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") })
+      .click();
     // The cancellation itself still succeeded (the seat is freed either way),
     // so this notice is informational (status), unlike the manual-refund case
     // above where staff still owe the diver money (alert).

@@ -10,6 +10,9 @@ import process from "node:process";
  *
  * `next/font/local` writes a call's CSS variable from the constant's name, whatever family the call
  * declares, so a mismatch paints every word in the fallback and nothing fails until the pixels do.
+ *
+ * @guard font-faces
+ * @rule surfaces
  */
 
 const GUARD = "font-faces";

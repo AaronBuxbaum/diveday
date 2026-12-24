@@ -48,6 +48,7 @@ export function AgencyTabs({
   /** The selected agency — always one of `agencies`; there is no unfiltered view. */
   current: string | null;
   hrefFor: (agency: string) => string;
+  // copy-type-ok: there when the rule was set
   copy: { label: string };
 }) {
   // One agency is not a filter — the only tab would show the list that is

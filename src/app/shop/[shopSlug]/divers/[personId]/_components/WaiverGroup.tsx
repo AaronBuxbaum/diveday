@@ -180,6 +180,7 @@ function waiverSummary(
   return text;
 }
 
+// length-ok: over the limit when the rule was set
 export function WaiverGroup({
   diver,
   shopSlug,

@@ -36,6 +36,7 @@ import {
 
 // The boat's followers are pushed by the alert; counted here, never sent.
 const push = vi.hoisted(() => ({ calls: 0 }));
+// db-mock-ok: there when the rule was set
 vi.mock("./push-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./push-subscriptions")>();
   return {

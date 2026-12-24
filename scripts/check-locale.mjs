@@ -3,6 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { PROPER_NAMES } from "../src/i18n/proper-names.ts";
 import { placeholders } from "./locale-placeholders.mjs";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * Locale guard contracts (details:
@@ -22,6 +23,9 @@ import { placeholders } from "./locale-placeholders.mjs";
  *   declarations in `src/i18n/label-maps.test.ts` make a separate claim.
  * - Legally reviewed waiver and medical wording is excluded from translation
  *   pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit, while date formatting remains in scope.
+ *
+ * @guard locale
+ * @rule i18n
  */
 
 const ROOT = process.cwd();
@@ -32,7 +36,7 @@ const DEFAULT_LOCALE = "en-US";
  * Every message bundle, with the floor below which the bundle is presumed
  * broken rather than merely small. The staff bundle's floor is historical —
  * it started at one key while surfaces migrated off inline English; the
- * migration finished, and `pnpm check:copy` keeps it finished.
+ * migration finished, and `pnpm check:repo copy` keeps it finished.
  */
 const BUNDLES = [
   { file: "diver.json", minimumKeys: 40 },
@@ -303,28 +307,7 @@ export const DELIBERATELY_IDENTICAL = new Map([
 const sourceExtensions = new Set([".ts", ".tsx"]);
 const localeLiteral = /["'`]en-US["'`]/;
 
-async function walk(relativeDirectory) {
-  let entries;
-  try {
-    entries = await readdir(path.join(ROOT, relativeDirectory), { withFileTypes: true });
-  } catch (error) {
-    if (error?.code === "ENOENT") return [];
-    throw error;
-  }
-  const files = [];
-  for (const entry of entries) {
-    const relativePath = path.join(relativeDirectory, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(relativePath)));
-    else if (
-      sourceExtensions.has(path.extname(entry.name)) &&
-      !entry.name.endsWith(".test.ts") &&
-      !entry.name.endsWith(".test.tsx")
-    ) {
-      files.push(relativePath);
-    }
-  }
-  return files;
-}
+const isShipped = (name) => sourceExtensions.has(path.extname(name)) && !/\.test\.tsx?$/.test(name);
 
 /** Every leaf as `dotted.path` → message. */
 function flatten(node, prefix = "") {
@@ -483,7 +466,7 @@ async function main() {
   const violations = [];
 
   for (const root of guardedRoots) {
-    for (const file of await walk(root)) {
+    for (const file of await repoFiles(ROOT, root, isShipped)) {
       const contents = await readFile(path.join(ROOT, file), "utf8");
       contents.split("\n").forEach((line, index) => {
         if (localeLiteral.test(line)) {

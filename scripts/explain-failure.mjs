@@ -56,7 +56,7 @@ export const SIGNATURES = [
   {
     match: /Test timeout of \d+ms exceeded while setting up "[^"]+"/,
     explain:
-      "Playwright names whichever fixture was in flight when the budget ran out, which is rarely the slow one. The debug skill's symptom table has the diagnosis path; `waitForTimeout` and retries are refused by `pnpm check:e2e-hygiene`.",
+      "Playwright names whichever fixture was in flight when the budget ran out, which is rarely the slow one. The debug skill's symptom table has the diagnosis path; `waitForTimeout` and retries are refused by `pnpm check:repo e2e-hygiene`.",
   },
   {
     match: /db:reset[^\n]*refus|refuses while a dev server is running/i,

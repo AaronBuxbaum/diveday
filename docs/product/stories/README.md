@@ -55,7 +55,7 @@ A story with no proof says why, on its own line under the heading, in one of two
 
 ## The check
 
-`pnpm check:stories` (part of `pnpm check:repo`) fails on:
+`pnpm check:repo stories` (part of `pnpm check:repo`) fails on:
 
 - a story no test claims that has neither a `Gap` issue nor a `Judged` line;
 - a `// story:` marker naming an id that is not a story, or sitting above something that is not a

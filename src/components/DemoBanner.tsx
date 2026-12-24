@@ -21,13 +21,20 @@ interface DemoRoleInfo {
 }
 
 interface DemoBannerCopy extends DemoStartCopy {
+  // copy-type-ok: there when the rule was set
   shopLabel: string;
+  // copy-type-ok: there when the rule was set
   viewingAs: string;
+  // copy-type-ok: there when the rule was set
   switchRole: string;
+  // copy-type-ok: there when the rule was set
   sharedWarning: string;
+  // copy-type-ok: there when the rule was set
   current: string;
+  // copy-type-ok: there when the rule was set
   switchAction: string;
   /** Shown when `switchDemoRoleAction` throws — the tap must not fail silently. */
+  // copy-type-ok: there when the rule was set
   switchFailed: string;
 }
 
@@ -46,7 +53,7 @@ interface DemoBannerProps {
   isMintedDemo?: boolean;
   /**
    * The switch-role server action, passed down by the layout. Shared components
-   * never import from `src/app` (pnpm check:architecture) — the route that owns
+   * never import from `src/app` (pnpm check:repo architecture) — the route that owns
    * the surface hands its actions in as props.
    */
   switchRole: (roleId: string, shopSlug: string, start?: string) => Promise<void>;
@@ -56,6 +63,7 @@ interface DemoBannerProps {
   dismissStarts: (shopSlug: string) => Promise<void>;
 }
 
+// length-ok: over the limit when the rule was set
 export function DemoBanner({
   currentRole,
   currentName,

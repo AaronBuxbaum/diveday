@@ -574,6 +574,8 @@ function namesCheckpoint(value: string): value is RollCallCheckpoint {
   return /^(departure|after_dive_\d+)$/.test(value);
 }
 
+// length-ok: over the limit when the rule was set
+// state-ok: there when the rule was set
 export function useSavedManifest(t: OfflineManifestTranslator) {
   const searchParams = useSearchParams();
   const tripId = useMemo(() => searchParams.get("trip") ?? "", [searchParams]);
@@ -678,6 +680,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const { initialMessageForList, initialMessageForShop, reconciledMessageForShop } =
     useManifestStatusMessages(t, verifiedTenantSlugRef);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const status = selectedTripInitialStatus(
       tripId,
@@ -795,6 +798,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     refreshDiscarded,
   });
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (tripId) return;
     if (verifiedTenantRevision > 0) setStoreReadFailed(false);

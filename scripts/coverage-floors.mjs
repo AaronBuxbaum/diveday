@@ -15,7 +15,7 @@
 // Locally, `pnpm coverage:floors` runs the suite with coverage on and then this; it takes a full
 // unit run, so raising a floor from CI's artifact is usually quicker.
 //
-// The floor turns one way, like every other ratchet here (`scripts/ratchet.mjs`), but in the
+// The floor turns one way, but in the
 // other direction: a percentage may only rise. A file that gains an untested branch drops, and
 // that is the case this exists to catch.
 
@@ -24,7 +24,6 @@ import path from "node:path";
 import process from "node:process";
 
 import { matchedSafetyFiles, SAFETY_FILES, safetyFilesOnDisk } from "./coverage-safety-files.mjs";
-import { ratchetFlags } from "./ratchet.mjs";
 
 export { matchedSafetyFiles, SAFETY_FILES, safetyFilesOnDisk };
 
@@ -151,7 +150,9 @@ export function nextFloors(floors, current, absorb) {
 function main() {
   const root = path.join(import.meta.dirname, "..");
   const summaryPath = process.argv.slice(2).find((arg) => arg.endsWith(".json")) ?? DEFAULT_SUMMARY;
-  const { write, absorb } = ratchetFlags();
+  const write = process.argv.includes("--write");
+  const at = process.argv.indexOf("--absorb");
+  const absorb = at === -1 ? null : (process.argv[at + 1] ?? "");
   let summary;
   try {
     summary = JSON.parse(readFileSync(path.resolve(root, summaryPath), "utf8"));

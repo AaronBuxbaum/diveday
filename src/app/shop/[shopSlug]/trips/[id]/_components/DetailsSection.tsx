@@ -258,6 +258,7 @@ function MeetingPointFields({ trip, t }: { trip: Trip; t: StaffTranslator }) {
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function DetailsSection({
   context,
   section,

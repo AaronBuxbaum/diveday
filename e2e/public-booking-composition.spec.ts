@@ -11,6 +11,8 @@ import {
   signOut,
 } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 signedInAsOwner();
 
 test("the booking anchor includes the published conditions before the selected trip's form", async ({
@@ -34,8 +36,8 @@ test("the booking anchor includes the published conditions before the selected t
   await manage.click();
   await openTripAbout(page);
   await openTripAboutRow(page, "Conditions");
-  await page.getByLabel("Conditions overview").fill(conditionsText);
-  await page.getByRole("button", { name: "Publish crew prediction" }).click();
+  await page.getByLabel(staff("trips.conditions.overviewLabel")).fill(conditionsText);
+  await page.getByRole("button", { name: staff("trips.conditions.publish") }).click();
   await expect(page.getByRole("status")).toContainText(
     staffTranslator("en-US")("trips.notices.conditions"),
   );

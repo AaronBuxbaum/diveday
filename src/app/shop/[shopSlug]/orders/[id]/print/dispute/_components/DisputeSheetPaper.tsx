@@ -38,6 +38,7 @@ const METHOD_KEYS: Record<DisputeSignatureMethod, StaffMessageKey> = {
  * appear is decided in `assembleDisputeSheet` (src/features/money/dispute-sheet/rules.ts), so it
  * cannot show a medical answer it never receives. Pure, and holds no control.
  */
+// length-ok: over the limit when the rule was set
 export function DisputeSheetPaper({
   sheet,
   t,

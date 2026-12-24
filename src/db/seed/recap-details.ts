@@ -20,6 +20,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
 /** Add a little of the crew's closeout to returned demo departures. */
+// length-ok: over the limit when the rule was set
 export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: string) {
   const returned = await db
     .selectDistinct({ id: trips.id, title: trips.title, endsAt: trips.endsAt })

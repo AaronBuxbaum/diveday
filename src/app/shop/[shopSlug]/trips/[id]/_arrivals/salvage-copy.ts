@@ -102,15 +102,23 @@ export function noShowSalvageCopy(input: {
 
 /** The sailed list's rebooking line, worded (`SailedRebookLine`). */
 export type SailedRebookCopy = {
+  // copy-type-ok: there when the rule was set
   line: string;
   /** Present for an open day: seat them, or email them the day. */
+  // copy-type-ok: there when the rule was set
   add?: { href: string; label: string; ariaLabel: string };
   offer?: {
+    // copy-type-ok: there when the rule was set
     tripId: string;
+    // copy-type-ok: there when the rule was set
     personId: string;
+    // copy-type-ok: there when the rule was set
     label: string;
+    // copy-type-ok: there when the rule was set
     ariaLabel: string;
+    // copy-type-ok: there when the rule was set
     pending: string;
+    // copy-type-ok: there when the rule was set
     sendFailed: string;
   };
 };

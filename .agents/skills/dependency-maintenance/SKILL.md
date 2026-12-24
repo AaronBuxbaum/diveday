@@ -13,7 +13,7 @@ available. The durable decision is
 **Exact pins are deliberate.** Every dependency takes a caret range except the ones in
 `EXACT_PINS` (`scripts/check-adrs.mjs`), each naming the decision that pins it: `fast-check`
 (a recorded property-test seed must keep replaying) and `drizzle-orm`/`drizzle-kit` (the
-prerelease exception). An upgrade of one of them writes the new exact version; `pnpm check:adrs`
+prerelease exception). An upgrade of one of them writes the new exact version; `pnpm check:repo adrs`
 refuses a range.
 
 1. Identify direct users with `rg` and read the installed package's changelog/docs for the target version. Confirm the Node and package-manager pins first.

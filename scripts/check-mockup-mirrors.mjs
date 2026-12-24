@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { withoutComments } from "./source-tree.mjs";
 
 /**
  * A drawn marketing screen is kept honest against the shipped screen it mirrors: when that
@@ -23,6 +24,9 @@ import process from "node:process";
  *
  * A path that no longer exists fails too: the screen was renamed or deleted, and the drawing
  * names something that is not there.
+ *
+ * @guard mockup-mirrors
+ * @rule docs
  */
 
 const ROOT = process.cwd();
@@ -31,10 +35,7 @@ export const PIN_FILE = "scripts/mockup-mirrors.json";
 
 /** The text a fingerprint is taken over: no comments, no whitespace. */
 export function normalize(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1")
-    .replace(/\s+/g, "");
+  return withoutComments(source).replace(/\s+/g, "");
 }
 
 export function fingerprint(source) {

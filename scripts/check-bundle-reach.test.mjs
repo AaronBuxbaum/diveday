@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findReaches, loadBundles } from "./check-bundle-reach.mjs";
+import { findReaches, judgeUnreached, loadBundles } from "./check-bundle-reach.mjs";
 
 /**
  * The direction that matters is the false positive.
@@ -140,5 +140,15 @@ describe("against the real bundles", () => {
     expect(all).toContain("divers.certifications.agency");
     // The diver bundle is flat from its own root, with no bundle prefix.
     expect(all).toContain("account.verify.unavailableText");
+  });
+});
+
+describe("the listed keys", () => {
+  const unreached = new Map([["diver.json", ["a.b"]]]);
+
+  it("refuses an unlisted dead key and a stale entry, and passes a listed one", () => {
+    expect(judgeUnreached(unreached, [])[0]).toContain("nothing reads a.b");
+    expect(judgeUnreached(new Map(), ["a.b"])[0]).toContain("delete the entry");
+    expect(judgeUnreached(unreached, ["a.b"])).toEqual([]);
   });
 });

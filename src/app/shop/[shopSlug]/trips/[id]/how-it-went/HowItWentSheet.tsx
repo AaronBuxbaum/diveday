@@ -136,7 +136,9 @@ export function HowItWentSheet({
 }
 
 type Words = {
+  // copy-type-ok: there when the rule was set
   time: (iso: string) => string;
+  // copy-type-ok: there when the rule was set
   names: (list: readonly string[]) => string;
   t: StaffTranslator;
 };

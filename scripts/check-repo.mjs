@@ -8,9 +8,11 @@
 // of them, and prints a clean per-check block for each — success line or full failure
 // output — then exits non-zero if any check failed.
 //
-// Does not modify any of the underlying check-*.mjs scripts; it only spawns them. The list it
-// spawns is `GUARDS` in scripts/rules-registry.mjs, the one index of the repo's written rules;
-// `--list` prints that index (every guard and rule test, the sentence it holds, its holder).
+// It spawns every script whose header says `@guard <id>` (scripts/rules-registry.mjs), and
+// `pnpm check:repo <id> [flags]` runs that one with the flags. `--list` prints the index of the
+// repo's written rules (every guard and rule test, the sentence it holds, its holder).
+//
+// @guard-off the runner that spawns the guards
 
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -18,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import { checkRepoRecord, checkRepoSummary, guardDocLine } from "./repo-check-report.mjs";
 import { GUARDS, renderRegistry, rulesRegistry } from "./rules-registry.mjs";
-import { captureBoundedAsync } from "./subprocess.mjs";
+import { captureBoundedAsync, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -53,6 +55,25 @@ async function runCheck(label, scriptFile) {
 if (process.argv.includes("--list")) {
   console.log(renderRegistry(await rulesRegistry(path.join(__dirname, ".."))));
   process.exit(0);
+}
+
+const [only, ...flags] = process.argv.slice(2).filter((arg) => arg !== "--");
+if (only && !only.startsWith("-")) {
+  const script = GUARDS.find(([id]) => id === only)?.[1];
+  if (!script) {
+    console.error(`check:repo: no guard "${only}"; one of ${GUARDS.map(([id]) => id).join(", ")}`);
+    process.exit(1);
+  }
+  const { status } = runBounded(process.execPath, [path.join(__dirname, script), ...flags], {
+    cwd: path.join(__dirname, ".."),
+    stdio: "inherit",
+    timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
+  });
+  if (status !== 0) {
+    const why = guardDocLine(only, (doc) => existsSync(path.join(__dirname, "..", doc)));
+    if (why) console.error(why);
+  }
+  process.exit(status ?? 1);
 }
 
 const results = await Promise.all(GUARDS.map(([label, scriptFile]) => runCheck(label, scriptFile)));

@@ -98,6 +98,7 @@ function FactRow({
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function ChangedFacts({
   t,
   locale,

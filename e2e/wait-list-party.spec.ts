@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -8,6 +9,8 @@ import {
   openTripFromBoard,
   publicTripUrl,
 } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -27,7 +30,7 @@ for (const [device, viewport] of [
       test.setTimeout(45_000);
       await page.goto("/s/blue-mantis");
       await page.getByRole("link", { name: "Wreck Trip — Spiegel Grove" }).click();
-      await expect(page.getByRole("heading", { name: "This boat’s full" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: diver("booking.fullHeading") })).toBeVisible();
       const publicUrl = page.url().split(/[?#]/)[0];
       const heading = page.getByRole("heading", {
         name: diver("booking.waitlistConfirmedHeading", { name: "Astra" }),
@@ -109,13 +112,13 @@ test("a full date in a weekly run points at the next one, and a party waits whol
   test.setTimeout(45_000);
   const title = `Run Party ${e2eNow().getTime()}`;
   await page.goto("/shop/blue-mantis/schedule/board?add=full");
-  await page.getByLabel("What is it").fill(title);
-  await page.getByLabel("Date").fill(daysFromNow(4));
-  await page.getByLabel("Departs").fill("08:00");
-  await page.getByLabel("Returns").fill("11:00");
-  await page.getByLabel("Passenger places").fill("2");
-  await page.getByLabel("How often").selectOption("1");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+  await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(4));
+  await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("11:00");
+  await page.getByLabel(staff("schedule.builder.seats")).fill("2");
+  await page.getByLabel(staff("schedule.builder.howOftenLabel")).selectOption("1");
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(title);
 
   await page.goto("/shop/blue-mantis/schedule/board");
@@ -134,7 +137,7 @@ test("a full date in a weekly run points at the next one, and a party waits whol
 
   // Item 31: the full page offers the run's next date first.
   await page.goto(publicUrl);
-  await expect(page.getByRole("heading", { name: "This boat’s full" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("booking.fullHeading") })).toBeVisible();
   // The alternative is the run's own next date, linked by its title.
   const nextDate = page.getByRole("listitem").filter({ hasText: /Next date with room, / });
   await expect(nextDate.getByRole("link", { name: title })).toBeVisible();
@@ -143,12 +146,14 @@ test("a full date in a weekly run points at the next one, and a party waits whol
   await choosePartySize(page, 2);
   await page.getByLabel("Name").fill("Ines Moreau");
   await page.getByLabel("Email").fill(`party-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Join the wait list" }).click();
+  await page.getByRole("button", { name: diver("booking.waitlistHeading") }).click();
   await expect(page.getByRole("heading", { name: /You’re on the wait list, Ines/ })).toBeVisible();
 
   await page.goto(staffUrl);
   await expect(page.locator("#who-wants-in")).toBeVisible();
   await expect(page.getByText("Party of 2")).toBeVisible();
   // The full boat's wait list can be carried to another date of the run.
-  await expect(page.getByRole("button", { name: "Carry who’s waiting" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: staff("trips.guests.carryWaitlist") }),
+  ).toBeVisible();
 });

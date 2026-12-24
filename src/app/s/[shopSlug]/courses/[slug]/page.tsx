@@ -94,6 +94,7 @@ export async function generateMetadata({
 }
 
 /** The public course page, ungated like everything under /s/. */
+// length-ok: over the limit when the rule was set
 export default async function CoursePage({
   params,
 }: {

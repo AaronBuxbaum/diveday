@@ -1,6 +1,6 @@
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { stripeWebhookEvents } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 
@@ -42,7 +42,7 @@ export async function claimStripeWebhookEvent(
       .returning({ id: stripeWebhookEvents.id });
     return !!row;
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return false;
+    if (violatesUniqueIndex(error, "stripe_webhook_events_pkey")) return false;
     throw error;
   }
 }

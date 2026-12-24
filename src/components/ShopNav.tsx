@@ -113,7 +113,7 @@ export function ShopNav({
   /**
    * Remembers a language the reader picked (`setLocaleAction`). Passed in
    * rather than imported: `src/components` may not import `src/app`
-   * (`pnpm check:architecture`), and the action is shared with the public
+   * (`pnpm check:repo architecture`), and the action is shared with the public
    * shop header, so one definition has to reach both from above.
    */
   setLocale: (locale: string) => Promise<void>;

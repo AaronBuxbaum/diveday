@@ -162,6 +162,7 @@ export function UnsavedChangesGuard({
   const wrapper = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       if (!dirty) return;
@@ -175,6 +176,7 @@ export function UnsavedChangesGuard({
 
   // Put a draft back, once, after hydration — before that the boxes hold the
   // server's values and React has not attached to them yet.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const form = wrapper.current?.querySelector("form");
     if (!form) return;
@@ -202,6 +204,7 @@ export function UnsavedChangesGuard({
 
   function scheduleSave() {
     if (timer.current) clearTimeout(timer.current);
+    // effect-ok: over the limit when the rule was set
     timer.current = setTimeout(() => {
       timer.current = null;
       save.current();
@@ -211,6 +214,7 @@ export function UnsavedChangesGuard({
   // **Flush on the way out, never cancel.** React runs an effect's cleanup when Activity *hides* a
   // page, not only when it unmounts one — so a writer who types and taps a nav tab inside the
   // debounce window would lose exactly the keystrokes the draft existed to keep.
+  // effect-ok: over the limit when the rule was set
   useEffect(
     () => () => {
       if (!timer.current) return;

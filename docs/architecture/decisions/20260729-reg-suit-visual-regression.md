@@ -192,7 +192,7 @@ new step stands down there rather than adding a second, vaguer annotation beside
 **A visual difference still only ever warns** (ADR 20260802-visual-diff-pr-comment). This is about a
 run that compared nothing at all, which is a different thing: not "the pixels moved", but "we do not
 know". The capture step's narrow `"wedged, not slow"` retry is untouched — widening it would convert
-a deterministic failure into an intermittent pass, which `pnpm check:e2e-hygiene` exists to refuse.
+a deterministic failure into an intermittent pass, which `pnpm check:repo e2e-hygiene` exists to refuse.
 
 ### Amended 2026-09-10: the outage window is accepted, not reconstructed
 

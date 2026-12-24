@@ -55,19 +55,19 @@ Every name, number and time is demo-seed fiction. Nothing here is real customer 
 
 (The assembly half is `src/features/crew-and-boats/staffing-week/rules.ts` and the credentials ledger
 `src/app/shop/[shopSlug]/settings/team/_components/StaffCardCredentials.tsx`; both name the ADR in their doc
-comments, as does the component in the row above, so `pnpm check:design-canvases` is satisfied when
+comments, as does the component in the row above, so `pnpm check:repo design-canvases` is satisfied when
 the row flips to `shipped`.)
 | 9f — reports sheds its chrome | shipped | `src/app/shop/[shopSlug]/reports/_components/MonthFigures.tsx` | `MonthFigures.test.tsx`, `DepartureLedger.test.tsx`, `reporting.test.ts`, `e2e/reports.spec.ts` |
 
 (The ledger half is `src/app/shop/[shopSlug]/reports/_components/DepartureLedger.tsx`; both it and
 the component named in the row carry the ADR id in their doc comments, as does the page, so
-`pnpm check:design-canvases` is satisfied when the row flips to `shipped`.)
+`pnpm check:repo design-canvases` is satisfied when the row flips to `shipped`.)
 | 9g — the mapped surfaces (courses roster, promos, add-booking) | shipped | `src/app/shop/[shopSlug]/courses/_components/CourseRoster.tsx` | `CourseRoster.test.tsx`, `PromoLedger.test.tsx`, `DeparturePicker.test.tsx`, `promo-codes.test.ts`, `courses.test.ts`, `shop-promos.test.ts` |
 
 (The other two components are `src/app/shop/[shopSlug]/promos/_components/PromoLedger.tsx` and
 `src/app/shop/[shopSlug]/_components/call/DeparturePicker.tsx` (the home's `?call=1` panel since #2737); all three carry the ADR id
 in their doc comments, as does `src/components/seat-diver/PersonCandidateList.tsx`, so
-`pnpm check:design-canvases` is satisfied when the row flips to `shipped`. Note the canvas README's
+`pnpm check:repo design-canvases` is satisfied when the row flips to `shipped`. Note the canvas README's
 row still reads "courses roster, promos, team, add-booking" — Team shipped separately as 9h, and
 the roadmap's own 9g bullet already says the three.)
 | 9h — Team's per-row roles | shipped | `src/app/shop/[shopSlug]/settings/team/_components/StaffRolesDisclosure.tsx` | `StaffRolesDisclosure.test.tsx`, `notices.test.ts`, `actions.authz.test.ts`, `e2e/staff-invite.spec.ts` |

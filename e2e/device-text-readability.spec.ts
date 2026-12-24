@@ -12,6 +12,8 @@ import {
   openTripTab,
 } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 signedInAsOwner();
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
@@ -126,7 +128,9 @@ test("largest phone departure titles and live status keep readable words", async
     path: test.info().outputPath("departure-times-390.png"),
     fullPage: true,
   });
-  const status = page.getByText("Still out", { exact: true }).first();
+  const status = page
+    .getByText(staff("closeout.departures.status.still_out"), { exact: true })
+    .first();
   await expect(status).toBeVisible();
   expect.soft(await fragmentedWords(status.locator(".."))).toEqual([]);
 });
@@ -255,7 +259,10 @@ test("largest settings pane gives the actual rail and editor a readable measure"
     body: JSON.stringify(mediaTarget),
   });
   await page.setViewportSize({ width: 1280, height: 844 });
-  const save = page.getByRole("button", { name: "Save profile", exact: true });
+  const save = page.getByRole("button", {
+    name: staff("settings.main.profile.submit"),
+    exact: true,
+  });
   await save.focus();
   await expect(save).toBeFocused();
   await save.scrollIntoViewIfNeeded();

@@ -23,6 +23,7 @@ import { paperRelease } from "./paper-release";
 import { seedRollCallEvidence } from "./roll-call-evidence";
 
 /** Current, already-cleared divers who also sailed with the shop before. */
+// length-ok: over the limit when the rule was set
 export async function seedReturningDivers(
   db: DbExecutor,
   shopId: string,

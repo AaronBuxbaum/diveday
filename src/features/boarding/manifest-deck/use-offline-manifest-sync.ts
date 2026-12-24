@@ -75,18 +75,30 @@ function noteDispositionCount(
 }
 
 export interface OfflineManifestSyncCopy {
+  // copy-type-ok: there when the rule was set
   checkingDevice: string;
+  // copy-type-ok: there when the rule was set
   reconcilePendingOne: string;
+  // copy-type-ok: there when the rule was set
   reconcilePendingOther: string;
+  // copy-type-ok: there when the rule was set
   reconcileCaughtUp: string;
+  // copy-type-ok: there when the rule was set
   reconcileErrorFallback: string;
   /** The staff session ended: roll call waits on a sign-in, not on signal. */
+  // copy-type-ok: there when the rule was set
   reconcileSignIn: string;
+  // copy-type-ok: there when the rule was set
   reconcilePaused: string;
+  // copy-type-ok: there when the rule was set
   savingMessage: string;
+  // copy-type-ok: there when the rule was set
   saveErrorFallback: string;
+  // copy-type-ok: there when the rule was set
   offlineWithSavedCopy: string;
+  // copy-type-ok: there when the rule was set
   offlineNoSavedCopy: string;
+  // copy-type-ok: there when the rule was set
   refreshNoSignal: string;
 }
 
@@ -133,6 +145,7 @@ function useSavedAndCounters(
 }
 
 /** The save, the pending-event reconcile, and the four refresh triggers. The component keeps the render. */
+// length-ok: over the limit when the rule was set
 export function useOfflineManifestSync(
   payload: OfflineManifestPayload,
   copy: OfflineManifestSyncCopy,
@@ -365,6 +378,7 @@ export function useOfflineManifestSync(
   // it already wrote. `payload` itself isn't read in this closure (`save`
   // reads it via `payloadRef`) but is listed deliberately — it's the signal
   // a fresh save is worth doing.
+  // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: payload is an intentional re-run signal, see above
   useEffect(() => {
     if (!tripId) return;
@@ -424,6 +438,7 @@ export function useOfflineManifestSync(
     [router, reconcile, copy, tripId],
   );
 
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     const onOnline = () => {
@@ -435,6 +450,7 @@ export function useOfflineManifestSync(
     const onVisible = () => {
       if (document.visibilityState === "visible" && navigator.onLine) refresh({ manual: false });
     };
+    // effect-ok: over the limit when the rule was set
     const interval = setInterval(() => {
       if (navigator.onLine) refresh({ manual: false });
     }, AUTO_REFRESH_MS);
@@ -449,6 +465,7 @@ export function useOfflineManifestSync(
 
   // Primary trigger (ADR 20260726-manifest-push-refresh). `EventSource` reconnects on its own with the
   // route's `retry` hint.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId || typeof EventSource === "undefined") return;
     const source = new EventSource(`/api/trips/${tripId}/manifest-events`);
@@ -463,6 +480,7 @@ export function useOfflineManifestSync(
   }, [tripId, refresh]);
 
   // Third trigger (ADR 20260804-manifest-web-push): the worker forwards a Web Push here and never writes the snapshot itself.
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {

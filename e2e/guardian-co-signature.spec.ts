@@ -12,13 +12,14 @@ import {
   openDiverFileGroup,
   openNamedScheduleTrip,
   openPaperWaiverForm,
-  openRosterDetails,
   openThreadStep,
-  rosterRow,
   signOut,
   waiverLinkFromToast,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 const guardianNameIsDiverCopy = diverTranslator("en-US")("waiver.errorGuardianNameIsDiver");
 const waiverGuardianNameCopy = staffTranslator("en-US")("divers.notices.waiverGuardianName");
@@ -60,8 +61,8 @@ test("a minor's release asks for a parent, refuses without one, and names who co
   const diver = `Minor E2E Diver ${stamp}`;
 
   await page.goto(`/shop/${SHOP}/divers?add=1`);
-  await page.getByLabel("Full name").fill(diver);
-  await page.getByLabel("Email").fill(`minor-${stamp}@example.com`);
+  await page.getByLabel(staff("divers.header.fullNameLabel")).fill(diver);
+  await page.getByLabel(staff("divers.header.emailLabel")).fill(`minor-${stamp}@example.com`);
   await page.getByRole("button", { name: "Add diver" }).click();
   await page.waitForURL(new RegExp(`/shop/${SHOP}/divers/[0-9a-f-]{36}`));
   const record = new URL(page.url()).pathname;
@@ -69,9 +70,9 @@ test("a minor's release asks for a parent, refuses without one, and names who co
   // Thirteen. `?edit=1` names the disclosure the date of birth lives behind
   // rather than relying on where a freshly-added record happens to land.
   await page.goto(`${record}?edit=1`);
-  await page.getByLabel("Date of birth").fill(daysFromNow(-365 * 13));
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
+  await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill(daysFromNow(-365 * 13));
+  await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+  await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
 
   // Back to the record's own URL first: the save lands on a `?notice=`, and its
   // banner is a second `role="status"` beside the copy toast that
@@ -80,24 +81,24 @@ test("a minor's release asks for a parent, refuses without one, and names who co
   // An unsigned release opens its group onto the ways to get it signed;
   // `openDiverFileGroup` only opens a door that is shut.
   await openDiverFileGroup(page, "Waiver");
-  await page.getByRole("button", { name: "Copy link" }).click();
+  await page.getByRole("button", { name: staff("shared.waiverSend.copyLink") }).click();
   // A minor's release with no seat waits on the desk's word that a parent is
   // at the counter (#4019).
-  await expect(page.getByRole("status")).toHaveText(
-    "Is their parent or legal guardian at the counter to co-sign?",
-  );
-  await page.getByRole("button", { name: "Yes, copy the link" }).click();
+  await expect(page.getByRole("status")).toHaveText(staff("shared.waiverSend.guardianCheck"));
+  await page.getByRole("button", { name: staff("shared.waiverSend.guardianConfirm") }).click();
   await openCopiedWaiverLink(page, await waiverLinkFromToast(page));
 
   // The section the rule adds, and the one thing about it that is not a field:
   // the page's single Sign button now belongs to the guardian's card, so
   // nobody signs above a section they have not read.
-  await expect(page.getByRole("heading", { name: "Parent or guardian" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverText("waiver.guardianHeading") }),
+  ).toBeVisible();
   await expect(page.getByText(`${diver} is under 18`)).toBeVisible();
 
-  await page.getByLabel("Type your full name").fill(diver);
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
-  const noRadios = page.getByRole("radio", { name: "No" });
+  await page.getByLabel(diverText("waiver.typeFullName")).fill(diver);
+  await page.getByLabel(diverText("waiver.agreementCheckbox")).check();
+  const noRadios = page.getByRole("radio", { name: diverText("waiver.answerNo") });
   await noRadios.first().waitFor();
   const questionCount = await noRadios.count();
   for (let i = 0; i < questionCount; i++) {
@@ -115,19 +116,21 @@ test("a minor's release asks for a parent, refuses without one, and names who co
       el.removeAttribute("required");
     }
   });
-  await page.getByRole("button", { name: "Sign waiver" }).click();
-  await expect(page.getByText("Type the guardian’s full name.")).toBeVisible();
+  await page.getByRole("button", { name: diverText("waiver.signButton") }).click();
+  await expect(page.getByText(diverText("waiver.errorGuardianName"))).toBeVisible();
   // And the link survives the refusal: a family that missed the section is not
   // sent back to the shop for a new one.
-  await expect(page.getByRole("heading", { name: "Parent or guardian" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverText("waiver.guardianHeading") }),
+  ).toBeVisible();
 
   // The one refusal a browser can never make: the diver typing their own name
   // as their own guardian. One signature in two hats.
-  await page.getByLabel("Guardian’s full name").fill(diver);
-  await page.getByLabel("Guardian’s email").fill(`parent-${stamp}@example.com`);
+  await page.getByLabel(diverText("waiver.guardianName")).fill(diver);
+  await page.getByLabel(diverText("waiver.guardianEmail")).fill(`parent-${stamp}@example.com`);
   await page.getByLabel(`Relationship to ${diver}`).selectOption("parent");
   await page.getByLabel("I am this diver’s parent or legal guardian", { exact: false }).check();
-  await page.getByRole("button", { name: "Sign waiver" }).click();
+  await page.getByRole("button", { name: diverText("waiver.signButton") }).click();
   await expect(page.getByText(guardianNameIsDiverCopy)).toBeVisible();
 
   // Signed by both, and the page settles exactly as an adult's does. No
@@ -138,10 +141,12 @@ test("a minor's release asks for a parent, refuses without one, and names who co
   // optional, and the release a family with none gives is a release. The
   // browser used to refuse this submit on its own `required`; the server used
   // to refuse it after that.
-  await page.getByLabel("Guardian’s full name").fill(`Jordan Guardian ${stamp}`);
-  await page.getByLabel("Guardian’s email").fill("");
-  await page.getByRole("button", { name: "Sign waiver" }).click();
-  await expect(page.getByRole("heading", { name: "Waiver signed" })).toBeVisible();
+  await page.getByLabel(diverText("waiver.guardianName")).fill(`Jordan Guardian ${stamp}`);
+  await page.getByLabel(diverText("waiver.guardianEmail")).fill("");
+  await page.getByRole("button", { name: diverText("waiver.signButton") }).click();
+  await expect(
+    page.getByRole("heading", { name: diverText("waiver.counterSigned") }),
+  ).toBeVisible();
 
   // What staff read back: not "Signed" and a date, but who signed it with them.
   await page.goto(record);
@@ -203,8 +208,10 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
       .getByLabel("I have this diver’s signed release on file", { exact: false })
       .filter({ visible: true })
       .check();
-    await row.getByLabel("Parent or guardian who signed").fill("Lena Fischer");
-    await row.getByLabel("Relationship").selectOption("parent");
+    await row.getByLabel(staff("shared.paperWaiver.guardianNameLabel")).fill("Lena Fischer");
+    await row
+      .getByLabel(staff("shared.paperWaiver.guardianRelationshipLabel"))
+      .selectOption("parent");
   };
 
   await openRosterDetails(row);
@@ -226,7 +233,7 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
   // **The refusal is still the default.** Nothing about this submission says
   // the staffer watched two people sign, so the shop is told what happened and
   // the release is not recorded.
-  await row.getByRole("button", { name: "Record paper signature" }).click();
+  await row.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }).click();
   await expect(row.getByText("The co-signer’s name is the diver’s own")).toBeVisible();
 
   // **And nothing the staffer typed was thrown away** (issue #1674). The
@@ -240,8 +247,12 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
       .getByLabel("I have this diver’s signed release on file", { exact: false })
       .filter({ visible: true }),
   ).toBeChecked();
-  await expect(row.getByLabel("Parent or guardian who signed")).toHaveValue("Lena Fischer");
-  await expect(row.getByLabel("Relationship")).toHaveValue("parent");
+  await expect(row.getByLabel(staff("shared.paperWaiver.guardianNameLabel"))).toHaveValue(
+    "Lena Fischer",
+  );
+  await expect(row.getByLabel(staff("shared.paperWaiver.guardianRelationshipLabel"))).toHaveValue(
+    "parent",
+  );
 
   // And the way through, which only this refusal draws: the form comes back
   // open, carrying the staffer's own assertion about what they saw. One tick
@@ -253,7 +264,7 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
   });
   await expect(namesake).toBeVisible();
   await namesake.check();
-  await row.getByRole("button", { name: "Record paper signature" }).click();
+  await row.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }).click();
 
   // The blocker is genuinely gone rather than hidden: the same immutable
   // record a self-service signature produces, so the desk offers the act it
@@ -282,33 +293,39 @@ test("the diver record refuses a namesake co-signer and offers no tick", async (
   const diver = `Namesake E2E Diver ${stamp}`;
 
   await page.goto(`/shop/${SHOP}/divers?add=1`);
-  await page.getByLabel("Full name").fill(diver);
+  await page.getByLabel(staff("divers.header.fullNameLabel")).fill(diver);
   await page.getByLabel("Email").fill(`namesake-${stamp}@example.com`);
   await page.getByRole("button", { name: "Add diver" }).click();
   await page.waitForURL(new RegExp(`/shop/${SHOP}/divers/[0-9a-f-]{36}`));
   const record = new URL(page.url()).pathname;
 
   await page.goto(`${record}?edit=1`);
-  await page.getByLabel("Date of birth").fill(daysFromNow(-365 * 13));
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
+  await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill(daysFromNow(-365 * 13));
+  await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+  await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
 
   const waiverCard = page.getByRole("region", { name: "Waiver" });
   await page.goto(record);
   await openDiverFileGroup(page, "Waiver");
   await openPaperWaiverForm(waiverCard);
   await page.getByLabel("I have this diver’s signed release on file", { exact: false }).check();
-  await page.getByLabel("Parent or guardian who signed").fill(diver);
-  await page.getByLabel("Relationship").selectOption("parent");
-  await page.getByRole("button", { name: "Record paper signature" }).click();
+  await page.getByLabel(staff("shared.paperWaiver.guardianNameLabel")).fill(diver);
+  await page
+    .getByLabel(staff("shared.paperWaiver.guardianRelationshipLabel"))
+    .selectOption("parent");
+  await page
+    .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+    .click();
 
   // Refused, and told where the confirmation lives instead of being offered one
   // here. The form is still standing with what was typed in it (issue #1674) —
   // this door loses nothing either, it just has no way through.
   await expect(page.getByText("The co-signer’s name is the diver’s own")).toBeVisible();
   await expect(page.getByText(waiverGuardianNameCopy)).toBeVisible();
-  await expect(page.getByLabel("Parent or guardian who signed")).toHaveValue(diver);
-  await expect(page.getByLabel("Relationship")).toHaveValue("parent");
+  await expect(page.getByLabel(staff("shared.paperWaiver.guardianNameLabel"))).toHaveValue(diver);
+  await expect(page.getByLabel(staff("shared.paperWaiver.guardianRelationshipLabel"))).toHaveValue(
+    "parent",
+  );
   await expect(
     page.getByLabel("I have this diver’s signed release on file", { exact: false }),
   ).toBeChecked();
@@ -349,8 +366,10 @@ test("a seat booked as under 18 asks for a parent on its release", async ({ page
   await expect(page).toHaveURL(/\/ready\//);
 
   const sign = await openThreadStep(page, "sign");
-  await sign.getByRole("button", { name: "Sign your waiver" }).click();
-  await expect(page.getByRole("heading", { name: "Parent or guardian" })).toBeVisible();
+  await sign.getByRole("button", { name: diverText("waiver.independentTitle") }).click();
+  await expect(
+    page.getByRole("heading", { name: diverText("waiver.guardianHeading") }),
+  ).toBeVisible();
   await expect(page.getByText(`${diver} is under 18`)).toBeVisible();
 });
 
@@ -382,7 +401,7 @@ test("a parent signs the release of a child they booked, from their own page", a
   await page.getByLabel("Name", { exact: true }).fill(`Dana E2E ${stamp}`);
   await page.getByLabel("Email", { exact: true }).fill(`dana-${stamp}@example.com`);
   await page.getByLabel("Diver 2 name").fill(child);
-  await page.getByLabel("Use the main contact’s email for this diver").check();
+  await page.getByLabel(diverText("party.useMainContactEmail")).check();
   await page
     .getByRole("checkbox", { name: /^Under 18/ })
     .nth(1)
@@ -394,7 +413,7 @@ test("a parent signs the release of a child they booked, from their own page", a
   await expect(
     seatRow.getByText(diverText("seatClaim.minorSignBody", { name: child })),
   ).toBeVisible();
-  await seatRow.getByText("Show link").click();
+  await seatRow.getByText(diverText("seatClaim.showLink")).click();
   const claimPath = ((await seatRow.locator("p.font-mono").textContent()) ?? "").match(
     /\/claim\/[^\s/?#]+/,
   )?.[0];
@@ -403,7 +422,9 @@ test("a parent signs the release of a child they booked, from their own page", a
   await seatRow.getByRole("button", { name: `Sign ${child}’s waiver` }).click();
   // On the parent's own link, never a waiver link (issue #2743).
   await expect(page).toHaveURL(/\/ready\/[^/]+\/party\/[^/]+\/waiver$/);
-  await expect(page.getByRole("heading", { name: "Parent or guardian" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverText("waiver.guardianHeading") }),
+  ).toBeVisible();
   await expect(page.getByText(`${child} is under 18`)).toBeVisible();
 
   // The child's own claim link says the same thing to whoever opens it.

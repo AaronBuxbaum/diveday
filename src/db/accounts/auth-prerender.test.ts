@@ -11,8 +11,12 @@ const request = vi.hoisted(() => ({
   nowMs: vi.fn(() => 1_800_000_000_000),
 }));
 
+// harness-mock-ok: there when the rule was set
 vi.mock("next/cache", () => ({ io: request.io }));
+// harness-mock-ok: there when the rule was set
 vi.mock("next/headers", () => ({ headers: request.headers }));
+// db-mock-ok: there when the rule was set
+// db-client-mock-ok: there when the rule was set
 vi.mock("@/db/client", () => ({ getDb: request.getDb }));
 vi.mock("better-auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("better-auth")>()),

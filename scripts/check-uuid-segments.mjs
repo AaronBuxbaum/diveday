@@ -19,6 +19,9 @@ import { declaredUuids } from "./staff-page-declaration.mjs";
  * requires that call on it somewhere in the file; it does not verify the call
  * sits above the first query. A handler that never reads `params` is left alone. A segment that is not a uuid takes a name
  * the id pattern does not match (`[slug]`, `[token]`).
+ *
+ * @guard uuid-segments
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

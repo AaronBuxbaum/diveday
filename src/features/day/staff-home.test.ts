@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/accounts/authz";
 import { staffSession } from "@/test/staff-session";
 
+// harness-mock-ok: there when the rule was set
 vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 
 const { auth } = await import("@/db/accounts/auth");

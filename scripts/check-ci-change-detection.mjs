@@ -45,6 +45,9 @@ import { fileURLToPath } from "node:url";
  * instead: the step's checkout already ran `fetch-depth: 0`, so a `--depth=1`
  * fetch of the base ref would graft a shallow boundary on and make `merge-base`
  * compute against truncated history.
+ *
+ * @guard ci-change-detection
+ * @rule scripts
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

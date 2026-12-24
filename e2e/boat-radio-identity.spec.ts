@@ -35,33 +35,49 @@ test("a boat's call sign, MMSI and working channel reach the emergency card of t
   // capacity one that sent the owner looking at the two fields that were fine.
   await page.goto(`${shop}/boats`);
   await boatRow(page, BOAT).locator("summary").click();
-  await boatRow(page, BOAT).getByLabel("MMSI").fill("33801");
-  await boatRow(page, BOAT).getByRole("button", { name: "Save boat" }).click();
-  await expect(boatRow(page, BOAT).getByLabel("MMSI")).toHaveAccessibleDescription(
+  await boatRow(page, BOAT).getByLabel(staff("boats.mmsiLabel")).fill("33801");
+  await boatRow(page, BOAT)
+    .getByRole("button", { name: staff("boats.submit") })
+    .click();
+  await expect(
+    boatRow(page, BOAT).getByLabel(staff("boats.mmsiLabel")),
+  ).toHaveAccessibleDescription(
     new RegExp(staff("boats.boatRadioInvalid").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
   );
   await expect(boatRow(page, BOAT)).toHaveAttribute("open");
 
   // 16 is every boat's distress channel, never its working one (dock review S4).
-  await boatRow(page, BOAT).getByLabel("Working channel").fill("16");
-  await boatRow(page, BOAT).getByRole("button", { name: "Save boat" }).click();
-  await expect(boatRow(page, BOAT).getByLabel("Working channel")).toHaveAccessibleDescription(
+  await boatRow(page, BOAT).getByLabel(staff("boats.workingChannelLabel")).fill("16");
+  await boatRow(page, BOAT)
+    .getByRole("button", { name: staff("boats.submit") })
+    .click();
+  await expect(
+    boatRow(page, BOAT).getByLabel(staff("boats.workingChannelLabel")),
+  ).toHaveAccessibleDescription(
     new RegExp(staff("boats.boatChannelDistress").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
   );
   await expect(boatRow(page, BOAT)).toHaveAttribute("open");
 
   // Typed the way it is read over the radio; stored the way it is printed.
-  await boatRow(page, BOAT).getByLabel("Call sign").fill("wdm 3301");
-  await boatRow(page, BOAT).getByLabel("MMSI").fill("338 012 345");
+  await boatRow(page, BOAT).getByLabel(staff("boats.callSignLabel")).fill("wdm 3301");
+  await boatRow(page, BOAT).getByLabel(staff("boats.mmsiLabel")).fill("338 012 345");
   // The channel the boat works on (issue #2672), kept as the shop says it.
-  await boatRow(page, BOAT).getByLabel("Working channel").fill(" 68 ");
-  await boatRow(page, BOAT).getByRole("button", { name: "Save boat" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Boat updated" })).toBeVisible();
+  await boatRow(page, BOAT).getByLabel(staff("boats.workingChannelLabel")).fill(" 68 ");
+  await boatRow(page, BOAT)
+    .getByRole("button", { name: staff("boats.submit") })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("boats.boatUpdated") }),
+  ).toBeVisible();
   await page.reload();
   await boatRow(page, BOAT).locator("summary").click();
-  await expect(boatRow(page, BOAT).getByLabel("Call sign")).toHaveValue("WDM 3301");
-  await expect(boatRow(page, BOAT).getByLabel("MMSI")).toHaveValue("338012345");
-  await expect(boatRow(page, BOAT).getByLabel("Working channel")).toHaveValue("68");
+  await expect(boatRow(page, BOAT).getByLabel(staff("boats.callSignLabel"))).toHaveValue(
+    "WDM 3301",
+  );
+  await expect(boatRow(page, BOAT).getByLabel(staff("boats.mmsiLabel"))).toHaveValue("338012345");
+  await expect(boatRow(page, BOAT).getByLabel(staff("boats.workingChannelLabel"))).toHaveValue(
+    "68",
+  );
 
   await page.goto(`${await tripPathByTitle(page, privateShop.slug, REEF)}/manifest`);
   await openDeckDetails(page);

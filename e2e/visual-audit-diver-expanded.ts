@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { signedInAsOwner, test } from "./fixtures";
-import { openCantFillASize, openDiverFileGroup, openIfClosed } from "./helpers";
+import { openCantFillASize, openDiverFileGroup } from "./helpers";
 import type { AuditCapture } from "./visual-audit-capture";
+
+const diver = diverTranslator("en-US");
 
 const copy = staffTranslator("en-US");
 
@@ -110,9 +114,9 @@ export function registerDiverExpandedAuditCaptures(capture: AuditCapture) {
     test("the rental-fit editor opens its size and equipment choices", async ({ page }) => {
       await openRecord(page);
       const gear = await openDiverFileGroup(page, copy("divers.file.gearHeading"));
-      await gear.getByText("Edit", { exact: true }).click();
+      await gear.getByText(copy("divers.file.editSizes"), { exact: true }).click();
       await gear.getByLabel("BCD size (optional)", { exact: true }).waitFor();
-      await gear.getByRole("button", { name: "Save rental fit", exact: true }).waitFor();
+      await gear.getByRole("button", { name: diver("rental.saveFit"), exact: true }).waitFor();
       await capture(page, "diver-rental-fit-editor-open", "light");
     });
 

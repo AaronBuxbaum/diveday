@@ -3,7 +3,11 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 
-/** Every handler a `route.ts` under `src/app` exports is made by a named door. */
+/** Every handler a `route.ts` under `src/app` exports is made by a named door.
+ *
+ * @guard route-doors
+ * @rule surfaces
+ */
 const ROOT = process.cwd();
 const APP = "src/app";
 

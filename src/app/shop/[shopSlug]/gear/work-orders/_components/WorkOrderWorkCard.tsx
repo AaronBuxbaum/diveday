@@ -38,6 +38,7 @@ type WorkPiece = { id: string | null; kind: GearItemKind; label: string };
  * **The Work done record**: how the job ended and, when it was done, each check the technician
  * performed, passed or failed, on the day they did it, with the next due date they confirm.
  */
+// length-ok: over the limit when the rule was set
 export function WorkOrderWorkCard({
   detail,
   previousClocks,

@@ -34,6 +34,7 @@ import { loggableDives, waterStandingOf } from "./water-reading";
  * **Wrapped up** (ADR 20261117-trip-page-clock): the owner's phase once the boat is back, and where
  * a cancelled trip opens.
  */
+// length-ok: over the limit when the rule was set
 export async function WrappedPhase({
   guests,
   roster,

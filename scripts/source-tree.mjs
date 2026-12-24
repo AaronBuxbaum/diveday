@@ -31,13 +31,31 @@ export function sourceFiles(dir, { ext = [".ts", ".tsx"], skipTests = true } = {
   });
 }
 
+const QUOTED_OR_COMMENT =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/[^\n]*/g;
+
 /**
  * `source` with its `//` line comments and block comments taken out, so a
- * sentence about a rule is never read as the rule. A `//` straight after a
- * colon is kept, because that is a URL (`https://`), not a comment.
+ * sentence about a rule is never read as the rule. A quoted string is kept, and
+ * so is a `//` straight after a colon or a backslash: a URL or a regex.
  */
 export function withoutComments(source) {
-  return source.replace(/(^|[^:])\/\/[^\n]*/g, "$1").replace(/\/\*[\s\S]*?\*\//g, "");
+  return source.replace(QUOTED_OR_COMMENT, (_, quoted) => quoted ?? "");
+}
+
+export function blankComments(source) {
+  return source.replace(
+    QUOTED_OR_COMMENT,
+    (match, quoted) => quoted ?? match.replace(/[^\n]/g, " "),
+  );
+}
+
+export function repoFiles(root, directory, include = () => true) {
+  return filesUnder(
+    directory,
+    (at) => readdir(path.join(root, at), { withFileTypes: true }),
+    (relative, entry) => include(entry.name, relative),
+  );
 }
 
 /** A route group, `(token)`: a folder that organises routes and adds nothing to the URL. */

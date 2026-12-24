@@ -43,14 +43,14 @@ the same PR.
   file" contrast, no "No X. No Y. No Z." run, no *actually*/*genuinely*/*plainly*, no "Here's how",
   no aphorism or rhetorical question as a heading, no closing flourish, no mirrored pair, no
   triplet for rhythm, no tag sentence, no phrase reused on a third page. The list, with
-  before/after, is "What gives us away" in `docs/design/brand.md`; `pnpm check:voice` refuses the
+  before/after, is "What gives us away" in `docs/design/brand.md`; `pnpm check:repo voice` refuses the
   mechanical half, the four shapes included, in the bundles and in route `metadata`.
 - Shipped-only; no "coming soon"; no unprovable superlatives ("everything", "complete").
 - No software jargon ("operating system", "platform", "solution") — name the whiteboard, the
   clipboard, the counter, the boat.
 - No fabricated proof of any kind (testimonials, counts, logos, ratings).
 - Offline wording in captain's words; implementation words (sync, cache, encryption, fail-closed)
-  never appear. `pnpm check:voice` refuses them; "encrypted" passes only on the privacy keys it names.
+  never appear. `pnpm check:repo voice` refuses them; "encrypted" passes only on the privacy keys it names.
 - No engineering-process vocabulary either — "ADR," "requirements," spec, or ticket never appear;
   those are internal artifacts, not something a buyer reads about.
 - Price never restated outside `src/lib/public-site/marketing.ts` — prose, JSON-LD, and images included.
@@ -60,7 +60,7 @@ the same PR.
 ## Verify (the definition of done)
 
 1. The local gate green — `pnpm check:repo`, `pnpm lint`, `pnpm typecheck`
-   (`pnpm check:voice` is the fast first pass for a copy change); the whole `pnpm check` runs on CI.
+   (`pnpm check:repo voice` is the fast first pass for a copy change); the whole `pnpm check` runs on CI.
 2. `pnpm e2e marketing.spec.ts --reporter=line` — update its pinned headline/price assertions
    deliberately when copy changes; a red marketing spec on a copy change is the test working.
 3. Screenshot every touched route and **look at the PNGs**, light, desktop + phone (dark too only

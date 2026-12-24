@@ -9,12 +9,19 @@ import { GROUP_TEXT_MAX } from "@/features/groups/group-forms";
 import { type JoinState, joinGroupAction } from "./actions";
 
 export type JoinWords = {
+  // copy-type-ok: there when the rule was set
   fullName: string;
+  // copy-type-ok: there when the rule was set
   email: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   errors: { required: string; invalid: string; email: string; past: string };
+  // copy-type-ok: there when the rule was set
   rateLimited: string;
+  // copy-type-ok: there when the rule was set
   full: string;
 };
 

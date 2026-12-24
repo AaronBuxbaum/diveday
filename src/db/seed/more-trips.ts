@@ -126,6 +126,7 @@ async function seedExtraTripDives(
  * unsigned so a diver profile or a trip's Guests tab still shows the
  * occasional straggler.
  */
+// length-ok: over the limit when the rule was set
 export async function seedMoreTrips(
   db: DbExecutor,
   shopId: string,
