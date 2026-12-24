@@ -2,6 +2,7 @@ import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
 } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import {
   MANIFEST_TRIP_FACTS,
@@ -40,7 +41,7 @@ export function snapshot(): OfflineManifestSnapshot {
       timezone: "America/New_York",
       emergencyReference: EMPTY_EMERGENCY_REFERENCE,
     },
-    manifests: checkpoints.map((checkpoint) => ({
+    manifests: mapNonEmpty(checkpoints, (checkpoint) => ({
       trip: {
         ...MANIFEST_TRIP_FACTS,
         id: "trip-1",

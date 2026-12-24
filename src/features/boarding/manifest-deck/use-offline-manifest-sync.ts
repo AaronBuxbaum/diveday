@@ -41,8 +41,8 @@ function savedReadKey(tripId: string, payload: OfflineManifestPayload): string |
         tripId,
         payload.readAt.erasureEpoch,
         payload.readAt.snapshotRevision,
-        payload.manifests[0]?.trip.startsAt,
-        payload.manifests[0]?.trip.endsAt,
+        payload.manifests[0].trip.startsAt,
+        payload.manifests[0].trip.endsAt,
         payload.rollCallMeetingDays ?? [],
         payload.readAt.coherentSchedule,
       ])
@@ -151,7 +151,7 @@ export function useOfflineManifestSync(
   copy: OfflineManifestSyncCopy,
 ) {
   const router = useRouter();
-  const tripId = payload.manifests[0]?.trip.id ?? "";
+  const tripId = payload.manifests[0].trip.id;
   const [message, setMessage] = useState(copy.checkingDevice);
   const [busy, setBusy] = useState(false);
   const [settled, setSettled] = useState(false);
@@ -176,7 +176,6 @@ export function useOfflineManifestSync(
   const manualRefreshPending = useRef(false);
 
   const runReconcileOnce = useCallback(async () => {
-    if (!tripId) return;
     const savedAtStart = savedRevision.current;
     // Hand the flush to Background Sync so roll call recorded at sea syncs even if this page is gone
     // (ADR 20260804-manifest-web-push). Never awaited: `serviceWorker.ready` never settles without a worker.
@@ -246,7 +245,7 @@ export function useOfflineManifestSync(
   const reconcileQueued = useRef(false);
 
   const reconcile = useCallback(async () => {
-    if (!tripId || !navigator.onLine) return;
+    if (!navigator.onLine) return;
     if (reconcileInFlight.current) {
       reconcileQueued.current = true;
       return reconcileInFlight.current;
@@ -265,7 +264,7 @@ export function useOfflineManifestSync(
     } finally {
       reconcileInFlight.current = null;
     }
-  }, [tripId, runReconcileOnce]);
+  }, [runReconcileOnce]);
 
   // Coalesce a request arriving mid-save rather than join it: joining would persist stale data as fresh
   // or skip a manual request's busy and message handling.
@@ -346,7 +345,6 @@ export function useOfflineManifestSync(
 
   const save = useCallback(
     async (opts: { silent: boolean }) => {
-      if (!tripId) return;
       if (inFlight.current) {
         // A queued manual request outranks a queued silent one.
         queuedSave.current =
@@ -369,7 +367,7 @@ export function useOfflineManifestSync(
         inFlight.current = null;
       }
     },
-    [tripId, runSaveOnce],
+    [runSaveOnce],
   );
 
   // Saves as soon as there's a new payload to save — on first mount, and
@@ -381,7 +379,6 @@ export function useOfflineManifestSync(
   // effect-ok: over the limit when the rule was set
   // biome-ignore lint/correctness/useExhaustiveDependencies: payload is an intentional re-run signal, see above
   useEffect(() => {
-    if (!tripId) return;
     let cancelled = false;
     void (async () => {
       const initialRevision = savedRevision.current;
@@ -440,7 +437,6 @@ export function useOfflineManifestSync(
 
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
-    if (!tripId) return;
     const onOnline = () => {
       if (!navigator.onLine) return;
       resetManifestRereadBudget(tripId);
@@ -467,7 +463,7 @@ export function useOfflineManifestSync(
   // route's `retry` hint.
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
-    if (!tripId || typeof EventSource === "undefined") return;
+    if (typeof EventSource === "undefined") return;
     const source = new EventSource(`/api/trips/${tripId}/manifest-events`);
     const onManifestChanged = () => {
       if (navigator.onLine) refresh({ manual: false });
@@ -482,7 +478,7 @@ export function useOfflineManifestSync(
   // Third trigger (ADR 20260804-manifest-web-push): the worker forwards a Web Push here and never writes the snapshot itself.
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
-    if (!tripId || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type !== "MANIFEST_CHANGED") return;
       if (event.data.tripId && event.data.tripId !== tripId) return;

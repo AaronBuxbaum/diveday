@@ -1,6 +1,8 @@
 // file-length-ok: over the limit when the rule was set
+
 import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
@@ -121,7 +123,7 @@ export type OfflineManifestPayload = {
       stillThere?: string;
     }>;
   };
-  manifests: Array<
+  manifests: NonEmptyList<
     Omit<TripManifest, "trip" | "divers" | "crew" | "completeness"> & {
       trip: Omit<TripManifest["trip"], "startsAt" | "endsAt"> & {
         startsAt: string;
@@ -632,9 +634,7 @@ export async function claimOfflineManifestSnapshot(
 ): Promise<OfflineManifestPayload | typeof OFFLINE_MANIFEST_STALE_READ | null> {
   const { readAt, ...rest } = payload;
   if (readAt === undefined) return payload;
-  const trip = payload.manifests[0]?.trip;
-  const tripId = trip?.id;
-  if (!tripId) return null;
+  const { trip } = payload.manifests[0];
   if (readAt.coherentSchedule !== true) return null;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
   const controller = new AbortController();
@@ -649,7 +649,7 @@ export async function claimOfflineManifestSnapshot(
         meetingWindows: payload.rollCallMeetingDays ?? [],
       },
     };
-    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(trip.id)}/snapshot`, {
       method: "POST",
       credentials: "same-origin",
       headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },
@@ -683,7 +683,7 @@ export function serializeManifests({
   snags,
   resolveJuniorAdvisory,
 }: {
-  manifests: readonly TripManifest[];
+  manifests: Readonly<NonEmptyList<TripManifest>>;
   shop: OfflineManifestShop;
   /** The crew's sentence for a blocker (`crewBlockerText`). */
   resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string;
@@ -701,8 +701,8 @@ export function serializeManifests({
   const includeBuddyTeams = buddyTeamsEnabled !== false;
   return {
     rollCallMeetingDay:
-      manifests[0]?.divers[0]?.rollCallContext?.meetingDay ??
-      manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
+      manifests[0].divers[0]?.rollCallContext?.meetingDay ??
+      manifests[0].crew[0]?.rollCallContext?.meetingDay ??
       0,
     shop: savedShop,
     ...(boatSafety ? { boatSafety } : {}),
@@ -721,7 +721,7 @@ export function serializeManifests({
           : undefined,
       })),
     },
-    manifests: manifests.map(({ completeness: _completeness, ...manifest }) => ({
+    manifests: mapNonEmpty(manifests, ({ completeness: _completeness, ...manifest }) => ({
       ...manifest,
       trip: {
         ...manifest.trip,

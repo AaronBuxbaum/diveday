@@ -15,6 +15,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { nowMs } from "@/lib/time/clock";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import {
@@ -466,7 +467,7 @@ describe("OfflineManifestManager", () => {
     setOnline(true);
     const anonymizedPayload = {
       ...payload,
-      manifests: payload.manifests.map((manifest) => ({
+      manifests: mapNonEmpty(payload.manifests, (manifest) => ({
         ...manifest,
         divers: manifest.divers.map((diver) => ({ ...diver, fullName: "[anonymized]" })),
       })),
@@ -638,7 +639,7 @@ describe("OfflineManifestManager", () => {
         name: "Sal",
         savedAt: "2026-08-01T08:00:00.000Z",
       };
-      saved.snapshot.manifests = saved.snapshot.manifests.map((manifest) => ({
+      saved.snapshot.manifests = mapNonEmpty(saved.snapshot.manifests, (manifest) => ({
         ...manifest,
         divers: manifest.divers.map((diver) => ({ ...diver, medicalAlert })),
       }));

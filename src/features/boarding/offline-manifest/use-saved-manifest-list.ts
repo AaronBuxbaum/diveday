@@ -30,10 +30,8 @@ export function foreignPendingTrip(
   currentShopSlug: string | null,
 ): boolean {
   if (!selected) return hasForeignPendingManifestChanges(inventory, currentShopSlug);
-  const tripId = selected.snapshot.manifests[0]?.trip.id;
-  const latest = tripId
-    ? inventory.filter((envelope) => envelope.snapshot.manifests[0]?.trip.id !== tripId)
-    : inventory;
+  const tripId = selected.snapshot.manifests[0].trip.id;
+  const latest = inventory.filter((envelope) => envelope.snapshot.manifests[0].trip.id !== tripId);
   return hasForeignPendingManifestChanges([...latest, selected], currentShopSlug);
 }
 
@@ -149,22 +147,23 @@ export function useSavedManifestList({
       let superseded = false;
       const syncRound = getTenantRound();
       const results = await Promise.all(
-        reconcilable.map((envelope) => {
-          const id = envelope.snapshot.manifests[0]?.trip.id;
-          return id
-            ? syncOfflineManifest(id, currentShopSlug, syncRound ?? undefined).catch((error) => {
-                const code = errorCode(error);
-                if (code === "sync_paused") syncPaused = true;
-                if (code === "round_superseded") superseded = true;
-                if (code === "shop_changed" && !shopChanged) {
-                  shopChanged = true;
-                  // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
-                  handleTenantChanged();
-                }
-                return null;
-              })
-            : Promise.resolve(null);
-        }),
+        reconcilable.map((envelope) =>
+          syncOfflineManifest(
+            envelope.snapshot.manifests[0].trip.id,
+            currentShopSlug,
+            syncRound ?? undefined,
+          ).catch((error) => {
+            const code = errorCode(error);
+            if (code === "sync_paused") syncPaused = true;
+            if (code === "round_superseded") superseded = true;
+            if (code === "shop_changed" && !shopChanged) {
+              shopChanged = true;
+              // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
+              handleTenantChanged();
+            }
+            return null;
+          }),
+        ),
       );
       if (shopChanged) return;
       if (tenantSlugRef.current !== currentShopSlug) return;
@@ -176,12 +175,11 @@ export function useSavedManifestList({
       const byId = new Map(
         results
           .filter((envelope): envelope is OfflineManifestEnvelope => envelope !== null)
-          .map((envelope) => [envelope.snapshot.manifests[0]?.trip.id ?? "", envelope] as const),
+          .map((envelope) => [envelope.snapshot.manifests[0].trip.id, envelope] as const),
       );
-      const merged = saved.map((envelope) => {
-        const id = envelope.snapshot.manifests[0]?.trip.id;
-        return (id && byId.get(id)) || envelope;
-      });
+      const merged = saved.map(
+        (envelope) => byId.get(envelope.snapshot.manifests[0].trip.id) ?? envelope,
+      );
       setList(merged);
       setMessage(syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug));
     },

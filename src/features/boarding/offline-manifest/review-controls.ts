@@ -57,7 +57,7 @@ export function offlineReviewControls({
     onReviewEnvelope(next: OfflineManifestEnvelope) {
       if (
         next.snapshot.shop.slug !== verifiedTenantSlugRef.current ||
-        next.snapshot.manifests[0]?.trip.id !== tripId
+        next.snapshot.manifests[0].trip.id !== tripId
       )
         return;
       selectedTripStorageRef.current.changeRevision += 1;

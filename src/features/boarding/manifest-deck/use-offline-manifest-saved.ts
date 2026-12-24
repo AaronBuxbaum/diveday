@@ -20,7 +20,7 @@ export function useOfflineManifestSaved(
   const setSaved = useCallback(
     (envelope: OfflineManifestEnvelope | null, expectedRevision?: number) => {
       if (currentTrip.current !== tripId) return false;
-      if (envelope && envelope.snapshot.manifests[0]?.trip.id !== tripId) return false;
+      if (envelope && envelope.snapshot.manifests[0].trip.id !== tripId) return false;
       if (expectedRevision !== undefined && expectedRevision !== savedRevision.current) {
         reloadRef.current();
         return false;
@@ -32,7 +32,7 @@ export function useOfflineManifestSaved(
     },
     [tripId],
   );
-  const saved = savedState?.snapshot.manifests[0]?.trip.id === tripId ? savedState : null;
+  const saved = savedState?.snapshot.manifests[0].trip.id === tripId ? savedState : null;
 
   // effect-ok: over the limit when the rule was set
   useEffect(() => {

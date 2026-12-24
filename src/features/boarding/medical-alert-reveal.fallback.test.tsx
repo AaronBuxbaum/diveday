@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import {
   anOfflineDiver,
   anOfflineManifest,
@@ -42,11 +44,11 @@ const SEAT = { tripId: "trip-1", bookingId: "booking-1" };
 
 type SavedDiver = { bookingId: string; medicalAlert?: { text?: string } };
 
-function savedCopy(manifests: SavedDiver[][], savedBy = true): OfflineManifestEnvelope {
+function savedCopy(manifests: NonEmptyList<SavedDiver[]>, savedBy = true): OfflineManifestEnvelope {
   const checkpoints = rollCallCheckpoints(manifests.length - 1);
   return anOfflineManifestEnvelope({
     snapshot: {
-      manifests: manifests.map((divers, index) =>
+      manifests: mapNonEmpty(manifests, (divers, index) =>
         anOfflineManifest({
           checkpoint: checkpoints[index],
           divers: divers.map((diver) => anOfflineDiver(diver)),
@@ -105,7 +107,7 @@ describe("MedicalAlertReveal's saved-copy fallback", () => {
       [{ bookingId: "booking-1", medicalAlert: {} }],
       [{ bookingId: "booking-1", medicalAlert: { text: "Asthma, inhaler in the dry bag" } }],
     ]);
-    expect(saved.snapshot.manifests.map(({ checkpoint }) => checkpoint)).toEqual([
+    expect(mapNonEmpty(saved.snapshot.manifests, ({ checkpoint }) => checkpoint)).toEqual([
       "departure",
       "after_dive_1",
     ]);

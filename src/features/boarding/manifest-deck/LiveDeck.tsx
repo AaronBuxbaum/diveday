@@ -59,7 +59,7 @@ function refusalWords(
   if (reason === "superseded") return t("manifest.tapRefused.superseded");
   if (reason === "boat_full") return t("manifest.tapRefused.boatFull");
   const manifest = payload.manifests[0];
-  if (reason === "not_ready" && manifest?.divers.some((diver) => diver.bookingId === id))
+  if (reason === "not_ready" && manifest.divers.some((diver) => diver.bookingId === id))
     return t.rich("manifest.tapRefused.stillBlocked", {
       tripLink: (chunks) => (
         <Link href={`${shopPath(payload.shop.slug, "trips", manifest.trip.id)}#booking-${id}`}>
@@ -73,8 +73,8 @@ function refusalWords(
 function nameOf(payload: OfflineManifestPayload, id: string): string | undefined {
   const manifest = payload.manifests[0];
   return (
-    manifest?.divers.find((diver) => diver.bookingId === id)?.fullName ||
-    manifest?.crew.find((member) => member.id === id)?.fullName
+    manifest.divers.find((diver) => diver.bookingId === id)?.fullName ||
+    manifest.crew.find((member) => member.id === id)?.fullName
   );
 }
 
@@ -147,7 +147,7 @@ function LiveDeckIn({
   t,
 }: Omit<LiveDeckProps, "locale"> & { locale: DiverLocale; t: OfflineManifestTranslator }) {
   const router = useRouter();
-  const tripId = payload.manifests[0]?.trip.id || "";
+  const tripId = payload.manifests[0].trip.id;
   const { saved } = useOfflineManifestSaved(tripId, READS_NOTHING, true);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [busyBooking, setBusyBooking] = useState<string | null>(null);
@@ -159,7 +159,6 @@ function LiveDeckIn({
   const [refusedLate, setRefusedLate] = useState<ReadonlySet<string>>(new Set());
   const envelope = liveEnvelope(payload, readAt, saved, sending);
   const view = offlineTripView(envelope, checkpoint);
-  if (!view) return null;
 
   const record: OfflineTripControls["record"] = async (subject, statement, standing) => {
     const id = "bookingId" in subject ? subject.bookingId : subject.crewPersonId;

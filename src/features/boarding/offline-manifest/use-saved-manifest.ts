@@ -296,7 +296,7 @@ function pendingEventsNotSettledIn(
   const current = inventory.find(
     (envelope) =>
       envelope.snapshot.shop.slug === shopSlug &&
-      envelope.snapshot.manifests[0]?.trip.id === synced.snapshot.manifests[0]?.trip.id,
+      envelope.snapshot.manifests[0].trip.id === synced.snapshot.manifests[0].trip.id,
   );
   if (!current) return 0;
   const settledIds = new Set(

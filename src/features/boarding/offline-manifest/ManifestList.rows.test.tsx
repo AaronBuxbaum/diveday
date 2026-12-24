@@ -67,10 +67,6 @@ describe("nothing saved to show", () => {
   it.each([
     ["no copy was read yet", null],
     ["the store is empty", []],
-    [
-      "the only record carries no manifest",
-      [{ ...copy(), snapshot: { ...copy().snapshot, manifests: [] } }],
-    ],
   ])("says so when %s, with the way back", (_, saved) => {
     list(saved);
     expect(

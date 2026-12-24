@@ -100,17 +100,14 @@ export async function buildOfflineManifestCopies(
           ? await latestPreDepartureChecksForTrip(tx, shop.id, tripId)
           : new Map();
         const vessels = await departureVessels(tx, shop.id, [tripId]);
-        const departure = manifests[0];
-        const boatSafety = departure
-          ? boatSafetySection(
-              t,
-              locale,
-              await departureBoatSafetyOfManifest(tx, shop.id, departure, {
-                timeZone: shop.timezone,
-                now,
-              }),
-            )
-          : null;
+        const boatSafety = boatSafetySection(
+          t,
+          locale,
+          await departureBoatSafetyOfManifest(tx, shop.id, manifests[0], {
+            timeZone: shop.timezone,
+            now,
+          }),
+        );
         const payload = serializeManifests({
           manifests,
           shop: {
@@ -213,7 +210,7 @@ export async function buildOfflineManifestCopies(
 
   const served = payloads.filter((payload): payload is OfflineManifestPayload => payload !== null);
   // Read live per departure, so a refresh drops words this viewer may no longer hold.
-  const servedTripIds = served.flatMap((payload) => payload.manifests[0]?.trip.id ?? []);
+  const servedTripIds = served.map((payload) => payload.manifests[0].trip.id);
   const readable = await tripsPersonReadsMedicalAlertsOn(db, {
     shopId: shop.id,
     personId: user.personId,
