@@ -4,7 +4,7 @@ name: Reviews
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited]
+    types: [opened, reopened, synchronize, edited, labeled]
   workflow_dispatch:
     inputs:
       pr:
@@ -23,16 +23,17 @@ env:
   PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
 
 jobs:
-  judge:
-    name: Judge the reviews
+  # Runs the pull request's own tests, so it holds no permission to write a status.
+  prove:
+    name: Prove the findings fixed
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
-      issues: read
       pull-requests: read
-      statuses: write
+    outputs:
+      results: ${{ steps.prove.outputs.results }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,12 +49,44 @@ jobs:
           else
             echo "JUDGE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           fi
-      - id: proofs
-        run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --proofs
+      - id: ask
+        run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --needs-proof
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: ${{ steps.proofs.outputs.needed == 'true' }}
+      - if: ${{ steps.ask.outputs.needed == 'true' }}
         uses: ./.github/actions/setup
+      - id: prove
+        if: ${{ steps.ask.outputs.needed == 'true' }}
+        run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --prove
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  judge:
+    name: Judge the reviews
+    needs: prove
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ env.PR_NUMBER }}/head
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Take the rules from main
+        run: |
+          if git cat-file -e origin/main:scripts/reviews-status.mjs 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/judge" origin/main > /dev/null
+            echo "JUDGE=$RUNNER_TEMP/judge" >> "$GITHUB_ENV"
+          else
+            echo "JUDGE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
       - run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --post
         env:
           GH_TOKEN: ${{ github.token }}
+          PROOFS: ${{ needs.prove.outputs.results }}

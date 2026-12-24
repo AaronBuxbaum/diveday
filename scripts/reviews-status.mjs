@@ -2,7 +2,7 @@
 // Sets the `Reviews` status on a pull request's head: yellow while a review is owed, red when one
 // found something or the description is wrong, green when nothing is owed (.github/workflows/reviews.yml).
 //
-//   node scripts/reviews-status.mjs --pr <number> [--post | --proofs]
+//   node scripts/reviews-status.mjs --pr <number> [--post | --needs-proof | --prove]
 
 import { appendFileSync } from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { bodyProblems, changedFiles, claimedIssues, closesProblems } from "./check-pr-body.mjs";
 import { REFEREE_AGENT, refereeProblems, reportFor } from "./check-referee-edits.mjs";
-import { gate, resolveDiffScope } from "./ci-stack-gate.mjs";
+import { FORCE_LABEL, gate, resolveDiffScope } from "./ci-stack-gate.mjs";
 import { proveOnThisBranch, reviewTestsIn } from "./review-proof.mjs";
 import {
   isAncestor,
@@ -36,7 +36,6 @@ const passed = (agent, head) => ({
 
 const agentOf = (entry) => parseReceipt(entry.text)?.agent;
 
-/** `{ state, description, lines }` for a pull request, from what its body, diff and reports say. */
 export function verdict({
   body,
   files,
@@ -104,6 +103,14 @@ function say(state, description, lines) {
 const summaryOf = (pr, { description, lines }) =>
   `${[`# Reviews of #${pr}`, description, ...lines.map((line) => `- ${line}`)].join("\n\n")}\n`;
 
+export const coveredByTop = (layer) =>
+  layer.state === "open" && !layer.labels.some((label) => label.name === FORCE_LABEL);
+
+export const provenBy = (results) =>
+  results
+    ? JSON.parse(results)
+    : [{ ok: false, line: "A finding names a test that was never run to prove its fix." }];
+
 const headSha = () =>
   String(
     readBounded("git", ["rev-parse", "HEAD"], {
@@ -135,7 +142,9 @@ async function stackOf(pull, read) {
 async function main(args) {
   const number = Number(args[args.indexOf("--pr") + 1]);
   if (!args.includes("--pr") || !Number.isInteger(number) || number <= 0) {
-    console.error("Usage: node scripts/reviews-status.mjs --pr <number> [--post | --proofs]");
+    console.error(
+      "Usage: node scripts/reviews-status.mjs --pr <number> [--post | --needs-proof | --prove]",
+    );
     return 2;
   }
   const read = tracker();
@@ -146,9 +155,13 @@ async function main(args) {
   const named = receipts
     .map(({ text }) => parseReceipt(text))
     .filter((receipt) => isOnThisBranch(receipt.head));
-  const provable = !isForkPull(pull) && named.some((receipt) => reviewTestsIn(receipt).length > 0);
-  if (args.includes("--proofs")) {
-    writeTo("GITHUB_OUTPUT", `needed=${provable}\n`);
+  const provable = named.some((receipt) => reviewTestsIn(receipt).length > 0);
+  if (args.includes("--needs-proof")) {
+    writeTo("GITHUB_OUTPUT", `needed=${provable && !isForkPull(pull)}\n`);
+    return 0;
+  }
+  if (args.includes("--prove")) {
+    writeTo("GITHUB_OUTPUT", `results=${JSON.stringify(proveOnThisBranch(named))}\n`);
     return 0;
   }
 
@@ -179,13 +192,12 @@ async function main(args) {
     onBranch: (sha) => isOnThisBranch(sha),
     isOlder: (older, newer) => isAncestor(older, newer),
     unclosed: closesProblems({ body, claimed: claimedIssues(branch) ?? [], head: branch }),
-    proofs: provable ? proveOnThisBranch(named) : [],
+    proofs: provable ? provenBy(process.env.PROOFS) : [],
   });
   post(head, result);
   const below = (stack.layers ?? []).slice(0, (stack.layers ?? []).indexOf(number));
-  for (const layer of below.map((entry) => read.getPull(entry))) {
-    if (layer.state === "open")
-      post(layer.head.sha, { state: "success", description: `Covered by #${number}` });
+  for (const layer of below.map((entry) => read.getPull(entry)).filter(coveredByTop)) {
+    post(layer.head.sha, { state: "success", description: `Covered by #${number}` });
   }
   const summary = summaryOf(number, result);
   console.log(summary);

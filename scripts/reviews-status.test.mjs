@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { renderReceipt } from "./review-receipt.mjs";
-import { verdict } from "./reviews-status.mjs";
+import { coveredByTop, provenBy, verdict } from "./reviews-status.mjs";
 
 const HEAD = "a".repeat(40);
 const OLD = "b".repeat(40);
@@ -92,8 +92,29 @@ describe("the Reviews status", () => {
   });
 });
 
+describe("what the top answers for", () => {
+  it("covers an open layer, and leaves one labelled to run alone to its own verdict", () => {
+    expect(coveredByTop({ state: "open", labels: [] })).toBe(true);
+    expect(coveredByTop({ state: "open", labels: [{ name: "ci-now" }] })).toBe(false);
+    expect(coveredByTop({ state: "closed", labels: [] })).toBe(false);
+  });
+
+  it("fails a finding whose proof never ran, as on a fork", () => {
+    expect(provenBy("")[0].ok).toBe(false);
+    expect(provenBy(undefined)[0].ok).toBe(false);
+    expect(provenBy('[{"ok":true,"line":"x"}]')).toEqual([{ ok: true, line: "x" }]);
+  });
+});
+
 describe("the workflow", () => {
   const workflow = readFileSync(".github/workflows/reviews.yml", "utf8");
+  it("runs a pull request's own tests only where no status can be written", () => {
+    const [prove, judge] = workflow.split("\n  judge:\n");
+    expect(prove).toContain("--prove");
+    expect(prove).not.toContain("statuses:");
+    expect(judge).toContain("statuses: write");
+    expect(judge).not.toMatch(/actions\/setup|--prove|vitest|pnpm/);
+  });
   it("never expands a report or a description into a shell line", () => {
     const runs = workflow.match(/^\s*(?:- )?run: .*(?:\n\s{10,}.*)*/gm);
     expect(runs.join("\n")).not.toContain("${{");
