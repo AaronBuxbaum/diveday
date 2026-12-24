@@ -10,19 +10,12 @@ import { publicFindMyBookingPath } from "../src/lib/public-site/public-routes";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { measureHeading, openStillLanding } from "./front-door-steps";
-import { openNewGuestForm } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { mintOnboardFormPath } from "./setup-link";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  SPANISH,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openNewGuestForm } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, diverCopy, installVisualBuildGuard, SPANISH } from "./visual-harness";
 import { emailPreviews } from "./wire-shapes";
 
 const diver = diverTranslator("en-US");

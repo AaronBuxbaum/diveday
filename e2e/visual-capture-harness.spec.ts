@@ -12,27 +12,27 @@ import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { holdClientChunk } from "./hold-client-chunk";
 import { seedFacts } from "./shop-facts";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import { openDiverProfile } from "./visual-diver-record";
 import {
-  CATALOG_MAP_SITE_COUNT,
   capture,
   diverCopy,
-  expectOverviewMapSites,
   installVisualBuildGuard,
   PHONE_VIEWPORT,
+  screenshotFailure,
+  VIEWPORTS,
+} from "./visual-harness";
+import { withRendererBound } from "./visual-renderer";
+import {
+  CATALOG_MAP_SITE_COUNT,
+  expectOverviewMapSites,
   publicReefCard,
   REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
-  screenshotFailure,
-  settleCaptureFonts,
-  VIEWPORTS,
-  VISUAL_STEP_BOUNDS,
   waitForReadyPageSaved,
   waitForSiteLibrary,
   waitForSiteMap,
-  withRendererBound,
-  withTransitionsOff,
-} from "./visual-harness";
+} from "./visual-scenes";
+import { settleCaptureFonts, withTransitionsOff } from "./visual-settle";
 
 const staff = staffTranslator("en-US");
 

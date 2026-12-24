@@ -12,7 +12,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { assertCrewPdfPixels } from "./crew-pdf-pixels";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { bookASeatAndOpenThread, openTripFromBoard, seededTripId } from "./helpers";
+import { bookASeatAndOpenThread } from "./helpers";
 import {
   assertPacketAttributionBelowKit,
   assertWaiverAttributionBelowAcknowledgement,
@@ -20,15 +20,10 @@ import {
 import { capturePrintPdfs, staticPrintPage } from "./print-pdf";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capturePrint,
-  installVisualBuildGuard,
-  openDisputeSheet,
-  openReefTrip,
-  openSailedTrip,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openTripFromBoard, seededTripId } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capturePrint, installVisualBuildGuard } from "./visual-harness";
+import { openDisputeSheet, openReefTrip, openSailedTrip } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 

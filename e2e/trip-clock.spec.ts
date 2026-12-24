@@ -1,8 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openTripPhase, seededTripId, type TripPhase } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { openTripPhase, seededTripId, type TripPhase } from "./trip-page-helpers";
 
 signedInAsOwner();
 

@@ -7,10 +7,9 @@ import {
   openDiverFileGroup,
   openNamedScheduleTrip,
   openThreadStep,
-  openTripTab,
-  tripPathByTitle,
 } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
+import { openTripTab, tripPathByTitle } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

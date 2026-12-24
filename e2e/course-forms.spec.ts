@@ -1,17 +1,14 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookOpenWaterSession,
-  e2eNow,
-  openThreadStep,
   requireCourseForm,
   scheduleCrewedOpenWaterSession,
-  signInAsOwner,
-  signOut,
   writeCourseForm,
-} from "./helpers";
+} from "./course-session-helpers";
+import { expect, signedInAsOwner, test } from "./fixtures";
+import { e2eNow, openThreadStep, signInAsOwner, signOut } from "./helpers";
 import { rosterRow } from "./roster-helpers";
 
 const diver = diverTranslator("en-US");

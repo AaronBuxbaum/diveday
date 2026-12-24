@@ -24,6 +24,7 @@ import {
   captureSpans,
   changedLines,
   covers,
+  HELPER_MODULES,
   helperBodies,
   literalPaths,
 } from "./visual-capture-source.mjs";
@@ -340,7 +341,7 @@ describe("production module-index wiring", () => {
             '+export function gearTitle() { return "new gear"; }',
           ].join("\n");
         }
-        if (args[0] === "diff" && args.at(-1) === "e2e/helpers.ts") return "";
+        if (args[0] === "diff" && HELPER_MODULES.includes(args.at(-1))) return "";
         if (args[0] === "show") return 'export function gearTitle() { return "old gear"; }\n';
         throw new Error(`unexpected git args: ${args.join(" ")}`);
       };
@@ -700,7 +701,7 @@ describe("edits to the visual spec and its helpers", () => {
     ).toBe("all");
   });
 
-  it("recaptures what calls an edited helper in e2e/helpers.ts", () => {
+  it.each(HELPER_MODULES)("recaptures what calls an edited helper in %s", (module) => {
     const helpersSource = [
       'import { expect } from "@playwright/test";', // 1
       "", // 2
@@ -710,13 +711,12 @@ describe("edits to the visual spec and its helpers", () => {
     ].join("\n");
     const picked = (lines) => {
       const result = selectCaptures({
-        changed: ["e2e/helpers.ts"],
+        changed: [module],
         graph,
         report,
         source,
         helpers,
-        helperLines: new Set(lines),
-        helpersSource,
+        helperEdits: new Map([[module, { lines: new Set(lines), source: helpersSource }]]),
       });
       return result.mode === "all"
         ? result

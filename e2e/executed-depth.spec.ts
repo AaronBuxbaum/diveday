@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDiveLog } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
-import { openDiveLog, openSettingsRow } from "./helpers";
+import { openSettingsRow } from "./helpers";
 
 const staff = staffTranslator("en-US");
 

@@ -1,12 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import {
-  HELD_SEND_TIMEOUT_MS,
-  openCopiedWaiverLink,
-  openCounterFor,
-  openDiverFileGroup,
-  waiverLinkFromToast,
-} from "./helpers";
+import { openCounterFor, openDiverFileGroup } from "./helpers";
+import { HELD_SEND_TIMEOUT_MS, openCopiedWaiverLink, waiverLinkFromToast } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

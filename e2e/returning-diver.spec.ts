@@ -1,6 +1,7 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
-import { acceptAgeAttestation, e2eNow, openTripInEmbed } from "./helpers";
+import { acceptAgeAttestation, e2eNow } from "./helpers";
+import { openTripInEmbed } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const memoryPrefix = "diveday:returning-diver:v2:";

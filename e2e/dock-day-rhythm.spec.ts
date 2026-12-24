@@ -6,9 +6,9 @@ import {
   daysFromNow,
   openFirstBookableScheduleTrip,
   openThreadStep,
-  seededTripId,
   signInAsOwner,
 } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

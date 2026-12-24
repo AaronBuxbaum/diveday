@@ -2,12 +2,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 /**
  * The page a prospect's preview link opens once its week is up (ADR

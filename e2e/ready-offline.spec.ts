@@ -1,8 +1,9 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { bookASeatAndOpenThread, e2eNow, publicTripUrl, signOut, tripPathByTitle } from "./helpers";
+import { bookASeatAndOpenThread, e2eNow, publicTripUrl, signOut } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
+import { tripPathByTitle } from "./trip-page-helpers";
 
 /**
  * **The diver's saved `/ready` page, offline** (issue #2478).

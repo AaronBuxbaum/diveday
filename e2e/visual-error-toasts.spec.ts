@@ -3,21 +3,11 @@ import {
   DEMO_MEDICAL_ALERT_DIVER,
   DEMO_MEDICAL_ALERT_TRIP,
 } from "../src/db/seed/medical-alert";
+import { manifestRow, openManifestPerson, personPanel } from "./deck-helpers";
 import { expect, signedInAs, test } from "./fixtures";
-import {
-  manifestRow,
-  openManifestPerson,
-  openTripFromBoard,
-  openTripTab,
-  personPanel,
-} from "./helpers";
-import {
-  capture,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

@@ -9,9 +9,9 @@ import {
   publicTripUrl,
   signInAsOwner,
   signOut,
-  tripPathByTitle,
 } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { tripPathByTitle } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

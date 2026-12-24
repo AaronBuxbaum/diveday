@@ -1,19 +1,16 @@
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckPerson } from "./deck-helpers";
 import { focusReceiptSoItStays } from "./deck-receipt";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openCounterFor, openDeckPerson } from "./helpers";
+import { openCounterFor } from "./helpers";
 import { openGuestFolio } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  SURFACE_TIMEOUT_MS,
-  settleOfflineShellWorker,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
+import { settleOfflineShellWorker } from "./visual-offline-record";
+import { liveRosterConfirmation } from "./visual-scenes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

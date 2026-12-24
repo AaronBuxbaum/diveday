@@ -2,17 +2,9 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  openTripAbout,
-  openTripAboutRow,
-  openTripActivity,
-  signInAsOwner,
-  signOut,
-} from "./helpers";
+import { daysFromNow, e2eNow, signInAsOwner, signOut } from "./helpers";
 import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
+import { createTrip, openTripAbout, openTripAboutRow, openTripActivity } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

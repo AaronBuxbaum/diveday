@@ -3,7 +3,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { daysFromNow, e2eNow, openTripAbout, openTripAboutRow } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { openTripAbout, openTripAboutRow } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");

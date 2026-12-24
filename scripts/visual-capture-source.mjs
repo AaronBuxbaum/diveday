@@ -2,6 +2,24 @@
 import path from "node:path";
 import { testListLine } from "./e2e-shard.mjs";
 
+/** Helper modules every spec shares: an edit to one is traced helper by helper to the captures that call it. */
+export const HELPER_MODULES = [
+  "e2e/helpers.ts",
+  "e2e/trip-page-helpers.ts",
+  "e2e/deck-helpers.ts",
+  "e2e/waiver-helpers.ts",
+  "e2e/course-session-helpers.ts",
+];
+
+/** The capture harness's own modules: an edit to one recaptures everything, and a capture's paths may be named in one. */
+export const HARNESS_MODULES = [
+  "e2e/visual-harness.ts",
+  "e2e/visual-scenes.ts",
+  "e2e/visual-offline-record.ts",
+  "e2e/visual-settle.ts",
+  "e2e/visual-renderer.ts",
+];
+
 /** A route or a literal path, as segments; a `[param]` or `${…}` segment matches anything. */
 function segmentsOf(route) {
   return route
@@ -190,7 +208,7 @@ export function editedCaptures(spans, source, changed, file = "the visual spec")
  * The helpers an edit to a helper module touches, by name, or `{ all }` when a changed line sits
  * outside every helper (an import, a module-level statement).
  */
-export function editedHelpers(source, changed) {
+export function editedHelpers(source, changed, file) {
   const sourceLines = source.split("\n");
   const helpers = helperSpans(source);
   const touched = new Set();
@@ -199,7 +217,7 @@ export function editedHelpers(source, changed) {
     const helper = helpers.find((h) => line >= h.start && line <= h.end);
     if (helper) touched.add(helper.name);
     else if (!/^\s*(?:\/\/.*|\*.*|\/\*.*)?$/.test(sourceLines[line - 1] ?? "")) {
-      return { all: `e2e/helpers.ts line ${line} sits outside every helper` };
+      return { all: `${file} line ${line} sits outside every helper` };
     }
   }
   return { helpers: touched };

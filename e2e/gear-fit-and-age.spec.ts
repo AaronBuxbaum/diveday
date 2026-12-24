@@ -7,18 +7,20 @@ import { factValue } from "./fact-values";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
-  createTrip,
   daysFromNow,
   e2eNow,
-  openAddAGuest,
   openCantFillASize,
-  openNewGuestForm,
-  openTripAbout,
   signInAs,
   signOut,
-  tripPathByTitle,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import {
+  createTrip,
+  openAddAGuest,
+  openNewGuestForm,
+  openTripAbout,
+  tripPathByTitle,
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

@@ -1,16 +1,13 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { bookASeatAndOpenThread, daysFromNow, e2eNow, openThreadStep } from "./helpers";
 import {
-  bookASeatAndOpenThread,
-  daysFromNow,
-  e2eNow,
-  openThreadStep,
   openTripFromBoard,
   openTripMenuLink,
   openTripMore,
   seededTripId,
-} from "./helpers";
+} from "./trip-page-helpers";
 
 const cancelledNothingToPackCopy = staffTranslator("en-US")("tripPrep.cancelledNothingToPack");
 const emptyCopy = staffTranslator("en-US")("blowout.record.empty");

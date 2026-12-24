@@ -1,6 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { addGuestForm, createTrip, daysFromNow, e2eNow, openTripFromBoard } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
+import { addGuestForm, createTrip, openTripFromBoard } from "./trip-page-helpers";
 
 signedInAsOwner();
 

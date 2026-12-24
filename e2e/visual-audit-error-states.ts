@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openTripFromBoard, openTripTab } from "./helpers";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 import type { AuditCapture } from "./visual-audit-capture";
 
 type BoundaryLevel = "segment" | "global";

@@ -2,18 +2,16 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, offlineCopySaved, openBoatCheck, openDeckPerson } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { counterPath, daysFromNow } from "./helpers";
+import { expectPrepGroupingReady } from "./prep-grouping-ready";
+import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
+import { seedFacts } from "./shop-facts";
 import {
   addGuestForm,
-  counterPath,
   createTrip,
-  daysFromNow,
-  manifestRow,
-  offlineCopySaved,
-  openBoatCheck,
-  openDeckPerson,
-  openPaperWaiverForm,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
@@ -22,24 +20,18 @@ import {
   reportTripIncident,
   seatFromRoster,
   seededTripId,
-} from "./helpers";
-import { expectPrepGroupingReady } from "./prep-grouping-ready";
-import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
 import {
-  capture,
   deepDiverLogPath,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
   liveRosterConfirmation,
   MINIMUM_SEATS_TRIP,
   openReefTrip,
   REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-  waitForHashLanding,
-} from "./visual-harness";
+} from "./visual-scenes";
+import { waitForHashLanding } from "./visual-settle";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

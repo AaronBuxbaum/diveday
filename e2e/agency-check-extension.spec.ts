@@ -24,17 +24,17 @@ import {
   ssiPage,
 } from "./agency-pages";
 import { chromiumExecutableOverride, DETERMINISTIC_RENDERING_ARGS } from "./browser";
+import { scheduleCrewedOpenWaterSession } from "./course-session-helpers";
 import { test as base, expect, makeActivitySafe } from "./fixtures";
+import { processStudent } from "./process-with-agency-helper";
+import { rosterRow } from "./roster-helpers";
+import { E2E_FROZEN_CLOCK } from "./servers";
 import {
   addReturningGuest,
   findTripOnBoard,
   openNewGuestForm,
   openTripTab,
-  scheduleCrewedOpenWaterSession,
-} from "./helpers";
-import { processStudent } from "./process-with-agency-helper";
-import { rosterRow } from "./roster-helpers";
-import { E2E_FROZEN_CLOCK } from "./servers";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

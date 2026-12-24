@@ -5,20 +5,15 @@ import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { bookASeatAndOpenThread, choosePartySize } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, diverCopy, installVisualBuildGuard, PHONE_VIEWPORT } from "./visual-harness";
 import {
   ADVANCED_CHARTER,
-  capture,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
   MINIMUM_SEATS_TRIP,
-  PHONE_VIEWPORT,
   publicReefCard,
   REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
   tripIdWithoutSigningIn,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 

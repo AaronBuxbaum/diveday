@@ -6,19 +6,20 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn, installExtensionStandInNow } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openDiverFileGroup, openPaperWaiverForm, openTripFromBoard, openTripTab } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import { openDiverProfile } from "./visual-diver-record";
 import {
   capture,
   captureFolded,
   installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
   staffCopy,
   VIEWPORTS,
-  VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

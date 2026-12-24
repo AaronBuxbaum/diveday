@@ -1,16 +1,14 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+import { openFirstRosterRowWith, openTripFromBoard, openTripTab } from "./trip-page-helpers";
 import {
   expectSignedOnThread,
   HELD_SEND_TIMEOUT_MS,
-  openFirstRosterRowWith,
-  openTripFromBoard,
-  openTripTab,
   sendWaiverForFirstDiver,
   waiverRequestLinkAfterSend,
-} from "./helpers";
-import { openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

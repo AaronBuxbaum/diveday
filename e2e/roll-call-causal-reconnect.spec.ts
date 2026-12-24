@@ -4,9 +4,9 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clientRollCallEvidenceId } from "../src/lib/boarding/roll-call-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./deck-helpers";
 import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { syncAnswer, syncRequest, upcomingAnswer } from "./wire-shapes";
 

@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { HELD_SEND_TIMEOUT_MS, openCounterFor, STAFF_DAY_HEADING } from "./helpers";
+import { openCounterFor, STAFF_DAY_HEADING } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { HELD_SEND_TIMEOUT_MS } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

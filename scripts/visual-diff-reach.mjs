@@ -1,6 +1,7 @@
 // What a diff can reach: the routes and boundaries its files draw, or why it cannot be bounded.
 import { importersOf, routeOf } from "./e2e-affected.mjs";
 import { symbolReach } from "./symbol-reach.mjs";
+import { HELPER_MODULES } from "./visual-capture-source.mjs";
 import { isVisualSpec } from "./visual-specs.mjs";
 
 /**
@@ -346,8 +347,9 @@ export function dataReach(
 /**
  * Why `changed` cannot be bounded (a reason to capture everything), or the routes it reaches:
  * `{ all: string }` or `{ routes: [{ route, broad }], boundaries, visualSpec, helpersEdited }`:
- * `boundaries` are the not-found and error pages edited (`{ route, boundary }`); the two flags
- * say {@link editedCaptures} must read the visual spec's or `e2e/helpers.ts`'s changed lines.
+ * `boundaries` are the not-found and error pages edited (`{ route, boundary }`); `visualSpec`
+ * says {@link editedCaptures} must read the visual spec's changed lines, and `helpersEdited` names the
+ * helper modules whose changed lines must be read.
  *
  * `context` reads what a path alone cannot say; a piece left out falls back to capturing everything:
  *   - `before(file)` / `after(file)`: the file's text at the fork point / at HEAD, null when absent;
@@ -381,7 +383,7 @@ export function changedRoutes(changed, graph, context = {}) {
   // Locale bundles share message keys and read the same source snapshot.
   const tracedKeys = new Set();
   let visualSpec = false;
-  let helpersEdited = false;
+  const helpersEdited = [];
   const boundaries = [];
   // A layout or loading state draws every page beneath it; a not-found or error page draws only
   // the captures that hit it.
@@ -402,8 +404,8 @@ export function changedRoutes(changed, graph, context = {}) {
       if (VISUAL_PLUMBING.test(file)) return { all: `${file} is the capture's own plumbing` };
       continue;
     }
-    if (file === "e2e/helpers.ts") {
-      helpersEdited = true;
+    if (HELPER_MODULES.includes(file)) {
+      helpersEdited.push(file);
       continue;
     }
     if (file.startsWith("e2e/")) return { all: `${file} is the capture harness` };

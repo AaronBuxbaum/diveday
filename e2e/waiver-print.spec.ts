@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { openTripFromBoard, openTripTab } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 
 const diverCopy = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

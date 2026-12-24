@@ -14,6 +14,8 @@ import {
   covers,
   editedCaptures,
   editedHelpers,
+  HARNESS_MODULES,
+  HELPER_MODULES,
   helperBodies,
   literalPaths,
 } from "./visual-capture-source.mjs";
@@ -95,8 +97,8 @@ const DARK = / › dark mode(?: [^›]*)? › /;
 /**
  * The selection. Returns `{ mode: "all", why }` or `{ mode: "affected", lines, why }`, where
  * `lines` is the set of `--test-list` lines to capture. `context` is {@link changedRoutes}'s;
- * `visualLines` and `helperLines` the new-side lines a diff changes in the visual spec `file`
- * (whose text is `source`) and `e2e/helpers.ts` (whose text is `helpersSource`).
+ * `visualLines` the new-side lines a diff changes in the visual spec `file` (whose text is `source`),
+ * and `helperEdits` the same for each helper module, by path: `{ lines, source }`.
  */
 export function selectCaptures({
   changed,
@@ -106,8 +108,7 @@ export function selectCaptures({
   helpers,
   context = {},
   visualLines,
-  helperLines,
-  helpersSource,
+  helperEdits = new Map(),
   visualSources = new Map(),
   file = "the visual spec",
   reach = changedRoutes(changed, graph, context),
@@ -128,11 +129,12 @@ export function selectCaptures({
     );
     if (edits.all) return { mode: "all", why: edits.all };
   }
-  if (reach.helpersEdited) {
-    if (!helperLines || helpersSource === undefined) {
-      return { mode: "all", why: "e2e/helpers.ts changed in lines not read" };
+  for (const module of reach.helpersEdited ?? []) {
+    const edit = helperEdits.get(module);
+    if (!edit?.lines || edit.source === undefined) {
+      return { mode: "all", why: `${module} changed in lines not read` };
     }
-    const touched = editedHelpers(helpersSource, helperLines);
+    const touched = editedHelpers(edit.source, edit.lines, module);
     if (touched.all) return { mode: "all", why: touched.all };
     for (const name of touched.helpers) edits.helpers.add(name);
   }
@@ -330,8 +332,9 @@ export function diffContext({ root = ROOT, git = gitReader(root), forkPoint }) {
       ),
       modules: moduleIndex(readModules(root)),
     },
-    helperLines: lines("e2e/helpers.ts"),
-    helpersSource: read("e2e/helpers.ts") ?? undefined,
+    helperEdits: new Map(
+      HELPER_MODULES.map((file) => [file, { lines: lines(file), source: read(file) ?? undefined }]),
+    ),
   };
 }
 
@@ -392,8 +395,9 @@ export function selectCaptureFiles({
       source,
       visualSources,
       helpers: new Map([
-        ...helperBodies(readSource("e2e/helpers.ts")),
-        ...helperBodies(readSource("e2e/visual-harness.ts")),
+        ...[...HELPER_MODULES, ...HARNESS_MODULES].flatMap((module) => [
+          ...helperBodies(readSource(module)),
+        ]),
         ...helperBodies(source),
       ]),
     });
