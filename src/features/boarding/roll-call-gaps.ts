@@ -22,6 +22,7 @@ import {
   isTurnedAwaySeat,
   rollCallCheckpoints,
 } from "@/lib/boarding/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { type DayMark, seenAfter, standingByDay } from "@/lib/boarding/roll-call-days";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import {
@@ -515,7 +516,7 @@ function dayGaps(input: {
   dayNumber: number;
   now: Date;
   historical: boolean;
-  checkpoints: readonly string[];
+  checkpoints: readonly RollCallCheckpoint[];
   bookingIds: readonly string[];
   crewIds: readonly string[];
   turnedAwayIds: ReadonlySet<string>;
@@ -524,8 +525,8 @@ function dayGaps(input: {
   crewStates: (personId: string) => ("boarded" | "not_boarded" | undefined)[];
   diverRisk: (bookingId: string) => boolean;
   crewRisk: (personId: string) => boolean;
-  diverProtected: (bookingId: string, checkpoint: string) => boolean;
-  crewProtected: (personId: string, checkpoint: string) => boolean;
+  diverProtected: (bookingId: string, checkpoint: RollCallCheckpoint) => boolean;
+  crewProtected: (personId: string, checkpoint: RollCallCheckpoint) => boolean;
   diverSeenLater: (bookingId: string, checkpoint: string) => boolean;
   crewSeenLater: (personId: string, checkpoint: string) => boolean;
   latestEventAt: (checkpoint: string) => Date | null;

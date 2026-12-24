@@ -69,6 +69,12 @@ export function certificationRank(level: CertificationLevel): number {
   return CERTIFICATION_LEVELS.indexOf(level) + 1;
 }
 
+export function highestCertificationLevel(
+  levels: readonly (CertificationLevel | null | undefined)[],
+): CertificationLevel | undefined {
+  return CERTIFICATION_LEVELS.findLast((level) => levels.includes(level));
+}
+
 /** The stricter of two levels; null means "no level demanded" and never wins. */
 export function higherCertificationLevel(
   a: CertificationLevel | null | undefined,

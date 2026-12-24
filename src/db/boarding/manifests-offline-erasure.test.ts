@@ -299,3 +299,23 @@ describe("offline roll-call notes after erasure", () => {
     expect((await f.diverNote(sync.clientEventId))?.note).toBeNull();
   });
 });
+
+describe("a withheld note judged against the saved copy it came from", () => {
+  it("is kept while nobody has been erased since that copy", async () => {
+    const f = await fixture();
+    const snapshot = f.staleSnapshot();
+    const input = {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      recordedByPersonId: f.owner.id,
+      snapshotId: snapshot.offlineSnapshotId,
+      note: "synthetic note",
+    };
+    const kept = { ...input, token: snapshot.offlineErasureEpochToken };
+    expect(await withheldOfflineRollCallNoteDisposition(f.db, kept)).toEqual({ ok: true });
+    expect(await withheldOfflineRollCallNoteDisposition(f.db, input)).toEqual({
+      ok: true,
+      noteDisposition: "discarded_unverified_snapshot",
+    });
+  });
+});

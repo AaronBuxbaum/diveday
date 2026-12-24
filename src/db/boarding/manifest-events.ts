@@ -119,35 +119,33 @@ function scheduleIdleClose(): void {
   if (!state.running || state.idleTimer || listeners().size > 0) return;
   state.idleTimer = setTimeout(() => {
     state.idleTimer = null;
-    // Re-checked, not assumed: a subscriber that arrived and left again inside
-    // the window cancels and re-arms this, but one that arrived and *stayed*
-    // must keep the connection.
-    if (listeners().size === 0) stopListening("idle");
+    // Nobody can be listening here: subscribing cancels this timer before it adds a listener.
+    stopListening("idle");
   }, LISTEN_IDLE_CLOSE_MS);
 }
 
 /** The `pg.Client` methods this module calls, narrowed so tests can drive it with a fake client. */
 export type NotifyClient = Pick<Client, "connect" | "query" | "end" | "on" | "removeAllListeners">;
 
+/** Dials the direct connection, or nothing where no database is configured. */
+function directDialer(): (() => NotifyClient) | undefined {
+  const connectionString = readEnv("DATABASE_URL_UNPOOLED") || readEnv("DATABASE_URL");
+  if (!connectionString) return undefined;
+  return () => new Client({ connectionString: withExplicitSslMode(connectionString) });
+}
+
 /** Tests pass a fake `createClient`; production always dials the direct, not pooled, connection. */
 export async function connectAndListen(
   retryDelayMs: number,
-  createClient?: () => NotifyClient,
+  createClient = directDialer(),
 ): Promise<void> {
-  const connectionString = readEnv("DATABASE_URL_UNPOOLED") || readEnv("DATABASE_URL");
-  const dial =
-    // mutation-ok: a function is never falsy, so ?? and || pick the same dialer
-    createClient ??
-    (connectionString
-      ? () => new Client({ connectionString: withExplicitSslMode(connectionString) })
-      : undefined);
-  if (!dial) return;
+  if (!createClient) return;
   const state = listenState();
   // Claimed synchronously, before the first await, so a second caller landing
   // in the same tick sees `running` and does not dial a second connection.
   state.running = true;
   const generation = state.generation;
-  const client: NotifyClient = dial();
+  const client = createClient();
   let reconnecting = false;
   // Reset once LISTEN succeeds, so a later drop retries fast instead of inheriting this attempt's backoff.
   let nextDelayMs = retryDelayMs;
@@ -162,7 +160,6 @@ export async function connectAndListen(
     const delay = nextDelayMs;
     state.reconnectTimer = setTimeout(() => {
       state.reconnectTimer = null;
-      if (state.generation !== generation) return;
       void connectAndListen(Math.min(delay * 2, RECONNECT_MAX_MS), createClient);
     }, delay);
   };

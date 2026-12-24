@@ -56,28 +56,21 @@ export async function listCountedAboardBlockedByTrip(
     .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])))
     .orderBy(...newestMarkFirst(seatMarks));
   const seen = new Set<string>();
-  const earliest = new Map<
-    string,
-    { ordinal: number; tripId: string; blocked: CountedAboardBlocked }
-  >();
-  for (const row of rows) {
+  const blocked = rows.filter((row) => {
     const key = `${row.bookingId}\u0000${row.checkpoint}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return false;
     seen.add(key);
-    if (row.status !== "boarded" || row.readinessStatus !== "blocked") continue;
-    const ordinal = rollCallCheckpointOrdinal(row.checkpoint);
-    const held = earliest.get(row.bookingId);
-    if (held && held.ordinal <= ordinal) continue;
-    earliest.set(row.bookingId, {
-      ordinal,
-      tripId: row.tripId,
-      blocked: { checkpoint: row.checkpoint, blockers: row.readinessBlockers ?? [] },
+    return row.status === "boarded" && row.readinessStatus === "blocked";
+  });
+  const ordinalOf = (row: (typeof rows)[number]) => rollCallCheckpointOrdinal(row.checkpoint);
+  const lastCheckpointFirst = blocked.toSorted((a, b) => ordinalOf(b) - ordinalOf(a));
+  for (const row of lastCheckpointFirst) {
+    const seats = byTrip.get(row.tripId) ?? new Map<string, CountedAboardBlocked>();
+    seats.set(row.bookingId, {
+      checkpoint: row.checkpoint,
+      blockers: row.readinessBlockers ?? [],
     });
-  }
-  for (const [bookingId, { tripId, blocked }] of earliest) {
-    const seats = byTrip.get(tripId) ?? new Map<string, CountedAboardBlocked>();
-    seats.set(bookingId, blocked);
-    byTrip.set(tripId, seats);
+    byTrip.set(row.tripId, seats);
   }
   return byTrip;
 }

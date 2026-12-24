@@ -72,6 +72,17 @@ for (const role of ["diver", "crew"] as const) {
     expect(read([tap("departure", "boarded", 1)])).toBeUndefined();
   });
 
+  it(`keeps today's own ${role} missing when an earlier day's is settled`, () => {
+    const { copy, tap, read } = scenario(role);
+    copy.selectedRollCallMeetingDay = 2;
+    const today = tap("after_dive_1", "not_boarded", 2);
+    const result = read([tap("departure", "boarded", 1), today]);
+    expect(result?.state).toBe("not_boarded");
+    expect(result?.causalContext?.evidence.map((item) => item.id)).toEqual([
+      `client:${today.clientEventId}`,
+    ]);
+  });
+
   it(`does not use conflicting later-dive ${role} positive evidence as a return`, () => {
     const { saved, tap, read } = scenario(role);
     saved("after_dive_2", "boarded", 0);

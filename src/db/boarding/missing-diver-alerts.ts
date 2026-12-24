@@ -12,6 +12,7 @@ import {
   missingAlertLease,
   missingAllClearLease,
 } from "@/db/platform/lease";
+import { asInstant } from "@/db/platform/sql-values";
 import {
   incidentReports,
   includingDeleted,
@@ -165,8 +166,11 @@ export async function sendMissingDiverAlerts(
       shopId: incidentReports.shopId,
       tripId: incidentReports.tripId,
       tripTitle: trips.title,
-      filedAt: incidentReports.filedAt,
       raisedAt: incidentReports.missingAlertRaisedAt,
+      startedAt:
+        sql`coalesce(${incidentReports.missingAlertRaisedAt}, ${incidentReports.filedAt})`.mapWith(
+          asInstant,
+        ),
       occurredAt: incidentReports.occurredAt,
       slug: shops.slug,
       shopName: shops.name,
@@ -199,13 +203,13 @@ export async function sendMissingDiverAlerts(
     );
   summary.checked = due.length;
   const overdueBefore = new Date(now.getTime() - MISSING_DIVER_OVERDUE_MS);
-  const isOverdue = (startedAt: Date | null) => startedAt !== null && startedAt <= overdueBefore;
+  const isOverdue = (report: { startedAt: Date }) => report.startedAt <= overdueBefore;
   if (!origin) {
     // Nothing can be linked, so nothing is sent: said loudly, because a filed
     // report is waiting on it. Counts only, never a name.
     if (due.length > 0)
       log("incident.missing_diver_alert_no_origin", "error", { reports: due.length });
-    summary.overdue = due.filter((report) => isOverdue(alertStartedAt(report))).length;
+    summary.overdue = due.filter(isOverdue).length;
     return summary;
   }
   let failure: unknown;
@@ -264,7 +268,7 @@ export async function sendMissingDiverAlerts(
             recipientName: owner.fullName,
             shopName: report.shopName,
             tripTitle,
-            reportedAt: report.occurredAt ?? alertStartedAt(report) ?? now,
+            reportedAt: report.occurredAt ?? report.startedAt,
             timezone: report.timezone,
             reportUrl: `${origin}${reportPath}`,
             emergencyUrl: `${origin}${emergencyPath}`,
@@ -339,7 +343,7 @@ export async function sendMissingDiverAlerts(
             and(eq(incidentReports.id, report.id), leaseHeldBy(missingAlertLease, lease.token)),
           );
         summary.released += 1;
-        if (isOverdue(alertStartedAt(report))) summary.overdue += 1;
+        if (isOverdue(report)) summary.overdue += 1;
       }
     }
   }
@@ -438,24 +442,18 @@ async function recordOutcome(
   });
 }
 
-/** When the alert was first asked for: the raise from the roll call, or else the filing. */
-function alertStartedAt(report: { filedAt: Date | null; raisedAt: Date | null }): Date | null {
-  return report.raisedAt ?? report.filedAt;
-}
-
-type AlertTimes = { filedAt: Date | null; raisedAt: Date | null; occurredAt: Date | null };
+type AlertTimes = { startedAt: Date; occurredAt: Date | null };
 
 /** A diver who may be missing now: a recent raise or filing of a recent incident. */
 function missingNow(report: AlertTimes): boolean {
-  const startedAt = alertStartedAt(report);
-  if (!startedAt || !report.occurredAt) return false;
-  return startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS;
+  if (!report.occurredAt) return false;
+  return report.startedAt.getTime() - report.occurredAt.getTime() <= MISSING_DIVER_PUSH_STALE_MS;
 }
 
 function withinPushWindow(report: AlertTimes, now: Date): boolean {
-  const startedAt = alertStartedAt(report);
-  if (!startedAt || !missingNow(report)) return false;
-  return now.getTime() - startedAt.getTime() <= MISSING_DIVER_PUSH_WINDOW_MS;
+  return (
+    missingNow(report) && now.getTime() - report.startedAt.getTime() <= MISSING_DIVER_PUSH_WINDOW_MS
+  );
 }
 
 export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
@@ -525,25 +523,30 @@ export async function sendMissingDiverAllClear(
           leaseFree(missingAllClearLease, now),
         ),
       )
-      .returning({ id: incidentReports.id, shopId: incidentReports.shopId });
+      .returning({
+        id: incidentReports.id,
+        shopId: incidentReports.shopId,
+        tripId: incidentReports.tripId,
+        foundAt: sql`${incidentReports.missingFoundAt}`.mapWith(asInstant),
+      });
     if (!report) return outcome;
     let owed: string[] = [];
     try {
       const owedTexts = (await textedAndNotCleared(db, report)).filter((id) => !textTried.has(id));
       for (const personId of owedTexts) textTried.add(personId);
-      const found = owedTexts.length > 0 ? await allClearContext(db, report) : null;
-      if (found) {
+      const context = owedTexts.length > 0 ? await allClearContext(db, report) : null;
+      if (context) {
         const words = {
-          shopName: found.context.shopName,
-          title: notificationTripTitle(found.context.tripTitle),
-          stillMissing: await stillReportedMissing(db, found.report),
+          shopName: context.shopName,
+          title: notificationTripTitle(context.tripTitle),
+          stillMissing: await stillReportedMissing(db, report),
         };
         await textOwnersOnce({
           owners: await reachedLogins(db, report.shopId, owedTexts),
           sms,
           claim: (personId) => claimAllClearText(db, report, personId),
           body: (locale) =>
-            missingDiverAllClearText(recipientLocale(locale, found.context.defaultLocale), words),
+            missingDiverAllClearText(recipientLocale(locale, context.defaultLocale), words),
         });
       }
       owed = await owedAllClear(db, report);
@@ -564,7 +567,7 @@ export async function sendMissingDiverAllClear(
         outcome = owed.length === 0 ? "sent" : "partial";
         await db
           .update(incidentReports)
-          .set({ missingAllClearSentAt: owed.length === 0 ? nowDate() : null })
+          .set({ missingAllClearSentAt: outcome === "sent" ? nowDate() : null })
           .where(and(eq(incidentReports.id, report.id), eq(incidentReports.shopId, report.shopId)));
       }
     } finally {
@@ -617,18 +620,19 @@ async function owedAllClear(db: AppDb, report: { id: string; shopId: string }): 
 async function sendAllClearTo(
   db: AppDb,
   input: {
-    report: { id: string; shopId: string };
+    report: FoundReport;
     personIds: readonly string[];
     origin: string | null;
     provider?: NotificationProvider;
   },
 ): Promise<{ sent: number; failed: number } | null> {
-  const found = await allClearContext(db, input.report);
-  if (!found || !input.origin) {
-    if (found && !input.origin) log("incident.missing_diver_all_clear_no_origin", "error", {});
+  const { report, origin } = input;
+  const context = await allClearContext(db, report);
+  if (!context) return null;
+  if (!origin) {
+    log("incident.missing_diver_all_clear_no_origin", "error", {});
     return null;
   }
-  const { report, context } = found;
   const recipients = await reachedLogins(db, report.shopId, [...new Set(input.personIds)]);
   const stillMissing = await stillReportedMissing(db, report);
   const reportPath = shopPath(context.slug, "trips", report.tripId, "incidents", report.id);
@@ -651,7 +655,7 @@ async function sendAllClearTo(
         foundAt: report.foundAt,
         stillMissing,
         timezone: context.timezone,
-        reportUrl: `${input.origin}${reportPath}`,
+        reportUrl: `${origin}${reportPath}`,
       },
       input.provider,
     ).catch(() => ({ status: "failed" as const }));
@@ -671,18 +675,10 @@ async function sendAllClearTo(
   return { sent, failed };
 }
 
-async function allClearContext(db: AppDb, target: { id: string; shopId: string }) {
-  const [report] = await db
-    .select({
-      id: incidentReports.id,
-      shopId: incidentReports.shopId,
-      tripId: incidentReports.tripId,
-      foundAt: incidentReports.missingFoundAt,
-    })
-    .from(incidentReports)
-    .where(and(eq(incidentReports.id, target.id), eq(incidentReports.shopId, target.shopId)))
-    .limit(1);
-  if (!report?.foundAt) return null;
+type FoundReport = { id: string; shopId: string; tripId: string; foundAt: Date };
+
+/** The departure and shop an all-clear names; null for a rehearsal or a demo shop, never alerted. */
+async function allClearContext(db: AppDb, report: FoundReport) {
   const [context] = await db
     .select({
       tripTitle: tripsWithDeleted.title,
@@ -702,7 +698,7 @@ async function allClearContext(db: AppDb, target: { id: string; shopId: string }
       ),
     )
     .limit(1);
-  return context ? { report: { ...report, foundAt: report.foundAt }, context } : null;
+  return context ?? null;
 }
 
 /**
@@ -713,7 +709,6 @@ async function allClearContext(db: AppDb, target: { id: string; shopId: string }
  * shop turned off, or a person it removed, gets nothing.
  */
 async function reachedLogins(db: AppDb, shopId: string, personIds: readonly string[]) {
-  if (personIds.length === 0) return [];
   return db
     .select({
       personId: people.id,

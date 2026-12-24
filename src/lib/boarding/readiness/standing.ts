@@ -8,6 +8,7 @@ import type { ReadinessBlockerCode } from "@/lib/boarding/readiness-blocker-code
 import {
   type CertificationLevel,
   certificationRank,
+  highestCertificationLevel,
 } from "@/lib/certifications/certification-levels";
 import { nowDate } from "@/lib/time/clock";
 import type { Requirement } from "@/lib/waivers/requirement";
@@ -34,12 +35,8 @@ function withEndedCourse(
   if (!ENDED_COURSE_CODES.has(blocker.code)) return blocker;
   const ended = (coursesEnded ?? [])
     .filter((course) => certificationRank(course.level) >= certificationRank(minimumLevel))
-    .reduce<(CertificationInTraining & { tripId: string }) | null>(
-      (latest, course) =>
-        // mutation-ok: two courses ending at the same instant are equally the one that ended last, so which is named is arbitrary
-        !latest || course.finishesAt.getTime() > latest.finishesAt.getTime() ? course : latest,
-      null,
-    );
+    .sort((a, b) => a.finishesAt.getTime() - b.finishesAt.getTime())
+    .at(-1);
   return ended
     ? { ...blocker, params: { ...blocker.params, endedCourseTripId: ended.tripId } }
     : blocker;
@@ -82,28 +79,23 @@ function certificationBlocker(
   ) {
     return { code: "certification_in_training", params: { requiredLevel: minimumLevel } };
   }
-  if (verified.length > 0) {
-    const heldLevel = verified
-      .map((certification) => certification.level)
-      // mutation-ok: a tie in rank is the same level, so > and >= give the same level
-      .reduce((best, level) => (certificationRank(level) > certificationRank(best) ? level : best));
+  const verifiedLevel = highestCertificationLevel(verified.map((card) => card.level));
+  if (verifiedLevel) {
     return {
       code: "certification_insufficient",
-      params: { requiredLevel: minimumLevel, heldLevel },
+      params: { requiredLevel: minimumLevel, heldLevel: verifiedLevel },
     };
   }
   // A submitted number below the requirement: blocked, distinct from verified and from no record.
-  const submitted = certifications.filter(
-    (card) => card.status === "pending" && Boolean(card.identifier),
+  const submittedLevel = highestCertificationLevel(
+    certifications
+      .filter((card) => card.status === "pending" && Boolean(card.identifier))
+      .map((card) => card.level),
   );
-  if (submitted.length > 0) {
-    const heldLevel = submitted
-      .map((card) => card.level)
-      // mutation-ok: a tie in rank is the same level, so > and >= give the same level
-      .reduce((best, level) => (certificationRank(level) > certificationRank(best) ? level : best));
+  if (submittedLevel) {
     return {
       code: "certification_insufficient",
-      params: { requiredLevel: minimumLevel, heldLevel, heldUnverified: true },
+      params: { requiredLevel: minimumLevel, heldLevel: submittedLevel, heldUnverified: true },
     };
   }
   // The diver's own "not yet": below anything the shop holds, above a bare declared level and `missing`.
@@ -217,18 +209,10 @@ function saleLevelBlocker(
   evidence: StandingEvidence,
   minimumLevel: CertificationLevel,
 ): ReadinessBlocker | null {
-  const higher = (best: CertificationLevel | null, level: CertificationLevel) =>
-    // mutation-ok: a tie in rank is the same level, so > and >= give the same level
-    best === null || certificationRank(level) > certificationRank(best) ? level : best;
-  const { declaredLevel = null } = evidence;
-  const heldLevel = evidence.certifications
-    .map((certification) => certification.level)
-    .reduce<CertificationLevel | null>(higher, declaredLevel);
-  const reached = (evidence.levelsInTraining ?? []).reduce<CertificationLevel | null>(
-    higher,
-    heldLevel,
-  );
-  if (reached !== null && certificationRank(reached) >= certificationRank(minimumLevel)) {
+  const held = [evidence.declaredLevel, ...evidence.certifications.map((card) => card.level)];
+  const heldLevel = highestCertificationLevel(held);
+  const reached = highestCertificationLevel([...held, ...(evidence.levelsInTraining ?? [])]);
+  if (reached && certificationRank(reached) >= certificationRank(minimumLevel)) {
     return null;
   }
   return heldLevel
@@ -243,13 +227,13 @@ export function levelStanding(
   threshold: StandingThreshold,
 ): ReadinessBlocker | null {
   if (threshold === "sale") return saleLevelBlocker(evidence, minimumLevel);
+  const { now = nowDate() } = evidence;
   const blocker = certificationBlocker(
     evidence.certifications,
     minimumLevel,
     evidence.certificationsInTraining ?? [],
     evidence.noCertificationDeclared ?? false,
-    // mutation-ok: a Date is always truthy, so ?? and || pick the same side
-    evidence.now ?? nowDate(),
+    now,
   );
   return blocker ? withEndedCourse(blocker, minimumLevel, evidence.coursesEnded) : null;
 }

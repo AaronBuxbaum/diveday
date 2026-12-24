@@ -23,11 +23,15 @@ export type DayMark = {
 const keyOf = (subject: string, checkpoint: string) => `${subject}\u0000${checkpoint}`;
 const isAfterDive = (checkpoint: string) => checkpoint.startsWith("after_dive_");
 const ordinalOf = (checkpoint: string) => {
-  // mutation-ok: departure is only ever compared against dive numbers of 1 or more, so 0 and 1 order the same
-  if (checkpoint === "departure") return 0;
   const dive = Number(checkpoint.slice("after_dive_".length));
   return Number.isInteger(dive) && dive >= 1 ? dive : Number.NaN;
 };
+
+type Standing<M> = M & { status: "boarded" | "not_boarded" };
+type Missing<M> = M & { status: "not_boarded" };
+const stillStands = <M extends DayMark>(mark: M): mark is Standing<M> => mark.status !== "cleared";
+const saysNotBack = <M extends DayMark>(mark: M): mark is Missing<M> =>
+  mark.status === "not_boarded" && isAfterDive(mark.checkpoint);
 
 /**
  * Each day's standing result per subject and checkpoint, from marks oldest first; a `cleared` stands
@@ -37,20 +41,24 @@ export function standingByDay<M extends DayMark>(marks: readonly M[]): Map<numbe
   const byDay = new Map<number, Map<string, M>>();
   for (const mark of marks) {
     const key = keyOf(mark.subject, mark.checkpoint);
-    // mutation-ok: a Map is always truthy, so ?? and || pick the same side
-    const day = byDay.get(mark.day) ?? new Map<string, M>();
-    day.set(key, mark);
-    byDay.set(mark.day, day);
-    // Reaches an earlier day only by naming it (ADR 20260815-an-offline-retraction-names-its-target).
-    if (mark.status !== "cleared" || !isAfterDive(mark.checkpoint) || !mark.retracts) continue;
-    for (const [earlier, standing] of byDay) {
-      // mutation-ok: on the mark's own day the standing entry is the cleared mark itself, which retracts nothing, so >= and > agree
-      if (earlier >= mark.day) continue;
-      const target = standing.get(key);
-      if (target?.status === "not_boarded" && target.id === mark.retracts) standing.set(key, mark);
+    if (!byDay.has(mark.day)) byDay.set(mark.day, new Map());
+    for (const [day, standing] of byDay) {
+      if (day > mark.day) continue;
+      if (day === mark.day || takesBack(mark, standing.get(key))) standing.set(key, mark);
     }
   }
   return byDay;
+}
+
+/** Reaches an earlier day only by naming its mark (ADR 20260815-an-offline-retraction-names-its-target). */
+function takesBack(mark: DayMark, target: DayMark | undefined): boolean {
+  return (
+    mark.status === "cleared" &&
+    isAfterDive(mark.checkpoint) &&
+    Boolean(mark.retracts) &&
+    target?.status === "not_boarded" &&
+    target.id === mark.retracts
+  );
 }
 
 /**
@@ -64,15 +72,29 @@ export function seenAfter(
   checkpoint: string,
   through = Number.POSITIVE_INFINITY,
 ): boolean {
-  const dive = ordinalOf(checkpoint);
-  for (const [later, marks] of standing) {
-    if (later <= day || later > through) continue;
-    for (const mark of marks.values()) {
-      if (mark.subject !== subject || mark.status !== "boarded") continue;
-      if (mark.checkpoint === "departure" || ordinalOf(mark.checkpoint) >= dive) return true;
-    }
-  }
-  return false;
+  return countedAgain(standing, { subject, day, checkpoint }, day + 1, through);
+}
+
+function countedAgain(
+  standing: ReadonlyMap<number, ReadonlyMap<string, DayMark>>,
+  missed: Pick<DayMark, "subject" | "day" | "checkpoint">,
+  from: number,
+  through: number,
+): boolean {
+  return [...standing].some(
+    ([day, marks]) =>
+      day >= from &&
+      day <= through &&
+      [...marks.values()].some(
+        (mark) =>
+          mark.subject === missed.subject &&
+          mark.status === "boarded" &&
+          (isAfterDive(mark.checkpoint)
+            ? missed.checkpoint === "departure" ||
+              ordinalOf(mark.checkpoint) >= ordinalOf(missed.checkpoint)
+            : day > missed.day),
+      ),
+  );
 }
 
 /**
@@ -82,8 +104,8 @@ export function seenAfter(
 export function carriedMissing<M extends DayMark>(
   standing: ReadonlyMap<number, ReadonlyMap<string, M>>,
   currentDay: number,
-): Map<string, M> {
-  const carried = new Map<string, M>();
+): Map<string, Missing<M>> {
+  const carried = new Map<string, Missing<M>>();
   for (const mark of stillOpenEarlier(standing, currentDay)) {
     carried.set(keyOf(mark.subject, mark.checkpoint), mark);
   }
@@ -94,35 +116,16 @@ export function carriedMissing<M extends DayMark>(
 function stillOpenEarlier<M extends DayMark>(
   standing: ReadonlyMap<number, ReadonlyMap<string, M>>,
   currentDay: number,
-): M[] {
-  const open: M[] = [];
-  const days = [...standing.keys()].filter((day) => day < currentDay).sort((a, b) => a - b);
-  for (const day of days) {
-    const marks = standing.get(day);
-    // mutation-ok: the days come from the map's own keys, so a day always has marks; the guard is for the type
-    if (!marks) continue;
-    for (const mark of marks.values()) {
-      if (mark.status !== "not_boarded" || !isAfterDive(mark.checkpoint)) continue;
-      const dive = ordinalOf(mark.checkpoint);
-      const settledThatDay = [...marks.values()].some(
-        (other) =>
-          other.subject === mark.subject &&
-          other.status === "boarded" &&
-          isAfterDive(other.checkpoint) &&
-          // mutation-ok: one subject has one standing mark per checkpoint, so an equal dive is the mark itself and is never boarded
-          ordinalOf(other.checkpoint) > dive,
-      );
-      if (
-        day >= 0 &&
-        !mark.evidenceConflict &&
-        (settledThatDay || seenAfter(standing, mark.subject, day, mark.checkpoint, currentDay))
-      ) {
-        continue;
-      }
-      open.push(mark);
-    }
-  }
-  return open;
+): Missing<M>[] {
+  const earlier = [...standing].filter(([day]) => day < currentDay).sort(([a], [b]) => a - b);
+  return earlier.flatMap(([day, marks]) =>
+    [...marks.values()]
+      .filter(saysNotBack<M>)
+      .filter(
+        (mark) =>
+          day < 0 || mark.evidenceConflict || !countedAgain(standing, mark, day, currentDay),
+      ),
+  );
 }
 
 /**
@@ -132,17 +135,14 @@ function stillOpenEarlier<M extends DayMark>(
 export function manifestRollCallView<M extends DayMark>(
   marks: readonly M[],
   currentDay: number,
-): Map<string, M> {
+): Map<string, Standing<M>> {
   const standing = standingByDay(marks);
-  const view = new Map<string, M>();
-  for (const [key, mark] of carriedMissing(standing, currentDay)) view.set(key, mark);
+  const view = new Map<string, Standing<M>>(carriedMissing(standing, currentDay));
   // A standing `cleared` today hides only what it reached back to.
-  // mutation-ok: a Map is always truthy, so ?? and || pick the same side
-  for (const [key, mark] of standing.get(currentDay) ?? new Map<string, M>()) {
+  for (const [key, mark] of standing.get(currentDay) ?? []) {
     const carried = view.get(key);
-    if (carried?.status === "not_boarded" && (carried.day < 0 || carried.evidenceConflict))
-      continue;
-    if (mark.status !== "cleared") view.set(key, mark);
+    if (carried && (carried.day < 0 || carried.evidenceConflict)) continue;
+    if (stillStands(mark)) view.set(key, mark);
   }
   return view;
 }
@@ -159,31 +159,24 @@ export function notBackAboardSince<M extends TimedDayMark>(
   marks: readonly M[],
   currentDay: number,
 ): Date | null {
-  const standing = standingByDay(marks.filter((mark) => mark.day <= currentDay));
-  const red = stillOpenEarlier(standing, currentDay);
-  // mutation-ok: today's marks read the same whether or not they are also counted in ahead
-  const ahead = standingByDay(marks.filter((mark) => mark.day > currentDay));
-  for (const marksOfDay of [standing.get(currentDay), ...ahead.values()]) {
-    for (const mark of marksOfDay?.values() ?? []) {
-      if (mark.status === "not_boarded" && isAfterDive(mark.checkpoint)) red.push(mark);
-    }
-  }
-  let since: Date | null = null;
-  for (const mark of red) {
-    const start = runStart(marks, mark);
-    // mutation-ok: an equal start sets since to the same instant
-    if (!since || start < since) since = start;
-  }
-  return since;
+  const upToNow = marks.filter((mark) => mark.day <= currentDay);
+  const standing = standingByDay(upToNow);
+  const ahead = standingByDay(marks.filter((mark) => !upToNow.includes(mark)));
+  const red = [
+    ...stillOpenEarlier(standing, currentDay),
+    ...[standing.get(currentDay), ...ahead.values()].flatMap((marksOfDay) =>
+      [...(marksOfDay?.values() ?? [])].filter(saysNotBack<M>),
+    ),
+  ];
+  const starts = red.map((mark) => runStart(marks, mark).getTime());
+  return starts.length > 0 ? new Date(Math.min(...starts)) : null;
 }
 
-/** The first `not_boarded` of the unbroken run that ends in `mark`, on its day and checkpoint. */
+/** The first `not_boarded` of the unbroken run that ends in the standing `mark`, on its day and checkpoint. */
 function runStart<M extends TimedDayMark>(marks: readonly M[], mark: M): Date {
   let start = mark.occurredAt;
-  // mutation-ok: a standing mark has no newer mark of its own run after it, so starting one step later reaches the same start
-  for (let i = marks.indexOf(mark) - 1; i >= 0; i--) {
-    const earlier = marks[i];
-    if (!earlier || earlier.day !== mark.day) continue;
+  for (const earlier of marks.toReversed()) {
+    if (earlier.day !== mark.day) continue;
     if (earlier.subject !== mark.subject || earlier.checkpoint !== mark.checkpoint) continue;
     if (earlier.status !== "not_boarded") break;
     start = earlier.occurredAt;

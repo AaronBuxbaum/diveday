@@ -58,3 +58,75 @@ it("refuses a cyclic or disconnected ancestry", async () => {
     }),
   ).toBe(false);
 });
+
+const client = (n: number) => clientRollCallEvidenceId(uuid(n));
+const ask = (rows: unknown[], said: Partial<Parameters<typeof offlineFrontierMatches>[1]>) =>
+  offlineFrontierMatches(executor(rows), { ...input, current: [], observed: [], ...said });
+
+it("asks the device to have seen exactly what stands", async () => {
+  expect(await ask([], { current: [root], observed: [root.toUpperCase()] })).toBe(true);
+  expect(await ask([], { current: [root], observed: [] })).toBe(false);
+  expect(await ask([], { current: [root], observed: [client(9)] })).toBe(false);
+  expect(await ask([], { captured: [root, client(2)], current: [root], observed: [root] })).toBe(
+    false,
+  );
+});
+
+it("refuses a newer statement no device sent, even one that names the signed copy", async () => {
+  const online = { ...row(10, [root]), clientEventId: null };
+  const id = `event:${online.id}`;
+  expect(await ask([online], { current: [id], observed: [id] })).toBe(false);
+});
+
+it("refuses a descendant whose own copy started from something else", async () => {
+  const drifted = {
+    ...row(10, [root]),
+    captureContext: { offlineSnapshotId: input.snapshotId, offlineWitnessFrontier: [client(2)] },
+  };
+  const said = { current: [client(10)], observed: [client(10)] };
+  expect(await ask([row(10, [root])], said)).toBe(true);
+  expect(await ask([drifted], said)).toBe(false);
+  expect(await ask([{ ...drifted, captureContext: null }], said)).toBe(false);
+});
+
+it("needs every statement the copy signed to be reached or still standing", async () => {
+  const signed = [root, client(2)];
+  const newer = {
+    ...row(10, [root]),
+    captureContext: { offlineSnapshotId: input.snapshotId, offlineWitnessFrontier: signed },
+  };
+  const both = [client(10), client(2)];
+  expect(await ask([newer], { captured: signed, current: both, observed: both })).toBe(true);
+  expect(
+    await ask([newer], { captured: signed, current: [client(10)], observed: [client(10)] }),
+  ).toBe(false);
+});
+
+it("takes a first tap that observed nothing from a copy that held nothing", async () => {
+  const first = {
+    ...row(10, []),
+    observedEvidenceIds: null,
+    captureContext: { offlineSnapshotId: input.snapshotId, offlineWitnessFrontier: [] },
+  };
+  expect(await ask([first], { captured: [], current: [client(10)], observed: [client(10)] })).toBe(
+    true,
+  );
+});
+
+it("gives up on more history than one copy can hold", async () => {
+  const said = { current: [client(10)], observed: [client(10)] };
+  const padded = (rows: number) => [
+    row(10, [root]),
+    ...Array.from({ length: rows - 1 }, (_, n) => row(100 + n, [root])),
+  ];
+  expect(await ask(padded(10_000), said)).toBe(true);
+  expect(await ask(padded(10_001), said)).toBe(false);
+  const edges = (count: number) => [
+    row(
+      10,
+      Array.from({ length: count }, () => root),
+    ),
+  ];
+  expect(await ask(edges(200_000), said)).toBe(true);
+  expect(await ask(edges(200_001), said)).toBe(false);
+});

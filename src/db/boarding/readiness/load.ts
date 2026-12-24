@@ -44,6 +44,7 @@ import {
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
+import { firstRow } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
@@ -100,8 +101,7 @@ export async function listTripReadiness(
         .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
   ]);
-  const [shop] = shopRow;
-  if (!shop) throw new Error(`listTripReadiness: shop ${shopId} not found`);
+  const shop = firstRow(shopRow, "the shop whose readiness is asked");
   const timezone = shop.timezone;
   const depthUnit = shop.depthUnit;
   // The trip's shop-local calendar date: the junior depth band is measured on
@@ -231,7 +231,7 @@ export async function getBookingReadinessDetail(
     siteRequirement: match?.siteRequirement ?? null,
     statedFree: match?.statedFree ?? false,
     trainingNoCardAsked: match?.trainingNoCardAsked ?? false,
-    paidOnlyExtras: match?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+    paidOnlyExtras: match?.paidOnlyExtras === true,
     readiness,
   };
 }
@@ -421,8 +421,7 @@ export async function listTripsReadiness(
           .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId))),
     ]);
 
-  const [shop] = shopRow;
-  if (!shop) throw new Error(`listTripsReadiness: shop ${shopId} not found`);
+  const shop = firstRow(shopRow, "the shop whose readiness is asked");
   const timezone = shop.timezone;
 
   const requirementsByTrip = new Map(requirements.map((r) => [r.tripId, r]));
@@ -637,7 +636,7 @@ export async function listTripsReadiness(
       nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
       paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
       paymentProvider: paymentByBooking.get(row.booking.id)?.provider ?? null,
-      paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+      paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras === true,
       readiness: calculateReadiness({
         requirement,
         siteRequirement,
@@ -672,7 +671,7 @@ export async function listTripsReadiness(
         specialtyCertifications: specialtiesByPerson.get(row.person.id) ?? [],
         nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
         paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
-        paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
+        paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras === true,
         identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
         courseMinimumAge,
         courseDate,
