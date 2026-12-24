@@ -106,7 +106,7 @@ export type DiveSiteInput = {
   fitTone?: DiveSiteFitTone | null;
   fitNote?: string;
   fieldGuideTipsHeading?: string;
-  landmarks?: DiveSiteLandmark[] | string[];
+  landmarks?: DiveSiteLandmark[];
   /** Replaced wholesale on every save; undefined leaves the existing guide alone. */
   creatures?: readonly MarineLifeSlug[];
   /** The site's inherent cert gate; composed into every trip that visits it. */

@@ -14,10 +14,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { diveSiteLandmark } from "@/lib/sites/dive-site-landmark-shape";
 import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
 import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { type certificationLevel, type diveSpecialty, peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 import { requirementColumns } from "./requirement";
 
 /**
@@ -89,7 +92,7 @@ export const diveSites = pgTable(
     tidePreference: diveSiteTidePreference("tide_preference").notNull().default("any"),
     satelliteImageUrl: text("satellite_image_url"),
     routeImageUrl: text("route_image_url"),
-    imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
+    imageUrls: jsonOf("image_urls", textList).notNull().default([]),
     marineLife: text("marine_life"),
     marineLifeDescription: text("marine_life_description"),
     conservationNote: text("conservation_note"),
@@ -136,10 +139,9 @@ export const diveSites = pgTable(
      */
     fieldGuideTipsHeading: text("field_guide_tips_heading"),
     /**
-     * `{ name, kind, note }` (`dive-site-landmarks.ts`); a plain string is read as a bare name, as the
-     * CSV import posts.
+     * What the crew points at underwater (`dive-site-landmarks.ts`).
      */
-    landmarks: jsonb("landmarks").$type<DiveSiteLandmark[] | string[]>().notNull().default([]),
+    landmarks: jsonOf("landmarks", z.array(diveSiteLandmark)).notNull().default([]),
     /**
      * The underwater route as percentages (0–100, top-left) of the satellite view at the forecast
      * point and `route_zoom`, never lat/long; the editor never pans, so the frame is reproducible.

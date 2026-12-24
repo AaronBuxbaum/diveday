@@ -16,10 +16,12 @@
  * rendered as typed.
  */
 
+import type { z } from "zod";
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { safeJson } from "@/lib/platform/safe-json";
 import { isRecord } from "@/lib/platform/unknown-value";
+import type { diveSiteLandmark } from "./dive-site-landmark-shape";
 
 /**
  * The categorical "type" of a named landmark — a code, not a rendered word.
@@ -42,18 +44,8 @@ export const DIVE_SITE_LANDMARK_KINDS: readonly DiveSiteLandmarkKind[] = [
   "underwaterMonument",
 ];
 
-/** One landmark as it is stored on the site row and rendered on a briefing. */
-export type DiveSiteLandmark = {
-  name: string;
-  kind: DiveSiteLandmarkKind;
-  /** The shop's own sentence about it. Empty means the briefing says nothing extra. */
-  note: string;
-  /**
-   * The shop's photo of it, uploaded on the site form. Absent, not empty, when
-   * there is none, so a landmark without one keeps the shape it always had.
-   */
-  photoUrl?: string;
-};
+/** An empty `note` means the briefing says nothing extra; `photoUrl` is absent, not empty, when there is none. */
+export type DiveSiteLandmark = z.infer<typeof diveSiteLandmark>;
 
 /**
  * A photo URL a public page may render: one our own storage produced, or a
@@ -89,14 +81,8 @@ function isKind(value: unknown): value is DiveSiteLandmarkKind {
 }
 
 /**
- * Landmarks from anywhere untrusted — a form post, an imported template, a row
- * written before landmarks carried anything but a name — reduced to the shape
- * every renderer can assume.
- *
- * A bare string is a legitimate input, not a legacy quirk to migrate away: that
- * is exactly what `dive_sites.landmarks` held until this change, and what the
- * CSV import still accepts. It reads as a landmark with a name, no chosen kind,
- * and nothing said about it — which is what those rows meant.
+ * Landmarks from anywhere untrusted — a form post, an imported template —
+ * reduced to the shape every renderer can assume.
  *
  * Never throws: anything unusable is dropped, and an empty list is the ordinary
  * answer for most sites.
@@ -107,11 +93,6 @@ export function parseDiveSiteLandmarks(raw: unknown): DiveSiteLandmark[] {
   const landmarks: DiveSiteLandmark[] = [];
   for (const entry of list) {
     if (landmarks.length >= MAX_SITE_LANDMARKS) break;
-    if (typeof entry === "string") {
-      const name = entry.trim().slice(0, MAX_LANDMARK_NAME);
-      if (name) landmarks.push({ name, kind: "pointOfInterest", note: "" });
-      continue;
-    }
     if (!isRecord(entry)) continue;
     const { name, kind, note, photoUrl } = entry;
     if (typeof name !== "string") continue;

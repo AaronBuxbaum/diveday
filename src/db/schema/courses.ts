@@ -10,8 +10,9 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { RentableItemKind } from "@/lib/gear/rentals";
-import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
+import { z } from "zod";
+import { RENTABLE_ITEMS } from "@/lib/gear/rentals";
+import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
 import type { CourseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import type {
   CourseFaq,
@@ -21,6 +22,7 @@ import type {
 } from "@/lib/training/courses";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationLevel, peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 
 /**
  * The reusable instruction catalog; a session is a trip, sharing the operational spine.
@@ -67,8 +69,8 @@ export const courses = pgTable(
     minimumAge: integer("minimum_age"),
     /** Never a substitute for the `minimum_certification_level` gate. */
     prerequisiteNote: text("prerequisite_note"),
-    includes: jsonb("includes").$type<string[]>().notNull().default([]),
-    excludes: jsonb("excludes").$type<string[]>().notNull().default([]),
+    includes: jsonOf("includes", textList).notNull().default([]),
+    excludes: jsonOf("excludes", textList).notNull().default([]),
     scheduleDays: jsonb("schedule_days").$type<CourseScheduleDay[]>().notNull().default([]),
     faqs: jsonb("faqs").$type<CourseFaq[]>().notNull().default([]),
     /**
@@ -113,13 +115,14 @@ export const courses = pgTable(
      * **The rental kinds the course fee includes**, in catalog order; the booking form then rents
      * nothing and `/ready` asks sizes with no price.
      */
-    includedRentalKinds: jsonb("included_rental_kinds")
-      .$type<RentableItemKind[]>()
+    includedRentalKinds: jsonOf(
+      "included_rental_kinds",
+      z.array(z.enum(RENTABLE_ITEMS.map((item) => item.kind))),
+    )
       .notNull()
       .default([]),
     /** Neither is a rental kind. */
-    includedPersonalGear: jsonb("included_personal_gear")
-      .$type<CoursePersonalGear[]>()
+    includedPersonalGear: jsonOf("included_personal_gear", z.array(z.enum(COURSE_PERSONAL_GEAR)))
       .notNull()
       .default([]),
     /**

@@ -16,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import {
@@ -25,13 +26,14 @@ import {
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
-import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
 import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import type { TripDefaults } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { currencyCode } from "./currency";
+import { jsonOf, textList } from "./json";
 
 /** Which diver medical questionnaire a shop presents. */
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
@@ -210,8 +212,7 @@ export const shops = pgTable(
     addressRegion: text("address_region"),
     addressPostalCode: text("address_postal_code"),
     addressCountry: text("address_country"),
-    packingList: jsonb("packing_list")
-      .$type<string[]>()
+    packingList: jsonOf("packing_list", textList)
       .notNull()
       .default(["Swimsuit and towel", "Reef-safe sun protection"]),
     /** A flag, not a `packing_list` line, so a try-dive student can go without (`packsLogbook`). */
@@ -219,8 +220,7 @@ export const shops = pgTable(
     /**
      * What a diver may pick, and whether nitrox can be requested at all (`shopOffersNitrox`).
      */
-    rentalItems: jsonb("rental_items")
-      .$type<string[]>()
+    rentalItems: jsonOf("rental_items", textList)
       .notNull()
       .default([...DEFAULT_SHOP_RENTAL_ITEMS]),
     /** Minor units; unpriced reads "ask the shop". */
@@ -353,12 +353,12 @@ export const shops = pgTable(
     brandHeroImageUrl: text("brand_hero_image_url"),
     brandHeroImageAlt: text("brand_hero_image_alt"),
     /** First-party URLs only; decorative. */
-    shopfrontPhotoUrls: jsonb("shopfront_photo_urls").$type<string[]>().notNull().default([]),
+    shopfrontPhotoUrls: jsonOf("shopfront_photo_urls", textList).notNull().default([]),
     establishedYear: integer("established_year"),
     /**
      * `BRAND_BADGE_CODES` codes, never words (H-20261123-badge-logos-shipped); shop claims.
      */
-    brandBadges: jsonb("brand_badges").$type<string[]>().notNull().default([]),
+    brandBadges: jsonOf("brand_badges", textList).notNull().default([]),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -582,7 +582,9 @@ export const peopleWithRemoved = pgTable(
      * BCP-47 primary tags, unranked; typed to the fixed set so a writer that skips
      * `setStaffLanguages` fails to compile.
      */
-    spokenLanguages: jsonb("spoken_languages").$type<SpokenLanguageTag[]>().notNull().default([]),
+    spokenLanguages: jsonOf("spoken_languages", z.array(z.enum(COMMON_SPOKEN_LANGUAGES)))
+      .notNull()
+      .default([]),
     /**
      * **When this staff member agreed to be named to divers.** Why:
      * `docs/engineering/code-notes/db-schema-core.md`, "crewPublicConsentAt".

@@ -68,7 +68,7 @@ export type PreparedDiveSiteImportRow = {
   fieldGuideTipsHeading: string | null;
   marineLife: string | null;
   marineLifeDescription: string | null;
-  landmarks: DiveSiteLandmark[] | string[] | null;
+  landmarks: DiveSiteLandmark[] | null;
   minimumCertificationLevel: string | null;
   requiredSpecialties: string[] | null;
   requiresNitrox: boolean | null;
@@ -282,7 +282,8 @@ function shapedLandmarks(
   // does (`managedImageUrl`): root-relative, or a stored photo this shop
   // already holds. The editor's own post can only keep a photo the site
   // already held; a file has no such history, so the shop's holdings stand in.
-  const landmarks = parseDiveSiteLandmarks(parsed).map(({ photoUrl, ...landmark }) =>
+  const named = parsed.map((entry) => (typeof entry === "string" ? { name: entry } : entry));
+  const landmarks = parseDiveSiteLandmarks(named).map(({ photoUrl, ...landmark }) =>
     photoUrl && managedImageUrl(photoUrl, ownedPhotoUrls) !== null
       ? { ...landmark, photoUrl }
       : landmark,

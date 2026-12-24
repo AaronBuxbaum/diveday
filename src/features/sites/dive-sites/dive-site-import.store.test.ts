@@ -19,10 +19,7 @@ import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
 function shapedLandmarks(
   row: ReturnType<typeof prepareDiveSiteImport>["rows"][number] | undefined,
 ): DiveSiteLandmark[] {
-  return (row?.landmarks ?? []).map((landmark) => {
-    if (typeof landmark === "string") throw new Error(`"${landmark}" was not shaped`);
-    return landmark;
-  });
+  return row?.landmarks ?? [];
 }
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -295,6 +292,17 @@ describe("the dive-site importer", () => {
     expect(row?.issues).toEqual([]);
     expect(DIVE_SITE_LANDMARK_KINDS).toContain(landmark?.kind);
     expect(landmark?.note.length).toBeLessThan(1_000);
+  });
+
+  it("reads a bare name in a landmark cell as a landmark with nothing said about it", () => {
+    const cells = DIVE_SITE_IMPORT_COLUMNS.map((column) =>
+      column === "name" ? "Bare" : column === "landmarks" ? '["Cleaning station"]' : null,
+    );
+    const row = prepareDiveSiteImport(buildCsv([...DIVE_SITE_IMPORT_COLUMNS], [cells])).rows[0];
+    expect(row?.issues).toEqual([]);
+    expect(row?.landmarks).toEqual([
+      { name: "Cleaning station", kind: "pointOfInterest", note: "" },
+    ]);
   });
 
   /**

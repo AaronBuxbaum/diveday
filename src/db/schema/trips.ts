@@ -14,14 +14,16 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
-import type { TripDefaultField } from "@/lib/trips/trip-defaults";
+import { TRIP_DEFAULT_FIELDS } from "@/lib/trips/trip-defaults";
 import { boats, tripLenses } from "./boats";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { diveSites } from "./dive-sites";
+import { jsonOf, textList } from "./json";
 import { requirementColumns } from "./requirement";
 
 export const tripStatus = pgEnum("trip_status", ["scheduled", "cancelled"]);
@@ -169,8 +171,7 @@ export const tripsWithDeleted = pgTable(
     /** Per diver; null means unpriced. */
     priceCents: integer("price_cents"),
     /** Fields copied from shop settings and not subsequently changed. */
-    shopDefaultFields: jsonb("shop_default_fields")
-      .$type<TripDefaultField[]>()
+    shopDefaultFields: jsonOf("shop_default_fields", z.array(z.enum(TRIP_DEFAULT_FIELDS)))
       .notNull()
       .default([]),
     /** Null: this seat type is not sold here; zero is a free seat. */
@@ -441,7 +442,7 @@ export const executedDives = pgTable(
       .$type<Record<string, unknown> | null>()
       .default(null),
     /** Explicit field-level omissions, e.g. `max_depth`, rather than fake zeroes. */
-    notRecorded: jsonb("not_recorded").$type<string[]>().notNull().default([]),
+    notRecorded: jsonOf("not_recorded", textList).notNull().default([]),
     observedSpeciesSlug: text("observed_species_slug"),
     observedSpeciesEntries: jsonb("observed_species_entries")
       .$type<{ slug: string | null; name: string | null }[]>()
