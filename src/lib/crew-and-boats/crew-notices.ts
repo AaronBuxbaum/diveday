@@ -16,8 +16,8 @@ import { MINUTE_MS } from "@/lib/time/clock";
  *    departure** by order (`seq`): what they were before the first change
  *    against what they are after the last. On then off, or off then on, is no
  *    news.
- * 3. A departure called off (blow-out, day call, plain cancel) is said as
- *    that, whatever came before it — unless somebody was put back on after.
+ * 3. A departure called off is said as that, unless somebody was put back on
+ *    after; one back on is said as that, and off then on together is no news.
  * 4. An approved ask that put them aboard is said once, as the approval. An
  *    approval the boat then refused (ratio, course rules) is said as the
  *    refusal: they asked, and they are not on it.
@@ -33,7 +33,7 @@ import { MINUTE_MS } from "@/lib/time/clock";
  *    departures is one email with five lines, not five emails.
  *
  * **Late news does not wait for the hour**: a change on a departure leaving
- * within {@link CREW_NOTICE_URGENT_MS}, and every call-off, is sent straight
+ * within {@link CREW_NOTICE_URGENT_MS}, every call-off and every return is sent straight
  * after the change commits (`flushUrgentCrewNotices`).
  *
  * Who made the change is never told about their own act; that is the write
@@ -48,6 +48,7 @@ export const CREW_NOTICE_CHANGES = [
   "request_refused",
   "role_changed",
   "called_off",
+  "back_on",
   "time_moved",
 ] as const;
 
@@ -95,7 +96,10 @@ export function netCrewNotices(rows: readonly CrewNoticeRow[]): CrewNews[] {
     // last they are what it did.
     const wasOn = first ? first.change === "removed" : null;
     const isOn = last ? last.change === "assigned" : null;
-    const calledOff = list.filter((row) => row.change === "called_off").at(-1);
+    const running = list.filter((row) => row.change === "called_off" || row.change === "back_on");
+    const lastRunning = running.at(-1);
+    const calledOff = lastRunning?.change === "called_off" ? lastRunning : undefined;
+    const backOn = running.at(0)?.change === "back_on" && lastRunning?.change === "back_on";
     const decisions = list.filter(
       (row) => row.change === "request_approved" || row.change === "request_declined",
     );
@@ -108,6 +112,8 @@ export function netCrewNotices(rows: readonly CrewNoticeRow[]): CrewNews[] {
       news.push({ tripId, change: has("request_approved") ? "request_approved" : "assigned" });
     } else if (wasOn === true && isOn === false) {
       news.push({ tripId, change: "removed" });
+    } else if (backOn && wasOn !== false && isOn !== false) {
+      news.push({ tripId, change: "back_on" });
     } else if (has("request_refused") && isOn !== true) {
       news.push({ tripId, change: "request_refused" });
     } else if (lastDecision === "request_declined" && isOn !== true) {

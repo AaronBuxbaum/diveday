@@ -16,6 +16,7 @@ import {
   undoHeldSend,
 } from "@/db/messages/held-sends";
 import { getShopById } from "@/db/shop-setup/shops";
+import { holdBackOnNotice } from "@/db/trips/back-on-notices";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { refusalHoldsSend } from "@/db/waivers/waivers";
 import {
@@ -153,7 +154,8 @@ export const holdSendAction = defineAnswer({
   gate: "staff",
   run: async ({ session, db, form: formData }): Promise<HeldTicket> => {
     // The shop's currency, only to read a fixed-amount deal's major units.
-    if (readForm(holdKindForm, formData).holdKind === "trip_rescheduled") {
+    const { holdKind } = readForm(holdKindForm, formData);
+    if (holdKind === "trip_rescheduled" || holdKind === "back_on_notice") {
       // "Tell them" after an Undo: the same gate as the move that held it, and the same hold, so a
       // second tap folds into the first rather than sending twice.
       if (!(await canPerson(db, session.user.shopId, session.user.personId, "configureTrips"))) {
@@ -164,7 +166,8 @@ export const holdSendAction = defineAnswer({
       const form = tell.data;
       // Whether the meeting point moved is the server's record too
       // (`trips.divers_told_meeting_point`): a posted `meetingPointMoved` is not read.
-      const held = await holdRescheduleNotice(db, {
+      const hold = holdKind === "back_on_notice" ? holdBackOnNotice : holdRescheduleNotice;
+      const held = await hold(db, {
         shopId: session.user.shopId,
         tripId: form.tripId,
         actorPersonId: session.user.personId,
@@ -206,7 +209,8 @@ export const holdSendAction = defineAnswer({
     }
     // A reschedule notice is only ever held by a move or by "Tell them" above,
     // both of which take the "before" time from the server's record.
-    if (payload.kind === "trip_rescheduled") throw new Error("nothing_to_send");
+    if (payload.kind === "trip_rescheduled" || payload.kind === "back_on_notice")
+      throw new Error("nothing_to_send");
     return ticketFor(
       await holdSend(db, {
         shopId: session.user.shopId,
@@ -242,7 +246,7 @@ async function assertMayActOnHeld(
   const row = await pendingHeldSend(db, session.user.shopId, id);
   if (!row) return;
   const permission: Permission | null =
-    row.kind === "trip_rescheduled"
+    row.kind === "trip_rescheduled" || row.kind === "back_on_notice"
       ? "configureTrips"
       : row.kind === "seat_offer" && row.payload.kind === "seat_offer" && row.payload.discount
         ? "managePaymentSettings"
@@ -356,6 +360,13 @@ export const releaseHeldSendAction = defineAnswer({
       const redirectTo = outcome.deal.ok
         ? noticeUrl(anchor, "last-minute-sent", { count: outcome.deal.recipientCount })
         : noticeUrl(anchor, LAST_MINUTE_NOTICE[outcome.deal.reason]);
+      return { status: "done", outcome: { ...outcome, redirectTo } };
+    }
+    if (outcome.kind === "back_on_notice" && outcome.told + outcome.failed > 0) {
+      const redirectTo =
+        outcome.failed > 0
+          ? noticeUrl(tripPath, "back-on-missed", { count: outcome.failed })
+          : noticeUrl(tripPath, "back-on-told", { count: outcome.told });
       return { status: "done", outcome: { ...outcome, redirectTo } };
     }
     return { status: "done", outcome };

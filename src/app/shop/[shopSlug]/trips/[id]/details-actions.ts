@@ -630,12 +630,17 @@ export const reinstateTripAction = defineAction({
     // 20260813-minimum-head-count-departures). A trip reinstated after an
     // ordinary cancellation had no minimum to clear, so this is the same
     // statement either way rather than a branch.
-    const outcome = await reinstateTrip(ctx.db, s.user.shopId, tripId);
+    const outcome = await reinstateTrip(ctx.db, {
+      shopId: s.user.shopId,
+      tripId,
+      actorPersonId: s.user.personId,
+    });
     // Its hull went to the yard meanwhile: the notice names the
     // day, so the desk moves the departure or swaps the boat first.
     if (!outcome.ok && outcome.reason === "boat_out_of_service") {
       return land(back, "reinstate-boat-out-of-service", { extra: { on: outcome.on } });
     }
+    await flushUrgentCrewNotices(ctx.db, { shopId: s.user.shopId, tripIds: [tripId] });
     return land(back, "reinstated");
   },
 });

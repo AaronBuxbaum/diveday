@@ -5,6 +5,7 @@ import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookings, includingDeleted, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
 import { cancellationWindowOutcome, refundOnCancellation } from "@/lib/money/deposits";
+import type { AfterDeadline } from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
@@ -53,6 +54,7 @@ export type CancellationRefundOutcome =
 export type RefundOnCancellationInput = {
   shopId: string;
   bookingId: string;
+  afterDeadline?: AfterDeadline;
   /** Injectable for tests; defaults to now. */
   now?: Date;
   /** See {@link claimBookingRefund} — the abandoned-attempt horizon, for tests. */
@@ -179,20 +181,25 @@ export async function refundBookingOnCancellation(
 
       const window = cancellationWindowOutcome(row.trip, now);
       if (window === "no_policy") return { proceed: false, outcome: { status: "no_policy" } };
-      if (window === "forfeit") return { proceed: false, outcome: { status: "forfeit" } };
+      const spentPassOrCredit =
+        payment.provider === "dive_package" || payment.provider === "trip_credit";
+      const refundsLate = input.afterDeadline === "refund" && !spentPassOrCredit;
+      if (window === "forfeit" && !refundsLate) {
+        return { proceed: false, outcome: { status: "forfeit" } };
+      }
 
       // A refund is owed. Only a Stripe-captured payment can be auto-reversed
       // here; a counter/cash mark (provider not "stripe", commonly with no
       // recorded amount) is owed a refund too but staff must issue it — never
       // silently drop it as "unpaid" just because the amount wasn't recorded.
-      const decision =
-        payment.amountCents === null
-          ? null
-          : refundOnCancellation(row.trip, payment.amountCents, now);
-      if (payment.provider !== "stripe" || !payment.providerRef || !decision) {
+      const refundCents =
+        payment.amountCents === null || window === "forfeit"
+          ? payment.amountCents
+          : refundOnCancellation(row.trip, payment.amountCents, now).refundCents;
+      if (payment.provider !== "stripe" || !payment.providerRef || refundCents === null) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
-      if (decision.refundCents <= 0) {
+      if (refundCents <= 0) {
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
       }
 
@@ -204,7 +211,7 @@ export async function refundBookingOnCancellation(
       const source = await nextSourceToRefund(tx, {
         ...payment,
         providerRef: payment.providerRef,
-        amountCents: decision.refundCents,
+        amountCents: refundCents,
       });
       if (!source) {
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
@@ -215,7 +222,7 @@ export async function refundBookingOnCancellation(
       };
     },
     {
-      note: "Auto-refunded on cancellation within the free window",
+      note: "Auto-refunded on cancellation",
       operation: "cancellation_refund",
     },
     checkout,

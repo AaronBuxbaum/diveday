@@ -187,6 +187,9 @@ for (const scheme of ["light", "dark"] as const) {
         // Nobody can be offered a seat on a cancelled departure.
         await expect(page.getByRole("button", { name: /^Offer .* a seat$/ })).toHaveCount(0);
         await capture(page, "trip-cancelled", scheme);
+        await page.getByRole("button", { name: staff("trips.detail.reinstate") }).click();
+        await page.getByRole("button", { name: /^Tell \d+ divers? it’s back on$/ }).waitFor();
+        await capture(page, "trip-back-on", scheme);
       });
 
       test(`a trip's Trip roster renders true to the design (${scheme})`, async ({ page }) => {

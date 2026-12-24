@@ -11,6 +11,8 @@ Should the contact importer trust a prior shop's own waiver acceptance — inclu
 
 **Decided 2026-07-24: yes, trust it — including medical clearance — marked distinctly as "imported," with no per-row staff attestation required.** The product owner considered and explicitly declined both of the assistant's safer alternatives (staff attestation; medical-only fail-closed). This decides only what a *contact import* does; it does not resolve H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit, which still gate DiveDay's own waiver policy before any shop's use of either path is production-ready.
 
+**Confirmed 2026-12-24 (Aaron Buxbaum, on issue #5580): it also holds for a diver whose doctor's clearance recorded here has lapsed.** The imported acceptance is accepted as before.
+
 ## Unblocks / follow-up
 
 Implemented: `signatureMethod: "imported"` waiver records, exempted from the template-version currency check but not the one-year age check. See [20260724-import-waiver-acceptance](../../architecture/decisions/20260724-import-waiver-acceptance.md).
