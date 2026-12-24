@@ -2,17 +2,7 @@ import { redactBreadcrumb, redactEvent, SENTRY_DATA_COLLECTION } from "@/app/obs
 import { deferSentry } from "@/features/platform/sentry-browser";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
-
-/** Start the SDK on idle, or immediately when the root error boundary needs it. */
-function whenIdle(run: () => void) {
-  if (typeof window.requestIdleCallback === "function") {
-    // effect-ok: starts the SDK at module load, before React mounts anything that could hold a hook
-    window.requestIdleCallback(run, { timeout: 4000 });
-  } else {
-    // effect-ok: the same start, in a browser with no idle callback
-    setTimeout(run, 1);
-  }
-}
+import { runWhenIdle } from "@/lib/platform/run-when-idle";
 
 export const browserSentry =
   SENTRY_DSN && typeof window !== "undefined"
@@ -31,6 +21,6 @@ export const browserSentry =
             beforeBreadcrumb: redactBreadcrumb,
           }),
         target: window,
-        whenIdle,
+        whenIdle: runWhenIdle,
       })
     : undefined;

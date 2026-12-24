@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { PasskeyAuthentication } from "@/app/_components/PasskeyAuthentication";
 import { EntryShell } from "@/components/account/EntryShell";
 import { ForgetThisDevice } from "@/components/ForgetThisDevice";
+import { InputFocusedOnArrival } from "@/components/InputFocusedOnArrival";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
@@ -214,11 +215,9 @@ function TwoFactorField({ t }: { t: DiverTranslator }) {
         description={<span className="block text-sm">{t("account.signIn.twoFactorHint")}</span>}
         markRequired={false}
       >
-        <input
+        <InputFocusedOnArrival
           name="totpCode"
           inputMode="text"
-          // biome-ignore lint/a11y/noAutofocus: this requested sign-in challenge moves focus to its next required input.
-          autoFocus
           autoComplete="one-time-code"
           pattern="[0-9A-Za-z-]{6,32}"
           maxLength={32}

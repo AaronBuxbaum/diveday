@@ -6,6 +6,7 @@ import {
 import { getTripWithBooked } from "@/db/trips/trips";
 import { staffApiRoute } from "@/features/platform/staff-api-route";
 import { log } from "@/lib/platform/log";
+import { keepStreamAlive } from "@/lib/platform/stream-lifetime";
 import { uuidParam } from "@/lib/platform/uuid";
 
 // Node runtime, not Edge: the shared LISTEN client (src/db/boarding/manifest-events.ts)
@@ -175,15 +176,16 @@ export const GET = staffApiRoute<{ id: string }>({
         const unsubscribe = subscribeManifestEvents(shop.id, tripId, () => {
           send("event: manifest-changed\ndata: {}\n\n");
         });
-        // effect-ok: a server stream's heartbeat, cleared by `stop`; a route handler has no component to hold a hook
-        const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
-        // Wrapped, not passed as `stop` directly: `stop` is still the no-op
-        // placeholder at this line and is reassigned below.
-        // effect-ok: ends this server stream at its age limit; a route handler has no component to hold a hook
-        const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
+        const letGo = keepStreamAlive({
+          beat: () => send(": ping\n\n"),
+          beatEveryMs: HEARTBEAT_MS,
+          // Wrapped, not passed as `stop` directly: `stop` is still the no-op
+          // placeholder at this line and is reassigned below.
+          retire: () => stop(),
+          retireAfterMs: STREAM_TTL_MS,
+        });
         stop = () => {
-          clearInterval(heartbeat);
-          clearTimeout(retirement);
+          letGo();
           unsubscribe();
           request.signal.removeEventListener("abort", stop);
           try {

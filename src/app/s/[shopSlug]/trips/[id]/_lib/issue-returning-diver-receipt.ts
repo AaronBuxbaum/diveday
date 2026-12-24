@@ -5,6 +5,7 @@ import {
 import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { DbExecutor } from "@/db/client";
 import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/bookings/returning-diver";
+import { answerWithin } from "@/lib/platform/answer-within";
 import { log } from "@/lib/platform/log";
 
 /** The optional memory path must never hold a committed booking past this budget. */
@@ -36,7 +37,6 @@ export async function issueReturningDiverReceiptForBooking(
   )
     return;
 
-  let budgetTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     const issue = issueReturningDiverReceipt(db, {
       shopId: input.shopId,
@@ -56,14 +56,9 @@ export async function issueReturningDiverReceiptForBooking(
         return { kind: "failed" as const };
       },
     );
-    const timedOut = new Promise<{ kind: "timed_out" }>((resolve) => {
-      // effect-ok: the deadline of a server-side write inside a server action, where no component exists to hold a hook
-      budgetTimer = setTimeout(
-        () => resolve({ kind: "timed_out" }),
-        RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS,
-      );
+    const result = await answerWithin(issue, RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS, {
+      kind: "timed_out" as const,
     });
-    const result = await Promise.race([issue, timedOut]);
     if (result.kind === "timed_out") {
       log("booking.returning_diver_receipt_timed_out", "warn", {
         bookingId: input.bookingId,
@@ -82,7 +77,5 @@ export async function issueReturningDiverReceiptForBooking(
       bookingId: input.bookingId,
       errorCode: error instanceof Error ? error.name : "unknown_error",
     });
-  } finally {
-    if (budgetTimer) clearTimeout(budgetTimer);
   }
 }
