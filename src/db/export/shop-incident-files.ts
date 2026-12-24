@@ -4,8 +4,7 @@ import type { ExportFileSpec } from "./tables";
 
 type RecipientRow = ShopExportContext["incidentRecipientRows"][number];
 
-/** The people of one report with this instant, in the order they were told. */
-function peopleToldAt(
+function peopleInOrderTold(
   rows: readonly RecipientRow[],
   reportId: string,
   at: "alarmReachedAt" | "allClearSentAt",
@@ -71,15 +70,9 @@ export const INCIDENT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "missing_all_clear_sent_person_ids",
       "missing_all_clear_sent_names",
     ],
-    rows: ({
-      personName,
-      tripTitle,
-      tripStartsAt,
-      incidentReportRows,
-      incidentRecipientRows,
-    }) => {
+    rows: ({ personName, tripTitle, tripStartsAt, incidentReportRows, incidentRecipientRows }) => {
       const told = (reportId: string, at: "alarmReachedAt" | "allClearSentAt") =>
-        idsAndNames(peopleToldAt(incidentRecipientRows, reportId, at), personName);
+        idsAndNames(peopleInOrderTold(incidentRecipientRows, reportId, at), personName);
       return incidentReportRows.map((row) => [
         row.id,
         row.tripId,

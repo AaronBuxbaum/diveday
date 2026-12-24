@@ -29,8 +29,7 @@ describe("schema coverage", () => {
 
     const decided = new Set([...EXPORTED_TABLES, ...FOLDED_TABLES, ...EXCLUDED_TABLES]);
     const undecided = tableNames.filter((name) => !decided.has(name));
-    // A new table must land in one of the three lists above — and in the
-    // loader or the README's "not included" list to match.
+    // A new table lands in one of the three lists, and in the loader or the README's "not included".
     expect(undecided).toEqual([]);
 
     // And the lists must not carry stale names a rename would orphan.
