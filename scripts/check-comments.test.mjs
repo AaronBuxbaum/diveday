@@ -33,6 +33,8 @@ describe("which comment lines count", () => {
       "// biome-ignore lint/suspicious/noExplicitAny: the vendor type is wrong",
       "// @ts-expect-error the fixture is partial on purpose",
       "// @vitest-environment jsdom",
+      " * @guard comments",
+      "// @rule domain",
       "// 20261119-offline-roll-call-review",
       "// Marks replay in order: H-20260815-no-legacy.",
     ].join("\n");

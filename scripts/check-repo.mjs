@@ -8,10 +8,9 @@
 // of them, and prints a clean per-check block for each — success line or full failure
 // output — then exits non-zero if any check failed.
 //
-// Does not modify any of the underlying check-*.mjs scripts; it only spawns them. It spawns every
-// script whose header says `@guard <id>` (scripts/rules-registry.mjs); `pnpm check:repo <id>
-// [flags]` runs that one with the flags. `--list` prints the index of the repo's written rules
-// (every guard and rule test, the sentence it holds, its holder).
+// It spawns every script whose header says `@guard <id>` (scripts/rules-registry.mjs), and
+// `pnpm check:repo <id> [flags]` runs that one with the flags. `--list` prints the index of the
+// repo's written rules (every guard and rule test, the sentence it holds, its holder).
 //
 // @guard-off the runner that spawns the guards
 

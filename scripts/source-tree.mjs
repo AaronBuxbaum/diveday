@@ -36,15 +36,13 @@ const QUOTED_OR_COMMENT =
 
 /**
  * `source` with its `//` line comments and block comments taken out, so a
- * sentence about a rule is never read as the rule. A quoted string keeps what
- * it holds, and a `//` straight after a colon or a backslash is kept, because
- * that is a URL (`https://`) or a regex, not a comment.
+ * sentence about a rule is never read as the rule. A quoted string is kept, and
+ * so is a `//` straight after a colon or a backslash: a URL or a regex.
  */
 export function withoutComments(source) {
   return source.replace(QUOTED_OR_COMMENT, (_, quoted) => quoted ?? "");
 }
 
-/** `withoutComments`, blanking each comment so every offset and line number stays. */
 export function blankComments(source) {
   return source.replace(
     QUOTED_OR_COMMENT,
@@ -52,10 +50,6 @@ export function blankComments(source) {
   );
 }
 
-/**
- * Every file under `directory`, as paths relative to `root`, that `include(name, path)` keeps.
- * A missing directory is empty.
- */
 export function repoFiles(root, directory, include = () => true) {
   return filesUnder(
     directory,

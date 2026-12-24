@@ -31,7 +31,7 @@ const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const SKIPPED = [/^src\/content\//, /^scripts\/.*\.test\.mjs$/];
 
 const DIRECTIVE =
-  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S)/;
+  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|@(?:guard(?:-off)?|rule)\s+\S|i18n-exempt(?:-file)?:\s*\S)/;
 const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
 const HELD_BY_TEST_GUARDS = /^src\/.+\.test\.[cm]?[jt]sx?$/;
 const HELD_BY_PRODUCT_GUARDS = /^src\/(?!.*\.test\.)/;

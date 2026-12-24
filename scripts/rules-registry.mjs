@@ -65,7 +65,6 @@ function headerLines(source) {
   return block;
 }
 
-/** The values of every `@<name> <value>` line in a file's header. */
 export function headerTags(source, name) {
   const tag = new RegExp(`^@${name}[ \\t]+(\\S.*)$`);
   return headerLines(source).flatMap((line) => {
@@ -80,10 +79,7 @@ export function headerTags(source, name) {
 
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * Every guard `pnpm check:repo` spawns, as `[id, script]` sorted by id. It throws rather than
- * skip a `check-*.mjs` it cannot place, so a guard whose tag is lost cannot stop running quietly.
- */
+/** Every guard `pnpm check:repo` spawns, as `[id, script]` sorted by id; an unplaced `check-*.mjs` throws. */
 export function discoverGuards(dir = SCRIPTS) {
   const guards = new Map();
   const problems = [];
