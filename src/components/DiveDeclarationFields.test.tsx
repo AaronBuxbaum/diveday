@@ -2,8 +2,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
+import { diverTranslator } from "@/i18n/messages";
 import { NO_CERTIFICATION_ANSWER } from "@/lib/certifications/certification-options";
 import { DiveCertificationField } from "./DiveDeclarationFields";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -44,7 +47,7 @@ describe("DiveCertificationField", () => {
     renderField();
 
     expect(
-      screen.getByRole("button", { name: "Why we ask about certification" }),
+      screen.getByRole("button", { name: diver("common.certification.levelInfoLabel") }),
     ).toBeInTheDocument();
     expect(screen.getByText(/matches this against what each trip asks for/)).toBeInTheDocument();
     expect(screen.getByText(/Answer it even if your card isn’t to hand/)).toBeInTheDocument();

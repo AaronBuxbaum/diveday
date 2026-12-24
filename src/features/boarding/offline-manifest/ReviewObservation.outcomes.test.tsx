@@ -2,12 +2,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineTripControls } from "@/features/boarding/manifest-deck/controls";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineManifestPayload,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { ReviewObservation } from "./ReviewObservation";
 import { controls, savedCopy } from "./section-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 const store = vi.hoisted(() => ({
   prepareOfflineRollCallConfirmation: vi.fn(),
@@ -105,8 +108,14 @@ function review(
   return ctx;
 }
 
-const load = () => fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
+const load = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
+const save = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  );
 
 async function chooseAboard() {
   load();
@@ -137,10 +146,14 @@ describe("reading the current roster", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     load();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Review current roster" })).toBeDisabled(),
+      expect(
+        screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+      ).toBeDisabled(),
     );
     await act(async () => answer(new Response("{}", { status: 500 })));
-    expect(screen.getByRole("button", { name: "Review current roster" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+    ).toBeEnabled();
     expect(screen.getByRole("alert")).toBeVisible();
   });
 
@@ -171,7 +184,9 @@ describe("reading the current roster", () => {
         }),
       ),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeNull();
   });
 
   it.each([
@@ -212,7 +227,9 @@ describe("reading the current roster", () => {
     expect(
       await screen.findByText(controls().t("shared.offlineManifest.single.reviewNoMatch")),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeNull();
   });
 });
 
@@ -270,13 +287,17 @@ describe("sending the live mark", () => {
     await chooseAboard();
     save();
     await waitFor(() => expect(ctx.onReviewEnvelope).toHaveBeenCalledWith(RETAINED));
-    expect(screen.getByRole("button", { name: "Save mark" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeDisabled();
     await act(async () =>
       answer({ status: 200, body: { status: "applied", confirmationId: "confirmation-1" } }),
     );
     expect(ctx.onReviewEnvelope.mock.calls).toEqual([[RETAINED], [COMPLETED]]);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: "Save mark" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeEnabled();
   });
 
   it("keeps nothing when the store holds no retained copy", async () => {
@@ -335,7 +356,9 @@ describe("sending the live mark", () => {
     expect(store.completeOfflineRollCallConfirmation).not.toHaveBeenCalled();
     expect(store.releaseOfflineRollCallConfirmation).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Boarded")).toBeChecked();
-    expect(screen.getByRole("button", { name: "Save mark" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeEnabled();
   });
 
   it("starts the review over after an exact refusal", async () => {
@@ -348,7 +371,9 @@ describe("sending the live mark", () => {
     await waitFor(() => expect(ctx.onReviewEnvelope).toHaveBeenCalledWith(RELEASED));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.queryByText(/This seat is now Priya Shah/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeNull();
     expect(
       screen.queryByText(controls().t("shared.offlineManifest.single.reviewNoMatch")),
     ).toBeNull();
@@ -363,7 +388,9 @@ describe("sending the live mark", () => {
     load();
     await screen.findByText(/This seat is now Priya Shah/);
     expect(screen.getByLabelText("Boarded")).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Save mark" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeDisabled();
   });
 });
 
@@ -382,7 +409,9 @@ describe("retrying an earlier confirmation", () => {
     let answer: (value: Answer) => void = () => {};
     routes({ receipt: new Promise<Answer>((resolve) => (answer = resolve)) });
     review(earlier());
-    expect(screen.queryByRole("button", { name: "Delete mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled());
     await act(async () => answer({ status: 500, body: {} }));
@@ -396,7 +425,9 @@ describe("retrying an earlier confirmation", () => {
     load();
     await screen.findByText(/This seat is now Priya Shah/);
     expect(screen.queryByLabelText("Boarded")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeNull();
   });
 });
 
@@ -404,8 +435,14 @@ describe("deleting the held observation", () => {
   it("deletes nothing when the tenant cannot be verified", async () => {
     routes();
     const ctx = review(observation(), async () => null);
-    fireEvent.click(screen.getByRole("button", { name: "Delete mark" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    );
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(store.discardOfflineRollCallReview).not.toHaveBeenCalled();
     expect(ctx.onReviewEnvelope).not.toHaveBeenCalled();
@@ -418,14 +455,28 @@ describe("deleting the held observation", () => {
       () => new Promise((_, reject) => (refuse = reject)),
     );
     review();
-    fireEvent.click(screen.getByRole("button", { name: "Delete mark" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    );
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Tap again to delete" })).toBeDisabled(),
+      expect(
+        screen.getByRole("button", {
+          name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+        }),
+      ).toBeDisabled(),
     );
     await act(async () => refuse(new Error("locked")));
     expect(screen.getByRole("alert")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Tap again to delete" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    ).toBeEnabled();
   });
 });
 
@@ -445,7 +496,9 @@ describe("a later attempt after a failure", () => {
         }),
       ),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+    ).toBeNull();
   });
 
   it("takes the earlier failure down while the mark is sent again", async () => {
@@ -463,11 +516,21 @@ describe("a later attempt after a failure", () => {
     routes();
     store.discardOfflineRollCallReview.mockRejectedValueOnce(new Error("locked"));
     review();
-    fireEvent.click(screen.getByRole("button", { name: "Delete mark" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    );
     expect(await screen.findByRole("alert")).toBeVisible();
     store.discardOfflineRollCallReview.mockReturnValueOnce(new Promise(() => {}));
-    fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    );
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

@@ -9,6 +9,8 @@ import { instance } from "@/test/narrow";
 import { StaffingRotaSheet } from "./StaffingRotaSheet";
 import { KEIKO, MONDAY, THURSDAY, TZ } from "./staffing-week-test-fixtures";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const GAP: WeekGap = {
@@ -95,8 +97,8 @@ describe("the crew rota sheet", () => {
 
   it("says the shift, the gap and who asked for it, in the shop's zone", () => {
     renderSheet();
-    expect(screen.getByRole("rowheader", { name: "Needs crew" })).toBeTruthy();
-    expect(screen.getByText("No divemaster")).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: staff("staffing.week.needsCrew") })).toBeTruthy();
+    expect(screen.getByText(staff("today.actionKind.uncrewed_departure"))).toBeTruthy();
     // Thursday, 1:00 PM in Key Largo, not the host's 5:00 PM.
     expect(screen.getByText("1:00 PM")).toBeTruthy();
     expect(screen.getByText("Keiko Tanaka asked")).toBeTruthy();
@@ -105,7 +107,7 @@ describe("the crew rota sheet", () => {
 
   it("says somebody is away, and never why, on a board everybody reads (issue 2673)", () => {
     renderSheet();
-    expect(screen.getAllByText("Away").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(staff("staffing.week.away")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Hospital appointment/)).toBeNull();
   });
 });

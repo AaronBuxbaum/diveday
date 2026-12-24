@@ -100,9 +100,7 @@ describe("CounterRentalWaiverLine", () => {
 
   it("says a medical hold in full, without a link", () => {
     render(<Line status={{ state: "medical_review", at: signedAt }} />);
-    expect(
-      screen.getByText("A medical answer needs a doctor’s sign-off before this diver dives."),
-    ).toBeVisible();
+    expect(screen.getByText(t("shared.readiness.blockers.medicalReview"))).toBeVisible();
     expect(screen.queryByRole("button", { name: "Send waiver" })).toBeNull();
   });
 

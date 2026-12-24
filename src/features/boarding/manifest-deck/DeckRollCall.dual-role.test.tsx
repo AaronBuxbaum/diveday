@@ -7,9 +7,12 @@ import {
   diver,
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { DeckRollCall } from "./DeckRollCall";
 import { offlineTripView } from "./trip-view";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -59,7 +62,7 @@ function dualRole(state: "boarded" | "missing" | "awaiting" = "boarded") {
 it("counts six physical people and offers separate named guest and crew navigation", () => {
   const ctx = dualRole();
   expect(screen.getByText("6 of 6 people accounted for")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   expect(screen.getByRole("button", { name: "Shared Person · Guest" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Shared Person · Crew" })).toBeVisible();
   expect(ctx.record).not.toHaveBeenCalled();
@@ -68,7 +71,7 @@ it("counts six physical people and offers separate named guest and crew navigati
 it("does not use a boarded crew role to clear a missing passenger role", () => {
   dualRole("missing");
   expect(screen.getByText("5 of 6 people accounted for")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
   expect(screen.getByText("Boarded", { exact: true })).toBeVisible();
 });
@@ -76,7 +79,7 @@ it("does not use a boarded crew role to clear a missing passenger role", () => {
 it("records each role independently on this device and navigation creates no evidence", async () => {
   const ctx = dualRole("awaiting");
   expect(screen.getByText("5 of 6 people accounted for")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Guest" }));
   expect(ctx.record).not.toHaveBeenCalled();
   await act(async () =>
@@ -84,8 +87,8 @@ it("records each role independently on this device and navigation creates no evi
   );
   expect(ctx.record).toHaveBeenCalledTimes(1);
   expect(ctx.record).toHaveBeenNthCalledWith(1, { bookingId: "seat-0" }, { status: "boarded" });
-  expect(screen.getByText("Aboard recorded")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Shared Person · Crew" }));
   await act(async () =>
     fireEvent.click(screen.getByRole("button", { name: "Record Shared Person aboard" })),
@@ -96,5 +99,5 @@ it("records each role independently on this device and navigation creates no evi
     { crewPersonId: "person-0" },
     { status: "boarded" },
   );
-  expect(screen.getByText("Aboard recorded")).toBeVisible();
+  expect(screen.getByText(staff("manifest.deck.savedAboard"))).toBeVisible();
 });

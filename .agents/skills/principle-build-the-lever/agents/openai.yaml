@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-build-the-lever"
+  short_description: "pstack: principle build the lever"
+policy:
+  allow_implicit_invocation: false

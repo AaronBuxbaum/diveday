@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
 import { renderOnDeck } from "@/test/render-on-deck";
 import { DiverFacts } from "./DiverFacts";
 import { diver, renderList, t } from "./diver-roll-call.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -137,9 +140,7 @@ describe("a held seat on the manifest", () => {
       );
     }
     // The sheet says why, rather than "Not on file".
-    expect(container).toHaveTextContent(
-      "Their contact, age, and other details wait until the desk confirms who this is.",
-    );
+    expect(container).toHaveTextContent(staff("manifest.identityWithheldDetails"));
     expect(container).not.toHaveTextContent("Not on file");
   });
 
@@ -189,11 +190,9 @@ describe("a held seat on the manifest", () => {
   it("says the same in the person's own sheet", () => {
     heldSeat("after_dive_1");
     const sheet = document.querySelector("[data-person]");
-    expect(sheet).toHaveTextContent(
-      "Their contact, age, and other details wait until the desk confirms who this is.",
-    );
+    expect(sheet).toHaveTextContent(staff("manifest.identityWithheldDetails"));
     expect(sheet).not.toHaveTextContent("Asha Iyer");
-    expect(sheet).toHaveTextContent("Diver · not yet confirmed");
+    expect(sheet).toHaveTextContent(staff("manifest.personSheetHeldDiverSubtitle"));
   });
 
   it("shows everything again once the desk has confirmed who this is", () => {

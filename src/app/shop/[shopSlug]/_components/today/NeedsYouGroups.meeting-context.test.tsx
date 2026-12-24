@@ -12,6 +12,8 @@ import { rowsContext } from "@/features/day/today/today-rows-test-fixtures";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { NeedsYouGroups } from "./NeedsYouGroups";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const action = (id: string, label: string): TodayAction => ({
@@ -167,8 +169,10 @@ const deskRow = (id: string): TodayAction => ({
 it("names the desk only when a boat's rows stand beside it", () => {
   show([deskRow("inbox")]);
   expect(screen.getByText("3 messages are waiting on an answer")).toBeInTheDocument();
-  expect(screen.queryByText("The desk")).not.toBeInTheDocument();
+  expect(screen.queryByText(staff("shopHome.spine.deskGroupLabel"))).not.toBeInTheDocument();
   cleanup();
   show([action("diver", "5:00 PM"), deskRow("inbox")]);
-  expect(screen.getByRole("heading", { name: "The desk" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: staff("shopHome.spine.deskGroupLabel") }),
+  ).toBeVisible();
 });

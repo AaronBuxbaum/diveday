@@ -55,7 +55,6 @@ describe("runDrills", { timeout: 180_000 }, () => {
     const looseEntry = report.files.find((file) => file.path === LOOSE);
     expect(looseEntry).toMatchObject({
       killed: 1,
-      score: 33.33,
       testFiles: [`${LOOSE.replace(".ts", ".test.ts")}`],
     });
     expect(looseEntry.survivors[0]).toMatchObject({ line: 3, snippet: "return age >= 18;" });
@@ -114,6 +113,7 @@ describe("runDrills", { timeout: 180_000 }, () => {
     });
     expect(report).toMatchObject({ timeBoxed: true, tried: 0, eligible: 3 });
     expect(report.totals.notTried).toBe(3);
+    expect(describeReport(report).blocking).toBe(true);
   });
 
   it("refuses a bare mutation-ok before running anything", async () => {
@@ -180,10 +180,20 @@ describe("describe", () => {
     const { lines, blocking } = describeReport({ ...base, files: [file("money")] });
     expect(blocking).toBe(true);
     expect(lines).toContain("src/lib/x.ts:4  flip a comparison: < -> <=  | if (a < b) {");
-    expect(lines.some((line) => line.includes("add `// mutation-ok: <why>`"))).toBe(true);
+    expect(lines.some((line) => line.includes("write the line so the break is impossible"))).toBe(
+      true,
+    );
   });
   it("warns only for a warn class", () => {
     expect(describeReport({ ...base, files: [file("safety")] }).blocking).toBe(false);
+  });
+  it("fails a whole file on any survivor, whatever its class", () => {
+    const whole = { ...base, mode: "file" };
+    expect(describeReport({ ...whole, files: [file("safety")] }).blocking).toBe(true);
+    expect(
+      describeReport({ ...whole, files: [{ ...file("safety"), survivors: [] }] }).blocking,
+    ).toBe(false);
+    expect(describeReport({ ...whole, notRun: "nothing to drill", files: [] }).blocking).toBe(true);
   });
   it("passes when nothing in scope changed", () => {
     expect(

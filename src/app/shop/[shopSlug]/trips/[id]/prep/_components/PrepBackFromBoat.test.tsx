@@ -3,9 +3,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripUnitToCheckIn } from "@/db/gear/gear";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
 import { t } from "./prep.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -43,14 +46,18 @@ describe("PrepBackFromBoat", () => {
         timeZone="America/New_York"
       />,
     );
-    const section = screen.getByRole("region", { name: "Back from the boat" });
+    const section = screen.getByRole("region", { name: staff("gear.prep.backHeading") });
     expect(within(section).getByText("2 units to check in")).toBeTruthy();
     const rows = within(section).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain("BCD #21");
     expect(rows[0]?.textContent).toContain("Nadia Osei");
-    expect(within(section).getAllByRole("button", { name: "Back" })).toHaveLength(2);
-    expect(within(section).queryByRole("button", { name: "Fit adjusted" })).toBeNull();
+    expect(
+      within(section).getAllByRole("button", { name: staff("gear.prep.backUnit") }),
+    ).toHaveLength(2);
+    expect(
+      within(section).queryByRole("button", { name: staff("gear.prep.returnFitAdjusted") }),
+    ).toBeNull();
   });
 
   it("asks what is wrong before a problem saves, and posts the unit it was tapped on", () => {
@@ -64,14 +71,18 @@ describe("PrepBackFromBoat", () => {
         timeZone="America/New_York"
       />,
     );
-    const [first] = screen.getAllByRole("button", { name: "Back with a problem" });
+    const [first] = screen.getAllByRole("button", { name: staff("gear.prep.backProblem") });
     if (!first) throw new Error("no problem button");
     fireEvent.click(first);
-    const note = screen.getByRole("textbox", { name: "What’s wrong with it?" });
+    const note = screen.getByRole("textbox", { name: staff("gear.prep.backNoteLabel") });
     expect(note.hasAttribute("required")).toBe(true);
     const form = note.closest("form");
     expect(form?.querySelector<HTMLInputElement>("input[name=reservationId]")?.value).toBe("r1");
-    expect(within(instance(form, HTMLElement)).queryByRole("button", { name: "Back" })).toBeNull();
+    expect(
+      within(instance(form, HTMLElement)).queryByRole("button", {
+        name: staff("gear.prep.backUnit"),
+      }),
+    ).toBeNull();
     expect(container.querySelectorAll("input[name=note]")).toHaveLength(1);
   });
 
@@ -109,7 +120,7 @@ describe("PrepBackFromBoat", () => {
         timeZone="America/New_York"
       />,
     );
-    for (const button of screen.getAllByRole("button", { name: "Back with a problem" })) {
+    for (const button of screen.getAllByRole("button", { name: staff("gear.prep.backProblem") })) {
       fireEvent.click(button);
     }
     const boxes = screen.getAllByRole<HTMLInputElement>("checkbox");

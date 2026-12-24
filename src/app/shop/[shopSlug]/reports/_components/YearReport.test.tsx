@@ -68,10 +68,10 @@ describe("the year's money", () => {
         t={t}
       />,
     );
-    const money = screen.getByRole("region", { name: "The year’s money" });
-    expect(money).toHaveTextContent("Net revenue");
+    const money = screen.getByRole("region", { name: t("reports.year.money.label") });
+    expect(money).toHaveTextContent(t("reports.metrics.revenueLabel"));
     expect(money).toHaveTextContent("$12,500");
-    expect(money).toHaveTextContent("Tax collected");
+    expect(money).toHaveTextContent(t("reports.year.money.taxLabel"));
     expect(money).toHaveTextContent("$875");
     expect(money).toHaveTextContent("31 tips, for the crew");
   });
@@ -95,7 +95,7 @@ describe("the year's money", () => {
 
   it("draws no money row when it is not given one", () => {
     render(<YearReport year={YEAR} locale="en-US" shopSlug="blue-mantis" t={t} />);
-    expect(screen.queryByRole("region", { name: "The year’s money" })).toBeNull();
+    expect(screen.queryByRole("region", { name: t("reports.year.money.label") })).toBeNull();
   });
 });
 

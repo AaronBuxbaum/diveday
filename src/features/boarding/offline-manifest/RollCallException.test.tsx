@@ -237,7 +237,9 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
         HTMLDetailsElement,
       );
       expect(panel.open).toBe(false);
-      fireEvent.click(within(panel).getByText("Change this result"));
+      fireEvent.click(
+        within(panel).getByText(t("shared.offlineManifest.single.exceptionSummaryRecorded")),
+      );
       expect(appendOfflineRollCall).not.toHaveBeenCalled();
 
       fireEvent.click(confirm);
@@ -321,7 +323,11 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       expect(within(priya()).getByRole("textbox")).toHaveValue(
         "Last seen surfacing north of the mooring",
       );
-      fireEvent.click(within(priya()).getByRole("button", { name: "Mark not back aboard" }));
+      fireEvent.click(
+        within(priya()).getByRole("button", {
+          name: t("shared.offlineManifest.single.markNotBackAboard"),
+        }),
+      );
       await waitFor(() => expect(appendOfflineRollCall).toHaveBeenCalledTimes(2));
       expect(vi.mocked(appendOfflineRollCall).mock.calls[1]?.[1]).toMatchObject({
         bookingId: "diver-priya",
@@ -340,9 +346,11 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       await openPersonDetails();
 
       // The loudest row the product has does not turn green from the list.
-      expect(screen.queryByRole("button", { name: "Mark boarded" })).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Boarded — tap again to undo" }),
+        screen.queryByRole("button", { name: t("shared.offlineManifest.single.markBoarded") }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: t("manifest.boardedCheckAriaLabel") }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Not back aboard" })).toBeInTheDocument();
     });
@@ -357,7 +365,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
       openException();
-      expect(screen.getByText("Tap “Not back aboard” again to undo.")).toBeInTheDocument();
+      expect(screen.getByText(t("manifest.tapToUndoNotBackAboard"))).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Not back aboard" }));
       await waitFor(() =>
@@ -512,7 +520,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       // aria-label ("Boarded — tap again to undo") rather
       // than its visible "Boarded ☑️" text — an aria-label replaces the
       // computed name outright, it does not append to it.
-      fireEvent.click(screen.getByRole("button", { name: "Boarded — tap again to undo" }));
+      fireEvent.click(screen.getByRole("button", { name: t("manifest.boardedCheckAriaLabel") }));
       await waitFor(() =>
         expect(appendOfflineRollCall).toHaveBeenCalledWith("trip-1", {
           ...renderedTapFields(saved, ["client:10000000-0000-4000-8000-000000000002"], 0),
@@ -625,7 +633,9 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       if (!crewList) throw new Error("crew list missing");
       const crew = within(crewList);
 
-      expect(crew.queryByRole("button", { name: "Mark aboard" })).not.toBeInTheDocument();
+      expect(
+        crew.queryByRole("button", { name: t("manifest.crewMarkAboard") }),
+      ).not.toBeInTheDocument();
       const confirm = crew.getByRole("button", { name: /Confirm .* is aboard/ });
       expect(confirm.closest("details[data-roll-call-exception]")).not.toBeNull();
       fireEvent.click(confirm);

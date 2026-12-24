@@ -5,7 +5,7 @@
 //
 // - money: where money moves or is priced (payments, billing, refunds, checkouts, trip credit,
 //   promo codes, discounts, fees, deposits, payouts);
-// - safety: the safety-critical files the coverage floors measure
+// - safety: the safety-critical files the coverage check measures
 //   (scripts/coverage-safety-files.mjs, imported, never copied).
 //
 // A file in both is money: the money rules are the narrower ones. Tests, fixtures, seed data,

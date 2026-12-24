@@ -15,6 +15,8 @@ import type { PreDepartureCheckResult } from "../actions";
 import { type PreDepartureCheckAction, PreDepartureCheckList } from "./PreDepartureCheckList";
 import { PrintedPreDepartureChecks } from "./PrintedPreDepartureChecks";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const SUMMARY = "Before you leave the dock: 1 of 2 checked";
@@ -356,11 +358,17 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
         snagActions={snagActions}
       />,
     );
-    const group = screen.getByRole("region", { name: "Open on this boat" });
+    const group = screen.getByRole("region", {
+      name: staff("trips.preDepartureCheck.snagsHeading"),
+    });
     expect(group).toHaveTextContent("Radio check done: VHF crackles on 16");
     expect(group).toHaveTextContent("Noted by Sal Moretti, 5:16 AM");
-    expect(screen.getByRole("button", { name: "Fixed" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Still there" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("trips.preDepartureCheck.snagFixed") }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("trips.preDepartureCheck.snagStillThere") }),
+    ).toBeInTheDocument();
     // The sheet the boat carries says it too.
     cleanup();
     renderStaff(
@@ -381,20 +389,28 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
         snagActions={snagActions}
       />,
     );
-    expect(screen.getAllByText("Note a problem")).toHaveLength(1);
-    const picker = instance(screen.getByLabelText("Which item?"), HTMLSelectElement);
+    expect(screen.getAllByText(staff("trips.preDepartureCheck.noteProblem"))).toHaveLength(1);
+    const picker = instance(
+      screen.getByLabelText(staff("trips.preDepartureCheck.noteItemLabel")),
+      HTMLSelectElement,
+    );
     expect(picker.name).toBe("checklistItemId");
     expect([...picker.options].map((option) => [option.value, option.text])).toEqual([
       ["", "Pick an item"],
       ["oxygen", "Emergency oxygen kit aboard"],
       ["radio", "Radio check done"],
     ]);
-    expect(screen.getByLabelText("What’s wrong?")).toHaveAttribute("name", "note");
+    expect(screen.getByLabelText(staff("trips.preDepartureCheck.noteLabel"))).toHaveAttribute(
+      "name",
+      "note",
+    );
     rerender(
       <PreDepartureCheckList action={vi.fn()} items={items} summary={SUMMARY} atDeparture />,
     );
-    expect(screen.queryByText("Note a problem")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Open on this boat" })).toBeNull();
+    expect(screen.queryByText(staff("trips.preDepartureCheck.noteProblem"))).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: staff("trips.preDepartureCheck.snagsHeading") }),
+    ).toBeNull();
   });
 
   it("sends the picked line with the note, and gates no check on it (H-20261025-shop-authored-pre-departure)", async () => {
@@ -409,9 +425,15 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
       />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByText("Note a problem"));
-    await user.selectOptions(screen.getByLabelText("Which item?"), "radio");
-    await user.type(screen.getByLabelText("What’s wrong?"), "VHF crackles on 16");
+    await user.click(screen.getByText(staff("trips.preDepartureCheck.noteProblem")));
+    await user.selectOptions(
+      screen.getByLabelText(staff("trips.preDepartureCheck.noteItemLabel")),
+      "radio",
+    );
+    await user.type(
+      screen.getByLabelText(staff("trips.preDepartureCheck.noteLabel")),
+      "VHF crackles on 16",
+    );
     await user.click(screen.getByRole("button", { name: "Save note" }));
     await waitFor(() => expect(note).toHaveBeenCalledTimes(1));
     const form = instance(note.mock.calls[0]?.[1], FormData);
@@ -435,14 +457,20 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
       />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByText("Note a problem"));
-    const picker = instance(screen.getByLabelText("Which item?"), HTMLSelectElement);
+    await user.click(screen.getByText(staff("trips.preDepartureCheck.noteProblem")));
+    const picker = instance(
+      screen.getByLabelText(staff("trips.preDepartureCheck.noteItemLabel")),
+      HTMLSelectElement,
+    );
     // Nothing chosen: the empty choice shows, and it is not itself a line.
     expect(picker.value).toBe("");
     expect(screen.getByRole("option", { name: "Pick an item" })).toBeDisabled();
     expect(picker).toBeRequired();
     expect(picker).toBeInvalid();
-    await user.type(screen.getByLabelText("What’s wrong?"), "VHF crackles on 16");
+    await user.type(
+      screen.getByLabelText(staff("trips.preDepartureCheck.noteLabel")),
+      "VHF crackles on 16",
+    );
     await user.click(screen.getByRole("button", { name: "Save note" }));
     expect(note).not.toHaveBeenCalled();
   });
@@ -458,7 +486,11 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
       />,
     );
     expect(screen.getByText("VHF crackles on 16")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fixed" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Still there" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: staff("trips.preDepartureCheck.snagFixed") }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: staff("trips.preDepartureCheck.snagStillThere") }),
+    ).toBeNull();
   });
 });

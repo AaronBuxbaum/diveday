@@ -284,8 +284,10 @@ describe("RosterRow learning materials", () => {
         <RosterRow entry={withTick(null)} settled={false} context={courseContext()} />
       </ul>,
     );
-    expect(screen.getAllByText("Materials not done").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Mark materials done" })).toBeInTheDocument();
+    expect(screen.getAllByText(t("trips.roster.materialsPending")).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: t("trips.roster.materialsMarkDone") }),
+    ).toBeInTheDocument();
     expect(doneField(container)).toBe("true");
     expect(
       container.querySelector<HTMLInputElement>('#booking-b-1 input[name="bookingId"]')?.value,
@@ -302,9 +304,11 @@ describe("RosterRow learning materials", () => {
         />
       </ul>,
     );
-    expect(screen.queryByText("Materials not done")).toBeNull();
+    expect(screen.queryByText(t("trips.roster.materialsPending"))).toBeNull();
     expect(screen.getByText(/Materials done · Thu,\sAug\s20/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark not done" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("trips.roster.materialsMarkNotDone") }),
+    ).toBeInTheDocument();
     expect(doneField(container)).toBe("false");
   });
 
@@ -330,7 +334,7 @@ describe("RosterRow learning materials", () => {
         />
       </ul>,
     );
-    expect(screen.queryByText("Materials not done")).toBeNull();
+    expect(screen.queryByText(t("trips.roster.materialsPending"))).toBeNull();
     expect(screen.getByText(/Materials done · Thu,\sAug\s20 · Ana Ruiz/)).toBeInTheDocument();
     expect(doneField(container)).toBe("false");
   });
@@ -345,7 +349,7 @@ describe("RosterRow learning materials", () => {
         />
       </ul>,
     );
-    expect(screen.queryByText("Materials not done")).toBeNull();
+    expect(screen.queryByText(t("trips.roster.materialsPending"))).toBeNull();
     expect(doneField(container)).toBe("true");
   });
 
@@ -356,7 +360,7 @@ describe("RosterRow learning materials", () => {
       </ul>,
     );
     expect(
-      screen.getByText("Materials not marked done; check the agency’s record before certifying.", {
+      screen.getByText(t("trips.roster.certifyMaterialsNote"), {
         selector: "p",
       }),
     ).toBeInTheDocument();
@@ -382,7 +386,7 @@ describe("RosterRow learning materials", () => {
         <RosterRow entry={withTick(null)} settled={false} context={base} />
       </ul>,
     );
-    expect(screen.queryByText("Materials not done")).toBeNull();
+    expect(screen.queryByText(t("trips.roster.materialsPending"))).toBeNull();
     expect(doneField(container)).toBeUndefined();
   });
 });

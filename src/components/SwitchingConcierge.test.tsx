@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { SwitchingConcierge } from "./SwitchingConcierge";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -19,7 +22,7 @@ describe("the concierge's door", () => {
       "/get-set-up?from=switching-eve-concierge",
       "https://calendar.app.google/weoxPQBhbZDviHCp9?utm_source=dive.day&utm_content=switching-eve-concierge",
     ]);
-    expect(links[0]).toHaveTextContent("Get set up");
-    expect(links[1]).toHaveTextContent("Book a 20-minute call");
+    expect(links[0]).toHaveTextContent(diver("marketing.common.getSetUp"));
+    expect(links[1]).toHaveTextContent(diver("marketing.common.bookCall"));
   });
 });

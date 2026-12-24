@@ -117,7 +117,7 @@ describe("GearAndSizes", () => {
     expect(
       screen.getByRole("link", { name: /^Mask #2, Fins #2 · back by Jul.20, 2026$/ }),
     ).toHaveAttribute("href", "/shop/blue-mantis/gear/rentals/ticket-1");
-    expect(screen.getByRole("link", { name: "Rent gear" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("counterRentals.diver.rentGear") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/gear?add=rental&personId=person-1",
     );
@@ -125,8 +125,10 @@ describe("GearAndSizes", () => {
 
   it("offers no Rent gear door and no Rented row when there is nothing to say", () => {
     renderGear(null);
-    expect(screen.queryByRole("link", { name: "Rent gear" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Rented")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: t("counterRentals.diver.rentGear") }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(t("counterRentals.diver.rented"))).not.toBeInTheDocument();
   });
 
   it("asks fin sizing only for fins, while keeping the wetsuit boot size visible", () => {
@@ -180,7 +182,7 @@ describe("GearAndSizes", () => {
     );
 
     const summary = screen.getByTestId("diver-file-group-gear").querySelector("summary");
-    expect(summary).toHaveTextContent("Rental fit on file");
+    expect(summary).toHaveTextContent(t("divers.file.rentalFitOnFile"));
     expect(summary).not.toHaveTextContent(/BCD M|Wetsuit ML|Boots 8/);
     expect(screen.getByText("BCD M · Wetsuit ML · Boots 8")).toBeInTheDocument();
   });
@@ -220,7 +222,9 @@ describe("GearAndSizes", () => {
    */
   it("tells the staffer that a sock suit's rock-boot size goes in this box", () => {
     renderGear(makeRentalFit({ rentsDrysuit: true, drysuitSize: "MT" }), ["drysuit"]);
-    const trigger = screen.getByRole("button", { name: "About drysuit size" });
+    const trigger = screen.getByRole("button", {
+      name: t("divers.rentalFit.drysuitSizeHintLabel"),
+    });
     const describedBy = trigger.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(document.getElementById(describedBy ?? "")?.textContent).toMatch(
@@ -239,7 +243,9 @@ describe("GearAndSizes", () => {
     renderGear(makeRentalFit({ divesDry: true }), ["bcd", "wetsuit", "drysuit"]);
     const values = screen.getAllByRole("radio").map((radio) => radio.getAttribute("value"));
     expect(values).toEqual(["own_wetsuit", "rents_wetsuit", "own_drysuit", "rents_drysuit"]);
-    expect(screen.getByRole("radio", { name: "Own drysuit" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: t("divers.rentalFit.suitChoices.own_drysuit") }),
+    ).toBeChecked();
     expect(screen.queryByRole("checkbox", { name: "Wetsuit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "Drysuit" })).not.toBeInTheDocument();
   });
@@ -247,7 +253,9 @@ describe("GearAndSizes", () => {
   it("asks the wetsuit size once the staffer picks a rented wetsuit", () => {
     renderGear(makeRentalFit(), ["bcd", "wetsuit"]);
     expect(screen.queryByLabelText("Wetsuit size")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "Rents a wetsuit" }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: t("divers.rentalFit.suitChoices.rents_wetsuit") }),
+    );
     expect(screen.getByLabelText(/^Wetsuit size/)).toBeInTheDocument();
   });
 
@@ -255,7 +263,9 @@ describe("GearAndSizes", () => {
     renderGear(makeRentalFit({ rentsWeights: true }), ["weights", "drysuit"]);
     const weighting = () => screen.getByRole("textbox", { name: /^Weight preference/ });
     expect(weighting()).toHaveAttribute("placeholder", "Usually 12 lb with 3 mm suit");
-    fireEvent.click(screen.getByRole("radio", { name: "Own drysuit" }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: t("divers.rentalFit.suitChoices.own_drysuit") }),
+    );
     expect(weighting()).toHaveAttribute("placeholder", "Usually 22 lb in a drysuit");
   });
 
@@ -271,12 +281,14 @@ describe("GearAndSizes", () => {
   it("keeps the can’t-fill form behind one control, with no caption standing", () => {
     renderGear(makeRentalFit({ rentsBcd: true, bcdSize: "M" }), ["bcd"]);
 
-    const door = screen.getByText("Can’t fill a size?");
+    const door = screen.getByText(t("divers.rentalFit.cantFillHeading"));
     expect(door.tagName).toBe("SUMMARY");
     expect(door.closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByText(/nobody lays out a size the shop is short of/)).toBeNull();
     // Still reachable, and still the same act.
-    expect(screen.getByRole("button", { name: "Flag for staff fit" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("divers.rentalFit.flagForStaffFit") }),
+    ).toBeInTheDocument();
   });
 
   /**
@@ -297,9 +309,9 @@ describe("GearAndSizes", () => {
     expect(screen.getByText("Flagged for hands-on fitting")).toHaveClass("text-warning-strong");
     expect(screen.getByText("No M BCD today")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Fit resolved — pack their sizes again" }),
+      screen.getByRole("button", { name: t("divers.rentalFit.fitResolved") }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Can’t fill a size?")).toBeNull();
+    expect(screen.queryByText(t("divers.rentalFit.cantFillHeading"))).toBeNull();
   });
 });
 

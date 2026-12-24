@@ -3,6 +3,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { buddyAlertFor } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
@@ -18,6 +19,8 @@ import {
   t,
 } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -247,9 +250,9 @@ describe("a buddy team split at the dock", () => {
       if (!row) throw new Error(`no row for ${name}`);
       return row;
     };
-    expect(within(rowOf("Meera Iyer")).getAllByText("Buddy not aboard yet").length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      within(rowOf("Meera Iyer")).getAllByText(staff("shared.buddyTeam.separatedDock")).length,
+    ).toBeGreaterThan(0);
     expect(within(rowOf("Ravi Iyer")).queryByText(/not aboard yet|Someone/)).toBeNull();
   });
 });
@@ -326,7 +329,7 @@ describe("the unresolved-referral capsule", () => {
   it("puts a warning capsule on the row, and dates the referral with its year", () => {
     const { container } = renderList({ divers: [diver({ medicalWaiver: referred })] });
     expect(container.querySelector("[data-person-row-flags]")).toHaveTextContent(
-      "Referral still open",
+      staff("manifest.medicalReferralUnresolvedChip"),
     );
     const sheet = renderList({ divers: [diver({ medicalWaiver: referred })] });
     expect(sheet.container.textContent).toMatch(
@@ -348,7 +351,7 @@ describe("the unresolved-referral capsule", () => {
       "Physician said no before",
     );
     expect(container.querySelector("[data-person-row-flags]")).not.toHaveTextContent(
-      "Referral still open",
+      staff("manifest.medicalReferralUnresolvedChip"),
     );
   });
 
