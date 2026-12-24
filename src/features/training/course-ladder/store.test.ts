@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, courses, peopleWithRemoved, personRoles } from "@/db/schema/index";
+import { courses } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson, insertTrip } from "@/test/rows";
+import { insertBooking, insertCard, insertEach, insertPerson, insertTrip } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
 
@@ -51,38 +51,30 @@ describe("getCourseLadder", () => {
     const nextEntry = await session(entry.id, 12);
     const nextAdvanced = await session(advanced.id, 20);
 
-    const people_ = await db
-      .insert(peopleWithRemoved)
-      .values(
-        ["Ana Went", "Bo Stayed", "Cy Carded", "Di Carded"].map((fullName) => ({
-          shopId: shop.id,
-          fullName,
-          email: `${fullName.split(" ")[0].toLowerCase()}@ladder.example`,
-        })),
-      )
-      .returning();
+    const people_ = await insertEach(
+      ["Ana Went", "Bo Stayed", "Cy Carded", "Di Carded"].map((fullName) => ({
+        shopId: shop.id,
+        fullName,
+        email: `${fullName.split(" ")[0].toLowerCase()}@ladder.example`,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const [ana, bo, cy, di] = people_;
-    await db
-      .insert(personRoles)
-      .values(people_.map((p) => ({ personId: p.id, role: "diver" as const })));
     const seat = (tripId: string, personId: string) => ({
       bookedAs: "diver" as const,
       shopId: shop.id,
       tripId,
       personId,
     });
-    await db
-      .insert(bookings)
-      .values([
-        seat(pastTaster.id, ana.id),
-        seat(pastTaster.id, bo.id),
-        seat(nextEntry.id, ana.id),
-      ]);
+    await insertEach(
+      [seat(pastTaster.id, ana.id), seat(pastTaster.id, bo.id), seat(nextEntry.id, ana.id)],
+      (row) => insertBooking(db, row),
+    );
     const staff = await insertPerson(db, shop.id, {
       fullName: "Ladder Instructor",
       email: "instructor@ladder.example",
     });
-    await db.insert(cards).values(
+    await insertEach(
       wholeCards(
         [cy, di].map((p) => ({
           kind: "level" as const,
@@ -96,8 +88,9 @@ describe("getCourseLadder", () => {
           issuedByPersonId: staff.id,
         })),
       ),
+      (row) => insertCard(db, row),
     );
-    await db.insert(bookings).values(seat(nextAdvanced.id, di.id));
+    await insertBooking(db, seat(nextAdvanced.id, di.id));
 
     const ladder = await getCourseLadder(db, shop.id, now, shop.timezone);
     const tasterStep = ladder.find((step) => step.course.id === taster.id);
@@ -164,29 +157,25 @@ describe("getCourseLadder", () => {
     await session(entry.id, 12);
     const nextAdvanced = await session(advanced.id, 20);
     const named = ["Eve Elsewhere", "Fay Fresh", "Gus Imported", "Hal Minor", "Ida Adult"];
-    const rows = await db
-      .insert(peopleWithRemoved)
-      .values(
-        named.map((fullName, index) => ({
-          shopId: shop.id,
-          fullName,
-          email: `${fullName.split(" ")[0].toLowerCase()}@elig.example`,
-          dateOfBirth: index === 3 ? "2012-05-01" : null,
-        })),
-      )
-      .returning();
+    const rows = await insertEach(
+      named.map((fullName, index) => ({
+        shopId: shop.id,
+        fullName,
+        email: `${fullName.split(" ")[0].toLowerCase()}@elig.example`,
+        dateOfBirth: index === 3 ? "2012-05-01" : null,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const [eve, fay, gus, hal, ida] = rows;
-    await db
-      .insert(personRoles)
-      .values(rows.map((p) => ({ personId: p.id, role: "diver" as const })));
     // Eve and Fay tried diving here; Eve is certified Open Water with another agency.
-    await db.insert(bookings).values(
+    await insertEach(
       [eve, fay].map((p) => ({
         bookedAs: "diver" as const,
         shopId: shop.id,
         tripId: pastTaster.id,
         personId: p.id,
       })),
+      (row) => insertBooking(db, row),
     );
     await insertCard(
       db,
@@ -194,7 +183,7 @@ describe("getCourseLadder", () => {
       { kind: "level", agency: "ssi", level: "open_water", status: "pending", identifier: "SSI-1" },
     );
     // Gus, Hal and Ida certified Open Water here; Gus also has an imported Rescue card.
-    await db.insert(cards).values(
+    await insertEach(
       wholeCards(
         [gus, hal, ida].map((p) => ({
           kind: "level" as const,
@@ -207,6 +196,7 @@ describe("getCourseLadder", () => {
           issuedFromTripId: pastEntry.id,
         })),
       ),
+      (row) => insertCard(db, row),
     );
     await insertCard(
       db,

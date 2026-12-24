@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { bookings, diveNotMadeEvents, people, tripScheduleDays } from "@/db/schema/index";
+import { diveNotMadeEvents, people, tripScheduleDays } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTrip, insertTripAssignment } from "@/test/rows";
+import { insertBooking, insertEach, insertTrip, insertTripAssignment } from "@/test/rows";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
 /** Checkpoints are keyed per booking, not per day, so every result belongs to the meeting day it was taken on. */
@@ -45,18 +45,16 @@ async function course(divers = 2) {
     .from(people)
     .where(eq(people.shopId, shop.id))
     .limit(divers);
-  const rows = await db
-    .insert(bookings)
-    .values(
-      found.map((person) => ({
-        bookedAs: "diver" as const,
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        status: "booked" as const,
-      })),
-    )
-    .returning();
+  const rows = await insertEach(
+    found.map((person) => ({
+      bookedAs: "diver" as const,
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+      status: "booked" as const,
+    })),
+    (row) => insertBooking(db, row),
+  );
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("seed staff missing");
   /** Authored same-device taps name the selected calendar day and explicitly

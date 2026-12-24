@@ -17,7 +17,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import { insertPerson, insertTrip } from "@/test/rows";
+import { insertEach, insertPerson, insertTrip } from "@/test/rows";
 import {
   awaitsTriage,
   diverReplyLanguage,
@@ -333,7 +333,7 @@ describe("replyFacts", () => {
 
   it("says when the list stopped at its limit", async () => {
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(tripsWithDeleted).values(
+    await insertEach(
       Array.from({ length: 31 }, (_, index) => ({
         shopId: ctx.shop.id,
         title: `Extra boat ${index}`,
@@ -341,6 +341,7 @@ describe("replyFacts", () => {
         endsAt: new Date(soon.getTime() + index * 60_000 + 3 * 60 * 60 * 1000),
         capacity: 8,
       })),
+      (row) => insertTrip(ctx.db, row.shopId, row),
     );
     const { window } = await replyFacts(ctx.db, ctx.shop.id);
     expect(window).toContain("The list stops at that limit");
@@ -376,13 +377,14 @@ describe("replyFacts", () => {
       isRehearsal,
       priceCents: 43_210,
     });
-    await ctx.db
-      .insert(tripsWithDeleted)
-      .values([
+    await insertEach(
+      [
         departure("Okafor family charter", true, false),
         departure("Crew rehearsal run", true, true),
         departure("Open reef morning", false, false),
-      ]);
+      ],
+      (row) => insertTrip(ctx.db, row.shopId, row),
+    );
     const facts = (await replyFacts(ctx.db, ctx.shop.id)).lines.join("\n");
     expect(facts).toContain("Open reef morning");
     expect(facts).not.toContain("Okafor family charter");

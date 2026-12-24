@@ -4,10 +4,10 @@ import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, reserveGearUnit } from "@/db/gear/gear";
-import { cards, gearReservations } from "@/db/schema/index";
+import { gearReservations } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { insertPerson, insertTrip } from "@/test/rows";
+import { insertCard, insertPerson, insertTrip } from "@/test/rows";
 import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
 import { createCounterRental } from "./gear-counter-rentals";
@@ -43,7 +43,8 @@ async function counterShop(db: AppDb, people_: number) {
     const row = await insertPerson(db, shop.id, { fullName: `Walk-in ${i + 1}` });
     // A BCD is life support: each walk-in carries a verified card, so the race
     // is about the unit and never about the card rule.
-    await db.insert(cards).values(
+    await insertCard(
+      db,
       wholeCard({
         kind: "level",
         shopId: shop.id,

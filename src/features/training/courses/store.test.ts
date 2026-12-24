@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { cards, courses, tripAssignments, tripRequirements } from "@/db/schema/index";
+import { type cards, courses, tripAssignments, tripRequirements } from "@/db/schema/index";
 import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
 import { createTrip, getTripWithBooked, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertTripAssignment } from "@/test/rows";
+import { insertCard, insertPerson, insertTripAssignment } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { editCourse, listActiveCourses, setCourseVisibility } from "./store";
 import { createCourse } from "./store.test-support";
@@ -771,7 +771,8 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
         fullName: `Card Diver ${slug}`,
         email: `card-${slug}@example.com`,
       });
-      await db.insert(cards).values(
+      await insertCard(
+        db,
         wholeCard({
           kind: "level",
           shopId,

@@ -1,9 +1,15 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { tripsWithDeleted } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
-import { insertBooking, insertPerson, insertRoles, insertUserAccount } from "@/test/rows";
+import {
+  insertBooking,
+  insertEach,
+  insertPerson,
+  insertRoles,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { recordDiveParticipation } from "./dive-participation";
 
 describePostgres("recordDiveParticipation beside a seat move", () => {
@@ -17,19 +23,17 @@ describePostgres("recordDiveParticipation beside a seat move", () => {
       email: "crew@example.com",
       hashedPassword: "unused",
     });
-    const [from, to] = await pg.db
-      .insert(tripsWithDeleted)
-      .values(
-        [12, 13].map((day) => ({
-          shopId: shop.id,
-          title: `Reef ${day}`,
-          startsAt: new Date(`2031-05-${day}T13:00:00Z`),
-          endsAt: new Date(`2031-05-${day}T17:00:00Z`),
-          capacity: 6,
-          plannedDives: 2,
-        })),
-      )
-      .returning();
+    const [from, to] = await insertEach(
+      [12, 13].map((day) => ({
+        shopId: shop.id,
+        title: `Reef ${day}`,
+        startsAt: new Date(`2031-05-${day}T13:00:00Z`),
+        endsAt: new Date(`2031-05-${day}T17:00:00Z`),
+        capacity: 6,
+        plannedDives: 2,
+      })),
+      (row) => insertTrip(pg.db, row.shopId, row),
+    );
     if (!from || !to) throw new Error("trips missing");
     const seat = await insertBooking(
       pg.db,

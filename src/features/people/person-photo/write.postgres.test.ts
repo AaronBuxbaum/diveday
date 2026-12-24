@@ -62,8 +62,7 @@ async function fixture() {
   const pg = await postgresTestDb();
   const shop = await insertShop(pg.db, { name: "Photo Race", slug: "photo-race", timezone: "UTC" });
   const person = await insertPerson(pg.db, shop.id, { fullName: "Photo Diver" });
-  const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner" });
-  await insertRoles(pg.db, owner.id, "owner");
+  const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
   await insertUserAccount(pg.db, owner.id, {
     email: "owner@example.org",
     emailVerified: true,

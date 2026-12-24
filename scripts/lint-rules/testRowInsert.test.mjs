@@ -30,7 +30,7 @@ describe("testRowInsert", () => {
     expect(lint(INSERT, file)).toEqual([`${file}:2`]);
   });
 
-  it.each(["src/test/rows.ts", "src/db/schema/bookings.test.ts", "src/features/money/a.test.ts"])(
+  it.each(["src/test/rows.ts", "src/db/schema/bookings.test.ts", "src/db/money/a.test.ts"])(
     "leaves %s alone",
     (file) => {
       expect(lint(INSERT, file)).toEqual([]);

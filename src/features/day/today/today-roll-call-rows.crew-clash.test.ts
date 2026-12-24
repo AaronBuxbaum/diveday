@@ -7,7 +7,7 @@ import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/d
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertRoles, insertTrip } from "@/test/rows";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { assembleDaySpine, sortStationRows } from "./day-spine";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
@@ -35,8 +35,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
 
   async function divemaster(name: string) {
     const { db, shop } = ctx;
-    const person = await insertPerson(db, shop.id, { fullName: name });
-    await insertRoles(db, person.id, "divemaster");
+    const person = await insertPerson(db, shop.id, { fullName: name, roles: ["divemaster"] });
     return person.id;
   }
 

@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, courses, peopleWithRemoved } from "@/db/schema/index";
+import { cards, courses } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop, insertTrip } from "@/test/rows";
+import { insertCard, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { wholeCard, wholeCards } from "@/test/whole-card";
 import {
   cardIsLate,
@@ -90,16 +90,14 @@ async function fixture() {
     capacity: 6,
     courseId: course.id,
   });
-  const [priya, tom, old] = await db
-    .insert(peopleWithRemoved)
-    .values(
-      ["Priya Sharma", "Tom Okafor", "Old Card"].map((fullName) => ({
-        shopId: shop.id,
-        fullName,
-        email: `${fullName.split(" ")[0].toLowerCase()}-${now.getTime()}@processing.example`,
-      })),
-    )
-    .returning();
+  const [priya, tom, old] = await insertEach(
+    ["Priya Sharma", "Tom Okafor", "Old Card"].map((fullName) => ({
+      shopId: shop.id,
+      fullName,
+      email: `${fullName.split(" ")[0].toLowerCase()}-${now.getTime()}@processing.example`,
+    })),
+    (row) => insertPerson(db, row.shopId, row),
+  );
   const card = (personId: string, issuedAt: Date | null) => ({
     kind: "level" as const,
     shopId: shop.id,
@@ -111,16 +109,14 @@ async function fixture() {
     issuedFromTripId: issuedAt ? session.id : null,
     identifier: issuedAt ? null : "OW-12345",
   });
-  const [priyaCard, tomCard, oldCard] = await db
-    .insert(cards)
-    .values(
-      wholeCards([
-        card(priya.id, new Date(now.getTime() - 2 * DAY_MS)),
-        card(tom.id, null),
-        card(old.id, new Date(now.getTime() - 120 * DAY_MS)),
-      ]),
-    )
-    .returning();
+  const [priyaCard, tomCard, oldCard] = await insertEach(
+    wholeCards([
+      card(priya.id, new Date(now.getTime() - 2 * DAY_MS)),
+      card(tom.id, null),
+      card(old.id, new Date(now.getTime() - 120 * DAY_MS)),
+    ]),
+    (row) => insertCard(db, row),
+  );
   const mine = new Set([priya.id, tom.id, old.id]);
   const listed = async () =>
     (await listCardsToProcess(db, shop.id))
@@ -199,35 +195,31 @@ describe("agency processing", () => {
       issuedByShopAt: new Date(now.getTime() - DAY_MS),
       issuedFromTripId: session.id,
     };
-    const [nitrox] = await db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "nitrox",
-          shopId: shop.id,
-          personId: priya.id,
-          agency: "padi",
-          status: "pending",
-          identifier: null,
-          ...issued,
-        }),
-      )
-      .returning();
-    const [deep] = await db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "specialty",
-          shopId: shop.id,
-          personId: priya.id,
-          agency: "padi",
-          specialty: "deep",
-          status: "pending",
-          identifier: null,
-          ...issued,
-        }),
-      )
-      .returning();
+    const nitrox = await insertCard(
+      db,
+      wholeCard({
+        kind: "nitrox",
+        shopId: shop.id,
+        personId: priya.id,
+        agency: "padi",
+        status: "pending",
+        identifier: null,
+        ...issued,
+      }),
+    );
+    const deep = await insertCard(
+      db,
+      wholeCard({
+        kind: "specialty",
+        shopId: shop.id,
+        personId: priya.id,
+        agency: "padi",
+        specialty: "deep",
+        status: "pending",
+        identifier: null,
+        ...issued,
+      }),
+    );
     const kinds = async () =>
       (await listCardsToProcess(db, shop.id))
         .filter((row) => row.personId === priya.id)
@@ -279,7 +271,7 @@ describe("agency processing", () => {
   it("refuses the processed stamp on a specialty card the shop did not issue", async () => {
     const { db, shop, priya, now, owner } = await fixture();
     await expect(
-      db.insert(cards).values({
+      insertCard(db, {
         reviewedAt: nowDate(),
         reviewedByPersonId: priya.id,
         kind: "specialty",
@@ -318,41 +310,37 @@ describe("cards to validate", () => {
   it("lists a live pending card until it is verified or removed, oldest first", async () => {
     const { db, shop } = ctx;
     const now = nowDate();
-    const [ann, ben] = await db
-      .insert(peopleWithRemoved)
-      .values(
-        ["Ann Validate", "Ben Validate"].map((fullName) => ({
+    const [ann, ben] = await insertEach(
+      ["Ann Validate", "Ben Validate"].map((fullName) => ({
+        shopId: shop.id,
+        fullName,
+        email: `${fullName.split(" ")[0].toLowerCase()}-${now.getTime()}@validate.example`,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
+    const [annCard, benCard] = await insertEach(
+      wholeCards([
+        {
+          kind: "level" as const,
           shopId: shop.id,
-          fullName,
-          email: `${fullName.split(" ")[0].toLowerCase()}-${now.getTime()}@validate.example`,
-        })),
-      )
-      .returning();
-    const [annCard, benCard] = await db
-      .insert(cards)
-      .values(
-        wholeCards([
-          {
-            kind: "level" as const,
-            shopId: shop.id,
-            personId: ann.id,
-            agency: "padi" as const,
-            level: "open_water" as const,
-            status: "pending" as const,
-            identifier: "OW-777",
-          },
-          {
-            kind: "level" as const,
-            shopId: shop.id,
-            personId: ben.id,
-            agency: "ssi" as const,
-            level: "open_water" as const,
-            status: "verified" as const,
-            identifier: "OW-888",
-          },
-        ]),
-      )
-      .returning();
+          personId: ann.id,
+          agency: "padi" as const,
+          level: "open_water" as const,
+          status: "pending" as const,
+          identifier: "OW-777",
+        },
+        {
+          kind: "level" as const,
+          shopId: shop.id,
+          personId: ben.id,
+          agency: "ssi" as const,
+          level: "open_water" as const,
+          status: "verified" as const,
+          identifier: "OW-888",
+        },
+      ]),
+      (row) => insertCard(db, row),
+    );
     const mine = async () =>
       (await listCardsToValidate(db, shop.id)).filter((row) =>
         [ann.id, ben.id].includes(row.personId),

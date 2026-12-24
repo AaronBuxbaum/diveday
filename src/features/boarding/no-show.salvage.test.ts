@@ -13,7 +13,14 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
-import { insertBooking, insertCard, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import {
+  insertBooking,
+  insertCard,
+  insertEach,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import { planDiveOne, siteOfTrip } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { noShowSalvage } from "./no-show";
 
@@ -117,10 +124,10 @@ describe("noShowSalvage", () => {
       endsAt: new Date(trip.startsAt.getTime() + (hours + 4) * 60 * MINUTE_MS),
       capacity: 8,
     });
-    const [alreadyOn, gated, open] = await db
-      .insert(tripsWithDeleted)
-      .values([day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")])
-      .returning();
+    const [alreadyOn, gated, open] = await insertEach(
+      [day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")],
+      (row) => insertTrip(db, row.shopId, row),
+    );
     if (!alreadyOn || !gated || !open) throw new Error("alternative trip insert failed");
     await planDiveOne(db, [alreadyOn.id, gated.id, open.id], siteId);
     // They already hold a seat on one day…
@@ -182,16 +189,16 @@ describe("noShowSalvage", () => {
       endsAt: new Date(trip.startsAt.getTime() + (hours + 3) * 60 * MINUTE_MS),
       capacity: 8,
     });
-    const [first, held, rescue, master, fifth] = await db
-      .insert(tripsWithDeleted)
-      .values([
+    const [first, held, rescue, master, fifth] = await insertEach(
+      [
         day(20, "Rank One Reef Run"),
         day(21, "Rank Two Reef Run"),
         day(22, "Rank Three Reef Run"),
         day(23, "Rank Four Reef Run"),
         day(24, "Rank Five Reef Run"),
-      ])
-      .returning();
+      ],
+      (row) => insertTrip(db, row.shopId, row),
+    );
     if (!first || !held || !rescue || !master || !fifth) throw new Error("trip insert failed");
     await planDiveOne(db, [first.id, held.id, rescue.id, master.id, fifth.id], siteId);
     // The pool is exactly these five: the shop's other days go private, which

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { SQL } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
@@ -15,7 +16,13 @@ import { nowDate } from "@/lib/time/clock";
 export { otherShop } from "./other-shop";
 
 type Over<T extends { $inferInsert: object }> = Partial<T["$inferInsert"]>;
+/** `wholeCard` names its reviewer as SQL, which an insert takes and `$inferInsert` does not. */
+type CardValues = Omit<Over<typeof cards>, "reviewedByPersonId" | "issuedByPersonId"> & {
+  reviewedByPersonId?: string | SQL | null;
+  issuedByPersonId?: string | SQL | null;
+};
 type Role = (typeof personRoles.$inferInsert)["role"];
+type Seat = { shopId: string; tripId: string; personId: string };
 
 const HOUR_MS = 3_600_000;
 
@@ -109,9 +116,16 @@ export async function insertTrip(
   );
 }
 
+/** One at a time, in the order given, for a fixture that makes a row per item. */
+export async function insertEach<T, R>(items: readonly T[], insert: (item: T) => Promise<R>) {
+  const rows: R[] = [];
+  for (const item of items) rows.push(await insert(item));
+  return rows;
+}
+
 export async function insertTripAssignment(
   db: DbExecutor,
-  seat: { shopId: string; tripId: string; personId: string },
+  seat: Seat & Over<typeof tripAssignments>,
   over: Over<typeof tripAssignments> = {},
 ) {
   return only(
@@ -122,16 +136,25 @@ export async function insertTripAssignment(
   );
 }
 
+/** For a departure that may already carry this person: the seeded crew, mostly. */
+export async function ensureTripAssignment(
+  db: DbExecutor,
+  seat: Seat & Over<typeof tripAssignments>,
+) {
+  await db.insert(tripAssignments).values(seat).onConflictDoNothing();
+}
+
 export async function insertBooking(
   db: DbExecutor,
-  seat: { shopId: string; tripId: string; personId: string },
+  seat: Seat & Over<typeof bookings>,
   over: Over<typeof bookings> = {},
 ) {
-  const participantType = over.participantType ?? over.bookedAs ?? "diver";
+  const row = { ...over, ...seat };
+  const participantType = row.participantType ?? row.bookedAs ?? "diver";
   return only(
     await db
       .insert(bookings)
-      .values({ bookedAs: participantType, ...over, participantType, ...seat })
+      .values({ bookedAs: participantType, ...row, participantType })
       .returning(),
   );
 }
@@ -139,11 +162,12 @@ export async function insertBooking(
 /** An Open Water card still waiting for a look; a `kind` brings the subject its CHECK asks for. */
 export async function insertCard(
   db: DbExecutor,
-  holder: { shopId: string; personId: string },
-  over: Over<typeof cards> = {},
+  holder: { shopId: string; personId: string } & Omit<CardValues, "shopId" | "personId">,
+  over: CardValues = {},
 ) {
-  const kind = over.kind ?? "level";
-  const unnumbered = over.selfDeclaredAt || over.issuedByShopAt || over.listedFromCertificationId;
+  const card = { ...over, ...holder };
+  const kind = card.kind ?? "level";
+  const unnumbered = card.selfDeclaredAt || card.issuedByShopAt || card.listedFromCertificationId;
   return only(
     await db
       .insert(cards)
@@ -152,9 +176,8 @@ export async function insertCard(
         ...(unnumbered ? {} : { identifier: `CARD-${randomUUID()}` }),
         ...(kind === "level" ? { level: "open_water" as const } : {}),
         ...(kind === "specialty" ? { specialty: "deep" as const } : {}),
-        ...over,
+        ...card,
         kind,
-        ...holder,
       })
       .returning(),
   );

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { executedDives, shops, tripsWithDeleted } from "@/db/schema";
+import { executedDives, shops } from "@/db/schema";
 import { LISTED_SHOP_SLUGS } from "@/db/seed/listed-shops";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { openPublicFunDives, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
@@ -8,7 +8,7 @@ import { waterArea } from "@/features/public-site/water-areas";
 import { fixtureMarineForecast } from "@/lib/sites/marine-forecast";
 import { HOUR_MS as HOUR, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTrip } from "@/test/rows";
+import { insertEach, insertTrip } from "@/test/rows";
 import { readWaterToday, type WaterReaders } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -140,9 +140,9 @@ describe("readWaterToday", () => {
       plannedDives: 1,
       priceCents: 13000,
     });
-    await ctx.db
-      .insert(tripsWithDeleted)
-      .values([boat("Open reef boat", false), boat("Chartered reef boat", true)]);
+    await insertEach([boat("Open reef boat", false), boat("Chartered reef boat", true)], (row) =>
+      insertTrip(ctx.db, row.shopId, row),
+    );
     const window = { from: nowDate(), to: new Date(nowMs() + 48 * HOUR) };
     const titles = (await openPublicFunDives(ctx.db, [shop.id], window)).map((trip) => trip.title);
     expect(titles).toContain("Open reef boat");

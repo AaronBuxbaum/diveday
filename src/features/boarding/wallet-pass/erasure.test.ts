@@ -2,17 +2,18 @@
 import { and, eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  walletPasses,
-  walletPassRegistrations,
-} from "@/db/schema";
+import { peopleWithRemoved, personRoles, walletPasses, walletPassRegistrations } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertTrip, insertTripAssignment, insertUserAccount } from "@/test/rows";
+import {
+  insertBooking,
+  insertEach,
+  insertPerson,
+  insertTrip,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { googlePassObject } from "./google";
 import { passAuthenticationToken } from "./rules";
@@ -58,13 +59,13 @@ it("erases a former crew member from owned and bystander expired snapshots and b
     capacity: 10,
   });
   await insertTripAssignment(db, { shopId: shopId, tripId: trip.id, personId: subject.id });
-  const seats = await db
-    .insert(bookings)
-    .values([
-      { shopId, tripId: trip.id, personId: subject.id, bookedAs: "diver" },
-      { shopId, tripId: trip.id, personId: bystander.id, bookedAs: "diver" },
-    ])
-    .returning();
+  const seats = await insertEach(
+    [
+      { shopId, tripId: trip.id, personId: subject.id },
+      { shopId, tripId: trip.id, personId: bystander.id },
+    ],
+    (row) => insertBooking(db, row),
+  );
   const passes = [];
   for (const seat of seats)
     for (const platform of ["apple", "google"] as const) {
