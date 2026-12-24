@@ -120,12 +120,16 @@ export function HelpRequestControl({
   const editorId = useId();
   const ownResult = result?.requestId === requestId ? result : null;
   const saved = ownResult?.ok && ownResult.effect === "assigned" ? ownResult : null;
-  // The saved helper when the editor opened: a newer one is its own answer, and folds it.
-  const [opened, setOpened] = useState<{ after: typeof saved } | null>(null);
-  const open = opened !== null && opened.after === saved;
+  const [open, setOpen] = useState(false);
+  // Folds once per saved helper: another request's answer clears `saved`, and must move nothing.
+  const [foldedFor, setFoldedFor] = useState(saved);
+  if (saved && saved !== foldedFor) {
+    setFoldedFor(saved);
+    setOpen(false);
+  }
   useFocusWhen(trigger, saved);
   const closeEditor = () => {
-    setOpened(null);
+    setOpen(false);
     trigger.current?.focus({ preventScroll: true });
   };
   const assigned = Boolean(helperPersonId && helperPersonName);
@@ -137,7 +141,7 @@ export function HelpRequestControl({
       type="button"
       aria-expanded={open}
       aria-controls={open ? editorId : undefined}
-      onClick={() => setOpened(open ? null : { after: saved })}
+      onClick={() => setOpen(!open)}
       className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
     >
       {open ? t("today.helpRequest.cancel") : label}
