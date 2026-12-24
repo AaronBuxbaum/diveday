@@ -91,16 +91,32 @@ export async function restoreBooking(
   return db.transaction((tx) => restoreBookingIn(tx, shopId, bookingId, trail));
 }
 
+async function recordMergedInto(
+  tx: DbExecutor,
+  shopId: string,
+  personId: string,
+): Promise<string | null | undefined> {
+  const [person] = await tx
+    .select({ mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
+    .limit(1);
+  return person?.mergedIntoPersonId;
+}
+
 async function seatOfTheRecordThisDiverWasMergedInto(
   tx: DbExecutor,
   seat: { shopId: string; tripId: string; personId: string },
 ): Promise<{ merged: false } | { merged: true; keptBookingId: string | undefined }> {
-  const [holder] = await tx
-    .select({ mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.id, seat.personId), eq(peopleWithRemoved.shopId, seat.shopId)))
-    .limit(1);
-  if (!holder?.mergedIntoPersonId) return { merged: false };
+  let keptPersonId = seat.personId;
+  for (
+    let next = await recordMergedInto(tx, seat.shopId, keptPersonId);
+    next;
+    next = await recordMergedInto(tx, seat.shopId, keptPersonId)
+  ) {
+    keptPersonId = next;
+  }
+  if (keptPersonId === seat.personId) return { merged: false };
   const [kept] = await tx
     .select({ id: bookings.id })
     .from(bookings)
@@ -108,7 +124,7 @@ async function seatOfTheRecordThisDiverWasMergedInto(
       and(
         eq(bookings.shopId, seat.shopId),
         eq(bookings.tripId, seat.tripId),
-        eq(bookings.personId, holder.mergedIntoPersonId),
+        eq(bookings.personId, keptPersonId),
       ),
     )
     .limit(1);
