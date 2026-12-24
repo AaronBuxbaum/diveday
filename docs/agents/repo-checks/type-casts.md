@@ -25,4 +25,4 @@ A cast nothing above can replace stands only with `cast-ok:` and its reason in a
 const db = drizzle(pool) as AppDb;
 ```
 
-The tag holds that line alone. The check refuses a tag with no reason, and a tag left behind with no cast under it. It replaced the Biome rule `unknownCast`, which held only a cast through `unknown` in product code.
+The tag holds that line alone. The check refuses a tag with no reason, and a tag left behind with no cast under it. Each one a pull request adds, in any file this check holds, is listed on its risk card (`scripts/check-referee-edits.mjs`). It replaced the Biome rule `unknownCast`, which held only a cast through `unknown` in product code.

@@ -25,8 +25,8 @@
 //   node scripts/check-referee-edits.mjs --base <ref> [--head HEAD] --body-file <path> [--out <json>]
 //   node scripts/check-referee-edits.mjs --base <ref> --explain      (what to hand the reviewer)
 //
-// CI runs it in the `Reviews` job on every pull request, against the stack's base, and hands the
-// JSON to the risk card. Heuristics over source text, so it over-reports a little and says what it saw.
+// CI runs it in the `Reviews` job against the stack's base, from a worktree with nothing installed
+// (import no package), and hands the JSON to the risk card. Heuristics, so it over-reports a little.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -50,6 +50,11 @@ export const REFEREE_AGENT = "referee-reviewer";
 
 /** Areas where a weakened test is a decision for Aaron rather than a line in a list. */
 const WEIGHTY = new Set(["money", "safety", "privacy", "offline"]);
+
+const holdsCasts = (file) => /\.[mc]?tsx?$/.test(file) && !/\.d\.[mc]?ts$/.test(file);
+
+export const readsLinesOf = (file) =>
+  isTestFile(file) || /^(?:src|\.github)\//.test(file) || file === "biome.json" || holdsCasts(file);
 
 // --- reading source ---------------------------------------------------------------------------
 
@@ -617,6 +622,19 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     );
   }
 
+  const castsKept = hunks
+    .filter((hunk) => holdsCasts(hunk.file))
+    .flatMap((hunk) => hunk.added.filter((line) => /\bcast-ok\b/.test(line)).map(() => hunk.file));
+  if (castsKept.length > 0) {
+    const files = [...new Set(castsKept)];
+    watch.push(
+      `${plural(castsKept.length, "type cast")} ${castsKept.length === 1 ? "was" : "were"} let stand with a written \`cast-ok\` excuse (${files
+        .slice(0, 3)
+        .map((file) => `\`${file}\``)
+        .join(", ")}${files.length > 3 ? " and more" : ""}).`,
+    );
+  }
+
   if (loosens === 0 && needsEyes.length === 0) {
     protects.unshift(
       "Referee: no test was deleted or weakened, no floor lowered, no check loosened.",
@@ -706,12 +724,7 @@ export function reportFor({ base, head, body }) {
   }));
   const interesting = changes
     .filter((change) => change.status !== "D")
-    .filter(
-      (change) =>
-        isTestFile(change.path) ||
-        /^(?:src|\.github)\//.test(change.path) ||
-        change.path === "biome.json",
-    )
+    .filter((change) => readsLinesOf(change.path))
     .map((change) => change.path);
   const patch =
     interesting.length > 0 ? git(["diff", "-U0", "--no-renames", range, "--", ...interesting]) : "";
