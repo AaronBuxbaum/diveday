@@ -38,9 +38,7 @@ async function setting() {
   if (!owner || !second || !trip) throw new Error("expected seeded rows");
   const reports = await db
     .insert(incidentReports)
-    .values(
-      [0, 1].map(() => ({ shopId: shop.id, tripId: trip.id, createdByPersonId: owner.id })),
-    )
+    .values([0, 1].map(() => ({ shopId: shop.id, tripId: trip.id, createdByPersonId: owner.id })))
     .returning({ id: incidentReports.id, shopId: incidentReports.shopId });
   const [report, other] = reports;
   if (!report || !other) throw new Error("reports not written");
@@ -132,6 +130,23 @@ describe("what the database refuses", () => {
     await expect(recordAlarmAttempt(db, report, stranger.id)).rejects.toMatchObject({
       cause: { constraint: "incident_alert_recipients_person_id_fk" },
     });
+  });
+
+  it("changes nothing on another shop's row, whichever shop is named", async () => {
+    const { db, report, owner } = await setting();
+    await claimAlarmText(db, report, owner);
+    const [elsewhere] = await db
+      .insert(shops)
+      .values({ name: "Other", slug: "other-alarm-shop", timezone: "UTC" })
+      .returning({ id: shops.id });
+    if (!elsewhere) throw new Error("shop not written");
+    const before = await db.select().from(incidentAlertRecipients);
+    const asElsewhere = { id: report.id, shopId: elsewhere.id };
+    await recordAlarmOutcome(db, asElsewhere, owner, true);
+    await recordAllClearSent(db, asElsewhere, owner);
+    expect(await claimAllClearText(db, asElsewhere, owner)).toBe(false);
+    expect(await textedAndNotCleared(db, asElsewhere)).toEqual([]);
+    expect(await db.select().from(incidentAlertRecipients)).toEqual(before);
   });
 
   it("drops the rows with their report", async () => {

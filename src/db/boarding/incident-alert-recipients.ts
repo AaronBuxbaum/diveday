@@ -29,7 +29,7 @@ async function write(
     .onConflictDoUpdate({
       target: [recipients.reportId, recipients.personId],
       set: facts,
-      setWhere: onlyIf,
+      setWhere: and(eq(recipients.shopId, report.shopId), onlyIf),
     })
     .returning({ personId: recipients.personId });
   return written.length > 0;

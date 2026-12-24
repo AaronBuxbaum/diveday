@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
+import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
@@ -540,6 +541,9 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     actorPersonId: owner.person_id,
   });
   if (!report.ok) throw new Error(`cross-shop fixture: no incident report (${report.reason})`);
+  const told = { id: report.reportId, shopId: a.id };
+  await recordAlarmOutcome(db, told, owner.person_id, true);
+  await claimAlarmText(db, told, owner.person_id);
   // A diver signed in to shop A: the session token is the sweep's `token`, so
   // every reader keyed by one is asked for shop A's session as shop B.
   const email = await first(

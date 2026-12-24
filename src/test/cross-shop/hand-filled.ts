@@ -104,6 +104,10 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  [
+    "boarding/incident-alert-recipients.ts:claimAllClearText",
+    (p) => [{ id: p.values.reportId, shopId: p.shop.id }, p.values.targetOwnerId],
+  ],
   ["after-the-dive/executed-dives.ts:diveDaysBeforeEach", daysAcrossAYear],
   [
     "bookings/bookings/course-seats.ts:tripAdmissionsFor",

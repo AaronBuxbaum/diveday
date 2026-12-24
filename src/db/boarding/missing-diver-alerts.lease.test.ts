@@ -37,21 +37,24 @@ async function untold() {
 
 /** Another pass takes the lease while this one's email is in flight, as after an overrun. */
 describe("a pass whose lease another pass took", () => {
-  it.each(["sent", "failed"] as const)("leaves the other's alarm lease alone when its email %s", async (status) => {
-    const { db, reportId } = await untold();
-    const provider: NotificationProvider = {
-      async send(notification) {
-        await db
-          .update(incidentReports)
-          .set(leaseClaim(missingAlertLease, nowDate(), MISSING_DIVER_LEASE_MS).set)
-          .where(eq(incidentReports.id, reportId));
-        return recorder(status).provider.send(notification);
-      },
-    };
-    await sendMissingDiverAlerts(db, { provider });
-    expect((await alertLeasesOf(db, reportId)).alarm).toBe(true);
-    expect((await stateOf(db, reportId)).sentAt).toBeNull();
-  });
+  it.each(["sent", "failed"] as const)(
+    "leaves the other's alarm lease alone when its email %s",
+    async (status) => {
+      const { db, reportId } = await untold();
+      const provider: NotificationProvider = {
+        async send(notification) {
+          await db
+            .update(incidentReports)
+            .set(leaseClaim(missingAlertLease, nowDate(), MISSING_DIVER_LEASE_MS).set)
+            .where(eq(incidentReports.id, reportId));
+          return recorder(status).provider.send(notification);
+        },
+      };
+      await sendMissingDiverAlerts(db, { provider });
+      expect((await alertLeasesOf(db, reportId)).alarm).toBe(true);
+      expect((await stateOf(db, reportId)).sentAt).toBeNull();
+    },
+  );
 
   it("leaves the other's all-clear lease alone", async () => {
     const { db, f, reportId } = await untold();

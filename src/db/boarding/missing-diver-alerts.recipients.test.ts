@@ -18,11 +18,11 @@ import {
   writeAlertFact,
 } from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
 import {
+  MARKED_AT,
+  mark,
   missingSeat,
   recorder,
   secondSeat,
-  mark,
-  MARKED_AT,
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 import {

@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { incidentAlertRecipients, incidentReports, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import {
+  incidentAlertRecipients,
+  incidentReports,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { claimAlarmText, claimAllClearText, recordAlarmAttempt } from "./incident-alert-recipients";
@@ -20,7 +26,13 @@ describePostgres("a text claim under contention", () => {
       .returning({ id: peopleWithRemoved.id });
     const [trip] = await db
       .insert(tripsWithDeleted)
-      .values({ shopId: shop.id, title: "Reef", capacity: 12, startsAt: nowDate(), endsAt: new Date(nowDate().getTime() + 3_600_000) })
+      .values({
+        shopId: shop.id,
+        title: "Reef",
+        capacity: 12,
+        startsAt: nowDate(),
+        endsAt: new Date(nowDate().getTime() + 3_600_000),
+      })
       .returning({ id: tripsWithDeleted.id });
     if (!owner || !trip) throw new Error("departure not written");
     const passes = Array.from({ length: 8 }, () => pg.connect());
