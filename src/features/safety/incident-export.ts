@@ -206,6 +206,98 @@ function buddyTeamsAboard(
   }));
 }
 
+// The full history, oldest first — not the latest-per-subject reduction
+// the live manifest shows. An incident document is the audit trail.
+function diverMarkHistory(db: AppDb, shopId: string, tripId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return (
+    db
+      .select({
+        event: getViewSelectedFields(seatMarks),
+        subject: peopleWithRemoved,
+        recorder: recorders,
+        heldAt: bookings.identityUnconfirmedAt,
+        bookedAs: bookings.identityBookedAs,
+      })
+      .from(seatMarks)
+      .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(recorders, eq(recorders.id, seatMarks.recordedByPersonId))
+      .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
+      // `seq` last, for a reason sharper here than anywhere else: this
+      // document is hashed, so two orderings of the same events produce two
+      // different SHA-256 integrity codes for one departure. A tie on
+      // transaction time would make the hash a coin toss.
+      .orderBy(...auditMarkFirst(seatMarks))
+  );
+}
+
+function crewMarkHistory(db: AppDb, shopId: string, tripId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return db
+    .select({
+      event: getViewSelectedFields(crewMarks),
+      subject: peopleWithRemoved,
+      recorder: recorders,
+    })
+    .from(crewMarks)
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, crewMarks.crewPersonId),
+    )
+    .innerJoin(recorders, eq(recorders.id, crewMarks.recordedByPersonId))
+    .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
+    .orderBy(...auditMarkFirst(crewMarks));
+}
+
+// Seats and crew places changed on this departure, as the shop's trail
+// recorded them; the builder keeps
+// those from the boat being due out (`rosterCutoff`), which can be
+// before the scheduled start. An erased line that named someone by
+// record comes too, as a line naming nobody. `seq` breaks a tie on the
+// instant: this document is hashed,
+// so its order cannot be a coin toss.
+function rosterActivity(db: AppDb, shopId: string, tripId: string) {
+  return db
+    .select({
+      code: activityEvents.code,
+      params: activityEvents.params,
+      occurredAt: activityEvents.occurredAt,
+    })
+    .from(activityEvents)
+
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.tripId, tripId),
+        inArray(activityEvents.code, [...ROSTER_CHANGE_CODES, ACTIVITY_REDACTED.code]),
+        // A line that names nobody by record, as a person or a seat, is a
+        // name erasure could not reach:
+        // not printed.
+        or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
+      ),
+    )
+    .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq));
+}
+
+function executedDiveEntry({
+  executed,
+  actualSite,
+  recorder,
+}: Awaited<ReturnType<typeof listExecutedDives>>[number]) {
+  return {
+    diveNumber: executed.diveNumber,
+    actualSiteName: actualSite?.name ?? null,
+    enteredAt: executed.enteredAt?.toISOString() ?? null,
+    exitedAt: executed.exitedAt?.toISOString() ?? null,
+    maxDepthMeters: executed.maxDepthMeters,
+    observedConditions: executed.observedConditions,
+    notRecorded: executed.notRecorded,
+    recordedByName: recorder?.name ?? null,
+    surfaceIntervalMinutes: null,
+  };
+}
+
 /**
  * Assemble one departure's incident-ready export: the manifest roster, the
  * complete append-only roll-call history (corrections included — the document
@@ -228,7 +320,6 @@ function buddyTeamsAboard(
  * forgot to check" must not be the thing standing between a captain and the
  * document.
  */
-// length-ok: over the limit when the rule was set
 async function assembleIncidentExport(
   db: AppDb,
   shopId: string,
@@ -241,7 +332,6 @@ async function assembleIncidentExport(
   const departure = manifests?.[0];
   if (!manifests || !departure) return null;
 
-  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const [shop, generator, diverEventReads, crewEventReads, executedDiveRows] = await Promise.all([
     getShopById(db, shopId),
     db
@@ -251,40 +341,8 @@ async function assembleIncidentExport(
         and(eq(peopleWithRemoved.id, generatedByPersonId), eq(peopleWithRemoved.shopId, shopId)),
       )
       .limit(1),
-    // The full history, oldest first — not the latest-per-subject reduction
-    // the live manifest shows. An incident document is the audit trail.
-    db
-      .select({
-        event: getViewSelectedFields(seatMarks),
-        subject: peopleWithRemoved,
-        recorder: recorders,
-        heldAt: bookings.identityUnconfirmedAt,
-        bookedAs: bookings.identityBookedAs,
-      })
-      .from(seatMarks)
-      .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .innerJoin(recorders, eq(recorders.id, seatMarks.recordedByPersonId))
-      .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
-      // `seq` last, for a reason sharper here than anywhere else: this
-      // document is hashed, so two orderings of the same events produce two
-      // different SHA-256 integrity codes for one departure. A tie on
-      // transaction time would make the hash a coin toss.
-      .orderBy(...auditMarkFirst(seatMarks)),
-    db
-      .select({
-        event: getViewSelectedFields(crewMarks),
-        subject: peopleWithRemoved,
-        recorder: recorders,
-      })
-      .from(crewMarks)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, crewMarks.crewPersonId),
-      )
-      .innerJoin(recorders, eq(recorders.id, crewMarks.recordedByPersonId))
-      .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
-      .orderBy(...auditMarkFirst(crewMarks)),
+    diverMarkHistory(db, shopId, tripId),
+    crewMarkHistory(db, shopId, tripId),
     listExecutedDives(db, shopId, tripId),
   ]);
   const diverEventRows = diverEventReads.map((row) => ({ ...row, event: asSeatMark(row.event) }));
@@ -372,33 +430,7 @@ async function assembleIncidentExport(
     listTripBuddyTeamEvents(db, shopId, tripId),
     listChecklistItemsForTrip(db, shopId, tripId),
     latestPreDepartureChecksForTrip(db, shopId, tripId),
-    // Seats and crew places changed on this departure, as the shop's trail
-    // recorded them; the builder keeps
-    // those from the boat being due out (`rosterCutoff`), which can be
-    // before the scheduled start. An erased line that named someone by
-    // record comes too, as a line naming nobody. `seq` breaks a tie on the
-    // instant: this document is hashed,
-    // so its order cannot be a coin toss.
-    db
-      .select({
-        code: activityEvents.code,
-        params: activityEvents.params,
-        occurredAt: activityEvents.occurredAt,
-      })
-      .from(activityEvents)
-
-      .where(
-        and(
-          eq(activityEvents.shopId, shopId),
-          eq(activityEvents.tripId, tripId),
-          inArray(activityEvents.code, [...ROSTER_CHANGE_CODES, ACTIVITY_REDACTED.code]),
-          // A line that names nobody by record, as a person or a seat, is a
-          // name erasure could not reach:
-          // not printed.
-          or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
-        ),
-      )
-      .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq)),
+    rosterActivity(db, shopId, tripId),
     listDepartureLogIncidentReports(db, { shopId, tripId, viewerPersonId: generatedByPersonId }),
     // The boat as it stood at the departure checkpoint.
     departureBoatSafetySnapshot(db, shopId, tripId),
@@ -439,17 +471,7 @@ async function assembleIncidentExport(
     manifests,
     diverEvidence: diverEvidenceOf(readinessRows, boardingCards, accountableStaffNameById),
     events,
-    executedDives: executedDiveRows.map(({ executed, actualSite, recorder }) => ({
-      diveNumber: executed.diveNumber,
-      actualSiteName: actualSite?.name ?? null,
-      enteredAt: executed.enteredAt?.toISOString() ?? null,
-      exitedAt: executed.exitedAt?.toISOString() ?? null,
-      maxDepthMeters: executed.maxDepthMeters,
-      observedConditions: executed.observedConditions,
-      notRecorded: executed.notRecorded,
-      recordedByName: recorder?.name ?? null,
-      surfaceIntervalMinutes: null,
-    })),
+    executedDives: executedDiveRows.map(executedDiveEntry),
     buddyTeams: buddyTeamsAboard(teamRows),
     buddyTeamEvents,
     rosterChanges,
