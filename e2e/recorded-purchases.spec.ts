@@ -11,8 +11,8 @@ test.describe("record money already received", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/orders");
-    await page.getByRole("link", { name: "Record purchase", exact: true }).click();
-    const form = page.getByRole("form", { name: "Record purchase", exact: true });
+    await page.getByRole("link", { name: t("orders.purchase.title"), exact: true }).click();
+    const form = page.getByRole("form", { name: t("orders.purchase.title"), exact: true });
     await chooseOrderCustomer(form, "Priya Sharma");
     await form.locator('[name="description-0"]').fill("Counter reef shirt");
     await form.locator('[name="quantity-0"]').fill("2");
@@ -22,14 +22,18 @@ test.describe("record money already received", () => {
     await form
       .getByLabel("External receipt or reference (optional)", { exact: true })
       .fill("Desk sale 123");
-    await form.getByRole("button", { name: "Record received payment", exact: true }).click();
+    await form.getByRole("button", { name: t("orders.purchase.submit"), exact: true }).click();
     await page.waitForURL(/\/orders\/[0-9a-f-]{36}$/);
     await expect(page.getByText("Counter reef shirt", { exact: false })).toBeVisible();
     await expect(page.getByText("Desk sale 123", { exact: false })).toBeVisible();
-    await page.getByText("Record money already returned", { exact: true }).click();
+    await page.getByText(t("orders.purchase.refundTitle"), { exact: true }).click();
     await page.getByLabel("Amount returned (USD)", { exact: true }).fill("10");
-    await page.getByLabel("Reason", { exact: true }).fill("One shirt returned");
-    await page.getByRole("button", { name: "Record returned money", exact: true }).click();
+    await page
+      .getByLabel(t("orders.purchase.refundReason"), { exact: true })
+      .fill("One shirt returned");
+    await page
+      .getByRole("button", { name: t("orders.purchase.refundSubmit"), exact: true })
+      .click();
     await expect(
       page.getByText(t("orders.purchase.refundRecorded"), { exact: true }),
     ).toBeVisible();
@@ -123,7 +127,9 @@ test.describe("record money already received", () => {
         ).toHaveText(held);
       };
       await expectReceipt();
-      await expect(page.getByText("Paid", { exact: true }).locator("..")).toHaveText("Paid$50.00");
+      await expect(
+        page.getByText(t("orders.detail.status.paid"), { exact: true }).locator(".."),
+      ).toHaveText("Paid$50.00");
       await returnAction.click();
       await expect(amount).toHaveAttribute("max", "50");
       await amount.fill("60");
@@ -135,7 +141,7 @@ test.describe("record money already received", () => {
       await expect(page).toHaveURL(receiptUrl);
       // A reload proves the refused attempt did not create a return.
       await page.reload();
-      await expect(page.getByText("Paid", { exact: true })).toBeVisible();
+      await expect(page.getByText(t("orders.detail.status.paid"), { exact: true })).toBeVisible();
       await expect(history).toHaveCount(0);
       await returnAction.click();
       await amount.fill("10");
@@ -174,19 +180,21 @@ test.describe("record money already received", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/orders?purchase=1");
-    const form = page.getByRole("form", { name: "Record purchase", exact: true });
+    const form = page.getByRole("form", { name: t("orders.purchase.title"), exact: true });
     await chooseOrderCustomer(form, "Priya Sharma");
     await form.locator('[name="description-0"]').fill("Must stay typed");
     await form.locator('[name="unitAmount-0"]').fill("1");
     await form.getByLabel("Included tax (optional)", { exact: true }).fill("2");
     const attempt = await form.locator('[name="attemptId"]').inputValue();
-    await form.getByRole("button", { name: "Record received payment", exact: true }).click();
+    await form.getByRole("button", { name: t("orders.purchase.submit"), exact: true }).click();
     await expect(form.getByRole("alert")).toContainText("Check the customer");
     await expect(form.locator('[name="description-0"]')).toHaveValue("Must stay typed");
     await expect(form.locator('[name="attemptId"]')).toHaveValue(attempt);
     await page.locator("[data-add-panel-close]").click();
     await expect(form).toHaveCount(0);
     await page.goBack();
-    await expect(page.getByRole("form", { name: "Record purchase", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("form", { name: t("orders.purchase.title"), exact: true }),
+    ).toBeVisible();
   });
 });

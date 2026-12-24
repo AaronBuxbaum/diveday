@@ -96,7 +96,10 @@ test("a conflict stays for review while an independent observation syncs", async
     const liveRow = await manifestRow(live, "Diego Alvarez");
     await openManifestPerson(liveRow);
     await personPanel(live)
-      .getByRole("button", { name: "Mark not back aboard", exact: true })
+      .getByRole("button", {
+        name: staff("shared.offlineManifest.single.markNotBackAboard"),
+        exact: true,
+      })
       .click();
     await expect(live.locator("[data-deck-receipt]")).toContainText(
       staff("manifest.deck.savedMissing"),
@@ -124,7 +127,9 @@ test("a conflict stays for review while an independent observation syncs", async
       }),
     );
     await expect(unsent).toBeVisible();
-    await attention.getByRole("button", { name: "Review current roster" }).click();
+    await attention
+      .getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") })
+      .click();
     await expect(
       attention.getByText(
         staff("shared.offlineManifest.single.reviewOriginalNameOnline", { name: "Diego Alvarez" }),
@@ -132,8 +137,12 @@ test("a conflict stays for review while an independent observation syncs", async
     ).toBeVisible();
     await expect(attention.getByText(/This seat is now Diego Alvarez/)).toBeVisible();
     await expect(attention.getByText(/Tom Okafor.*Boarded/)).toBeVisible();
-    await attention.getByLabel("Boarded", { exact: true }).check();
-    await attention.getByRole("button", { name: "Save mark" }).click();
+    await attention
+      .getByLabel(staff("shared.offlineManifest.single.statsBoarded"), { exact: true })
+      .check();
+    await attention
+      .getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") })
+      .click();
     await expect(unsent).toHaveCount(0);
     const current = await page.evaluate(async (tripId) => {
       const response = await fetch(`/api/offline-manifests/review?tripId=${tripId}`);

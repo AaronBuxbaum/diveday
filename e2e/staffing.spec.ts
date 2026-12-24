@@ -55,7 +55,7 @@ const addShiftForm = async (page: Page, day: string) => {
 };
 
 /** The week grid, named by its own region. */
-const weekOf = (page: Page) => page.getByRole("region", { name: "Who’s working" });
+const weekOf = (page: Page) => page.getByRole("region", { name: t("staffing.week.ariaLabel") });
 
 /** `privateShop`: the reset keeps `staff_shifts`, so a shift added to blue-mantis would outlive a failure. */
 test("an owner puts a shift in a day, steps a week off it, and takes it back off", async ({
@@ -69,7 +69,9 @@ test("an owner puts a shift in a day, steps a week off it, and takes it back off
   const note = `Boat 2 ${e2eNow().getTime()}`;
 
   await page.goto(`/shop/${privateShop.slug}/staffing`);
-  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: t("schedule.boardTitle") }),
+  ).toBeVisible();
   const week = weekOf(page);
   await expect(week.getByText(SEEDED_SHIFT).first()).toBeVisible();
 
@@ -77,30 +79,30 @@ test("an owner puts a shift in a day, steps a week off it, and takes it back off
   await expect(page).toHaveURL(/view=plan/);
   const form = await addShiftForm(page, shiftDay);
   await form.getByLabel("Staff member").selectOption({ label: "Keiko Tanaka" });
-  await form.getByLabel("Starts").fill("01:00");
-  await form.getByLabel("Ends").fill("01:30");
-  await form.getByLabel("Note").fill(note);
-  await form.getByRole("button", { name: "Add shift" }).click();
+  await form.getByLabel(t("staffing.addShift.starts")).fill("01:00");
+  await form.getByLabel(t("staffing.addShift.ends")).fill("01:30");
+  await form.getByLabel(t("staffing.addShift.note")).fill(note);
+  await form.getByRole("button", { name: t("staffing.addShift.submit") }).click();
 
-  await expect(page.getByText("Shift saved")).toBeVisible();
+  await expect(page.getByText(t("staffing.notice.shiftSaved"))).toBeVisible();
   await expect(page).toHaveURL(/view=plan/);
   await page.getByRole("link", { name: t("schedule.views.crew"), exact: true }).click();
   // Read back in the shop's timezone: fails if the shift is bucketed in the host's zone.
   await expect(week.getByText("1:00 AM – 1:30 AM").first()).toBeVisible();
   await expect(week.getByText(note).first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Next week" }).click();
+  await page.getByRole("link", { name: t("staffing.week.next") }).click();
   await expect(page).toHaveURL(/week=/);
   await expect(week.getByText(note)).toHaveCount(0);
   await expect(week.getByText(SEEDED_SHIFT)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "This week" }).click();
+  await page.getByRole("link", { name: t("staffing.week.thisWeek") }).click();
   const chip = week.locator("details").filter({ hasText: note }).first();
   await chip.locator("> summary").click();
-  await chip.getByRole("button", { name: "Remove" }).click();
+  await chip.getByRole("button", { name: t("staffing.working.remove") }).click();
 
   // The banner is the observable: `FlashParams` strips `?notice=` before an assertion could read it.
-  await expect(page.getByText("Shift removed")).toBeVisible();
+  await expect(page.getByText(t("staffing.notice.shiftDeleted"))).toBeVisible();
   await expect(week.getByText(note)).toHaveCount(0);
   await expect(week.getByText(SEEDED_SHIFT).first()).toBeVisible();
 });
@@ -110,7 +112,7 @@ test("a shift added on another week comes back to that week", async ({ page, pri
   const note = `Next week ${e2eNow().getTime()}`;
 
   await page.goto(`/shop/${privateShop.slug}/staffing`);
-  await page.getByRole("link", { name: "Next week" }).click();
+  await page.getByRole("link", { name: t("staffing.week.next") }).click();
   await expect(page).toHaveURL(/week=/);
   const nextWeekUrl = page.url();
 
@@ -120,12 +122,12 @@ test("a shift added on another week comes back to that week", async ({ page, pri
   const nextWeekMonday = new URL(nextWeekUrl).searchParams.get("week") ?? "";
   const form = await addShiftForm(page, nextWeekMonday);
   await form.getByLabel("Staff member").selectOption({ label: "Keiko Tanaka" });
-  await form.getByLabel("Starts").fill("01:00");
-  await form.getByLabel("Ends").fill("01:30");
-  await form.getByLabel("Note").fill(note);
-  await form.getByRole("button", { name: "Add shift" }).click();
+  await form.getByLabel(t("staffing.addShift.starts")).fill("01:00");
+  await form.getByLabel(t("staffing.addShift.ends")).fill("01:30");
+  await form.getByLabel(t("staffing.addShift.note")).fill(note);
+  await form.getByRole("button", { name: t("staffing.addShift.submit") }).click();
 
-  await expect(page.getByText("Shift saved")).toBeVisible();
+  await expect(page.getByText(t("staffing.notice.shiftSaved"))).toBeVisible();
   await expect(page).toHaveURL(/view=plan/);
   await expect(page).toHaveURL(new RegExp(`week=${new URL(nextWeekUrl).searchParams.get("week")}`));
   await page.getByRole("link", { name: t("schedule.views.crew"), exact: true }).click();
@@ -152,7 +154,9 @@ test.describe("staffing", () => {
 
     await page.goto(STAFFING);
     const week = weekOf(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: t("schedule.boardTitle") }),
+    ).toBeVisible();
     await expect(week.getByText(title)).toHaveCount(0);
     await expect(page.getByRole("link", { name: `Assign crew to ${title}` })).toHaveCount(0);
 
@@ -160,13 +164,13 @@ test.describe("staffing", () => {
     await page.goto(`/shop/blue-mantis/trips/${tripId}?add=1`);
     await openNewGuestForm(page);
     await page.getByLabel("Full name").fill("Waiting On Crew");
-    await page.getByLabel("Email").fill("waiting-on-crew@example.com");
-    await page.getByRole("button", { name: "Add to trip" }).click();
+    await page.getByLabel(t("today.actionKind.email_delivery")).fill("waiting-on-crew@example.com");
+    await page.getByRole("button", { name: t("trips.addDiver.addToTrip") }).click();
     await expect(page).toHaveURL(new RegExp(`/trips/${tripId}`));
 
     await page.goto(STAFFING);
     await expect(week.getByText(title).first()).toBeVisible();
-    await expect(week.getByText("No divemaster").first()).toBeVisible();
+    await expect(week.getByText(t("today.actionKind.uncrewed_departure")).first()).toBeVisible();
     const assign = page.getByRole("link", { name: `Assign crew to ${title}` });
     await expect(assign).toBeVisible();
 
@@ -176,9 +180,11 @@ test.describe("staffing", () => {
 
   test("an old ?from=/?to= link lands on this week rather than nowhere", async ({ page }) => {
     await page.goto(`${STAFFING}?from=${daysFromNow(30)}&to=${daysFromNow(37)}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: t("schedule.boardTitle") }),
+    ).toBeVisible();
     await expect(weekOf(page).getByText(SEEDED_SHIFT).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "This week" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: t("staffing.week.thisWeek") })).toHaveCount(0);
   });
 });
 
@@ -187,11 +193,13 @@ test.describe("staffing, as the daily crew", () => {
 
   test("a captain reads the week but gets no shift controls", async ({ page }) => {
     await page.goto(STAFFING);
-    await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: t("schedule.boardTitle") }),
+    ).toBeVisible();
     await expect(weekOf(page).getByText(SEEDED_SHIFT).first()).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
-    await expect(page.getByText("Add a credential")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: t("staffing.working.remove") })).toHaveCount(0);
+    await expect(page.getByText(t("staffing.credentials.add"))).toHaveCount(0);
     await page.getByRole("link", { name: t("schedule.views.plan"), exact: true }).click();
     await expect(page.getByRole("heading", { name: t("staffing.mine.heading") })).toBeVisible();
     await expect(page.getByLabel("Staff member")).toHaveCount(0);
@@ -200,7 +208,7 @@ test.describe("staffing, as the daily crew", () => {
   // The demo shop: these tables are reset-owned, and `privateShop` cannot join a staff session.
   test("a captain tells the shop they're away, and asks for a departure", async ({ page }) => {
     await page.goto(STAFFING);
-    await page.getByRole("heading", { level: 1, name: "Schedule" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: t("schedule.boardTitle") }).waitFor();
 
     await page.getByRole("link", { name: t("schedule.views.plan"), exact: true }).click();
     await expect(page).toHaveURL(/view=plan/);
@@ -208,8 +216,8 @@ test.describe("staffing, as the daily crew", () => {
     // The shift form's hidden date leaves with the tab, so hold the open day by its state.
     const away = page.locator("details[open]");
     await away.getByRole("button", { name: t("staffing.mine.tabDayOff") }).click();
-    await away.getByLabel("To", { exact: true }).fill(daysFromNow(3));
-    await away.getByLabel("Note").fill("Family trip");
+    await away.getByLabel(t("staffing.away.to"), { exact: true }).fill(daysFromNow(3));
+    await away.getByLabel(t("staffing.addShift.note")).fill("Family trip");
     await away.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(page.getByText("Family trip").first()).toBeVisible();
@@ -252,11 +260,14 @@ test.describe("a crew member asks to work a short-handed departure", () => {
       const find = await openAddAGuest(owner);
       await find.fill("Needs A Divemaster");
       await find.press("Enter");
-      await owner.getByRole("link", { name: "Add a guest", exact: true }).first().click();
+      await owner
+        .getByRole("link", { name: t("trips.addDiver.addDiver"), exact: true })
+        .first()
+        .click();
       await owner.waitForURL(/\/divers\?add=1/);
       await owner.getByLabel("Full name").fill("Needs A Divemaster");
       await owner.getByLabel("Email").fill(`short-${e2eNow().getTime()}@example.com`);
-      await owner.getByRole("button", { name: "Add to trip" }).click();
+      await owner.getByRole("button", { name: t("trips.addDiver.addToTrip") }).click();
       await owner.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
     } finally {
       await ownerContext.close();
@@ -268,7 +279,7 @@ test.describe("a crew member asks to work a short-handed departure", () => {
     const ask = page.getByRole("button", { name: `Ask to work ${title}` }).first();
     await expect(ask).toBeVisible();
     await ask.click();
-    await expect(page.getByText("Sent. The shop will see it on the week.")).toBeVisible();
+    await expect(page.getByText(t("staffing.notice.requestSent"))).toBeVisible();
     await expect(page.getByText(/asked$/).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   });
@@ -305,7 +316,10 @@ test.describe("a rostered captain can't make it", () => {
       const tripPath = await tripPathByTitle(owner.page, "blue-mantis", title);
       await owner.page.goto(tripPath);
       await openTripAbout(owner.page);
-      await expect(owner.page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+      await expect(owner.page.getByLabel(t("trips.crew.assignLabel"))).toHaveAttribute(
+        "data-hydrated",
+        "true",
+      );
       await selectCrewByName(owner.page, "Sal Moretti");
       await expect(owner.page.getByRole("button", { name: "Unassign Sal Moretti" })).toBeVisible();
       const salsJob = owner.page.getByRole("combobox", {
@@ -390,8 +404,8 @@ test.describe("schedule views", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/schedule/board?week=2026-08-03");
-    const views = page.getByRole("navigation", { name: "Schedule views" });
-    await expect(views.getByRole("link", { name: "Trips" })).toHaveAttribute(
+    const views = page.getByRole("navigation", { name: t("schedule.views.label") });
+    await expect(views.getByRole("link", { name: t("schedule.views.week") })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -399,7 +413,7 @@ test.describe("schedule views", () => {
     await page.waitForURL(/\/staffing\?week=2026-08-03$/);
     await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
     await expect(views.getByRole("link", { name: "Crew" })).toHaveAttribute("aria-current", "page");
-    await views.getByRole("link", { name: "Trips" }).click();
+    await views.getByRole("link", { name: t("schedule.views.week") }).click();
     await page.waitForURL(/\/schedule\/board\?week=2026-08-03$/);
   });
 });

@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -8,6 +9,8 @@ import {
   signInAsOwner,
   signOut,
 } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **A diver replies `C` and gives up their seat** (ADR 20260909-reply-keywords).
@@ -79,7 +82,7 @@ test.describe("reply keywords", () => {
     // whole reason the row carries anything beyond the diver's own words.
     await page.goto("/shop/blue-mantis/inbox");
     const row = page.getByRole("listitem").filter({ hasText: "Nora Quinn" }).first();
-    await expect(row.getByText("Asked to cancel")).toBeVisible();
+    await expect(row.getByText(staff("inbox.keyword.cancel"))).toBeVisible();
     // The row names the seat she holds (fourth review, item 32) as its own
     // link, and opens in place on its record's door (visual review A15).
     await expect(row.getByRole("link", { name: new RegExp(`^Booked on ${title}`) })).toBeVisible();
@@ -89,7 +92,7 @@ test.describe("reply keywords", () => {
     // The confirmation, in the diver's own thread — and the departure named in
     // it, because a diver about to give up a seat is owed the sentence that
     // says which one.
-    const conversation = page.getByRole("region", { name: "Conversation" });
+    const conversation = page.getByRole("region", { name: staff("inbox.thread.heading") });
     await expect(conversation.getByText(title)).toBeVisible();
     await expect(conversation.getByText(/Sent automatically/)).toBeVisible();
     const confirmation = await conversation.getByText(/Nothing has changed yet/).innerText();
@@ -174,7 +177,7 @@ test.describe("reply keywords", () => {
     await page.goto("/shop/blue-mantis/inbox");
     const waiting = page.getByRole("heading", { name: /Needs you/ });
     await expect(waiting).toBeVisible();
-    await expect(page.getByText("Asked to move")).toBeVisible();
+    await expect(page.getByText(staff("inbox.keyword.move"))).toBeVisible();
 
     // The seat is untouched by either message.
     await page.goto("/shop/blue-mantis/schedule/board");

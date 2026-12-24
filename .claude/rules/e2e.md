@@ -36,14 +36,14 @@ red run. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.
   `// diveday:quarantine #<open issue> until <YYYY-MM-DD>: <what flakes>` on its line or the four
   above, at most 7 days out, at most 3 at once (`check:e2e-hygiene`). It then runs only in
   `e2e-nightly.yml` (`DIVEDAY_RUN_QUARANTINE=1`); the day after expiry every branch goes red.
-- **Find by role and message key, never a sentence**: a new `getByText`/`toContainText` literal of
-  40+ characters fails `check:e2e-hygiene`.
+- **Find by role and message key, never a sentence**: a locator literal that one en-US bundle key
+  holds fails `check:e2e-hygiene`, `copy-literal`, which prints the key.
   ```ts
   import { diverTranslator } from "../src/i18n/messages";
   import { staffTranslator } from "../src/i18n/staff-messages";
   const diver = diverTranslator("en-US");
   const staff = staffTranslator("en-US");
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
   await expect(page.getByText(diver("reviews.savedPending"))).toBeVisible();
   await expect(page.getByText(staff("reviews.notice.publishedManyOther", { count }))).toBeVisible();
   ```

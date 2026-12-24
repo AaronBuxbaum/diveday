@@ -1,6 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 
+const staff = staffTranslator("en-US");
+
 const notConfiguredCopy = staffTranslator("en-US")("inbox.notices.notConfigured");
 
 signedInAsOwner();
@@ -34,11 +36,13 @@ test("a staffer reads the inbox, opens the record, and answers the diver", async
   test.setTimeout(45_000);
 
   await page.goto("/shop/blue-mantis/inbox");
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") }),
+  ).toBeVisible();
 
   // The worklist shape: unanswered first, under a group carrying the count.
   await expect(page.getByRole("heading", { name: /Needs you/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Done" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: staff("inbox.group.answered") })).toBeVisible();
   // A stranger's row has no record to open, so it shows the address instead.
   await expect(page.getByText("marta.keller@mail.example")).toBeVisible();
 
@@ -55,7 +59,7 @@ test("a staffer reads the inbox, opens the record, and answers the diver", async
   // The group is a landmark of its own (`DiverFileGroupDisclosure` renders a
   // `<section aria-label>`), which is what lets this scope its assertions to
   // the conversation rather than to a record six sections long.
-  const conversation = page.getByRole("region", { name: "Conversation" });
+  const conversation = page.getByRole("region", { name: staff("inbox.thread.heading") });
   await expect(conversation.getByText(/won.t make today.s reef boat/)).toBeVisible();
 
   // The composer names where the answer is going, not only how it will travel:
@@ -66,14 +70,14 @@ test("a staffer reads the inbox, opens the record, and answers the diver", async
   const composer = page.getByLabel("Reply by email to priya.sharma@mail.example", { exact: true });
   await expect(composer).toBeVisible();
   await composer.fill("Yes, you’re on the 1pm boat now. See you at the dock.");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: staff("inbox.reply.send"), exact: true }).click();
 
   // The reply is on the record whatever the provider did, and this fleet has
   // no email provider at all — so the shop is told, in as many words, that the
   // diver did not get it.
   await expect(conversation.getByText(/you’re on the 1pm boat now/)).toBeVisible();
   await expect(page.getByText(notConfiguredCopy)).toBeVisible();
-  await expect(conversation.getByText("This one did not reach them.")).toBeVisible();
+  await expect(conversation.getByText(staff("inbox.thread.sendFailed"))).toBeVisible();
 });
 
 /**
@@ -106,7 +110,7 @@ test("a staffer deletes the message from a sender nobody on the roster holds", a
   // The action's own `?notice=` redirect is the wait: the click returns when
   // the request is sent, not when the write has landed.
   await page.waitForURL(/notice=deleted/);
-  await expect(page.getByText("Message deleted")).toBeVisible();
+  await expect(page.getByText(staff("inbox.notices.deleted"))).toBeVisible();
   await expect(page.getByText("marta.keller@mail.example")).toHaveCount(0);
 });
 
@@ -123,11 +127,11 @@ test("a staffer marks a message done and moves it back", async ({ page }) => {
   await expect(waiting).toBeVisible();
 
   await page.getByRole("button", { name: "More for the message from Diego Alvarez" }).click();
-  await page.getByRole("button", { name: "Mark done" }).click();
+  await page.getByRole("button", { name: staff("inbox.done.action") }).click();
   await expect(page.getByRole("heading", { name: /Needs you · 2/ })).toBeVisible();
 
   await page.getByRole("button", { name: "More for the message from Diego Alvarez" }).click();
-  await page.getByRole("button", { name: "Move back to waiting" }).click();
+  await page.getByRole("button", { name: staff("inbox.done.reopen") }).click();
   await expect(page.getByRole("heading", { name: /Needs you · 3/ })).toBeVisible();
 });
 

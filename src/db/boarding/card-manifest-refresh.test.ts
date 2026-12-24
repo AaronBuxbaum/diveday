@@ -21,8 +21,7 @@ vi.mock("./manifest-events", async (importOriginal) => {
 });
 
 const { publishManifestEventsForPerson } = await import("./manifest-events");
-const { deleteCertification, deleteSpecialtyCertification } = await import("./readiness");
-const { deleteNitroxCertification } = await import("@/db/gear/nitrox");
+const { deleteCard } = await import("./readiness");
 
 beforeEach(() => {
   vi.mocked(publishManifestEventsForPerson).mockClear();
@@ -60,17 +59,18 @@ async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
 }
 
 describe("card writes announce a manifest change", () => {
-  it.each([
-    ["level", deleteCertification],
-    ["specialty", deleteSpecialtyCertification],
-    ["nitrox", deleteNitroxCertification],
-  ] as const)(
+  it.each(["level", "specialty", "nitrox"] as const)(
     "announces a deleted %s card, and again when it is restored",
-    async (kind, remove) => {
+    async (kind) => {
       const { db, shop, diver, staffId, cardId } = await diverWithCard(kind);
 
       expect(
-        await remove(db, { shopId: shop.id, certificationId: cardId, deletedByPersonId: staffId }),
+        await deleteCard(db, {
+          kind,
+          shopId: shop.id,
+          certificationId: cardId,
+          deletedByPersonId: staffId,
+        }),
       ).toBe(true);
       expect(publishManifestEventsForPerson).toHaveBeenCalledWith(db, shop.id, diver.id);
 
@@ -95,7 +95,8 @@ describe("card writes announce a manifest change", () => {
   it("announces nothing for a delete that matched no card", async () => {
     const { db, shop, staffId } = await diverWithCard("level");
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: "11111111-1111-4111-8111-111111111111",
         deletedByPersonId: staffId,

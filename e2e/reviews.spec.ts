@@ -46,19 +46,19 @@ test("a diver's bare rating publishes straight away and reaches the public page"
   page,
 }) => {
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-  await expect(page.getByRole("heading", { name: "How was your day?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("reviews.askHeading") })).toBeVisible();
 
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
 
   // No words to moderate, so it counts immediately.
-  await expect(page.getByText("Thanks. Your rating is up.")).toBeVisible();
+  await expect(page.getByText(diver("reviews.savedPublished"))).toBeVisible();
   // Reloading shows the diver what they already said, rather than a blank form.
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await expect(page.getByText("You rated this 5 out of 5.")).toBeVisible();
 
   await page.goto("/s/blue-mantis");
-  await expect(page.getByRole("heading", { name: "What divers say" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("reviews.sectionTitle") })).toBeVisible();
   // The aggregate is said once, in the shop's identity band — the shelf below
   // quotes divers and opens the archive (ADR
   // 20260827-clearwater-surface-language, decision 8).
@@ -83,7 +83,7 @@ test.describe("as owner", () => {
     await page.goto("/shop/blue-mantis/reviews");
     const previewPage = await Promise.all([
       page.waitForEvent("popup"),
-      page.getByRole("link", { name: "View public page" }).click(),
+      page.getByRole("link", { name: staff("trips.about.viewPublic") }).click(),
     ]).then(([popup]) => popup);
     await expect(previewPage).toHaveURL(/\/s\/blue-mantis\/reviews$/);
     await expect(
@@ -99,8 +99,8 @@ test("a review carrying words waits for staff, and publishing it puts it on the 
   await page.clock.install({ time: E2E_FROZEN_CLOCK });
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await page.getByRole("radio", { name: "4 out of 5 stars" }).check();
-  await page.getByLabel("Anything you’d tell another diver?").fill(comment);
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByLabel(diver("reviews.commentLabel")).fill(comment);
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
   await expect(page.getByText(diver("reviews.savedPending"))).toBeVisible();
 
   // Unmoderated words are not on the shop's public page.
@@ -142,8 +142,8 @@ test("a review carrying words waits for staff, and publishing it puts it on the 
   const scrolledTo = await page.evaluate(() => window.scrollY);
   expect(scrolledTo).toBeGreaterThan(0);
 
-  await card.getByRole("button", { name: "Publish" }).click();
-  await expect(page.getByText("Review published to your schedule page")).toBeVisible();
+  await card.getByRole("button", { name: staff("reviews.publish") }).click();
+  await expect(page.getByText(staff("reviews.notice.published"))).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolledTo);
   // And the outcome is not smuggled onto the URL either, which is the other
   // half of what the redirect used to do.
@@ -164,9 +164,9 @@ test("a review carrying words waits for staff, and publishing it puts it on the 
 
   // Featuring a review is rare, so it waits behind the row's own disclosure
   // rather than standing on every published row.
-  await expect(card.getByRole("button", { name: "Mark as standout" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: staff("reviews.markStandout") })).toHaveCount(0);
   await card.getByRole("button", { name: /^More for/ }).click();
-  const standout = card.getByRole("button", { name: "Mark as standout" });
+  const standout = card.getByRole("button", { name: staff("reviews.markStandout") });
   await expect(standout).toBeVisible();
   // Read **after** the control is in view, for the same reason the publish tap
   // above is: reaching for a control that arrived with the disclosure is itself
@@ -176,10 +176,10 @@ test("a review carrying words waits for staff, and publishing it puts it on the 
   const scrolledToStandout = await page.evaluate(() => window.scrollY);
   expect(scrolledToStandout).toBeGreaterThan(0);
   await standout.click();
-  await expect(page.getByText("Review marked as standout")).toBeVisible();
+  await expect(page.getByText(staff("reviews.notice.standout"))).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolledToStandout);
   await letToastExpire(page);
-  await expect(page.getByText("Review marked as standout")).toBeHidden();
+  await expect(page.getByText(staff("reviews.notice.standout"))).toBeHidden();
 
   // Signed out again, the diver-facing schedule now carries it.
   await page.context().clearCookies();
@@ -205,7 +205,9 @@ test.describe("as owner, reviews list", () => {
         .locator("li")
         .filter({ hasText: comment }),
     ).toHaveCount(1);
-    await expect(published.getByRole("button", { name: "Hide this review" })).toHaveCount(0);
+    await expect(published.getByRole("button", { name: staff("reviews.hideConfirm") })).toHaveCount(
+      0,
+    );
     // Hiding states a case (ADR 20260813-review-moderation-has-a-floor): the
     // rare acts wait behind the row's own "⋯", and the act is recorded with whichever
     // reason the shop chose — the picker takes the list's place in the same
@@ -213,11 +215,13 @@ test.describe("as owner, reviews list", () => {
     // land-then-undo actions (docs/design/principles.md #7) and offers Undo
     // from a toast.
     await published.getByRole("button", { name: /^More for/ }).click();
-    await published.getByRole("button", { name: "Hide", exact: true }).click();
-    await expect(published.getByLabel("What happened")).toHaveCount(0);
-    await published.getByLabel("Why are you taking it down?").selectOption("spam");
-    await published.getByRole("button", { name: "Hide this review" }).click();
-    await expect(page.getByRole("status").getByText("Review hidden")).toBeVisible();
+    await published.getByRole("button", { name: staff("reviews.hide"), exact: true }).click();
+    await expect(published.getByLabel(staff("reviews.hideNoteLabel"))).toHaveCount(0);
+    await published.getByLabel(staff("reviews.hideReasonLabel")).selectOption("spam");
+    await published.getByRole("button", { name: staff("reviews.hideConfirm") }).click();
+    await expect(
+      page.getByRole("status").getByText(staff("reviews.notice.hiddenToast")),
+    ).toBeVisible();
     // The row leaves the Published group on the revalidate — no page bounce and
     // no badge, and the toast above is what says what happened.
     //
@@ -248,10 +252,10 @@ test.describe("as owner, reviews list", () => {
       .filter({ visible: true });
     // Publish is the one act a waiting row is on the page for, and it is the
     // only one standing on the row; Hide waits behind the row's disclosure.
-    await expect(waiting.getByRole("button", { name: "Publish" })).toBeVisible();
-    await expect(waiting.getByText("Hide", { exact: true })).toHaveCount(0);
+    await expect(waiting.getByRole("button", { name: staff("reviews.publish") })).toBeVisible();
+    await expect(waiting.getByText(staff("reviews.hide"), { exact: true })).toHaveCount(0);
     await waiting.getByRole("button", { name: /^More for/ }).click();
-    await expect(waiting.getByText("Hide", { exact: true })).toBeVisible();
+    await expect(waiting.getByText(staff("reviews.hide"), { exact: true })).toBeVisible();
   });
 
   test("hiding a review can be undone from the toast", async ({ page }) => {
@@ -260,14 +264,14 @@ test.describe("as owner, reviews list", () => {
     const comment = SEEDED_REVIEW;
     const published = page.locator("li").filter({ hasText: comment }).filter({ visible: true });
     await published.getByRole("button", { name: /^More for/ }).click();
-    await published.getByRole("button", { name: "Hide", exact: true }).click();
-    await published.getByLabel("Why are you taking it down?").selectOption("wrong_subject");
-    await published.getByRole("button", { name: "Hide this review" }).click();
+    await published.getByRole("button", { name: staff("reviews.hide"), exact: true }).click();
+    await published.getByLabel(staff("reviews.hideReasonLabel")).selectOption("wrong_subject");
+    await published.getByRole("button", { name: staff("reviews.hideConfirm") }).click();
     const toast = page.getByRole("status");
-    await expect(toast.getByText("Review hidden")).toBeVisible();
+    await expect(toast.getByText(staff("reviews.notice.hiddenToast"))).toBeVisible();
 
     await toast.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByText("Review published to your schedule page")).toBeVisible();
+    await expect(page.getByText(staff("reviews.notice.published"))).toBeVisible();
     // Back in the Published group, which is the only place this page writes
     // that word — asked of the group rather than of the row, because the row
     // deliberately says nothing about its own state.
@@ -291,8 +295,8 @@ test("a weekend's held reviews can be cleared in one pass, not one button at a t
   await page.clock.install({ time: E2E_FROZEN_CLOCK });
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
-  await page.getByLabel("Anything you’d tell another diver?").fill(comment);
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByLabel(diver("reviews.commentLabel")).fill(comment);
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
 
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/reviews");
@@ -312,7 +316,9 @@ test("a weekend's held reviews can be cleared in one pass, not one button at a t
   });
   await clearAll.click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") }),
+  ).toBeVisible();
   const outcome = page.getByText(staff("reviews.notice.publishedMany", { count }));
   await expect(outcome).toBeVisible();
   // Nothing is waiting any more, so the group and the act it carried are both
@@ -370,13 +376,15 @@ test.describe("as owner, the worklist leads", () => {
    */
   test("says how the shop is rated exactly once", async ({ page }) => {
     await page.goto("/shop/blue-mantis/reviews");
-    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
+    await page
+      .getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") })
+      .waitFor();
     await expect(page.getByText(/average across \d+ published review/)).toHaveCount(1);
     // The tiles, and the region that grouped them, are gone.
     await expect(page.getByRole("region", { name: "Rating overview" })).toHaveCount(0);
     await expect(page.getByText("Public rating")).toHaveCount(0);
     // And so is the filter row: the groups are the filter.
-    await expect(page.getByRole("link", { name: "All reviews" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: diver("reviews.allTitle") })).toHaveCount(0);
   });
 
   test("a published review carries no state pill — its group says so", async ({ page }) => {
@@ -392,7 +400,7 @@ test.describe("as owner, the worklist leads", () => {
     // Hide is a rare act behind the row's own disclosure now, not a link
     // standing on every published row.
     await published.getByRole("button", { name: /^More for/ }).click();
-    await expect(published.getByText("Hide", { exact: true })).toBeVisible();
+    await expect(published.getByText(staff("reviews.hide"), { exact: true })).toBeVisible();
   });
 });
 
@@ -439,7 +447,7 @@ test("the public review count opens all reviews without trip names", async ({ pa
   await expect(reviewsLink).toHaveAttribute("href", "/s/blue-mantis/reviews");
   await reviewsLink.click();
 
-  const heading = page.getByRole("heading", { level: 1, name: "All reviews" });
+  const heading = page.getByRole("heading", { level: 1, name: diver("reviews.allTitle") });
   await expect(heading).toBeVisible();
   // The archive joins the display scale, and keeps the aggregate to the count;
   // the hero owns the average-plus-count line (ADR

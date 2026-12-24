@@ -67,16 +67,16 @@ async function addDiver(
   duplicate = false,
 ): Promise<string> {
   await page.goto("/shop/blue-mantis/divers?add=1");
-  await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
-  await page.getByLabel("Full name").fill(fields.name);
+  await page.getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") }).waitFor();
+  await page.getByLabel(staff("divers.page.fullNameLabel")).fill(fields.name);
   await page.getByLabel("Email").fill(fields.email);
   await page.getByLabel("Phone").fill(fields.phone);
-  await page.getByRole("button", { name: "Add diver", exact: true }).click();
+  await page.getByRole("button", { name: staff("divers.page.addDiver"), exact: true }).click();
   if (duplicate) {
     await page
       .getByRole("heading", { name: new RegExp(`^Is this the same ${fields.name}\\?`) })
       .waitFor();
-    await page.getByRole("button", { name: "Create new diver anyway" }).click();
+    await page.getByRole("button", { name: staff("divers.page.confirmMatchesSubmit") }).click();
   }
   await page.waitForURL(/\/shop\/blue-mantis\/divers\/[0-9a-f-]{36}(\?|$)/);
   return new URL(page.url()).pathname;
@@ -114,13 +114,15 @@ test("staff merge a duplicate diver into the record they keep, choosing which em
 
   await page.goto(duplicate);
   const panel = page.locator("#merge");
-  await expect(panel.getByRole("heading", { name: "Possible duplicate records" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: staff("divers.merge.heading") })).toBeVisible();
   // The reasons render as one line, strongest first: the shared phone, then the name.
   await expect(panel.getByText("Same phone number · Same name", { exact: true })).toBeVisible();
   await panel.getByRole("link", { name: `Compare with ${name}` }).click();
 
-  await page.getByRole("heading", { level: 1, name: "Merge duplicate records" }).waitFor();
-  await expect(page.getByRole("heading", { name: "What moves to the kept record" })).toBeVisible();
+  await page.getByRole("heading", { level: 1, name: staff("divers.mergePreview.title") }).waitFor();
+  await expect(
+    page.getByRole("heading", { name: staff("divers.mergePreview.movesHeading") }),
+  ).toBeVisible();
   // The two emails disagree, so each is a choice; the kept record's is preselected.
   const keepKept = page.getByRole("radio", { name: "Keep quorrax.kept@example.com" });
   const keepDuplicate = page.getByRole("radio", { name: "Keep quorrax.counter@example.com" });
@@ -169,7 +171,7 @@ test("the preview refuses a pair already merged by sending the stale link to the
   const preview = `${duplicate}/merge/${keptId}`;
 
   await page.goto(preview);
-  await page.getByRole("heading", { level: 1, name: "Merge duplicate records" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: staff("divers.mergePreview.title") }).waitFor();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: `Merge into ${name}` }).click();
   await page.waitForURL((url) => url.pathname === kept);

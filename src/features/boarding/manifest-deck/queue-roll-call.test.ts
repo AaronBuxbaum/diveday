@@ -175,7 +175,7 @@ describe("queueRollCallOnPhone", () => {
 
   it.each([
     [new OfflineManifestError("unavailable"), "no_copy"],
-    [new OfflineManifestError("not_allowed"), "not_allowed"],
+    [new OfflineManifestError("not_allowed"), "error"],
     [new OfflineManifestError("expired"), "error"],
     [new Error("disk full"), "error"],
     [Object.assign(new Error("not the store's"), { code: "not_allowed" }), "error"],
@@ -183,6 +183,21 @@ describe("queueRollCallOnPhone", () => {
     load.mockResolvedValue(savedCopy());
     append.mockRejectedValue(error);
     expect(await queueRollCallOnPhone({ ...tap, subject: { bookingId: "b-priya" } })).toEqual({
+      ok: false,
+      reason,
+    });
+  });
+
+  it.each([
+    ["holds as blocked", "blocked", "b-priya", "blocked"],
+    ["holds as ready", "ready", "b-priya", "error"],
+    ["never held", "blocked", "b-booked-later", "error"],
+  ] as const)("reads a refusal of a diver the copy %s", async (_, status, bookingId, reason) => {
+    const copy = savedCopy();
+    for (const diver of copy.snapshot.manifests[0]?.divers ?? []) diver.readiness.status = status;
+    load.mockResolvedValue(copy);
+    append.mockRejectedValue(new OfflineManifestError("not_allowed"));
+    expect(await queueRollCallOnPhone({ ...tap, subject: { bookingId } })).toEqual({
       ok: false,
       reason,
     });

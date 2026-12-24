@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import {
   offlineCopySaved,
@@ -11,6 +12,8 @@ import {
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
 import { eveningAnswer } from "./wire-shapes";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The evening, on the shop home** — ADR 20260827-clearwater-surface-language,
@@ -38,7 +41,9 @@ test.describe("the evening on the home", () => {
     await page.goto("/shop/blue-mantis");
     await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
 
-    await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: staff("closeout.takings.heading") })).toHaveCount(
+      0,
+    );
   });
 
   test("names divers and crew in the homecoming line once every count has closed", async ({
@@ -83,13 +88,15 @@ test.describe("the evening on the home", () => {
     // nothing on the page reads the day as over.
     await page.goto("/shop/blue-mantis");
     await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
-    await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: staff("closeout.takings.heading") })).toHaveCount(
+      0,
+    );
 
     await page.goto(`/shop/blue-mantis/trips/${justIn.id}/manifest`);
     await offlineCopySaved(page);
     await openDeckDetails(page);
     const home = page
-      .getByRole("region", { name: "Where the boat is", exact: true })
+      .getByRole("region", { name: staff("manifest.stage.legend"), exact: true })
       .getByRole("button", { name: "Home", exact: true });
     await home.click();
     // The strip's own pressed state is what the server sent back, so it is the
@@ -98,7 +105,9 @@ test.describe("the evening on the home", () => {
     await expect(home).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/shop/blue-mantis");
-    await expect(page.getByRole("region", { name: "What today made" })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: staff("closeout.takings.heading") }),
+    ).toBeVisible();
     await expect(
       page.getByText(/^All boats are home: \d+ passengers and \d+ crew out, \d+ back\.$/),
     ).toBeVisible();
@@ -150,7 +159,7 @@ test.describe("the evening on the home", () => {
     await seedFacts(request, ["evening"]);
     await page.goto("/shop/blue-mantis");
 
-    const takings = page.getByRole("region", { name: "What today made" });
+    const takings = page.getByRole("region", { name: staff("closeout.takings.heading") });
     await expect(takings).toBeVisible();
     // A money figure inside that region, not merely its words. The seeded day
     // sells seats, so this is a real number rather than a formatted zero — the
@@ -173,7 +182,9 @@ test.describe("the evening on the home", () => {
     // rendered an evening at all — without it the absence below would pass on
     // a redirect, an error, or a morning.
     await expect(page.getByText(/^This recap /).first()).toBeVisible();
-    await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: staff("closeout.takings.heading") })).toHaveCount(
+      0,
+    );
     // And nothing stands in its place saying a number is being withheld: that
     // would tell the crew precisely what the gate exists not to tell them.
     // The takings' own tips sentence is the one held back; the captain's line
@@ -197,8 +208,12 @@ test.describe("the clock fixture", () => {
     await clock.toEvening();
     await signInAsOwner(page);
     await page.goto("/shop/blue-mantis");
-    await expect(page.getByText("Still out", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("region", { name: "What today made" })).toHaveCount(0);
+    await expect(
+      page.getByText(staff("closeout.departures.status.still_out"), { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("closeout.takings.heading") })).toHaveCount(
+      0,
+    );
   });
 
   test("starts the next test back on the frozen clock", async ({ request }) => {

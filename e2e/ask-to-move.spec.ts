@@ -1,17 +1,19 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
   createTrip,
   daysFromNow,
   e2eNow,
-  openRosterDetails,
   openTripAbout,
   openTripAboutRow,
-  rosterRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 const diver = diverTranslator("en-US");
 
@@ -46,8 +48,8 @@ test.describe("ask to move", () => {
     await page.locator("li").filter({ hasText: title }).getByRole("link").click();
     await openTripAbout(page);
     await openTripAboutRow(page, "Who can book");
-    await page.getByLabel("Require payment to board").check();
-    await page.getByRole("button", { name: "Save requirements" }).click();
+    await page.getByLabel(staff("trips.requirements.requirePayment")).check();
+    await page.getByRole("button", { name: staff("trips.requirements.save") }).click();
     await expect(page.getByRole("status")).toContainText("requirements updated");
     const tripUrl = page.url();
 
@@ -57,7 +59,7 @@ test.describe("ask to move", () => {
     const readyUrl = page.url().split("?")[0] ?? "";
 
     // Unpaid, a cancel costs nothing: there is nothing to ask instead.
-    await expect(page.getByRole("button", { name: "Ask to move" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: diver("ready.moveAsk.action") })).toHaveCount(0);
     await expect(page.getByRole("link", { name: diver("ready.moveAsk.changePlans") })).toHaveCount(
       0,
     );
@@ -85,7 +87,7 @@ test.describe("ask to move", () => {
       await route.continue();
     });
     try {
-      await row.getByRole("button", { name: "Update" }).click();
+      await row.getByRole("button", { name: staff("trips.roster.paymentUpdate") }).click();
       await paymentStarted.promise;
       // The real request is still held: the picked value is not a saved receipt.
       await expect(row.getByRole("combobox", { name: "Payment status" })).toHaveValue("paid");
@@ -110,8 +112,8 @@ test.describe("ask to move", () => {
     await page.getByRole("link", { name: diver("ready.moveAsk.changePlans") }).click();
     await expect(page.locator("#move-ask")).toBeFocused();
     await expect(page.getByText(/Can’t make this date\? Ask .+ to move you/)).toBeVisible();
-    await page.getByLabel("Dates that would work").fill("Any Saturday in August");
-    await page.getByRole("button", { name: "Ask to move" }).click();
+    await page.getByLabel(diver("ready.moveAsk.noteLabel")).fill("Any Saturday in August");
+    await page.getByRole("button", { name: diver("ready.moveAsk.action") }).click();
     await expect(page.getByText(diver("ready.moveAsk.sent"))).toBeVisible();
     const receipt = page.locator("#move-ask");
     await expect(
@@ -126,12 +128,12 @@ test.describe("ask to move", () => {
     await page.reload();
     await expect(receipt.getByText("Any Saturday in August", { exact: true })).toBeVisible();
     await expect(receipt.locator("time")).toHaveAttribute("datetime", sentAt ?? "");
-    await expect(page.getByRole("button", { name: "Ask to move" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: diver("ready.moveAsk.action") })).toHaveCount(0);
     await expect(page.getByRole("link", { name: diver("ready.moveAsk.changePlans") })).toHaveCount(
       0,
     );
     // The cancel is still the diver's own, beneath it.
-    await expect(page.getByRole("button", { name: "Cancel my seat" })).toBeVisible();
+    await expect(page.getByRole("button", { name: diver("ready.cancelSpot") })).toBeVisible();
 
     await page.goto("/shop/blue-mantis/inbox");
     const ask = page.locator("li").filter({ hasText: "Rafa Ortiz" });
@@ -151,7 +153,7 @@ test.describe("ask to move", () => {
     await expect(doneAsk).toBeVisible();
     await doneAsk.getByRole("button", { name: "More for the message from Rafa Ortiz" }).click();
     await expect(
-      page.getByRole("button", { name: "Move back to waiting", exact: true }),
+      page.getByRole("button", { name: staff("inbox.done.reopen"), exact: true }),
     ).toBeVisible();
     await page.goto(readyUrl);
     await expect(page.getByRole("button", { name: diver("ready.moveAsk.action") })).toBeVisible();

@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
+import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { PARTY_FORM, partyMemberField } from "@/lib/bookings/seat-party-form";
+import { keysOf } from "@/lib/platform/typed-record";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { PartyRows } from "./PartyRows";
@@ -24,6 +28,22 @@ afterEach(() => {
 });
 
 describe("PartyRows", () => {
+  it("offers no press the page would lose before it is live", () => {
+    const served = document.createElement("div");
+    served.innerHTML = renderToString(
+      <StaffIntlProvider
+        locale="en-US"
+        timeZone="America/New_York"
+        namespaces={keysOf(STAFF_MESSAGES["en-US"])}
+      >
+        <PartyRows keptScope={SCOPE} restore={false} dobMax="2026-10-17" />
+      </StaffIntlProvider>,
+    );
+    expect(served.querySelector("button")).toBeDisabled();
+    renderRows(false);
+    expect(screen.getByRole("button", { name: "Add another person" })).toBeEnabled();
+  });
+
   it("asks each person what they are coming as, defaulting to Diver", async () => {
     renderRows(false);
     await userEvent.click(screen.getByRole("button", { name: "Add another person" }));

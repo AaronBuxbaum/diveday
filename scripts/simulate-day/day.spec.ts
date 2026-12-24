@@ -20,12 +20,12 @@ import {
   openManifestPerson,
   openThreadStep,
   personPanel,
-  rosterRow,
   STAFF_DAY_HEADING,
   signInAs,
   threadStatus,
   tripPathByTitle,
 } from "../../e2e/helpers";
+import { rosterRow } from "../../e2e/roster-helpers";
 import { E2E_CRON_SECRET, E2E_TEST_ROUTE_SECRET } from "../../e2e/servers";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "../../src/db/seed/clock";
 import { diverTranslator } from "../../src/i18n/messages";

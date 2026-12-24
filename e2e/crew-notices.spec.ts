@@ -1,7 +1,10 @@
 import type { APIRequestContext } from "@playwright/test";
 import { z } from "zod";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openTripAbout, tripPathByTitle } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -51,8 +54,11 @@ test.describe("a crew member put on a departure", () => {
     // budget could not spare on a loaded machine.
     await page.goto(`${await tripPathByTitle(page, SHOP, title)}?view=edit`);
     await openTripAbout(page);
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: CREW });
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: CREW });
     await expect(page.getByRole("button", { name: `Unassign ${CREW}` })).toBeVisible();
 
     const owed = await preview(request, CREW);
@@ -67,7 +73,7 @@ test.describe("a crew member put on a departure", () => {
     );
 
     await page.getByRole("button", { name: `Unassign ${CREW}` }).click();
-    await expect(page.getByLabel("Assign crew")).toBeVisible();
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toBeVisible();
     await expect(page.getByRole("button", { name: `Unassign ${CREW}` })).toHaveCount(0);
 
     // On, then off, before it settled: the same departure is no longer news.

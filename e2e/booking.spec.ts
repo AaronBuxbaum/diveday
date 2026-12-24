@@ -8,21 +8,18 @@ import {
   daysFromNow,
   e2eNow,
   findTripOnBoard,
-  guestAction,
-  openBookingActions,
   openFirstBookableScheduleTrip,
   openNamedScheduleTrip,
-  openRosterDetails,
   openTripAbout,
   openTripAboutRow,
   openTripActivity,
   openTripFromBoard,
   openTripMore,
-  rosterRow,
   signInAsOwner,
   signOut,
   threadStatus,
 } from "./helpers";
+import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
 
 // Sentences come from the bundles by key, so a rewording does not break the walk.
 const diver = diverTranslator("en-US");
@@ -77,7 +74,7 @@ test.describe("staff", () => {
     // departures — day rules and other lists on the page never carry a
     // trip's title.
     await page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: title })
       .getByRole("link")
@@ -96,13 +93,15 @@ test.describe("staff", () => {
     // and the card's pay line, both `formatMoneyScanned`. A lone diver with
     // nothing added has no fare line, which would only repeat the pay line.
     await expect(page.getByText("$120", { exact: true })).toHaveCount(2);
-    await expect(page.getByLabel("Grab a seat").getByText("$120", { exact: true })).toHaveCount(1);
+    await expect(
+      page.getByLabel(diver("booking.heading")).getByText("$120", { exact: true }),
+    ).toHaveCount(1);
     await expect(page.getByText("$120.00", { exact: true })).toHaveCount(0);
     await choosePartySize(page, 2);
     await page.getByLabel("Name", { exact: true }).fill("Nora Quinn");
     await page.getByLabel("Email", { exact: true }).fill(`nora-${e2eNow().getTime()}@example.com`);
     await page.getByLabel("Diver 2 name").fill("Sam Quinn");
-    await page.getByLabel("Use the main contact’s email for this diver").uncheck();
+    await page.getByLabel(diver("party.useMainContactEmail")).uncheck();
     await page.getByLabel("Diver 2 email").fill(`sam-${e2eNow().getTime()}@example.com`);
     await page.getByRole("button", { name: "Book 2 seats" }).click();
     // Booking lands on the diver's own readiness page, not a branch of the
@@ -132,12 +131,14 @@ test.describe("staff", () => {
     const confirmationBox = await page
       .getByRole("heading", { name: /You’ve got a seat, Nora/ })
       .boundingBox();
-    const packBox = await page.getByRole("heading", { name: "Pack with confidence" }).boundingBox();
+    const packBox = await page
+      .getByRole("heading", { name: diver("trip.packTitle") })
+      .boundingBox();
     expect(confirmationBox?.y ?? 0).toBeLessThan(packBox?.y ?? Number.POSITIVE_INFINITY);
 
     // The waiver is the real next step, and the checklist signs it in place:
     // on the diver's own link, never a second one (issue #2743).
-    await page.getByRole("button", { name: "Sign your waiver" }).click();
+    await page.getByRole("button", { name: diver("waiver.independentTitle") }).click();
     await expect(page).toHaveURL(/\/ready\/[^/]+\/waiver$/);
     await expect(page.getByRole("button", { name: diver("waiver.signButton") })).toBeVisible();
     await page.getByRole("link", { name: diver("waiver.backToPrep") }).click();
@@ -168,14 +169,18 @@ test.describe("staff", () => {
     await openBookingActions(noraRow);
     await guestAction(noraRow, "Cancel booking");
     await expect(noraRow).toContainText("Remove Nora Quinn from this trip?");
-    await noraRow.getByRole("button", { name: "Never mind" }).click();
+    await noraRow.getByRole("button", { name: diver("words.dismiss.neverMind") }).click();
     await expect(page.getByText("Nora Quinn").first()).toBeVisible();
 
     await openRosterDetails(noraRow);
     await openBookingActions(noraRow);
     await guestAction(noraRow, "Cancel booking");
-    await noraRow.getByRole("button", { name: "Yes, cancel booking" }).click();
-    await expect(page.getByRole("status")).toContainText("Booking canceled");
+    await noraRow
+      .getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      staff("divers.file.sentKind.booking_cancelled"),
+    );
     // Scoped to the roster: removals now also write the trip activity trail
     // ("… removed Nora Quinn from the trip"), so the name legitimately stays
     // on the page — what must be gone is her seat.
@@ -216,9 +221,11 @@ test.describe("staff", () => {
     // Overview); no prediction is published yet, so the toggle reads "Publish".
     await openTripAbout(page);
     await openTripAboutRow(page, "Conditions");
-    await page.getByRole("checkbox", { name: "Conditions hold" }).check();
-    await page.getByLabel("Conditions overview").fill("The captain is watching a passing squall.");
-    await page.getByRole("button", { name: "Publish crew prediction" }).click();
+    await page.getByRole("checkbox", { name: staff("trips.conditions.holdLabel") }).check();
+    await page
+      .getByLabel(staff("trips.conditions.overviewLabel"))
+      .fill("The captain is watching a passing squall.");
+    await page.getByRole("button", { name: staff("trips.conditions.publish") }).click();
     // Two live regions now: the toast, and the divers' notice with its Undo.
     await expect(
       page.getByRole("status").filter({ hasText: staff("trips.notices.conditions") }),
@@ -227,7 +234,7 @@ test.describe("staff", () => {
 
     await page.goto(`/s/blue-mantis/trips/${tripId}`);
     await expect(
-      page.getByRole("heading", { name: "This trip is on a conditions hold" }),
+      page.getByRole("heading", { name: diver("trip.conditionsHoldHeading") }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: /Nothing to book here yet/ })).toBeVisible();
     await expect(page.getByLabel("People", { exact: true })).toHaveCount(0);
@@ -264,7 +271,7 @@ test.describe("staff", () => {
     await openTripAboutRow(page, "Name and description");
     await page.getByLabel("Title").fill(renamed);
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByRole("status")).toContainText("Changes saved");
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.saved"));
     await expect(page.getByRole("heading", { name: renamed })).toBeVisible();
     const manageUrl = page.url();
 
@@ -272,10 +279,10 @@ test.describe("staff", () => {
     // Standing a departure down is a rare act, so it lives in the About
     // panel's "More for this departure" list now (slice B).
     await openTripMore(page);
-    await page.getByRole("button", { name: "Cancel this trip", exact: true }).click();
+    await page.getByRole("button", { name: staff("trips.about.cancel"), exact: true }).click();
     // Standing a departure down states its cost and takes a second tap
     // (`InlineConfirm`) — no dialog, and the door is the sentence.
-    await page.getByRole("button", { name: "Yes, cancel this trip" }).click();
+    await page.getByRole("button", { name: staff("trips.detail.cancelConfirm") }).click();
     // The cancellation badge is in the shared masthead and keeps the state
     // visible after the redirect; match the word rather than the lifecycle
     // notice, which is also present on this page.
@@ -291,8 +298,8 @@ test.describe("staff", () => {
     ).toHaveCount(0);
 
     await page.goto(manageUrl);
-    await page.getByRole("button", { name: "Reinstate trip" }).click();
-    await expect(page.getByRole("status")).toContainText("The trip is back on the schedule.");
+    await page.getByRole("button", { name: staff("trips.detail.reinstate") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("trips.notices.reinstated"));
     await page.goto(tripWeek);
     await expect(
       page.locator("[data-week-board]").getByRole("link", { name: renamed, exact: true }),
@@ -312,8 +319,8 @@ test("a full boat lets a diver join the wait list without taking a seat", async 
     .filter({ hasText: "Wreck Trip — Spiegel Grove" })
     .getByRole("link", { name: "Wreck Trip — Spiegel Grove" })
     .click();
-  await expect(page.getByRole("heading", { name: "This boat’s full" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Join the wait list" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("booking.fullHeading") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("booking.waitlistHeading") })).toBeVisible();
   // The panel is the fact, the alternatives and a name-and-email wait list
   // (visual review 2026-10-24, B57): the last-minute list keeps its own door
   // on the schedule, not here.
@@ -325,7 +332,7 @@ test("a full boat lets a diver join the wait list without taking a seat", async 
   await page
     .getByRole("textbox", { name: "Email" })
     .fill(`waitlist-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Join the wait list" }).click();
+  await page.getByRole("button", { name: diver("booking.waitlistHeading") }).click();
   await expect(page.getByRole("heading", { name: /You’re on the wait list, Nora/ })).toBeVisible();
   // A wait list is a set of leads the shop works, not a queue a diver holds a
   // place in (ADR 20260813-wait-list-is-a-lead-list). The confirmation may not
@@ -363,7 +370,7 @@ test("a parent books themselves and two children with one email", async ({ page 
   // No address is asked for, or invented, for either child.
   await expect(page.getByLabel("Diver 2 email")).toHaveCount(0);
   await expect(page.getByLabel("Diver 3 email")).toHaveCount(0);
-  for (const box of await page.getByLabel("Use the main contact’s email for this diver").all()) {
+  for (const box of await page.getByLabel(diver("party.useMainContactEmail")).all()) {
     await expect(box).toBeChecked();
   }
 

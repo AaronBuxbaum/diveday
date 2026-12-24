@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The AI switch says why it stays dark** (Aaron, 2026-10-23): the switch read
@@ -14,7 +17,9 @@ test("the AI switch names why suggestions stay hidden, and draws no notes box", 
 }) => {
   await page.goto(`/shop/${privateShop.slug}/settings/features`);
   const row = page.locator("li#claudeSuggestions");
-  await expect(row.getByLabel("Show AI suggestions")).toBeChecked();
+  await expect(
+    row.getByLabel(staff("settings.main.features.claudeSuggestions.label")),
+  ).toBeChecked();
   await expect(row.getByText(/^AI isn.t connected on this server yet/)).toBeVisible();
   await expect(page.locator("li#replyNotes")).toHaveCount(0);
 });

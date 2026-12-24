@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openCounterFor, openRosterDetails, rosterRow } from "./helpers";
+import { openCounterFor } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 
 const t = staffTranslator("en-US");
@@ -74,7 +75,7 @@ test.describe("available paper passes", () => {
     await page.getByRole("link", { name: t("trips.clock.ready.paperPasses") }).click();
     const arrived = await rosterRow(page, "Diego Alvarez");
     await openRosterDetails(arrived);
-    await arrived.getByRole("link", { name: "Print a pass" }).click();
+    await arrived.getByRole("link", { name: t("print.counter.passDoor") }).click();
     await expect(page.locator(".paper-sheet").getByText("Diego Alvarez").first()).toBeVisible();
   });
 });

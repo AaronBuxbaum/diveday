@@ -86,7 +86,7 @@ const SHOP_CERTIFIED_DIVES: readonly {
 /**
  * **Two cards the shop issued**: a weekend Rescue Diver course that
  * finished in the last fortnight, both students certified by the instructor
- * on the second afternoon, the way `issueShopCertification` writes it, so
+ * on the second afternoon, the way `issueShopCard` writes it, so
  * their recaps carry the card and Reports counts them as certified here.
  */
 // length-ok: over the limit when the rule was set

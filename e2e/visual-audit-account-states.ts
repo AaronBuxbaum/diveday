@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
 import { seedFacts } from "./shop-facts";
 import type { AuditCapture } from "./visual-audit-capture";
+
+const staff = staffTranslator("en-US");
 
 const copy = diverTranslator("en-US");
 
@@ -35,10 +38,12 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
     }) => {
       const token = await accountLink(page, privateShop.ownerEmail, "email_verification");
       await page.goto(`/verify/${token}`);
-      await page.getByRole("button", { name: "Confirm my email" }).waitFor();
+      await page.getByRole("button", { name: copy("account.verify.submit") }).waitFor();
       await capture(page, "account-verify-active", "light");
-      await page.getByRole("button", { name: "Confirm my email" }).click();
-      await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+      await page.getByRole("button", { name: copy("account.verify.submit") }).click();
+      await expect(
+        page.getByRole("heading", { name: copy("account.verify.confirmedTitle") }),
+      ).toBeVisible();
       await capture(page, "account-verify-confirmed", "light");
       await page.goto(`/verify/${token}`);
       await page.getByRole("heading", { name: copy("common.deadLinkHeading") }).waitFor();
@@ -51,20 +56,26 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
     }) => {
       const token = await accountLink(page, privateShop.ownerEmail, "password_reset");
       await page.goto(`/reset-password/${token}`);
-      await page.getByRole("button", { name: "Set new password" }).waitFor();
+      await page.getByRole("button", { name: copy("account.resetPassword.submit") }).waitFor();
       await capture(page, "account-reset-active", "light");
       await page.goto(`/reset-password/${token}?error=password_too_short`);
-      await expect(page.getByLabel("New password", { exact: true })).toHaveAttribute(
+      await expect(
+        page.getByLabel(copy("account.resetPassword.newPassword"), { exact: true }),
+      ).toHaveAttribute("aria-invalid", "true");
+      await capture(page, "account-reset-password-too-short", "light");
+      await page.goto(`/reset-password/${token}?error=passwords_mismatch`);
+      await expect(page.getByLabel(copy("account.resetPassword.confirmPassword"))).toHaveAttribute(
         "aria-invalid",
         "true",
       );
-      await capture(page, "account-reset-password-too-short", "light");
-      await page.goto(`/reset-password/${token}?error=passwords_mismatch`);
-      await expect(page.getByLabel("Confirm new password")).toHaveAttribute("aria-invalid", "true");
       await capture(page, "account-reset-passwords-mismatch", "light");
-      await page.getByLabel("New password", { exact: true }).fill("reef-review-password-123");
-      await page.getByLabel("Confirm new password").fill("reef-review-password-123");
-      await page.getByRole("button", { name: "Set new password" }).click();
+      await page
+        .getByLabel(copy("account.resetPassword.newPassword"), { exact: true })
+        .fill("reef-review-password-123");
+      await page
+        .getByLabel(copy("account.resetPassword.confirmPassword"))
+        .fill("reef-review-password-123");
+      await page.getByRole("button", { name: copy("account.resetPassword.submit") }).click();
       await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}`));
       await page.goto(`/reset-password/${token}`);
       await page.getByRole("heading", { name: copy("common.deadLinkHeading") }).waitFor();
@@ -82,27 +93,35 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
       await page.goto(`/shop/${privateShop.slug}/settings/team`);
       const invite = page.locator("#invite");
       await invite.locator("summary").click();
-      await invite.getByLabel("Full name").fill("Rosa Delgado");
-      await invite.getByLabel("Email").fill(email);
-      await invite.getByLabel("Instructor", { exact: true }).check();
-      await invite.getByRole("button", { name: "Send invite" }).click();
-      await expect(page.getByText("Invite sent")).toBeVisible();
+      await invite.getByLabel(staff("settings.team.invite.fullNameLabel")).fill("Rosa Delgado");
+      await invite.getByLabel(staff("settings.team.invite.emailLabel")).fill(email);
+      await invite
+        .getByLabel(staff("settings.team.roleLabels.instructor"), { exact: true })
+        .check();
+      await invite.getByRole("button", { name: staff("settings.team.invite.submit") }).click();
+      await expect(page.getByText(staff("settings.team.notice.invited"))).toBeVisible();
       const token = await accountLink(page, email, "invite");
       await page.goto(`/invite/${token}`);
-      await page.getByRole("button", { name: "Set password & sign in" }).waitFor();
+      await page.getByRole("button", { name: copy("account.invite.submit") }).waitFor();
       await capture(page, "account-invite-active", "light");
       await page.goto(`/invite/${token}?error=password_too_short`);
-      await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute(
+      await expect(
+        page.getByLabel(copy("account.common.password"), { exact: true }),
+      ).toHaveAttribute("aria-invalid", "true");
+      await capture(page, "account-invite-password-too-short", "light");
+      await page.goto(`/invite/${token}?error=passwords_mismatch`);
+      await expect(page.getByLabel(copy("account.invite.confirmPassword"))).toHaveAttribute(
         "aria-invalid",
         "true",
       );
-      await capture(page, "account-invite-password-too-short", "light");
-      await page.goto(`/invite/${token}?error=passwords_mismatch`);
-      await expect(page.getByLabel("Confirm password")).toHaveAttribute("aria-invalid", "true");
       await capture(page, "account-invite-passwords-mismatch", "light");
-      await page.getByLabel("Password", { exact: true }).fill("reef-review-password-123");
-      await page.getByLabel("Confirm password").fill("reef-review-password-123");
-      await page.getByRole("button", { name: "Set password & sign in" }).click();
+      await page
+        .getByLabel(copy("account.common.password"), { exact: true })
+        .fill("reef-review-password-123");
+      await page
+        .getByLabel(copy("account.invite.confirmPassword"))
+        .fill("reef-review-password-123");
+      await page.getByRole("button", { name: copy("account.invite.submit") }).click();
       await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}`));
       await page.goto(`/invite/${token}`);
       await page.getByRole("heading", { name: copy("common.deadLinkHeading") }).waitFor();
@@ -114,9 +133,13 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
       privateShop,
     }) => {
       await page.goto(`/shop/${privateShop.slug}/settings#contact`);
-      await page.getByLabel("Contact email").fill("desk.review@example.com");
-      await page.getByRole("button", { name: "Save contact details" }).click();
-      await expect(page.getByText("Awaiting confirmation")).toBeVisible();
+      await page
+        .getByLabel(staff("settings.main.contact.emailLabel"))
+        .fill("desk.review@example.com");
+      await page.getByRole("button", { name: staff("settings.main.contact.submit") }).click();
+      await expect(
+        page.getByText(staff("settings.main.contact.awaitingConfirmation")),
+      ).toBeVisible();
       const confirmation = await seedFacts(page.request, ["contactEmailConfirmation"], {
         slug: privateShop.slug,
       });
@@ -223,16 +246,18 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
         await list.locator("summary").click();
         await list.getByLabel("Name").fill("Uma Torres");
         await list.getByLabel("Email").fill(email);
-        await page.getByRole("button", { name: "Notify me" }).click();
-        await expect(page.getByRole("heading", { name: "You’re on the list" })).toBeVisible();
+        await page.getByRole("button", { name: copy("lastMinute.submit") }).click();
+        await expect(
+          page.getByRole("heading", { name: copy("lastMinute.joinedHeading") }),
+        ).toBeVisible();
         const fact = family === "courtesy" ? "courtesyEmailUnsubscribe" : "interestUnsubscribe";
         const values = await seedFacts(page.request, [{ name: fact, email }]);
         const { token } = factValue(values, fact);
         await page.goto(`/unsubscribe/${token}`);
-        await page.getByRole("button", { name: "Stop these emails" }).waitFor();
+        await page.getByRole("button", { name: copy("lastMinute.unsubscribe.submit") }).waitFor();
         if (family === "courtesy") await capture(page, "courtesy-unsubscribe-active", "light");
         else await capture(page, "last-minute-unsubscribe-active", "light");
-        await page.getByRole("button", { name: "Stop these emails" }).click();
+        await page.getByRole("button", { name: copy("lastMinute.unsubscribe.submit") }).click();
         await page.getByRole("heading", { name: "You’re unsubscribed" }).waitFor();
         if (family === "courtesy") await capture(page, "courtesy-unsubscribe-saved", "light");
         else await capture(page, "last-minute-unsubscribe-saved", "light");
@@ -253,13 +278,13 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
       await page.locator('input[name="ownerName"]').fill("Nour Haddad");
       await page.locator('input[name="ownerEmail"]').fill("first-light.review@example.com");
       await page.locator('input[name="ownerPassword"]').fill("reef-review-password-123");
-      await page.getByRole("button", { name: "Create your shop" }).click();
+      await page.getByRole("button", { name: copy("account.onboard.submit") }).click();
       await expect(page).toHaveURL(new RegExp(`/shop/${slug}$`));
       await page.goto(`/shop/${slug}/divers`);
-      await page.getByText("No divers on file yet", { exact: true }).waitFor();
+      await page.getByText(staff("divers.list.noDiversOnFile"), { exact: true }).waitFor();
       await capture(page, "divers-first-run-empty", "light");
       await page.goto(`/shop/${slug}/orders`);
-      await page.getByText("No orders yet", { exact: true }).waitFor();
+      await page.getByText(staff("orders.index.emptyAll"), { exact: true }).waitFor();
       await capture(page, "orders-first-run-empty", "light");
       await page.goto(setup);
       await expect(page).toHaveURL(/\/get-set-up\?from=onboard-closed$/);

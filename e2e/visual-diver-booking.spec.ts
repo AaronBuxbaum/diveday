@@ -4,6 +4,9 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
@@ -12,12 +15,10 @@ import {
   createTrip,
   daysFromNow,
   e2eNow,
-  openRosterDetails,
   openThreadStep,
   openTripAbout,
   openTripAboutRow,
   publicTripUrl,
-  rosterRow,
   saveDiveIntent,
   seededTripId,
   signInAsOwner,
@@ -25,6 +26,7 @@ import {
   threadStatus,
 } from "./helpers";
 import { openDrysuitRentalFit } from "./rental-fit-helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   bookAVisualRegressionSeat,
@@ -39,6 +41,9 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staffText = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -65,7 +70,10 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/s/blue-mantis/courses/discover-scuba-diving");
-        await page.getByRole("link", { name: "Enroll on this date" }).first().click();
+        await page
+          .getByRole("link", { name: diver("course.enrollOnThisDate") })
+          .first()
+          .click();
         await bookASeatAndOpenThread(page, "Personal Kit Student");
         const gear = await openThreadStep(page, "gear");
         await expect(gear.getByText(/^Included with the course:/)).toContainText("Snorkel");
@@ -145,7 +153,7 @@ for (const scheme of ["light", "dark"] as const) {
         // The save redirects, which shuts the accordion; the offers are the
         // point of the capture, so the step is opened again for it.
         const dayOf = await openThreadStep(page, "dayof");
-        await expect(dayOf.getByText("Anything that would help?")).toBeVisible();
+        await expect(dayOf.getByText(diver("booking.reEntry.legend"))).toBeVisible();
         await capture(page, "readiness-easing-back", scheme);
       });
 
@@ -330,9 +338,9 @@ for (const scheme of ["light", "dark"] as const) {
         await bookAVisualRegressionSeat(page, scheme);
         await page.goto(new URL(page.url()).pathname);
         await threadStatus(page).waitFor();
-        await page.getByRole("button", { name: "Cancel my seat" }).click();
-        await page.getByRole("button", { name: "Yes, cancel my seat" }).click();
-        await page.getByRole("heading", { name: "This booking was canceled" }).waitFor();
+        await page.getByRole("button", { name: diver("ready.cancelSpot") }).click();
+        await page.getByRole("button", { name: diver("ready.cancelConfirmButton") }).click();
+        await page.getByRole("heading", { name: diver("ready.cancelledHeading") }).waitFor();
         // Without `?cancelled=1` — the bookmarked URL, or the link out of an
         // old reminder email, which is how a diver actually arrives here.
         await page.goto(new URL(page.url()).pathname);
@@ -369,7 +377,7 @@ for (const scheme of ["light", "dark"] as const) {
         await openThreadStep(page, "gear");
         await page.getByLabel("BCD size").selectOption("L");
         await page.getByLabel("Wetsuit size").selectOption("XL");
-        await page.getByRole("button", { name: "Save rental fit" }).click();
+        await page.getByRole("button", { name: diver("rental.saveFit") }).click();
         await expect(page.getByText("the crew will have your sizes")).toBeVisible();
 
         // The captain calls it off from a second context. This test's own page
@@ -384,15 +392,19 @@ for (const scheme of ["light", "dark"] as const) {
           const staff = makeActivitySafe(await staffContext.newPage());
           const tripId = await seededTripId(staff, "blue-mantis", REEF_TRIP);
           await staff.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
-          await staff.getByRole("button", { name: "Call the blow-out" }).click();
-          await staff.getByRole("heading", { level: 1, name: "Cancellation record" }).waitFor();
+          await staff.getByRole("button", { name: staffText("blowout.confirm.button") }).click();
+          await staff
+            .getByRole("heading", { level: 1, name: staffText("blowout.record.title") })
+            .waitFor();
         } finally {
           await staffContext.close();
         }
 
         await page.goto(threadUrl);
-        await page.getByRole("heading", { level: 1, name: "This trip was canceled" }).waitFor();
-        await page.getByText("Still on file for you").waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: diver("booking.cancelledHeading") })
+          .waitFor();
+        await page.getByText(diver("ready.carriedHeading")).waitFor();
         // The boat it offers (UX sheet 2026-10-22, item 5): the demo runs
         // another reef boat at the charter's price or less with seats free.
         await page.getByRole("button", { name: /^Ask to move to / }).waitFor();
@@ -430,11 +442,11 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByLabel("Name", { exact: true }).fill("Orla Byrne");
         await page.getByLabel("Email", { exact: true }).fill(`organizer-${scheme}@example.com`);
         await page.getByLabel("Diver 2 name").fill("Sam Reyes");
-        await page.getByLabel("Use the main contact’s email for this diver").check();
+        await page.getByLabel(diver("party.useMainContactEmail")).check();
         await page.getByRole("button", { name: /^Book/ }).click();
         await page.getByRole("heading", { name: /You’ve got a seat/ }).waitFor();
         await expect(page).toHaveURL(/\/ready\//);
-        await page.getByRole("heading", { name: "Your group’s seats" }).waitFor();
+        await page.getByRole("heading", { name: diver("seatClaim.panelHeading") }).waitFor();
         const summary = page.getByRole("link", {
           name: diverCopy("ready.groupSummary", { total: 2, unclaimed: 1 }),
         });
@@ -472,9 +484,9 @@ for (const scheme of ["light", "dark"] as const) {
          * from the real spent link rather than a hand-made expiry, because the
          * revocation is the thing.
          */
-        await page.getByLabel("Your name").fill("Sam Reyes");
-        await page.getByLabel("Your email").fill(`claimant-${scheme}@example.com`);
-        await page.getByRole("button", { name: "Claim this seat" }).click();
+        await page.getByLabel(diver("seatClaim.nameLabel")).fill("Sam Reyes");
+        await page.getByLabel(diver("seatClaim.emailLabel")).fill(`claimant-${scheme}@example.com`);
+        await page.getByRole("button", { name: diver("seatClaim.submit") }).click();
         // A claim that worked lands back here, saying the seat is theirs.
         await expect(page).toHaveURL(/\/claim\/[^/?#]+\?claimed=1$/);
         if (scheme === "light") await capture(page, "seat-claim-claimed", scheme);
@@ -517,8 +529,8 @@ for (const scheme of ["light", "dark"] as const) {
           await staff.goto(`/shop/blue-mantis/trips/${tripId}`);
           await openTripAbout(staff);
           await openTripAboutRow(staff, "Who can book");
-          await staff.getByLabel("Require payment to board").check();
-          await staff.getByRole("button", { name: "Save requirements" }).click();
+          await staff.getByLabel(staffText("trips.requirements.requirePayment")).check();
+          await staff.getByRole("button", { name: staffText("trips.requirements.save") }).click();
           await expect(staff.getByRole("status")).toContainText("requirements updated");
         } finally {
           await staffContext.close();
@@ -538,8 +550,10 @@ for (const scheme of ["light", "dark"] as const) {
           const row = await rosterRow(staffPay, "Rafa Ortiz");
           await openRosterDetails(row);
           await row.getByRole("combobox").selectOption("paid");
-          await row.getByRole("radio", { name: "Cash" }).check();
-          await row.getByRole("button", { name: "Update" }).click();
+          await row
+            .getByRole("radio", { name: staffText("trips.roster.paymentMethodCash") })
+            .check();
+          await row.getByRole("button", { name: staffText("trips.roster.paymentUpdate") }).click();
           const paymentPath = `/shop/blue-mantis/trips/${tripId}`;
           await staffPay.waitForURL(
             (url) => url.pathname === paymentPath && url.searchParams.get("notice") === "payment",
@@ -555,12 +569,14 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "ready-change-plans-date", scheme);
         await page.getByRole("link", { name: diverCopy("ready.moveAsk.changePlans") }).click();
         await expect(page.locator("#move-ask")).toBeFocused();
-        await page.getByLabel("Dates that would work").fill("Any Saturday in August");
+        await page.getByLabel(diver("ready.moveAsk.noteLabel")).fill("Any Saturday in August");
         await capture(page, "ready-ask-to-move", scheme);
 
-        await page.getByRole("button", { name: "Ask to move" }).click();
+        await page.getByRole("button", { name: diver("ready.moveAsk.action") }).click();
         await expect(page.getByText(diverCopy("ready.moveAsk.sent"))).toBeVisible();
-        await expect(page.getByRole("button", { name: "Ask to move" })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: diver("ready.moveAsk.action") })).toHaveCount(
+          0,
+        );
         const receipt = page.locator("#move-ask");
         await expect(
           receipt.getByText(diverCopy("ready.moveAsk.asked", { shop: "Blue Mantis Divers" })),
@@ -596,7 +612,7 @@ for (const scheme of ["light", "dark"] as const) {
           .getByLabel("Email", { exact: true })
           .fill(`organizer-minor-${scheme}@example.com`);
         await page.getByLabel("Diver 2 name").fill(child);
-        await page.getByLabel("Use the main contact’s email for this diver").check();
+        await page.getByLabel(diver("party.useMainContactEmail")).check();
         await page
           .getByRole("checkbox", { name: /^Under 18/ })
           .nth(1)
@@ -610,7 +626,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(seatRow.getByRole("button", { name: `Sign ${child}’s waiver` })).toBeVisible();
         await capture(page, "party-panel-minor-seat", scheme);
 
-        await seatRow.getByText("Show link").click();
+        await seatRow.getByText(diver("seatClaim.showLink")).click();
         const claimPath = ((await seatRow.locator("p.font-mono").textContent()) ?? "").match(
           /\/claim\/[^\s/?#]+/,
         )?.[0];

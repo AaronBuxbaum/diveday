@@ -193,7 +193,9 @@ for (const role of ["diver", "crew"] as const) {
       ]);
       mark("both-copies-held");
       await openDeckDetails(page);
-      await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(staff("shared.offlineManifest.single.eyebrow"), { exact: true }),
+      ).toBeVisible();
       await openDeckPerson(page, personName);
       await savedCopySettled(page);
       // The rendered shell is already loaded; this case cuts transport
@@ -211,8 +213,17 @@ for (const role of ["diver", "crew"] as const) {
         await otherPhone.count("not_boarded");
       } else {
         const offlineRow = await savedDetails(page, personName, role);
-        await offlineRow.getByText("Not back aboard?", { exact: true }).click();
-        await offlineRow.getByRole("button", { name: "Mark not back aboard", exact: true }).click();
+        await offlineRow
+          .getByText(staff("shared.offlineManifest.single.exceptionSummaryAfterDive"), {
+            exact: true,
+          })
+          .click();
+        await offlineRow
+          .getByRole("button", {
+            name: staff("shared.offlineManifest.single.markNotBackAboard"),
+            exact: true,
+          })
+          .click();
         await expect(deckReceipt(page, personName)).toContainText(
           staff("manifest.deck.savedMissing"),
         );

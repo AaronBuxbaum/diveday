@@ -2,6 +2,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 /**
  * READ_ONLY holds here: the command palette navigates, and the divers list filters from
  * the URL. Typing into either writes nothing.
@@ -214,7 +216,7 @@ test("the divers list filters live as you type, no submit", { tag: READ_ONLY }, 
   page,
 }) => {
   await page.goto("/shop/blue-mantis/divers");
-  const search = page.getByRole("searchbox", { name: "Search divers" });
+  const search = page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
   // The extended roster is well past one default page, sorted alphabetically —
   // Priya isn't on it unsearched. Confirm the unfiltered roster loaded at all
   // (the first alphabetical name is a stable enough proxy), then exercise the
@@ -222,7 +224,7 @@ test("the divers list filters live as you type, no submit", { tag: READ_ONLY }, 
   await expect(page.getByRole("link", { name: "Adaeze Nwosu", exact: true })).toBeVisible();
 
   await search.fill("zzz-no-such-diver");
-  await expect(page.getByText("No divers match this view")).toBeVisible();
+  await expect(page.getByText(staff("divers.list.noDiversMatchView"))).toBeVisible();
 
   await search.fill("Priya");
   await expect(page.getByRole("link", { name: "Priya Sharma", exact: true })).toBeVisible();
@@ -236,8 +238,8 @@ test("the staff 404 carries the search, so a dead link is a door", {
   // palette is mounted as a field of its own under the message.
   await page.goto("/shop/blue-mantis/no-such-page");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "We couldn’t find that page" })).toBeVisible();
-  await main.getByRole("button", { name: "Search" }).click();
+  await expect(main.getByRole("heading", { name: staff("shared.notFound.heading") })).toBeVisible();
+  await main.getByRole("button", { name: staff("shared.commandPalette.search") }).click();
   const box = page.getByRole("combobox", { name: /Search divers/ });
   await expect(box).toBeFocused();
   await box.fill("Priya Sharma");
@@ -251,7 +253,7 @@ test("the palette cannot activate a previous record while the next query is pend
   tag: READ_ONLY,
 }, async ({ page }) => {
   await page.goto("/shop/blue-mantis");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: staff("shared.commandPalette.search") }).click();
   const box = page.getByRole("combobox", { name: /Search divers/ });
   const dialog = page.getByRole("dialog");
   await box.fill("Priya Sharma");
@@ -297,7 +299,7 @@ test("a failed palette search offers retry and only successful lookup offers Add
 }, async ({ page }) => {
   await page.goto("/shop/blue-mantis");
   await page.route("**/api/search?q=zz-retry", (route) => route.fulfill({ status: 503, body: "" }));
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: staff("shared.commandPalette.search") }).click();
   const box = page.getByRole("combobox", { name: /Search divers/ });
   const dialog = page.getByRole("dialog");
   await box.fill("zz-retry");

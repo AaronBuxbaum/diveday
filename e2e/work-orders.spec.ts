@@ -56,14 +56,19 @@ async function assertValidationRefusalSurvivesDelete(
       .getByRole("button", { name: /^Change / })
       .first()
       .click();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    await page.locator("[data-row-menu]").getByLabel("Price each").fill("bad");
+    await page
+      .getByRole("button", { name: staffCopy("workOrders.detail.editLine"), exact: true })
+      .click();
+    await page
+      .locator("[data-row-menu]")
+      .getByLabel(staffCopy("workOrders.form.unitAmount"))
+      .fill("bad");
   }
 
   const other = makeActivitySafe(await context.newPage());
   try {
     await other.goto(path);
-    await other.getByRole("button", { name: "Delete work order" }).click();
+    await other.getByRole("button", { name: staffCopy("workOrders.detail.delete") }).click();
     await expect(
       other.getByText(staffCopy("workOrders.notice.deleted"), { exact: true }),
     ).toBeVisible();
@@ -74,10 +79,12 @@ async function assertValidationRefusalSurvivesDelete(
   const action =
     kind === "add"
       ? page.locator("form:has(#new-line-description)").getByRole("button", {
-          name: "Add",
+          name: staffCopy("workOrders.detail.addLine"),
           exact: true,
         })
-      : page.locator("[data-row-menu]").getByRole("button", { name: "Save", exact: true });
+      : page
+          .locator("[data-row-menu]")
+          .getByRole("button", { name: staffCopy("workOrders.form.save"), exact: true });
   await action.click();
   await expect(
     page.getByText(staffCopy("workOrders.notice.invalidAmount"), { exact: true }),
@@ -106,15 +113,18 @@ test.describe("staff", () => {
     // The bench is the Gear section's second tab, and the register is the
     // first: the two are one pillar.
     await page.goto("/shop/blue-mantis/gear");
-    await page.getByRole("link", { name: "Work orders", exact: true }).click();
+    await page.getByRole("link", { name: staffCopy("workOrders.title"), exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Gear" })).toBeVisible();
 
-    await page.getByRole("link", { name: "New work order" }).first().click();
+    await page
+      .getByRole("link", { name: staffCopy("workOrders.new.title") })
+      .first()
+      .click();
     // The diver comes from the same person search the rest of the staff
     // surfaces use; `?diverq=` is the state that search leaves behind.
     await page.goto("/shop/blue-mantis/gear/work-orders?add=1&diverq=Diego+Alvarez");
     await page.getByRole("link", { name: "Diego Alvarez" }).first().click();
-    const chooseAgain = page.getByRole("link", { name: "Choose somebody else" });
+    const chooseAgain = page.getByRole("link", { name: staffCopy("workOrders.new.chooseAgain") });
     await expect(chooseAgain).toBeVisible();
     const chooseAgainBox = await chooseAgain.boundingBox();
     if (!chooseAgainBox) throw new Error("Customer chooser link is missing");
@@ -123,34 +133,38 @@ test.describe("staff", () => {
     // Nothing of his is on file yet in this spec's run, so the piece he
     // brought in is recorded first.
     await page.locator("details#add-piece > summary").click();
-    await page.getByLabel("Kind").selectOption("regulator");
-    await page.getByLabel("Make & model").fill("Apeks XTX50");
-    await page.getByLabel("Serial number").fill("E2E-77001");
-    await page.getByRole("button", { name: "Add to the record" }).click();
-    await expect(page.getByText("On the record")).toBeVisible();
+    await page.getByLabel(staffCopy("workOrders.form.kind")).selectOption("regulator");
+    await page.getByLabel(staffCopy("workOrders.form.brandModel")).fill("Apeks XTX50");
+    await page.getByLabel(staffCopy("workOrders.form.serialNumber")).fill("E2E-77001");
+    await page.getByRole("button", { name: staffCopy("workOrders.new.addPiece") }).click();
+    await expect(page.getByText(staffCopy("workOrders.notice.pieceAdded"))).toBeVisible();
 
     // **A refusal keeps the paragraph** (fifth loop, item 14): sent without
     // a piece ticked, the form comes back saying so, with the customer's
     // words still in the box.
-    await page.getByLabel("What the customer reports").fill("Second stage free-flows when wet.");
-    await page.getByRole("button", { name: "Open the work order" }).click();
-    await expect(page.getByText("Pick at least one piece.")).toBeVisible();
-    await expect(page.getByLabel("What the customer reports")).toHaveValue(
+    await page
+      .getByLabel(staffCopy("workOrders.form.reportedProblem"))
+      .fill("Second stage free-flows when wet.");
+    await page.getByRole("button", { name: staffCopy("workOrders.new.submit") }).click();
+    await expect(page.getByText(staffCopy("workOrders.notice.noItems"))).toBeVisible();
+    await expect(page.getByLabel(staffCopy("workOrders.form.reportedProblem"))).toHaveValue(
       "Second stage free-flows when wet.",
     );
 
     await page.getByLabel(/Apeks XTX50/).check();
-    await page.getByRole("button", { name: "Open the work order" }).click();
+    await page.getByRole("button", { name: staffCopy("workOrders.new.submit") }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Diego Alvarez" })).toBeVisible();
-    await expect(page.getByText("Work order opened")).toBeVisible();
-    await expect(page.getByText("Received", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(staffCopy("workOrders.notice.opened"))).toBeVisible();
+    await expect(
+      page.getByText(staffCopy("workOrders.status.received"), { exact: true }).first(),
+    ).toBeVisible();
     // The ticket's number, what the counter reads down the phone.
     await expect(page.getByText(/^#\d+$/).first()).toBeVisible();
 
     // On the bench: one button per move, the next step first.
-    await page.getByRole("button", { name: "In progress" }).click();
-    await expect(page.getByText("Status saved")).toBeVisible();
+    await page.getByRole("button", { name: staffCopy("workOrders.status.in_progress") }).click();
+    await expect(page.getByText(staffCopy("workOrders.notice.moved"))).toBeVisible();
   });
 
   test("prices a ticket from its table, and corrects a line from its menu", async ({ page }) => {
@@ -159,24 +173,37 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Breathes wet at depth/ })
       .first()
       .click();
-    await page.getByRole("heading", { level: 2, name: "Parts and labor" }).waitFor();
+    await page
+      .getByRole("heading", { level: 2, name: staffCopy("workOrders.detail.linesHeading") })
+      .waitFor();
 
     await page.getByText(staffCopy("workOrders.detail.addPartOrLabor"), { exact: true }).click();
-    await page.getByLabel("Description").last().fill("Second-stage service kit");
-    await page.getByLabel("Price each").last().fill("42");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText("Line added")).toBeVisible();
+    await page
+      .getByLabel(staffCopy("workOrders.form.description"))
+      .last()
+      .fill("Second-stage service kit");
+    await page.getByLabel(staffCopy("workOrders.form.unitAmount")).last().fill("42");
+    await page
+      .getByRole("button", { name: staffCopy("workOrders.detail.addLine"), exact: true })
+      .click();
+    await expect(page.getByText(staffCopy("workOrders.notice.lineAdded"))).toBeVisible();
 
     // The table is for reading; a figure changes behind the line's own menu.
     await page.getByRole("button", { name: "Change Second-stage service kit" }).last().click();
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
-    const price = page.locator("[data-row-menu]").getByLabel("Price each");
+    await page
+      .getByRole("button", { name: staffCopy("workOrders.detail.editLine"), exact: true })
+      .click();
+    const price = page
+      .locator("[data-row-menu]")
+      .getByLabel(staffCopy("workOrders.form.unitAmount"));
     await price.fill("bad");
     for (const refusedPrice of ["bad", "still bad"]) {
       await price.fill(refusedPrice);
       await finishLineAction(
         page,
-        page.locator("[data-row-menu]").getByRole("button", { name: "Save" }),
+        page
+          .locator("[data-row-menu]")
+          .getByRole("button", { name: staffCopy("workOrders.form.save") }),
         "invalid-amount",
       );
       await expect(price).toHaveValue(refusedPrice);
@@ -192,10 +219,12 @@ test.describe("staff", () => {
     await price.fill("45");
     await finishLineAction(
       page,
-      page.locator("[data-row-menu]").getByRole("button", { name: "Save" }),
+      page
+        .locator("[data-row-menu]")
+        .getByRole("button", { name: staffCopy("workOrders.form.save") }),
       "line-saved",
     );
-    await expect(page.getByText("Line saved")).toBeVisible();
+    await expect(page.getByText(staffCopy("workOrders.notice.lineSaved"))).toBeVisible();
     await expect(page.getByRole("cell", { name: "$45.00" }).first()).toBeVisible();
   });
 
@@ -210,14 +239,14 @@ test.describe("staff", () => {
     const door = page.getByText(staffCopy("workOrders.detail.addPartOrLabor"), { exact: true });
     await door.click();
     const form = page.locator("form").filter({ has: page.locator("#new-line-description") });
-    const description = form.getByLabel("Description", { exact: true });
-    const amount = form.getByLabel("Price each", { exact: true });
+    const description = form.getByLabel(staffCopy("workOrders.form.description"), { exact: true });
+    const amount = form.getByLabel(staffCopy("workOrders.form.unitAmount"), { exact: true });
     await amount.fill("bad");
     for (const refusedPart of ["First refused kit", "Second refused kit"]) {
       await description.fill(refusedPart);
       await finishLineAction(
         page,
-        form.getByRole("button", { name: "Add", exact: true }),
+        form.getByRole("button", { name: staffCopy("workOrders.detail.addLine"), exact: true }),
         "invalid-amount",
       );
       await expect(
@@ -238,7 +267,7 @@ test.describe("staff", () => {
       await amount.fill("12");
       await finishLineAction(
         page,
-        form.getByRole("button", { name: "Add", exact: true }),
+        form.getByRole("button", { name: staffCopy("workOrders.detail.addLine"), exact: true }),
         "line-added",
       );
       await expect(
@@ -288,23 +317,29 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Breathes wet at depth/ })
       .first()
       .click();
-    await page.getByRole("heading", { level: 2, name: "Work done" }).waitFor();
+    await page
+      .getByRole("heading", { level: 2, name: staffCopy("workOrders.work.heading") })
+      .waitFor();
 
     // The Work done record: the one act that moves a piece's due date, and
     // only with what the technician marks passed.
     await page.getByLabel("Service", { exact: true }).first().selectOption("passed");
-    await page.getByRole("button", { name: "Record the work" }).click();
+    await page.getByRole("button", { name: staffCopy("workOrders.work.record") }).click();
     await expect(page.getByRole("status")).toHaveText(staffCopy("workOrders.notice.workRecorded"));
-    await expect(page.getByRole("button", { name: "Record the work" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staffCopy("workOrders.work.record") }),
+    ).toHaveCount(0);
 
     // Ready for its owner, then collected, and collected is the end of it.
-    await page.getByRole("button", { name: "Ready for pickup" }).click();
-    await expect(page.getByText("Status saved")).toBeVisible();
+    await page.getByRole("button", { name: staffCopy("workOrders.status.ready") }).click();
+    await expect(page.getByText(staffCopy("workOrders.notice.moved"))).toBeVisible();
     await page.getByRole("button", { name: "Picked up" }).click();
     // The history is what answers "who said this was ready" a year later.
     await expect(page.getByText("Ready for pickup to Picked up")).toBeVisible();
     // A collected ticket has nowhere left to move.
-    await expect(page.getByRole("button", { name: "In progress" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staffCopy("workOrders.status.in_progress") }),
+    ).toHaveCount(0);
   });
 
   test("prints a claim tag with no money on it", async ({ page }) => {
@@ -313,11 +348,15 @@ test.describe("staff", () => {
       .getByRole("link", { name: /free-flows/ })
       .first()
       .click();
-    await page.getByRole("link", { name: "Print claim tag" }).click();
+    await page.getByRole("link", { name: staffCopy("workOrders.detail.claimTag") }).click();
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What we have" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What you told us" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("workOrders.tag.piecesHeading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staffCopy("workOrders.tag.problemHeading") }),
+    ).toBeVisible();
     await expect(page.getByText(/^#\d+$/)).toBeVisible();
     // Not a receipt and not a waiver: no total, nothing to sign.
     await expect(page.getByText("Total:")).toHaveCount(0);
@@ -331,7 +370,9 @@ test.describe("staff", () => {
       .click();
     // Wait for the ticket itself: a `textContent()` read straight off the
     // click can still be the board's own heading.
-    await page.getByRole("heading", { level: 2, name: "Parts and labor" }).waitFor();
+    await page
+      .getByRole("heading", { level: 2, name: staffCopy("workOrders.detail.linesHeading") })
+      .waitFor();
     const owner = await page.getByRole("heading", { level: 1 }).textContent();
     // Reached through the diver search, because the list is paged and the
     // seeded owner of this ticket is not on its first page.
@@ -347,7 +388,7 @@ test.describe("staff", () => {
     // The ticket sits under the piece it is for (Aaron, 2026-10-23).
     const bcd = page.getByRole("listitem").filter({ hasText: "BCD" }).first();
     await expect(bcd.getByRole("link", { name: /Inflator sticks open/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "New work order" })).toBeVisible();
+    await expect(page.getByRole("link", { name: staffCopy("workOrders.new.title") })).toBeVisible();
   });
 
   /**
@@ -365,18 +406,20 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Inflator sticks open/ })
       .first()
       .click();
-    await page.getByRole("heading", { level: 2, name: "Parts and labor" }).waitFor();
-    const card = page.getByRole("region", { name: "Bill and pickup" });
+    await page
+      .getByRole("heading", { level: 2, name: staffCopy("workOrders.detail.linesHeading") })
+      .waitFor();
+    const card = page.getByRole("region", { name: staffCopy("benchFollowUp.card.title") });
     await expect(card.getByText(pendingCopy)).toBeVisible();
 
     await page
       .getByRole("button", { name: staffCopy("workOrders.detail.otherMoves"), exact: true })
       .click();
-    await page.getByRole("button", { name: "Ready for pickup" }).click();
-    await expect(page.getByText("Status saved")).toBeVisible();
-    await expect(card.getByText("Not sent: messages aren’t set up")).toBeVisible();
+    await page.getByRole("button", { name: staffCopy("workOrders.status.ready") }).click();
+    await expect(page.getByText(staffCopy("workOrders.notice.moved"))).toBeVisible();
+    await expect(card.getByText(staffCopy("benchFollowUp.ready.notConfigured"))).toBeVisible();
     await expect(card.getByText(pendingCopy)).toHaveCount(0);
-    await card.getByRole("button", { name: "Resend" }).click();
+    await card.getByRole("button", { name: staffCopy("benchFollowUp.ready.resend") }).click();
     await expect(card.getByText(readyNotConfiguredCopy)).toBeVisible();
   });
 
@@ -396,11 +439,15 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Inflator sticks open/ })
       .first()
       .click();
-    const card = page.getByRole("region", { name: "Bill and pickup" });
-    await expect(card.getByText("Not sent yet")).toBeVisible();
-    await expect(card.getByRole("button", { name: "Send ready message" })).toBeVisible();
+    const card = page.getByRole("region", { name: staffCopy("benchFollowUp.card.title") });
+    await expect(card.getByText(staffCopy("benchFollowUp.ready.notSent"))).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: staffCopy("benchFollowUp.ready.send") }),
+    ).toBeVisible();
     await expect(card.getByText("Total: $89.00")).toBeVisible();
-    await expect(card.getByRole("button", { name: "Send the bill" })).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: staffCopy("benchFollowUp.bill.send") }),
+    ).toBeVisible();
   });
 
   test("the bill goes through an order, and only once the shop can take money", async ({
@@ -412,19 +459,23 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Inflator sticks open/ })
       .first()
       .click();
-    const card = page.getByRole("region", { name: "Bill and pickup" });
+    const card = page.getByRole("region", { name: staffCopy("benchFollowUp.card.title") });
     // Unconnected: the total and how to record it paid at pickup, and no bill.
-    await expect(card.getByText("Paid at pickup:")).toBeVisible();
+    await expect(card.getByText(staffCopy("benchFollowUp.bill.paidAtPickup"))).toBeVisible();
     await expect(card.getByRole("button", { name: "Cash" })).toBeVisible();
-    await expect(card.getByRole("button", { name: "Send the bill" })).toHaveCount(0);
+    await expect(
+      card.getByRole("button", { name: staffCopy("benchFollowUp.bill.send") }),
+    ).toHaveCount(0);
 
     // The test double: connected and charges-enabled, without calling Stripe.
     await seedFacts(request, ["stripeAccount"]);
     await page.reload();
-    await card.getByRole("button", { name: "Send the bill" }).click();
+    await card.getByRole("button", { name: staffCopy("benchFollowUp.bill.send") }).click();
     await expect(card.getByText(billStripeFailedCopy)).toBeVisible();
     // Nothing was linked, so the ticket still offers the bill.
-    await expect(card.getByRole("button", { name: "Send the bill" })).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: staffCopy("benchFollowUp.bill.send") }),
+    ).toBeVisible();
   });
 
   test("deleting a ticket is soft, and the board offers it back", async ({ page }) => {
@@ -433,14 +484,14 @@ test.describe("staff", () => {
       .getByRole("link", { name: /Second stage free-flows on the surface/ })
       .first()
       .click();
-    await page.getByRole("button", { name: "Delete work order" }).click();
+    await page.getByRole("button", { name: staffCopy("workOrders.detail.delete") }).click();
 
-    await expect(page.getByText("Work order deleted")).toBeVisible();
+    await expect(page.getByText(staffCopy("workOrders.notice.deleted"))).toBeVisible();
     await page.goto("/shop/blue-mantis/gear/work-orders?view=deleted");
     await page
       .getByRole("button", { name: /Restore/ })
       .first()
       .click();
-    await expect(page.getByText("Work order restored")).toBeVisible();
+    await expect(page.getByText(staffCopy("workOrders.notice.restored"))).toBeVisible();
   });
 });

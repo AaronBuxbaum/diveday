@@ -3,15 +3,14 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
-  guestAction,
   HELD_SEND_TIMEOUT_MS,
   manifestRow,
   openDeckDetails,
-  openRosterDetails,
   openTripFromBoard,
   openTripTab,
   seededTripId,
 } from "./helpers";
+import { guestAction, openRosterDetails } from "./roster-helpers";
 
 const PARKING_NOTE = "Marina lot is closed, park at the Elks lodge: parking.example/map";
 
@@ -43,26 +42,28 @@ test("a captain adds a rider at the dock, who counts at once and only once", asy
   await openDeckDetails(page);
   await page.locator("#dock-rider summary").click();
   const form = page.getByTestId("dock-rider-form");
-  await form.getByLabel("Name").fill("Sam Rider");
-  await form.getByLabel("Emergency contact", { exact: true }).fill("Jo Rider");
-  await form.getByLabel("Emergency contact phone").fill("+1 305 555 0199");
-  await form.getByRole("button", { name: "Add rider" }).click();
+  await form.getByLabel(staff("desk.dockRider.name")).fill("Sam Rider");
+  await form.getByLabel(staff("desk.dockRider.emergencyName"), { exact: true }).fill("Jo Rider");
+  await form.getByLabel(staff("desk.dockRider.emergencyPhone")).fill("+1 305 555 0199");
+  await form.getByRole("button", { name: staff("desk.dockRider.submit") }).click();
   // A seat is not boarding: the demo shop asks for its release, so the notice
   // says the rider still owes it and hands the release over.
   await expect(page.getByText(addedOwesReleaseSamCopy, { exact: false })).toBeVisible();
   // A seat's release has no link of its own to hand over: it lives on the
   // rider's thread (ADR 20261105-waiver-folds-into-the-thread).
-  await expect(form.getByRole("link", { name: "open the release on this phone" })).toHaveCount(0);
+  await expect(form.getByRole("link", { name: staff("desk.dockRider.openRelease") })).toHaveCount(
+    0,
+  );
   await expect(await manifestRow(page, "Sam Rider")).toBeVisible();
 
   // The same name again is a second tap, not a second rider.
   await openDeckDetails(page);
   const again = page.getByTestId("dock-rider-form");
-  await again.getByLabel("Name").fill("sam rider");
-  await again.getByLabel("Emergency contact", { exact: true }).fill("Jo Rider");
-  await again.getByLabel("Emergency contact phone").fill("+1 305 555 0199");
-  await again.getByRole("button", { name: "Add rider" }).click();
-  await expect(page.getByText("Someone by that name is already aboard.")).toBeVisible();
+  await again.getByLabel(staff("desk.dockRider.name")).fill("sam rider");
+  await again.getByLabel(staff("desk.dockRider.emergencyName"), { exact: true }).fill("Jo Rider");
+  await again.getByLabel(staff("desk.dockRider.emergencyPhone")).fill("+1 305 555 0199");
+  await again.getByRole("button", { name: staff("desk.dockRider.submit") }).click();
+  await expect(page.getByText(staff("desk.dockRider.refusals.alreadyAboard"))).toBeVisible();
 });
 
 test("a note to everyone holds, carries a link, and is recorded once sent", async ({ page }) => {
@@ -73,7 +74,7 @@ test("a note to everyone holds, carries a link, and is recorded once sent", asyn
 
   const box = page.getByTestId("departure-note-body");
   await expect(box).toBeVisible();
-  const send = page.getByRole("button", { name: "Send to everyone booked" });
+  const send = page.getByRole("button", { name: staff("desk.departureNote.submit") });
   // A note may carry a link (#4062).
   await box.fill(PARKING_NOTE);
   await expect(send).toBeEnabled();
@@ -93,12 +94,12 @@ test("the crew records something left aboard and the shop hands it back", async 
   await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest`);
   await openDeckDetails(page);
   const form = page.getByTestId("lost-item-form");
-  await form.getByLabel("What was found").fill("Blue mask, seat 4");
-  const seat = form.getByLabel("Whose seat");
+  await form.getByLabel(staff("desk.lostFound.description")).fill("Blue mask, seat 4");
+  const seat = form.getByLabel(staff("desk.lostFound.seat"));
   const owner = (await seat.locator("option").nth(1).textContent())?.trim() ?? "";
   expect(owner).not.toBe("");
   await seat.selectOption({ label: owner });
-  await form.getByRole("button", { name: "Record" }).click();
+  await form.getByRole("button", { name: staff("desk.lostFound.submit") }).click();
   // The Boat tab's print-only sheet lists the same item; the screen's row is the visible one.
   const item = page
     .getByTestId("lost-item")
@@ -110,7 +111,7 @@ test("the crew records something left aboard and the shop hands it back", async 
   // **Today gives Lost and found its door** (fifth loop, item 7): one row
   // while anything waits, counted, opening the list.
   await page.goto("/shop/blue-mantis");
-  const waiting = page.getByRole("link", { name: "Open lost and found" });
+  const waiting = page.getByRole("link", { name: staff("today.lostItems.action") });
   await expect(waiting).toHaveAttribute("href", "/shop/blue-mantis/lost-found");
   await expect(page.getByText(/^\d+ things? waiting to go home$/)).toBeVisible();
   await waiting.click();
@@ -142,5 +143,7 @@ test("Remove on a diver marked aboard a boat that has left says why and changes 
   // The sentence after the diver's name, from the bundle.
   const why = staff("trips.roster.removeAboard", { name: "" }).trim();
   await expect(row.getByRole("status").filter({ hasText: why })).toBeVisible();
-  await expect(row.getByRole("button", { name: "Yes, cancel booking" })).toHaveCount(0);
+  await expect(
+    row.getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+  ).toHaveCount(0);
 });

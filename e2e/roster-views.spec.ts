@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * READ_ONLY holds here: the view chips are links and the search box drives the URL —
@@ -40,15 +43,15 @@ test("the diver roster offers role-view chips that drive the filter", { tag: REA
   await page.goto("/shop/blue-mantis/divers");
   await expect(page.getByRole("heading", { level: 1, name: "Divers" })).toBeVisible();
 
-  const views = page.getByRole("navigation", { name: "Diver views" });
-  const search = page.getByRole("searchbox", { name: "Search divers" });
+  const views = page.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") });
+  const search = page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
   // The roster is one ledger now: a row is an `<li>` whose stretched link is
   // named for the diver (ADR 20260827-people-not-lists). There is one of them
   // per diver at every width — there used to be two, a phone card and a
   // desktop table row, and every assertion here had to say which it meant.
   const rowFor = (name: string) => page.getByRole("listitem").filter({ hasText: name });
 
-  await views.getByRole("link", { name: "Missing contact" }).click();
+  await views.getByRole("link", { name: staff("divers.list.viewMissingContact") }).click();
   await expect(page).toHaveURL(/filter=missing_contact/);
   // Each diver is looked for by name rather than scanned for in the list: the
   // roster is alphabetical and pages at 10 (DIVER_PAGE_SIZE), so "is this
@@ -66,11 +69,11 @@ test("the diver roster offers role-view chips that drive the filter", { tag: REA
   // On the roster, but not in this view — the assertion that fails if the page
   // ever decorates the URL and hands the unfiltered roster back anyway.
   await expect(rowFor(CONTACT_ON_FILE_DIVER)).toHaveCount(0);
-  await expect(page.getByText("No divers match this view")).toBeVisible();
+  await expect(page.getByText(staff("divers.list.noDiversMatchView"))).toBeVisible();
 
   await search.fill("");
   await expect(page).toHaveURL(/\/divers\?filter=missing_contact$/);
-  await views.getByRole("link", { name: "All divers" }).click();
+  await views.getByRole("link", { name: staff("divers.list.viewAllDivers") }).click();
   await expect(page).toHaveURL(/\/divers$/);
   // Priya is back — proof the view above dropped her rather than the roster
   // having lost her.
@@ -88,22 +91,22 @@ test("the roster narrows to today's divers and to whoever needs a staffer", {
   tag: READ_ONLY,
 }, async ({ page }) => {
   await page.goto("/shop/blue-mantis/divers");
-  const views = page.getByRole("navigation", { name: "Diver views" });
-  const search = page.getByRole("searchbox", { name: "Search divers" });
+  const views = page.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") });
+  const search = page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
   // The roster is one ledger now: a row is an `<li>` whose stretched link is
   // named for the diver (ADR 20260827-people-not-lists). There is one of them
   // per diver at every width — there used to be two, a phone card and a
   // desktop table row, and every assertion here had to say which it meant.
   const rowFor = (name: string) => page.getByRole("listitem").filter({ hasText: name });
 
-  await views.getByRole("link", { name: "Diving today" }).click();
+  await views.getByRole("link", { name: staff("divers.list.viewDivingToday") }).click();
   await expect(page).toHaveURL(/filter=diving_today/);
   await search.fill(DIVING_TODAY_DIVER);
   await expect(rowFor(DIVING_TODAY_DIVER)).toHaveCount(1);
   // A seat on a boat that sails another day is not today's work.
   await search.fill(DIVING_LATER_DIVER);
   await expect(rowFor(DIVING_LATER_DIVER)).toHaveCount(0);
-  await expect(page.getByText("No divers match this view")).toBeVisible();
+  await expect(page.getByText(staff("divers.list.noDiversMatchView"))).toBeVisible();
 
   // Clearing the box and tapping a chip straight after is the sequence that
   // used to race: the search drives the URL through a 250ms debounce, and the
@@ -112,7 +115,7 @@ test("the roster narrows to today's divers and to whoever needs a staffer", {
   // in between on purpose — a `waitFor` would hide the regression rather than
   // catch it. The URL check below is what fails if the chip is undone.
   await search.fill("");
-  await views.getByRole("link", { name: "Needs you" }).click();
+  await views.getByRole("link", { name: staff("divers.list.viewNeedsAttention") }).click();
   await expect(page).toHaveURL(/\/divers\?filter=needs_attention$/);
   await search.fill(PENDING_CARD_DIVER);
   await expect(rowFor(PENDING_CARD_DIVER)).toHaveCount(1);
@@ -129,9 +132,9 @@ test("the roster narrows to today's divers and to whoever needs a staffer", {
    */
   await search.fill(SETTLED_DIVER);
   await expect(rowFor(SETTLED_DIVER)).toHaveCount(0);
-  await expect(page.getByText("No divers match this view")).toBeVisible();
+  await expect(page.getByText(staff("divers.list.noDiversMatchView"))).toBeVisible();
 
-  await views.getByRole("link", { name: "All divers" }).click();
+  await views.getByRole("link", { name: staff("divers.list.viewAllDivers") }).click();
   await expect(page).toHaveURL(/\/divers\?q=/);
   await expect(rowFor(SETTLED_DIVER)).toHaveCount(1);
 });

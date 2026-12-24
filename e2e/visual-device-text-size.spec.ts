@@ -27,6 +27,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const staff = staffTranslator("en-US");
+
 const capacityFact = z.object({ tripId: z.string(), crewName: z.string() });
 
 installVisualBuildGuard();
@@ -86,9 +88,12 @@ test.describe("light mode largest device body staff navigation", () => {
   test("the current staff navigation at a simulated 53px device body", async ({ page }) => {
     await exposeDeviceBody(page, 53);
     await page.goto("/shop/blue-mantis/safety-checklist");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
     await expect(nav).toHaveAttribute("data-hydrated", "true");
-    await nav.getByRole("link", { name: "Divers", exact: true }).focus();
+    await nav.getByRole("link", { name: staff("shared.shopSections.divers"), exact: true }).focus();
     await capture(page, "staff-navigation-device-body-53", "light");
   });
 });
@@ -458,7 +463,10 @@ test.describe("light mode largest device body checklist editor", () => {
     await page.goto("/shop/blue-mantis/safety-checklist");
     const editor = page.locator("#checklist-new");
     await editor.locator("summary").click();
-    const field = editor.getByRole("textbox", { name: "New line", exact: true });
+    const field = editor.getByRole("textbox", {
+      name: staff("settings.safetyChecklist.addLabel"),
+      exact: true,
+    });
     await field.fill("Large type check");
     await capture(page, "checklist-editor-device-body-53", "light");
     await page.goto("/shop/blue-mantis/settings/profile");

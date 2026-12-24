@@ -6,6 +6,8 @@ import { text } from "../src/test/narrow";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const staff = staffTranslator("en-US");
+
 const captionCopy = staffTranslator("en-US")("reports.byLine.caption");
 
 /**
@@ -31,13 +33,25 @@ test.describe("owner", () => {
     // of ADR 20260827-the-shops-shelves, which is why these are exact matches:
     // "Seats" is a figure's own label, and the rows below it say "9 of 12
     // seats" without being one.
-    const metrics = page.getByRole("region", { name: "This month’s numbers" });
-    await expect(metrics.getByText("Net revenue", { exact: true })).toBeVisible();
-    await expect(metrics.getByText("Billed", { exact: true })).toBeVisible();
-    await expect(metrics.getByText("Collected", { exact: true })).toBeVisible();
-    await expect(metrics.getByText("Tips", { exact: true })).toBeVisible();
-    await expect(metrics.getByText("Seats", { exact: true })).toBeVisible();
-    await expect(metrics.getByText("Fill", { exact: true })).toBeVisible();
+    const metrics = page.getByRole("region", { name: staff("reports.numbersLabel") });
+    await expect(
+      metrics.getByText(staff("reports.metrics.revenueLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByText(staff("reports.metrics.billedLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByText(staff("reports.metrics.collectedLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByText(staff("reports.metrics.tipsLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByText(staff("reports.metrics.bookingsLabel"), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByText(staff("reports.metrics.seatFillLabel"), { exact: true }),
+    ).toBeVisible();
 
     // Two "this month" totals on one page say which month each one means
     // (third review, item 1): the headline by departure, the by-line table by
@@ -49,16 +63,16 @@ test.describe("owner", () => {
     await expect(page.getByText(/Tax collected/)).toBeVisible();
 
     // The seeded back-fill means the current month always has trips to show.
-    await expect(page.getByRole("region", { name: "Trips this month" })).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("reports.tripsThisMonth") })).toBeVisible();
   });
 
   test("pages back to a fully-realized prior month", { tag: READ_ONLY }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/reports");
-    await page.getByRole("link", { name: "Previous month" }).click();
+    await page.getByRole("link", { name: staff("reports.previousMonth") }).click();
     await expect(page).toHaveURL(/reports\?month=\d{4}-\d{2}/);
     // A month that has fully sailed still renders its numbers and its trips.
-    await expect(page.getByRole("region", { name: "This month’s numbers" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Trips this month" })).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("reports.numbersLabel") })).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("reports.tripsThisMonth") })).toBeVisible();
   });
 
   test("the visible tip pool reconciles with the crew export's shares", {
@@ -96,10 +110,10 @@ test.describe("owner", () => {
   }, async ({ page }) => {
     // UX review 2026-10-10, item 32: arrows alone, the period between them.
     await page.goto("/shop/blue-mantis/reports?month=2026-03");
-    const nav = page.getByRole("navigation", { name: "Choose month" });
+    const nav = page.getByRole("navigation", { name: staff("reports.chooseMonth") });
     await expect(nav.getByRole("heading", { level: 2, name: "March 2026" })).toBeVisible();
     await expect(nav.getByRole("combobox")).toHaveCount(0);
-    await nav.getByRole("link", { name: "Next month" }).click();
+    await nav.getByRole("link", { name: staff("reports.nextMonth") }).click();
     await expect(page).toHaveURL(/reports\?month=2026-04$/);
     await expect(page.getByRole("heading", { level: 2, name: "April 2026" })).toBeVisible();
   });
@@ -113,7 +127,7 @@ test.describe("owner", () => {
     const heading = page.getByRole("heading", { level: 2 }).first();
     await expect(heading).toHaveText(/\b20\d{2}\b/);
     // Landed at the floor, so there is nothing further back to walk to.
-    await expect(page.getByRole("link", { name: "Previous month" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: staff("reports.previousMonth") })).toHaveCount(0);
   });
 
   /**
@@ -129,7 +143,7 @@ test.describe("owner", () => {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/reports");
-    const metrics = page.getByRole("region", { name: "This month’s numbers" });
+    const metrics = page.getByRole("region", { name: staff("reports.numbersLabel") });
     // "vs $X in <Month> <Year>", with or without a leading percent/points
     // trend — see reports.comparison.yearAgo / previousMonthFallback.
     await expect(metrics.getByText(/vs .+ in \w+ \d{4}/).first()).toBeVisible();
@@ -143,8 +157,8 @@ test.describe("owner", () => {
     // a comparison, and the absence must stay absent rather than a manufactured
     // "0%" or "—".
     await page.goto("/shop/blue-mantis/reports?month=0001-01");
-    await expect(page.getByRole("link", { name: "Previous month" })).toHaveCount(0);
-    const metrics = page.getByRole("region", { name: "This month’s numbers" });
+    await expect(page.getByRole("link", { name: staff("reports.previousMonth") })).toHaveCount(0);
+    const metrics = page.getByRole("region", { name: staff("reports.numbersLabel") });
     await expect(metrics.getByText(/vs .+ in \w+ \d{4}/)).toHaveCount(0);
   });
 
@@ -159,7 +173,7 @@ test.describe("owner", () => {
     // from, so each fact carries its own — which is also what let the phone
     // stop hiding two of them behind a breakpoint.
     await page.goto("/shop/blue-mantis/reports");
-    const ledger = page.getByRole("region", { name: "Trips this month" });
+    const ledger = page.getByRole("region", { name: staff("reports.tripsThisMonth") });
     await expect(ledger.getByText(/\d+ of \d+ seats?$/).first()).toBeVisible();
     await expect(ledger.getByText(/^\d+ crew$/).first()).toBeVisible();
     await expect(
@@ -171,7 +185,7 @@ test.describe("owner", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/reports");
-    const ledger = page.getByRole("region", { name: "Trips this month" });
+    const ledger = page.getByRole("region", { name: staff("reports.tripsThisMonth") });
     const money = ledger.getByText(/^\$[\d,.]+$/).first();
     const waiver = ledger.getByText(/^(All waivers in|\d+ waivers? to collect)$/).first();
     await expect(money).toBeVisible();
@@ -259,8 +273,8 @@ test.describe("owner", () => {
   }, async ({ page, request }) => {
     await page.goto("/shop/blue-mantis/reports");
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export", exact: true }).click();
-    await page.getByRole("link", { name: "Download CSV" }).click();
+    await page.getByRole("button", { name: staff("reports.export"), exact: true }).click();
+    await page.getByRole("link", { name: staff("reports.downloadCsv") }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(
       /^diveday-report-blue-mantis-\d{4}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/,
@@ -286,24 +300,24 @@ test.describe("owner", () => {
     request,
   }) => {
     await page.goto("/shop/blue-mantis/reports?month=2026-03");
-    const monthCard = page.getByRole("link", { name: "Print the card" });
+    const monthCard = page.getByRole("link", { name: staff("reports.year.printCard") });
     await expect(monthCard).toHaveAttribute("href", "/shop/blue-mantis/reports/card?month=2026-03");
     expect(
       (await request.get("/shop/blue-mantis/reports/card?month=2026-03")).headers()["content-type"],
     ).toMatch(/^image\/png/);
-    await page.getByRole("button", { name: "Export", exact: true }).click();
-    await expect(page.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
+    await page.getByRole("button", { name: staff("reports.export"), exact: true }).click();
+    await expect(page.getByRole("link", { name: staff("reports.downloadCsv") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/reports/download?month=2026-03",
     );
 
     await page.goto("/shop/blue-mantis/reports?range=year&year=2026");
-    await expect(page.getByRole("link", { name: "Print the card" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: staff("reports.year.printCard") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/reports/card?year=2026",
     );
-    await page.getByRole("button", { name: "Export", exact: true }).click();
-    await expect(page.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
+    await page.getByRole("button", { name: staff("reports.export"), exact: true }).click();
+    await expect(page.getByRole("link", { name: staff("reports.downloadCsv") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/reports/download?year=2026",
     );
@@ -320,9 +334,9 @@ test.describe("owner", () => {
     // test that passes without observing anything (their placement is a
     // baseline concern for a shop that does; see the page's own comment).
     await page.goto("/shop/blue-mantis/reports");
-    const chooser = page.getByRole("navigation", { name: "Choose month" });
-    const numbers = page.getByRole("region", { name: "This month’s numbers" });
-    const ledger = page.getByRole("region", { name: "Trips this month" });
+    const chooser = page.getByRole("navigation", { name: staff("reports.chooseMonth") });
+    const numbers = page.getByRole("region", { name: staff("reports.numbersLabel") });
+    const ledger = page.getByRole("region", { name: staff("reports.tripsThisMonth") });
     await expect(ledger).toBeVisible();
 
     const [chooserY, numbersY, tableY] = await Promise.all(
@@ -345,7 +359,7 @@ test.describe("owner, the Safety page", () => {
     await page.goto("/shop/blue-mantis/safety");
 
     // All six counts remain visible; a figure only links to a list that exists.
-    const record = page.getByRole("region", { name: "This month’s safety record" });
+    const record = page.getByRole("region", { name: staff("incidents.safety.figuresLabel") });
     await expect(record).toBeVisible();
     await expect(record.locator("dt")).toHaveCount(6);
     await expect(record.locator('a[href*="/settings/activity"]')).toHaveCount(1);
@@ -358,23 +372,27 @@ test.describe("owner, the Safety page", () => {
 
     // The Print door opens the month as a sheet of the shop's paper, with the
     // same six counts and no control on it.
-    await page.getByRole("link", { name: "Print", exact: true }).click();
+    await page.getByRole("link", { name: staff("incidents.safety.print"), exact: true }).click();
     await expect(page).toHaveURL(/\/safety\/print\?month=\d{4}-\d{2}/);
     const sheet = page.locator(".paper-sheet");
-    await expect(sheet.getByRole("region", { name: "This month’s safety record" })).toBeVisible();
     await expect(
-      sheet.getByRole("region", { name: "This month’s safety record" }).locator("dt"),
+      sheet.getByRole("region", { name: staff("incidents.safety.figuresLabel") }),
+    ).toBeVisible();
+    await expect(
+      sheet.getByRole("region", { name: staff("incidents.safety.figuresLabel") }).locator("dt"),
     ).toHaveCount(6);
     await expect(sheet.getByRole("link")).toHaveCount(0);
     await expect(sheet.getByRole("button")).toHaveCount(0);
     await page.goto("/shop/blue-mantis/safety");
-    await page.getByRole("link", { name: "Year", exact: true }).click();
+    await page.getByRole("link", { name: staff("reports.year.thisYear"), exact: true }).click();
     await expect(page).toHaveURL(/\/safety\?year=\d{4}/);
-    await expect(page.getByRole("link", { name: "Print", exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Month", exact: true }).click();
+    await expect(
+      page.getByRole("link", { name: staff("incidents.safety.print"), exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: staff("reports.year.thisMonth"), exact: true }).click();
     await expect(page).toHaveURL(/\/safety\?month=\d{4}-\d{2}/);
-    const chooser = page.getByRole("navigation", { name: "Choose month" });
-    await chooser.getByRole("link", { name: "Previous month" }).click();
+    const chooser = page.getByRole("navigation", { name: staff("reports.chooseMonth") });
+    await chooser.getByRole("link", { name: staff("reports.previousMonth") }).click();
     await expect(page).toHaveURL(/\/safety\?month=\d{4}-\d{2}/);
     // Safety is a place of its own (not a Money tab) and wears its own name.
     // The manager's way in is pinned in safety/page.test.tsx; the demo shop has
@@ -394,7 +412,7 @@ test.describe("owner, Safety's tabs", () => {
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/safety");
     const tabs = page.getByRole("navigation", { name: "Safety" });
-    await tabs.getByRole("link", { name: "Drills" }).click();
+    await tabs.getByRole("link", { name: staff("incidents.safety.drills.title") }).click();
     await expect(page).toHaveURL(/\/safety\/drills/);
     await expect(page.getByRole("heading", { level: 1, name: "Safety" })).toBeVisible();
     for (const kind of ["Emergency oxygen", "Missing diver", "Person overboard", "Fire"]) {
@@ -414,12 +432,14 @@ test.describe("as captain", () => {
     // The captain has no use for revenue, so the surface doesn't exist for
     // them — bounced to Today rather than shown a read-only/explained page.
     await expect(page).toHaveURL(/\/shop\/blue-mantis$/);
-    await expect(page.getByRole("region", { name: "This month’s numbers" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: staff("reports.numbersLabel") })).toHaveCount(0);
   });
 
   test("the Safety page is gated the same way", { tag: READ_ONLY }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/safety");
     await expect(page).toHaveURL(/\/shop\/blue-mantis$/);
-    await expect(page.getByRole("region", { name: "This month’s safety record" })).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: staff("incidents.safety.figuresLabel") }),
+    ).toHaveCount(0);
   });
 });

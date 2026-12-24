@@ -21,9 +21,11 @@ test("a diver signs in with an emailed link and keeps a profile", async ({ page,
   const waitList = page.locator("#last-minute-list");
   await waitList.locator("summary").click();
   await waitList.getByLabel("Name").fill("Marisol Vega");
-  await waitList.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Notify me" }).click();
-  await expect(page.getByRole("heading", { name: "You’re on the list" })).toBeVisible();
+  await waitList.getByLabel(diver("diverSignIn.email")).fill(email);
+  await page.getByRole("button", { name: diver("lastMinute.submit") }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("lastMinute.joinedHeading") }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: diver("shopChrome.signIn") }).click();
   await expect(page.getByRole("heading", { name: diver("diverSignIn.title") })).toBeVisible();

@@ -1,7 +1,11 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { e2eNow, findTripOnBoard, openNewGuestForm, openTripTab, rosterRow } from "./helpers";
+import { e2eNow, findTripOnBoard, openNewGuestForm, openTripTab } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -55,21 +59,27 @@ test("PADI showing the eLearning finished ticks the student's materials, and Und
   await openNewGuestForm(page);
   await page.getByLabel("Full name").fill(student);
   await page.getByLabel("Email").fill(`lena-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
   const row = await rosterRow(page, student);
   // The folio exposes the actual materials state through its next action.
-  const markDone = row.getByRole("button", { name: "Mark materials done", exact: true });
-  const markNotDone = row.getByRole("button", { name: "Mark not done", exact: true });
+  const markDone = row.getByRole("button", {
+    name: staff("trips.roster.materialsMarkDone"),
+    exact: true,
+  });
+  const markNotDone = row.getByRole("button", {
+    name: staff("trips.roster.materialsMarkNotDone"),
+    exact: true,
+  });
   await expect(markDone).toBeVisible();
   await expect(markNotDone).toHaveCount(0);
 
-  await row.getByRole("button", { name: "Check eLearning with PADI" }).click();
+  await row.getByRole("button", { name: staff("trips.roster.elearningCheck.check") }).click();
 
   const toast = page
     .getByRole("status")
-    .filter({ hasText: "PADI shows the eLearning finished. Materials marked done." });
+    .filter({ hasText: staff("trips.roster.elearningCheck.complete") });
   await expect(toast).toBeVisible();
   await expect(markDone).toHaveCount(0);
   await expect(markNotDone).toBeVisible();

@@ -16,7 +16,7 @@ export async function saveReadyRental(page: Page, party = false) {
   if (party) {
     await choosePartySize(page, 2);
     await page.getByLabel("Diver 2 name").fill("Sam Rental");
-    await page.getByLabel("Use the main contact’s email for this diver").check();
+    await page.getByLabel(t("party.useMainContactEmail")).check();
   }
   await bookASeatAndOpenThread(page, "Riley Rental", "riley-rental@example.com");
   await expect(

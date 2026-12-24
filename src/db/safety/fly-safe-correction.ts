@@ -9,14 +9,19 @@ import {
   isNotNull,
   isNull,
   lt,
-  lte,
-  or,
   sql,
 } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import {
+  flySafeCorrectionLease,
+  leaseClaim,
+  leaseCleared,
+  leaseFree,
+  leaseHeldBy,
+} from "@/db/platform/lease";
 import { freshEachTurn, inLongList, isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookings,
@@ -92,8 +97,7 @@ export async function recordFlySafeTold(
           flySafeHoursTold: input.hours,
           flySafeCorrectedAt: null,
           flySafeCorrectionId: null,
-          flySafeCorrectionLeaseId: null,
-          flySafeCorrectionLeaseUntil: null,
+          ...leaseCleared(flySafeCorrectionLease),
         })
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
       return false;
@@ -138,8 +142,7 @@ export async function recordFlySafeTold(
         flySafeCorrectedAt: null,
         flySafeCorrectionId: null,
         flySafeCorrectionAttempts: 0,
-        flySafeCorrectionLeaseId: null,
-        flySafeCorrectionLeaseUntil: null,
+        ...leaseCleared(flySafeCorrectionLease),
       })
       .where(
         and(
@@ -620,8 +623,7 @@ async function mutateFlySafeExposure(
         flySafeRecipientSealed: sealed,
         ...(input.finish
           ? {
-              flySafeCorrectionLeaseId: null,
-              flySafeCorrectionLeaseUntil: null,
+              ...leaseCleared(flySafeCorrectionLease),
               flySafeCorrectedAt:
                 !seat.flySafeRecipientUnknown && entries.every((entry) => entry.corrected)
                   ? input.now
@@ -633,7 +635,7 @@ async function mutateFlySafeExposure(
         and(
           eq(bookings.id, input.seatId),
           eq(bookings.shopId, input.shopId),
-          eq(bookings.flySafeCorrectionLeaseId, input.leaseId),
+          leaseHeldBy(flySafeCorrectionLease, input.leaseId),
         ),
       );
     return true;
@@ -767,10 +769,7 @@ export async function sendFlySafeCorrections(
         // An active lease is a cheap nonlocking exclusion for workers that
         // arrive after another provider call began. The atomic UPDATE below
         // still arbitrates simultaneous claimers and rechecks the same bound.
-        or(
-          isNull(bookings.flySafeCorrectionLeaseUntil),
-          lte(bookings.flySafeCorrectionLeaseUntil, now),
-        ),
+        leaseFree(flySafeCorrectionLease, now),
       ),
     );
   const plans = new Map<string, number | null>();
@@ -793,13 +792,16 @@ export async function sendFlySafeCorrections(
     }
   }
   if (stale.length === 0) return outcome;
-  const leaseId = crypto.randomUUID();
+  const { token: leaseId, set: lease } = leaseClaim(
+    flySafeCorrectionLease,
+    now,
+    FLY_SAFE_CORRECTION_LEASE_MS,
+  );
   const claimed = await db
     .update(bookings)
     .set({
-      flySafeCorrectionLeaseId: leaseId,
+      ...lease,
       flySafeCorrectionId: leaseId,
-      flySafeCorrectionLeaseUntil: new Date(now.getTime() + FLY_SAFE_CORRECTION_LEASE_MS),
       flySafeCorrectionAttempts: sql`${bookings.flySafeCorrectionAttempts} + 1`,
     })
     .where(
@@ -814,10 +816,7 @@ export async function sendFlySafeCorrections(
         input.automatic
           ? lt(bookings.flySafeCorrectionAttempts, MAX_AUTOMATIC_CORRECTION_CLAIMS)
           : undefined,
-        or(
-          isNull(bookings.flySafeCorrectionLeaseUntil),
-          lte(bookings.flySafeCorrectionLeaseUntil, now),
-        ),
+        leaseFree(flySafeCorrectionLease, now),
       ),
     )
     .returning({
@@ -897,7 +896,7 @@ export async function sendFlySafeCorrections(
             and(
               eq(bookings.id, seat.id),
               eq(bookings.shopId, shop.id),
-              eq(bookings.flySafeCorrectionLeaseId, leaseId),
+              leaseHeldBy(flySafeCorrectionLease, leaseId),
             ),
           );
         const notification: Notification = {
@@ -973,11 +972,11 @@ export async function sendFlySafeCorrections(
     if (unsent.size > 0) {
       await db
         .update(bookings)
-        .set({ flySafeCorrectionLeaseId: null, flySafeCorrectionLeaseUntil: null })
+        .set(leaseCleared(flySafeCorrectionLease))
         .where(
           and(
             eq(bookings.shopId, input.shopId),
-            eq(bookings.flySafeCorrectionLeaseId, leaseId),
+            leaseHeldBy(flySafeCorrectionLease, leaseId),
             inArray(bookings.id, [...unsent]),
           ),
         );

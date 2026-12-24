@@ -61,10 +61,10 @@ export function backTo<Code extends string>(
  * expires, and `requireStaffSession` will hand it back.
  *
  * It matters most on the strongest acts, which is where it was missing longest.
- * `reviewCertification` and `reviewNitroxCertification` are the single moment a
+ * `reviewCard` and `reviewCard` are the single moment a
  * stranger's typing becomes `verified` — the state readiness,
  * `decideTripAdmission`, every course prerequisite, the depth advisory and the
- * nitrox fill gate all read — and `createCertification` mints that state
+ * nitrox fill gate all read — and `createCard` mints that state
  * outright. A revoked account could do both.
  * One helper rather than a copy per action, so the next card action added here
  * cannot quietly ship without it.

@@ -3,6 +3,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { expect, READ_ONLY, test } from "./fixtures";
 import { findNamedScheduleTrip } from "./helpers";
 
+const diver = diverTranslator("en-US");
+
 declare global {
   interface Window {
     __filterSamples: Array<[number, boolean]>;
@@ -20,7 +22,7 @@ async function openFilters(page: Page) {
   if (!(await tripType.isVisible())) {
     await page.locator('form:has(select[name="tripType"]) button[aria-expanded]').click();
   }
-  await expect(page.getByLabel("Trip type")).toBeVisible();
+  await expect(page.getByLabel(diver("schedule.filters.tripType"))).toBeVisible();
 }
 
 test("the schedule's trip-type and has-space filters narrow the list, server-rendered", {
@@ -37,7 +39,7 @@ test("the schedule's trip-type and has-space filters narrow the list, server-ren
 
   // A filter applies itself once hydrated; there is no Apply button (20260812-javascript-is-required).
   await openFilters(page);
-  await page.getByLabel("Trip type").selectOption("course");
+  await page.getByLabel(diver("schedule.filters.tripType")).selectOption("course");
   await expect(page).toHaveURL(/tripType=course/);
   const courseRows = list.getByRole("listitem");
   await expect(courseRows).not.toHaveCount(0);
@@ -50,10 +52,10 @@ test("the schedule's trip-type and has-space filters narrow the list, server-ren
   }
 
   await page.reload();
-  await expect(page.getByLabel("Trip type")).toHaveValue("course");
+  await expect(page.getByLabel(diver("schedule.filters.tripType"))).toHaveValue("course");
 
   await openFilters(page);
-  await page.getByLabel("How many of you?").selectOption("2");
+  await page.getByLabel(diver("schedule.filters.partySize")).selectOption("2");
   await expect(page).toHaveURL(/tripType=course/);
   await expect(page).toHaveURL(/partySize=2/);
 });
@@ -105,27 +107,27 @@ test("paging and month arrows keep the filters a diver applied", { tag: READ_ONL
   page,
 }) => {
   await page.goto("/s/blue-mantis?hasSpace=1");
-  const later = page.getByRole("link", { name: "Show later departures" });
+  const later = page.getByRole("link", { name: diver("schedule.showLater") });
   await expect(later).toHaveAttribute("href", /hasSpace=1/);
 
   await later.click();
   await expect(page).toHaveURL(/after=/);
-  await expect(page.getByRole("link", { name: "Show earlier departures" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: diver("schedule.showEarlier") })).toHaveAttribute(
     "href",
     /hasSpace=1/,
   );
-  await expect(page.getByRole("link", { name: "← Back to the next departure" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: diver("schedule.backToNext") })).toHaveAttribute(
     "href",
     /hasSpace=1/,
   );
 
-  await page.getByRole("link", { name: "Show earlier departures" }).click();
+  await page.getByRole("link", { name: diver("schedule.showEarlier") }).click();
   await expect(page).toHaveURL(/before=/);
   await expect(page).not.toHaveURL(/back=/);
-  await expect(page.getByRole("link", { name: "Show later departures" })).toBeVisible();
+  await expect(page.getByRole("link", { name: diver("schedule.showLater") })).toBeVisible();
 
   await page.goto("/s/blue-mantis?hasSpace=1&tripType=fun_dive");
-  const nextMonth = page.getByRole("link", { name: "Next month" });
+  const nextMonth = page.getByRole("link", { name: diver("schedule.nextMonth") });
   await expect(nextMonth).toHaveAttribute("href", /hasSpace=1/);
   await expect(nextMonth).toHaveAttribute("href", /tripType=fun_dive/);
 });
@@ -145,32 +147,32 @@ test("stating a certification level marks the departures above it without removi
   const reef = list.getByRole("listitem").filter({ hasText: "Two-Tank Reef — Molasses & French" });
   await expect(advanced).toHaveCount(1);
   await expect(reef).toHaveCount(1);
-  await expect(page.getByText("Above your level")).toHaveCount(0);
+  await expect(page.getByText(diver("schedule.filters.aboveLevelChip"))).toHaveCount(0);
 
   await openFilters(page);
-  await page.getByLabel("Existing certification").selectOption("open_water");
+  await page.getByLabel(diver("schedule.filters.canDive")).selectOption("open_water");
   await expect(page).toHaveURL(/canDive=open_water/);
 
   await expect(advanced).toHaveCount(1);
-  await expect(advanced.getByText("Above your level")).toBeVisible();
-  await expect(reef.getByText("Above your level")).toHaveCount(0);
+  await expect(advanced.getByText(diver("schedule.filters.aboveLevelChip"))).toBeVisible();
+  await expect(reef.getByText(diver("schedule.filters.aboveLevelChip"))).toHaveCount(0);
   await expect(page.getByText(/asks? for more than Open Water/)).toHaveCount(0);
 
-  await page.getByLabel("Existing certification").selectOption("advanced_open_water");
+  await page.getByLabel(diver("schedule.filters.canDive")).selectOption("advanced_open_water");
   await expect(page).toHaveURL(/canDive=advanced_open_water/);
   await expect(advanced).toHaveCount(1);
-  await expect(page.getByText("Above your level")).toHaveCount(0);
+  await expect(page.getByText(diver("schedule.filters.aboveLevelChip"))).toHaveCount(0);
 
-  await page.getByLabel("Existing certification").selectOption("open_water");
+  await page.getByLabel(diver("schedule.filters.canDive")).selectOption("open_water");
   await expect(page).toHaveURL(/canDive=open_water/);
-  await page.getByLabel("Hide what needs more").check();
+  await page.getByLabel(diver("schedule.filters.hideAboveLevel")).check();
   await expect(page).toHaveURL(/hideAbove=1/);
   await expect(advanced).toHaveCount(0);
   await expect(reef).toHaveCount(1);
 
   await page.reload();
-  await expect(page.getByLabel("Existing certification")).toHaveValue("open_water");
-  await expect(page.getByLabel("Hide what needs more")).toBeChecked();
+  await expect(page.getByLabel(diver("schedule.filters.canDive"))).toHaveValue("open_water");
+  await expect(page.getByLabel(diver("schedule.filters.hideAboveLevel"))).toBeChecked();
 });
 
 /**
@@ -181,7 +183,7 @@ test("stating a certification level marks the departures above it without removi
 test("the stated level never reaches the booking form", { tag: READ_ONLY }, async ({ page }) => {
   await page.goto("/s/blue-mantis");
   await openFilters(page);
-  await page.getByLabel("Existing certification").selectOption("rescue");
+  await page.getByLabel(diver("schedule.filters.canDive")).selectOption("rescue");
   await expect(page).toHaveURL(/canDive=rescue/);
 
   await page
@@ -193,7 +195,7 @@ test("the stated level never reaches the booking form", { tag: READ_ONLY }, asyn
     .click();
   await expect(page).toHaveURL(/\/trips\//);
 
-  const booking = page.getByRole("region", { name: "Grab a seat" });
+  const booking = page.getByRole("region", { name: diver("booking.heading") });
   await expect(booking.getByRole("button", { name: "Book this seat" })).toBeVisible();
   await expect(booking.getByLabel(/Certification level/)).toHaveCount(0);
 });

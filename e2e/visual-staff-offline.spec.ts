@@ -29,6 +29,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const staff = staffTranslator("en-US");
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
@@ -54,7 +56,9 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await settleOfflineShellWorker(page);
         await page.goto("/offline-manifest");
-        await page.getByRole("heading", { name: "Saved on this device" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("shared.offlineManifest.list.headingWithTrips") })
+          .waitFor();
         await capture(page, "offline-manifest-list", scheme);
       });
 
@@ -110,7 +114,11 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await settleOfflineShellWorker(page);
         await page.goto("/offline-manifest?fallback=slow");
-        await expect(page.getByRole("heading", { name: "Saved on this device" })).toBeVisible();
+        await expect(
+          page.getByRole("heading", {
+            name: staff("shared.offlineManifest.list.headingWithTrips"),
+          }),
+        ).toBeVisible();
         await expect(
           page.getByText(
             staffTranslator("en-US")("shared.offlineManifest.single.unansweredBanner"),
@@ -165,12 +173,18 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Manifest");
         await settleOfflineShellWorker(page);
         await openOnThisPhone(page);
-        await page.getByRole("link", { name: "Open offline roll call" }).click();
+        await page
+          .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+          .click();
         await page.waitForURL(/offline-manifest/);
         // The roster is what proves the record was read back and decrypted —
         // the shell renders its chrome before the store resolves.
         await expect(
-          page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
+          page.getByRole("heading", {
+            level: 1,
+            name: staff("shared.offlineManifest.single.rollCallJump"),
+            exact: true,
+          }),
         ).toBeVisible();
         await openDeckPerson(page, "Priya Sharma");
         // This capture opens the saved copy with service available. Photograph
@@ -184,7 +198,12 @@ for (const scheme of ["light", "dark"] as const) {
         ).toBeVisible();
         await capture(page, "offline-manifest-roll-call", scheme);
         await openDeckDetails(page);
-        await page.getByRole("link", { name: "Roll call", exact: true }).click();
+        await page
+          .getByRole("link", {
+            name: staff("shared.offlineManifest.single.rollCallJump"),
+            exact: true,
+          })
+          .click();
         await expect(page.locator("#offline-roll-call-context")).toBeFocused();
         await capture(page, "offline-manifest-roll-call-jump", scheme);
         // Emergency reference is directly in Details beside the checkpoint controls.
@@ -220,15 +239,23 @@ for (const scheme of ["light", "dark"] as const) {
         );
         await page.goto(`/offline-manifest?trip=${tripId}&fallback=slow`);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
+          page.getByRole("heading", {
+            level: 1,
+            name: staff("shared.offlineManifest.single.rollCallJump"),
+            exact: true,
+          }),
         ).toBeVisible();
         await openDeckDetails(page);
-        await expect(page.getByText("No answer · device copy").first()).toBeVisible();
+        await expect(
+          page.getByText(staff("shared.connectivity.unansweredWithCopy")).first(),
+        ).toBeVisible();
         await capture(page, "offline-manifest-unanswered", scheme);
 
         await page.unrouteAll();
         await expect(
-          page.getByRole("status").filter({ hasText: "DiveDay is answering again." }),
+          page
+            .getByRole("status")
+            .filter({ hasText: staff("shared.offlineManifest.single.liveAnswering") }),
         ).toBeVisible({
           timeout: 15_000,
         });
@@ -251,10 +278,16 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Manifest");
         await settleOfflineShellWorker(page);
         await openOnThisPhone(page);
-        await page.getByRole("link", { name: "Open offline roll call" }).click();
+        await page
+          .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+          .click();
         await page.waitForURL(/offline-manifest/);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
+          page.getByRole("heading", {
+            level: 1,
+            name: staff("shared.offlineManifest.single.rollCallJump"),
+            exact: true,
+          }),
         ).toBeVisible();
         await openDeckDetails(page);
         await page.getByRole("button", { name: "After dive 1", exact: true }).click();
@@ -294,10 +327,14 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripTab(page, "Manifest");
         await settleOfflineShellWorker(page);
         await openOnThisPhone(page);
-        await page.getByRole("link", { name: "Open offline roll call" }).click();
+        await page
+          .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+          .click();
         await page.waitForURL(/offline-manifest/);
         await openDeckDetails(page);
-        const counter = page.getByRole("region", { name: "At the counter" });
+        const counter = page.getByRole("region", {
+          name: staff("shared.offlineManifest.single.counter.heading"),
+        });
         const diego = counter.getByRole("button", { name: /Diego Alvarez/ });
         const applied = page.waitForResponse(
           (response) =>
@@ -366,7 +403,9 @@ for (const scheme of ["light", "dark"] as const) {
             }),
         );
         await page.goto(`/offline-manifest?trip=${tripId}`);
-        await page.getByRole("heading", { name: "Nothing saved on this phone yet" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("shared.offlineManifest.single.emptyHeading") })
+          .waitFor();
         await capture(page, "offline-manifest-empty", scheme);
       });
 
@@ -470,7 +509,11 @@ for (const scheme of ["light", "dark"] as const) {
         // a second thing to prime and a second thing to be flaky.
         await page.goto(`/offline-manifest?trip=${tripId}`);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),
+          page.getByRole("heading", {
+            level: 1,
+            name: staff("shared.offlineManifest.single.rollCallJump"),
+            exact: true,
+          }),
         ).toBeVisible();
 
         // Signal returns. The shell re-runs its purge on `online` — the same

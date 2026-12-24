@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -9,10 +10,12 @@ import {
   daysFromNow,
   e2eNow,
   findTripOnBoard,
-  openIfClosed,
   openTripAbout,
   publicTripUrl,
 } from "./helpers";
+
+const diverCopy = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
 const courseRatioFullCopy = diverTranslator("en-US")("booking.errors.courseRatioFull");
@@ -41,7 +44,7 @@ test.describe("staff", () => {
     await expect(scheduled).toContainText(/Next /);
 
     // Paired with the positive above, so neither passes on a string the page stopped rendering.
-    await expect(page.getByText("Not scheduled").first()).toBeVisible();
+    await expect(page.getByText(staff("courses.list.notScheduled")).first()).toBeVisible();
   });
 
   test("staff set course pricing on the page and hide the course from scheduling", async ({
@@ -53,10 +56,10 @@ test.describe("staff", () => {
     await expect(page).toHaveURL(/\/courses\/discover-scuba-diving\/edit/);
 
     // Pricing now lives on the course page, beside the copy it prices.
-    await page.getByLabel("Instruction fee").fill("149.00");
-    await page.getByLabel("e-Learning fee").fill("100.00");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Course page saved");
+    await page.getByLabel(staff("courses.edit.instructionFeeLabel")).fill("149.00");
+    await page.getByLabel(staff("courses.edit.eLearningFeeLabel")).fill("100.00");
+    await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
     // The two items are billed separately, so the public page states the single payment for both.
     await page.goto("/s/blue-mantis/courses/discover-scuba-diving");
@@ -65,16 +68,18 @@ test.describe("staff", () => {
     // Hiding is the editor's own rare act below the save bar; the button's word and the header line flip
     // in place.
     await page.goto("/shop/blue-mantis/courses/discover-scuba-diving/edit");
-    await page.getByRole("button", { name: "Hide from the catalog" }).click();
+    await page.getByRole("button", { name: staff("courses.edit.hideFromCatalog") }).click();
     await expect(page.getByText("Hidden from divers")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Show in the catalog" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: staff("courses.edit.showInCatalog") }),
+    ).toBeVisible();
 
     // The roster badges the one exceptional state.
     await page.goto("/shop/blue-mantis/courses");
     const row2 = page.getByRole("listitem").filter({ hasText: "Discover Scuba Diving" });
-    await expect(row2.getByText("Hidden")).toBeVisible();
+    await expect(row2.getByText(staff("courses.list.hidden"))).toBeVisible();
     await expect(row.getByRole("link", { name: "Preview Discover Scuba Diving" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "View public page" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: staff("trips.about.viewPublic") })).toHaveAttribute(
       "href",
       "/s/blue-mantis/courses",
     );
@@ -98,7 +103,7 @@ test.describe("staff", () => {
       // Wait for the pager before reading: `count()` and `allInnerTexts()` do not retry, and against the
       // `loading.tsx` skeleton they answer 0 and `[]`. The pager renders on every page of a multi-page list,
       // so it means the body is here.
-      const pager = page.getByRole("navigation", { name: "Pages" });
+      const pager = page.getByRole("navigation", { name: staff("shared.pager.label") });
       await expect(pager).toBeVisible();
       const position = (await pager.getByText(/^Page \d+ of \d+/).innerText()).match(
         /^Page (\d+) of (\d+)/,
@@ -148,7 +153,9 @@ test.describe("staff", () => {
     // `?agency=` is ignored now, and must show the same catalog rather than an empty roster.
     await page.goto("/shop/blue-mantis/courses?agency=ssi");
     await expect(page.getByRole("navigation", { name: "Filter courses by agency" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 2, name: "PADI" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: staff("schedule.builder.courseAgencies.padi") }),
+    ).toBeVisible();
   });
 
   test("a course page schedules a session of itself, opening the board's add panel", async ({
@@ -158,16 +165,18 @@ test.describe("staff", () => {
     await page.goto("/shop/blue-mantis/courses");
     await page.getByRole("link", { name: "Edit Discover Scuba Diving", exact: true }).click();
     await expect(page).toHaveURL(/\/courses\/discover-scuba-diving\/edit$/);
-    await page.getByRole("link", { name: "Schedule a session", exact: true }).click();
+    await page
+      .getByRole("link", { name: staff("courses.edit.scheduleSession"), exact: true })
+      .click();
     // The one trip-creation path (ADR 20260806-one-trip-create-form), with the course preselected.
     await expect(page).toHaveURL(/\/shop\/blue-mantis\/schedule\/board\?course=[0-9a-f-]{36}$/);
-    await expect(page.getByLabel("What is it")).toBeVisible();
+    await expect(page.getByLabel(staff("schedule.builder.whatIsIt"))).toBeVisible();
     // By name, not label: board rows carry aria-labels naming their departure.
     const course = page.locator('select[name="courseId"]');
     await expect(course).toHaveValue(/[0-9a-f-]{36}/);
     // The preselected course is the one clicked, not the first in the list.
     await expect(course).toContainText("Discover Scuba Diving");
-    await expect(page.getByLabel("What is it")).toHaveAttribute(
+    await expect(page.getByLabel(staff("schedule.builder.whatIsIt"))).toHaveAttribute(
       "placeholder",
       /Discover Scuba Diving — Session 1/,
     );
@@ -180,7 +189,7 @@ test.describe("staff", () => {
   /** **55 courses, findable in one line**: a title search and Scheduled / Not yet / Hidden views. */
   test("the roster searches by title and narrows to a view", async ({ page }) => {
     await page.goto("/shop/blue-mantis/courses");
-    const search = page.getByRole("searchbox", { name: "Search courses" });
+    const search = page.getByRole("searchbox", { name: staff("courses.list.searchLabel") });
     await search.fill("Drift");
     await search.press("Enter");
     await page.waitForURL(/[?&]q=Drift/);
@@ -193,27 +202,29 @@ test.describe("staff", () => {
 
     // The editor is the first session's door: "Schedule a session" opens the board's add panel.
     await drift.getByRole("link", { name: /^Edit Drift Diver/ }).click();
-    await page.getByRole("link", { name: "Schedule a session", exact: true }).click();
+    await page
+      .getByRole("link", { name: staff("courses.edit.scheduleSession"), exact: true })
+      .click();
     await expect(page).toHaveURL(/\/shop\/blue-mantis\/schedule\/board\?course=[0-9a-f-]{36}$/);
     await expect(page.locator('select[name="courseId"]')).toContainText("Drift Diver");
     await page.goBack();
     await page.goBack();
 
-    const views = page.getByRole("navigation", { name: "Course views" });
-    await views.getByRole("link", { name: "Scheduled" }).click();
+    const views = page.getByRole("navigation", { name: staff("courses.list.views.label") });
+    await views.getByRole("link", { name: staff("courses.list.views.scheduled") }).click();
     await page.waitForURL(/[?&]view=scheduled/);
-    await expect(page.getByText("No courses match")).toBeVisible();
+    await expect(page.getByText(staff("courses.list.noMatch"))).toBeVisible();
 
-    await page.getByRole("link", { name: "Clear search" }).click();
+    await page.getByRole("link", { name: staff("courses.list.searchClear") }).click();
     await expect(page).not.toHaveURL(/[?&]q=/);
     const scheduled = page
       .getByRole("listitem")
       .filter({ has: page.getByText("Discover Scuba Diving", { exact: true }) });
     await expect(scheduled).toContainText(/Next /);
-    await expect(page.getByText("Not scheduled")).toHaveCount(0);
-    await views.getByRole("link", { name: "All", exact: true }).click();
+    await expect(page.getByText(staff("courses.list.notScheduled"))).toHaveCount(0);
+    await views.getByRole("link", { name: staff("courses.list.views.all"), exact: true }).click();
     await expect(page).not.toHaveURL(/[?&]view=/);
-    await expect(page.getByText("Not scheduled").first()).toBeVisible();
+    await expect(page.getByText(staff("courses.list.notScheduled")).first()).toBeVisible();
   });
 
   test("staff edit a seeded course page, toggle it live, and a signed-out diver reads it", async ({
@@ -233,7 +244,7 @@ test.describe("staff", () => {
     const liveAt = page.getByRole("link", { name: "/s/blue-mantis/courses/rescue-diver" });
     await expect(liveAt).toHaveAttribute("href", "/s/blue-mantis/courses/rescue-diver");
 
-    await page.getByRole("button", { name: "Add day" }).click();
+    await page.getByRole("button", { name: staff("courses.dayByDay.addDay") }).click();
     await page.getByLabel("Day 4 title").fill("Day 4");
     await page.getByLabel("Day 4 start time").fill("09:00");
     await page.getByLabel("Day 4 end time").fill("12:00");
@@ -241,32 +252,43 @@ test.describe("staff", () => {
     await page.getByLabel("Day 4 — what happens").fill("Scenario retest\nDebrief and paperwork");
     // Two boxes per question-and-answer pair; the seeded course already has some.
     await openCourseSection(page, "faq");
-    await page.getByRole("button", { name: "Add a question" }).click();
+    await page.getByRole("button", { name: staff("courses.faq.addFaq") }).click();
     await page
       .getByLabel(/^Question \d+$/)
       .last()
       .fill("Do I need my own gear?");
-    await page.getByLabel("Answer").last().fill("No — we provide everything.");
+    await page
+      .getByLabel(staff("courses.faq.answerLabel"))
+      .last()
+      .fill("No — we provide everything.");
     // No "taster session" box: which courses are tasters is DiveDay's catalogue fact, and the flag sets the
     // tighter 2:1 in-water ratio a shop must not switch off.
     await expect(page.getByRole("checkbox", { name: /taster session/ })).toHaveCount(0);
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Course page saved");
+    await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
     // The editor's one primary is Save; visibility is a quiet secondary. A hidden course grows its own
     // Preview link, since its public URL answers 404 to anyone without a signed capability.
-    await expect(page.getByRole("button", { name: "Hide from the catalog" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Preview" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staff("courses.edit.hideFromCatalog") }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: staff("courses.edit.previewHidden") })).toHaveCount(
+      0,
+    );
 
     // A diver arrives with no session at all.
     await page.context().clearCookies();
     await page.goto("/s/blue-mantis/courses/rescue-diver");
     await expect(page.getByRole("heading", { name: "Rescue Diver", level: 1 })).toBeVisible();
     // Admission is stated once, labelled apart from the shop's prerequisite prose.
-    const admission = page.getByRole("region", { name: "Who can enroll" });
+    const admission = page.getByRole("region", { name: staff("courses.edit.enrollLegend") });
     await expect(admission.getByText("Advanced Open Water or higher")).toBeVisible();
-    await expect(admission.getByRole("heading", { name: "From the shop" })).toBeVisible();
-    await expect(page.getByLabel("At a glance")).not.toContainText("Advanced Open Water or higher");
+    await expect(
+      admission.getByRole("heading", { name: diverCopy("course.fromTheShop") }),
+    ).toBeVisible();
+    await expect(page.getByLabel(staff("courses.edit.glanceLegend"))).not.toContainText(
+      "Advanced Open Water or higher",
+    );
     await expect(page.getByRole("heading", { name: "Day 4" })).toBeVisible();
     // Both typed lines survived the textarea round trip as separate items.
     await expect(page.getByText("Scenario retest")).toBeVisible();
@@ -340,16 +362,24 @@ test.describe("staff", () => {
     // Per-person assign, the same mutation Today uses. The picker is controlled: a pick before hydration
     // no-ops.
     await openTripAbout(page);
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: "Marcus Webb" });
     await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
     await expect(page.getByText(courseNeedsInstructorCopy)).toBeHidden();
 
     await page.context().clearCookies();
     await page.goto("/s/blue-mantis/courses/open-water-diver");
-    await expect(page.getByRole("heading", { name: "Upcoming dates" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: diverCopy("course.datesHeading") }),
+    ).toBeVisible();
     // Sessions list soonest first, so the one just scheduled is the last.
-    await page.getByRole("link", { name: "Enroll on this date" }).last().click();
+    await page
+      .getByRole("link", { name: diverCopy("course.enrollOnThisDate") })
+      .last()
+      .click();
     await expect(page.getByText("Course session · Open Water Diver")).toBeVisible();
 
     // The booking form is controlled, so wait for hydration before typing.
@@ -390,8 +420,11 @@ test.describe("staff", () => {
     await (await findTripOnBoard(page, "blue-mantis", new RegExp(`^${sessionTitle}$`))).click();
     // The picker is controlled: a pick before hydration no-ops.
     await openTripAbout(page);
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" }); // the seeded instructor
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: "Marcus Webb" }); // the seeded instructor
     await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
     const tripUrl = page.url();
 
@@ -413,7 +446,7 @@ test.describe("staff", () => {
         await nameField.fill(`Ratio Diver ${label}`);
         if (i > 0) {
           await page
-            .getByLabel("Use the main contact’s email for this diver")
+            .getByLabel(diverCopy("party.useMainContactEmail"))
             .nth(i - 1)
             .uncheck();
         }
@@ -455,8 +488,8 @@ test.describe("staff", () => {
     // `fill` is thrown away and the save succeeds on text nobody typed.
     await expect(editorHydrated(page)).toBeVisible();
     await page.getByLabel("Subhead").fill("Plan every dive to {depth18}");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Course page saved");
+    await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
     // Resolved in the shop's unit, never the raw marker.
     await page.goto("/s/blue-mantis/courses/wreck-diver");
@@ -470,7 +503,7 @@ test.describe("staff", () => {
     // Hydrated first, or the broken marker is discarded and the valid text saved instead.
     await expect(editorHydrated(page)).toBeVisible();
     await page.getByLabel("Subhead").fill("Plan every dive to {depth 18}");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
     // Filtered, not bare: Next's own route announcer is a `role="alert"` too.
     await expect(page.getByRole("alert").filter({ hasText: "depth markers" })).toContainText(
       "is broken, so nothing saved",
@@ -490,14 +523,14 @@ test.describe("staff", () => {
     await expect(editorHydrated(page)).toBeAttached();
     await expect(page.getByRole("navigation", { name: "Sections", exact: true })).toHaveCount(0);
 
-    await page.getByLabel("Instruction fee").fill("151.00");
+    await page.getByLabel(staff("courses.edit.instructionFeeLabel")).fill("151.00");
     await page.locator("#fee-covers > summary").click();
     await expect(page.locator("#fee-covers")).toHaveAttribute("open", "");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Course page saved");
+    await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
     await page.goto("/shop/blue-mantis/courses/discover-scuba-diving/edit");
-    await expect(page.getByLabel("Instruction fee")).toHaveValue(/151/);
+    await expect(page.getByLabel(staff("courses.edit.instructionFeeLabel"))).toHaveValue(/151/);
   });
 
   /**

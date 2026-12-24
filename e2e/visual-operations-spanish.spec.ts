@@ -9,6 +9,8 @@ import { expect, test } from "./fixtures";
 import { openTripTab, tripPathByTitle } from "./helpers";
 import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard, SPANISH } from "./visual-harness";
 
+const staff = staffTranslator("en-US");
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: FLOW_TIMEOUT_MS });
 test.use({ locale: SPANISH, colorScheme: "light" });
@@ -177,7 +179,7 @@ test.describe("contact import", () => {
         "Guest,Mailbox,Medical Notes\nMarina Importada,marina-es@example.com,Do not import medical data",
       ),
     });
-    await page.getByLabel("Guest", { exact: true }).selectOption("full_name");
+    await page.getByLabel(staff("manifest.deck.guest"), { exact: true }).selectOption("full_name");
     await page.getByLabel("Mailbox", { exact: true }).selectOption("email");
     await expect(
       page.getByText(t("settings.import.wizard.manualEvidenceNotice"), { exact: true }),

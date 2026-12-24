@@ -2,28 +2,26 @@ import { factValue } from "./fact-values";
 /** Visual captures: the diver roster and a diver's record. */
 
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn, installExtensionStandInNow } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  openDiverFileGroup,
-  openPaperWaiverForm,
-  openRosterDetails,
-  openTripFromBoard,
-  openTripTab,
-  rosterRow,
-} from "./helpers";
+import { openDiverFileGroup, openPaperWaiverForm, openTripFromBoard, openTripTab } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { openDiverProfile } from "./visual-diver-record";
 import {
   capture,
   captureFolded,
   installVisualBuildGuard,
-  openDiverProfile,
   SURFACE_TIMEOUT_MS,
   staffCopy,
   VIEWPORTS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const gueLevelUnconfirmedCopy = staffTranslator("en-US")(
   "divers.certifications.agencyCheck.levelUnconfirmed",
@@ -38,14 +36,16 @@ test.use(VISUAL_STEP_BOUNDS);
 async function addPendingGueCard(page: Page, search: string, name: string) {
   await openDiverProfile(page, search, name);
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = group
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review" }) })
+    .locator("form", {
+      has: page.getByRole("button", { name: staff("divers.certifications.captureForReview") }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("gue");
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill("GUE-4411");
-  await form.getByRole("button", { name: "Capture for review" }).click();
+  await form.getByLabel(staff("divers.certifications.cardNumber")).fill("GUE-4411");
+  await form.getByRole("button", { name: staff("divers.certifications.captureForReview") }).click();
   return openDiverFileGroup(page, "Certification records");
 }
 
@@ -71,8 +71,10 @@ for (const scheme of ["light", "dark"] as const) {
       // not the skeleton.
       test(`the diver roster renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/divers");
-        await page.getByRole("heading", { level: 1, name: "Divers" }).waitFor();
-        await page.getByRole("searchbox", { name: "Search divers" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
+        await page
+          .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+          .waitFor();
         // The search row is a box and a button, both from first paint: wait for both halves.
         await page.getByRole("link", { name: "Add diver" }).waitFor();
         // ...and the first letter group, which the skeleton's bars stand in for.
@@ -83,8 +85,8 @@ for (const scheme of ["light", "dark"] as const) {
       // Sorted by last dive, most recent first, with the order line offering the alphabet back.
       test(`the diver roster sorted by last dive (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/divers?sort=last_dived");
-        await page.getByRole("heading", { level: 1, name: "Divers" }).waitFor();
-        await page.getByText("Most recent dive first").first().waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
+        await page.getByText(staff("divers.list.lastDivedGroup")).first().waitFor();
         await page.locator("main ul li").first().waitFor();
         await capture(page, "divers-last-dived", scheme);
       });
@@ -96,7 +98,7 @@ for (const scheme of ["light", "dark"] as const) {
       if (scheme === "light") {
         test("the bar folds the page's title in on a phone (light)", async ({ page }) => {
           await page.goto("/shop/blue-mantis/divers");
-          await page.getByRole("heading", { level: 1, name: "Divers" }).waitFor();
+          await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
           await page.locator("main ul li").first().waitFor();
           await captureFolded(page, "chrome-folded-title", "light");
         });
@@ -105,7 +107,9 @@ for (const scheme of ["light", "dark"] as const) {
       /** The add-diver form, the front desk's most-filled form. */
       test(`the add-diver form renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/divers?add=1");
-        await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") })
+          .waitFor();
         await capture(page, "divers-new", scheme);
       });
 
@@ -122,8 +126,8 @@ for (const scheme of ["light", "dark"] as const) {
         );
         await page.getByLabel(staffCopy("divers.page.fullNameLabel")).fill(name);
         await page
-          .getByRole("navigation", { name: "Main", exact: true })
-          .getByRole("link", { name: "Divers", exact: true })
+          .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+          .getByRole("link", { name: staff("divers.page.title"), exact: true })
           .click();
         await expect(page).toHaveURL(/\/divers$/);
         expect((await saved).ok()).toBe(true);
@@ -145,9 +149,11 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the deleted-divers view renders true to the design (${scheme})`, async ({ page }) => {
         // biome-ignore lint/plugin/visualFilter: the deleted-divers view is its own state, reached only through this filter
         await page.goto("/shop/blue-mantis/divers?filter=removed");
-        await page.getByRole("heading", { level: 1, name: "Divers" }).waitFor();
+        await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
         await page.getByRole("link", { name: "Deleted", exact: true }).waitFor();
-        const search = page.getByRole("searchbox", { name: "Search divers" });
+        const search = page.getByRole("searchbox", {
+          name: staff("divers.list.searchDiversLabel"),
+        });
         await expect(search).toBeFocused();
         await capture(page, "divers-removed", scheme, {
           beforeShot: async () => expect(search).toBeFocused(),
@@ -161,7 +167,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a diver's record renders true to the design (${scheme})`, async ({ page }) => {
         await openDiverProfile(page, "Priya", "Priya Sharma");
         // The story is the last and widest section; waiting on it keeps the shot off a half-assembled record.
-        await page.getByRole("region", { name: "The story" }).waitFor();
+        await page.getByRole("region", { name: staff("divers.story.heading") }).waitFor();
         await capture(page, "diver-profile", scheme);
       });
 
@@ -184,7 +190,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       test(`record actions stay above the expanded booking panel (${scheme})`, async ({ page }) => {
         await openDiverProfile(page, "Priya", "Priya Sharma");
-        const menu = page.getByRole("button", { name: "Record actions" });
+        const menu = page.getByRole("button", { name: staff("divers.record.menuLabel") });
         const before = await menu.boundingBox();
         await page
           .locator("summary", { hasText: staffCopy("divers.bookActivity.bookDeparture") })
@@ -197,7 +203,9 @@ for (const scheme of ["light", "dark"] as const) {
         expect(after).not.toBeNull();
         expect(after?.y).toBe(before?.y);
         await menu.click();
-        await expect(page.getByRole("link", { name: "Download record" })).toBeVisible();
+        await expect(
+          page.getByRole("link", { name: staff("divers.export.downloadButton.idle") }),
+        ).toBeVisible();
         await capture(page, "diver-booking-record-actions", scheme, {
           beforeShot: async () => {
             // Each viewport must position a newly opened menu, not only resize one opened on desktop.
@@ -228,7 +236,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(
           page.getByRole("combobox", { name: staffCopy("divers.bookActivity.courseOrDiveLabel") }),
         ).toBeVisible();
-        await page.getByRole("region", { name: "The story" }).waitFor();
+        await page.getByRole("region", { name: staff("divers.story.heading") }).waitFor();
         await capture(page, "diver-booking-later", scheme);
       });
 
@@ -269,12 +277,19 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverProfile(page, "Priya", "Priya Sharma");
         const gear = await openDiverFileGroup(page, "Gear and sizes");
         await gear.getByText("Edit", { exact: true }).click();
-        await gear.getByRole("radio", { name: "Own drysuit", exact: true }).check();
-        await gear.getByRole("button", { name: "Save rental fit" }).click();
+        await gear
+          .getByRole("radio", {
+            name: staff("divers.rentalFit.suitChoices.own_drysuit"),
+            exact: true,
+          })
+          .check();
+        await gear.getByRole("button", { name: diver("rental.saveFit") }).click();
         await page.getByText(staffCopy("divers.notices.profileSaved"), { exact: true }).waitFor();
         await gear.locator(":scope > summary").click();
         await openDiverFileGroup(page, "Certification records");
-        await page.getByLabel("What you saw").fill("Own drysuit, three shore dives with us");
+        await page
+          .getByLabel(staff("divers.certifications.drysuitSeenNoteLabel"))
+          .fill("Own drysuit, three shore dives with us");
         await capture(page, "diver-drysuit-observation-form", scheme);
       });
 
@@ -284,7 +299,7 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`a diver's own gear renders true to the design (${scheme})`, async ({ page }) => {
         await openDiverProfile(page, "Tom Okafor", "Tom Okafor");
-        await page.getByRole("region", { name: "Gear they own" }).waitFor();
+        await page.getByRole("region", { name: staff("workOrders.diver.heading") }).waitFor();
         await openDiverFileGroup(page, "Gear they own");
         await capture(page, "diver-record-bench", scheme);
       });
@@ -299,15 +314,19 @@ for (const scheme of ["light", "dark"] as const) {
         // non-staff person, so the fixed identity is free.
         const name = "Clear Diver";
         await page.goto("/shop/blue-mantis/divers?add=1");
-        await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") })
+          .waitFor();
         await page.getByLabel("Full name").fill(name);
         await page.getByLabel("Email").fill("clear-diver@example.com");
         await page.getByRole("button", { name: "Add diver", exact: true }).click();
         await page.getByRole("heading", { level: 1, name }).waitFor();
         // The roster's add form lands here with the details editor open.
-        await page.getByLabel("Emergency contact name").fill("Kojo Mensah");
-        await page.getByLabel("Emergency contact phone").fill("+13055550177");
-        await page.getByRole("button", { name: "Save details" }).click();
+        await page.getByLabel(staff("divers.header.emergencyContactNameLabel")).fill("Kojo Mensah");
+        await page
+          .getByLabel(staff("divers.header.emergencyContactPhoneLabel"))
+          .fill("+13055550177");
+        await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
         // Wait for the save's own redirect before reloading: the reload alone aborted the request mid-write.
         await page.waitForURL(/notice=person-saved/);
         // Reload to a record at rest before touching the Waiver group: the save's re-render detached the
@@ -321,7 +340,9 @@ for (const scheme of ["light", "dark"] as const) {
           .check();
         await Promise.all([
           page.waitForURL(/notice=diver-clear/),
-          page.getByRole("button", { name: "Record paper signature" }).click(),
+          page
+            .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+            .click(),
         ]);
         // The earned moment says the ledger emptied: the page's one coral element.
         await page.getByText("That was the last thing").waitFor();
@@ -338,8 +359,8 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await openDiverProfile(page, "Lena", "Lena Fischer");
         await openDiverFileGroup(page, "Contact details");
-        await page.getByLabel("Date of birth").fill("");
-        await page.getByRole("button", { name: "Save details" }).click();
+        await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill("");
+        await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
         await page.waitForURL(/notice=date-of-birth-age-unstated/);
         await page.getByText("To clear the date of birth").waitFor();
         await capture(page, "diver-record-dob-clear-refused", scheme);
@@ -355,9 +376,13 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/divers?q=Morgan");
         await page.getByRole("link", { name: "Morgan Vale" }).click();
         await page.getByRole("heading", { level: 1, name: "Morgan Vale" }).waitFor();
-        await page.getByRole("button", { name: "Record the physician’s answer" }).click();
+        await page
+          .getByRole("button", { name: staff("shared.medicalClearance.recordClearance") })
+          .click();
         // The submit is what the disclosure reveals.
-        await page.getByRole("button", { name: "Record the answer" }).waitFor();
+        await page
+          .getByRole("button", { name: staff("shared.medicalClearance.confirm") })
+          .waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-medical-clearance-form", scheme);
       });
@@ -373,7 +398,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("link", { name: "Rowan Pike" }).click();
         await page.getByRole("heading", { level: 1, name: "Rowan Pike" }).waitFor();
         // The group's summary carries the standing, so the words mean the group has resolved.
-        await page.getByText("Not cleared").first().waitFor();
+        await page.getByText(staff("shared.medicalClearance.outcomeNotCleared")).first().waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-medical-not-cleared", scheme);
       });
@@ -387,9 +412,13 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripFromBoard(page, "Afternoon Two-Tank — French Reef");
         const row = await rosterRow(page, "Rowan Pike");
         await openRosterDetails(row);
-        await row.getByRole("link", { name: "View signed record" }).click();
-        await page.getByRole("heading", { level: 1, name: "Signed waiver" }).waitFor();
-        await page.getByRole("heading", { name: "What they signed" }).waitFor();
+        await row.getByRole("link", { name: staff("trips.roster.viewSignedRecord") }).click();
+        await page
+          .getByRole("heading", { level: 1, name: staff("waiversStaff.record.title") })
+          .waitFor();
+        await page
+          .getByRole("heading", { name: staff("waiversStaff.record.releaseHeading") })
+          .waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-signed-waiver", scheme);
       });
@@ -402,7 +431,9 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/shop/blue-mantis/divers?add=1");
-        await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") })
+          .waitFor();
         await page.getByLabel("Full name").fill("Priya Sharma");
         await page.getByLabel("Email").fill("priya.duplicate@example.com");
         // Seeded Priya's own number: a name alone is never offered as a duplicate.
@@ -410,9 +441,9 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Add diver", exact: true }).click();
         // Waits on the half of the prompt that names this diver.
         await page.getByRole("heading", { name: /^Is this the same Priya Sharma\?/ }).waitFor();
-        await page.getByRole("button", { name: "Create new diver anyway" }).click();
+        await page.getByRole("button", { name: staff("divers.page.confirmMatchesSubmit") }).click();
         await page.getByRole("heading", { level: 1, name: "Priya Sharma" }).waitFor();
-        await page.getByRole("heading", { name: "Possible duplicate records" }).waitFor();
+        await page.getByRole("heading", { name: staff("divers.merge.heading") }).waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-profile-merge", scheme);
       });
@@ -447,27 +478,37 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         await page.goto("/shop/blue-mantis/divers?add=1");
-        await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") })
+          .waitFor();
         await page.getByLabel("Full name").fill("Priya Sharma");
         await page.getByLabel("Email").fill("priya.duplicate@example.com");
         // Seeded Priya's own number: a name alone is never offered as a duplicate.
         await page.getByLabel("Phone").fill("+1 305 555 0110");
         await page.getByRole("button", { name: "Add diver", exact: true }).click();
         await page.getByRole("heading", { name: /^Is this the same Priya Sharma\?/ }).waitFor();
-        await page.getByRole("button", { name: "Create new diver anyway" }).click();
+        await page.getByRole("button", { name: staff("divers.page.confirmMatchesSubmit") }).click();
         await page.getByRole("heading", { level: 1, name: "Priya Sharma" }).waitFor();
         const { pinAddedDate } = await seedFacts(request, [
           { name: "pinAddedDate", fullName: "Priya Sharma" },
         ]);
         expect(pinAddedDate).toEqual({ pinned: 2 });
         await page.getByRole("link", { name: "Compare with Priya Sharma" }).first().click();
-        await page.getByRole("heading", { level: 1, name: "Merge duplicate records" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("divers.mergePreview.title") })
+          .waitFor();
         // Swap so the seeded Priya is merged away and "What moves" shows real movement. Both share a name, so
         // the link names which Priya it keeps.
         await page.getByRole("link", { name: /^Keep Priya Sharma \(Added .*\) instead$/ }).click();
-        await page.getByRole("heading", { level: 1, name: "Merge duplicate records" }).waitFor();
-        await page.getByRole("heading", { name: "What moves to the kept record" }).waitFor();
-        await page.getByRole("rowheader", { name: "Bookings" }).waitFor();
+        await page
+          .getByRole("heading", { level: 1, name: staff("divers.mergePreview.title") })
+          .waitFor();
+        await page
+          .getByRole("heading", { name: staff("divers.mergePreview.movesHeading") })
+          .waitFor();
+        await page
+          .getByRole("rowheader", { name: staff("divers.mergePreview.groups.bookings") })
+          .waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-merge-preview", scheme);
       });
@@ -608,13 +649,13 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverProfile(page, "Felix", "Felix Grant");
         const record = page.url().split("?")[0] ?? "";
         page.once("dialog", (dialog) => void dialog.accept());
-        await page.getByRole("button", { name: "Record actions" }).click();
-        await page.getByRole("button", { name: "Delete diver" }).click();
+        await page.getByRole("button", { name: staff("divers.record.menuLabel") }).click();
+        await page.getByRole("button", { name: staff("divers.remove.removeDiver") }).click();
         await page.getByText("Diver deleted").waitFor();
         await page.goto(record);
         // Both ends of the page, by name, so the shot never lands on a half-rendered record.
-        await page.getByText("This diver is deleted").waitFor();
-        await page.getByRole("heading", { name: "Erase personal data" }).waitFor();
+        await page.getByText(staff("divers.removed.heading")).waitFor();
+        await page.getByRole("heading", { name: staff("divers.erase.heading") }).waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "diver-profile-deleted", scheme);
       });
@@ -629,13 +670,13 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverProfile(page, "Felix", "Felix Grant");
         const record = page.url().split("?")[0] ?? "";
         page.once("dialog", (dialog) => void dialog.accept());
-        await page.getByRole("button", { name: "Record actions" }).click();
-        await page.getByRole("button", { name: "Delete diver" }).click();
+        await page.getByRole("button", { name: staff("divers.record.menuLabel") }).click();
+        await page.getByRole("button", { name: staff("divers.remove.removeDiver") }).click();
         await page.getByText("Diver deleted").waitFor();
         await page.goto(record);
         await page.getByText("Erase Felix Grant’s personal data").click();
         await page.getByLabel("Type Felix Grant to confirm").fill("Felix Gr");
-        await page.getByRole("button", { name: "Erase personal data" }).click();
+        await page.getByRole("button", { name: staff("divers.erase.heading") }).click();
         // The refusal on the box itself, so the shot never lands mid-redirect.
         await page.getByRole("alert").filter({ hasText: "nothing was erased" }).waitFor();
         await page.mouse.move(0, 0);
@@ -653,7 +694,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverFileGroup(page, "Waiver");
         await openPaperWaiverForm(page);
         // The panel itself, so the capture never photographs the row mid-swap.
-        await page.getByRole("button", { name: "Record paper signature" }).waitFor();
+        await page
+          .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+          .waitFor();
         await capture(page, "diver-profile-paper-waiver", scheme);
       });
 
@@ -670,7 +713,9 @@ for (const scheme of ["light", "dark"] as const) {
           .check();
         await Promise.all([
           page.waitForURL(/notice=waiver-paper-recorded/),
-          page.getByRole("button", { name: "Record paper signature" }).click(),
+          page
+            .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+            .click(),
         ]);
         const signed = page.locator(`a[href*="/divers/${personId}/waivers/"]`).first();
         await expect(signed).toBeVisible();
@@ -703,7 +748,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverFileGroup(page, "Waiver");
         // The ringed button, so the capture never lands before the data that rings it.
         await page.getByRole("button", { name: /Email waiver/ }).waitFor();
-        await page.getByText("Didn’t go out").waitFor({ state: "attached" });
+        await page
+          .getByText(staff("divers.stats.waiverChannelFailed"))
+          .waitFor({ state: "attached" });
         await capture(page, "diver-profile-waiver-delivery", scheme);
       });
 
@@ -718,7 +765,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page
           .getByTestId("diver-file-group-certifications")
           .locator("summary")
-          .getByText("Not certified yet — unverified")
+          .getByText(staff("shared.certificationSummary.notCertified"))
           .waitFor();
         await capture(page, "diver-profile-not-certified", scheme);
       });
@@ -739,7 +786,7 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`a paying diver's record renders true to the design (${scheme})`, async ({ page }) => {
         await openDiverProfile(page, "Talia", "Talia Rosen");
-        await page.getByRole("region", { name: "The story" }).waitFor();
+        await page.getByRole("region", { name: staff("divers.story.heading") }).waitFor();
         await capture(page, "diver-profile-payments", scheme);
       });
     });

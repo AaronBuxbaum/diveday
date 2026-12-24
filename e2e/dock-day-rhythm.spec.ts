@@ -1,3 +1,5 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -7,6 +9,9 @@ import {
   seededTripId,
   signInAsOwner,
 } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * The dock-day rhythm, end to end: six numbers a shop types in Settings, and
@@ -68,7 +73,7 @@ test("a shop's own minutes are the day the diver reads", async ({ page, privateS
   await page.getByLabel("Surface interval between dives").fill("50");
   // One form, one Save for the whole dock day (visual review 2026-10-24, A01).
   await saveDockDay();
-  await expect(page.getByRole("status")).toContainText("Dock day saved");
+  await expect(page.getByRole("status")).toContainText(staff("settings.dockDay.saved"));
 
   // The strip under the form is the same arithmetic the booking page runs,
   // so it is what tells the shop the save landed — no beat they turned off,
@@ -76,11 +81,13 @@ test("a shop's own minutes are the day the diver reads", async ({ page, privateS
   // also reads as a *field label* a few lines above it ("Ride out to the
   // first site"), so a page-wide text assertion here passes on the form and
   // never looks at the day at all.
-  const preview = page.locator("dl").filter({ hasText: "Arrive and check in" });
-  await expect(preview).toContainText("Gear set-up");
+  const preview = page
+    .locator("dl")
+    .filter({ hasText: staff("settings.main.dockCall.stepArrive") });
+  await expect(preview).toContainText(staff("settings.main.dockCall.stepGearSetup"));
   await expect(preview).toContainText("Dive 2");
-  await expect(preview).not.toContainText("Crew briefing");
-  await expect(preview).not.toContainText("Ride out");
+  await expect(preview).not.toContainText(staff("settings.main.dockCall.stepBriefing"));
+  await expect(preview).not.toContainText(staff("settings.main.dockCall.stepBoatRide"));
 
   // Zero bottom time is the one beat with no "we don't do that" reading, and
   // the box itself refuses it before a submission is ever made — the server
@@ -97,11 +104,14 @@ test("a shop's own minutes are the day the diver reads", async ({ page, privateS
   await page.goto(`/s/${SHOP}`);
   await openFirstBookableScheduleTrip(page);
   await bookASeatAndOpenThread(page, "Rhythm Reader");
-  await expect(page.getByRole("heading", { name: "Pack with confidence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toBeVisible();
 
-  const rhythm = page.getByRole("list").filter({ hasText: "Arrive and check in" }).last();
-  await expect(rhythm).toContainText("Set up your gear");
-  await expect(rhythm).toContainText("Dive 1");
+  const rhythm = page
+    .getByRole("list")
+    .filter({ hasText: diver("trip.timeline.arrive") })
+    .last();
+  await expect(rhythm).toContainText(diver("trip.timeline.gearSetup"));
+  await expect(rhythm).toContainText(diver("fallback.siteBriefing.diveNumber"));
   // Both turned off in Settings a moment ago. Before the rhythm was a set of
   // shop settings these two were unconditional, so this pair of assertions is
   // the whole fix in one place.
@@ -123,42 +133,48 @@ test("a shop's own minutes are the day the diver reads", async ({ page, privateS
   // Day-of details; switched off on the Features page, the question goes.
   const readyUrl = page.url();
   await openThreadStep(page, "dayof");
-  await expect(page.getByRole("heading", { name: "Want a pickup?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("ready.hotelPickupLabel") })).toBeVisible();
   await page.goto(`/shop/${SHOP}/settings/features`);
   await page.getByRole("checkbox", { name: /We offer hotel pickup/ }).uncheck();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Saved");
+  await expect(page.getByRole("status")).toContainText(staff("settings.main.features.saved"));
   await page.goto(readyUrl);
   await openThreadStep(page, "dayof");
-  await expect(page.getByLabel("Where you’re staying")).toHaveCount(0);
+  await expect(page.getByLabel(diver("ready.hotelPickupFieldLabel"))).toHaveCount(0);
 
   // **How divers pay at the desk** (fifth-loop ideas, item 21), on the same
   // page: a new shop says nothing until it chooses.
   await page.goto(`/shop/${SHOP}/settings/dock-day`);
-  await expect(page.getByRole("radio", { name: "Don’t say" })).toBeChecked();
-  await page.getByRole("radio", { name: "Cash", exact: true }).check();
+  await expect(
+    page.getByRole("radio", { name: staff("settings.main.deskPayment.none") }),
+  ).toBeChecked();
+  await page
+    .getByRole("radio", { name: staff("settings.main.deskPayment.cash"), exact: true })
+    .check();
   await saveDockDay();
-  await expect(page.getByRole("status")).toContainText("Dock day saved");
-  await expect(page.getByRole("radio", { name: "Cash", exact: true })).toBeChecked();
+  await expect(page.getByRole("status")).toContainText(staff("settings.dockDay.saved"));
+  await expect(
+    page.getByRole("radio", { name: staff("settings.main.deskPayment.cash"), exact: true }),
+  ).toBeChecked();
 
   // **Crew arrive before divers** (ux-delight sheet 2026-10-22, item 2;
   // H-20261022-crew-arrive-before-divers): shop-wide, 30 minutes until the shop changes it, and empty
   // clears it so crew read the divers' time.
-  const crewLead = page.getByLabel("Crew arrive before divers");
+  const crewLead = page.getByLabel(staff("settings.main.crewLead.label"));
   await expect(crewLead).toHaveValue("30");
   // Each save's toast leaves before the next save, so a wait on "saved" is the new one.
-  await expect(page.getByText("Dock day saved")).toHaveCount(0);
+  await expect(page.getByText(staff("settings.dockDay.saved"))).toHaveCount(0);
   await crewLead.fill("45");
   await saveDockDay();
-  await expect(page.getByRole("status")).toContainText("Dock day saved");
-  await expect(page.getByLabel("Crew arrive before divers")).toHaveValue("45");
-  await expect(page.getByText("Dock day saved")).toHaveCount(0);
-  await page.getByLabel("Crew arrive before divers").fill("");
+  await expect(page.getByRole("status")).toContainText(staff("settings.dockDay.saved"));
+  await expect(page.getByLabel(staff("settings.main.crewLead.label"))).toHaveValue("45");
+  await expect(page.getByText(staff("settings.dockDay.saved"))).toHaveCount(0);
+  await page.getByLabel(staff("settings.main.crewLead.label")).fill("");
   await saveDockDay();
-  await expect(page.getByRole("status")).toContainText("Dock day saved");
-  await expect(page.getByLabel("Crew arrive before divers")).toHaveValue("");
+  await expect(page.getByRole("status")).toContainText(staff("settings.dockDay.saved"));
+  await expect(page.getByLabel(staff("settings.main.crewLead.label"))).toHaveValue("");
   await page.reload();
-  await expect(page.getByLabel("Crew arrive before divers")).toHaveValue("");
+  await expect(page.getByLabel(staff("settings.main.crewLead.label"))).toHaveValue("");
 });
 
 /**
@@ -184,17 +200,17 @@ test("a departure's own legs are the day the diver reads", async ({ page, privat
   // The one place a trip is created (ADR 20260806-one-trip-create-form), at the
   // depth where the per-dive plan is disclosed.
   await page.goto(`/shop/${SHOP}/schedule/board?add=full`);
-  await page.getByLabel("What is it").fill(TITLE);
-  await page.getByLabel("Date").fill(daysFromNow(9));
-  await page.getByLabel("Departs").fill("08:00");
-  await page.getByLabel("Returns").fill("15:00");
-  await page.getByLabel("Number of dives").selectOption("2");
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(TITLE);
+  await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(9));
+  await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("15:00");
+  await page.getByLabel(staff("shared.tripDiveFields.numberOfDivesLabel")).selectOption("2");
   // Ten minutes out to the house reef, then a long run across to the wall —
   // the pair one `trips.boat_ride_minutes` could never have expressed, and the
   // reason the second leg is longer than the surface interval it displaces.
   await page.locator('input[name="dive-1-travelMinutes"]').fill("10");
   await page.locator('input[name="dive-2-travelMinutes"]').fill("150");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(TITLE);
 
   // Reached by id rather than by clicking the public schedule. That list is a
@@ -206,16 +222,21 @@ test("a departure's own legs are the day the diver reads", async ({ page, privat
   const tripId = await seededTripId(page, SHOP, TITLE);
   await page.goto(`/s/${SHOP}/trips/${tripId}`);
   await bookASeatAndOpenThread(page, "Leg Reader");
-  await expect(page.getByRole("heading", { name: "Pack with confidence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toBeVisible();
 
-  const rhythm = page.getByRole("list").filter({ hasText: "Arrive and check in" }).last();
+  const rhythm = page
+    .getByRole("list")
+    .filter({ hasText: diver("trip.timeline.arrive") })
+    .last();
   // The ride out on the departure's row, one minute one row (third UX review,
   // item 29).
-  await expect(rhythm.getByRole("listitem").filter({ hasText: "Departure" })).toContainText(
-    "Departure, about 10 minutes to the site",
-  );
+  await expect(
+    rhythm.getByRole("listitem").filter({ hasText: diver("trip.timeline.departure") }),
+  ).toContainText("Departure, about 10 minutes to the site");
   // Dive one at the trip's own ten minutes, not the shop's twenty: 8:00 + 0:10.
-  await expect(rhythm.getByRole("listitem").filter({ hasText: "Dive 1" })).toContainText("8:10 AM");
+  await expect(
+    rhythm.getByRole("listitem").filter({ hasText: diver("fallback.siteBriefing.diveNumber") }),
+  ).toContainText("8:10 AM");
   // ...and dive two 45 under plus a 150-minute run, rather than the 60-minute
   // surface interval it would have read at the shop's numbers alone (10:05 AM).
   await expect(rhythm.getByRole("listitem").filter({ hasText: "Dive 2" })).toContainText(
@@ -223,8 +244,8 @@ test("a departure's own legs are the day the diver reads", async ({ page, privat
   );
   // The run is what constrains that window, so it is what the diver is told —
   // and it says "next site", because a ride out is a thing that happens once.
-  await expect(rhythm).toContainText("Ride to the next site");
-  await expect(rhythm).not.toContainText("Surface interval");
+  await expect(rhythm).toContainText(diver("trip.timeline.boatRide"));
+  await expect(rhythm).not.toContainText(diver("trip.timeline.surfaceInterval"));
 });
 
 /**
@@ -253,21 +274,26 @@ test("the demo shop's long-range run reads its own legs", async ({ page }) => {
 
   await page.goto(`/s/blue-mantis/trips/${tripId}`);
   await bookASeatAndOpenThread(page, "Long-Range Reader");
-  await expect(page.getByRole("heading", { name: "Pack with confidence" })).toBeVisible();
-  const rhythm = page.getByRole("list").filter({ hasText: "Arrive and check in" }).last();
+  await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toBeVisible();
+  const rhythm = page
+    .getByRole("list")
+    .filter({ hasText: diver("trip.timeline.arrive") })
+    .last();
 
   // Departs 6:30 AM. Two hours out to the outer wrecks rather than the shop's
   // twenty minutes, which would have put dive one at 6:50.
-  await expect(rhythm.getByRole("listitem").filter({ hasText: "Dive 1" })).toContainText("8:30 AM");
+  await expect(
+    rhythm.getByRole("listitem").filter({ hasText: diver("fallback.siteBriefing.diveNumber") }),
+  ).toContainText("8:30 AM");
   // Then a 75-minute run between sites, which is longer than the 60-minute
   // interval it displaces — so the window is a ride, and dive two lands at
   // 8:30 + 45 under + 75 across rather than at the interval's 10:15.
-  await expect(rhythm).toContainText("Ride to the next site");
+  await expect(rhythm).toContainText(diver("trip.timeline.boatRide"));
   await expect(rhythm.getByRole("listitem").filter({ hasText: "Dive 2" })).toContainText(
     "10:30 AM",
   );
   // ...and the third leg is short enough to disappear back into the interval,
   // which is the other half of the same rule and the state most of the seeded
   // board is deliberately left in.
-  await expect(rhythm).toContainText("Surface interval");
+  await expect(rhythm).toContainText(diver("trip.timeline.surfaceInterval"));
 });

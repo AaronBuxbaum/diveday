@@ -35,7 +35,7 @@ import { nowDate } from "@/lib/time/clock";
  *
  * ### Nothing here is evidence
  *
- * The certification is stamped `selfDeclaredAt`, so `reviewCertification` will
+ * The certification is stamped `selfDeclaredAt`, so `reviewCard` will
  * ask for the physical card before it promotes the row — a number typed on a
  * phone must never inherit the one-tap "Mark certified" a colleague's
  * transcription gets. The fit is a living preference. The medical answers are
@@ -115,7 +115,7 @@ export async function registerDiverAtShop(
     return { personId: person.id, created: registered };
   });
 
-  // **The card goes through `recordSelfDeclaredCards`, never `createCertification`.**
+  // **The card goes through `recordSelfDeclaredCards`, never `createCard`.**
   //
   // That module exists for exactly this threat model — an unauthenticated form
   // resolving a person by shop and email — and a `security-reviewer` pass found
@@ -128,7 +128,7 @@ export async function registerDiverAtShop(
   // real diver's card-entry form); and **the lock**, which serializes two
   // declaration writers on one record.
   //
-  // It also fixes an availability bug of its own: `createCertification` wrote
+  // It also fixes an availability bug of its own: `createCard` wrote
   // `""` into that key column, and the partial unique index counts `''`, so the
   // *second* walk-in at a shop to name an agency and no number had their claim
   // silently dropped — and eight submissions, one per agency, would have killed

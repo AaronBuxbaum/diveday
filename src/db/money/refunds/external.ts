@@ -12,7 +12,11 @@ import {
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
-import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
+import {
+  providerOfMoneyHeld,
+  seatHeldFromCheckout,
+  stripeHeldAfterRefund,
+} from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
@@ -461,7 +465,7 @@ async function applyStripeChargeRefund(
       currency: seat.currency,
       manualHeldCents,
       method: manualHeldCents > 0 ? seat.method : null,
-      provider: manualHeldCents > 0 ? "mixed" : "stripe",
+      provider: providerOfMoneyHeld(seat, manualHeldCents),
       providerRef: seat.providerRef,
       operation: "stripe_dashboard_refund",
     });

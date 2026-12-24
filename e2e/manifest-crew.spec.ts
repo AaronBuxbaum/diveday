@@ -27,6 +27,9 @@ import {
   waiverRequestLinkAfterSend,
 } from "./helpers";
 
+const diverCopy = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
+
 const staff = staffTranslator("en-US");
 
 signedInAsOwner();
@@ -58,7 +61,9 @@ test("the manifest offers a per-device push opt-in without asking for permission
   // preference is one tap away rather than standing at the foot of the boat
   // screen (ADR 20260827-the-departure-is-two-working-surfaces, decision 2).
   await openOnThisPhone(page);
-  const optIn = page.getByRole("heading", { name: "Alerts on this phone" });
+  const optIn = page.getByRole("heading", {
+    name: staffCopy("trips.offlineManifestManager.pushHeading"),
+  });
   await expect(optIn).toBeVisible();
 
   // The promise the copy makes is the one the feature can keep. "A ping can be
@@ -68,8 +73,10 @@ test("the manifest offers a per-device push opt-in without asking for permission
   await expect(page.getByText(/A ping can be missed/)).toBeVisible();
 
   // Present, and off until someone taps it.
-  await expect(page.getByRole("button", { name: "Turn on alerts" })).toBeVisible();
-  await expect(page.getByText("Alerts are on.")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: staffCopy("trips.offlineManifestManager.pushEnable") }),
+  ).toBeVisible();
+  await expect(page.getByText(staffCopy("trips.offlineManifestManager.pushOn"))).toHaveCount(0);
 
   // Nothing asked for permission merely by rendering the page: the prompt is
   // behind the button, because a denial on load cannot be retried from here.
@@ -88,23 +95,37 @@ test.describe("checklist configuration in a private shop", () => {
     await page.goto(`/shop/${privateShop.slug}/safety-checklist`);
     // The seeded demo shop's own list (src/db/seed/pre-departure-checklist.ts).
     await expect(page.getByText("VHF radio checked")).toBeVisible();
-    await expect(page.getByLabel("New line")).not.toBeVisible();
+    await expect(page.getByLabel(staffCopy("settings.safetyChecklist.addLabel"))).not.toBeVisible();
     await page.locator("#checklist-new summary").click();
-    await page.getByLabel("New line").fill("Test kit checked");
-    await page.getByRole("button", { name: "Add" }).click();
-    await expect(page.getByText("Added to the checklist")).toBeVisible();
+    await page.getByLabel(staffCopy("settings.safetyChecklist.addLabel")).fill("Test kit checked");
+    await page
+      .getByRole("button", { name: staffCopy("settings.safetyChecklist.addSubmit") })
+      .click();
+    await expect(page.getByText(staffCopy("settings.safetyChecklist.notice.added"))).toBeVisible();
     const newRow = page.getByRole("listitem").filter({ hasText: "Test kit checked" });
     await expect(newRow).toBeVisible();
     const ordered = page.getByRole("main").locator("ol").getByRole("listitem");
-    await expect(ordered.first().getByRole("button", { name: "Move up" })).toBeDisabled();
-    await expect(newRow.getByRole("button", { name: "Move down" })).toBeDisabled();
+    await expect(
+      ordered.first().getByRole("button", { name: staffCopy("settings.safetyChecklist.moveUp") }),
+    ).toBeDisabled();
+    await expect(
+      newRow.getByRole("button", { name: staffCopy("settings.safetyChecklist.moveDown") }),
+    ).toBeDisabled();
     const count = await ordered.count();
-    await newRow.getByRole("button", { name: "Move up" }).click();
+    await newRow
+      .getByRole("button", { name: staffCopy("settings.safetyChecklist.moveUp") })
+      .click();
     await expect(ordered.nth(count - 2)).toContainText("Test kit checked");
-    await expect(newRow.getByRole("button", { name: "Move down" })).toBeEnabled();
+    await expect(
+      newRow.getByRole("button", { name: staffCopy("settings.safetyChecklist.moveDown") }),
+    ).toBeEnabled();
 
-    await newRow.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByText("Removed from the checklist")).toBeVisible();
+    await newRow
+      .getByRole("button", { name: staffCopy("settings.safetyChecklist.delete") })
+      .click();
+    await expect(
+      page.getByText(staffCopy("settings.safetyChecklist.notice.deleted")),
+    ).toBeVisible();
     await expect(page.getByText("Test kit checked")).not.toBeVisible();
   });
 });
@@ -126,7 +147,7 @@ test("a crew member checks a pre-departure item on the live manifest, and two re
   // The same control is the undo (ADR 20260824-pre-departure-safety-check),
   // but clearing a safety item takes a second tap (#2481): the first only asks.
   await item.click();
-  await expect(item).toContainText("Tap again to clear");
+  await expect(item).toContainText(staffCopy("trips.preDepartureCheck.confirmClear"));
   await expect(item).toHaveAttribute("aria-pressed", "true");
   await item.click();
   await expect(page.getByText(/Checked by .* · /)).not.toBeVisible();
@@ -167,9 +188,9 @@ test("the catch-up strip says what the desk did, and stops once the crew has rea
   // Grouped by kind rather than replayed in order: two arrivals are one
   // sentence, and the meeting point is its own.
   await expect(strip).toContainText("have checked in.");
-  await expect(strip).toContainText("The meeting point moved.");
+  await expect(strip).toContainText(staffCopy("manifest.catchUp.meetingPoint"));
 
-  await strip.getByRole("button", { name: "Got it" }).click();
+  await strip.getByRole("button", { name: staffCopy("manifest.catchUp.dismiss") }).click();
   await expect(strip).toHaveCount(0);
 
   // And it stays gone across a fresh render: the mark moved, so there is
@@ -214,7 +235,7 @@ test("the crew records why the plan changed, and the plan itself does not move",
   // the dive log, at the checkpoint after the dive: the switch is the way
   // there, with no sentence under the plan pointing at it (UX audit
   // 2026-10-07, item 3).
-  const planned = page.getByRole("heading", { name: "The plan" });
+  const planned = page.getByRole("heading", { name: staffCopy("manifest.planChange.heading") });
   await expect(planned).toBeVisible();
   await expect(page.getByText(/Changed the plan|Say why in the dive log/)).toHaveCount(0);
   // The dive log is written on the Trip page, On the water, beside the dive
@@ -224,15 +245,17 @@ test("the crew records why the plan changed, and the plan itself does not move",
 
   // A note with no reason above it is refused rather than dropped, and what
   // the divemaster typed survives the refusal (issue #1018's rule).
-  await log.getByLabel("Actual site").fill("French Reef");
-  await log.getByLabel("Note for the shop").fill("The mooring was taken.");
-  await log.getByRole("button", { name: "Save dive record" }).click();
+  await log.getByLabel(staffCopy("manifest.executedDive.actualSite")).fill("French Reef");
+  await log.getByLabel(staffCopy("manifest.planChange.noteLabel")).fill("The mooring was taken.");
+  await log.getByRole("button", { name: staffCopy("manifest.executedDive.save") }).click();
   await expect(log.getByText(/Choose why the plan changed/).first()).toBeVisible();
-  await expect(log.getByLabel("Note for the shop")).toHaveValue("The mooring was taken.");
+  await expect(log.getByLabel(staffCopy("manifest.planChange.noteLabel"))).toHaveValue(
+    "The mooring was taken.",
+  );
 
-  await log.getByLabel("Why the plan changed").selectOption("current");
-  await log.getByRole("button", { name: "Save dive record" }).click();
-  await expect(log.getByText("Dive record saved")).toBeVisible();
+  await log.getByLabel(staffCopy("manifest.planChange.reasonLabel")).selectOption("current");
+  await log.getByRole("button", { name: staffCopy("manifest.executedDive.save") }).click();
+  await expect(log.getByText(staffCopy("manifest.executedDive.saved"))).toBeVisible();
 
   // The published plan is untouched: what happened lives in a different table.
   await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest?checkpoint=departure`);
@@ -247,24 +270,26 @@ test("a transposed dive log entry is refused out loud and keeps what was typed",
   await openTripFromBoard(page, "Two-Tank Reef — Molasses & French");
   // The dive log is collapsed to a summary line (#1055), on the Trip page On
   // the water (ADR 20261117-trip-page-clock).
-  const summary = page.locator("summary").filter({ hasText: "Dive 1" });
+  const summary = page
+    .locator("summary")
+    .filter({ hasText: diverCopy("fallback.siteBriefing.diveNumber") });
   const log = await openDiveLog(page, tripIdFromUrl(page));
   await expect(summary).toContainText("not recorded yet");
-  await log.getByLabel("Entered the water").fill("14:35");
-  await log.getByLabel("Exited the water").fill("14:05");
+  await log.getByLabel(staffCopy("manifest.executedDive.enteredAt")).fill("14:35");
+  await log.getByLabel(staffCopy("manifest.executedDive.exitedAt")).fill("14:05");
   await log.getByLabel(/Maximum depth/).fill("27");
-  await log.getByRole("button", { name: "Save dive record" }).click();
+  await log.getByRole("button", { name: staffCopy("manifest.executedDive.save") }).click();
 
   await expect(log.getByText(/exit time must be after the entry time/).first()).toBeVisible();
   // The whole point: nothing the divemaster entered is lost to the refusal.
-  await expect(log.getByLabel("Entered the water")).toHaveValue("14:35");
-  await expect(log.getByLabel("Exited the water")).toHaveValue("14:05");
+  await expect(log.getByLabel(staffCopy("manifest.executedDive.enteredAt"))).toHaveValue("14:35");
+  await expect(log.getByLabel(staffCopy("manifest.executedDive.exitedAt"))).toHaveValue("14:05");
   await expect(log.getByLabel(/Maximum depth/)).toHaveValue("27");
 
   // Correcting the one wrong field is all it takes.
-  await log.getByLabel("Exited the water").fill("15:05");
-  await log.getByRole("button", { name: "Save dive record" }).click();
-  await expect(log.getByText("Dive record saved")).toBeVisible();
+  await log.getByLabel(staffCopy("manifest.executedDive.exitedAt")).fill("15:05");
+  await log.getByRole("button", { name: staffCopy("manifest.executedDive.save") }).click();
+  await expect(log.getByText(staffCopy("manifest.executedDive.saved"))).toBeVisible();
   // And the summary now states the record rather than its absence, which is
   // what the collapsed row is for.
   await expect(summary).not.toContainText("not recorded yet");
@@ -459,8 +484,8 @@ test("an instructor off the crew opens a medical alert in an emergency today, an
   const count = await medicalNo.count();
   for (let i = 0; i < count; i++) await medicalNo.nth(i).check();
   await page.getByLabel(diver("waiver.medicalAlertLabel")).fill(ALERT);
-  await page.getByLabel("Type your full name").fill(diverName);
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(diverCopy("waiver.typeFullName")).fill(diverName);
+  await page.getByLabel(diverCopy("waiver.agreementCheckbox")).check();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expectSignedOnThread(page);
 

@@ -1,8 +1,8 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { publicCoursePath } from "../src/lib/public-site/public-routes";
+import { openIfClosed } from "./dom-helpers";
 import { expect, makeActivitySafe, test } from "./fixtures";
-import { openIfClosed } from "./helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

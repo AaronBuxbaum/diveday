@@ -1,4 +1,7 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
 
 /**
  * **A shop with `is_demo` off can be signed into and rendered** (issue #2783).
@@ -15,6 +18,6 @@ test.describe("a real-shaped shop", () => {
     await page.goto(`/shop/${privateShop.slug}`);
     await expect(page).toHaveURL(new RegExp(`/shop/${privateShop.slug}`));
     await expect(page.getByRole("main")).toBeVisible();
-    await expect(page.getByText("Viewing as")).toHaveCount(0);
+    await expect(page.getByText(diver("demo.viewingAs"))).toHaveCount(0);
   });
 });

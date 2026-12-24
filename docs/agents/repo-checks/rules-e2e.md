@@ -25,11 +25,11 @@ For `e2e/`; the rules themselves are in `.claude/rules/e2e.md`.
   [docs/agents/repo-checks.md](../repo-checks.md)).
 - **A failing or flaky test is part of the work, even when unrelated to your change.** Fix it, or,
   for a proven flake, quarantine it with an open issue and an expiry at most 7 days out
-  (`@quarantine`, [above](e2e-hygiene.md#quarantine-and-long-literals-both-in-e2e-hygiene)); never skip it,
+  (`@quarantine`, [above](e2e-hygiene.md#quarantine-and-retyped-copy-both-in-e2e-hygiene)); never skip it,
   widen a timeout, or leave it red. Search open PRs first for a fix already in flight on the same
   spec.
-- **Find by role and message key, not a sentence.** A new `getByText`/`toContainText` literal of
-  40+ characters is refused by `check:e2e-hygiene`'s long-literal rule.
+- **Find by role and message key, not a sentence.** A locator literal that one en-US bundle
+  key holds is refused by `check:e2e-hygiene`'s `copy-literal` rule.
 - **Screenshots are full-size and unfiltered; bound the *page*, not the capture.** A surface that
   screenshots enormous is telling you the page is unbounded, and the fix is pagination (or a default
   range) in the product — never a `?filter=` in the spec that shrinks the picture. Narrowing a

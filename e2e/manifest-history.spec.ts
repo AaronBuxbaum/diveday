@@ -6,6 +6,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { manifestRow, openDeckDetails, openManifestPerson, personPanel } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const readCount = z.object({ count: z.number().nullable() });
 
 /**
@@ -135,7 +137,10 @@ for (const width of [390, 1280]) {
           exact: true,
         })
         .and(page.locator(`#deck-flow a[href="${trip}"]`));
-      const manifestTab = page.getByRole("link", { name: "Roll call", exact: true });
+      const manifestTab = page.getByRole("link", {
+        name: staff("manifest.deck.title"),
+        exact: true,
+      });
       const copy = staffTranslator("en-US");
       await manifestReadCounter(page, "reset");
       const copyClaimed = deviceCopyClaimed(page);

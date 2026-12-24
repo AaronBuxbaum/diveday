@@ -46,7 +46,7 @@ import {
   compareMarkOrder,
   rollCallCheckpoints,
 } from "@/lib/boarding/roll-call";
-import type { DayLoadOut } from "@/lib/day/closeout-kinds";
+import type { DayLoadOutReading } from "@/lib/day/closeout-kinds";
 import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -661,28 +661,28 @@ export async function shopHasSailedBefore(
 
 /**
  * One day's tanks and rental pieces, each departure through the Gear tab's own checklist, so the sum and the tiles
- * agree. Null when it cannot be read: the day around it still stands.
+ * agree. Null on a day with no boats.
  */
 export async function readDayLoadOut(
   db: AppDb,
   shop: TripPrepShop,
   /** `tomorrowNoon` for tomorrow. */
   at: Date,
-): Promise<DayLoadOut | null> {
+): Promise<DayLoadOutReading | null> {
   const departures = await listShopDayDepartures(db, shop.id, shop.timezone, at);
   if (departures.length === 0) return null;
   const checklists = await listPrepChecklists(
     db,
     shop,
     departures.map((departure) => departure.id),
-  ).catch((error): Awaited<ReturnType<typeof listPrepChecklists>> => {
+  ).catch((error) => {
     log("day.load_out_unread", "error", {
       shopId: shop.id,
       errorCode: error instanceof Error ? error.name : "unknown_error",
     });
-    return new Map();
+    return "unread" as const;
   });
-  return dayLoadOut([...checklists.values()]);
+  return checklists === "unread" ? checklists : dayLoadOut([...checklists.values()]);
 }
 
 /**

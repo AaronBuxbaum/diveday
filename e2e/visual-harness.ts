@@ -155,7 +155,9 @@ export async function waitForSiteLibrary(page: Page) {
   await page.getByRole("heading", { level: 1, name: "Dive sites" }).waitFor();
   // The ledger and its final catalog-count link can finish before the lazy map.
   await page.getByRole("link", { name: "Molasses Reef", exact: true }).waitFor();
-  await page.getByRole("link", { name: "DiveDay catalog", exact: true }).waitFor();
+  await page
+    .getByRole("link", { name: staffCopy("diveSites.list.viewCatalog"), exact: true })
+    .waitFor();
   await waitForSiteMap(page);
 }
 
@@ -1366,7 +1368,9 @@ export async function openDisputeSheet(page: Page) {
   await ledgerRow.locator('a[href*="/orders/"]').filter({ visible: true }).first().click();
   await page.getByRole("main").getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Dispute sheet" }).click();
-  await page.getByRole("heading", { level: 2, name: "What staff did" }).waitFor();
+  await page
+    .getByRole("heading", { level: 2, name: staffCopy("disputeSheet.activityHeading") })
+    .waitFor();
 }
 
 /** Open the seeded reef charter's staff record, the way staff reach it. */
@@ -1426,17 +1430,6 @@ export async function settleOfflineShellWorker(page: Page) {
       { cause: error },
     );
   }
-}
-
-/**
- * One diver's record, found by search: the roster pages. Parks the pointer at (0,0) afterwards: at 390
- * the clicked row sits where the record's jump row lands, and its hover state looked selected.
- */
-export async function openDiverProfile(page: Page, search: string, fullName: string) {
-  await page.goto(`/shop/blue-mantis/divers?q=${search}`);
-  await page.getByRole("link", { name: fullName, exact: true }).click();
-  await page.getByRole("heading", { level: 1, name: fullName }).waitFor();
-  await page.mouse.move(0, 0);
 }
 
 /** The same id, read on a disposable staff context so `page` stays the unauthenticated visitor. */
@@ -1630,7 +1623,7 @@ export async function savedOfflineRecordFor(page: Page): Promise<string> {
   await page.route(IDENTITY_ROUTE, (route) => route.abort());
   await page.goto("/offline-manifest");
   // The with-trips heading proves the store was read and the rows are on screen.
-  await page.getByRole("heading", { name: "Saved on this device" }).waitFor();
+  await page.getByRole("heading", { name: staffCopy("manifest.deck.savedCopy") }).waitFor();
   return tripId;
 }
 

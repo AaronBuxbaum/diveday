@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -8,6 +9,8 @@ import {
   openTripFromBoard,
 } from "./helpers";
 import { E2E_CRON_SECRET } from "./servers";
+
+const staff = staffTranslator("en-US");
 
 /**
  * A departure that only runs with enough people, and cancels itself when it
@@ -58,7 +61,7 @@ test("a short departure cancels itself at its deadline, and reinstating it overr
 
   // Staff see it before the sweep does: nobody has booked, the moment has
   // passed, and the band says what is about to happen and how to stop it.
-  await expect(page.getByText("Minimum head count")).toBeVisible();
+  await expect(page.getByText(staff("trips.minimumSeats.eyebrow"))).toBeVisible();
   await expect(page.getByRole("heading", { name: /4 divers short of the 4/ })).toBeVisible();
   await expect(page.getByText(/DiveDay will cancel this departure/)).toBeVisible();
 
@@ -91,7 +94,7 @@ test("a short departure cancels itself at its deadline, and reinstating it overr
   // The shop always gets the last word. Reinstating *is* "run it anyway", so it
   // clears the minimum — otherwise the next hourly pass would cancel the same
   // departure again and the shop would be arguing with a cron job.
-  await page.getByRole("button", { name: "Reinstate trip" }).click();
+  await page.getByRole("button", { name: staff("trips.detail.reinstate") }).click();
   // Wait for the badge to *go*, not for the minimum-seats section to be absent.
   // Both are absence assertions, but only this one bars anything: the badge is
   // on the page right now (asserted four lines up), so it can only disappear
@@ -105,7 +108,7 @@ test("a short departure cancels itself at its deadline, and reinstating it overr
   // so there is no product race here to hide. Failed exactly once this way on
   // 2026-08-14 and never reproduced, which is what a vacuous barrier looks like.
   await expect(page.getByText("Canceled")).toHaveCount(0);
-  await expect(page.getByText("Minimum head count")).toHaveCount(0);
+  await expect(page.getByText(staff("trips.minimumSeats.eyebrow"))).toHaveCount(0);
 
   const again = await request.get("/api/cron/shop-tick?scan=minimum-seats", {
     headers: { authorization: `Bearer ${E2E_CRON_SECRET}` },
@@ -149,15 +152,18 @@ test("a departure that filled is left alone, and stops mentioning its minimum", 
   const find = await openAddAGuest(page);
   await find.fill("Meets The Minimum");
   await find.press("Enter");
-  await page.getByRole("link", { name: "Add a guest", exact: true }).first().click();
+  await page
+    .getByRole("link", { name: staff("trips.addDiver.addDiver"), exact: true })
+    .first()
+    .click();
   await page.waitForURL(/\/divers\?add=1/);
   await page.getByLabel("Full name").fill("Meets The Minimum");
   await page.getByLabel("Email").fill(`meets-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
   await page.goto(tripUrl);
-  await expect(page.getByText("Minimum head count")).toHaveCount(0);
+  await expect(page.getByText(staff("trips.minimumSeats.eyebrow"))).toHaveCount(0);
 
   await request.get("/api/cron/shop-tick?scan=minimum-seats", {
     headers: { authorization: `Bearer ${E2E_CRON_SECRET}` },

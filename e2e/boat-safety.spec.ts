@@ -4,6 +4,8 @@ import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { daysFromNow, openDeckDetails, tripPathByTitle } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const REEF = "Two-Tank Reef — Molasses & French";
 const BOAT = "Mantis I";
 /** The demo's departure on the other hull, Mantis II. */
@@ -132,62 +134,72 @@ test("a boat's papers and the kit aboard it reach the departure that sails on it
   const row = boatRow(page, BOAT);
   await expect(row).not.toHaveAttribute("open");
   await row.locator("summary").click();
-  await row.getByLabel("Passengers allowed on the certificate (not crew)").fill("10");
-  await row.getByRole("button", { name: "Save boat" }).click();
-  const refused = boatRow(page, BOAT).getByLabel(
-    "Passengers allowed on the certificate (not crew)",
-  );
+  await row.getByLabel(staff("boats.certifiedPassengersLabel")).fill("10");
+  await row.getByRole("button", { name: staff("boats.submit") }).click();
+  const refused = boatRow(page, BOAT).getByLabel(staff("boats.certifiedPassengersLabel"));
   await expect(refused).toHaveAccessibleDescription(
     /The departure on .+ sells more seats than the certificate’s 10\. Lower its capacity first\./,
   );
   await expect(
-    boatRow(page, BOAT).getByLabel("Passengers allowed on the certificate (not crew)"),
+    boatRow(page, BOAT).getByLabel(staff("boats.certifiedPassengersLabel")),
   ).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("status").filter({ hasText: "Boat updated" })).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("boats.boatUpdated") }),
+  ).toHaveCount(0);
 
   //    …and so are fewer seats under it while today's departure still sells
   //    fourteen on this hull.
-  await boatRow(page, BOAT).getByLabel("Total occupants (passengers + crew)").fill("12");
+  await boatRow(page, BOAT).getByLabel(staff("boats.capacityLabel")).fill("12");
+  await boatRow(page, BOAT).getByLabel(staff("boats.certifiedPassengersLabel")).fill("12");
   await boatRow(page, BOAT)
-    .getByLabel("Passengers allowed on the certificate (not crew)")
-    .fill("12");
-  await boatRow(page, BOAT).getByRole("button", { name: "Save boat" }).click();
+    .getByRole("button", { name: staff("boats.submit") })
+    .click();
   await expect(refused).toHaveAccessibleDescription(
     /sells? more seats than the certificate’s 12[.,]/,
   );
 
   //    The certificate the boat really carries, and a lapsed insurance date.
+  await boatRow(page, BOAT).getByLabel(staff("boats.certifiedPassengersLabel")).fill("14");
+  await boatRow(page, BOAT).getByLabel(staff("boats.insuranceExpiresLabel")).fill(daysFromNow(-3));
   await boatRow(page, BOAT)
-    .getByLabel("Passengers allowed on the certificate (not crew)")
-    .fill("14");
-  await boatRow(page, BOAT).getByLabel("Insurance expires").fill(daysFromNow(-3));
-  await boatRow(page, BOAT).getByRole("button", { name: "Save boat" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Boat updated" })).toBeVisible();
+    .getByRole("button", { name: staff("boats.submit") })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("boats.boatUpdated") }),
+  ).toBeVisible();
   await expect(boatRow(page, BOAT).getByText(/^Hull insurance ended /)).toBeVisible();
   await expect(boatRow(page, BOAT).getByRole("alert")).toHaveCount(0);
 
   // 2. The gear register: an AED, aboard the boat, with its pads' date.
   await page.goto(`${shop}/gear`);
-  const addUnit = page.getByRole("button", { name: "Add a unit", exact: true });
+  const addUnit = page.getByRole("button", { name: staff("gear.addUnit.title"), exact: true });
   await expect(addUnit).toHaveAttribute("data-hydrated", "true");
   await addUnit.click();
-  await page.getByLabel("Kind", { exact: true }).selectOption({ label: "AED" });
-  await page.getByLabel("Tag").fill("AED e2e");
-  await page.getByRole("button", { name: "Add to the register" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "On the register" })).toBeVisible();
+  await page.getByLabel(staff("gear.form.kind"), { exact: true }).selectOption({ label: "AED" });
+  await page.getByLabel(staff("gear.form.label")).fill("AED e2e");
+  await page.getByRole("button", { name: staff("gear.addUnit.submit") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("gear.notice.added") }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "AED e2e" }).click();
 
-  await page.getByText("Edit details").click();
-  await page.getByLabel("Aboard").selectOption({ label: BOAT });
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByText(staff("gear.unit.details.edit")).click();
+  await page.getByLabel(staff("gear.form.aboard")).selectOption({ label: BOAT });
+  await page.getByRole("button", { name: staff("gear.unit.details.save") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("gear.notice.updated") }),
+  ).toBeVisible();
   await expect(page.getByText(`Aboard ${BOAT}`)).toBeVisible();
 
-  await page.getByText("Log a service").click();
-  await page.getByLabel("What was done").selectOption({ label: "Pads" });
-  await page.getByLabel("Next due").fill(daysFromNow(12));
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeVisible();
+  await page.getByText(staff("gear.unit.service.logDoor")).click();
+  await page
+    .getByLabel(staff("gear.unit.service.kind"))
+    .selectOption({ label: staff("gear.serviceKinds.aed_pads") });
+  await page.getByLabel(staff("gear.unit.service.nextDueOn")).fill(daysFromNow(12));
+  await page.getByRole("button", { name: staff("gear.unit.service.log") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("gear.notice.serviceLogged") }),
+  ).toBeVisible();
 
   // 3. Today's reef departure on that boat says all of it, above the boat
   //    check — and on the printed sheet too.
@@ -209,17 +221,16 @@ test("a boat's papers and the kit aboard it reach the departure that sails on it
   await page.goto(shop);
   await expect(page.getByText(/^Hull insurance ended /).first()).toBeVisible();
   await expect(page.getByText("AED e2e: pads expire in 12 days").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open boat check" }).first()).toHaveAttribute(
-    "href",
-    reefManifest,
-  );
+  await expect(
+    page.getByRole("link", { name: staff("today.actionLabel.openBoatCheck") }).first(),
+  ).toHaveAttribute("href", reefManifest);
 
   // 5. The other hull speaks for itself: the shop keeps an AED now, Mantis II
   //    has none aboard, and none of Mantis I's papers or kit are its lines.
   await page.goto(`${await tripPathByTitle(page, privateShop.slug, WRECK)}/manifest`);
   await openDeckDetails(page);
   const other = page.getByRole("region", { name: "Mantis II: papers and safety kit" });
-  await expect(other.getByText("No AED aboard")).toBeVisible();
+  await expect(other.getByText(staff("boatSafety.missing.aed"))).toBeVisible();
   await expect(other.getByText(/Insurance|AED e2e/)).toHaveCount(0);
 });
 
@@ -240,7 +251,7 @@ test.describe("a seeded lapse on the demo's reef boat", () => {
     await page.goto(`/shop/${privateShop.slug}/trips/${boatSafety.tripId}/manifest`);
     await openDeckDetails(page);
     const section = page.getByRole("region", { name: `${BOAT}: papers and safety kit` });
-    await expect(section.getByText("No emergency oxygen aboard")).toBeVisible();
+    await expect(section.getByText(staff("boatSafety.missing.o2_kit"))).toBeVisible();
     await expect(section.getByText("Flares (Mantis): expired 3 days ago")).toBeVisible();
     await expect(section.getByText("AED (Mantis): pads expire in 12 days")).toBeVisible();
     await expect(section.getByText(/the boat’s certificate allows/)).toBeVisible();

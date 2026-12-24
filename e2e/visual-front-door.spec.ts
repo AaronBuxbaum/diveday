@@ -1,12 +1,15 @@
 // file-length-ok: over the limit when the rule was set
 /** Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop. */
+
 import type { Page } from "@playwright/test";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { type FeaturePageSlug, featurePagePath } from "../src/lib/public-site/feature-pages";
 import { publicFindMyBookingPath } from "../src/lib/public-site/public-routes";
 import { enrollSignInChallenge, startSignInChallenge } from "./auth-challenge";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { measureHeading, openStillLanding } from "./front-door-steps";
 import { openNewGuestForm } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { mintOnboardFormPath } from "./setup-link";
@@ -22,16 +25,12 @@ import {
 } from "./visual-harness";
 import { emailPreviews } from "./wire-shapes";
 
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
-
-/** Capture the group chat at its end and the walkthrough at its first, still frame. */
-async function openStillLanding(page: Page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await page.locator("[data-chat-end]").waitFor();
-}
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
@@ -112,7 +111,7 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/s/blue-mantis/register");
         await expect(page.locator("form[data-hydrated='true']")).toBeVisible();
         await page.getByRole("heading", { level: 1 }).waitFor();
-        await page.getByRole("button", { name: "Send it to the shop" }).waitFor();
+        await page.getByRole("button", { name: diver("register.submit") }).waitFor();
         await page.mouse.move(0, 0);
         await capture(page, "shopfront-register", scheme);
       });
@@ -188,26 +187,7 @@ for (const scheme of ["light", "dark"] as const) {
                     }),
                   )
                   .toBeLessThanOrEqual(1);
-                const heading = await page
-                  .getByRole("heading", { level: 1 })
-                  .evaluate((element) => {
-                    const bounds = element.getBoundingClientRect();
-                    const range = document.createRange();
-                    range.selectNodeContents(element);
-                    const lines = [...range.getClientRects()].map((rect) => ({
-                      left: rect.left,
-                      right: rect.right,
-                    }));
-                    const viewport = document.documentElement.clientWidth;
-                    return {
-                      viewport,
-                      bounds: { left: bounds.left, right: bounds.right },
-                      lines,
-                      outsideViewport: lines.some(
-                        (line) => line.left < -1 || line.right > viewport + 1,
-                      ),
-                    };
-                  });
+                const heading = await measureHeading(page);
                 headingChecks.push(heading.outsideViewport);
                 await test.info().attach(`enlarged-heading-${page.viewportSize()?.width}`, {
                   body: JSON.stringify(heading, null, 2),
@@ -847,19 +827,19 @@ for (const scheme of ["light", "dark"] as const) {
           .locator('input[name="ownerPassword"]')
           .filter({ visible: true })
           .fill("owner-pass-123");
-        await page.getByRole("button", { name: "Create your shop" }).click();
+        await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
         await page.waitForURL(new RegExp(`/shop/${unique}$`));
-        await page.getByRole("heading", { name: "First morning" }).waitFor();
+        await page.getByRole("heading", { name: staff("shopHome.firstRun.groupLabel") }).waitFor();
         // The setup ledger leads the day spine as its own group (ADR 20260827-first-light).
-        await expect(page.getByRole("heading", { name: "Nothing is waiting on you" })).toHaveCount(
-          0,
-        );
+        await expect(
+          page.getByRole("heading", { name: staff("today.todayQueue.emptyHeading") }),
+        ).toHaveCount(0);
         await capture(page, "today-empty", scheme);
 
         // **The page this shop is told to paste on its website**, before it has any data.
         await page.goto(`/s/${unique}`);
         // A shop this new lands in the quiet state, worded as a shop that has not started.
-        await page.getByRole("heading", { name: "Nothing on the water for a while" }).waitFor();
+        await page.getByRole("heading", { name: diver("schedule.offSeason.heading") }).waitFor();
         // **Day zero is a shape, not a failure state** (ADR 20260827-clearwater-surface-language): with no
         // boat to book, the date-request composer is the primary action.
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -868,8 +848,12 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(page.getByRole("link", { name: "Fresh Shop E2E" })).toBeVisible();
         await expect(page.getByRole("region", { name: "Fresh Shop E2E" })).toHaveCount(0);
         await expect(page.getByText(diverCopy("inquiry.contactHint"))).toBeVisible();
-        await expect(page.getByRole("region", { name: "Next boat with space" })).toHaveCount(0);
-        await expect(page.getByRole("link", { name: "Book this boat" })).toHaveCount(0);
+        await expect(
+          page.getByRole("region", { name: diver("schedule.nextWithSpace.eyebrow") }),
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole("link", { name: diver("schedule.shopfront.bookThisBoat") }),
+        ).toHaveCount(0);
         await capture(page, "public-schedule-new-shop", scheme);
         // In the quiet state the composer comes up open, with no disclosure to click.
         await expect(page.locator("details#request-a-date > summary")).toHaveCount(0);
@@ -877,17 +861,17 @@ for (const scheme of ["light", "dark"] as const) {
 
         // **The board before anything is on it**: the header stands down and the empty state holds the one door.
         await page.goto(`/shop/${unique}/schedule/board`);
-        await page.getByRole("heading", { name: "Nothing upcoming on the board" }).waitFor();
+        await page.getByRole("heading", { name: diver("schedule.noUpcomingStaff") }).waitFor();
         await capture(page, "schedule-builder-empty", scheme);
 
         // Settings > Billing, with the billing env absent as in every e2e build.
         await page.goto(`/shop/${unique}/settings/billing`);
-        await page.getByRole("heading", { name: "Your plan" }).waitFor();
+        await page.getByRole("heading", { name: staff("billing.plan.heading") }).waitFor();
         await capture(page, "settings-billing", scheme);
 
         // **The Gear page before a fleet exists**: no other shop in the suite has no gear.
         await page.goto(`/shop/${unique}/gear`);
-        await page.getByRole("heading", { name: "No gear on the register yet" }).waitFor();
+        await page.getByRole("heading", { name: staff("gear.empty.heading") }).waitFor();
         await capture(page, "gear-empty", scheme);
       });
 
@@ -917,7 +901,7 @@ for (const scheme of ["light", "dark"] as const) {
           .locator('input[name="ownerPassword"]')
           .filter({ visible: true })
           .fill("owner-pass-123");
-        await page.getByRole("button", { name: "Create your shop" }).click();
+        await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
         await page.waitForURL(new RegExp(`/shop/${unique}$`));
 
         // Dated off the frozen clock so the card and queue render identically per run.
@@ -929,9 +913,11 @@ for (const scheme of ["light", "dark"] as const) {
         await page.locator('input[name="date"]').fill(tomorrow);
         await page.getByLabel("Departs").fill("08:00");
         await page.getByLabel("Returns").fill("12:30");
-        await page.getByRole("button", { name: "Put it on the board" }).click();
+        await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
         await page.waitForURL(new RegExp(`/shop/${unique}\\?created=`));
-        await page.getByRole("heading", { name: "Your shop is bookable" }).waitFor();
+        await page
+          .getByRole("heading", { name: staff("shopHome.firstBookable.heading") })
+          .waitFor();
         await capture(page, "today-first-bookable", scheme);
 
         // The orientation's compressed line, which renders once a non-demo shop that has not dismissed
@@ -944,24 +930,28 @@ for (const scheme of ["light", "dark"] as const) {
         await page.waitForURL(/\/divers\?add=1&/);
         await page.getByLabel("Full name").fill("Marisol Vega");
         await page.getByLabel("Email", { exact: true }).fill(`marisol-${scheme}@example.com`);
-        await page.getByRole("button", { name: "Add to trip" }).click();
+        await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
         await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
         await page.goto(`/shop/${unique}`);
         // The setup checklist holds the orientation back while it stands; the owner hides it.
-        await page.getByRole("button", { name: "Hide setup", exact: true }).click();
-        await expect(page.getByRole("button", { name: "Hide setup", exact: true })).toHaveCount(0);
+        await page
+          .getByRole("button", { name: staff("shopHome.firstRun.hide"), exact: true })
+          .click();
+        await expect(
+          page.getByRole("button", { name: staff("shopHome.firstRun.hide"), exact: true }),
+        ).toHaveCount(0);
         // The line's own tour link, which is what the line exists to keep.
         await page
-          .getByRole("link", { name: "Open Schedule to see this week’s departures." })
+          .getByRole("link", { name: staff("shopHome.orientation.roles.owner.tryThis") })
           .waitFor();
         // ...and proof it is the line, not the card: both share that link.
         await expect(
-          page.getByRole("heading", { name: "New here? A few pointers for your role" }),
+          page.getByRole("heading", { name: staff("shopHome.orientation.heading") }),
         ).toHaveCount(0);
         // The once-ever first-booking moment, live only here (ADR 20260827-first-light): the same page and
         // viewport, so no second capture.
-        await expect(page.getByText("Your first booking")).toBeVisible();
+        await expect(page.getByText(staff("shopHome.spine.firstBooking"))).toBeVisible();
         // `.first()`: her name is also on the waiver row her seat created.
         await expect(page.getByText("Marisol Vega").first()).toBeVisible();
         await capture(page, "today-orientation-line", scheme);
@@ -983,7 +973,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/find-your-booking");
         // Wait on the signed-in CTA, not the heading: the heading is in the static shell. Scoped to the
         // banner: the footer streams its own "Go to shop" from another component.
-        await page.getByRole("banner").getByRole("link", { name: "Go to shop" }).waitFor();
+        await page
+          .getByRole("banner")
+          .getByRole("link", { name: diver("nav.goToShop") })
+          .waitFor();
         await capture(page, "marketing-nav-signed-in", scheme);
       });
     });

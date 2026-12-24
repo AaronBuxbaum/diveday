@@ -5,6 +5,7 @@
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { calendarDateInTimezone, formatCalendarDate } from "../src/lib/time/calendar-date";
 import { DAY_MS } from "../src/lib/time/clock";
 import { factValue } from "./fact-values";
@@ -19,6 +20,8 @@ import {
   staffCopy,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -72,7 +75,9 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("link", { name: /Breathes wet at depth/ })
           .first()
           .click();
-        await page.getByRole("heading", { level: 2, name: "Parts and labor" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("workOrders.detail.linesHeading") })
+          .waitFor();
         await capture(page, "work-order-ticket", scheme);
       });
 
@@ -84,7 +89,9 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("link", { name: /Battery hatch leaked/ })
           .first()
           .click();
-        await page.getByRole("heading", { level: 2, name: "Work done" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("workOrders.work.heading") })
+          .waitFor();
         await capture(page, "work-order-ticket-collected", scheme);
       });
 
@@ -98,7 +105,9 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("link", { name: /Second stage free-flows on the surface/ })
           .first()
           .click();
-        await page.getByRole("heading", { level: 2, name: "Work done" }).waitFor();
+        await page
+          .getByRole("heading", { level: 2, name: staff("workOrders.work.heading") })
+          .waitFor();
         await capture(page, "work-order-ticket-unit", scheme);
       });
 
@@ -120,8 +129,10 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("link", { name: /Breathes wet at depth/ })
           .first()
           .click();
-        await page.getByRole("link", { name: "Print claim tag" }).click();
-        await page.getByRole("heading", { level: 2, name: "What we have" }).waitFor();
+        await page.getByRole("link", { name: staff("workOrders.detail.claimTag") }).click();
+        await page
+          .getByRole("heading", { level: 2, name: staff("workOrders.tag.piecesHeading") })
+          .waitFor();
         await capture(page, "work-order-claim-tag", scheme);
       });
 
@@ -140,7 +151,7 @@ for (const scheme of ["light", "dark"] as const) {
           .getByRole("link", { name: /Inflator sticks open/ })
           .first()
           .click();
-        await page.getByRole("button", { name: "Send the bill" }).waitFor();
+        await page.getByRole("button", { name: staff("benchFollowUp.bill.send") }).waitFor();
         await capture(page, "work-order-bill", scheme);
       });
 
@@ -211,14 +222,14 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/gear?add=rental&q=Priya");
         await settleAddPanel(page);
         await page.getByRole("link", { name: "Rent to Priya Sharma" }).click();
-        await page.getByRole("group", { name: "Kind of gear" }).waitFor();
+        await page.getByRole("group", { name: staff("counterRentals.new.kindsAria") }).waitFor();
         // Two picks and a payment, so the bill, its total and the bar are in frame.
         for (const [kind, label] of [
           ["Mask", /^Mask #1\b/],
           ["Fins", /^Fins #1\b/],
         ] as const) {
           await page
-            .getByRole("group", { name: "Kind of gear" })
+            .getByRole("group", { name: staff("counterRentals.new.kindsAria") })
             .getByRole("button", { name: new RegExp(`^${kind}\\b`) })
             .click();
           await page.getByRole("button", { name: label }).click();
@@ -236,7 +247,7 @@ for (const scheme of ["light", "dark"] as const) {
         await settleAddPanel(page);
         await page.getByRole("link", { name: "Rent to Lena Fischer" }).click();
         await page
-          .getByRole("group", { name: "Kind of gear" })
+          .getByRole("group", { name: staff("counterRentals.new.kindsAria") })
           .getByRole("button", { name: /^Tank\b/ })
           .click();
         const tank = page
@@ -262,7 +273,7 @@ for (const scheme of ["light", "dark"] as const) {
           ["Fins", /^Fins #1\b/],
         ] as const) {
           await page
-            .getByRole("group", { name: "Kind of gear" })
+            .getByRole("group", { name: staff("counterRentals.new.kindsAria") })
             .getByRole("button", { name: new RegExp(`^${kind}\\b`) })
             .click();
           await page.getByRole("button", { name: label }).click();
@@ -270,8 +281,11 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Remove Fins #1" }).waitFor();
         await page.getByRole("radio", { name: /^Cash/ }).check();
         await page.getByRole("button", { name: "Rent out", exact: true }).click();
-        await page.getByRole("status").filter({ hasText: "Payment recorded." }).waitFor();
-        await page.getByRole("button", { name: "Hand over" }).waitFor();
+        await page
+          .getByRole("status")
+          .filter({ hasText: staff("orders.detail.notice.paymentRecordedDemo") })
+          .waitFor();
+        await page.getByRole("button", { name: staff("gear.prep.handOver") }).waitFor();
         await page.getByText("Waiver: Not signed").waitFor();
         await capture(page, "counter-rental-ticket", scheme);
       });
@@ -283,7 +297,7 @@ for (const scheme of ["light", "dark"] as const) {
         await settleAddPanel(page);
         await page.getByRole("link", { name: "Rent to Priya Sharma" }).click();
         await page
-          .getByRole("group", { name: "Kind of gear" })
+          .getByRole("group", { name: staff("counterRentals.new.kindsAria") })
           .getByRole("button", { name: /^Tank\b/ })
           .click();
         const tank = page
@@ -311,8 +325,11 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/gear");
         await page.getByRole("link", { name: "Reg #5", exact: true }).click();
         await page.getByRole("heading", { level: 1, name: "Reg #5" }).waitFor();
-        await page.getByRole("button", { name: "Delete unit" }).click();
-        await page.getByRole("status").filter({ hasText: "Unit deleted" }).waitFor();
+        await page.getByRole("button", { name: staff("gear.unit.status.delete") }).click();
+        await page
+          .getByRole("status")
+          .filter({ hasText: staff("gear.notice.deleted") })
+          .waitFor();
 
         await page.goto("/shop/blue-mantis/gear?view=deleted");
         await page.getByRole("button", { name: "Restore Reg #5" }).waitFor();
@@ -330,11 +347,14 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("link", { name: "Reg #5", exact: true }).click();
         await page.getByRole("heading", { level: 1, name: "Reg #5" }).waitFor();
         const record = page.url();
-        await page.getByRole("button", { name: "Delete unit" }).click();
-        await page.getByRole("status").filter({ hasText: "Unit deleted" }).waitFor();
+        await page.getByRole("button", { name: staff("gear.unit.status.delete") }).click();
+        await page
+          .getByRole("status")
+          .filter({ hasText: staff("gear.notice.deleted") })
+          .waitFor();
 
         await page.goto(record);
-        await page.getByRole("button", { name: "Restore unit" }).waitFor();
+        await page.getByRole("button", { name: staff("gear.unit.deleted.restore") }).waitFor();
         await capture(page, "gear-unit-deleted", scheme);
       });
 
@@ -442,7 +462,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await seedFacts(request, ["stripeAccount"]);
         await page.goto("/shop/blue-mantis/orders?add=1");
-        await page.getByRole("heading", { level: 2, name: "New order" }).waitFor();
+        await page.getByRole("heading", { level: 2, name: staff("orders.new.title") }).waitFor();
         await capture(page, "orders-new", scheme);
         // Issue #4601: the customer is found by typing, a few matches at a
         // time, with a line saying more match than are shown.
@@ -450,7 +470,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(page.getByText(staffCopy("orders.new.moreCustomerMatches"))).toBeVisible();
         await capture(page, "orders-new-customer-matches", scheme);
         await page.getByLabel(staffCopy("orders.new.customerLabel"), { exact: true }).fill("");
-        await page.getByRole("button", { name: "Add another item", exact: true }).click();
+        await page.getByRole("button", { name: staff("orders.new.addItem"), exact: true }).click();
         await page
           .locator('input[name="description-0"]')
           .filter({ visible: true })

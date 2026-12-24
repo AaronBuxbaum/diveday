@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
@@ -7,6 +8,9 @@ import {
   payInvoiceThroughWebhook,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const failedCopy = diverTranslator("en-US")("packages.error.failed");
 
@@ -37,26 +41,26 @@ test("a shop's packages earn a tab, and Buy goes to Stripe or says why not", asy
   // Nothing on sale: no tab, and the URL answers quietly with a door to the
   // schedule rather than a 404 (UX review 2026-10-10, item 18).
   await page.goto(`/s/${SHOP}`);
-  await expect(nav.getByRole("link", { name: "Packages" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: diver("packages.navLabel") })).toHaveCount(0);
   await page.goto(`/s/${SHOP}/packages`);
-  await expect(page.getByRole("heading", { name: "No packages right now" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to the schedule" })).toHaveAttribute(
+  await expect(page.getByRole("heading", { name: diver("packages.none") })).toBeVisible();
+  await expect(page.getByRole("link", { name: diver("common.backToSchedule") })).toHaveAttribute(
     "href",
     `/s/${SHOP}`,
   );
 
   await page.goto(`/shop/${SHOP}/promos`);
   await page.locator("#package-new summary").click();
-  await page.getByLabel("What you call it").fill("Ten-dive card");
-  await page.getByLabel("Dives included").fill("10");
+  await page.getByLabel(staff("settings.main.divePackages.nameLabel")).fill("Ten-dive card");
+  await page.getByLabel(staff("settings.main.divePackages.diveCountLabel")).fill("10");
   await page.getByLabel("Price").fill("450");
-  await page.getByRole("button", { name: "Add package" }).click();
-  await expect(page.getByText("Package added")).toBeVisible();
+  await page.getByRole("button", { name: staff("settings.main.divePackages.submit") }).click();
+  await expect(page.getByText(staff("settings.main.notice.packageSaved"))).toBeVisible();
 
   // No connected account yet: the package is a price list and the shop is named as where to
   // buy it, before the diver types anything (diver-public-05).
   await page.goto(`/s/${SHOP}`);
-  await nav.getByRole("link", { name: "Packages" }).click();
+  await nav.getByRole("link", { name: diver("packages.navLabel") }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dive packages" })).toBeVisible();
   await expect(page.getByText("Ten-dive card", { exact: true })).toBeVisible();
   await expect(page.getByText(/sells these (directly|at the shop) for now/)).toBeVisible();

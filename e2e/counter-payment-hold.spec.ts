@@ -22,7 +22,7 @@ async function openFirstOpenOrder(page: Page) {
     .getByRole("link")
     .first()
     .click();
-  await page.getByRole("link", { name: "Diver record" }).waitFor();
+  await page.getByRole("link", { name: staffCopy("orders.detail.diverRecord") }).waitFor();
   // The tap is a hold only once React owns this form; before that it submits
   // natively (`SendHold`), so wait on this form's own flag, not the page's.
   await expect(
@@ -44,7 +44,9 @@ test.describe("the counter payment hold", () => {
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(page.getByRole("button", { name: "Cash", exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Open — awaiting payment", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staffCopy("orders.detail.status.open"), { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Card machine", exact: true })).toBeEnabled();
   });
 

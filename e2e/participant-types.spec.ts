@@ -1,20 +1,23 @@
 import type { Locator, Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
   daysFromNow,
   e2eNow,
-  guestFact,
   manifestRow,
-  openIfClosed,
-  openRosterDetails,
   openTripAboutRow,
   openTripFromBoard,
   openTripTab,
-  rosterRow,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { guestFact, openRosterDetails, rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * **A snorkeler on a diver's boat** (ADR 20261007-participant-types).
@@ -65,18 +68,18 @@ test("a snorkeler books from the public page and is on the manifest and the roll
   await expect(
     page.getByRole("button", { name: /^Book (this seat|\d+ seats|the last seat)$/ }),
   ).toBeVisible();
-  await expect(page.getByLabel("Joining as")).toHaveCount(0);
+  await expect(page.getByLabel(diver("participants.joiningAs"))).toHaveCount(0);
 
   await page.goto(tripUrl);
   const terms = await openTripAboutRow(page, "Snorkelers and riders");
-  await terms.getByLabel("Snorkeler price").fill("45");
+  await terms.getByLabel(staff("participants.terms.snorkelerPrice")).fill("45");
   await terms.getByRole("button", { name: "Save" }).click();
   await expect(terms.locator("summary")).toContainText(/Snorkeler \$45/);
 
   // A guest, signed out, books one snorkeler seat at the snorkeler price.
   await signOut(page);
   await page.goto(`/s/blue-mantis/trips/${tripId}`);
-  const joiningAs = page.getByLabel("Joining as");
+  const joiningAs = page.getByLabel(diver("participants.joiningAs"));
   await expect(joiningAs).toBeVisible();
   await expect(joiningAs.locator("option")).toHaveText([/^Diving/, /^Snorkeling, \$45/]);
   await joiningAs.selectOption("snorkeler");
@@ -107,7 +110,7 @@ test("a snorkeler books from the public page and is on the manifest and the roll
   const seat = await seatRow(page, guest);
   await openRosterDetails(seat);
   await openIfClosed(guestFact(seat, "Coming as"));
-  await seat.getByLabel("Coming as").selectOption("rider");
+  await seat.getByLabel(staff("participants.roster.typeLabel")).selectOption("rider");
   await seat.getByRole("button", { name: "Save" }).click();
   await page.waitForURL(/notice=participant-type-set/);
   await expect(

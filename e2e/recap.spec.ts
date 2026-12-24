@@ -3,18 +3,16 @@ import { z } from "zod";
 import { AFTER_STATE_TEST_IDS } from "../src/app/(token)/ready/[token]/_components/after-state-test-ids";
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
 import { text } from "../src/test/narrow";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
-import {
-  guestAction,
-  openBookingActions,
-  openRecapDoor,
-  openSettingsRow,
-  rosterRow,
-  signOut,
-} from "./helpers";
+import { openRecapDoor, openSettingsRow, signOut } from "./helpers";
+import { guestAction, openBookingActions, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
 
 const photoUnsupportedCopy = diverTranslator("en-US")("recap.photoUnsupported");
 
@@ -58,29 +56,29 @@ test.describe("as owner", () => {
     await page
       .getByLabel("Review link (optional)", { exact: true })
       .fill("https://g.page/r/blue-mantis/review");
-    await page.getByRole("button", { name: "Save review link" }).click();
-    await expect(page.getByText("Review link saved")).toBeVisible();
+    await page.getByRole("button", { name: staffCopy("settings.main.reviewLink.submit") }).click();
+    await expect(page.getByText(staffCopy("settings.main.notice.reviewUrlSaved"))).toBeVisible();
     await signOut(page);
 
     // A review link is configured, but nothing was just submitted.
     await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
     await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Leave a public review" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: diver("recap.externalReviewCta") })).toHaveCount(0);
 
     // Any rating gets the ask: offering it only after a good rating is review
     // gating, which Google's review policy forbids.
     await page.getByRole("radio", { name: "3 out of 5 stars" }).check();
-    await page.getByRole("button", { name: "Leave my review" }).click();
-    await expect(page.getByText("Thanks. Your rating is up.")).toBeVisible();
-    await expect(page.getByText("Share it on Google too")).toBeVisible();
-    const reviewLink = page.getByRole("link", { name: "Leave a public review" });
+    await page.getByRole("button", { name: diver("reviews.submit") }).click();
+    await expect(page.getByText(diver("reviews.savedPublished"))).toBeVisible();
+    await expect(page.getByText(diver("recap.externalReviewHeading"))).toBeVisible();
+    const reviewLink = page.getByRole("link", { name: diver("recap.externalReviewCta") });
     await expect(reviewLink).toBeVisible();
     await expect(reviewLink).toHaveAttribute("href", "https://g.page/r/blue-mantis/review");
     await expect(reviewLink).toHaveAttribute("target", "_blank");
 
     // A one-time follow-up: a reload drops it.
     await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-    await expect(page.getByRole("link", { name: "Leave a public review" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: diver("recap.externalReviewCta") })).toHaveCount(0);
   });
 });
 
@@ -125,9 +123,9 @@ test("comment moderation is disclosed when the words land (task 54)", async ({ p
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
   await page
-    .getByLabel("Anything you’d tell another diver?")
+    .getByLabel(diver("reviews.commentLabel"))
     .fill("Third time out with this crew and the best one yet.");
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
 
   await expect(page.getByText(savedPendingCopy)).toBeVisible();
 });
@@ -158,19 +156,23 @@ test("a booking canceled after the recap page loaded gets an honest notice, not 
   // Two-tap InlineConfirm, not a native dialog: the first tap only arms it.
   await openBookingActions(diverRow);
   await guestAction(diverRow, "Cancel booking");
-  await diverRow.getByRole("button", { name: "Yes, cancel booking" }).click();
+  await diverRow
+    .getByRole("button", { name: staffCopy("trips.roster.removeBookingConfirmButton") })
+    .click();
   await expect(staffPage).toHaveURL(
     (url) =>
       url.pathname === `/shop/blue-mantis/trips/${tripId}` &&
       url.searchParams.get("notice") === "booking-removed",
   );
-  await expect(staffPage.getByRole("status")).toContainText("Booking canceled");
+  await expect(staffPage.getByRole("status")).toContainText(
+    staffCopy("divers.file.sentKind.booking_cancelled"),
+  );
   await staffContext.close();
 
   // The page fails closed but still says something true ("didn't sail"), not
   // "pick a rating and try again".
   await page.getByRole("radio", { name: "5 out of 5 stars" }).check();
-  await page.getByRole("button", { name: "Leave my review" }).click();
+  await page.getByRole("button", { name: diver("reviews.submit") }).click();
   await expect(
     // For a no-show the boat did sail, without them.
     page.getByText(didNotDiveBodyCopy),
@@ -181,7 +183,7 @@ test("a booking canceled after the recap page loaded gets an honest notice, not 
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`, {
     waitUntil: "domcontentloaded",
   });
-  await expect(page.getByText("There’s no recap for this booking.")).toBeVisible();
+  await expect(page.getByText(diver("recap.noRecapBody"))).toBeVisible();
   await expect(page.getByText(/fresh link/i)).toHaveCount(0);
   await expect(page.getByText("Blue Mantis")).toBeVisible();
 });
@@ -195,8 +197,8 @@ test("a whole pick of photos submits in one request, not one page reload per pho
   await expect(photoInput).toHaveAttribute("multiple", "");
 
   // The reveal is CSS off the input's own `:valid`, so only a real browser can prove it.
-  await expect(page.getByRole("button", { name: "Add to my recap" })).toBeHidden();
-  await expect(page.getByPlaceholder("Add a caption (optional)")).toBeHidden();
+  await expect(page.getByRole("button", { name: diver("recap.addToMyRecap") })).toBeHidden();
+  await expect(page.getByPlaceholder(diver("recap.captionLabel"))).toBeHidden();
 
   // Real JPEGs: the server validates content, and a fake buffer dies on a format
   // rejection before the no-blob-storage branch.
@@ -208,8 +210,8 @@ test("a whole pick of photos submits in one request, not one page reload per pho
     { name: "one.jpg", mimeType: "image/jpeg", buffer: await jpeg({ r: 20, g: 90, b: 160 }) },
     { name: "two.jpg", mimeType: "image/jpeg", buffer: await jpeg({ r: 160, g: 90, b: 20 }) },
   ]);
-  await expect(page.getByPlaceholder("Add a caption (optional)")).toBeVisible();
-  await page.getByRole("button", { name: "Add to my recap" }).click();
+  await expect(page.getByPlaceholder(diver("recap.captionLabel"))).toBeVisible();
+  await page.getByRole("button", { name: diver("recap.addToMyRecap") }).click();
   // The e2e fleet has no blob storage, so even a real photo lands here; the point
   // is one submit, one notice for the whole batch.
   await expect(page.getByText(photoUnsupportedCopy)).toBeVisible();
@@ -218,7 +220,7 @@ test("a whole pick of photos submits in one request, not one page reload per pho
 test("the day's facts render once, inside the one record a diver keeps", async ({ page }) => {
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   const record = page.getByTestId("dive-record");
-  await expect(record.getByRole("heading", { name: "Dive log entry" })).toBeVisible();
+  await expect(record.getByRole("heading", { name: diver("recap.logbookHeading") })).toBeVisible();
   await expect(record.getByRole("button", { name: /Print log entry/i })).toBeVisible();
   // "Recorded by", never "Verified": DiveDay verifies nothing about the dive, so
   // the card states no dive count or depth.
@@ -257,7 +259,7 @@ test("the day's facts render once, inside the one record a diver keeps", async (
   await expect(sheet.getByText("Shearwater Perdix")).toHaveCount(0);
   await expect(sheet.locator("button, a, input, textarea, form")).toHaveCount(0);
   await expect(page.getByTestId("dive-record")).toHaveCount(0);
-  await page.getByRole("button", { name: "Back to your day" }).click();
+  await page.getByRole("button", { name: diver("recap.paperBack") }).click();
   await expect(page.getByTestId("dive-record")).toBeVisible();
   await expect(recordings).toBeVisible();
 });
@@ -272,7 +274,7 @@ test("the after-state names the earliest flight, once the crew has logged the da
   request,
 }) => {
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-  await expect(page.getByRole("heading", { name: "Dive log entry" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("recap.logbookHeading") })).toBeVisible();
   await expect(page.getByTestId(AFTER_STATE_TEST_IDS.flySafe)).toHaveCount(0);
 
   await seedFacts(request, ["diveTimes"]);
@@ -298,18 +300,18 @@ test("the line a diver writes for themselves never reaches the network (D33)", a
 
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-  await page.getByLabel("A line for yourself").fill(SENTINEL);
+  await page.getByLabel(diver("recap.privateLineLabel")).fill(SENTINEL);
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Save as image" }).click(),
+    page.getByRole("button", { name: diver("recap.saveAsImage") }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.png$/);
 
   expect(seen.filter((entry) => entry.includes(SENTINEL))).toEqual([]);
 
   await page.reload();
-  await expect(page.getByLabel("A line for yourself")).toHaveValue("");
+  await expect(page.getByLabel(diver("recap.privateLineLabel"))).toHaveValue("");
 });
 
 /**
@@ -337,9 +339,9 @@ test("a private pulse reaches the shop, appears nowhere public, and can be taken
     await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
     await openRecapDoor(page, "pulse");
     // The chips wrap a visually-hidden checkbox, so the label is what a person taps.
-    await page.getByText("The gear", { exact: true }).click();
-    await page.getByLabel("What happened? (optional)").fill(NOTE);
-    await page.getByRole("button", { name: "Send it to the shop" }).click();
+    await page.getByText(diver("recap.pulseGear"), { exact: true }).click();
+    await page.getByLabel(diver("recap.pulseNoteLabel")).fill(NOTE);
+    await page.getByRole("button", { name: diver("recap.pulseSubmit") }).click();
     await expect(page.getByText("Blue Mantis Divers has it.")).toBeVisible();
 
     // A pulse is not a review: neither the schedule's review strip nor the archive shows it.
@@ -349,7 +351,9 @@ test("a private pulse reaches the shop, appears nowhere public, and can be taken
     await expect(page.getByText(NOTE)).toHaveCount(0);
 
     await staff.goto("/shop/blue-mantis/reviews");
-    await expect(staff.getByRole("heading", { name: "Asked us to fix" })).toBeVisible();
+    await expect(
+      staff.getByRole("heading", { name: staffCopy("reviews.pulseTitle") }),
+    ).toBeVisible();
     await expect(staff.getByText(NOTE)).toBeVisible();
 
     // Asserted here because this is the only pass in the suite where an open pulse exists to hide.
@@ -360,22 +364,28 @@ test("a private pulse reaches the shop, appears nowhere public, and can be taken
     try {
       const captain = makeActivitySafe(await captainContext.newPage());
       await captain.goto("/shop/blue-mantis/reviews");
-      await expect(captain.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
-      await expect(captain.getByRole("heading", { name: "Asked us to fix" })).toHaveCount(0);
+      await expect(
+        captain.getByRole("heading", { level: 1, name: staffCopy("shared.shopSections.inbox") }),
+      ).toBeVisible();
+      await expect(
+        captain.getByRole("heading", { name: staffCopy("reviews.pulseTitle") }),
+      ).toHaveCount(0);
       await expect(captain.getByText(NOTE)).toHaveCount(0);
     } finally {
       await captainContext.close();
     }
 
     await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
-    await page.getByRole("button", { name: "Take it back" }).click();
+    await page.getByRole("button", { name: diver("recap.pulseWithdraw") }).click();
     await expect(page.getByText(/Taken back/)).toBeVisible();
     // Withdrawal is a soft delete that only takes it off the panel, so the
     // confirmation must not claim the shop "can't see it".
     await expect(page.getByText(/can.t see it/)).toHaveCount(0);
 
     await staff.goto("/shop/blue-mantis/reviews");
-    await expect(staff.getByRole("heading", { name: "Asked us to fix" })).toHaveCount(0);
+    await expect(staff.getByRole("heading", { name: staffCopy("reviews.pulseTitle") })).toHaveCount(
+      0,
+    );
   } finally {
     await staffContext.close();
   }

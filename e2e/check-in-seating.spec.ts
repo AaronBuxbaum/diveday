@@ -11,11 +11,12 @@ import {
   openCounterFor,
   openNewGuestForm,
   openPaperWaiverForm,
-  openRosterDetails,
   openTripFromBoard,
-  rosterRow,
   seededTripId,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 const medicalAttestationCopy = staffTranslator("en-US")("checkIn.notice.waiverMedicalAttestation");
 
@@ -71,9 +72,9 @@ test("a diver added by name alone books straight onto a boat with no email requi
   await find.press("Enter");
   await expect(page.getByText(/No returning diver matches/)).toBeVisible();
   await openNewGuestForm(page);
-  await page.getByLabel("Full name").fill("Walk-in Test Diver");
+  await page.getByLabel(staff("divers.page.fullNameLabel")).fill("Walk-in Test Diver");
   // Email and phone are left blank on purpose — the whole point of this flow.
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
 
   // No email was collected, so no waiver could be mailed — and the notice says
   // so rather than implying one is on its way. This is the *ordinary* counter
@@ -91,7 +92,7 @@ test("a diver added by name alone books straight onto a boat with no email requi
     walkIn.locator("[data-guest-fact]", { hasText: facts("trips.fixList.facts.email") }),
   ).toContainText(facts("trips.fixList.facts.noEmail"));
   await expect(
-    walkIn.getByRole("link", { name: "Sign at the counter", exact: true }),
+    walkIn.getByRole("link", { name: staff("trips.partyWaiverQueue.counter"), exact: true }),
   ).toBeVisible();
   await expect(walkIn.getByText(/Waiver not signed/)).toBeVisible();
 });
@@ -108,17 +109,17 @@ test("a family is seated together from one form", async ({ page }) => {
   await page.goto(counter);
   await openNewGuestForm(page);
 
-  await page.getByLabel("Full name").first().fill("Quillon Brightwater");
-  await page.getByRole("button", { name: "Add another person" }).click();
+  await page.getByLabel(staff("divers.page.fullNameLabel")).first().fill("Quillon Brightwater");
+  await page.getByRole("button", { name: staff("divers.page.party.add") }).click();
   const second = page.getByRole("group", { name: "Person 2" });
-  await second.getByLabel("Full name").fill("Mia Brightwater");
+  await second.getByLabel(staff("divers.page.fullNameLabel")).fill("Mia Brightwater");
   await second.getByLabel(/Under 18/).check();
-  await page.getByRole("button", { name: "Add another person" }).click();
+  await page.getByRole("button", { name: staff("divers.page.party.add") }).click();
   await page
     .getByRole("group", { name: "Person 3" })
-    .getByLabel("Full name")
+    .getByLabel(staff("divers.page.fullNameLabel"))
     .fill("Odo Brightwater");
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
 
   await expect(page).toHaveURL(
     new RegExp(`/shop/blue-mantis/trips/${tripId}/party/[0-9a-f-]{36}/waivers\\?reached=`),
@@ -126,15 +127,17 @@ test("a family is seated together from one form", async ({ page }) => {
   for (const name of ["Quillon Brightwater", "Mia Brightwater", "Odo Brightwater"]) {
     await expect(page.getByText(name, { exact: true })).toBeVisible();
   }
-  await page.getByRole("link", { name: "Back to departure" }).click();
+  await page.getByRole("link", { name: staff("trips.partyWaiverQueue.back") }).click();
   await expect(page).toHaveURL(onCounter(counter));
   for (const name of ["Quillon Brightwater", "Mia Brightwater", "Odo Brightwater"]) {
     await expect(await deskRow(page, name)).toHaveCount(1);
   }
   const lead = await deskRow(page, "Quillon Brightwater");
   await openRosterDetails(lead);
-  await lead.getByRole("link", { name: "Review party waivers" }).click();
-  await expect(page.getByRole("heading", { name: "Party waivers" })).toBeVisible();
+  await lead.getByRole("link", { name: staff("trips.partyWaiverQueue.review") }).click();
+  await expect(
+    page.getByRole("heading", { name: staff("trips.partyWaiverQueue.title") }),
+  ).toBeVisible();
 });
 
 /**
@@ -171,7 +174,7 @@ test("a walk-in seated off the name prompt is confirmed and checked in without l
   // fires on an exact spelling too, and that one is not a guess.
   await page.getByLabel("Full name").fill("Zoe Bennet");
   await expect(page.getByLabel("Full name")).toHaveValue("Zoe Bennet");
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
 
   // "Is this the same Zoe Bennet?" — the prompt, with the record it found.
   await expect(page.getByRole("heading", { name: /Is this the same Zoe Bennet\?/ })).toBeVisible();
@@ -204,9 +207,9 @@ test("a walk-in seated off the name prompt is confirmed and checked in without l
       exact: true,
     }),
   ).toBeVisible();
-  await expect(row.getByRole("button", { name: "Mark signed on paper", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    row.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper"), exact: true }),
+  ).toHaveCount(0);
   // Held: the two answers stand on the row, "Same person" and "Different person".
   await expect(row.getByRole("button", { name: "Same person as Zoe Bennett" })).toBeVisible();
   // The gate the whole change is about: a held row offers no check-in.
@@ -224,7 +227,7 @@ test("a walk-in seated off the name prompt is confirmed and checked in without l
   // checks Zoe Bennett in on this morning's dawn boat, 05:30 shop time on the
   // frozen clock's day, so the line names that day.
   await expect(row.getByText(/^Last dive day here: Tue, Jul\s21$/)).toBeVisible();
-  await row.getByRole("button", { name: "Yes, this is them" }).click();
+  await row.getByRole("button", { name: staff("trips.roster.identityConfirmButton") }).click();
 
   // It lands in place — still this boat's Trip page — and the row it landed
   // on now offers the boarding the flag was refusing.
@@ -245,7 +248,7 @@ test("the departure door explains an invalid submission on the boat it came from
   const tripId = await seededTripId(page, "blue-mantis", OPEN_BOAT);
   await page.goto(`${counterPath("blue-mantis", tripId)}?notice=diver-seat-invalid`);
   await expect(page.getByRole("alert").filter({ hasText: "Enter a name" })).toContainText(
-    "Enter a name to add a diver.",
+    staff("trips.notices.diverSeatInvalid"),
   );
 });
 
@@ -258,7 +261,9 @@ test("a pass for a booking the shop does not hold prints nothing", async ({ page
   const tripId = await seededTripId(page, "blue-mantis", OPEN_BOAT);
   for (const id of ["00000000-0000-4000-8000-0000000000ff", "not-a-booking"]) {
     await page.goto(`/shop/blue-mantis/trips/${tripId}?pass=${id}`);
-    await expect(page.getByRole("heading", { name: "We couldn’t find that page" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("shared.notFound.heading") }),
+    ).toBeVisible();
     await expect(page.locator(".paper-sheet")).toHaveCount(0);
     await expect(page.getByText(showCopy)).toHaveCount(0);
   }
@@ -290,7 +295,7 @@ test("a full boat refuses another add with the wait-list nudge", async ({ page }
   );
   await page.getByLabel("Full name").fill("Fills The Boat");
   await page.getByLabel("Email").fill(`fills-${e2eNow().getTime()}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
   await expect(await deskRow(page, "Fills The Boat")).toBeVisible();
 
@@ -304,7 +309,7 @@ test("a full boat refuses another add with the wait-list nudge", async ({ page }
     "true",
   );
   await page.getByLabel("Full name").fill("Turned Away Tara");
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
 
   // A refusal lands on the boat's Trip page, where the add-diver form says
   // why and the wait list is one tap away.
@@ -345,7 +350,7 @@ test("a paper waiver recorded on the roster row makes the diver checkable in pla
       el.removeAttribute("required");
     }
   });
-  await row.getByRole("button", { name: "Record paper signature" }).click();
+  await row.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }).click();
   // Under the button that was pressed, on the row it is about (issue #1674).
   await expect(row.getByText(medicalAttestationCopy, { exact: false })).toBeVisible();
 
@@ -356,7 +361,7 @@ test("a paper waiver recorded on the roster row makes the diver checkable in pla
     .getByLabel("I have this diver’s signed release on file", { exact: false })
     .filter({ visible: true })
     .check();
-  await row.getByRole("button", { name: "Record paper signature" }).click();
+  await row.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }).click();
 
   // The same immutable record a self-service signature produces, so the
   // blocker is genuinely gone rather than merely hidden: the row's next act is

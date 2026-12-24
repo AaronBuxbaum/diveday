@@ -342,18 +342,14 @@ export async function handleInboundReplyKeyword(
   if (!(await cancelPending(db, input.shopId, message, now))) return "not_a_keyword";
 
   const candidates = await cancellableBookings(db, input.shopId, personId, now);
+  const sentTo = {
+    shopId: input.shopId,
+    personId,
+    channel: message.channel,
+    toAddress: message.fromAddress,
+  };
   const matched = candidates.find((booking) =>
-    confirmationCodeMatches(
-      parsed.code,
-      {
-        shopId: input.shopId,
-        bookingId: booking.bookingId,
-        personId,
-        channel: message.channel,
-        toAddress: message.fromAddress,
-      },
-      now.getTime(),
-    ),
+    confirmationCodeMatches(parsed.code, { ...sentTo, ...booking }, now.getTime()),
   );
   if (!matched) {
     await answer({ code: "codeMismatch" }, false);
@@ -505,6 +501,8 @@ async function handleCancelRequest(
       personId,
       channel: message.channel,
       toAddress: message.fromAddress,
+      tripId: subject.tripId,
+      startsAt: subject.startsAt,
     },
     now.getTime(),
   );

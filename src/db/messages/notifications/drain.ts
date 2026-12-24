@@ -1,5 +1,6 @@
-import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { leaseClaim, leaseFree, notificationQueueLease } from "@/db/platform/lease";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-queued";
 import { notificationSendQueue } from "@/db/schema";
 import type {
@@ -8,7 +9,7 @@ import type {
   NotificationSender,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
-import { nowDate, nowMs } from "@/lib/time/clock";
+import { nowDate } from "@/lib/time/clock";
 import { recordIndependentWaiverDelivery } from "./delivery";
 import {
   dispatchQueuedRetry,
@@ -26,6 +27,8 @@ import {
 } from "./drain-checks";
 import { drainableStatus } from "./drainable";
 import {
+  type ClaimedRetry,
+  HANDLES_DROPPED,
   LOCK_MS,
   logSendAbandoned,
   notificationProviderForDb,
@@ -36,6 +39,7 @@ import {
   RETRY_QUEUE_MAX_ATTEMPTS,
   retryDueAt,
   sendAttemptsOf,
+  settleClaimedRetry,
 } from "./queue";
 
 export async function drainNotificationRetries(
@@ -100,18 +104,7 @@ export async function drainNotificationRetries(
 }
 
 type RetryOutcome = "sent" | "queued" | "failed";
-type ClaimedRetry = typeof notificationSendQueue.$inferSelect;
 
-const HANDLES_DROPPED = {
-  recipientEmail: null,
-  subjectEmail: null,
-  subjectPhone: null,
-  bookingId: null,
-  recipientPersonId: null,
-  recipientTripId: null,
-} as const;
-
-// length-ok: over the limit when the rule was set
 async function drainRetry(
   db: AppDb,
   candidate: Awaited<ReturnType<typeof dueNotificationRetries>>[number],
@@ -133,18 +126,18 @@ async function drainRetry(
   // seconds left on it, and the last rows of a slow pass would be claimed
   // already expired — handing a live worker's row to the reclaim above and
   // sending the same message twice.
-  const lockedUntil = new Date(nowMs() + LOCK_MS);
+  const lease = leaseClaim(notificationQueueLease, nowDate(), LOCK_MS);
   // `attempts` counts *passes*, and it is incremented here rather than at the
   // outcome so a worker that dies mid-send still spends one. Which budget
   // this pass ends up costing is not knowable yet — a claim off the parked
   // arm may still open on this pass and reach a provider — so the second
   // counter is written where the answer is known, at the park below.
-  const [claimed] = await db
+  const [row] = await db
     .update(notificationSendQueue)
     .set({
       status: "processing",
       attempts: sql`${notificationSendQueue.attempts} + 1`,
-      lockedUntil,
+      ...lease.set,
       updatedAt: nowDate(),
     })
     .where(
@@ -155,30 +148,27 @@ async function drainRetry(
         // then refuses, and the pass would re-scan the same row every tick
         // while claiming none of them.
         drainableStatus(),
-        or(isNull(notificationSendQueue.lockedUntil), lt(notificationSendQueue.lockedUntil, now)),
+        leaseFree(notificationQueueLease, now),
       ),
     )
     .returning();
-  if (!claimed) return null;
+  if (!row) return null;
+  const claimed: ClaimedRetry = { ...row, lockToken: lease.token };
 
   if (!candidate.payloadSealed) {
     await rearmLostFlySafePayload(db, claimed.shopId, claimed.idempotencyKey);
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "failed",
-        lockedUntil: null,
-        errorCode: "missing_payload",
-        lastError: null,
-        // **Finished, so it drops its handles like the other finished
-        // writes.** There is nothing here to restore — the payload is
-        // already gone, which is this branch's own condition — and nothing
-        // prunes a finished row only once its payload is null, so a row that
-        // kept a recipient would keep it.
-        ...HANDLES_DROPPED,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "failed",
+      errorCode: "missing_payload",
+      lastError: null,
+      // **Finished, so it drops its handles like the other finished
+      // writes.** There is nothing here to restore — the payload is
+      // already gone, which is this branch's own condition — and nothing
+      // prunes a finished row only once its payload is null, so a row that
+      // kept a recipient would keep it.
+      ...HANDLES_DROPPED,
+    });
+    if (!settled) return null;
     logSendAbandoned({
       reason: "missing_payload",
       shopId: claimed.shopId,
@@ -218,8 +208,7 @@ async function drainRetry(
   // above counts in wall-clock days.
   const notification = openQueuedPayload(candidate.payloadSealed, key);
   if (!notification) {
-    await parkUnreadableQueuedPayload(db, claimed);
-    return "failed";
+    return (await parkUnreadableQueuedPayload(db, claimed)) ? "failed" : null;
   }
 
   const payloadBookingId = queuedSeatId(notification);
@@ -246,19 +235,15 @@ async function drainRetry(
     // date — the same call as `missing_payload` and the final unreadable park
     // above. The error code and the abandoned line are the
     // record that it happened, and the 90-day prune takes the row.
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "failed",
-        payloadSealed: null,
-        ...HANDLES_DROPPED,
-        lockedUntil: null,
-        httpStatus: null,
-        errorCode: "retry_subject_unbound",
-        lastError: null,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "failed",
+      payloadSealed: null,
+      ...HANDLES_DROPPED,
+      httpStatus: null,
+      errorCode: "retry_subject_unbound",
+      lastError: null,
+    });
+    if (!settled) return null;
     logSendAbandoned({
       reason: "retry_subject_unbound",
       shopId: claimed.shopId,
@@ -271,19 +256,15 @@ async function drainRetry(
   if (dropped || (await courtesyRecipientOptedOut(db, notification))) {
     // Finished, so it drops its handles like every other finished write. Not
     // a `send_abandoned` loss: the diver, or the shop's switch, asked for this.
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "failed",
-        payloadSealed: null,
-        ...HANDLES_DROPPED,
-        lockedUntil: null,
-        httpStatus: null,
-        errorCode: dropped ?? "opted_out",
-        lastError: null,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "failed",
+      payloadSealed: null,
+      ...HANDLES_DROPPED,
+      httpStatus: null,
+      errorCode: dropped ?? "opted_out",
+      lastError: null,
+    });
+    if (!settled) return null;
     log(
       dropped === "switched_off"
         ? "notification.retry_dropped_switched_off"
@@ -306,12 +287,10 @@ async function drainRetry(
     now,
   });
   if (dispatch.suppressed) {
-    await terminalizeStaleRetry(db, claimed.id);
-    return "failed";
+    return (await terminalizeStaleRetry(db, claimed)) ? "failed" : null;
   }
   if (dispatch.trackingSuppressed) {
-    await terminalizeStaleRetry(db, claimed.id);
-    return "failed";
+    return (await terminalizeStaleRetry(db, claimed)) ? "failed" : null;
   }
   const delivery = dispatch.delivery;
   const independentPersonWaiver = notification.kind === "waiver_request" && !notification.bookingId;
@@ -340,9 +319,8 @@ async function drainRetry(
       delivery,
       dispatch.trackingRecorded,
     );
-    if (outcome === null) {
-      return "failed";
-    }
+    if (outcome === null) return "failed";
+    if (outcome === "superseded") return null;
     if (outcome === "failed") logDeliveryAbandoned(claimed, notification, delivery);
     return outcome;
   }
@@ -357,49 +335,39 @@ async function settleDelivery(
   claimed: ClaimedRetry,
   notification: Notification,
   delivery: RetryDelivery,
-): Promise<RetryOutcome> {
+): Promise<RetryOutcome | null> {
   if (delivery.status === "sent") {
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "sent",
-        payloadSealed: null,
-        ...HANDLES_DROPPED,
-        lockedUntil: null,
-        providerMessageId: delivery.providerMessageId,
-        // A `sent` row says nothing about why it once failed. It used to keep
-        // whichever code the last failure wrote — most conspicuously
-        // `sealed_payload_unreadable`, so a row that recovered exactly as
-        // intended would end its life looking like one that never did.
-        // Nothing reads `error_code` off a sent row today, which made this a
-        // trap for the first reader who does rather than a live defect
-        //. Cleared here with the rest of the failure state, so
-        // the only shape a sent row has is the one this write gives it.
-        httpStatus: null,
-        errorCode: null,
-        lastError: null,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
-    return "sent";
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "sent",
+      payloadSealed: null,
+      ...HANDLES_DROPPED,
+      providerMessageId: delivery.providerMessageId,
+      // A `sent` row says nothing about why it once failed. It used to keep
+      // whichever code the last failure wrote — most conspicuously
+      // `sealed_payload_unreadable`, so a row that recovered exactly as
+      // intended would end its life looking like one that never did.
+      // Nothing reads `error_code` off a sent row today, which made this a
+      // trap for the first reader who does rather than a live defect
+      //. Cleared here with the rest of the failure state, so
+      // the only shape a sent row has is the one this write gives it.
+      httpStatus: null,
+      errorCode: null,
+      lastError: null,
+    });
+    return settled ? "sent" : null;
   } else if (
     delivery.status === "failed" &&
     delivery.retryable &&
     sendAttemptsOf(claimed) < RETRY_QUEUE_MAX_ATTEMPTS
   ) {
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "queued",
-        lockedUntil: null,
-        nextAttemptAt: retryDueAt(delivery),
-        httpStatus: delivery.httpStatus ?? null,
-        errorCode: delivery.errorCode ?? null,
-        lastError: delivery.detail ?? null,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
-    return "queued";
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "queued",
+      nextAttemptAt: retryDueAt(delivery),
+      httpStatus: delivery.httpStatus ?? null,
+      errorCode: delivery.errorCode ?? null,
+      lastError: delivery.detail ?? null,
+    });
+    return settled ? "queued" : null;
   } else {
     // Re-arm first: a crash before parking the queue row can duplicate a correction,
     // while parking first could lose the only recoverable retry.
@@ -410,19 +378,15 @@ async function settleDelivery(
         correctionId: notification.correctionId,
       });
     }
-    await db
-      .update(notificationSendQueue)
-      .set({
-        status: "failed",
-        payloadSealed: null,
-        ...HANDLES_DROPPED,
-        lockedUntil: null,
-        httpStatus: delivery.status === "failed" ? (delivery.httpStatus ?? null) : null,
-        errorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
-        lastError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
-        updatedAt: nowDate(),
-      })
-      .where(eq(notificationSendQueue.id, claimed.id));
+    const settled = await settleClaimedRetry(db, claimed, {
+      status: "failed",
+      payloadSealed: null,
+      ...HANDLES_DROPPED,
+      httpStatus: delivery.status === "failed" ? (delivery.httpStatus ?? null) : null,
+      errorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
+      lastError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
+    });
+    if (!settled) return null;
     logDeliveryAbandoned(claimed, notification, delivery);
     return "failed";
   }

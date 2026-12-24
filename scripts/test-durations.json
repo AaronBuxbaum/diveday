@@ -1760,7 +1760,7 @@
   "src/db/bookings/undo-course-gates.test.ts": 1911,
   "src/db/bookings/waiver-link-capability.test.ts": 2982,
   "src/db/certifications/agency-check-listed-cards.test.ts": 857,
-  "src/db/certifications/card-delete.postgres.test.ts": 13,
+  "src/db/boarding/card-delete.postgres.test.ts": 13,
   "src/db/certifications/cards-ledger.test.ts": 1018,
   "src/db/certifications/certification-agencies.test.ts": 1992,
   "src/db/certifications/credentials.test.ts": 5806,

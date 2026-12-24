@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -6,11 +7,13 @@ import {
   e2eNow,
   openCounterFor,
   publicTripUrl,
-  rosterRow,
   signInAsOwner,
   signOut,
   tripPathByTitle,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
 
 /**
  * **"Running late"** (J3): a diver tells the shop from their own link, or by
@@ -50,7 +53,7 @@ test("a diver taps Running late on their link, and the desk sees when they said 
   ).toBeVisible();
   await page.getByRole("button", { name: "Never mind" }).click();
   await page.getByRole("button", { name: "Running late" }).click();
-  await page.getByRole("button", { name: "Yes, tell them" }).click();
+  await page.getByRole("button", { name: diver("ready.lateConfirmButton") }).click();
   // The block's own line is the confirmation, in the shop's zone.
   await expect(page.getByText(/^At \d.* you told the shop you’re running late\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Running late" })).toHaveCount(0);
@@ -74,8 +77,8 @@ test("a diver who said Running late by mistake takes it back from the same link"
   await bookOnTodaysBoat(page, name, `tara-ontime-${stamp}@example.com`);
 
   await page.getByRole("button", { name: "Running late" }).click();
-  await page.getByRole("button", { name: "Yes, tell them" }).click();
-  await page.getByRole("button", { name: "I’m on time after all" }).click();
+  await page.getByRole("button", { name: diver("ready.lateConfirmButton") }).click();
+  await page.getByRole("button", { name: diver("ready.lateUndo") }).click();
   await expect(page.getByRole("button", { name: "Running late" })).toBeVisible();
   await expect(page.getByText(/you told the shop you’re running late/)).toHaveCount(0);
 

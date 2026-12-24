@@ -50,17 +50,19 @@ test.describe("weather blow-out cascade", () => {
     // real confirm page — never a zero-confirm cancel of live bookings (the
     // feature's guardrail).
     await openTripMore(page);
-    await page.getByRole("link", { name: "Call it off for weather" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Call a blow-out?" })).toBeVisible();
+    await page.getByRole("link", { name: staff("trips.clock.ready.callOff") }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("blowout.confirm.title") }),
+    ).toBeVisible();
     // The tab says what the page is, by its cause once there is one (#2460).
     await expect(page).toHaveTitle("Call a blow-out? — DiveDay");
     // The confirm names the roster it is about to message.
     await expect(page.getByRole("heading", { name: /divers? will be messaged/ })).toBeVisible();
 
-    await page.getByRole("button", { name: "Call the blow-out" }).click();
+    await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
     await expect(page.getByRole("status")).toContainText("Blow-out called");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
     await expect(page).toHaveTitle("Cancellation record — DiveDay");
 
@@ -70,11 +72,11 @@ test.describe("weather blow-out cascade", () => {
     await expect(
       page
         .getByRole("region", { name: /^Needs follow-up/ })
-        .getByRole("columnheader", { name: "Diver" }),
+        .getByRole("columnheader", { name: staff("blowout.record.table.diver") }),
     ).toBeVisible();
     const rows = page.locator("tbody tr");
     expect(await rows.count()).toBeGreaterThan(0);
-    await expect(page.getByText("Not sent").first()).toBeVisible();
+    await expect(page.getByText(staff("blowout.record.messageFailed")).first()).toBeVisible();
     await expect(page.getByText("Follow-up needed", { exact: true }).first()).toBeVisible();
 
     // Offers were computed per diver even though the sends failed: at least
@@ -92,25 +94,27 @@ test.describe("weather blow-out cascade", () => {
       .first();
     await recoveryRow.locator("summary").click();
     await recoveryRow.locator('select[name="outcome"]').selectOption("contacted");
-    await recoveryRow.getByRole("button", { name: "Save follow-up", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Recovery follow-up saved.");
+    await recoveryRow
+      .getByRole("button", { name: staff("blowout.recovery.save"), exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText(staff("blowout.recovery.saved"));
     await page
       .locator("details")
       .filter({ has: page.getByText(/^Record follow-up for /) })
       .first()
       .locator("summary")
       .click();
-    await expect(page.getByRole("list", { name: "Follow-up history" })).toContainText(
-      "Contacted; awaiting decision",
+    await expect(page.getByRole("list", { name: staff("blowout.recovery.history") })).toContainText(
+      staff("blowout.recovery.contacted"),
     );
-    await expect(page.getByText("Not sent").first()).toBeVisible();
+    await expect(page.getByText(staff("blowout.record.messageFailed")).first()).toBeVisible();
 
     // Resume is idempotent from the surface too: retrying re-walks only the
     // unsent rows and lands back on the same record.
-    await page.getByRole("button", { name: "Retry unsent messages" }).click();
-    await expect(page.getByRole("status")).toContainText("Retried the unsent messages.");
+    await page.getByRole("button", { name: staff("blowout.record.resend") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("blowout.notices.resumed"));
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
 
     // The trip record now reads cancelled and keeps the way back to the
@@ -118,7 +122,7 @@ test.describe("weather blow-out cascade", () => {
     await page.getByRole("main").getByRole("link", { name: "Trip", exact: true }).click();
     await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
     await expect(page.getByText(/^Called off for weather on /)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Reinstate trip" })).toBeVisible();
+    await expect(page.getByRole("button", { name: staff("trips.detail.reinstate") })).toBeVisible();
     /**
      * **But the roll call is still one tap away** (dive-domain review
      * 20260920; ADR 20261117-trip-page-clock: Roll call has a door on every
@@ -127,7 +131,9 @@ test.describe("weather blow-out cascade", () => {
      * divers already tapped aboard and a crew that now needs to put them back
      * ashore and close the count.
      */
-    await expect(page.getByRole("link", { name: "Roll call", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staff("trips.clock.rollCall"), exact: true }),
+    ).toBeVisible();
 
     /**
      * **And nothing is packed for a boat that is not going.** Every count on
@@ -139,16 +145,20 @@ test.describe("weather blow-out cascade", () => {
     await openTripMenuLink(page, staff("trips.clock.gear"));
     await expect(page).toHaveURL(/\/prep$/);
     await expect(page.getByText(cancelledNothingToPackCopy)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Tanks", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Rental kit", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("trips.clock.ready.tanks"), exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("tripPrep.rentalKitHeading"), exact: true }),
+    ).toHaveCount(0);
 
     await page
       .getByRole("navigation", { name: staff("trips.clock.label") })
       .getByRole("link", { name: new RegExp(staff("trips.clock.phases.wrapped")) })
       .click();
-    await page.getByRole("link", { name: "View cancellation record" }).click();
+    await page.getByRole("link", { name: staff("blowout.day.openRecord") }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
   });
 
@@ -156,13 +166,15 @@ test.describe("weather blow-out cascade", () => {
     // Put an empty departure on the board, then blow it out.
     const title = `Blowout Empty ${e2eNow().getTime()}`;
     await page.goto(`/shop/${SHOP}/schedule/board`);
-    await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-    await page.getByLabel("What is it").fill(title);
-    await page.getByLabel("Date").fill(daysFromNow(4));
-    await page.getByLabel("Departs").fill("08:00");
-    await page.getByLabel("Returns").fill("12:00");
-    await page.getByLabel("Passenger places").fill("6");
-    await page.getByRole("button", { name: "Put it on the board" }).click();
+    await page
+      .getByRole("link", { name: staff("schedule.builder.addDeparture"), exact: true })
+      .click();
+    await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+    await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(4));
+    await page.getByLabel(staff("schedule.builder.departs")).fill("08:00");
+    await page.getByLabel(staff("schedule.builder.returns")).fill("12:00");
+    await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+    await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
     // Named, so a staffer adding several departures in a row can read which one
     // landed (ADR 20260806-one-trip-create-form).
     await expect(page.getByRole("status")).toContainText(`“${title}” is on the board.`);
@@ -174,13 +186,15 @@ test.describe("weather blow-out cascade", () => {
     const tripId = page.url().match(/\/trips\/([^/?#]+)/)?.[1];
     expect(tripId).toBeTruthy();
     await page.goto(`/shop/${SHOP}/trips/${tripId}?blowout=1`);
-    await expect(page.getByRole("heading", { level: 1, name: "Call a blow-out?" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("blowout.confirm.title") }),
+    ).toBeVisible();
     await expect(page.getByText("Nobody is booked on this departure.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Call the blow-out" }).click();
+    await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
     await expect(page.getByRole("status")).toContainText("Blow-out called");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
     await expect(page.getByText(emptyCopy)).toBeVisible();
   });
@@ -208,7 +222,7 @@ test.describe("weather blow-out cascade", () => {
     await page.goto(`/s/${SHOP}/trips/${tripId}`);
     await bookASeatAndOpenThread(page, "Stranded Reader");
     const threadUrl = page.url();
-    await expect(page.getByRole("heading", { name: "Pack with confidence" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toBeVisible();
 
     // And they do one piece of preparation, through the real product path —
     // the sizes are what makes the "still on file" block below have anything
@@ -216,7 +230,7 @@ test.describe("weather blow-out cascade", () => {
     await openThreadStep(page, "gear");
     await page.getByLabel("BCD size").selectOption("L");
     await page.getByLabel("Wetsuit size").selectOption("XL");
-    await page.getByRole("button", { name: "Save rental fit" }).click();
+    await page.getByRole("button", { name: diver("rental.saveFit") }).click();
     await expect(page.getByText("the crew will have your sizes")).toBeVisible();
 
     // The captain calls it off. Straight to the confirm page: the first test
@@ -225,20 +239,22 @@ test.describe("weather blow-out cascade", () => {
     await page.goto(`/shop/${SHOP}/trips/${tripId}?blowout=1`);
     // Wait on what the confirm page itself renders before clicking through it
     // — the click is a navigation, not an in-place toggle.
-    await expect(page.getByRole("heading", { level: 1, name: "Call a blow-out?" })).toBeVisible();
-    await page.getByRole("button", { name: "Call the blow-out" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Cancellation record" }),
+      page.getByRole("heading", { level: 1, name: staff("blowout.confirm.title") }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
     ).toBeVisible();
 
     // The same link, unchanged, opened again.
     await page.goto(threadUrl);
     await expect(
-      page.getByRole("heading", { level: 1, name: "This trip was canceled" }),
+      page.getByRole("heading", { level: 1, name: diver("booking.cancelledHeading") }),
     ).toBeVisible();
     // Nothing left to prepare for, a way back to the shop's schedule, and the
     // shop's own name — a diver reading this needs somebody to ask (issue #801).
-    await expect(page.getByRole("heading", { name: "Pack with confidence" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: diver("trip.packTitle") })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /See what.s next/ })).toBeVisible();
     await expect(page.getByText(/Blue Mantis Divers/).first()).toBeVisible();
 
@@ -246,13 +262,13 @@ test.describe("weather blow-out cascade", () => {
     // The sizes they saved a moment ago are filed against the person and the
     // shop, not the seat, so they survive the cancellation — and this is the
     // beat the ticket exists for: the work was not wasted.
-    await expect(page.getByText("Still on file for you")).toBeVisible();
+    await expect(page.getByText(diver("ready.carriedHeading"))).toBeVisible();
     await expect(page.getByText("Your sizes")).toBeVisible();
     // **And nothing is invented about the preparation that never happened.**
     // This diver signed no release and showed no card ninety seconds ago, so
     // neither line is there. A block that listed everything it could think of
     // would be worth nothing, because it would be true of everybody.
-    await expect(page.getByText("Your signed waiver")).toHaveCount(0);
+    await expect(page.getByText(diver("ready.carriedWaiver"))).toHaveCount(0);
     await expect(page.getByText("Your certification")).toHaveCount(0);
 
     // **And one boat to ask for** (UX sheet 2026-10-22, item 5): the soonest

@@ -87,7 +87,10 @@ test.describe("a standing crew clash", () => {
       await openTripAbout(page);
       // Every control in this panel is wired through React handlers, so a pick
       // made before hydration silently does nothing.
-      await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
+      await expect(page.getByLabel(staffCopy("trips.crew.assignLabel"))).toHaveAttribute(
+        "data-hydrated",
+        "true",
+      );
       await selectCrewByName(page, "Marcus Webb");
       await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
       // Nothing is wrong yet: the two boats do not overlap, so neither panel
@@ -98,9 +101,9 @@ test.describe("a standing crew clash", () => {
     // The move that manufactures the clash: 06:30 slides to 09:00, straight on
     // top of the drift, and `moveTrip` never looks at the crew.
     await page.goto(BOARD);
-    await page.getByRole("heading", { name: "Schedule", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: staffCopy("schedule.boardTitle"), level: 1 }).waitFor();
     await chooseRowAction(page, "Move", twoTank);
-    await page.getByLabel("New date").fill(day);
+    await page.getByLabel(staffCopy("schedule.builder.newDate")).fill(day);
     await page.getByLabel(/^New departure time/).fill("09:00");
     // The Move panel does say so — which is the whole of what the shop used to
     // be told, and it is about to close.
@@ -111,8 +114,8 @@ test.describe("a standing crew clash", () => {
     ).toBeVisible();
     // And the hull, above the crew: one boat cannot be on both.
     await expect(page.getByText(`${HULL} is already out on ${drift} at that time.`)).toBeVisible();
-    await page.getByRole("button", { name: "Move it" }).click();
-    await expect(page.getByRole("status")).toContainText("Moved");
+    await page.getByRole("button", { name: staffCopy("schedule.builder.moveIt") }).click();
+    await expect(page.getByRole("status")).toContainText(staffCopy("schedule.notices.moved"));
     // Gone with the panel, exactly as before this issue.
     await expect(page.getByText(/is already scheduled on/)).toHaveCount(0);
 

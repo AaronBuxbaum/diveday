@@ -3,18 +3,19 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   expectSignedOnThread,
-  guestProfileHref,
   manifestRow,
   openedGuestName,
   openFirstRosterRowWith,
   openManifestPerson,
-  openRosterDetails,
   openTripFromBoard,
   openTripTab,
   personPanel,
-  rosterRow,
   waiverRequestLinkAfterSend,
 } from "./helpers";
+import { guestProfileHref, openRosterDetails, rosterRow } from "./roster-helpers";
+
+const diverCopy = diverTranslator("en-US");
+const staffCopy = staffTranslator("en-US");
 
 const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
 const medicalClearanceEvidenceRequiredCopy = staffTranslator("en-US")(
@@ -56,15 +57,21 @@ test("a physician's clearance ends a medical hold, and the roster leads to it", 
 
   // The link this panel did not have. It is the assertion, not navigation
   // convenience: the dock is where the letter is handed over.
-  await diver.getByRole("link", { name: "Record physician clearance" }).click();
+  await diver
+    .getByRole("link", { name: staffCopy("trips.roster.recordPhysicianClearance") })
+    .click();
   await expect(page.getByRole("heading", { name: "Morgan Vale", level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Record the physician’s answer" }).click();
-  const confirm = page.getByRole("button", { name: "Record the answer" });
+  await page
+    .getByRole("button", { name: staffCopy("shared.medicalClearance.recordClearance") })
+    .click();
+  const confirm = page.getByRole("button", { name: staffCopy("shared.medicalClearance.confirm") });
   await expect(confirm).toBeVisible();
   // The outcome has no default (issue #1283), so every submit below has to say
   // which answer it is recording — including the ones that get refused.
-  const clearedRadio = page.getByRole("radio", { name: "Cleared to dive" });
+  const clearedRadio = page.getByRole("radio", {
+    name: staffCopy("shared.medicalClearance.outcomeCleared"),
+  });
   await expect(clearedRadio).not.toBeChecked();
 
   // **The shop's own today, not the wall clock's.** The date box carries
@@ -76,23 +83,27 @@ test("a physician's clearance ends a medical hold, and the roster leads to it", 
   // Neither the physician's name nor their evaluation: the record would say
   // only that a staff member pressed a button, and the domain refuses it.
   await clearedRadio.check();
-  await page.getByLabel("Date of the physician’s evaluation").fill(EVALUATED_ON);
+  await page.getByLabel(staffCopy("shared.medicalClearance.evaluatedOnLabel")).fill(EVALUATED_ON);
   await confirm.click();
   await expect(page.getByText(medicalClearanceEvidenceRequiredCopy)).toBeVisible();
 
   // A letter written before the answers it would clear cannot stand for them.
-  await page.getByRole("radio", { name: "Cleared to dive" }).check();
-  await page.getByLabel("Date of the physician’s evaluation").fill("2020-01-01");
+  await page
+    .getByRole("radio", { name: staffCopy("shared.medicalClearance.outcomeCleared") })
+    .check();
+  await page.getByLabel(staffCopy("shared.medicalClearance.evaluatedOnLabel")).fill("2020-01-01");
   await page.getByLabel("Physician (optional)", { exact: true }).fill("Dr. Imani Reyes");
-  await page.getByRole("button", { name: "Record the answer" }).click();
+  await page.getByRole("button", { name: staffCopy("shared.medicalClearance.confirm") }).click();
   await expect(
     page.getByText(staffTranslator("en-US")("divers.notices.medicalClearanceDateTooEarly")),
   ).toBeVisible();
 
-  await page.getByRole("radio", { name: "Cleared to dive" }).check();
-  await page.getByLabel("Date of the physician’s evaluation").fill(EVALUATED_ON);
+  await page
+    .getByRole("radio", { name: staffCopy("shared.medicalClearance.outcomeCleared") })
+    .check();
+  await page.getByLabel(staffCopy("shared.medicalClearance.evaluatedOnLabel")).fill(EVALUATED_ON);
   await page.getByLabel("Physician (optional)", { exact: true }).fill("Dr. Imani Reyes");
-  await page.getByRole("button", { name: "Record the answer" }).click();
+  await page.getByRole("button", { name: staffCopy("shared.medicalClearance.confirm") }).click();
   // The clearance was the last thing waiting on this diver, so the record's own
   // masthead moment fires rather than the waiver group's notice (`successUrl`
   // routes a now-clear record to `diver-clear`). Either way the fact to assert
@@ -145,19 +156,25 @@ test("a refused physician evaluation stops the chase without lifting the hold", 
   await page.getByRole("link", { name: "Morgan Vale" }).click();
   await expect(page.getByRole("heading", { name: "Morgan Vale", level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Record the physician’s answer" }).click();
-  const confirm = page.getByRole("button", { name: "Record the answer" });
+  await page
+    .getByRole("button", { name: staffCopy("shared.medicalClearance.recordClearance") })
+    .click();
+  const confirm = page.getByRole("button", { name: staffCopy("shared.medicalClearance.confirm") });
   await expect(confirm).toBeVisible();
 
   // A refusal is evidenced exactly as a clearance is — it is the record of why
   // somebody stayed ashore, so it may not be the cheaper one to write.
-  await page.getByRole("radio", { name: "Not cleared" }).check();
-  await page.getByLabel("Date of the physician’s evaluation").fill("2026-07-21");
+  await page
+    .getByRole("radio", { name: staffCopy("shared.medicalClearance.outcomeNotCleared") })
+    .check();
+  await page.getByLabel(staffCopy("shared.medicalClearance.evaluatedOnLabel")).fill("2026-07-21");
   await confirm.click();
   await expect(page.getByText(medicalClearanceEvidenceRequiredCopy)).toBeVisible();
 
-  await page.getByRole("radio", { name: "Not cleared" }).check();
-  await page.getByLabel("Date of the physician’s evaluation").fill("2026-07-21");
+  await page
+    .getByRole("radio", { name: staffCopy("shared.medicalClearance.outcomeNotCleared") })
+    .check();
+  await page.getByLabel(staffCopy("shared.medicalClearance.evaluatedOnLabel")).fill("2026-07-21");
   await page.getByLabel("Physician (optional)", { exact: true }).fill("Dr. Imani Reyes");
   await confirm.click();
   await expect(
@@ -166,10 +183,18 @@ test("a refused physician evaluation stops the chase without lifting the hold", 
 
   // The standing changed and the block did not: the group says the answer
   // arrived, and offers no second form to record another one.
-  const waiverGroup = page.getByRole("region", { name: "Waiver" });
-  await expect(waiverGroup.getByText("Not cleared", { exact: true }).first()).toBeVisible();
+  const waiverGroup = page.getByRole("region", {
+    name: staffCopy("trips.roster.waiverColumnHeading"),
+  });
+  await expect(
+    waiverGroup
+      .getByText(staffCopy("shared.medicalClearance.outcomeNotCleared"), { exact: true })
+      .first(),
+  ).toBeVisible();
   await expect(waiverGroup.getByText("Medical review", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Record the physician’s answer" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: staffCopy("shared.medicalClearance.recordClearance") }),
+  ).toHaveCount(0);
 
   // And at the rail, where it decides who gets in the water: still blocked,
   // and now saying why rather than saying "waiting".
@@ -181,8 +206,12 @@ test("a refused physician evaluation stops the chase without lifting the hold", 
   await expect(row.getByText(medicalNotClearedCopy)).toBeVisible();
   // The record has nowhere for a second answer to go, so its door is gone; the
   // way back is a fresh release (Aaron, 2026-10-06), offered to the owner.
-  await expect(row.getByRole("link", { name: "Record physician clearance" })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: "Send a new waiver" })).toBeVisible();
+  await expect(
+    row.getByRole("link", { name: staffCopy("trips.roster.recordPhysicianClearance") }),
+  ).toHaveCount(0);
+  await expect(
+    row.getByRole("button", { name: staffCopy("trips.roster.sendNewWaiver") }),
+  ).toBeVisible();
 });
 
 /**
@@ -240,7 +269,9 @@ test("a shop question is published, answered by the diver and shown on the signe
   await page
     .getByRole("radio", { name: staff("waiversStaff.publish.correctionQuestions") })
     .check();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page
+    .getByRole("button", { name: staffCopy("waiversStaff.publish.action"), exact: true })
+    .click();
   await expect(page.getByRole("status")).toContainText(staff("waiversStaff.banner.savedNew"));
   await expect(page.getByText(/Version 4 ·/)).toBeVisible();
 
@@ -273,8 +304,8 @@ test("a shop question is published, answered by the diver and shown on the signe
   const count = await medicalNo.count();
   for (let i = 0; i < count; i++) await medicalNo.nth(i).check();
   await section.getByLabel(PROMPT).fill(ANSWER);
-  await page.getByLabel("Type your full name").fill(diverName);
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(diverCopy("waiver.typeFullName")).fill(diverName);
+  await page.getByLabel(diverCopy("waiver.agreementCheckbox")).check();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expectSignedOnThread(page);
 
@@ -287,7 +318,9 @@ test("a shop question is published, answered by the diver and shown on the signe
     .first()
     .click();
   await page.waitForURL(/\/divers\/[^/]+\/waivers\/[^/]+$/);
-  await page.getByRole("heading", { level: 1, name: "Signed waiver" }).waitFor();
+  await page
+    .getByRole("heading", { level: 1, name: staffCopy("waiversStaff.record.title") })
+    .waitFor();
   const card = page.locator("section").filter({
     has: page.getByRole("heading", { name: staff("waiversStaff.record.shopAnswersHeading") }),
   });
@@ -328,13 +361,15 @@ test("a diver's medical alert for the crew is signed, flagged on the manifest an
   await expect(
     page.getByTestId("waiver-step-rail").getByText(diver("waiver.medicalAlertHeading")),
   ).toHaveCount(0);
-  const medicalNo = page.locator("#medical-questionnaire").getByRole("radio", { name: "No" });
+  const medicalNo = page
+    .locator("#medical-questionnaire")
+    .getByRole("radio", { name: staffCopy("waiversStaff.record.answerNo") });
   await medicalNo.first().waitFor();
   const count = await medicalNo.count();
   for (let i = 0; i < count; i++) await medicalNo.nth(i).check();
   await page.getByLabel(diver("waiver.medicalAlertLabel")).fill(ALERT);
-  await page.getByLabel("Type your full name").fill(diverName);
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(diverCopy("waiver.typeFullName")).fill(diverName);
+  await page.getByLabel(diverCopy("waiver.agreementCheckbox")).check();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   // Signed, never held for review: the alert refers nobody.
   await expectSignedOnThread(page);
@@ -358,7 +393,9 @@ test("a diver's medical alert for the crew is signed, flagged on the manifest an
     .first()
     .click();
   await page.waitForURL(/\/divers\/[^/]+\/waivers\/[^/]+$/);
-  await page.getByRole("heading", { level: 1, name: "Signed waiver" }).waitFor();
+  await page
+    .getByRole("heading", { level: 1, name: staffCopy("waiversStaff.record.title") })
+    .waitFor();
   const card = page.locator("section").filter({
     has: page.getByRole("heading", { name: staff("waiversStaff.record.medicalAlertHeading") }),
   });

@@ -43,7 +43,7 @@ test("the hub's list editors are doors, and each opens its own page", async ({
 
   const main = page.getByRole("main");
   const rail = await openSettingsRail(page);
-  await rail.getByRole("button", { name: "Everything else" }).click();
+  await rail.getByRole("button", { name: staff("settings.main.everythingElse") }).click();
   for (const [name, href] of [
     ["Boats", `/shop/${SHOP}/boats`],
     ["Trip tags", `/shop/${SHOP}/trip-tags`],
@@ -59,8 +59,10 @@ test("the hub's list editors are doors, and each opens its own page", async ({
   }
 
   // And the hub is a directory: none of the editors' controls is on it.
-  await expect(main.getByRole("button", { name: "Add a boat" })).toHaveCount(0);
-  await expect(main.getByRole("button", { name: "Add package" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: staff("boats.addBoat") })).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: staff("settings.main.divePackages.submit") }),
+  ).toHaveCount(0);
   for (const save of ["Save emergency reference", "Save profile"]) {
     await expect(main.getByRole("button", { name: save })).toHaveCount(0);
   }
@@ -73,18 +75,22 @@ test("the emergency reference saves on its own page, and the save lands back on 
   test.setTimeout(60_000);
   const SHOP = privateShop.slug;
   await page.goto(`/shop/${SHOP}/settings/emergency-reference`);
-  await expect(page.getByRole("heading", { level: 1, name: "Emergency reference" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("settings.main.emergency.heading") }),
+  ).toBeVisible();
   await expect(page.getByLabel("Vessel (optional)", { exact: true })).not.toBeVisible();
   await openEditor(page, "emergency-response");
   await page
     .getByLabel("Vessel (optional)", { exact: true })
     .fill("Second Wind, white hull, blue canopy");
-  await page.getByRole("button", { name: "Save emergency reference" }).click();
+  await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).click();
 
   // Asserted on the banner and the heading, not the URL, for the reason the
   // boats test above gives (`FlashParams`).
-  await expect(page.getByText("Emergency reference saved")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Emergency reference" })).toBeVisible();
+  await expect(page.getByText(staff("settings.main.notice.emergencySaved"))).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("settings.main.emergency.heading") }),
+  ).toBeVisible();
   await expect(page.locator("#emergency-response summary")).toContainText(
     "Second Wind, white hull, blue canopy",
   );
@@ -105,11 +111,11 @@ test("a shore contact's alert address saves with its consent, and clears with it
   const SHOP = privateShop.slug;
   await page.goto(`/shop/${SHOP}/settings/emergency-reference`);
   await openEditor(page, "emergency-alerts");
-  const address = page.getByLabel("Shore contact’s email for roll-call alerts");
+  const address = page.getByLabel(staff("settings.main.emergency.shoreAlertEmailLabel"));
   const consent = page.getByRole("checkbox", { name: /They agreed to get these alerts/ });
   await address.fill("shore@example.com");
   await consent.check();
-  await page.getByRole("button", { name: "Save emergency reference" }).click();
+  await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).click();
 
   await expect(page.getByText(staff("settings.main.notice.shoreAlertSavedDemo"))).toBeVisible();
   await openEditor(page, "emergency-alerts");
@@ -118,7 +124,7 @@ test("a shore contact's alert address saves with its consent, and clears with it
   await expect(page.getByText(/^Recorded .+ by /)).toBeVisible();
 
   await address.fill("");
-  await page.getByRole("button", { name: "Save emergency reference" }).click();
+  await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).click();
   await expect(page.getByText(staff("settings.main.notice.shoreAlertCleared"))).toBeVisible();
   await openEditor(page, "emergency-alerts");
   await expect(address).toHaveValue("");
@@ -132,34 +138,35 @@ test("a hull is added on its own page, and the save lands back on it", async ({
   test.setTimeout(60_000);
   const SHOP = privateShop.slug;
   await page.goto(`/shop/${SHOP}/boats`);
-  await expect(page.getByRole("heading", { level: 1, name: "Boats" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: staff("boats.heading") })).toBeVisible();
   // The way back up is the eyebrow, never a "Back to settings" button.
-  await expect(page.getByRole("main").getByRole("link", { name: "Settings" })).toHaveAttribute(
-    "href",
-    `/shop/${SHOP}/settings`,
-  );
+  await expect(
+    page.getByRole("main").getByRole("link", { name: staff("settings.main.eyebrow") }),
+  ).toHaveAttribute("href", `/shop/${SHOP}/settings`);
 
-  await expect(page.getByRole("button", { name: "Add a boat", exact: true })).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: staff("boats.addBoat"), exact: true }),
+  ).not.toBeVisible();
   await openEditor(page, "boat-new");
   const addForm = page
     .getByRole("main")
     .locator("form")
-    .filter({ has: page.getByRole("button", { name: "Add a boat" }) });
-  await addForm.getByLabel("Boat name").fill("Second Wind");
-  await addForm.getByLabel("Total occupants (passengers + crew)").fill("12");
-  await addForm.getByRole("button", { name: "Add a boat" }).click();
+    .filter({ has: page.getByRole("button", { name: staff("boats.addBoat") }) });
+  await addForm.getByLabel(staff("boats.nameLabel")).fill("Second Wind");
+  await addForm.getByLabel(staff("boats.capacityLabel")).fill("12");
+  await addForm.getByRole("button", { name: staff("boats.addBoat") }).click();
 
   // The action's own redirect lands back on this page rather than at the top of
   // the hub. Asserted on the banner and the heading, not on the URL: this page
   // clears its own `?notice=` client-side once shown (`FlashParams`), so a URL
   // assertion races that cleanup.
-  await expect(page.getByText("Boat created")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Boats" })).toBeVisible();
+  await expect(page.getByText(staff("boats.boatCreated"))).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: staff("boats.heading") })).toBeVisible();
   const row = page.locator("details").filter({ has: page.locator('input[value="Second Wind"]') });
   await expect(row.locator("summary")).toContainText("Second Wind");
-  await expect(row.getByLabel("Boat name")).not.toBeVisible();
+  await expect(row.getByLabel(staff("boats.nameLabel"))).not.toBeVisible();
   await row.locator("summary").click();
-  await row.getByLabel("Boat name").fill("Second Wind II");
+  await row.getByLabel(staff("boats.nameLabel")).fill("Second Wind II");
   await row.getByRole("button", { name: staff("boats.submit"), exact: true }).click();
   await expect(page.getByText(staff("boats.boatUpdated"))).toBeVisible();
   await expect(page.locator("summary").filter({ hasText: "Second Wind II" })).toBeVisible();
@@ -176,21 +183,23 @@ test("a package is added on Promos, and the save lands back on its section", asy
   await page.goto(`/shop/${SHOP}/promos#dive-packages`);
   await expect(page.getByRole("heading", { level: 2, name: "Dive packages" })).toBeVisible();
 
-  await expect(page.getByLabel("What you call it")).not.toBeVisible();
+  await expect(page.getByLabel(staff("settings.main.divePackages.nameLabel"))).not.toBeVisible();
   await openEditor(page, "package-new");
-  await page.getByLabel("What you call it").fill("Ten-dive card");
-  await page.getByLabel("Dives included").fill("10");
+  await page.getByLabel(staff("settings.main.divePackages.nameLabel")).fill("Ten-dive card");
+  await page.getByLabel(staff("settings.main.divePackages.diveCountLabel")).fill("10");
   await page.getByLabel("Price").fill("450");
-  await page.getByRole("button", { name: "Add package" }).click();
+  await page.getByRole("button", { name: staff("settings.main.divePackages.submit") }).click();
 
-  await expect(page.getByText("Package added")).toBeVisible();
+  await expect(page.getByText(staff("settings.main.notice.packageSaved"))).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Dive packages" })).toBeVisible();
   const packageRow = page.getByRole("listitem").filter({ hasText: "Ten-dive card" });
   await expect(packageRow).toContainText("10 dives");
   await expect(packageRow).toContainText("$450");
-  await expect(packageRow).toContainText("Fun dives only");
+  await expect(packageRow).toContainText(staff("settings.main.divePackages.scopeFunDives"));
   await packageRow.getByRole("button", { name: "More for Ten-dive card" }).click();
-  await packageRow.getByRole("button", { name: "Delete", exact: true }).click();
+  await packageRow
+    .getByRole("button", { name: staff("settings.main.divePackages.delete"), exact: true })
+    .click();
   await expect(page.getByText(staff("settings.main.notice.packageDeleted"))).toBeVisible();
   await expect(page.getByText("Ten-dive card")).not.toBeVisible();
 });
@@ -388,7 +397,7 @@ test("trip defaults save and are shown again", async ({ page, privateShop }) => 
   await page.locator('input[name="minimum"]').fill("3");
   await page.locator('input[name="snorkeler"]').fill("0");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Trip defaults saved.")).toBeVisible();
+  await expect(page.getByText(staff("settings.tripDefaults.saved"))).toBeVisible();
   await expect(page.locator('input[name="deposit"]')).toHaveValue("50");
   await expect(page.locator('input[name="snorkeler"]')).toHaveValue("0");
 });

@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
@@ -12,6 +13,9 @@ import {
   openTripTab,
 } from "./helpers";
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const paymentHistoryTwoCopy = staffTranslator("en-US")(
   "settings.import.wizard.paymentHistoryRowsNotice",
@@ -59,14 +63,16 @@ test.describe("contact import", () => {
         "Guest,Mailbox,certification_level,certification_number,waiver_accepted\nMapped Morgan,mapped.morgan@example.com,Open Water,MANUAL-MORGAN-1,yes",
       ),
     });
-    await page.getByLabel("Guest", { exact: true }).selectOption("full_name");
+    await page.getByLabel(staff("manifest.deck.guest"), { exact: true }).selectOption("full_name");
     await page.getByLabel("Mailbox", { exact: true }).selectOption("email");
     await expect(page.getByText("Mapped Morgan", { exact: true })).toBeVisible();
     await expect(
       page.getByText(staffTranslator("en-US")("settings.import.wizard.manualEvidenceNotice")),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Check roster matches" }).click();
-    await expect(page.getByText("New diver", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.import.wizard.checkMatches") }).click();
+    await expect(
+      page.getByText(staff("settings.import.wizard.outcomes.create"), { exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: /Import 1 contact/ }).click();
     await expect(page.getByText(/Imported. 1 added/)).toBeVisible();
     await expect(page.getByText(/1 waiver imported as accepted/)).toHaveCount(0);
@@ -75,8 +81,10 @@ test.describe("contact import", () => {
       mimeType: "text/csv",
       buffer: Buffer.from("full_name,email\nMapped Morgan,mapped.morgan@example.com"),
     });
-    await page.getByRole("button", { name: "Check roster matches" }).click();
-    await expect(page.getByText("Update existing diver", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.import.wizard.checkMatches") }).click();
+    await expect(
+      page.getByText(staff("settings.import.wizard.outcomes.update"), { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: /Import 1 contact/ })).toBeEnabled();
     await expect(page.getByText(/Imported. 1 added/)).toHaveCount(0);
   });
@@ -85,7 +93,9 @@ test.describe("contact import", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis/settings/import");
-    await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("settings.data.import"), level: 1 }),
+    ).toBeVisible();
     // The preview runs in the browser, so a file chosen before hydration is lost.
     await expect(page.locator('input[type="file"]').filter({ visible: true })).toHaveAttribute(
       "data-hydrated",
@@ -93,8 +103,10 @@ test.describe("contact import", () => {
     );
 
     // The full reference stays available before choosing a file.
-    await page.getByText("What comes across", { exact: true }).click();
-    await expect(page.getByText("Signed waivers & medical clearance")).toBeVisible();
+    await page.getByText(staff("settings.import.comesAcross.heading"), { exact: true }).click();
+    await expect(
+      page.getByText(staff("settings.import.scopeTable.signedWaivers.what")),
+    ).toBeVisible();
 
     await page.setInputFiles('input[type="file"]', {
       name: "contacts.csv",
@@ -105,7 +117,7 @@ test.describe("contact import", () => {
     // Preview: one importable row, the verified-and-flagged card note, the
     // medical column called out as deliberately dropped, and the waiver claim
     // called out as trusted.
-    await expect(page.getByText("Divers in file")).toBeVisible();
+    await expect(page.getByText(staff("settings.import.wizard.stats.diversInFile"))).toBeVisible();
     await expect(
       page.getByText(/Certification imported as verified from your records/),
     ).toBeVisible();
@@ -114,7 +126,9 @@ test.describe("contact import", () => {
     await expect(
       page.getByText(/trusted from the prior shop, medical clearance included/),
     ).toBeVisible();
-    await expect(page.getByText("accepted · imported")).toBeVisible();
+    await expect(
+      page.getByText(staff("settings.import.wizard.table.waiverAcceptedImported")),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: /Import 1 contact/ }).click();
     await expect(page.getByText(/Imported\. 1 added/)).toBeVisible();
@@ -190,7 +204,7 @@ test.describe("contact import — specialty cards", () => {
     test.setTimeout(30_000);
     await page.goto("/shop/blue-mantis/settings/import");
     // The full provenance reference remains reachable below the upload workflow.
-    await page.getByText("What comes across", { exact: true }).click();
+    await page.getByText(staff("settings.import.comesAcross.heading"), { exact: true }).click();
     await expect(page.getByText(whatCopy)).toBeVisible();
     await expect(page.locator('input[type="file"]').filter({ visible: true })).toHaveAttribute(
       "data-hydrated",
@@ -259,7 +273,7 @@ test.describe("contact import — specialty cards", () => {
     // hand-verified card while its gate is still shut.
     await expect(page.getByText("PADI · Deep")).toBeVisible();
     await expect(page.getByText("PADI · Rescue Diver")).toBeVisible();
-    await expect(page.getByText("certified · confirm to clear")).toBeVisible();
+    await expect(page.getByText(staff("divers.shared.cardStatus.confirmToClear"))).toBeVisible();
     // One tap, the same control the level card beside it wears
     // (ADR 20260814-one-tap-imported-card-confirm). The gate is still per-card:
     // nothing about this diver's Deep card counts until a staffer confirms it.
@@ -271,7 +285,7 @@ test.describe("contact import — specialty cards", () => {
     // proof the write landed. The same string is asserted *visible* a few lines
     // above, deliberately adjacent: a `toHaveCount(0)` on a string that no longer
     // exists anywhere would pass without proving anything.
-    await expect(page.getByText("certified · confirm to clear")).toHaveCount(0);
+    await expect(page.getByText(staff("divers.shared.cardStatus.confirmToClear"))).toHaveCount(0);
 
     await page.goto(tripUrl);
     await expect(page.getByText(/came across in an import/)).toHaveCount(0);
@@ -300,8 +314,8 @@ test.describe("contact import — prior visits", () => {
   }) => {
     await page.goto("/shop/blue-mantis/settings/import");
     // The disclosed reference keeps the full meaning of imported visits.
-    await page.getByText("What comes across", { exact: true }).click();
-    await expect(page.getByText("Past visits (what they booked, when)")).toBeVisible();
+    await page.getByText(staff("settings.import.comesAcross.heading"), { exact: true }).click();
+    await expect(page.getByText(staff("settings.import.scopeTable.pastVisits.what"))).toBeVisible();
     await expect(page.locator('input[type="file"]').filter({ visible: true })).toHaveAttribute(
       "data-hydrated",
       "true",
@@ -324,7 +338,7 @@ test.describe("contact import — prior visits", () => {
     // words, marked imported, and never a link to a trip that doesn't exist here.
     await page.goto("/shop/blue-mantis/divers?q=regular.rosa@example.com");
     await page.getByRole("link", { name: /Regular Rosa/ }).click();
-    const history = page.getByRole("region", { name: "The story" });
+    const history = page.getByRole("region", { name: staff("divers.story.heading") });
     await expect(
       history.getByText(/3 visits came across from your previous system/).filter({ visible: true }),
     ).toBeVisible();
@@ -358,7 +372,7 @@ test.describe("contact import — prior visits", () => {
     await page.getByRole("link", { name: /Regular Rosa/ }).click();
     await expect(
       page
-        .getByRole("region", { name: "The story" })
+        .getByRole("region", { name: staff("divers.story.heading") })
         .getByText(/3 visits came across/)
         .filter({ visible: true }),
     ).toBeVisible();
@@ -434,16 +448,24 @@ test.describe("contact import — payment and receipt history", () => {
     await expect(page.getByText(paymentHistoryLineOther2Copy)).toBeVisible();
 
     await page.goto("/shop/blue-mantis/orders?from=2026-03-01&to=2026-03-31&range=custom");
-    const history = page.getByRole("region", { name: "Imported payment history" });
+    const history = page.getByRole("region", {
+      name: staff("orders.index.importedHistory.sectionLabel"),
+    });
     await expect(history).toBeVisible();
     // History from another system is one disclosure row at the foot of the day
     // ledger now, not a second standing table (ADR
     // 20260827-clearwater-surface-language, slice 6f) — so reading it is a tap.
-    await expect(history.getByText("Unverified import").first()).toBeVisible();
+    await expect(
+      history.getByText(staff("orders.index.importedHistory.unverified")).first(),
+    ).toBeVisible();
     await history.locator("summary").click();
     await expect(history.getByText("Source Sloane").first()).toBeVisible();
-    await expect(history.getByText("Source payment")).toBeVisible();
-    await expect(history.getByText("Source refund")).toBeVisible();
+    await expect(
+      history.getByText(staff("orders.index.importedHistory.direction.payment")),
+    ).toBeVisible();
+    await expect(
+      history.getByText(staff("orders.index.importedHistory.direction.refund")),
+    ).toBeVisible();
     await expect(history.getByText("Stripe reference: pi_legacy_1001")).toBeVisible();
     await expect(history.getByRole("link", { name: "Source Sloane" }).first()).toHaveAttribute(
       "href",
@@ -469,11 +491,13 @@ test.describe("contact import — payment and receipt history", () => {
     await expect(page).toHaveURL(/\/shop\/blue-mantis\/orders\?/);
 
     await page.goto("/shop/blue-mantis/reports?month=2026-03");
-    const importedNotice = page.getByRole("region", { name: "Unverified imported history" });
+    const importedNotice = page.getByRole("region", {
+      name: staff("reports.importedHistory.sectionLabel"),
+    });
     await expect(importedNotice).toContainText("source payments");
     await expect(importedNotice).toContainText("source refunds");
     const historyLink = importedNotice.getByRole("link", {
-      name: "Review imported history in Orders",
+      name: staff("reports.importedHistory.viewOrders"),
     });
     const historyLinkBox = await historyLink.boundingBox();
     if (!historyLinkBox) throw new Error("Imported-history review link is missing");
@@ -481,7 +505,7 @@ test.describe("contact import — payment and receipt history", () => {
     // Chromium's 1/64px layout precision, as visual-consistency.spec.ts does.
     expect(Math.round(historyLinkBox.height * 64) / 64).toBeGreaterThanOrEqual(44);
     const emptySeatLinks = page
-      .getByRole("region", { name: "Departures that left with empty seats" })
+      .getByRole("region", { name: staff("reports.emptySeats.heading") })
       .getByRole("link");
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
@@ -508,9 +532,9 @@ test.describe("contact import — payment and receipt history", () => {
     await expect(page).toHaveURL(
       /\/shop\/blue-mantis\/orders\?from=2026-03-01&to=2026-03-31&range=custom/,
     );
-    await expect(page.getByRole("region", { name: "Imported payment history" })).toContainText(
-      "Source Sloane",
-    );
+    await expect(
+      page.getByRole("region", { name: staff("orders.index.importedHistory.sectionLabel") }),
+    ).toContainText("Source Sloane");
   });
 });
 
@@ -569,7 +593,7 @@ test.describe("import ↔ switching guides", () => {
     );
 
     await page.goto("/switching/eve");
-    await page.getByRole("link", { name: "Open Import in your shop" }).click();
+    await page.getByRole("link", { name: diver("switching.common.openImportCta") }).click();
     // The guide names itself, so the preview can say which system sold the
     // bookings after today.
     await expect(page).toHaveURL(/\/shop\/blue-mantis\/settings\/import\?from=eve$/);

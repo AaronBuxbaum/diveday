@@ -6,12 +6,12 @@ import {
   bookOpenWaterSession,
   e2eNow,
   requireCourseForm,
-  rosterRow,
   scheduleCrewedOpenWaterSession,
   signInAsOwner,
   signOut,
   writeCourseForm,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 
 /** Real enrollment and a single visible QR; the returned ready path stays in memory. */
 export async function openCourseFormQr(page: Page, options: { clock?: boolean } = {}) {

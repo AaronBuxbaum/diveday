@@ -6,7 +6,8 @@ import { toDateInputValue, toTimeInputValue, utcToWallTime } from "../src/lib/ti
 import { deckReceipt, focusReceiptSoItStays } from "./deck-receipt";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, openDeckPerson, openGuestFolio } from "./helpers";
+import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./helpers";
+import { openGuestFolio } from "./roster-helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
 import { settleOfflineShellWorker } from "./visual-harness";
@@ -198,7 +199,10 @@ test("the Trip opens a guest in place and Roll call without recording arrival or
   ).toBeVisible();
   // Opening a guest records nothing: the rest of the list stays where it was.
   await expect(page.locator('#roster li[id^="booking-"]').first()).toBeVisible();
-  await page.getByRole("link", { name: "Roll call", exact: true }).first().click();
+  await page
+    .getByRole("link", { name: t("manifest.deck.title"), exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/manifest(?:[?#]|$)/);
   await expect(page.locator('[data-deck-screen="home"]')).toBeVisible();
 });

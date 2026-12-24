@@ -18,7 +18,7 @@ export async function authorCourseMeetingPlaces(page: Page, shopSlug: string) {
       .fill(place);
   }
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Course page saved");
+  await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
   await page.reload();
   for (const [index, place] of COURSE_MEETING_PLACES.entries()) {
     await expect(
@@ -34,7 +34,10 @@ export async function enrollWithCourseMeetingPlaces(page: Page, shopSlug: string
       page.locator("#how-it-runs").filter({ visible: true }).getByText(place, { exact: true }),
     ).toBeVisible();
   }
-  await page.getByRole("link", { name: "Enroll on this date" }).first().click();
+  await page
+    .getByRole("link", { name: diver("course.enrollOnThisDate") })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { name: diver("booking.courseHeading") })).toBeVisible();
   await bookASeatAndOpenThread(page, "Jordan Places", "jordan-places@example.com");
   const meetingList = page.getByTestId("ready-meeting-days").filter({ visible: true });

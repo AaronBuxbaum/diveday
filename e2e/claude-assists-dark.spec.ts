@@ -1,4 +1,7 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **A shop without Claude has lost nothing** (ADR 20261018-claude-assists).
@@ -18,20 +21,32 @@ test.describe("the front-of-house assists, dark", () => {
     await page.goto("/shop/blue-mantis/inbox");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: /Draft with AI/ })).toHaveCount(0);
-    await expect(page.getByText("Urgent", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(staff("assistsFront.inbox.urgent"), { exact: true })).toHaveCount(
+      0,
+    );
 
     await page.goto("/shop/blue-mantis?call=1#call");
-    await expect(page.getByLabel("Notes from the call")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Fill the form" })).toHaveCount(0);
+    await expect(page.getByLabel(staff("assistsFront.callNote.label"))).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staff("assistsFront.callNote.fill") }),
+    ).toHaveCount(0);
 
     await page.goto("/shop/blue-mantis/settings/import");
-    await expect(page.getByRole("link", { name: "Website", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Map the other columns" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: staff("assistsFront.setup.tab"), exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: staff("assistsFront.import.map") })).toHaveCount(
+      0,
+    );
     // Asked for by URL, the Website tab is the Divers tab while dark.
     await page.goto("/shop/blue-mantis/settings/import?what=website");
-    await expect(page.getByRole("heading", { name: "Set up from your website" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("assistsFront.setup.heading") }),
+    ).toHaveCount(0);
 
     await page.goto("/shop/blue-mantis/settings/waivers#release");
-    await expect(page.getByRole("button", { name: "Draft from PDF" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: staff("assistsFront.waiver.draft") }),
+    ).toHaveCount(0);
   });
 });

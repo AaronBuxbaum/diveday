@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
 import { openSettingsRow, openTripAbout, seededTripId } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 /**
  * The shop's target diver:divemaster ratio, end to end: one number typed in
@@ -40,8 +43,8 @@ test("a shop's target ratio reaches the departure, and refuses nothing", async (
   // target is short whatever the roster's size. The number is not asserted:
   // it follows how many people the seed puts aboard, and that is not what
   // this test is about.
-  await page.getByLabel("Divers per divemaster").fill("1");
-  await page.getByRole("button", { name: "Save crew schedule" }).click();
+  await page.getByLabel(staff("boats.diversPerDivemasterLabel")).fill("1");
+  await page.getByRole("button", { name: staff("settings.main.crewSchedule.save") }).click();
   // The hub row states what it holds, so the saved target is readable without
   // opening the row again — and it is the settled signal that the save landed.
   await expect(page.getByText("1:1 divers per divemaster")).toBeVisible();
@@ -65,8 +68,8 @@ test("a shop's target ratio reaches the departure, and refuses nothing", async (
   // two supervisors aboard, a looser target — three divemasters.
   await page.goto(`/shop/${SHOP}/settings`);
   await openSettingsRow(page, "Crew schedule");
-  await page.getByLabel("Divers per divemaster").fill("4");
-  await page.getByRole("button", { name: "Save crew schedule" }).click();
+  await page.getByLabel(staff("boats.diversPerDivemasterLabel")).fill("4");
+  await page.getByRole("button", { name: staff("settings.main.crewSchedule.save") }).click();
   await expect(page.getByText("4:1 divers per divemaster")).toBeVisible();
 
   await page.goto(`/shop/${SHOP}/trips/${tripId}`);

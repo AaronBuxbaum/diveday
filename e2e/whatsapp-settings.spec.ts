@@ -1,6 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 
+const staff = staffTranslator("en-US");
+
 const whatsappLimitCopy = staffTranslator("en-US")("shared.limits.ownerOrManager", {
   act: "whatsapp",
 });
@@ -34,7 +36,9 @@ test.describe("WhatsApp settings", () => {
   }, async ({ page }) => {
     await page.goto(WHATSAPP_SETTINGS);
 
-    await expect(page.getByRole("heading", { name: "No WhatsApp number connected" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("whatsapp.status.notConnectedHeading") }),
+    ).toBeVisible();
     const t = staffTranslator("en-US");
     await expect(page.getByText(t("whatsapp.status.unavailableDescription"))).toBeVisible();
     await expect(
@@ -57,7 +61,9 @@ test.describe("WhatsApp settings", () => {
 
     // The how-to renders once following it would get a shop somewhere; with no
     // Meta app approved there is one card and one state description.
-    await expect(page.getByRole("heading", { name: "How connecting works" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: staff("whatsapp.setup.heading") })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("heading", { name: "Coming soon" })).toHaveCount(0);
     // The whole point of Embedded Signup over the previous flow: no token, no
     // phone number id, nothing to copy across from Meta's tools.
@@ -77,9 +83,9 @@ test.describe("WhatsApp settings authorization", () => {
     // own `?notice=` param client-side once shown, so a URL assertion races that
     // cleanup. The words are what the captain actually gets either way.
     await expect(page.getByText(whatsappLimitCopy)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "No WhatsApp number connected" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("heading", { name: staff("whatsapp.status.notConnectedHeading") }),
+    ).toHaveCount(0);
   });
 
   test("and is not offered the link from the settings index", { tag: READ_ONLY }, async ({
@@ -90,7 +96,7 @@ test.describe("WhatsApp settings authorization", () => {
     // Scoped to `main`: the settings sub-nav carries its own "WhatsApp" tab,
     // which is not the door row this asserts about.
     await expect(
-      page.getByRole("main").getByRole("link", { name: "WhatsApp", exact: true }),
+      page.getByRole("main").getByRole("link", { name: staff("whatsapp.title"), exact: true }),
     ).toHaveCount(0);
   });
 });

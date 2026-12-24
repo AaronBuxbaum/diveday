@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, READ_ONLY, test } from "./fixtures";
-import { acceptAgeAttestation, openIfClosed, openThreadStep } from "./helpers";
+import { acceptAgeAttestation, openThreadStep } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diverCopy = diverTranslator("en-US");
 
 const contactRequiredCopy = diverTranslator("en-US")("inquiry.errors.contactRequired");
 
@@ -16,7 +19,10 @@ const contactRequiredCopy = diverTranslator("en-US")("inquiry.errors.contactRequ
  * `<summary>` no implicit role.
  */
 const openMoreDetails = (page: Page) =>
-  page.locator("summary").filter({ hasText: "More details" }).click();
+  page
+    .locator("summary")
+    .filter({ hasText: diverCopy("inquiry.moreDetails") })
+    .click();
 
 test("an uncertified visitor can enroll in an instructor-staffed Discover Scuba session and save rental preferences", async ({
   page,
@@ -58,8 +64,8 @@ test("an uncertified visitor can enroll in an instructor-staffed Discover Scuba 
   const courseLink = page.getByRole("link", { name: "Discover Scuba Diving", exact: true });
   await expect(courseLink).toHaveAttribute("href", /\/courses\//);
   await expect(courseLink).toHaveAttribute("href", "/s/blue-mantis/courses/discover-scuba-diving");
-  await expect(page.getByRole("link", { name: "Add to calendar" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Share with a buddy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: diverCopy("trip.addToCalendar") })).toBeVisible();
+  await expect(page.getByRole("button", { name: diverCopy("trip.shareWithBuddy") })).toBeVisible();
   const calendar = await page.request.get(`${new URL(page.url()).pathname}/calendar`);
   expect(calendar.ok()).toBe(true);
   expect(calendar.headers()["content-type"]).toContain("text/calendar");
@@ -86,7 +92,7 @@ test("an uncertified visitor can enroll in an instructor-staffed Discover Scuba 
   await expect(page.getByText(/^Estimated rental:/).filter({ visible: true })).toHaveCount(0);
   await page.getByLabel("BCD size").selectOption("L");
   await page.getByLabel("Wetsuit size").selectOption("XL");
-  await page.getByRole("button", { name: "Save rental fit" }).click();
+  await page.getByRole("button", { name: diverCopy("rental.saveFit") }).click();
   // The page-level notice the redirect carries, for the reason `nitrox.spec.ts`
   // gives: the form's own "Saved." is inside the gear step, which comes back shut.
   await expect(page.getByText("the crew will have your sizes")).toBeVisible();
@@ -181,11 +187,15 @@ test("a signed-out visitor browses the public course catalog, with the editor st
   page,
 }) => {
   await page.goto("/s/blue-mantis/courses");
-  await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: diverCopy("courses.index.title") }),
+  ).toBeVisible();
   // Rows are h3 under the prerequisite group's own h2 ("Start here",
   // "Requires Open Water or higher") — the ladder grouping from the
   // 2026-08-28 diver-views review, finding 13.
-  await expect(page.getByRole("heading", { level: 2, name: "Start here" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: diverCopy("courses.index.groupStart") }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 3, name: "Open Water Diver", exact: true }),
   ).toBeVisible();
@@ -199,7 +209,10 @@ test("a signed-out visitor browses the public course catalog, with the editor st
     "href",
     /^\/s\/blue-mantis\/trips\//,
   );
-  const ask = page.getByRole("link").filter({ hasText: "Ask for a date" }).first();
+  const ask = page
+    .getByRole("link")
+    .filter({ hasText: diverCopy("courses.index.askForADate") })
+    .first();
   await expect(ask).toHaveAttribute("href", /^\/s\/blue-mantis\/courses\/[^#]+#get-in-touch$/);
   // No staff affordance renders at all — not disabled, absent (AGENTS.md
   // hard rule: gate by not rendering).
@@ -220,7 +233,9 @@ test("a signed-out visitor browses the public course catalog, with the editor st
   await page.goto("/s/blue-mantis/courses/paths");
   // Inside a shop's namespace the refusal is the shop's own, framed by its
   // chrome and pointing back at its schedule (issue #765).
-  await expect(page.getByRole("heading", { name: "That page isn’t here" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diverCopy("notFound.shop.heading") }),
+  ).toBeVisible();
 });
 
 /**
@@ -234,7 +249,7 @@ test("a diver reads one agency's ladder at a time and can switch between them", 
   page,
 }) => {
   await page.goto("/s/blue-mantis/courses");
-  const tabs = page.getByRole("navigation", { name: "Show courses by agency" });
+  const tabs = page.getByRole("navigation", { name: diverCopy("courses.index.agencyTabsLabel") });
   await expect(tabs.getByRole("link", { name: "PADI" })).toHaveAttribute("aria-current", "true");
 
   // The shop's first agency keeps the bare URL canonical, so what a diver
@@ -266,12 +281,12 @@ test("a diver with no workable date reaches the shop, and is offered flexible ti
   );
   await openIfClosed(inquiry);
   await inquiry.scrollIntoViewIfNeeded();
-  await page.getByLabel("Your name").fill("Mira Delgado");
-  await page.getByLabel("Your email").fill("mira.delgado.e2e@example.com");
-  await page.getByLabel("How many divers").fill("3");
+  await page.getByLabel(diverCopy("inquiry.yourName")).fill("Mira Delgado");
+  await page.getByLabel(diverCopy("inquiry.yourEmail")).fill("mira.delgado.e2e@example.com");
+  await page.getByLabel(diverCopy("inquiry.howManyDivers")).fill("3");
   // The flexible option accepts an exact or loose answer; the date field
   // beside it is a first choice, never a hold.
-  await page.getByLabel("Flexible timing").fill("the week of 12 August");
+  await page.getByLabel(diverCopy("inquiry.whenSuits")).fill("the week of 12 August");
   // "Your diving experience", the alternative date and "Anything else" moved
   // behind one "More details" disclosure on 2026-09-17 — three answers a diver
   // almost never has, against a composer that met them with ten boxes. Closed,
@@ -280,8 +295,10 @@ test("a diver with no workable date reaches the shop, and is offered flexible ti
   // The option's value is now the code ("never"), not its rendered label —
   // src/lib/training/course-inquiry.ts returns codes, and the diver bundle supplies
   // the sentence.
-  await page.getByLabel("Your diving experience").selectOption("never");
-  await page.getByLabel("Anything else").fill("We are ashore only on the Tuesday.");
+  await page.getByLabel(diverCopy("inquiry.whereYouAreUpTo")).selectOption("never");
+  await page
+    .getByLabel(diverCopy("inquiry.anythingElse"))
+    .fill("We are ashore only on the Tuesday.");
 
   // Send is the whole choice. "Open in your email app" and "Copy message"
   // stood beside it and both handed the diver a draft to send themselves —
@@ -293,8 +310,8 @@ test("a diver with no workable date reaches the shop, and is offered flexible ti
   await expect(inquiry.getByRole("link", { name: "Open in your email app" })).toHaveCount(0);
   await expect(inquiry.getByRole("button", { name: "Copy message" })).toHaveCount(0);
 
-  await inquiry.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(inquiry.getByText("Sent", { exact: true })).toBeVisible();
+  await inquiry.getByRole("button", { name: diverCopy("inquiry.send"), exact: true }).click();
+  await expect(inquiry.getByText(diverCopy("inquiry.sentHeading"), { exact: true })).toBeVisible();
   await expect(inquiry.getByRole("link", { name: "front.desk@mail.example" })).toBeVisible();
 });
 
@@ -311,22 +328,22 @@ test("a blank inquiry is rejected, not defaulted — a way to reply is required"
 
   // Nothing filled in: both refusals land at once rather than one after the
   // other, so a diver fixes the form in one pass instead of two.
-  await inquiry.getByRole("button", { name: "Send", exact: true }).click();
+  await inquiry.getByRole("button", { name: diverCopy("inquiry.send"), exact: true }).click();
   await expect(inquiry.getByText(contactRequiredCopy)).toBeVisible();
-  await expect(inquiry.getByText("Sent", { exact: true })).toHaveCount(0);
+  await expect(inquiry.getByText(diverCopy("inquiry.sentHeading"), { exact: true })).toHaveCount(0);
 
   // Experience is useful context, but a request with no address and no number is
   // still a question nobody can answer.
   await openMoreDetails(page);
-  await page.getByLabel("Your diving experience").selectOption("never");
-  await inquiry.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByLabel(diverCopy("inquiry.whereYouAreUpTo")).selectOption("never");
+  await inquiry.getByRole("button", { name: diverCopy("inquiry.send"), exact: true }).click();
   await expect(inquiry.getByText(contactRequiredCopy)).toBeVisible();
-  await expect(inquiry.getByText("Sent", { exact: true })).toHaveCount(0);
+  await expect(inquiry.getByText(diverCopy("inquiry.sentHeading"), { exact: true })).toHaveCount(0);
 
   // A phone number on its own clears it: either one, never both.
-  await page.getByLabel("Your phone").fill("+1 305 555 0177");
-  await inquiry.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(inquiry.getByText("Sent", { exact: true })).toBeVisible();
+  await page.getByLabel(diverCopy("inquiry.yourPhone")).fill("+1 305 555 0177");
+  await inquiry.getByRole("button", { name: diverCopy("inquiry.send"), exact: true }).click();
+  await expect(inquiry.getByText(diverCopy("inquiry.sentHeading"), { exact: true })).toBeVisible();
 });
 
 test("a diver's inquiry is recorded server-side and the shop's details stay reachable after sending", async ({
@@ -339,22 +356,22 @@ test("a diver's inquiry is recorded server-side and the shop's details stay reac
   );
   await openIfClosed(inquiry);
   await inquiry.scrollIntoViewIfNeeded();
-  await page.getByLabel("Your name").fill("Sena Okafor");
-  await page.getByLabel("Your email").fill("sena.okafor.e2e@example.com");
-  await page.getByLabel("Your phone").fill("+1 305 555 0199");
+  await page.getByLabel(diverCopy("inquiry.yourName")).fill("Sena Okafor");
+  await page.getByLabel(diverCopy("inquiry.yourEmail")).fill("sena.okafor.e2e@example.com");
+  await page.getByLabel(diverCopy("inquiry.yourPhone")).fill("+1 305 555 0199");
   // One diver is already in the box — nobody fills in a field to say the
   // obvious.
-  await expect(page.getByLabel("How many divers")).toHaveValue("1");
-  await page.getByLabel("Flexible timing").fill("any weekend this autumn");
+  await expect(page.getByLabel(diverCopy("inquiry.howManyDivers"))).toHaveValue("1");
+  await page.getByLabel(diverCopy("inquiry.whenSuits")).fill("any weekend this autumn");
   await openMoreDetails(page);
-  await page.getByLabel("Your diving experience").selectOption("certified");
+  await page.getByLabel(diverCopy("inquiry.whereYouAreUpTo")).selectOption("certified");
 
-  await inquiry.getByRole("button", { name: "Send", exact: true }).click();
+  await inquiry.getByRole("button", { name: diverCopy("inquiry.send"), exact: true }).click();
 
   // The composer collapses into a confirmation — task 7's server-recorded
   // send, not just the mailto fallback — and still leaves the shop's own
   // contact details on screen underneath it.
-  await expect(inquiry.getByText("Sent", { exact: true })).toBeVisible();
+  await expect(inquiry.getByText(diverCopy("inquiry.sentHeading"), { exact: true })).toBeVisible();
   await expect(inquiry.getByText("front.desk@mail.example")).toBeVisible();
 });
 
@@ -389,7 +406,7 @@ test.describe("courses on the shopfront", () => {
     page,
   }) => {
     await page.goto("/s/blue-mantis");
-    const shelf = page.getByRole("region", { name: "Courses" });
+    const shelf = page.getByRole("region", { name: diverCopy("courses.index.title") });
     await expect(shelf).toBeVisible();
     // Three, and no more: a shelf that grew to the whole catalog would be a
     // second page glued under the first.
@@ -397,10 +414,9 @@ test.describe("courses on the shopfront", () => {
     // three course cards, not a second catalog.
     const cards = shelf.locator(":scope > ul > li");
     await expect(cards).toHaveCount(3);
-    await expect(shelf.getByRole("link", { name: "All courses" })).toHaveAttribute(
-      "href",
-      "/s/blue-mantis/courses",
-    );
+    await expect(
+      shelf.getByRole("link", { name: diverCopy("courses.shelf.allCourses") }),
+    ).toHaveAttribute("href", "/s/blue-mantis/courses");
     const courseDoor = cards.first().locator(":scope > a");
     await expect(courseDoor).toHaveAttribute("href", /^\/s\/blue-mantis\/courses\/[a-z0-9-]+$/);
     await courseDoor.click();
@@ -411,9 +427,9 @@ test.describe("courses on the shopfront", () => {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/s/blue-mantis/courses");
-    await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toHaveClass(
-      /text-\[min\(2\.5rem,12vw\)\]/,
-    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: diverCopy("courses.index.title") }),
+    ).toHaveClass(/text-\[min\(2\.5rem,12vw\)\]/);
 
     await page.goto("/s/blue-mantis/courses/open-water-diver");
     await expect(page.getByRole("heading", { level: 1 })).toHaveClass(
@@ -425,17 +441,19 @@ test.describe("courses on the shopfront", () => {
 test.describe("the public header nav", () => {
   test("walks a diver from the schedule to the catalog and back", async ({ page }) => {
     await page.goto("/s/blue-mantis");
-    const nav = page.getByRole("navigation", { name: "Shop pages" });
+    const nav = page.getByRole("navigation", { name: diverCopy("shopChrome.navAriaLabel") });
     await expect(nav.getByRole("link", { name: "Schedule" })).toHaveAttribute(
       "aria-current",
       "page",
     );
 
-    await nav.getByRole("link", { name: "Courses" }).click();
+    await nav.getByRole("link", { name: diverCopy("courses.index.title") }).click();
     await expect(page).toHaveURL("/s/blue-mantis/courses");
-    await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: diverCopy("courses.index.title") }),
+    ).toBeVisible();
     // The tab a diver is standing on says so, and only that one.
-    await expect(nav.getByRole("link", { name: "Courses" })).toHaveAttribute(
+    await expect(nav.getByRole("link", { name: diverCopy("courses.index.title") })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -456,13 +474,13 @@ test.describe("the public header nav", () => {
       .click();
     await expect(page).toHaveURL(/\/s\/blue-mantis\/trips\/[0-9a-f-]{36}/);
 
-    const nav = page.getByRole("navigation", { name: "Shop pages" });
+    const nav = page.getByRole("navigation", { name: diverCopy("shopChrome.navAriaLabel") });
     // A departure has no closer parent than the schedule it was found on.
     await expect(nav.getByRole("link", { name: "Schedule" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await nav.getByRole("link", { name: "Courses" }).click();
+    await nav.getByRole("link", { name: diverCopy("courses.index.title") }).click();
     await expect(page).toHaveURL("/s/blue-mantis/courses");
   });
 

@@ -1,11 +1,5 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
-import {
-  type CertificationReviewRefusal,
-  createCertification,
-  createSpecialtyCertification,
-  reviewCertification,
-  reviewSpecialtyCertification,
-} from "@/db/boarding/readiness";
+import { type CertificationReviewRefusal, createCard, reviewCard } from "@/db/boarding/readiness";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   type GearReservationActionOutcome,
@@ -207,9 +201,10 @@ export async function recordCounterRentalCardSighting(
     identifier: input.identifier,
   };
   if (input.sighting.card === "level") {
-    const card = await createCertification(db, { ...common, level: input.sighting.level });
+    const card = await createCard(db, { kind: "level", ...common, level: input.sighting.level });
     if (!card) return { ok: false, reason: "duplicate_card" };
-    const reviewed = await reviewCertification(db, {
+    const reviewed = await reviewCard(db, {
+      kind: "level",
       shopId: input.shopId,
       certificationId: card.id,
       status: "verified",
@@ -217,9 +212,10 @@ export async function recordCounterRentalCardSighting(
     });
     return reviewed.ok ? { ok: true } : reviewed;
   }
-  const card = await createSpecialtyCertification(db, { ...common, specialty: "drysuit" });
+  const card = await createCard(db, { kind: "specialty", ...common, specialty: "drysuit" });
   if (!card) return { ok: false, reason: "duplicate_card" };
-  const reviewed = await reviewSpecialtyCertification(db, {
+  const reviewed = await reviewCard(db, {
+    kind: "specialty",
     shopId: input.shopId,
     certificationId: card.id,
     status: "verified",

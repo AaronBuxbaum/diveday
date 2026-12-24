@@ -48,7 +48,7 @@ fail) when source under `src/` looks newer than the build; rebuild if a failure 
 - Exercise real Next, Auth.js, and PGlite boundaries. Disable third-party HTTP in the server, and answer browser-only Google Maps requests with an empty page: an aborted frame draws Chrome's broken-frame glyph, and every capture with a map baselined it.
 - Reuse the per-worker owner session with `signedInAsOwner()` for staff flows; keep auth lifecycle coverage on the live sign-in form.
 - Keep safety-critical failure paths (capacity, waiver/medical state, cert/nitrox gating, and manifest/roll call) explicit.
-- Find elements by role and accessible name, or by the sentence's message key (`diverTranslator("en-US")`, `staffTranslator("en-US")`); a new `getByText`/`toContainText` literal of 40+ characters fails `check:e2e-hygiene` (`.claude/rules/e2e.md` has the example).
+- Find elements by role and accessible name, or by the sentence's message key (`diverTranslator("en-US")`, `staffTranslator("en-US")`); a locator literal that one en-US key holds fails `check:e2e-hygiene` (`.claude/rules/e2e.md` has the example).
 - A proven flake is fixed, or quarantined with `@quarantine` and `// diveday:quarantine #<issue> until <date>` (at most 7 days, 3 at once); it then runs nightly only (testing.md "Flakes").
 
 ## Reference

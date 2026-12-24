@@ -5,6 +5,7 @@ import {
   ratingIsRepresentative,
 } from "@/lib/after-the-dive/reviews";
 import { currencyFractionDigits, minorToMajor } from "@/lib/money/money";
+import { spotsRemaining } from "@/lib/trips/trips";
 import {
   publicCoursePath,
   publicDiveSitePath,
@@ -178,7 +179,7 @@ function tripJsonLd(
   const address = shopAddressOf(shop);
   if (!address) return null;
   const url = absoluteUrl(origin, publicTripPath(shop.slug, trip.id));
-  const openSeats = Math.max(0, trip.capacity - trip.booked);
+  const openSeats = spotsRemaining(trip);
   // A held or full trip is SoldOut: neither can be booked now.
   const available =
     openSeats > 0 && !trip.conditionsHold

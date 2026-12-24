@@ -2,7 +2,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { formatMoneyCents } from "../src/lib/time/format";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { openRosterDetails, rosterRow } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 
 const t = staffTranslator("en-US");
 
@@ -49,7 +49,7 @@ test.describe("Stripe deposit with external balance", () => {
       .selectOption("paid");
     const amountBox = await row.getByLabel(t("trips.roster.paymentAmountLabel")).boundingBox();
     const methodBox = await row
-      .getByRole("radio", { name: "Cash", exact: true })
+      .getByRole("radio", { name: t("trips.roster.paymentMethodCash"), exact: true })
       .locator("xpath=ancestor::label")
       .boundingBox();
     expect(amountBox).not.toBeNull();
@@ -57,7 +57,7 @@ test.describe("Stripe deposit with external balance", () => {
     expect(Math.abs((amountBox?.y ?? 0) - (methodBox?.y ?? 0))).toBeLessThanOrEqual(1);
     await row.getByLabel(t("trips.roster.paymentAmountLabel")).focus();
     await page.keyboard.press("Tab");
-    const cash = row.getByRole("radio", { name: "Cash", exact: true });
+    const cash = row.getByRole("radio", { name: t("trips.roster.paymentMethodCash"), exact: true });
     await expect(cash).toBeFocused();
     expect(
       await cash
@@ -65,14 +65,16 @@ test.describe("Stripe deposit with external balance", () => {
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).outlineWidth)),
     ).toBeGreaterThanOrEqual(2);
     await row.getByLabel(t("trips.roster.paymentAmountLabel")).fill("70");
-    await row.getByRole("radio", { name: "Cash", exact: true }).check();
-    await row.getByRole("button", { name: "Update", exact: true }).click();
+    await row
+      .getByRole("radio", { name: t("trips.roster.paymentMethodCash"), exact: true })
+      .check();
+    await row.getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true }).click();
     await page.waitForURL(/notice=payment/);
     await openRosterDetails(row);
     await expect(
       row.getByText(t("trips.roster.paymentSourceMixed"), { exact: false }),
     ).toBeVisible();
-    await row.getByRole("button", { name: "Update", exact: true }).click();
+    await row.getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true }).click();
     await page.waitForURL(/notice=payment/);
     await expect(
       row.getByText(t("trips.roster.paymentSourceMixed"), { exact: false }),
@@ -93,7 +95,7 @@ test.describe("external partial returns", () => {
     const status = row.getByRole("combobox", { name: t("trips.roster.paymentStatusLabel") });
     await status.selectOption("refunded");
     await row.getByLabel(t("trips.roster.paymentRefundAmountLabel")).fill("30");
-    await row.getByRole("button", { name: "Update", exact: true }).click();
+    await row.getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true }).click();
     await page.waitForURL(/notice=payment/);
     await expect(status).toHaveValue("partly_refunded");
     await expect(
@@ -116,15 +118,17 @@ test.describe("cash receipt after a partial return", () => {
     const status = row.getByRole("combobox", { name: t("trips.roster.paymentStatusLabel") });
     await status.selectOption("refunded");
     await row.getByLabel(t("trips.roster.paymentRefundAmountLabel")).fill("30");
-    await row.getByRole("button", { name: "Update", exact: true }).click();
+    await row.getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true }).click();
     await page.waitForURL(/notice=payment/);
     await expect(status).toHaveValue("partly_refunded");
     await status.selectOption("paid");
     const amount = row.getByLabel(t("trips.roster.paymentAmountLabel"));
     await expect(amount).toBeEmpty();
     await amount.fill("30");
-    await row.getByRole("radio", { name: "Cash", exact: true }).check();
-    await row.getByRole("button", { name: "Update", exact: true }).click();
+    await row
+      .getByRole("radio", { name: t("trips.roster.paymentMethodCash"), exact: true })
+      .check();
+    await row.getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true }).click();
     await page.waitForURL(/notice=payment/);
     await expect(status).toHaveValue("paid");
     await expect(

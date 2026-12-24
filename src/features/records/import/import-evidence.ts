@@ -280,9 +280,8 @@ export async function writeEvidence(
         .then((rows) => rows.map((joined) => joined.record));
       const liveRecords = existingRecords.filter((r) => !r.supersededAt);
       const hasActiveHold = existingRecords.some(isUnclearedReferral);
-      const hasCurrentCompleted = liveRecords.some(
-        (r) =>
-          r.status === "completed" && isCompletedWaiverCurrent(r, template.materialGeneration, now),
+      const hasCurrentCompleted = liveRecords.some((r) =>
+        isCompletedWaiverCurrent(r, template.materialGeneration, now),
       );
       if (hasActiveHold) {
         summary.waiversSkippedMedicalHold += 1;

@@ -11,7 +11,6 @@ import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
-  gearReservations,
   includingDeleted,
   includingRemoved,
   lostItems,
@@ -526,16 +525,6 @@ export async function splitBookingIdentity(
             eq(notificationSendQueue.shopId, input.shopId),
             inArray(notificationSendQueue.bookingId, seatIds),
             eq(notificationSendQueue.status, "queued"),
-          ),
-        );
-
-      await tx
-        .update(gearReservations)
-        .set({ personId: person.id })
-        .where(
-          and(
-            eq(gearReservations.shopId, input.shopId),
-            inArray(gearReservations.bookingId, seatIds),
           ),
         );
       // A found item copies its owner from the seat; it follows the seat.
