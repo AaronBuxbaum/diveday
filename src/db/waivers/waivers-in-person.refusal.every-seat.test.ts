@@ -2,10 +2,11 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests/build";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, waiverRecords } from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { medicalWarningDays } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import {
   medicalReferralAnswers,
   now,
@@ -105,17 +106,11 @@ describe("paper over a physician's refusal at the dock", () => {
       plannedDives: 2,
     });
     if (!nextTrip) throw new Error("trip insert failed");
-    const [second] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: nextTrip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!second) throw new Error("booking insert failed");
+    const second = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: nextTrip.id, personId: person.id },
+      { status: "booked" },
+    );
     await refuseSeat(context, second.id, new Date(now.getTime() + 2 * minute));
 
     const divemaster = await divemasterOf(context);
@@ -152,17 +147,11 @@ describe("paper over a physician's refusal at the dock", () => {
       plannedDives: 2,
     });
     if (!nextTrip) throw new Error("trip insert failed");
-    const [second] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: nextTrip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!second) throw new Error("booking insert failed");
+    const second = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: nextTrip.id, personId: person.id },
+      { status: "booked" },
+    );
     await refuseSeat(context, second.id, new Date(now.getTime() + 2 * minute));
     const refusalLive = async () =>
       Object.fromEntries(

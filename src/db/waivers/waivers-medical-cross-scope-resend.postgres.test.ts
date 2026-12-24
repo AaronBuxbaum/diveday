@@ -1,16 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripsWithDeleted,
-  userAccounts,
-  waiverRecords,
-} from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertBooking,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -24,46 +24,33 @@ describePostgres("person-scoped waiver issuance against a physician update", () 
   it("serializes the resend decision with clearing a booking referral", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Referral race ${suffix}`, slug: `referral-race-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Referred Diver" })
-      .returning();
-    const [owner] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Shop Owner" })
-      .returning();
+    const shop = await insertShop(pg.db, {
+      name: `Referral race ${suffix}`,
+      slug: `referral-race-${suffix}`,
+      timezone: "UTC",
+    });
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Referred Diver" });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Shop Owner", roles: [] });
     if (!person || !owner) throw new Error("people insert returned no rows");
-    await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
-    await pg.db.insert(userAccounts).values({
-      personId: owner.id,
+    await insertRoles(pg.db, owner.id, "owner");
+    await insertUserAccount(pg.db, owner.id, {
       email: `owner-${suffix}@example.test`,
       hashedPassword: "unused",
-      status: "active",
     });
 
     const signedAt = new Date("2026-07-18T12:00:00.000Z");
     const startsAt = new Date(signedAt.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Referral race",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Referral race",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     await recordWaiverTemplate(pg.db, {
       shopId: shop.id,
       title: "Release",

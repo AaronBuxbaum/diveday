@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved } from "@/db/schema";
 import { createTrip, getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { listTripWaiverStatuses } from "./waivers-trip-status";
 
 const ctx = fileScopedShopContext();
@@ -36,19 +36,12 @@ describe("listTripWaiverStatuses row order (issue #1753)", () => {
     if (!trip) throw new Error("test trip insert failed");
     const together = new Date("2026-07-21T13:30:00.000Z");
     const seat = async (fullName: string, id: string) => {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName })
-        .returning();
-      if (!person) throw new Error("test person insert failed");
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        id,
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        createdAt: together,
-      });
+      const person = await insertPerson(db, shop.id, { fullName });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: person.id },
+        { id, createdAt: together },
+      );
     };
     // "Alpha Nord" must come first, so it gets the higher uuid.
     await seat("Zulu Mbeki", "00000000-0000-4000-8000-000000000001");

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, waiverRecords, waiverTemplates } from "@/db/schema";
+import { bookings, peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -9,6 +9,7 @@ import {
   WAIVER_INTEGRITY_VERSION_ERASED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -152,11 +153,7 @@ describe("listWaiverIntegrityAudit pagination", () => {
 describe("listWaiverIntegrityAudit search and views", () => {
   async function importedRecord(ctx: Awaited<ReturnType<typeof waiverContext>>, fullName: string) {
     const { db, shop, template } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName });
     const [record] = await db
       .insert(waiverRecords)
       .values({
@@ -182,11 +179,9 @@ describe("listWaiverIntegrityAudit search and views", () => {
   it("projects paper method, exact release and separate signing/recording dates with a nullable recorder", async () => {
     const ctx = await waiverContext();
     const id = await importedRecord(ctx, "Paper Provenance");
-    const [recorder] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "Historical Staff Recorder" })
-      .returning();
-    if (!recorder) throw new Error("recorder fixture missing");
+    const recorder = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Historical Staff Recorder",
+    });
     const recordedAt = new Date(now.getTime() + 86_400_000);
     await ctx.db
       .update(waiverRecords)
@@ -297,11 +292,7 @@ describe("listWaiverIntegrityAudit search and views", () => {
     outcome: "open" | "cleared" | "declined" = "open",
   ) {
     const { db, shop, template } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName });
     const answered = {
       medicalClearanceEvaluatedOn: "2026-07-17",
       medicalClearancePhysicianName: "Dr. Imani Okafor",
@@ -467,11 +458,7 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
 
   it("shows an imported record (no booking) with no trip rather than throwing", async () => {
     const { db, shop, template } = await waiverContext();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Imported Diver" })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName: "Imported Diver" });
     await db.insert(waiverRecords).values({
       shopId: shop.id,
       bookingId: null,
@@ -497,21 +484,17 @@ describe("listWaiverIntegrityAudit signature evidence (task 155)", () => {
   it("never leaks another shop's signed records, in either direction (cross-tenant)", async () => {
     const { db, shop } = await waiverContext();
 
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-155", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-155",
+      timezone: "America/New_York",
+    });
     const [rivalTemplate] = await db
       .insert(waiverTemplates)
       .values({ shopId: rival.id, title: "Rival Release", body: "Rival release body.", version: 1 })
       .returning();
     if (!rivalTemplate) throw new Error("rival template insert failed");
-    const [rivalDiver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Rival Rae" })
-      .returning();
-    if (!rivalDiver) throw new Error("rival diver insert failed");
+    const rivalDiver = await insertPerson(db, rival.id, { fullName: "Rival Rae" });
     const [rivalRecord] = await db
       .insert(waiverRecords)
       .values({
@@ -788,11 +771,10 @@ describe("listSignedWaiversByPerson with superseded clean signatures", () => {
   it("drops one given on a seat that now belongs to somebody else", async () => {
     const { db, shop, booking, person, record } = await supersededClean();
     // The seat was claimed by, or split off to, a diver who never signed it.
-    const [claimant] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Seat Claimant", email: "seat.claimant@example.org" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!claimant) throw new Error("fixture insert failed");
+    const claimant = await insertPerson(db, shop.id, {
+      fullName: "Seat Claimant",
+      email: "seat.claimant@example.org",
+    });
     await db.update(bookings).set({ personId: claimant.id }).where(eq(bookings.id, booking.id));
     const signed = await listSignedWaiversByPerson(db, shop.id, [person.id, claimant.id]);
     expect((signed.get(person.id) ?? []).map((row) => row.id)).not.toContain(record.id);
@@ -837,11 +819,10 @@ describe("listSignedWaiversByPerson with superseded uncleared referrals", () => 
 
   it("drops one given on a seat that now belongs to somebody else", async () => {
     const { db, shop, booking, person, record } = await supersededReferral();
-    const [claimant] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Held Claimant", email: "held.claimant@example.org" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!claimant) throw new Error("fixture insert failed");
+    const claimant = await insertPerson(db, shop.id, {
+      fullName: "Held Claimant",
+      email: "held.claimant@example.org",
+    });
     await db.update(bookings).set({ personId: claimant.id }).where(eq(bookings.id, booking.id));
     const signed = await listSignedWaiversByPerson(db, shop.id, [person.id, claimant.id]);
     expect((signed.get(person.id) ?? []).map((row) => row.id)).not.toContain(record.id);

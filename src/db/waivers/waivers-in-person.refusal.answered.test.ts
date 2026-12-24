@@ -1,9 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, waiverRecords } from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -86,17 +87,11 @@ async function secondSeat(context: Ctx, title: string) {
     plannedDives: 2,
   });
   if (!trip) throw new Error("trip insert failed");
-  const [seat] = await db
-    .insert(bookings)
-    .values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: person.id,
-      status: "booked",
-    })
-    .returning();
-  if (!seat) throw new Error("booking insert failed");
+  const seat = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: trip.id, personId: person.id },
+    { status: "booked" },
+  );
   return seat;
 }
 

@@ -9,6 +9,7 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -356,7 +357,7 @@ describe("the in-person attestor must be live staff (defense in depth)", () => {
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values({ personId: staff.id, role: "diver" });
+    await insertRoles(db, staff.id, "diver");
 
     expect(
       await recordInPersonWaiver(db, {

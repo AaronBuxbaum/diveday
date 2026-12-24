@@ -1,13 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
-import { bookings, peopleWithRemoved, shops, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import {
   emptyMedicalAnswers,
   findQuestionnaireVersion,
   RSTC_QUESTIONNAIRE,
 } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -274,11 +275,11 @@ describe("recordBookingEmergencyContact (staff-facing write path, task 144)", ()
 
   it("refuses to write when the booking belongs to a different shop", async () => {
     const { db, shop, booking } = await waiverContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-emergency-contact-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-emergency-contact-test",
+      timezone: "UTC",
+    });
     // The seeded demo diver may already carry a contact — capture whatever it
     // actually is rather than assume null, so this asserts nothing changed,
     // not a specific starting value.
