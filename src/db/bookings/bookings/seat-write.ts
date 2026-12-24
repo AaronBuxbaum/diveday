@@ -1,6 +1,5 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   completeDateRequestOfferParty,
   dateRequestOfferBookingFor,
@@ -321,7 +320,6 @@ const PRIOR_DIVERS_ANSWERS_CLEARED = {
 } satisfies Partial<typeof bookings.$inferInsert>;
 
 /** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
-// length-ok: over the limit when the rule was set
 async function writeSeat(
   tx: DbExecutor,
   input: {
@@ -378,7 +376,6 @@ async function writeSeat(
       .update(bookings)
       .set({
         status: "booked",
-        offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
         // A new life for the seat: the desk's trail is read from here on
         // (ADR 20261104-arrival-is-a-trail, decision 5).
         arrivalTrailAfterSeq: arrivalTrailHighWater,

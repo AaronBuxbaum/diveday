@@ -1,7 +1,6 @@
 import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   type IssuedCapability,
   mintBookingCapabilities,
@@ -366,7 +365,6 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     .update(bookings)
     .set({
       personId: person.id,
-      offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${person.id}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
       claimedAt: now,
       identityUnconfirmedAt: null,
       identityBookedAs: null,

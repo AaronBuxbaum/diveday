@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   cancelBooking,
@@ -6,9 +6,11 @@ import {
   createBookingParty,
   moveBooking,
   restoreBooking,
+  selfCancelBooking,
   splitBookingIdentity,
 } from "@/db/bookings/bookings";
 import { ensureDemoSailsToday } from "@/db/demo/demo-refresh";
+import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import { boats, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { basePatch } from "@/db/trips/trip-revision.test-support";
@@ -24,6 +26,7 @@ import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-sho
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
@@ -153,6 +156,14 @@ describe("a write that changes who holds a seat advances its number", () => {
       return { id, write: () => merge(personId, survivorId) };
     },
   };
+  cases["finished rehearsal"] = async () => {
+    const over = 24 * 40;
+    const { id } = await seat(
+      {},
+      { isRehearsal: true, isPrivate: true, startsAt: inHours(-over), endsAt: inHours(4 - over) },
+    );
+    return { id, write: () => clearFinishedRehearsals(ctx.db) };
+  };
   for (const [name, arrange] of Object.entries(cases))
     it(name, async () => {
       const { id, write } = await arrange();
@@ -244,6 +255,121 @@ describe("a write that changes the meeting advances its number", () => {
           (await ensureDemoSailsToday(ctx.db, ctx.shop.id, ctx.shop.timezone)) === "moved",
       ),
     ).toBe("advanced");
+  });
+});
+
+describe("a diver's own cancel keeps the number", () => {
+  it("for their seat and the unclaimed seats that go with it", async () => {
+    const { lead, member } = await party();
+    const before = [await seatNumber(lead), await seatNumber(member)];
+    const input = { shopId: ctx.shop.id, bookingId: lead, withUnclaimedParty: true };
+    await ok(selfCancelBooking(ctx.db, input));
+    expect([(await seatNow(lead)).status, (await seatNow(member)).status]).toEqual([
+      "cancelled",
+      "cancelled",
+    ]);
+    expect([await seatNumber(lead), await seatNumber(member)]).toEqual(before);
+  });
+});
+
+describe("a write that changes neither keeps the number", () => {
+  it("a new row starts at zero", async () => {
+    const { id, tripId } = await seat({ status: "cancelled" });
+    expect([await seatNumber(id), await meetingNumber(tripId)]).toEqual([0, 0]);
+  });
+
+  it("an erasure", async () => {
+    const { id, personId } = await seat({ dietaryNote: "no shellfish", status: "cancelled" });
+    const input = { shopId: ctx.shop.id, personId, actorPersonId: ownerId };
+    expect(
+      await told(
+        () => seatNumber(id),
+        () => ok(anonymizeDiver(ctx.db, input)),
+      ),
+    ).toBe("kept");
+    expect((await seatNow(id)).dietaryNote).toBeNull();
+  });
+
+  it("a second cancel", async () => {
+    const { id } = await seat();
+    const cancel = () => ok(cancelBooking(ctx.db, ctx.shop.id, id));
+    await cancel();
+    expect(await told(() => seatNumber(id), cancel)).toBe("kept");
+  });
+
+  it("a second call-off", async () => {
+    const { id: tripId } = await departure();
+    const callOff = () =>
+      setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId, status: "cancelled" });
+    await callOff();
+    expect(await told(() => meetingNumber(tripId), callOff)).toBe("kept");
+  });
+
+  it("an edit that moves nothing", async () => {
+    const trip = await departure();
+    const patch = {
+      ...basePatch(trip),
+      title: "Renamed",
+      capacity: 9,
+      meetingPointLabel: "Slip 4",
+    };
+    const edit = () => ok(editTrip(ctx.db, ctx.shop.id, trip.id, patch));
+    expect(await told(() => meetingNumber(trip.id), edit)).toBe("kept");
+  });
+
+  it("a statement that writes the same person, departure and state back", async () => {
+    const { id, personId, tripId } = await seat();
+    const same = { personId, tripId, status: "booked" as const, wantsNitrox: true };
+    await ctx.db.update(bookings).set(same).where(eq(bookings.id, id));
+    expect(await seatNumber(id)).toBe(0);
+  });
+});
+
+describe("whatever the statement", () => {
+  it("raw SQL over many seats gives each its own number and hands it back", async () => {
+    const seats = [await seat(), await seat(), await seat({ status: "cancelled" })];
+    const ids = seats.map((row) => row.id);
+    const { rows } = await ctx.db.execute<{ id: string; generation: number }>(
+      sql`update bookings set status = 'cancelled' where ${inArray(bookings.id, ids)} returning id, offline_assignment_generation as generation`,
+    );
+    for (const row of rows) expect(await seatNumber(row.id)).toBe(row.generation);
+    const [first, second, already] = await Promise.all(ids.map(seatNumber));
+    expect(already).toBe(0);
+    expect(new Set([0, first, second]).size).toBe(3);
+  });
+
+  it("an upsert that lands on a standing seat advances it", async () => {
+    const { id, tripId, personId } = await seat();
+    await ctx.db.execute(
+      sql`insert into bookings (shop_id, trip_id, person_id, booked_as) values (${ctx.shop.id}, ${tripId}, ${personId}, 'diver')
+        on conflict (trip_id, person_id) do update set status = 'cancelled'`,
+    );
+    expect((await seatNow(id)).status).toBe("cancelled");
+    expect(await seatNumber(id)).not.toBe(0);
+  });
+
+  it("an update that returns its row returns the new number", async () => {
+    const { id } = await seat();
+    const [written] = await ctx.db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(eq(bookings.id, id))
+      .returning();
+    expect(written?.offlineAssignmentGeneration).not.toBe(0);
+    expect(written).toEqual(await seatNow(id));
+  });
+
+  it("a number named beside a changed seat or meeting is drawn over", async () => {
+    const { id, tripId } = await seat();
+    await ctx.db
+      .update(bookings)
+      .set({ status: "cancelled", offlineAssignmentGeneration: 0 })
+      .where(eq(bookings.id, id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ startsAt: inHours(99), offlineMeetingGeneration: 0 })
+      .where(eq(tripsWithDeleted.id, tripId));
+    expect([await seatNumber(id), await meetingNumber(tripId)]).not.toContain(0);
   });
 });
 

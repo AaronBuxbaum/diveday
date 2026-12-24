@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull, not, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, not } from "drizzle-orm";
 import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { keepingSeatGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { leadMayActForParty } from "@/db/bookings/held-party";
@@ -151,7 +151,6 @@ export async function cancelBookingRow(
       .update(bookings)
       .set({
         status: "cancelled",
-        offlineAssignmentGeneration: sql`case when ${bookings.status} is distinct from 'cancelled' then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
         groupHoldUntil: null,
         ...(expireHold ? { groupHoldExpiredAt: now } : {}),
       })
@@ -322,17 +321,19 @@ export async function selfCancelBooking(
     });
     if (atSea.has(input.bookingId)) return { ok: false, reason: "trip_departed" };
 
-    const [cancelled] = await tx
-      .update(bookings)
-      .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-        ),
-      )
-      .returning({ id: bookings.id });
+    const [cancelled] = await keepingSeatGeneration(tx, input, () =>
+      tx
+        .update(bookings)
+        .set({ status: "cancelled" })
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.shopId, input.shopId),
+            eq(bookings.status, "booked"),
+          ),
+        )
+        .returning({ id: bookings.id }),
+    );
     if (!cancelled) return { ok: false, reason: "not_cancellable" };
     await releaseSelfCancelledSeat(tx, {
       shopId: input.shopId,
@@ -509,22 +510,27 @@ async function cancelUnclaimedPartySeats(
       outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
       continue;
     }
-    const [gone] = await tx
-      .update(bookings)
-      .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, seat.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-          isNull(bookings.claimedAt),
-          // Asked again by a statement that starts after the seat's lock was
-          // won: the read above waited on a check-in holding it, and its
-          // trail subquery kept the snapshot it started with.
-          not(seatCheckedIn),
-        ),
-      )
-      .returning({ id: bookings.id });
+    const [gone] = await keepingSeatGeneration(
+      tx,
+      { shopId: input.shopId, bookingId: seat.bookingId },
+      () =>
+        tx
+          .update(bookings)
+          .set({ status: "cancelled" })
+          .where(
+            and(
+              eq(bookings.id, seat.bookingId),
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.status, "booked"),
+              isNull(bookings.claimedAt),
+              // Asked again by a statement that starts after the seat's lock was
+              // won: the read above waited on a check-in holding it, and its
+              // trail subquery kept the snapshot it started with.
+              not(seatCheckedIn),
+            ),
+          )
+          .returning({ id: bookings.id }),
+    );
     if (!gone) {
       outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
       continue;

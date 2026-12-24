@@ -41,3 +41,19 @@ describe("a released seat the device then boards", () => {
     expect((await savedCopy()).rollCallWitness).toBeTruthy();
   });
 });
+
+describe("a mark saved on the phone", () => {
+  it("applies while the seat stands, and after a write about something else", async () => {
+    const copy = await savedCopy();
+    await setSeat({ wantsNitrox: true });
+    expect(await sync(copy)).toMatchObject({ ok: true });
+  });
+
+  it("goes to review once any statement has changed the seat, until the phone saves again", async () => {
+    const copy = await savedCopy();
+    await setSeat({ status: "cancelled" });
+    await setSeat({ status: "booked" });
+    expect(await sync(copy)).toMatchObject({ ok: false, reason: "review_required" });
+    expect(await sync(await savedCopy())).toMatchObject({ ok: true });
+  });
+});

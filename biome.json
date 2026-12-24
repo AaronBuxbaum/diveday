@@ -620,6 +620,15 @@
     },
     {
       "includes": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/test/**",
+        "!src/db/boarding/offline-generation.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/offlineGeneration.grit"]
+    },
+    {
+      "includes": [
         "src/app/api/**/*.test.ts",
         "src/app/api/**/*.test.tsx",
         "src/app/actions/**/*.test.ts",

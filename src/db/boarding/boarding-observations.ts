@@ -31,7 +31,6 @@ import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasReturned } from "@/lib/trips/trips";
 import { publishManifestEvent } from "./manifest-events";
-import { nextOfflineGeneration } from "./offline-generation";
 
 /**
  * **A diver seen at the dock after their seat was released**.
@@ -388,7 +387,6 @@ async function settleOne(
       status: "booked",
       turnedAwayReason: null,
       turnedAwayAt: null,
-      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
     })
     .where(and(eq(bookings.id, seat.id), eq(bookings.status, "no_show")))
     .returning({ id: bookings.id });

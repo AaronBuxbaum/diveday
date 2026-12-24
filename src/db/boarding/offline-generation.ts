@@ -1,16 +1,43 @@
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 
 /**
- * The next value of an offline meeting or assignment generation.
- *
- * A generation is a fingerprint of one state of a meeting or seat, not a counter. A restore
- * rewinds every counter the database holds, so after a rewind a plain `+ 1` hands the same number
- * to a different edit, and a witness a device captured from the lost branch would match the
- * restored one. A random step across the whole range makes the rewound branch draw a fresh number, except by a
- * chance of about one in two billion per edit, so that device's evidence no longer matches and
- * stays for review. Equality is the only comparison made on it;
- * order means nothing. The step stays inside `integer`.
+ * A generation is a fingerprint of one state of a meeting or seat, not a counter: `next_offline_generation`
+ * steps at random across the whole range, so a database restored to an earlier instant does not hand a
+ * lost edit's number to a different one. Equality is the only comparison made on it.
+ * Triggers draw the next one when `bookings` changes status, person or departure, and when `trips`
+ * changes status, start, end or boat. Meeting days are rows of their own, so a writer advances those.
  */
-export function nextOfflineGeneration(current: SQL | SQL.Aliased | object): SQL {
-  return sql`((${current}::bigint + 1 + floor(random() * 2147483646)::bigint) % 2147483647)::integer`;
+
+export async function advanceMeetingGeneration(
+  tx: DbExecutor,
+  { shopId, tripId }: { shopId: string; tripId: string },
+) {
+  await tx
+    .update(tripsWithDeleted)
+    .set({
+      offlineMeetingGeneration: sql`next_offline_generation(${tripsWithDeleted.offlineMeetingGeneration})`,
+    })
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
+}
+
+/**
+ * A status write that leaves the seat's number as it was. The rail takes a released seat back
+ * because a mark counted its diver aboard; that mark is stored under the number, so a new one would
+ * drop the person it counted. The caller holds the seat's lock, so nobody sees the number between.
+ */
+export async function keepingSeatGeneration<T>(
+  tx: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+  write: () => Promise<T>,
+): Promise<T> {
+  const seat = and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId));
+  const [held] = await tx
+    .select({ offlineAssignmentGeneration: bookings.offlineAssignmentGeneration })
+    .from(bookings)
+    .where(seat);
+  const written = await write();
+  if (held) await tx.update(bookings).set(held).where(seat);
+  return written;
 }

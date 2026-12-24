@@ -10,7 +10,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
@@ -228,7 +227,6 @@ export async function cancelDeparturesBelowMinimum(
         .set({
           status: "cancelled",
           cancelledAt: now,
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
         })
         .where(
           and(
@@ -354,7 +352,6 @@ export async function reinstateTrip(
       .set({
         status: "scheduled",
         cancelledAt: null,
-        offlineMeetingGeneration: sql`case when ${tripsWithDeleted.status} is distinct from 'scheduled' then ${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)} else ${tripsWithDeleted.offlineMeetingGeneration} end`,
         minimumBookings: null,
         minimumDecisionHours: null,
       })
