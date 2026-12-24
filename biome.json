@@ -640,6 +640,17 @@
     },
     {
       "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/platform/query-helpers.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/uniqueViolation.grit"]
+    },
+    {
+      "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",
         "src/components/**/*.ts",

@@ -20,7 +20,7 @@ describe("issueCourseCode and the indexes on codes", () => {
       .limit(1);
     const [staff] = await listStaff(db, shop.id);
     if (!seat?.courseId || !staff) throw new Error("seeded course session is missing");
-    await recordCourseCodes(db, { shopId: shop.id, courseId: seat.courseId, codes: ["AAA-1"] });
+    await recordCourseCodes(db, { shopId: shop.id, courseId: seat.courseId, text: "AAA-1" });
     const issue = () =>
       issueCourseCode(db, {
         shopId: shop.id,

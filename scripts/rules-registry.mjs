@@ -202,6 +202,7 @@ export const RULE_FILES = {
     "personDelete",
     "selfContained",
     "shopCurrencyWrite",
+    "uniqueViolation",
     "orderStatusWrite",
     "stripeWordWriter",
     "stripeDoor",
