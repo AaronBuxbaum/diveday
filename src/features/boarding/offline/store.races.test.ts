@@ -36,10 +36,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-function beforeSecondRead(change: () => Promise<unknown>) {
+function beforeSecondRead(change: () => Promise<unknown>, watched: Partial<OfflineBlobStore> = {}) {
   let reads = 0;
   setOfflineBlobStore({
     ...store,
+    ...watched,
     readRecord: async (id) => {
       reads += 1;
       if (reads === 2) await change();
@@ -59,13 +60,22 @@ describe("another tab changes a copy while this one waits for its lock", () => {
         await persistEnvelope({ ...copy, snapshot: { ...copy.snapshot, shop: payload.shop } });
       },
     ],
-  ])("the purge reports nothing deleted when the copy %s", async (_case, change) => {
+    [
+      "now holds a tap nobody has sent",
+      () =>
+        appendOfflineRollCall(foreignTripId, {
+          bookingId: otherShopPayload.manifests[0].divers[0].bookingId,
+          checkpoint: "departure",
+          status: "boarded",
+        }),
+    ],
+  ])("the purge asks for no delete when the copy %s", async (_case, change) => {
     await saveOfflineManifest(otherShopPayload);
     const round = await beginOfflineTenantVerificationRound();
-    beforeSecondRead(change);
-    const deleteRecord = vi.spyOn(store, "deleteRecord");
+    const purgeDelete = vi.fn(store.deleteRecord);
+    beforeSecondRead(change, { deleteRecord: purgeDelete });
     expect(await purgeOfflineManifestsExceptShop(payload.shop.slug, round)).toEqual([]);
-    expect(deleteRecord.mock.calls.every(([, options]) => options === undefined)).toBe(true);
+    expect(purgeDelete).not.toHaveBeenCalled();
   });
 
   const DANA = { personId: "p-dana", name: "Dana", savedAt: "2026-07-21T13:00:00.000Z" };
