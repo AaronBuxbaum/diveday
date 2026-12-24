@@ -139,8 +139,10 @@ export type ExtensionCheckReply =
 
 async function readPageShape(value: unknown): Promise<PageShape | null> {
   if (value === undefined) return null;
-  const reader = await import("./page-shape").catch(() => null);
-  return reader?.parsePageShape(value) ?? null;
+  return import("./page-shape").then(
+    ({ parsePageShape }) => parsePageShape(value),
+    () => null,
+  );
 }
 
 /** What a failed reply says, read with nothing taken on trust: a fixed reason, and a shape only if it parses. */
