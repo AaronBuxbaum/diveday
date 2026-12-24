@@ -4,9 +4,7 @@ import { z } from "zod";
 import {
   courseCertifiesOnTrip,
   holdsVerifiedLevel,
-  issueShopCertification,
-  issueShopNitroxCertification,
-  issueShopSpecialtyCertification,
+  issueShopCard,
   studentOnSeat,
 } from "@/db/boarding/readiness";
 import { diveSpecialty } from "@/db/schema";
@@ -94,11 +92,11 @@ export const certifyDiverFromRosterAction = defineAction({
     const level = DECLARABLE_CERTIFICATION_LEVELS.find((value) => value === award);
     const specialty = diveSpecialty.enumValues.find((value) => value === award);
     const written = level
-      ? await issueShopCertification(db, { ...issued, level })
+      ? await issueShopCard(db, { ...issued, kind: "level", level })
       : specialty
-        ? await issueShopSpecialtyCertification(db, { ...issued, specialty })
+        ? await issueShopCard(db, { ...issued, kind: "specialty", specialty })
         : award === "nitrox"
-          ? await issueShopNitroxCertification(db, issued)
+          ? await issueShopCard(db, { ...issued, kind: "nitrox" })
           : null;
     if (!level && !specialty && award !== "nitrox") return land(back);
 

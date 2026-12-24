@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, gearReservations, tripsWithDeleted } from "@/db/schema";
-import { moveTrip, setTripStatus } from "@/db/trips/trips";
+import { editTrip, moveTrip, setTripStatus } from "@/db/trips/trips";
 import { tripReservationWindow } from "@/lib/gear/gear";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -747,6 +747,46 @@ describe("a departure that moves takes its gear with it", () => {
 
     const moved = await moveTrip(db, shop.id, maya.trip.id, new Date("2026-09-08T12:00:00Z"));
     expect(moved).toMatchObject({ ok: true, gearReleased: 0 });
+
+    const [row] = await db
+      .select()
+      .from(gearReservations)
+      .where(eq(gearReservations.gearItemId, bcd.id));
+    expect(row?.reservedFrom).toBe("2026-09-08");
+    expect(row?.reservedUntil).toBe("2026-09-08");
+  });
+
+  it("slides them too when the departure's own form moves the date", async () => {
+    const { db, shop } = await gearShopContext(ctx);
+    const maya = await shopBooking(db, shop.id, "Maya Reyes");
+    const bcd = mustCreate(
+      await createGearItem(db, { shopId: shop.id, kind: "bcd", label: "BCD #8", size: "M" }),
+    );
+    const window = tripReservationWindow(maya.trip, shop.timezone);
+    expect(
+      await reserveGearUnit(db, {
+        shopId: shop.id,
+        gearItemId: bcd.id,
+        bookingId: maya.bookingId,
+        reservedFrom: window.from,
+        reservedUntil: window.until,
+        screen: SETUP_PICK,
+      }),
+    ).toMatchObject({ ok: true });
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, maya.trip.id));
+    if (!trip) throw new Error("trip missing");
+
+    const edited = await editTrip(db, shop.id, trip.id, {
+      title: trip.title,
+      capacity: trip.capacity,
+      plannedDives: trip.plannedDives,
+      startsAt: new Date("2026-09-08T12:00:00Z"),
+      endsAt: new Date("2026-09-08T16:00:00Z"),
+    });
+    expect(edited).toMatchObject({ ok: true });
 
     const [row] = await db
       .select()

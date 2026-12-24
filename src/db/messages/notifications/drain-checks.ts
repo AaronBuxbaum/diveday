@@ -1,7 +1,8 @@
-import { and, asc, eq, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, isNull, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
+import { leaseFree, leaseLapsed, notificationQueueLease } from "@/db/platform/lease";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-queued";
 import {
@@ -15,7 +16,7 @@ import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { type Notification, notificationKindPolicy } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { drainableStatus } from "./drainable";
-import { LOCK_GRACE_MS } from "./queue";
+import { type ClaimedRetry, HANDLES_DROPPED, LOCK_GRACE_MS, settleClaimedRetry } from "./queue";
 
 /** Recover a correction from its tenant-scoped queue key when its sealed payload is lost. */
 export async function rearmLostFlySafePayload(
@@ -138,11 +139,11 @@ export async function switchedOffSinceQueued(
 export async function requeueExpiredNotificationClaims(db: AppDb, now: Date): Promise<void> {
   await db
     .update(notificationSendQueue)
-    .set({ status: "queued", lockedUntil: null, updatedAt: nowDate() })
+    .set({ status: "queued", updatedAt: nowDate() })
     .where(
       and(
         eq(notificationSendQueue.status, "processing"),
-        lt(notificationSendQueue.lockedUntil, new Date(now.getTime() - LOCK_GRACE_MS)),
+        leaseLapsed(notificationQueueLease, new Date(now.getTime() - LOCK_GRACE_MS)),
         // A held send is never handed back: it may have reached some of its
         // divers before it died (`src/db/messages/held-sends.ts`, at most once).
         isNull(notificationSendQueue.intent),
@@ -160,7 +161,7 @@ export async function dueNotificationRetries(db: AppDb, now: Date, limit: number
         // Held sends have their own arm (`drainHeldQueueRows`), above the key.
         isNull(notificationSendQueue.intent),
         lte(notificationSendQueue.nextAttemptAt, now),
-        or(isNull(notificationSendQueue.lockedUntil), lt(notificationSendQueue.lockedUntil, now)),
+        leaseFree(notificationQueueLease, now),
       ),
     )
     .orderBy(
@@ -169,23 +170,13 @@ export async function dueNotificationRetries(db: AppDb, now: Date, limit: number
     .limit(limit);
 }
 
-export async function terminalizeStaleRetry(db: AppDb, queueId: string): Promise<void> {
-  await db
-    .update(notificationSendQueue)
-    .set({
-      status: "failed",
-      payloadSealed: null,
-      recipientEmail: null,
-      subjectEmail: null,
-      subjectPhone: null,
-      bookingId: null,
-      recipientPersonId: null,
-      recipientTripId: null,
-      lockedUntil: null,
-      httpStatus: null,
-      errorCode: "stale_recipient",
-      lastError: null,
-      updatedAt: nowDate(),
-    })
-    .where(eq(notificationSendQueue.id, queueId));
+export function terminalizeStaleRetry(db: AppDb, claimed: ClaimedRetry): Promise<boolean> {
+  return settleClaimedRetry(db, claimed, {
+    status: "failed",
+    payloadSealed: null,
+    ...HANDLES_DROPPED,
+    httpStatus: null,
+    errorCode: "stale_recipient",
+    lastError: null,
+  });
 }

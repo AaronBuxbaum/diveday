@@ -1,9 +1,10 @@
 // @vitest-environment node
+
 import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createCard } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/gear/nitrox";
 import { bookings, cards, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -207,7 +208,8 @@ describe("lastGearFor", () => {
 
     expect(await read()).toEqual({ nitrox: false, rentedKinds: ["bcd", "regulator"] });
 
-    const card = await createNitroxCertification(db, {
+    const card = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: seat.personId,
       agency: "padi",

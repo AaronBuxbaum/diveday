@@ -5,7 +5,7 @@ import { changeTripCrew } from "@/db/trips/trips-crew";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext } from "@/test/training-mark-context";
-import { createCertification, getBookingReadiness, reviewCertification } from "./readiness";
+import { createCard, getBookingReadiness, reviewCard } from "./readiness";
 
 const fileCtx = fileScopedShopContext();
 
@@ -71,7 +71,8 @@ describe("an Advanced course seat on a Deep-gated site", () => {
           eq(cards.personId, ctx.course.personId),
         ),
       );
-    const card = await createCertification(ctx.db, {
+    const card = await createCard(ctx.db, {
+      kind: "level",
       shopId: ctx.shop.id,
       personId: ctx.course.personId,
       agency: "padi",
@@ -79,7 +80,8 @@ describe("an Advanced course seat on a Deep-gated site", () => {
       identifier: "FIVE-DIVE-OW",
     });
     if (!card) throw new Error("Open Water card not created");
-    await reviewCertification(ctx.db, {
+    await reviewCard(ctx.db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(ctx.db, ctx.shop.id),
       shopId: ctx.shop.id,
       certificationId: card.id,

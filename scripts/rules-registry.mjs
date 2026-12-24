@@ -161,6 +161,7 @@ export const RULE_FILES = {
   ],
   db: [
     "buddyTeamWrite",
+    "cardWrite",
     "demoIdentity",
     "deskLinesStayStaff",
     "deskTableReader",
@@ -182,6 +183,7 @@ export const RULE_FILES = {
     "timeLastOrder",
     "statedPick",
     "pagedOffset",
+    "leaseColumn",
     "bookingLinkDoor",
     "db-mocks",
     "migrations",

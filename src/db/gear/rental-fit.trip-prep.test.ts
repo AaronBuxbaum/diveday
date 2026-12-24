@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { bookings, rentalFitProfiles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
-import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
 import {
   applyPaidRentalKindsToFit,
   confirmRentalFitSize,
@@ -124,14 +124,16 @@ describe("listTripPrepDivers", () => {
     const { bookingId: bareBooking } = await bookVisitor(db, shopId, tripId, "Priya Patel");
     await recordRentalFit(db, baseFitInput(shopId, fittedPerson));
 
-    const cert = await createNitroxCertification(db, {
+    const cert = await createCard(db, {
+      kind: "nitrox",
       shopId,
       personId: fittedPerson,
       agency: "padi",
       identifier: "NX-PREP-1",
     });
     if (!cert) throw new Error("cert insert failed");
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: cert.id,
@@ -279,14 +281,16 @@ async function heldSeatOnFittedNitroxDiver(
 ) {
   const visitor = await bookVisitor(db, shopId, tripId, fullName);
   await recordRentalFit(db, baseFitInput(shopId, visitor.personId));
-  const cert = await createNitroxCertification(db, {
+  const cert = await createCard(db, {
+    kind: "nitrox",
     shopId,
     personId: visitor.personId,
     agency: "padi",
     identifier: `NX-${fullName.replace(/\s+/g, "-")}`,
   });
   if (!cert) throw new Error("cert insert failed");
-  await reviewNitroxCertification(db, {
+  await reviewCard(db, {
+    kind: "nitrox",
     reviewedByPersonId: await cardReviewerId(db, shopId),
     shopId,
     certificationId: cert.id,

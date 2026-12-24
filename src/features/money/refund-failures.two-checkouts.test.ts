@@ -95,6 +95,39 @@ it("puts an earlier part refund back on a seat the shop has since given everythi
   });
 });
 
+it("puts the deposit back on a seat whose cash was handed back too, pointed at the deposit", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  await two.pay("deposit");
+  await two.pay("balance");
+  const byHand = {
+    shopId: ctx.shop.id,
+    bookingId: two.bookingId,
+    currency: "usd",
+    provider: "mixed",
+    providerRef: two.sessionIds.balance,
+    method: "cash",
+  } as const;
+  await setBookingPayment(ctx.db, {
+    ...byHand,
+    status: "paid",
+    amountCents: DEPOSIT_CENTS + BALANCE_CENTS + CASH_CENTS,
+    manualHeldCents: CASH_CENTS,
+  });
+  await two.refunded("deposit", DEPOSIT_CENTS);
+  await two.refunded("balance", BALANCE_CENTS);
+  expect(await two.seat()).toMatchObject({ provider: "mixed", amountCents: CASH_CENTS });
+  await setBookingPayment(ctx.db, { ...byHand, status: "refunded" });
+
+  await two.failed("deposit", "re_two_deposit", DEPOSIT_CENTS);
+
+  expect(await two.seat()).toMatchObject({
+    status: "partly_refunded",
+    amountCents: DEPOSIT_CENTS,
+    provider: "stripe",
+    providerRef: two.sessionIds.deposit,
+  });
+});
+
 describe("a failed refund of one of the two charges a cancellation gave back", () => {
   it.each(["balance", "deposit"] as const)(
     "puts the %s back on the seat, and points the seat at that charge",

@@ -1,0 +1,9 @@
+language js
+
+or {
+  `$check($column, $_)` where { $check <: r"(?:lte?|gte?)" },
+  `$check($column)` where { $check <: `isNull` }
+} as $test where {
+  $column <: r"(?s).*(?:[lL]easeUntil|lockedUntil)",
+  register_diagnostic(span=$test, message="leaseColumn: ask whether a lease is free through leaseFree(lease, now) from src/db/platform/lease.ts, or leaseLapsed(lease, now) for one that was held and ran out. Two hand-written spellings disagreed about the instant a lease ends. Claim with leaseClaim, and release or complete only where leaseHeldBy(lease, token), so a worker that overran cannot settle a job another worker now holds. A new lease column is declared as a Lease in that file, with its token.", severity="error")
+}

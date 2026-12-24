@@ -1,9 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { reviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { reviewCertification, reviewSpecialtyCertification } from "./card-review";
+import { reviewCard } from "./card-review";
 
 const ctx = fileScopedShopContext();
 
@@ -37,16 +36,16 @@ describe("a card review names a staffer who can review", () => {
     const { db, shop, diver, level, specialty, nitrox } = await pendingCards();
     const asDiver = { shopId: shop.id, status: "verified", reviewedByPersonId: diver.id } as const;
 
-    expect(await reviewCertification(db, { ...asDiver, certificationId: level.id })).toEqual({
+    expect(await reviewCard(db, { kind: "level", ...asDiver, certificationId: level.id })).toEqual({
       ok: false,
       reason: "staff_not_found",
     });
     expect(
-      await reviewSpecialtyCertification(db, { ...asDiver, certificationId: specialty.id }),
+      await reviewCard(db, { kind: "specialty", ...asDiver, certificationId: specialty.id }),
     ).toEqual({ ok: false, reason: "staff_not_found" });
-    expect(await reviewNitroxCertification(db, { ...asDiver, certificationId: nitrox.id })).toEqual(
-      { ok: false, reason: "staff_not_found" },
-    );
+    expect(
+      await reviewCard(db, { kind: "nitrox", ...asDiver, certificationId: nitrox.id }),
+    ).toEqual({ ok: false, reason: "staff_not_found" });
     for (const card of [level, specialty, nitrox]) expect(await statusOf(card.id)).toBe("pending");
   });
 });

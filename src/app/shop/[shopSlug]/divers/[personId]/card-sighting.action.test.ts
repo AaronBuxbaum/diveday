@@ -106,7 +106,7 @@ describe("a card sighting whose number is not a card number", () => {
     expect(after?.reviewedAt).toBeNull();
   });
 
-  it("refuses the nitrox twin the same way — that tap authorizes a gas fill", async () => {
+  it("refuses a nitrox card the same way — that tap authorizes a gas fill", async () => {
     const { db, shop, personId } = await context();
     const card = await claimedNitrox(db, shop.id, personId);
 

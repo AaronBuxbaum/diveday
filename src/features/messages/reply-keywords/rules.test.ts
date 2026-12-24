@@ -25,6 +25,8 @@ const SUBJECT: ConfirmationCodeSubject = {
   personId: "33333333-3333-4333-8333-333333333333",
   channel: "email",
   toAddress: "priya.sharma@example.com",
+  tripId: "77777777-7777-4777-8777-777777777777",
+  startsAt: new Date("2030-03-02T13:00:00.000Z"),
 };
 
 describe("parseReplyKeyword", () => {
@@ -117,6 +119,8 @@ describe("confirmationCode", () => {
       { ...SUBJECT, shopId: "66666666-6666-4666-8666-666666666666" },
       { ...SUBJECT, channel: "whatsapp" },
       { ...SUBJECT, toAddress: "someone.else@example.com" },
+      { ...SUBJECT, tripId: "88888888-8888-4888-8888-888888888888" },
+      { ...SUBJECT, startsAt: new Date("2030-03-03T13:00:00.000Z") },
     ];
     for (const other of others) {
       expect(confirmationCodeMatches(code, other, NOW)).toBe(false);

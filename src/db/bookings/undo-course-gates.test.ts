@@ -1,7 +1,8 @@
+import { deleteCard } from "@/db/boarding/readiness";
 // @vitest-environment node
+
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
   activityEvents,
@@ -136,7 +137,8 @@ describe("restoreBooking on a course session", () => {
     const student = await seatCardedStudent(db, shop.id, trip.id);
     await cancelBooking(db, shop.id, student.bookingId);
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: student.cardId,
         deletedByPersonId: staffId,
@@ -188,7 +190,8 @@ describe("restoreBooking on a course session", () => {
     const student = await seatCardedStudent(db, shop.id, trip.id);
     // The desk's mistaken order: the card deleted, then the student removed.
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: student.cardId,
         deletedByPersonId: staffId,
@@ -273,7 +276,8 @@ describe("undoBookingNoShow on a course session", () => {
 
   it("refuses once the student's prerequisite card is gone", async () => {
     const { db, shop, staffId, student, undo } = await released("Advanced Open Water Diver");
-    await deleteCertification(db, {
+    await deleteCard(db, {
+      kind: "level",
       shopId: shop.id,
       certificationId: student.cardId,
       deletedByPersonId: staffId,

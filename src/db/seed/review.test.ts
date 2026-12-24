@@ -11,7 +11,7 @@ import { seededShopContext } from "@/test/db";
  * shop, in all three card tables.
  *
  * The columns have always existed and the app has always written them: a
- * staffer tapping "Mark certified" reaches `reviewCertification`, which takes
+ * staffer tapping "Mark certified" reaches `reviewCard`, which takes
  * `reviewedByPersonId` from their own session, and `activity_events.actor_person_id`
  * is `NOT NULL` besides. The *seed* never did — so every carded diver in the
  * demo read back as "Certified — reviewer not recorded" on the departure log,

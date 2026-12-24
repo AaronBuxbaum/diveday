@@ -1,9 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
-import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
+import { createCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/gear/nitrox";
 import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
 import { activityEvents, cards, internalNotes, peopleWithRemoved } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
@@ -71,7 +70,8 @@ async function rowOf(db: AppDb, id: string) {
 describe("an Undo puts back exactly what was removed", () => {
   it("a level card: the same row, live again", async () => {
     const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -102,14 +102,16 @@ describe("an Undo puts back exactly what was removed", () => {
 
   it("a specialty card and a nitrox card, each from its own table", async () => {
     const { db, shop, personId } = await context();
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
       specialty: "deep",
       identifier: "UNDO-S-1",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -281,7 +283,8 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
       .values({ shopId: shop.id, fullName: "Other Otto", email: "otto@example.com" })
       .returning();
     if (!other) throw new Error("failed to insert a diver");
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: other.id,
       agency: "padi",
@@ -315,7 +318,8 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     if (!written) throw new Error("note insert failed");
     const noteId = written.id;
     await redirectedTo(() => deleteDiverNoteAction(personId, form({ noteId })));
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -359,7 +363,8 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
   async function deletedLevelCard(identifier: string) {
     const base = await context();
     const { db, shop, personId } = base;
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -412,7 +417,8 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
       [
         "level",
         () =>
-          createCertification(db, {
+          createCard(db, {
+            kind: "level",
             shopId: shop.id,
             personId,
             agency: "padi",
@@ -423,7 +429,8 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
       [
         "specialty",
         () =>
-          createSpecialtyCertification(db, {
+          createCard(db, {
+            kind: "specialty",
             shopId: shop.id,
             personId,
             agency: "padi",
@@ -434,7 +441,8 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
       [
         "nitrox",
         () =>
-          createNitroxCertification(db, {
+          createCard(db, {
+            kind: "nitrox",
             shopId: shop.id,
             personId,
             agency: "padi",
