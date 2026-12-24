@@ -7,9 +7,12 @@ import {
   OfflineManifestError,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -84,7 +87,7 @@ function syncInFlight() {
 
 async function openDana() {
   await screen.findByRole("region", { name: "Roll call" });
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Dana Divemaster" }));
   expect(screen.getByRole("heading", { name: "Dana Divemaster" })).toBeVisible();
 }
@@ -92,7 +95,9 @@ async function openDana() {
 function expectDanaStillOpen() {
   expect(screen.getByRole("heading", { name: "Dana Divemaster" })).toBeVisible();
   expect(
-    screen.queryByRole("heading", { name: "Checking this device’s shop" }),
+    screen.queryByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
   ).not.toBeInTheDocument();
 }
 
@@ -128,7 +133,9 @@ it("hides the open diver once the newer round answers another shop", async () =>
   identity.answer = async () => identityResponse("reef-runners");
   await act(async () => syncs[0]?.reject(new OfflineManifestError("round_superseded")));
   expect(
-    await screen.findByRole("heading", { name: "This trip isn’t available here" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.removedOtherShopHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(syncs).toHaveLength(1);
@@ -156,7 +163,11 @@ it("stops when tabs keep starting newer rounds, and sends again on the next look
   });
   render(<OfflineManifestView />);
   await openDana();
-  expect(await (await routineStatus()).findByText("1 change waiting to send.")).toBeVisible();
+  expect(
+    await (await routineStatus()).findByText(
+      staff("trips.offlineManifestManager.reconcilePendingOne"),
+    ),
+  ).toBeVisible();
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
   const settled = syncs.length;
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
@@ -177,13 +188,17 @@ it("hides the open diver when a check after repeated newer rounds answers anothe
   });
   render(<OfflineManifestView />);
   await openDana();
-  await (await routineStatus()).findByText("1 change waiting to send.");
+  await (await routineStatus()).findByText(
+    staff("trips.offlineManifestManager.reconcilePendingOne"),
+  );
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
 
   identity.answer = async () => identityResponse("reef-runners");
   await act(async () => window.dispatchEvent(new Event("focus")));
   expect(
-    await screen.findByRole("heading", { name: "This trip isn’t available here" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.removedOtherShopHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
 });
@@ -216,7 +231,9 @@ it("still hides the roster at once on a server refusal after a superseded round"
   };
   await act(async () => syncs[1]?.reject(new OfflineManifestError("shop_changed")));
   expect(
-    await screen.findByRole("heading", { name: "Checking this device’s shop" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
 });

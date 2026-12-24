@@ -9,6 +9,7 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
@@ -19,6 +20,8 @@ import {
   richEnvelope,
   setOnline,
 } from "./view-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -132,7 +135,9 @@ it("quarantines the root list as soon as one trip detects a shop switch", async 
   mismatch = true;
   await act(async () => rejectFirst(new OfflineManifestError("shop_changed")));
   expect(
-    await screen.findByRole("heading", { name: "Checking this device’s shop" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(screen.queryAllByRole("link")).toHaveLength(0);
@@ -142,7 +147,11 @@ it("quarantines the root list as soon as one trip detects a shop switch", async 
   // The second trip has not completed; its late response must not repaint the
   // Shop A list or settle its retained pending event.
   await act(async () => resolveSecond(null));
-  expect(screen.getByRole("heading", { name: "Checking this device’s shop" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
+  ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(first.events[0]?.syncStatus).toBe("pending");
   expect(second.events[0]?.syncStatus).toBe("pending");
@@ -174,12 +183,10 @@ it("shows a tenant-neutral recovery notice for a verified shop with foreign pend
   render(<OfflineManifestView />);
 
   expect(
-    await screen.findByRole("heading", { name: "No saved manifest on this phone" }),
+    await screen.findByRole("heading", { name: staff("shared.offlineManifest.list.headingEmpty") }),
   ).toBeInTheDocument();
   expect(
-    screen.getByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    screen.getByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   expect(
     screen.queryByText(
@@ -228,15 +235,17 @@ it("keeps the recovery notice and suppresses caught-up copy after current-shop s
 
   expect(await screen.findByRole("heading", { name: "Saved on this device" })).toBeInTheDocument();
   expect(
-    await screen.findByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    await screen.findByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   await waitFor(() =>
     expect(syncOfflineManifest).toHaveBeenCalledWith("current-trip-34", "reef-runners", 1),
   );
-  expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
-  expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(staff("shared.offlineManifest.reconcile.listAllCaughtUp")),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(staff("shared.offlineManifest.list.freshnessAllCurrent")),
+  ).not.toBeInTheDocument();
   expect(screen.queryByText("Private A departure")).not.toBeInTheDocument();
   expect(screen.queryByText("Blue Mantis Divers")).not.toBeInTheDocument();
   expect(screen.queryByText("sensitive-person")).not.toBeInTheDocument();
@@ -285,9 +294,7 @@ it("shows the tenant-neutral recovery notice on a selected trip after shop verif
 
   expect(await screen.findByRole("heading", { name: "Two-Tank Reef" })).toBeInTheDocument();
   expect(
-    await screen.findByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    await screen.findByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   await waitFor(() =>
     expect(syncOfflineManifest).toHaveBeenCalledWith("trip-b-44", "reef-runners", 1, {
@@ -333,12 +340,12 @@ it("shows tenant-neutral recovery guidance instead of a foreign trip's identifie
   render(<OfflineManifestView />);
 
   expect(
-    await screen.findByRole("heading", { name: "This trip isn’t available here" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.removedOtherShopHeading"),
+    }),
   ).toBeInTheDocument();
   expect(
-    await screen.findByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    await screen.findByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   expect(screen.queryByText("Private A departure")).not.toBeInTheDocument();
   expect(screen.queryByText("Blue Mantis Divers")).not.toBeInTheDocument();
@@ -465,9 +472,7 @@ it("withholds selected-trip caught-up copy until the tenant-scoped inventory set
 
   await act(async () => resolveInventory([foreign, selected]));
   expect(
-    await screen.findByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    await screen.findByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   expect(screen.queryByText("Private A departure")).not.toBeInTheDocument();
@@ -551,16 +556,12 @@ it("ignores an older inventory refresh that resolves after the newer tenant-scop
   const newestRead = inventoryReads.at(-1);
   await act(async () => newestRead?.([foreign, selected]));
   expect(
-    await screen.findByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    await screen.findByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   await act(async () => inventoryReads[0]?.([selected]));
 
   expect(
-    screen.getByText(
-      "Pending changes for another shop remain on this device. Sign in to that shop to sync or review them.",
-    ),
+    screen.getByText(staff("shared.offlineManifest.reconcile.foreignPending")),
   ).toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   expect(screen.queryByText("Private A departure")).not.toBeInTheDocument();
@@ -740,7 +741,9 @@ it("keeps a newer sync failure authoritative over inventory captured before it",
   await act(async () => inventoryReads[0]?.([saved]));
 
   expect((await routineStatus()).getByText(/Couldn’t reach DiveDay/)).toBeVisible();
-  expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(staff("shared.offlineManifest.list.freshnessAllCurrent")),
+  ).not.toBeInTheDocument();
   expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   expect(saved.events[0]?.syncStatus).toBe("pending");
 });
@@ -803,7 +806,7 @@ it("quarantines a selected roster through failed verification, then scopes it af
 
   render(<OfflineManifestView />);
   await screen.findByRole("region", { name: "Roll call" });
-  fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
   fireEvent.click(screen.getByRole("button", { name: "Dana Divemaster" }));
   expect(screen.getByRole("heading", { name: "Dana Divemaster" })).toBeVisible();
   await waitFor(() =>
@@ -820,7 +823,9 @@ it("quarantines a selected roster through failed verification, then scopes it af
   await waitFor(() => expect(resolveDeferredIdentity).not.toBeNull());
   await act(async () => rejectSync(new OfflineManifestError("shop_changed")));
   expect(
-    await screen.findByRole("heading", { name: "Checking this device’s shop" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /board/i })).not.toBeInTheDocument();
@@ -830,7 +835,11 @@ it("quarantines a selected roster through failed verification, then scopes it af
   // The pre-mismatch lookup resolves with stale Shop A after invalidation; it
   // must not cache A or release quarantine. A failed fresh lookup stays hidden.
   await act(async () => resolveDeferredIdentity?.(identityResponse("blue-mantis")));
-  expect(screen.getByRole("heading", { name: "Checking this device’s shop" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", {
+      name: staff("shared.offlineManifest.single.tenantChangedHeading"),
+    }),
+  ).toBeInTheDocument();
   allowShopB = true;
   await act(async () => window.dispatchEvent(new Event("online")));
   await waitFor(() =>
@@ -841,7 +850,9 @@ it("quarantines a selected roster through failed verification, then scopes it af
     ),
   );
   expect(
-    await screen.findByRole("heading", { name: "This trip isn’t available here" }),
+    await screen.findByRole("heading", {
+      name: staff("shared.offlineManifest.single.removedOtherShopHeading"),
+    }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Dana Divemaster")).not.toBeInTheDocument();
   expect(syncOfflineManifest).toHaveBeenCalledTimes(1);

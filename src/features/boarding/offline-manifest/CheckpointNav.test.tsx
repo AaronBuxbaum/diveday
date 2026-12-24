@@ -3,12 +3,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { boatSegmentClass } from "@/components/boat-segments";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { OfflineCheckpointNav } from "./CheckpointNav";
 import { controls, savedCopy } from "./section-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The offline checkpoint switch asks before it goes on**: the
@@ -129,7 +132,9 @@ describe("OfflineCheckpointNav", () => {
   it("goes on after Open anyway, and back to the open count after Back", () => {
     const trip = open(twoDiveCopy(), "after_dive_1");
     fireEvent.click(screen.getByRole("button", { name: /after dive 2/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Open anyway" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("manifest.checkpointGap.openAnyway") }),
+    );
     expect(trip.setCheckpoint).toHaveBeenCalledWith("after_dive_2");
     fireEvent.click(screen.getByRole("button", { name: /after dive 2/i }));
     fireEvent.click(screen.getByRole("button", { name: "Back to dive 1" }));
