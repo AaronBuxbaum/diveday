@@ -641,7 +641,9 @@
         "src/db/shop-setup/**/*.test.ts",
         "src/db/shop-setup/**/*.test.tsx",
         "src/db/sites/**/*.test.ts",
-        "src/db/sites/**/*.test.tsx"
+        "src/db/sites/**/*.test.tsx",
+        "src/db/training/**/*.test.ts",
+        "src/db/training/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },
