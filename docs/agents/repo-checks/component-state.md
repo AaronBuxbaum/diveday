@@ -1,6 +1,6 @@
 # component-state
 
-`scripts/check-component-state.mjs` parses each non-test file under `src`, counts the `useState` calls each component or hook makes itself, and refuses one that makes more than five. Files whose largest component was over five when the guard was written are banked in the `component-state` section of `scripts/ratchets.json`: their count may fall and never rise. Bank a fall with `node scripts/check-component-state.mjs --write`.
+`scripts/check-component-state.mjs` parses each non-test file under `src`, counts the `useState` calls each component or hook makes itself, and refuses one that makes more than five. One that needs more says `// state-ok: <why>` above it. A tag with no reason, or with nothing over five below it, is refused.
 
 A screen whose state is many separate values can hold combinations that make no sense. The address search kept its list and its highlighted row apart, so a closed list still had a highlighted row and a screen reader was pointed at an option that was gone.
 
