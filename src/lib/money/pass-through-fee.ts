@@ -1,7 +1,9 @@
 /** A shop-configured charge collected for a third party, such as a park. */
+import { z } from "zod";
 import { isRecord } from "@/lib/platform/unknown-value";
 
-export type PassThroughFee = { name: string; amountCents: number };
+export const passThroughFeeShape = z.strictObject({ name: z.string(), amountCents: z.number() });
+export type PassThroughFee = z.infer<typeof passThroughFeeShape>;
 
 /**
  * Validate a JSON setting at the boundary before it reaches Stripe. Invalid

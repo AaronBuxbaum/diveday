@@ -52,6 +52,7 @@ export async function seedDisconnectedSquareReceipt({ db, shop, actorId, now }: 
       tipCents: 0,
       refundedCents: 0,
       receiptNumber: "TEST",
+      status: "COMPLETED",
     },
     lastSyncedAt: now,
     updatedAt: now,

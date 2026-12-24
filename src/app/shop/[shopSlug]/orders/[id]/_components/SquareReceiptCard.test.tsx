@@ -21,6 +21,7 @@ const evidence = {
   tipCents: 0,
   refundedCents: 0,
   receiptNumber: "ABCD",
+  status: "COMPLETED",
 };
 describe("Square receipt card", () => {
   it("stays out of the way until connected", () => {

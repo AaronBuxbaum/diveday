@@ -1,48 +1,9 @@
-import type { ComputerCsvMapping } from "./options";
-import type { ComputerImportOrigin } from "./providers";
+import type { z } from "zod";
+import type { computerDiveRecord, computerGas, computerSample } from "../computer-dive-record";
 
-/** Parsed evidence only: no field is an operational safety input. */
-type ComputerSourceFormat = "uddf" | "subsurface" | "csv" | "fit";
-export type ComputerSample = { seconds: number; depthMeters: number; temperatureC?: number };
-export type ComputerGas = {
-  id: string;
-  oxygenFraction: number | null;
-  heliumFraction: number | null;
-};
-type ComputerTank = {
-  gasId: string | null;
-  volumeLiters: number | null;
-  startPressureBar: number | null;
-  endPressureBar: number | null;
-};
-export type ParsedComputerDive = {
-  importSource?: ComputerImportOrigin;
-  csvMapping?: ComputerCsvMapping;
-  archiveEntry?: string;
-  archiveEntryHash?: string;
-  archiveEntryRecordIndex?: number;
-  archiveIgnoredEntries?: number;
-  sourceFormat: ComputerSourceFormat;
-  sourceId: string | null;
-  device: string | null;
-  deviceId?: string | null;
-  recordingIndex?: number;
-  localStart: string | null;
-  localDate?: string;
-  startInstant: string | null;
-  offsetMinutes: number | null;
-  durationSeconds: number | null;
-  maxDepthMeters: number | null;
-  samples: ComputerSample[];
-  gases: ComputerGas[];
-  tanks: ComputerTank[];
-  warnings: string[];
-  sourceUnits: {
-    depth: "m" | "ft" | null;
-    temperature: "K" | "C" | "F" | null;
-    pressure: "Pa" | "bar" | "psi" | null;
-  };
-};
+export type ComputerSample = z.infer<typeof computerSample>;
+export type ComputerGas = z.infer<typeof computerGas>;
+export type ParsedComputerDive = z.infer<typeof computerDiveRecord> & { samples: ComputerSample[] };
 export const COMPUTER_IMPORT_LIMITS = {
   fileBytes: 5 * 1024 * 1024,
   dives: 500,

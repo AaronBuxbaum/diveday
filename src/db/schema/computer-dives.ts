@@ -3,16 +3,17 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
+import { z } from "zod";
+import { computerDiveRecord, computerSample } from "@/lib/after-the-dive/computer-dive-record";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf } from "./json";
 
 /** Inert personal instrument evidence. Never a source for operational dive calculations. */
 export const computerImportBatches = pgTable(
@@ -47,7 +48,7 @@ export const computerDives = pgTable(
     personId: uuid("person_id").notNull(),
     batchId: uuid("batch_id").notNull(),
     fingerprint: text("fingerprint").notNull(),
-    record: jsonb("record").$type<Omit<ParsedComputerDive, "samples">>().notNull(),
+    record: jsonOf("record", computerDiveRecord).notNull(),
     annotation: text("annotation").notNull().default(""),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -71,9 +72,7 @@ export const computerDiveProfiles = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id").notNull(),
     diveId: uuid("dive_id").notNull(),
-    samples: jsonb("samples")
-      .$type<Array<{ seconds: number; depthMeters: number; temperatureC?: number }>>()
-      .notNull(),
+    samples: jsonOf("samples", z.array(computerSample)).notNull(),
   },
   (t) => [
     uniqueIndex("computer_dive_profile_unique").on(t.diveId),

@@ -1,8 +1,16 @@
+import { z } from "zod";
 import type { DiveSpecialty } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { isMarineLifeSlug, type MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
-import type { DiveSiteDifficulty } from "./dive-site-difficulty";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "./dive-site-landmarks";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
+import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
+import {
+  isMarineLifeSlug,
+  MARINE_LIFE_CATALOG,
+  type MarineLifeSlug,
+} from "@/lib/sites/marine-life-catalog";
+import { DIVE_SITE_DIFFICULTIES, type DiveSiteDifficulty } from "./dive-site-difficulty";
+import { diveSiteLandmark } from "./dive-site-landmark-shape";
+import { parseDiveSiteLandmarks } from "./dive-site-landmarks";
 import { sameTemplateValue } from "./template-value-comparison";
 
 /** Fields a template snapshot can compare. Conservation guidance is compared but stays local. */
@@ -33,36 +41,38 @@ const DIVE_SITE_TEMPLATE_SYNC_FIELDS = [
 
 export type DiveSiteTemplateField = (typeof DIVE_SITE_TEMPLATE_SYNC_FIELDS)[number];
 
-export type DiveSiteTemplateSnapshot = {
-  description: string | null;
-  locationName: string | null;
-  forecastLatitude: number | null;
-  forecastLongitude: number | null;
-  marineLife: string | null;
-  marineLifeDescription: string | null;
-  difficultyLevel: DiveSiteDifficulty | null;
-  snorkelSuitable: boolean | null;
-  depthMinMeters: number | null;
-  maxDepthMeters: number | null;
-  expectedBottomTimeMinutes: number | null;
-  currentNote: string | null;
-  divePlan: string | null;
-  fitTone: "welcoming" | "demanding" | "unknown" | null;
-  fitNote: string | null;
-  conservationNote: string | null;
-  fieldGuideTipsHeading: string | null;
-  landmarks: DiveSiteLandmark[];
-  minimumCertificationLevel: CertificationLevel | null;
-  requiredSpecialties: DiveSpecialty[];
-  requiresNitrox: boolean;
-  creatures: MarineLifeSlug[];
-};
+const diveSiteTemplateSnapshotShape = z.strictObject({
+  description: z.string().nullable(),
+  locationName: z.string().nullable(),
+  forecastLatitude: z.number().nullable(),
+  forecastLongitude: z.number().nullable(),
+  marineLife: z.string().nullable(),
+  marineLifeDescription: z.string().nullable(),
+  difficultyLevel: z.enum(DIVE_SITE_DIFFICULTIES).nullable(),
+  snorkelSuitable: z.boolean().nullable(),
+  depthMinMeters: z.number().nullable(),
+  maxDepthMeters: z.number().nullable(),
+  expectedBottomTimeMinutes: z.number().nullable(),
+  currentNote: z.string().nullable(),
+  divePlan: z.string().nullable(),
+  fitTone: z.enum(["welcoming", "demanding", "unknown"]).nullable(),
+  fitNote: z.string().nullable(),
+  conservationNote: z.string().nullable(),
+  fieldGuideTipsHeading: z.string().nullable(),
+  landmarks: z.array(diveSiteLandmark),
+  minimumCertificationLevel: z.enum(CERTIFICATION_LEVELS).nullable(),
+  requiredSpecialties: z.array(z.enum(DIVE_SPECIALTIES)),
+  requiresNitrox: z.boolean(),
+  creatures: z.array(z.enum(MARINE_LIFE_CATALOG.map((species) => species.slug))),
+});
+export type DiveSiteTemplateSnapshot = z.infer<typeof diveSiteTemplateSnapshotShape>;
 
 /** One-time inverse of the most recent template pull, kept on the site row. */
-export type DiveSiteTemplateUndo = {
-  sourceTemplateVersion: number;
-  snapshot: DiveSiteTemplateSnapshot;
-};
+export const diveSiteTemplateUndo = z.strictObject({
+  sourceTemplateVersion: z.number(),
+  snapshot: diveSiteTemplateSnapshotShape,
+});
+export type DiveSiteTemplateUndo = z.infer<typeof diveSiteTemplateUndo>;
 
 /** Structural shape accepted from an immutable catalog version. */
 export type DiveSiteTemplateSource = {
@@ -158,8 +168,27 @@ export function diveSiteTemplateSnapshotFromSite(
   site: DiveSiteTemplateSiteRecord,
 ): DiveSiteTemplateSnapshot {
   return {
-    ...site,
+    description: site.description,
+    locationName: site.locationName,
+    forecastLatitude: site.forecastLatitude,
+    forecastLongitude: site.forecastLongitude,
+    marineLife: site.marineLife,
+    marineLifeDescription: site.marineLifeDescription,
+    difficultyLevel: site.difficultyLevel,
+    snorkelSuitable: site.snorkelSuitable,
+    depthMinMeters: site.depthMinMeters,
+    maxDepthMeters: site.maxDepthMeters,
+    expectedBottomTimeMinutes: site.expectedBottomTimeMinutes,
+    currentNote: site.currentNote,
+    divePlan: site.divePlan,
+    fitTone: site.fitTone,
+    fitNote: site.fitNote,
+    conservationNote: site.conservationNote,
+    fieldGuideTipsHeading: site.fieldGuideTipsHeading,
     landmarks: parseDiveSiteLandmarks(site.landmarks),
+    minimumCertificationLevel: site.minimumCertificationLevel,
+    requiredSpecialties: site.requiredSpecialties,
+    requiresNitrox: site.requiresNitrox,
     creatures: [...site.creatures],
   };
 }

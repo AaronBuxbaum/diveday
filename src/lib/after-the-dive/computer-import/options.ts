@@ -1,23 +1,10 @@
 import { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
-import { refuse } from "./types";
+import { type ParsedComputerDive, refuse } from "./types";
 
 /** Explicit staff choices for a generic CSV; this is not a vendor export mapping. */
-export type ComputerCsvMapping = {
-  columns: {
-    date: string;
-    time?: string;
-    duration?: string;
-    maxDepth?: string;
-    utcOffset?: string;
-    device?: string;
-    sourceId?: string;
-  };
-  dateFormat: "iso" | "dmy" | "mdy";
-  durationUnit: "seconds" | "minutes";
-  depthUnit: "m" | "ft";
-};
+export type ComputerCsvMapping = NonNullable<ParsedComputerDive["csvMapping"]>;
 export type ComputerParseOptions = { csvMapping?: ComputerCsvMapping };
 
 const dateFormats = ["iso", "dmy", "mdy"] as const;

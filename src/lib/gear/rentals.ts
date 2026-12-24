@@ -4,10 +4,12 @@
  * but stored in the same catalog ({@link NITROX_CATALOG_ITEM}, {@link shopOffersNitrox}).
  */
 
+import type { z } from "zod";
 import { type ParticipantType, rentsGear, rentsKind } from "@/lib/bookings/participant-types";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { recordFrom } from "@/lib/platform/typed-record";
+import type { rentalPricingShape } from "./rental-pricing-shape";
 
 export type RentableItemKind =
   | "bcd"
@@ -485,14 +487,8 @@ export const CORE_RENTAL_KINDS = [
 ] as const satisfies readonly RentableItemKind[];
 
 /** A shop's rental prices in minor units: a quote only, never inventory. Unpriced items aren't quoted. */
-export type RentalPricing = {
-  /** Price for the full core set (all of {@link CORE_RENTAL_KINDS}). null = no set price. */
-  setCents: number | null;
-  /** Per-piece price for each rentable item. A missing key means "not priced online". */
-  perItemCents: Partial<Record<RentableItemKind, number>>;
-  /** Nitrox surcharge, charged per dive. null = not priced online. */
-  nitroxCents: number | null;
-};
+/** A missing `perItemCents` key is not priced online; `setCents` is the full core set, `nitroxCents` is per dive. */
+export type RentalPricing = z.infer<typeof rentalPricingShape>;
 
 export const EMPTY_RENTAL_PRICING: RentalPricing = {
   setCents: null,

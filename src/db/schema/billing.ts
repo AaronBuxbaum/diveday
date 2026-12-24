@@ -16,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { PRICING_PLAN_SOURCES, PRICING_PLANS } from "@/lib/money/billing/pricing-plans";
 import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
@@ -122,8 +123,10 @@ export const pricingVolumeStatements = pgTable(
     coversTo: timestamp("covers_to", { withTimezone: true }).notNull(),
     currency: currencyCode("currency").notNull().default("usd"),
     /** Retained for original-rate credits. */
-    collections: jsonb("collections")
-      .$type<Array<{ entryId: number; amountCents: number }>>()
+    collections: jsonOf(
+      "collections",
+      z.array(z.strictObject({ entryId: z.number(), amountCents: z.number() })),
+    )
       .notNull()
       .default([]),
     heldCheckouts: jsonOf("held_checkouts", textList).notNull().default([]),
@@ -134,8 +137,12 @@ export const pricingVolumeStatements = pgTable(
     /** In this currency, never repriced at a later rate. */
     feeCreditCarryCents: integer("fee_credit_carry_cents").notNull().default(0),
     /** By original statement, so a replay never credits one twice. */
-    credits: jsonb("credits")
-      .$type<Array<{ statementId: string; basisCents: number; feeCents: number }>>()
+    credits: jsonOf(
+      "credits",
+      z.array(
+        z.strictObject({ statementId: z.string(), basisCents: z.number(), feeCents: z.number() }),
+      ),
+    )
       .notNull()
       .default([]),
     /** Less same-month reversals, in minor units. */

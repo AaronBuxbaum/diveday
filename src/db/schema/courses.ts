@@ -4,7 +4,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   uniqueIndex,
@@ -13,12 +12,12 @@ import {
 import { z } from "zod";
 import { RENTABLE_ITEMS } from "@/lib/gear/rentals";
 import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
-import type { CourseTemplateSnapshot } from "@/lib/training/course-template-sync";
-import type {
-  CourseFaq,
-  CourseGalleryPhoto,
-  CourseLearningMaterial,
-  CourseScheduleDay,
+import { courseTemplateSnapshotShape } from "@/lib/training/course-template-sync";
+import {
+  courseFaq,
+  courseGalleryPhoto,
+  courseLearningMaterial,
+  courseScheduleDay,
 } from "@/lib/training/courses";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationLevel, peopleWithRemoved, shops } from "./core";
@@ -47,7 +46,7 @@ export const courses = pgTable(
      */
     sourceTemplateSlug: text("source_template_slug"),
     sourceTemplateVersion: integer("source_template_version"),
-    sourceTemplateSnapshot: jsonb("source_template_snapshot").$type<CourseTemplateSnapshot>(),
+    sourceTemplateSnapshot: jsonOf("source_template_snapshot", courseTemplateSnapshotShape),
     /**
      * Shop-scoped, so two shops can publish the same path.
      */
@@ -63,7 +62,7 @@ export const courses = pgTable(
     /**
      * One object per photo, so a photo and its caption never drift apart.
      */
-    galleryPhotos: jsonb("gallery_photos").$type<CourseGalleryPhoto[]>().notNull().default([]),
+    galleryPhotos: jsonOf("gallery_photos", z.array(courseGalleryPhoto)).notNull().default([]),
     durationText: text("duration_text"),
     groupSizeText: text("group_size_text"),
     minimumAge: integer("minimum_age"),
@@ -71,15 +70,14 @@ export const courses = pgTable(
     prerequisiteNote: text("prerequisite_note"),
     includes: jsonOf("includes", textList).notNull().default([]),
     excludes: jsonOf("excludes", textList).notNull().default([]),
-    scheduleDays: jsonb("schedule_days").$type<CourseScheduleDay[]>().notNull().default([]),
-    faqs: jsonb("faqs").$type<CourseFaq[]>().notNull().default([]),
+    scheduleDays: jsonOf("schedule_days", z.array(courseScheduleDay)).notNull().default([]),
+    faqs: jsonOf("faqs", z.array(courseFaq)).notNull().default([]),
     /**
      * **What a student works through before the first day** (ADR 20261008-course-learning-materials).
      * Shop content, never synced from a template; read through `readLearningMaterials` so only https
      * links reach a diver.
      */
-    learningMaterials: jsonb("learning_materials")
-      .$type<CourseLearningMaterial[]>()
+    learningMaterials: jsonOf("learning_materials", z.array(courseLearningMaterial))
       .notNull()
       .default([]),
     /**

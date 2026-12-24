@@ -444,8 +444,10 @@ export const executedDives = pgTable(
     /** Explicit field-level omissions, e.g. `max_depth`, rather than fake zeroes. */
     notRecorded: jsonOf("not_recorded", textList).notNull().default([]),
     observedSpeciesSlug: text("observed_species_slug"),
-    observedSpeciesEntries: jsonb("observed_species_entries")
-      .$type<{ slug: string | null; name: string | null }[]>()
+    observedSpeciesEntries: jsonOf(
+      "observed_species_entries",
+      z.array(z.strictObject({ slug: z.string().nullable(), name: z.string().nullable() })),
+    )
       .notNull()
       .default([]),
     /**

@@ -1,14 +1,4 @@
-/** A user-chosen logbook origin, never proof that the vendor produced an uploaded file. */
-const COMPUTER_LOGBOOK_PROVIDERS = [
-  "generic",
-  "oceanic",
-  "padi",
-  "ssi",
-  "garmin",
-  "shearwater",
-  "subsurface",
-  "suunto",
-] as const;
+import { COMPUTER_LOGBOOK_PROVIDERS } from "../computer-dive-record";
 
 export type ComputerLogbookProvider = (typeof COMPUTER_LOGBOOK_PROVIDERS)[number];
 export type ComputerImportOrigin = { provider: ComputerLogbookProvider; beta: true };

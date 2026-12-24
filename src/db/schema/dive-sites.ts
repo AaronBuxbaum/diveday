@@ -6,7 +6,6 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -16,10 +15,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { diveSiteLandmark } from "@/lib/sites/dive-site-landmark-shape";
-import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
-import type { DiveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
+import { routePoint } from "@/lib/sites/dive-site-route-shape";
+import { diveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
 import { appNowTimestamp, sameShopKey } from "./columns";
-import { type certificationLevel, type diveSpecialty, peopleWithRemoved, shops } from "./core";
+import { certificationLevel, diveSpecialty, peopleWithRemoved, shops } from "./core";
 import { jsonOf, textList } from "./json";
 import { requirementColumns } from "./requirement";
 
@@ -62,7 +61,7 @@ export const diveSites = pgTable(
     sourceTemplateId: uuid("source_template_id"),
     sourceTemplateVersion: integer("source_template_version"),
     /** For a one-time undo. */
-    templateUpdateUndo: jsonb("template_update_undo").$type<DiveSiteTemplateUndo>(),
+    templateUpdateUndo: jsonOf("template_update_undo", diveSiteTemplateUndo),
     /**
      * `COLLATE "und-x-icu"` in the database, set by the baseline migration as Drizzle cannot say it
      * (`name-collation.test.ts`).
@@ -147,7 +146,7 @@ export const diveSites = pgTable(
      * point and `route_zoom`, never lat/long; the editor never pans, so the frame is reproducible.
      * Empty is no route (`src/lib/sites/dive-site-route.ts`).
      */
-    routePoints: jsonb("route_points").$type<{ x: number; y: number }[]>().notNull().default([]),
+    routePoints: jsonOf("route_points", z.array(routePoint)).notNull().default([]),
     routeLabel: text("route_label"),
     routeNote: text("route_note"),
     /** The route must render at the zoom it was drawn at. */
@@ -238,38 +237,39 @@ export const globalDiveSites = pgTable("global_dive_sites", {
  * A whole briefing, so a shop can take a template without finishing it by hand. `creatureSlugs`
  * names catalog rows; the import copies their words onto the shop's rows.
  */
-export type GlobalDiveSiteBriefing = {
-  name: string;
-  description?: string;
-  locationName?: string;
-  forecastLatitude?: number;
-  forecastLongitude?: number;
-  satelliteImageUrl?: string;
-  routeImageUrl?: string;
-  imageUrls?: string[];
-  marineLife?: string;
-  marineLifeDescription?: string;
-  conservationNote?: string;
-  difficultyLevel?: (typeof diveSiteDifficulty.enumValues)[number];
+const globalDiveSiteBriefing = z.strictObject({
+  name: z.string(),
+  description: z.string().optional(),
+  locationName: z.string().optional(),
+  forecastLatitude: z.number().optional(),
+  forecastLongitude: z.number().optional(),
+  satelliteImageUrl: z.string().optional(),
+  routeImageUrl: z.string().optional(),
+  imageUrls: z.array(z.string()).optional(),
+  marineLife: z.string().optional(),
+  marineLifeDescription: z.string().optional(),
+  conservationNote: z.string().optional(),
+  difficultyLevel: z.enum(diveSiteDifficulty.enumValues).optional(),
   /** Absent when the template does not know. */
-  snorkelSuitable?: boolean;
+  snorkelSuitable: z.boolean().optional(),
   /** Absent on newer published versions. */
-  depthRange?: string;
-  depthMinMeters?: number;
-  maxDepthMeters?: number;
-  expectedBottomTimeMinutes?: number;
-  currentNote?: string;
-  divePlan?: string;
-  fitTone?: (typeof diveSiteFitTone.enumValues)[number];
-  fitNote?: string;
-  fieldGuideTipsHeading?: string;
-  landmarks?: DiveSiteLandmark[];
+  depthRange: z.string().optional(),
+  depthMinMeters: z.number().optional(),
+  maxDepthMeters: z.number().optional(),
+  expectedBottomTimeMinutes: z.number().optional(),
+  currentNote: z.string().optional(),
+  divePlan: z.string().optional(),
+  fitTone: z.enum(diveSiteFitTone.enumValues).optional(),
+  fitNote: z.string().optional(),
+  fieldGuideTipsHeading: z.string().optional(),
+  landmarks: z.array(diveSiteLandmark).optional(),
   /** Resolved to the shop's own field-guide rows at import. */
-  creatureSlugs?: string[];
-  minimumCertificationLevel?: (typeof certificationLevel.enumValues)[number];
-  requiredSpecialties?: (typeof diveSpecialty.enumValues)[number][];
-  requiresNitrox?: boolean;
-};
+  creatureSlugs: z.array(z.string()).optional(),
+  minimumCertificationLevel: z.enum(certificationLevel.enumValues).optional(),
+  requiredSpecialties: z.array(z.enum(diveSpecialty.enumValues)).optional(),
+  requiresNitrox: z.boolean().optional(),
+});
+export type GlobalDiveSiteBriefing = z.infer<typeof globalDiveSiteBriefing>;
 
 /** Immutable published snapshots. */
 export const globalDiveSiteVersions = pgTable(
@@ -280,7 +280,7 @@ export const globalDiveSiteVersions = pgTable(
       .notNull()
       .references(() => globalDiveSites.id),
     version: integer("version").notNull(),
-    briefing: jsonb("briefing").$type<GlobalDiveSiteBriefing>().notNull(),
+    briefing: jsonOf("briefing", globalDiveSiteBriefing).notNull(),
     publishedAt: appNowTimestamp("published_at").notNull(),
   },
   (table) => [

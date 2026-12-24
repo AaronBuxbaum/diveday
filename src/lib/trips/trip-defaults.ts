@@ -1,12 +1,15 @@
+import { z } from "zod";
+
 /** Values copied from a shop when a departure is made, in shop currency minor units. */
-export type TripDefaults = {
-  depositCents: number | null;
-  cancellationWindowHours: number | null;
-  minimumBookings: number | null;
-  snorkelerPriceCents: number | null;
-  riderPriceCents: number | null;
-  lensId: string | null;
-};
+export const tripDefaultsShape = z.strictObject({
+  depositCents: z.number().nullable(),
+  cancellationWindowHours: z.number().nullable(),
+  minimumBookings: z.number().nullable(),
+  snorkelerPriceCents: z.number().nullable(),
+  riderPriceCents: z.number().nullable(),
+  lensId: z.string().nullable(),
+});
+export type TripDefaults = z.infer<typeof tripDefaultsShape>;
 
 export const EMPTY_TRIP_DEFAULTS: TripDefaults = {
   depositCents: null,
