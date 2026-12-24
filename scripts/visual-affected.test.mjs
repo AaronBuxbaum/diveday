@@ -8,27 +8,31 @@ import { describe, expect, it, vi } from "vitest";
 
 import { moduleIndex } from "./symbol-reach.mjs";
 import {
-  captureSpans,
-  changedLines,
-  changedMessageKeys,
-  changedRoutes,
-  covers,
   diffContext,
   expectedCaptureTestIds,
   FULL_SHARDS,
   filterReport,
-  helperBodies,
   lightGrep,
   lightOnly,
-  literalPaths,
-  messageConsumers,
-  packageJsonReach,
   SMOKE,
   selectCaptureFiles,
   selectCaptures,
   shardCount,
   THEME,
 } from "./visual-affected.mjs";
+import {
+  captureSpans,
+  changedLines,
+  covers,
+  helperBodies,
+  literalPaths,
+} from "./visual-capture-source.mjs";
+import {
+  changedMessageKeys,
+  changedRoutes,
+  messageConsumers,
+  packageJsonReach,
+} from "./visual-diff-reach.mjs";
 import { visualSpecs } from "./visual-specs.mjs";
 
 /** A `playwright test --list --reporter=json` report of two describes, as the real one nests. */
