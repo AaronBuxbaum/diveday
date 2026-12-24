@@ -25,6 +25,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment, insertBooking } from "@/test/rows";
 import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
 import { crewSubject } from "./roll-call-subject";
 
@@ -459,16 +460,13 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
     const [staffer] = await listStaff(db, shopId);
     if (!staffer) throw new Error("seeded staff missing");
     if (assigned) {
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shopId, tripId, personId: staffer.person.id })
-        .onConflictDoNothing();
+      await ensureTripAssignment(db, { shopId: shopId, tripId, personId: staffer.person.id });
     }
-    const [seat] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId, tripId, personId: staffer.person.id, status: "booked" })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("setup crew seat failed");
+    const seat = await insertBooking(
+      db,
+      { shopId, tripId, personId: staffer.person.id },
+      { status: "booked" },
+    );
     return { personId: staffer.person.id, bookingId: seat.id };
   }
 

@@ -1,16 +1,18 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertBooking,
+  insertEach,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import {
   addBuddyTeamMember,
   dissolveBuddyTeam,
@@ -21,56 +23,44 @@ import {
 type Operation = "form" | "add" | "remove" | "dissolve";
 async function fixture(operation: Operation) {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Repoint shop", slug: "repoint-race", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [owner, first, namesake, second, third] = await pg.db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Owner" },
-      { shopId: shop.id, fullName: "Alex Kim" },
-      { shopId: shop.id, fullName: "Alex Kim" },
-      { shopId: shop.id, fullName: "Other Diver" },
-      { shopId: shop.id, fullName: "Third Diver" },
-    ])
-    .returning();
-  if (!owner || !first || !namesake || !second || !third) throw new Error("people missing");
-  await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
-  await pg.db
-    .insert(userAccounts)
-    .values({ personId: owner.id, email: "owner@example.com", hashedPassword: "unused" });
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
+  const shop = await insertShop(pg.db, {
+    name: "Repoint shop",
+    slug: "repoint-race",
+    timezone: "UTC",
+  });
+  const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: [] });
+  const first = await insertPerson(pg.db, shop.id, { fullName: "Alex Kim" });
+  const namesake = await insertPerson(pg.db, shop.id, { fullName: "Alex Kim" });
+  const second = await insertPerson(pg.db, shop.id, { fullName: "Other Diver" });
+  const third = await insertPerson(pg.db, shop.id, { fullName: "Third Diver" });
+  await insertRoles(pg.db, owner.id, "owner");
+  await insertUserAccount(pg.db, owner.id, {
+    email: "owner@example.com",
+    hashedPassword: "unused",
+  });
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Reef trip",
+    startsAt: new Date("2031-05-12T13:00:00Z"),
+    endsAt: new Date("2031-05-12T17:00:00Z"),
+    capacity: 6,
+  });
+  const seats = await insertEach(
+    [first, second, third].map((person, index) => ({
       shopId: shop.id,
-      title: "Reef trip",
-      startsAt: new Date("2031-05-12T13:00:00Z"),
-      endsAt: new Date("2031-05-12T17:00:00Z"),
-      capacity: 6,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
-  const seats = await pg.db
-    .insert(bookings)
-    .values(
-      [first, second, third].map((person, index) => ({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        status: "booked" as const,
-        bookedAs: "diver" as const,
-        participantType: "diver" as const,
-        ...(index === 0
-          ? {
-              identityUnconfirmedAt: nowDate(),
-              identityBookedAs: "Alex Kim",
-            }
-          : {}),
-      })),
-    )
-    .returning();
+      tripId: trip.id,
+      personId: person.id,
+      status: "booked" as const,
+      bookedAs: "diver" as const,
+      participantType: "diver" as const,
+      ...(index === 0
+        ? {
+            identityUnconfirmedAt: nowDate(),
+            identityBookedAs: "Alex Kim",
+          }
+        : {}),
+    })),
+    (row) => insertBooking(pg.db, row),
+  );
   const members = seats.map((seat) => ({ kind: "diver" as const, bookingId: seat.id }));
   if (!members[0] || !members[2]) throw new Error("seats missing");
   const common = { shopId: shop.id, tripId: trip.id, recordedByPersonId: owner.id };

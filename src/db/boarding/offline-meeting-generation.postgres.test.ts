@@ -1,13 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { appDb } from "@/test/app-db";
+import { ensureTripAssignment } from "@/test/rows";
 import "@/test/harness";
 import { moveBooking } from "@/db/bookings/bookings";
 import {
   bookings,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
-  tripAssignments,
   tripScheduleDays,
   tripsWithDeleted,
 } from "@/db/schema";
@@ -417,10 +417,11 @@ describePostgres("witnessed offline projection", () => {
     const [subject] = await getTripRoster(pg.db, shop.id, trip.id);
     const owner = (await listStaff(pg.db, shop.id)).find((staff) => staff.roles.includes("owner"));
     if (!subject || !owner) throw new Error("fixture missing");
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: subject.booking.personId })
-      .onConflictDoNothing();
+    await ensureTripAssignment(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: subject.booking.personId,
+    });
     await seedRollCallEvidence(pg.db, {
       shopId: shop.id,
       tripId: trip.id,

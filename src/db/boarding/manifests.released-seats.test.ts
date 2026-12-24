@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, tripAssignments } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in/store";
 import { markBookingNoShow } from "@/features/boarding/no-show";
 import { nowMs } from "@/lib/time/clock";
+import { ensureTripAssignment, insertBooking } from "@/test/rows";
 import {
   clearAnswers,
   manifestContext,
@@ -411,21 +412,12 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
    */
   it("takes a released seat back when the crew board the staffer the counter wrote off", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: reef.id,
-        personId: staff.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("expected the crew member's own seat");
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
+    const seat = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: reef.id, personId: staff.id },
+      { status: "booked" },
+    );
 
     expect(
       await markBookingNoShow(db, {
@@ -464,21 +456,12 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
    */
   it("takes a released seat back when the crew record a staffer missing after a dive", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: reef.id,
-        personId: staff.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("expected the crew member's own seat");
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
+    const seat = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: reef.id, personId: staff.id },
+      { status: "booked" },
+    );
 
     expect(
       await markBookingNoShow(db, {
@@ -518,21 +501,12 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
    */
   it("leaves a released seat released when the crew agree the staffer never sailed", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: reef.id,
-        personId: staff.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("expected the crew member's own seat");
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
+    const seat = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: reef.id, personId: staff.id },
+      { status: "booked" },
+    );
 
     expect(
       await markBookingNoShow(db, {
@@ -639,21 +613,12 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
    */
   it("leaves a canceled seat canceled when the crew board its holder", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: reef.id,
-        personId: staff.id,
-        status: "cancelled",
-      })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("expected the crew member's canceled seat");
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
+    const seat = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: reef.id, personId: staff.id },
+      { status: "cancelled" },
+    );
 
     await expect(
       recordCrewRollCall(db, {
@@ -679,21 +644,12 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const other = trips.find((trip) => trip.id !== reef.id);
     if (!other) throw new Error("expected a second demo departure");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
-    const [elsewhere] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: other.id,
-        personId: staff.id,
-        status: "no_show",
-      })
-      .returning({ id: bookings.id });
-    if (!elsewhere) throw new Error("expected the staffer's seat on the other departure");
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
+    const elsewhere = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: other.id, personId: staff.id },
+      { status: "no_show" },
+    );
 
     await expect(
       recordCrewRollCall(db, {

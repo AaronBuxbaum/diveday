@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import { cards, courses, tripAssignments } from "@/db/schema";
+import { cards, courses } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { issueShopCard, reviewCard } from "./readiness";
 
 const ctx = fileScopedShopContext();
@@ -39,9 +40,11 @@ describe("issueShopCard (issue #717)", () => {
     if (!trip) throw new Error("failed to create course trip");
     // The booking gate refuses course_unstaffed with no instructor rostered —
     // orthogonal to what this describe block is testing, so roster one first.
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: instructor.person.id,
+    });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,
@@ -270,9 +273,11 @@ describe("issueShopCard / issueShopCard (issue #975)", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("failed to create course trip");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: instructor.person.id,
+    });
     const party = await createBookingParty(db, [
       {
         actor: "staff" as const,

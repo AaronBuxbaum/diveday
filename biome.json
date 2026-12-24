@@ -645,7 +645,9 @@
         "src/db/training/**/*.test.ts",
         "src/db/training/**/*.test.tsx",
         "src/db/after-the-dive/**/*.test.ts",
-        "src/db/after-the-dive/**/*.test.tsx"
+        "src/db/after-the-dive/**/*.test.tsx",
+        "src/db/boarding/**/*.test.ts",
+        "src/db/boarding/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

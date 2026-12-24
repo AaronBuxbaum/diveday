@@ -1,28 +1,32 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { reviewCard } from "./card-review";
 
 const ctx = fileScopedShopContext();
 
 async function pendingCards() {
   const { db, shop } = ctx;
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Una Reviewed", email: "una-reviewed@example.com" })
-    .returning();
-  if (!diver) throw new Error("diver insert failed");
+  const diver = await insertPerson(db, shop.id, {
+    fullName: "Una Reviewed",
+    email: "una-reviewed@example.com",
+  });
   const base = { shopId: shop.id, personId: diver.id, agency: "padi" as const };
-  const [level, specialty, nitrox] = await db
-    .insert(cards)
-    .values([
-      { ...base, kind: "level", level: "open_water", identifier: "UR-L" },
-      { ...base, kind: "specialty", specialty: "deep", identifier: "UR-S" },
-      { ...base, kind: "nitrox", identifier: "UR-N" },
-    ])
-    .returning();
-  if (!level || !specialty || !nitrox) throw new Error("card insert failed");
+  const level = await insertCard(db, {
+    ...base,
+    kind: "level",
+    level: "open_water",
+    identifier: "UR-L",
+  });
+  const specialty = await insertCard(db, {
+    ...base,
+    kind: "specialty",
+    specialty: "deep",
+    identifier: "UR-S",
+  });
+  const nitrox = await insertCard(db, { ...base, kind: "nitrox", identifier: "UR-N" });
   return { db, shop, diver, level, specialty, nitrox };
 }
 

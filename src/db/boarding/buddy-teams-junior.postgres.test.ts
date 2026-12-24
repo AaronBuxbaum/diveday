@@ -1,19 +1,20 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookings,
-  cards,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { prepareContactImport } from "@/test/import-fixture";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertBooking,
+  insertCard,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { commitContactImport } from "@/test/words-wiring";
 import {
@@ -28,59 +29,45 @@ import { createCard } from "./readiness";
 describePostgres("one-tap party decisions against junior evidence changes", () => {
   async function fixture() {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Race shop", slug: "race-shop", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
-    const [staff] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff" })
-      .returning();
-    if (!staff) throw new Error("staff missing");
-    await pg.db.insert(personRoles).values({ personId: staff.id, role: "owner" });
-    await pg.db
-      .insert(userAccounts)
-      .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
+    const shop = await insertShop(pg.db, { name: "Race shop", slug: "race-shop", timezone: "UTC" });
+    const staff = await insertPerson(pg.db, shop.id, { fullName: "Staff", roles: ["owner"] });
+    await insertUserAccount(pg.db, staff.id, {
+      email: "owner@example.com",
+      hashedPassword: "unused",
+    });
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Race trip",
+      startsAt: new Date("2031-05-12T13:00:00Z"),
+      endsAt: new Date("2031-05-12T17:00:00Z"),
+      capacity: 6,
+    });
+    const first = await insertPerson(pg.db, shop.id, {
+      fullName: "One",
+      email: "one@example.com",
+      dateOfBirth: "1990-01-01",
+    });
+    const second = await insertPerson(pg.db, shop.id, {
+      fullName: "Two",
+      dateOfBirth: "1991-01-01",
+    });
+    const card = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
         shopId: shop.id,
-        title: "Race trip",
-        startsAt: new Date("2031-05-12T13:00:00Z"),
-        endsAt: new Date("2031-05-12T17:00:00Z"),
-        capacity: 6,
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
-    const [first, second] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "One", email: "one@example.com", dateOfBirth: "1990-01-01" },
-        { shopId: shop.id, fullName: "Two", dateOfBirth: "1991-01-01" },
-      ])
-      .returning();
-    if (!first || !second) throw new Error("divers missing");
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: first.id,
-          agency: "naui",
-          level: "open_water",
-          identifier: "ONE",
-          status: "verified",
-          reviewedByPersonId: staff.id,
-          juniorStatus: "full",
-          juniorStatusVerifiedAt: nowDate(),
-          juniorStatusVerifiedByPersonId: staff.id,
-        }),
-      )
-      .returning();
-    if (!card) throw new Error("card missing");
-    await pg.db.insert(cards).values(
+        personId: first.id,
+        agency: "naui",
+        level: "open_water",
+        identifier: "ONE",
+        status: "verified",
+        reviewedByPersonId: staff.id,
+        juniorStatus: "full",
+        juniorStatusVerifiedAt: nowDate(),
+        juniorStatusVerifiedByPersonId: staff.id,
+      }),
+    );
+    await insertCard(
+      pg.db,
       wholeCard({
         kind: "level",
         shopId: shop.id,
@@ -95,27 +82,16 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
         juniorStatusVerifiedByPersonId: staff.id,
       }),
     );
-    const [lead] = await pg.db
-      .insert(bookings)
-      .values({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: first.id,
-        status: "booked",
-        bookedAs: "diver",
-        participantType: "diver",
-      })
-      .returning();
-    if (!lead) throw new Error("booking missing");
-    await pg.db.insert(bookings).values({
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: second.id,
-      status: "booked",
-      bookedAs: "diver",
-      participantType: "diver",
-      partyLeadBookingId: lead.id,
-    });
+    const lead = await insertBooking(
+      pg.db,
+      { shopId: shop.id, tripId: trip.id, personId: first.id },
+      { status: "booked" },
+    );
+    await insertBooking(
+      pg.db,
+      { shopId: shop.id, tripId: trip.id, personId: second.id },
+      { status: "booked", partyLeadBookingId: lead.id },
+    );
     return { pg, shop, trip, first, staff, card };
   }
 
@@ -232,25 +208,23 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
   for (const change of ["date of birth", "card status", "new card", "restored card"] as const) {
     it(`refuses an in-flight ${change} correction and then plans from the committed facts`, async () => {
       const { pg, shop, trip, first, staff, card } = await fixture();
-      const [deleted] =
+      const deleted =
         change === "restored card"
-          ? await pg.db
-              .insert(cards)
-              .values(
-                wholeCard({
-                  kind: "level",
-                  shopId: shop.id,
-                  personId: first.id,
-                  agency: "sdi",
-                  level: "open_water",
-                  identifier: "RESTORED",
-                  status: "verified",
-                  reviewedByPersonId: staff.id,
-                  deletedAt: nowDate(),
-                }),
-              )
-              .returning()
-          : [];
+          ? await insertCard(
+              pg.db,
+              wholeCard({
+                kind: "level",
+                shopId: shop.id,
+                personId: first.id,
+                agency: "sdi",
+                level: "open_water",
+                identifier: "RESTORED",
+                status: "verified",
+                reviewedByPersonId: staff.id,
+                deletedAt: nowDate(),
+              }),
+            )
+          : undefined;
       let release!: () => void;
       let ready!: () => void;
       const held = new Promise<void>((resolve) => {
@@ -281,7 +255,8 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
             .from(peopleWithRemoved)
             .where(eq(peopleWithRemoved.id, first.id))
             .for("no key update");
-          await tx.insert(cards).values(
+          await insertCard(
+            tx,
             wholeCard({
               kind: "level",
               shopId: shop.id,
@@ -329,25 +304,22 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
 
   it("makes actual card insertion and restoration writers participate in the person lock", async () => {
     const { pg, shop, first, staff } = await fixture();
-    const [deleted] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: first.id,
-          agency: "sdi",
-          level: "open_water",
-          identifier: "RESTORE",
-          status: "verified",
-          reviewedByPersonId: staff.id,
-          deletedAt: nowDate(),
-          deletedByPersonId: staff.id,
-          deletionKind: "staff",
-        }),
-      )
-      .returning();
-    if (!deleted) throw new Error("deleted card missing");
+    const deleted = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: first.id,
+        agency: "sdi",
+        level: "open_water",
+        identifier: "RESTORE",
+        status: "verified",
+        reviewedByPersonId: staff.id,
+        deletedAt: nowDate(),
+        deletedByPersonId: staff.id,
+        deletionKind: "staff",
+      }),
+    );
     const gate = await holdRowLock(
       pg,
       sql`select id from people where id = ${first.id} for no key update`,
@@ -430,59 +402,46 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
 describePostgres("one-tap planning against erasure", () => {
   it("does not deadlock erasing the sole diver of a private departure", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Erasure shop", slug: "erasure-race", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
-    const [staff, diver] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Owner" },
-        { shopId: shop.id, fullName: "Maya Stone", dateOfBirth: "1990-01-01" },
-      ])
-      .returning();
-    if (!staff || !diver) throw new Error("people missing");
-    await pg.db.insert(personRoles).values({ personId: staff.id, role: "owner" });
-    await pg.db
-      .insert(userAccounts)
-      .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Maya Stone charter",
-        isPrivate: true,
-        startsAt: new Date("2031-05-12T13:00:00Z"),
-        endsAt: new Date("2031-05-12T17:00:00Z"),
-        capacity: 6,
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
-    await pg.db.insert(bookings).values({
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: diver.id,
-      status: "booked",
-      bookedAs: "diver",
-      participantType: "diver",
+    const shop = await insertShop(pg.db, {
+      name: "Erasure shop",
+      slug: "erasure-race",
+      timezone: "UTC",
     });
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: diver.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: "CARD",
-          status: "verified",
-          reviewedByPersonId: staff.id,
-        }),
-      )
-      .returning();
-    if (!card) throw new Error("card missing");
+    const staff = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: [] });
+    const diver = await insertPerson(pg.db, shop.id, {
+      fullName: "Maya Stone",
+      dateOfBirth: "1990-01-01",
+    });
+    await insertRoles(pg.db, staff.id, "owner");
+    await insertUserAccount(pg.db, staff.id, {
+      email: "owner@example.com",
+      hashedPassword: "unused",
+    });
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Maya Stone charter",
+      isPrivate: true,
+      startsAt: new Date("2031-05-12T13:00:00Z"),
+      endsAt: new Date("2031-05-12T17:00:00Z"),
+      capacity: 6,
+    });
+    await insertBooking(
+      pg.db,
+      { shopId: shop.id, tripId: trip.id, personId: diver.id },
+      { status: "booked" },
+    );
+    const card = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: diver.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: "CARD",
+        status: "verified",
+        reviewedByPersonId: staff.id,
+      }),
+    );
     const gate = await holdRowLock(
       pg,
       sql`select id from cards where id = ${card.id} and kind = 'level' for update`,

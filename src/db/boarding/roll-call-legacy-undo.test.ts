@@ -1,11 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookings,
-  rollCallEventsBothSubjects,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   issueOfflineManifestSnapshot,
@@ -14,6 +9,7 @@ import {
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
+import { ensureTripAssignment, insertBooking } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
@@ -28,29 +24,20 @@ async function scenario(role: "diver" | "crew") {
   const now = nowDate();
   let bookingId = booking.booking.id;
   if (role === "crew") {
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
     const existing = await db
       .select({ id: bookings.id })
       .from(bookings)
       .where(and(eq(bookings.tripId, reef.id), eq(bookings.personId, staff.id)));
     const seat =
       existing[0] ??
-      (
-        await db
-          .insert(bookings)
-          .values({
-            shopId: shop.id,
-            tripId: reef.id,
-            personId: staff.id,
-            bookedAs: "diver",
-            status: "booked",
-          })
-          .returning({ id: bookings.id })
-      )[0];
-    if (!seat) throw new Error("crew seat missing");
+      (await insertBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        personId: staff.id,
+        bookedAs: "diver",
+        status: "booked",
+      }));
     bookingId = seat.id;
   }
   await db

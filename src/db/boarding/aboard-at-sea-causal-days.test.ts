@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { bookings, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { insertBooking } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { aboardAtSeaBookingIds } from "./aboard-at-sea";
 import { getTripManifest } from "./manifests";
@@ -34,11 +35,11 @@ for (const role of ["diver", "crew"] as const) {
         .where(and(eq(bookings.tripId, reef.id), eq(bookings.personId, crewId)));
       if (existing) bookingId = existing.id;
       else {
-        const [created] = await db
-          .insert(bookings)
-          .values({ shopId: shop.id, tripId: reef.id, personId: crewId, bookedAs: "diver" })
-          .returning({ id: bookings.id });
-        if (!created) throw new Error("fixture crew passenger missing");
+        const created = await insertBooking(db, {
+          shopId: shop.id,
+          tripId: reef.id,
+          personId: crewId,
+        });
         bookingId = created.id;
       }
     }

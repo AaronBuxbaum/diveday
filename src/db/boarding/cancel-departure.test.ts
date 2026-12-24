@@ -8,6 +8,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import { cancelDeparture } from "./aboard-at-sea";
 import { crewSubject } from "./roll-call-subject";
 
@@ -79,10 +80,7 @@ describe("cancelDeparture refuses a boat that may be on the water", () => {
   async function crewMember(db: AppDb, shopId: string, tripId: string) {
     const [staff] = await listStaff(db, shopId);
     if (!staff) throw new Error("expected seeded staff missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shopId, tripId, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shopId, tripId, personId: staff.person.id });
     return staff.person.id;
   }
 

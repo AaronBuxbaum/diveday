@@ -1,13 +1,8 @@
 import { expect, it } from "vitest";
-import {
-  incidentAlertRecipients,
-  incidentReports,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { incidentAlertRecipients, incidentReports } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { claimAlarmText, claimAllClearText, recordAlarmAttempt } from "./incident-alert-recipients";
 
 /** Many passes claiming one owner's text at once, each on its own connection: PGlite has only one. */
@@ -15,25 +10,14 @@ describePostgres("a text claim under contention", () => {
   it("gives each text to exactly one of eight passes", async () => {
     const pg = await postgresTestDb();
     const { db } = pg;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Claim Race", slug: "claim-race", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!shop) throw new Error("shop not written");
-    const [owner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Sal Rivera" })
-      .returning({ id: peopleWithRemoved.id });
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Reef",
-        capacity: 12,
-        startsAt: nowDate(),
-        endsAt: new Date(nowDate().getTime() + 3_600_000),
-      })
-      .returning({ id: tripsWithDeleted.id });
+    const shop = await insertShop(db, { name: "Claim Race", slug: "claim-race", timezone: "UTC" });
+    const owner = await insertPerson(db, shop.id, { fullName: "Sal Rivera" });
+    const trip = await insertTrip(db, shop.id, {
+      title: "Reef",
+      capacity: 12,
+      startsAt: nowDate(),
+      endsAt: new Date(nowDate().getTime() + 3_600_000),
+    });
     if (!owner || !trip) throw new Error("departure not written");
     const passes = Array.from({ length: 8 }, () => pg.connect());
     const winners = (claims: boolean[]) => claims.filter(Boolean).length;
