@@ -3,6 +3,7 @@ import {
   type LogbookProviderErrorCode,
   type LogbookTokens,
 } from "@/features/after-the-dive/logbook-connections/provider";
+import { failAfter } from "@/lib/platform/deadline";
 import { isRecord } from "@/lib/platform/unknown-value";
 import { HAS_C0_SPACE_OR_DEL } from "@/lib/text/control-characters";
 
@@ -115,22 +116,15 @@ export async function providerRequest(
   expectJson = true,
 ): Promise<unknown> {
   if (!ENDPOINTS.has(url)) throw new LogbookProviderError("invalid_configuration");
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    // effect-ok: over the limit when the rule was set
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new LogbookProviderError("timeout"));
-    }, REQUEST_TIMEOUT_MS);
-  });
   try {
-    return await Promise.race([
-      (async () => {
+    return await failAfter(
+      REQUEST_TIMEOUT_MS,
+      () => new LogbookProviderError("timeout"),
+      async (signal) => {
         const response = await fetcher(url, {
           ...init,
           redirect: "error",
-          signal: controller.signal,
+          signal: signal,
           cache: "no-store",
           credentials: "omit",
           referrerPolicy: "no-referrer",
@@ -149,17 +143,12 @@ export async function providerRequest(
           if (response.status === 202) throw new LogbookProviderError("invalid_response");
           return null;
         }
-        return readJson(response, controller.signal);
-      })(),
-      deadline,
-    ]);
+        return readJson(response, signal);
+      },
+    );
   } catch (error) {
-    if (controller.signal.aborted) throw new LogbookProviderError("timeout");
     if (error instanceof LogbookProviderError) throw error;
     throw new LogbookProviderError("network_error");
-  } finally {
-    clearTimeout(timer);
-    controller.abort();
   }
 }
 

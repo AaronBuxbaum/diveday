@@ -126,7 +126,7 @@ export function fetchOverNode(
           }
         },
       );
-      // effect-ok: over the limit when the rule was set
+      // effect-ok: Node's socket idle timeout on the request, which only the request object can set; not a page timer
       request.setTimeout(idleTimeoutMs, () => {
         request.destroy(new Error("The connection went idle"));
       });
