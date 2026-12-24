@@ -126,7 +126,7 @@ export async function reviewCard<K extends CardKind>(
     await publishManifestEventsForPerson(db, input.shopId, certification.personId);
     return { ok: true, certification };
   } catch (error) {
-    if (rule.refusesTakenNumber && violatesUniqueIndex(error, rule.numberIndex)) {
+    if (rule.refusesTakenNumber && violatesUniqueIndex(error, rule.liveNumberIndex)) {
       return { ok: false, reason: "duplicate_card" };
     }
     throw error;

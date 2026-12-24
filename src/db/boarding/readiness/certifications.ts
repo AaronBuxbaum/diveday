@@ -93,7 +93,7 @@ export async function createCard<K extends CardKind>(
   try {
     return await (rule.createLocksPerson ? db.transaction(capture) : capture(db)); // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
   } catch (error) {
-    if (violatesUniqueIndex(error, rule.numberIndex)) return null;
+    if (violatesUniqueIndex(error, rule.liveNumberIndex)) return null;
     throw error;
   }
 }

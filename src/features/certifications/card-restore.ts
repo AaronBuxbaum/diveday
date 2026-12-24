@@ -139,7 +139,7 @@ export async function restoreCard(
     }
     return outcome;
   } catch (error) {
-    if (violatesUniqueIndex(error, CARD_RULES[input.kind].numberIndex)) return "conflict";
+    if (violatesUniqueIndex(error, CARD_RULES[input.kind].liveNumberIndex)) return "conflict";
     throw error;
   }
 }
