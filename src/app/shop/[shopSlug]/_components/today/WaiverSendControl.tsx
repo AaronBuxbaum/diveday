@@ -11,7 +11,6 @@ import {
   IDLE_WAIVER_SEND_STATE,
   type WaiverFallbackLink,
   type WaiverSendChannel,
-  type WaiverSendCopy,
   type WaiverSendState,
   type WaiverSendSurface,
   waiverLinkPath,
@@ -19,10 +18,12 @@ import {
 } from "@/app/actions/waiver-send-types";
 import { Copyable } from "@/components/Copyable";
 import { SendHold } from "@/components/SendHold";
+import { sendHoldCopy } from "@/components/send-hold-copy";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
-import { fill, pluralForm } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { keysOf } from "@/lib/platform/typed-record";
 
@@ -33,13 +34,11 @@ import { keysOf } from "@/lib/platform/typed-record";
  */
 function CopyLink({
   link,
-  copy: copyText,
   autoCopy,
   resend,
   offerCounter,
 }: {
   link: WaiverFallbackLink;
-  copy: WaiverSendCopy;
   /** True when the staffer's tap *was* "copy the link" — see `Copyable`. */
   autoCopy: boolean;
   /** Where a booked seat's "Send by text" posts; absent where it cannot. */
@@ -47,6 +46,7 @@ function CopyLink({
   /** Today: a seat no text can reach links to its counter queue. */
   offerCounter: boolean;
 }) {
+  const t = useStaffTranslations();
   const path = waiverLinkPath(link);
   // A booked seat has no link to hand over (ADR 20261105-waiver-folds-into- the-thread): its name,
   // and a text to the number on file instead, or the counter when no text can reach it.
@@ -59,9 +59,8 @@ function CopyLink({
             {...resend}
             channel="sms"
             bookingIds={[link.bookingId]}
-            label={copyText.sendByText}
+            label={t("shared.waiverSend.sendByText")}
             wrapperClassName=""
-            copy={copyText}
           />
         ) : null}
         {offerCounter && link.counter && !link.textable ? (
@@ -76,7 +75,7 @@ function CopyLink({
             )}
             className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
           >
-            {copyText.signAtCounter}
+            {t("trips.partyWaiverQueue.counter")}
           </Link>
         ) : null}
       </div>
@@ -92,9 +91,9 @@ function CopyLink({
         layout="inline"
         autoCopy={autoCopy}
         value={url}
-        copyLabel={copyText.copyLink}
-        copiedLabel={copyText.copied}
-        failedLabel={copyText.copyFailed}
+        copyLabel={t("shared.waiverSend.copyLink")}
+        copiedLabel={t("words.did.copied")}
+        failedLabel={t("shared.waiverSend.copyFailed")}
       />
     </div>
   );
@@ -104,44 +103,27 @@ function CopyLink({
  * Why staff must hand the link over themselves, phrased for one diver or several — and, for the two
  * reasons whose wording names a channel, phrased for the channel the tap actually used.
  */
-function reasonCopy(
-  copy: WaiverSendCopy,
+function reasonText(
+  t: StaffTranslator,
   reason: WaiverFallbackLink["reason"],
   count: number,
   channel: WaiverSendChannel = "email",
 ): string {
-  const values = { count };
-  if (reason === "no_email") {
-    return fill(
-      pluralForm(count, { one: copy.reasonNoEmailOne, other: copy.reasonNoEmailOther }),
-      values,
-    );
-  }
-  if (reason === "no_phone") {
-    return fill(
-      pluralForm(count, { one: copy.reasonNoPhoneOne, other: copy.reasonNoPhoneOther }),
-      values,
-    );
-  }
+  if (reason === "no_email") return t("shared.waiverSend.reasonNoEmail", { count });
+  if (reason === "no_phone") return t("shared.waiverSend.reasonNoPhone", { count });
   if (reason === "failed") {
-    return fill(
-      channel === "sms"
-        ? pluralForm(count, { one: copy.reasonTextFailedOne, other: copy.reasonTextFailedOther })
-        : pluralForm(count, { one: copy.reasonFailedOne, other: copy.reasonFailedOther }),
-      values,
-    );
+    return channel === "sms"
+      ? t("shared.waiverSend.reasonTextFailed", { count })
+      : t("shared.waiverSend.reasonFailed", { count });
   }
-  if (reason === "test_recipient") {
-    return fill(
-      pluralForm(count, { one: copy.reasonTestRecipientOne, other: copy.reasonTestRecipientOther }),
-      values,
-    );
-  }
-  if (reason === "no_app_origin") return copy.reasonNoAppOrigin;
-  if (reason === "thread_only") return copy.reasonThreadOnly;
-  if (reason === "guardian_needed") return copy.reasonGuardianNeeded;
-  if (reason === "guardian_check") return copy.guardianCheck;
-  return channel === "sms" ? copy.reasonTextUnconfigured : copy.reasonUnconfigured;
+  if (reason === "test_recipient") return t("shared.waiverSend.reasonTestRecipient", { count });
+  if (reason === "no_app_origin") return t("shared.waiverSend.reasonNoAppOrigin");
+  if (reason === "thread_only") return t("shared.waiverSend.reasonThreadOnly");
+  if (reason === "guardian_needed") return t("shared.waiverSend.reasonGuardianNeeded");
+  if (reason === "guardian_check") return t("shared.waiverSend.guardianCheck");
+  return channel === "sms"
+    ? t("shared.waiverSend.reasonTextUnconfigured")
+    : t("shared.waiverSend.reasonUnconfigured");
 }
 
 /**
@@ -150,20 +132,19 @@ function reasonCopy(
  */
 function LinkGroups({
   links,
-  copy,
   channel,
   autoCopy,
   resend,
   offerCounter,
 }: {
   links: WaiverFallbackLink[];
-  copy: WaiverSendCopy;
   /** Which button produced these — the two channel-named reasons read off it. */
   channel: WaiverSendChannel;
   autoCopy: boolean;
   resend: ResendTarget | undefined;
   offerCounter: boolean;
 }) {
+  const t = useStaffTranslations();
   const groups: Record<WaiverFallbackLink["reason"], WaiverFallbackLink[]> = {
     link_only: links.filter((link) => link.reason === "link_only"),
     thread_only: links.filter((link) => link.reason === "thread_only"),
@@ -187,14 +168,13 @@ function LinkGroups({
                 nothing needs explaining, and the control below says what
                 happened. Every other reason is a gap they have to know about. */}
             {reason === "link_only" ? null : (
-              <p className="text-muted">{reasonCopy(copy, reason, group.length, channel)}</p>
+              <p className="text-muted">{reasonText(t, reason, group.length, channel)}</p>
             )}
             <div className="mt-2 flex flex-col gap-1.5">
               {group.map((link) => (
                 <CopyLink
                   key={link.token ?? link.bookingId ?? link.name}
                   link={link}
-                  copy={copy}
                   autoCopy={autoCopy}
                   // A text that just failed is not offered again as a text.
                   resend={channel === "sms" ? undefined : resend}
@@ -219,13 +199,12 @@ type ResendTarget = { surface: WaiverSendSurface; tripId?: string; ticketId?: st
 
 function ResultNotice({
   state,
-  copy,
   resend,
 }: {
   state: WaiverSendState;
-  copy: WaiverSendCopy;
   resend: ResendTarget | undefined;
 }) {
+  const t = useStaffTranslations();
   if (state.status !== "done") return null;
   const nothing =
     state.sent.length === 0 &&
@@ -241,18 +220,19 @@ function ResultNotice({
       {state.emptySelection ? (
         <p className="flex items-start gap-1.5 text-danger">
           <StatusMark variant="danger" />
-          <span>{copy.emptySelection}</span>
+          <span>{t("shared.waiverSend.emptySelection")}</span>
         </p>
       ) : null}
       {state.sent.length > 0 ? (
         <p className="flex items-start gap-1.5 font-medium text-success">
           <StatusMark variant="success" />
-          <span>{fill(copy.sent, { names: state.sent.join(", ") })}</span>
+          <span>{t("shared.waiverSend.sent", { names: state.sent.join(", ") })}</span>
         </p>
       ) : null}
       {state.alreadyDone.length > 0 ? (
         <p className="mt-1 text-muted">
-          {fill(state.alreadyDone.length === 1 ? copy.alreadyDoneOne : copy.alreadyDoneOther, {
+          {t("shared.waiverSend.alreadyDone", {
+            count: state.alreadyDone.length,
             names: state.alreadyDone.join(", "),
           })}
         </p>
@@ -261,7 +241,6 @@ function ResultNotice({
         // Only a deliberate "Copy link" writes to the clipboard.
         <LinkGroups
           links={state.links}
-          copy={copy}
           channel={state.channel}
           autoCopy={state.channel === "link"}
           resend={resend}
@@ -273,7 +252,7 @@ function ResultNotice({
       {state.errors.length > 0 ? (
         <p className="mt-1 flex items-start gap-1.5 text-danger">
           <StatusMark variant="danger" />
-          <span>{fill(copy.errors, { names: state.errors.join(", ") })}</span>
+          <span>{t("shared.waiverSend.errors", { names: state.errors.join(", ") })}</span>
         </p>
       ) : null}
     </div>
@@ -299,7 +278,6 @@ export function WaiverSendControl({
   confirmMessage,
   className,
   wrapperClassName,
-  copy,
 }: {
   surface: WaiverSendSurface;
   /** Defaults to email; a seat's "Send by text" fallback passes `sms`. */
@@ -324,11 +302,11 @@ export function WaiverSendControl({
   className?: string;
   /** Overrides the outer `sm:text-right` alignment — the roster's two-column grid wants it left. */
   wrapperClassName?: string;
-  copy: WaiverSendCopy;
 }) {
   // The tap holds the send for eight seconds and this control's row says "Sending…" with Undo where
   // the button was (ADR 20260906-before-you-ask, decision 2); the outcome lands here once the hold
   // drains, in the same shape the notice below has always rendered.
+  const t = useStaffTranslations();
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   // **The tap answered "there is nothing to send", so the button goes.**
   //
@@ -374,8 +352,10 @@ export function WaiverSendControl({
           hold={holdSendAction}
           undo={undoHeldSendAction}
           release={releaseHeldSendAction}
-          onOutcome={(outcome) => setState(waiverSendStateFromOutcome(outcome, copy.unnamedDiver))}
-          copy={copy.hold}
+          onOutcome={(outcome) =>
+            setState(waiverSendStateFromOutcome(outcome, t("shared.waiverSend.unnamedDiver")))
+          }
+          copy={sendHoldCopy(t)}
           // The one clause a reissue keeps: the old link stops working, which
           // the row cannot show on its own.
           note={confirmMessage}
@@ -394,7 +374,7 @@ export function WaiverSendControl({
           </button>
         </SendHold>
       )}
-      <ResultNotice state={state} copy={copy} resend={{ surface, tripId, ticketId }} />
+      <ResultNotice state={state} resend={{ surface, tripId, ticketId }} />
     </div>
   );
 }
