@@ -226,6 +226,7 @@ export async function recordMedicalEvaluation(
       : null;
     const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
     if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
+    if (diverFormRecordId && !usedForm) return { ok: false, reason: "diver_form_not_opened" };
     // A diver's file becomes evidence only when the staffer read it: typed the
     // physician from it, and opened it since it arrived.
     if (usedForm) {

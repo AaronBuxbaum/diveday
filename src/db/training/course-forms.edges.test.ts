@@ -227,6 +227,17 @@ describe("a training mark whose enrollment moves as it is read", () => {
     expect(await getCourseFormsForBooking(racing, shop.id, seat.id)).toBeNull();
   });
 
+  it("locks nothing when the marked seat itself went to somebody else before the lock", async () => {
+    const setup = await charterContext(fileCtx);
+    const { db, shop, seat } = setup;
+    await markSeat(setup);
+    const other = await insertPerson(db, shop.id, { fullName: "Somebody Else" });
+    const racing = withRacingStatement(db, /from "trips".* for no key update/, (executor) =>
+      executor.update(bookings).set({ personId: other.id }).where(eq(bookings.id, seat.id)),
+    );
+    expect(await lockCourseFormSeatRows(racing, shop.id, seat.id)).toBeNull();
+  });
+
   it.each(["trip", "person"])("locks nothing when its %s changed before the lock", async (what) => {
     const setup = await charterContext(fileCtx);
     const { db, shop, seat, course } = setup;

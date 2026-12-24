@@ -382,6 +382,32 @@ describe("the doctor's form a diver sends", () => {
     expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
   });
 
+  it("clears nobody by the typed name once the form chosen as evidence was turned away", async () => {
+    const { db, shop, person, staff, token, record } = await signed();
+    await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
+    await opened(db, shop.id, person.id, staff.id, record.id);
+    await rejectDiverMedicalForm(db, {
+      shopId: shop.id,
+      personId: person.id,
+      recordId: record.id,
+      actorPersonId: staff.id,
+    });
+    expect(
+      await recordMedicalEvaluation(db, {
+        outcome: "cleared",
+        shopId: shop.id,
+        timeZone: shop.timezone,
+        personId: person.id,
+        recordedByPersonId: staff.id,
+        evaluatedOn: EVALUATED_ON,
+        diverFormRecordId: record.id,
+        physicianName: "Dr. Imani Reyes",
+        now: later,
+      }),
+    ).toEqual({ ok: false, reason: "diver_form_not_opened" });
+    expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
+  });
+
   it("does not count an open of an earlier form the staffer turned away", async () => {
     const { db, shop, person, staff, token, record } = await signed();
     await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later);
