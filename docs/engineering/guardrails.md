@@ -92,7 +92,7 @@ These are the holes. Each is something a person would otherwise have to catch.
    is checked against it for every pair.)
 6. **The sweep covers a known shape.** It calls the database functions that take a shop and checks
    their answers for another shop's ids and marked names. It does not call a function whose
-   parameters it cannot fill yet (the run prints them; nothing holds their number), or one that takes
+   parameters it cannot fill yet (the count is banked and can only fall), or one that takes
    no shop and trusts its caller to have checked an id (`grep -rn caller-checked-ok src/db`). A list of requests is read (the public booking write
    is swept), and a function whose type cannot be read is called with arguments written by hand
    (`src/test/cross-shop/hand-filled.ts`, the notification senders). After a write as the second

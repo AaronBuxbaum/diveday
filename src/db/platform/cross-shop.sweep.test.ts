@@ -1,4 +1,5 @@
 // source-read-ok: there when the rule was set
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -36,6 +37,7 @@ import { insertTrip } from "@/test/rows";
  */
 
 const ROOT = process.cwd();
+const COVERAGE_FILE = path.join(ROOT, "scripts/cross-shop-coverage.json");
 const ctx = fileScopedShopContext({ history: true });
 
 const sources = dbModuleSources(ROOT);
@@ -57,7 +59,12 @@ const verdicts = classifyAll(functions, FILLABLE_NAMES, handFilled);
 const of = <K extends Verdict["kind"]>(kind: K) =>
   verdicts.filter((verdict): verdict is Extract<Verdict, { kind: K }> => verdict.kind === kind);
 
+const bankedCoverage = z.object({ notFillable: z.number(), unproven: z.number() });
 const ownTrip = z.object({ shopId: z.string(), tripId: z.string() });
+
+function banked() {
+  return bankedCoverage.parse(JSON.parse(readFileSync(COVERAGE_FILE, "utf8")));
+}
 
 function notFillableTable(): string {
   return of("notFillable")
@@ -151,11 +158,22 @@ describe("the cross-shop sweep", () => {
       "a tag sits above something that is not a swept database function",
     ).toBe(verdicts.filter((verdict) => verdict.fn.tag).length);
 
-    console.info(
+    const notFillable = of("notFillable").length;
+    const bankedNotFillable = banked().notFillable;
+    const report =
       `cross-shop sweep: swept ${of("swept").length} of ${verdicts.length} database functions; ` +
-        `${of("notShopScoped").length} take no shop by design; ${of("notFillable").length} not fillable yet.\n` +
-        `| Not fillable yet | Parameters the sweep cannot fill |\n| --- | --- |\n${notFillableTable()}`,
-    );
+      `${of("notShopScoped").length} take no shop by design; ${notFillable} not fillable yet (banked ${bankedNotFillable}).\n` +
+      `| Not fillable yet | Parameters the sweep cannot fill |\n| --- | --- |\n${notFillableTable()}`;
+    console.info(report);
+    expect(
+      notFillable,
+      `More functions the sweep cannot fill than banked in scripts/cross-shop-coverage.json. ` +
+        `Teach the sweep the new parameter names (FILLABLE_NAMES and the fixture in src/test/cross-shop/fixture.ts).`,
+    ).toBeLessThanOrEqual(bankedNotFillable);
+    expect(
+      notFillable,
+      `The sweep fills more than banked: set "notFillable" to ${notFillable} in scripts/cross-shop-coverage.json.`,
+    ).toBe(bankedNotFillable);
   });
 
   it("calls every swept function as shop B with shop A's ids, and nothing of shop A's comes back or changes", async () => {
@@ -230,7 +248,7 @@ describe("the cross-shop sweep", () => {
     }
     console.info(
       `cross-shop sweep: ${of("swept").length} functions called as shop B; ${sawShopA} returned shop A's data when called as shop A; ` +
-        `${unproven.length} neither returned nor changed shop A's data as shop A.\n` +
+        `${unproven.length} neither returned nor changed shop A's data as shop A (banked ${banked().unproven}).\n` +
         `| Unproven as shop A | Answer |\n| --- | --- |\n${unproven.join("\n")}`,
     );
     expect(sawShopA, "called as shop A, the sweep must see shop A's data").toBeGreaterThan(0);
@@ -238,6 +256,15 @@ describe("the cross-shop sweep", () => {
       leaks,
       "shop A's data reached shop B, or shop B was left a row tied to shop A's",
     ).toEqual([]);
+    expect(
+      unproven.length,
+      "More swept functions than banked reach nothing of shop A's when called as shop A, so their pass as shop B proves nothing: " +
+        "give the sweep a value that reaches shop A's rows (FILLABLE_NAMES and the fixture), or write the call in hand-filled.ts.",
+    ).toBeLessThanOrEqual(banked().unproven);
+    expect(
+      unproven.length,
+      `Fewer swept functions reach nothing as shop A than banked: set "unproven" to ${unproven.length} in scripts/cross-shop-coverage.json.`,
+    ).toBe(banked().unproven);
     expect(
       brokenByHand,
       "a call written in hand-filled.ts threw as shop A, so it checks nothing: fix its arguments",

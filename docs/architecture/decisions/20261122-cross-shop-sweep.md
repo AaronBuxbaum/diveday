@@ -22,7 +22,8 @@ they carry, through imports, which runtime source text cannot). Every exported f
 parameter is `db` or `tx` is one of: **swept** (takes a shop and every required parameter has a
 name the fixture fills), **not shop-scoped by design** (`no-shop-ok: <why>` above it, or
 `caller-checked-ok: <why>` for one that trusts its caller, the set a security reviewer greps for), or
-**not fillable yet** (printed by the run, held to no number). Anything else fails.
+**not fillable yet** (a banked count in
+`scripts/cross-shop-coverage.json` that may only fall). Anything else fails.
 
 Each swept function is called as B with A's ids, and as A, in a savepoint that is always rolled
 back. A call fails when its answer, walked at any depth, holds one of A's keys or a marker (the ids
@@ -42,7 +43,7 @@ A throw or an empty answer passes. Planted leaky and safe functions prove the or
 
 A new database function that leaks is caught on the pull request that adds it, with no test written
 for it, in under a minute. The sweep cannot see: a function whose parameters it cannot fill
-(listed), a function that takes no shop and trusts its caller to have checked an id (the
+(listed, banked), a function that takes no shop and trusts its caller to have checked an id (the
 `caller-checked-ok` tags), leaks in routes, server actions and features that do not go through
 `src/db`, a count or flag computed over another shop's rows, and a join that returns a foreign value
 the fixture neither marked nor keys. A branch reached only by other data is not tried.

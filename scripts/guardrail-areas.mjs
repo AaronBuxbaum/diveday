@@ -64,7 +64,7 @@ const RULE_FILES = [
   [
     "floors",
     "a coverage floor or allowance",
-    /^scripts\/(?:coverage-floors|mutation\/floors)\.json$/,
+    /^scripts\/(?:coverage-floors|cross-shop-coverage|mutation\/floors)\.json$/,
   ],
   [
     "policy",

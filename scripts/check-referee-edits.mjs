@@ -234,6 +234,25 @@ export function loweredFloors(before, after, exists = () => true) {
   return lowered.toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
+/** A ratchet key in words: `architecture.src/db/accounts/auth.ts` is "the architecture allowance for `src/db/accounts/auth.ts`". */
+export function allowanceName(key) {
+  const dot = key.indexOf(".");
+  const guard = dot === -1 ? key : key.slice(0, dot);
+  const rest = (dot === -1 ? "" : key.slice(dot + 1)).replace(/^budgets\./, "");
+  return rest ? `the ${guard} allowance for \`${rest}\`` : `the ${guard} allowance`;
+}
+
+/** Ratchet allowances that rose, or appeared above zero. */
+export function raisedAllowances(before, after) {
+  const was = numericLeaves(before);
+  const raised = [];
+  for (const [key, value] of numericLeaves(after)) {
+    const old = was.get(key) ?? 0;
+    if (value > old) raised.push({ key, was: old, now: value });
+  }
+  return raised.toSorted((a, b) => a.key.localeCompare(b.key));
+}
+
 /** Reasons newly added to any `//absorbed` list: each is a recorded loosening and says why. */
 export function newAbsorbedReasons(before, after) {
   const reasons = [];
@@ -479,6 +498,20 @@ export function refereeReport({
     }
     for (const why of newAbsorbedReasons(was, now)) {
       watch.push(`A breakage-drill floor fall was recorded with this reason: "${quoteProse(why)}"`);
+    }
+    return null;
+  });
+  floorPatches("scripts/cross-shop-coverage.json", (was, now) => {
+    const raised =
+      before("scripts/cross-shop-coverage.json") === null ? [] : raisedAllowances(was, now);
+    if (raised.length > 0) {
+      loosens += 1;
+      needsEyes.push({
+        what: `The count of database functions the cross-shop sweep cannot check yet went up (${raised
+          .map((entry) => `${entry.was} to ${entry.now}`)
+          .join(", ")}): more of them can now hand one shop's rows to another unseen.`,
+        ask: `Is that deliberate? ${reason}`,
+      });
     }
     return null;
   });

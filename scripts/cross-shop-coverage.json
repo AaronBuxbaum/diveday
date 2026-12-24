@@ -1,0 +1,5 @@
+{
+  "//": "The cross-shop sweep's banked counts (src/db/platform/cross-shop.sweep.test.ts), each may only fall. notFillable: database functions that take a shop but have a parameter the sweep cannot fill yet. unproven: swept functions that, called as shop A, neither return nor change shop A's data nor answer differently from shop B, so their pass as shop B proves nothing. When the sweep does better, lower the number to the count it prints.",
+  "notFillable": 242,
+  "unproven": 299
+}
