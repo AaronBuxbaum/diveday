@@ -2,10 +2,6 @@ import type { DbExecutor } from "@/db/client";
 
 const STARTERS = new Set<PropertyKey>(["select", "selectDistinct", "insert", "update", "delete"]);
 
-/**
- * `db`, with `arrive` run just before the `nth` statement whose SQL matches `statement`, on the
- * executor about to run it: where a racing writer lands between two statements of one transaction.
- */
 export function withRacingStatement<T extends DbExecutor>(
   db: T,
   statement: RegExp,

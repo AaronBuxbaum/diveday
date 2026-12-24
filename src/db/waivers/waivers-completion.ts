@@ -1049,7 +1049,6 @@ async function signedThroughAnotherDoor(
   return linkSignedElsewhere(db, key.token, now);
 }
 
-/** The shop and release a counter or release link names while it still works. */
 async function unspentLink(db: DbExecutor, token: string, now: Date) {
   if (token.length === 0) return null;
   const counter = await verifyCapability(db, { purpose: "waiver_link", token });

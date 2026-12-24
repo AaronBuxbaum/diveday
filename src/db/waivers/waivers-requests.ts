@@ -13,7 +13,7 @@ import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
-import { isTransactionExecutor } from "@/db/platform/query-helpers";
+import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
@@ -181,7 +181,10 @@ async function standingRefusals(
 
 async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
   const actors = [actorPersonId ?? []].flat();
-  const held = await Promise.all(actors.map((id) => loadActiveStaffRoles(db, shopId, id)));
+  const held = await queryAll(
+    db,
+    actors.map((id) => () => loadActiveStaffRoles(db, shopId, id)),
+  );
   return held.some((roles) => can(roles, "retireMedicalRefusal"));
 }
 
