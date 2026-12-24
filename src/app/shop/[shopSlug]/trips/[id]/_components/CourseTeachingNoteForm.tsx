@@ -40,7 +40,6 @@ export function CourseTeachingNoteForm({
     },
     null,
   );
-  // Undone: the deleted note is back on the page, so the form holds it again.
   if (undoing && note) {
     setUndoing(false);
     setUndoRevision(null);

@@ -13,12 +13,12 @@ const changeTo = (hash: string) =>
   });
 
 it("hands over the fragment on arrival, on each change, and again when asked to revisit", () => {
-  window.history.replaceState(null, "", "/trip#caf%C3%A9");
+  window.history.replaceState(null, "", "/trip#jard%C3%ADn");
   const onLand = vi.fn();
   const { rerender, unmount } = renderHook(({ revisit }) => useLandedFragment(onLand, revisit), {
     initialProps: { revisit: "a" },
   });
-  expect(onLand.mock.calls).toEqual([["café", "arrival"]]);
+  expect(onLand.mock.calls).toEqual([["jardín", "arrival"]]);
   rerender({ revisit: "a" });
   expect(onLand).toHaveBeenCalledTimes(1);
   changeTo("#crew");

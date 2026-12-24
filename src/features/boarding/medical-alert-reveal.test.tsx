@@ -148,7 +148,7 @@ describe("MedicalAlertReveal", () => {
     const show = vi.fn(async (): Promise<{ ok: true; text: string }> => {
       throw new TypeError("Failed to fetch");
     });
-    render(<MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedCopy={SEAT} />);
+    render(<MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedSeat={SEAT} />);
     fireEvent.click(screen.getByRole("button", { name: copy.show }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(copy.noSignal));
     expect(loadOfflineManifest).toHaveBeenCalledWith("trip-1");
@@ -162,7 +162,7 @@ describe("MedicalAlertReveal", () => {
     const show = vi.fn(async (): Promise<{ ok: true; text: string }> => {
       throw new TypeError("Failed to fetch");
     });
-    render(<MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedCopy={SEAT} />);
+    render(<MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedSeat={SEAT} />);
     fireEvent.click(screen.getByRole("button", { name: copy.show }));
     await waitFor(() => expect(screen.getByText(/EpiPen in the blue dry bag/)).toBeInTheDocument());
     expect(
@@ -177,7 +177,7 @@ describe("MedicalAlertReveal", () => {
     try {
       const show = vi.fn(async () => ({ ok: true as const, text: ALERT }));
       render(
-        <MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedCopy={SEAT} />,
+        <MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} savedSeat={SEAT} />,
       );
       fireEvent.click(screen.getByRole("button", { name: copy.show }));
       // A copy saved without the words is no help: the no-signal line.

@@ -70,7 +70,7 @@ function revealOffline(props: Partial<Parameters<typeof MedicalAlertReveal>[0]> 
       show={show}
       unreadable={UNREADABLE}
       copy={copy}
-      savedCopy={SEAT}
+      savedSeat={SEAT}
       {...props}
     />,
   );

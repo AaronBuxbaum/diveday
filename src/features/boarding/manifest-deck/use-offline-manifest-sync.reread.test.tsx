@@ -270,7 +270,7 @@ describe("repeated stale roster reads", () => {
         return new Response(null, { status: 204 });
       }),
     );
-    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
+    const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
     const freshnessView = (id: string, token?: string) => (
       <ManifestRosterFreshness
         historyScope="scope-one"
@@ -281,7 +281,7 @@ describe("repeated stale roster reads", () => {
         renderToken={token}
         renderProof={token ? "proof" : undefined}
         requireCommit
-        copy={status}
+        {...lines}
       />
     );
     const freshness = render(freshnessView("initial"));
@@ -298,13 +298,13 @@ describe("repeated stale roster reads", () => {
     if (!thirdToken) throw new Error("third read did not request a challenge");
     expect(thirdToken).not.toBe(secondToken);
     await act(async () => resolveOld(new Response(null, { status: 204 })));
-    expect(screen.queryByText(status.confirmed)).toBeNull();
+    expect(screen.queryByText(lines.confirmedLine)).toBeNull();
     freshness.rerender(freshnessView("third", thirdToken));
     let unmark = () => {};
     act(() => {
       unmark = markManifestRosterCommitted(TRIP_ID, "third", thirdToken, "departure");
     });
-    await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
     unmark();
   });
 
@@ -317,7 +317,7 @@ describe("repeated stale roster reads", () => {
         return new Response(null, { status: 204 });
       }),
     );
-    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
+    const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
     const freshnessView = (id: string, token?: string) => (
       <ManifestRosterFreshness
         historyScope="scope-one"
@@ -328,7 +328,7 @@ describe("repeated stale roster reads", () => {
         renderToken={token}
         renderProof={token ? "proof" : undefined}
         requireCommit
-        copy={status}
+        {...lines}
       />
     );
     const readAt = (snapshotRevision: number): OfflineManifestPayload => ({
@@ -359,7 +359,7 @@ describe("repeated stale roster reads", () => {
     act(() => {
       unmark = markManifestRosterCommitted(TRIP_ID, "fresh", token, "departure");
     });
-    await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 
     page.rerender({ page: readAt(13) });
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(3));
@@ -374,7 +374,7 @@ describe("repeated stale roster reads", () => {
         url === SNAPSHOT_URL ? stale() : new Response(null, { status: 204 }),
       ),
     );
-    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
+    const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
     const freshnessView = (id: string, token?: string) => (
       <ManifestRosterFreshness
         historyScope="scope-one"
@@ -385,7 +385,7 @@ describe("repeated stale roster reads", () => {
         renderToken={token}
         renderProof={token ? "proof" : undefined}
         requireCommit
-        copy={status}
+        {...lines}
       />
     );
     const freshness = render(freshnessView("initial"));
@@ -402,7 +402,7 @@ describe("repeated stale roster reads", () => {
     });
     await waitFor(() => expect(manifestStaleGeneration(TRIP_ID)).toBeGreaterThanOrEqual(3));
     expect(router.refresh).toHaveBeenCalledTimes(3);
-    expect(screen.queryByText(status.confirmed)).toBeNull();
+    expect(screen.queryByText(lines.confirmedLine)).toBeNull();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
     act(() => window.dispatchEvent(new Event("offline")));
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
@@ -415,7 +415,7 @@ describe("repeated stale roster reads", () => {
     act(() => {
       unmark = markManifestRosterCommitted(TRIP_ID, "reconnected", token, "departure");
     });
-    await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
     unmark();
   });
 });

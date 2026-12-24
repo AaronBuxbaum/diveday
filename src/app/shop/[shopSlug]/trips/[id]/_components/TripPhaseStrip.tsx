@@ -18,7 +18,6 @@ export function TripPhaseStrip({
   current: ClockPhase | null;
   /** The phase on screen, or `null` when the screen is not a phase (Gear). */
   shown: ClockPhase | null;
-  /** The line under each phase (`phaseWhenTexts`). */
   whens: Record<ClockPhase, string | null>;
   t: StaffTranslator;
 }) {

@@ -346,8 +346,10 @@ export async function readTripPacket(props: TripPacketProps): Promise<TripPacket
   };
 }
 
+type PlainTripPacketProps = Omit<TripPacketProps, "printedMedicalAlerts">;
+
 /** The packet's sheets, or `null` for a departure that is gone (a changed one answers its notice). */
-export async function TripPacket(props: TripPacketProps): Promise<PacketSheets | null> {
+export async function TripPacket(props: PlainTripPacketProps): Promise<PacketSheets | null> {
   const result = await readTripPacket(props);
   return result.status === "missing" ? null : result.sheets;
 }

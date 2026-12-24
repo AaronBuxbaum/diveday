@@ -32,10 +32,7 @@ export function GuestActionsProvider({
   return <GuestActionsContext.Provider value={value}>{children}</GuestActionsContext.Provider>;
 }
 
-/**
- * Where an opened guest's row wants its More menu: beside Close once that is `"drawing"` no more,
- * or null under no row, where the menu stands in the panel.
- */
+/** Where the row wants More: null under no row, where the menu stands in the panel. */
 export const GuestMenuSlot = createContext<Element | "drawing" | null>(null);
 
 /**
