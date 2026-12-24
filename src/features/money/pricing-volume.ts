@@ -300,13 +300,81 @@ function statementMonth(month: MonthRef): string {
   return `${monthKey(month)}-01`;
 }
 
+function heldCheckoutsIn(
+  tx: DbExecutor,
+  shopId: string,
+  currency: ShopCurrency,
+  window: { from: Date; to: Date },
+) {
+  return tx
+    .select({ id: fareCheckouts.id })
+    .from(fareCheckouts)
+    .where(
+      and(
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.currency, currency),
+        or(
+          and(
+            eq(fareCheckouts.status, "completed"),
+            gte(fareCheckouts.completedAt, window.from),
+            lt(fareCheckouts.completedAt, window.to),
+          ),
+          and(
+            gte(fareCheckouts.paidAfterCloseAt, window.from),
+            lt(fareCheckouts.paidAfterCloseAt, window.to),
+          ),
+        ),
+        or(
+          eq(fareCheckouts.collectionNeedsReview, true),
+          and(eq(fareCheckouts.status, "completed"), isNull(fareCheckouts.settledTotalCents)),
+          and(eq(fareCheckouts.taxEnabled, true), isNull(fareCheckouts.taxCents)),
+        ),
+      ),
+    )
+    .orderBy(asc(fareCheckouts.id));
+}
+
+/** What earlier statements' collections have since returned and not yet credited. */
+function lateCredits(
+  earlier: PricingStatement[],
+  entries: Awaited<ReturnType<typeof entriesBefore>>,
+): PricingStatement["credits"] {
+  const credits: PricingStatement["credits"] = [];
+  for (const original of earlier) {
+    let cumulativeReturned = 0;
+    for (const lot of original.collections) {
+      const totalReturned = lotReturned(entries, lot.entryId);
+      const positive = entries.find((entry) => entry.id === lot.entryId);
+      // The lot's allocation already netted same-month refunds. Only the
+      // amount returned after that net balance can produce a late credit.
+      const returnedBefore = positive ? positive.amountCents - lot.amountCents : 0;
+      cumulativeReturned += Math.min(lot.amountCents, totalReturned - returnedBefore);
+    }
+    const credited = earlier
+      .flatMap((statement) => statement.credits)
+      .filter((credit) => credit.statementId === original.id);
+    const alreadyBasis = credited.reduce((sum, credit) => sum + credit.basisCents, 0);
+    const alreadyFee = credited.reduce((sum, credit) => sum + credit.feeCents, 0);
+    const basisCents = cumulativeReturned - alreadyBasis;
+    const feeCents =
+      original.grossFeeCents -
+      percentFeeCents(
+        Math.max(0, original.volumeCents - cumulativeReturned),
+        original.basisPoints,
+      ) -
+      alreadyFee;
+    if (basisCents !== 0 || feeCents !== 0)
+      credits.push({ statementId: original.id, basisCents, feeCents });
+  }
+  return credits;
+}
+
 /**
  * One immutable statement per shop, month and currency. The shop row serializes
  * all closes, not only two closes of the same month. Credits are fee amounts
  * computed at the original statement's rate and rounding, never old volume
  * repriced at today's rate. A linked reversal cannot refund a free collection.
  */
-// length-ok: over the limit when the rule was set
 export async function closePricingMonth(
   db: AppDb,
   input: {
@@ -348,32 +416,7 @@ export async function closePricingMonth(
     const { now = nowDate() } = input;
     if (coverage.to > now) throw new Error("pricing_close_month_not_finished");
     const window = billableWindow(coverage, input.freeUntil, input.endedAt);
-    const held = await tx
-      .select({ id: fareCheckouts.id })
-      .from(fareCheckouts)
-      .where(
-        and(
-          eq(fareCheckouts.shopId, input.shopId),
-          eq(fareCheckouts.currency, currency),
-          or(
-            and(
-              eq(fareCheckouts.status, "completed"),
-              gte(fareCheckouts.completedAt, window.from),
-              lt(fareCheckouts.completedAt, window.to),
-            ),
-            and(
-              gte(fareCheckouts.paidAfterCloseAt, window.from),
-              lt(fareCheckouts.paidAfterCloseAt, window.to),
-            ),
-          ),
-          or(
-            eq(fareCheckouts.collectionNeedsReview, true),
-            and(eq(fareCheckouts.status, "completed"), isNull(fareCheckouts.settledTotalCents)),
-            and(eq(fareCheckouts.taxEnabled, true), isNull(fareCheckouts.taxCents)),
-          ),
-        ),
-      )
-      .orderBy(asc(fareCheckouts.id));
+    const held = await heldCheckoutsIn(tx, input.shopId, currency, window);
     const entries = await entriesBefore(tx, input.shopId, currency, coverage.to);
     const alreadyCovered = (at: Date) =>
       earlier.some((statement) => at >= statement.coversFrom && at < statement.coversTo);
@@ -406,33 +449,7 @@ export async function closePricingMonth(
     });
     const collections = [...confirmedLate, ...collectionLots(entries, window.from, window.to)];
     const monthCollectedCents = collections.reduce((sum, lot) => sum + lot.amountCents, 0);
-    const credits: PricingStatement["credits"] = [];
-    for (const original of earlier) {
-      let cumulativeReturned = 0;
-      for (const lot of original.collections) {
-        const totalReturned = lotReturned(entries, lot.entryId);
-        const positive = entries.find((entry) => entry.id === lot.entryId);
-        // The lot's allocation already netted same-month refunds. Only the
-        // amount returned after that net balance can produce a late credit.
-        const returnedBefore = positive ? positive.amountCents - lot.amountCents : 0;
-        cumulativeReturned += Math.min(lot.amountCents, totalReturned - returnedBefore);
-      }
-      const credited = earlier
-        .flatMap((statement) => statement.credits)
-        .filter((credit) => credit.statementId === original.id);
-      const alreadyBasis = credited.reduce((sum, credit) => sum + credit.basisCents, 0);
-      const alreadyFee = credited.reduce((sum, credit) => sum + credit.feeCents, 0);
-      const basisCents = cumulativeReturned - alreadyBasis;
-      const feeCents =
-        original.grossFeeCents -
-        percentFeeCents(
-          Math.max(0, original.volumeCents - cumulativeReturned),
-          original.basisPoints,
-        ) -
-        alreadyFee;
-      if (basisCents !== 0 || feeCents !== 0)
-        credits.push({ statementId: original.id, basisCents, feeCents });
-    }
+    const credits = lateCredits(earlier, entries);
     const grossFeeCents = percentFeeCents(monthCollectedCents, input.terms.basisPoints);
     const refundCreditCents =
       (earlier[0]?.feeCreditCarryCents ?? 0) +

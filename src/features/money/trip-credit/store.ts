@@ -3,7 +3,7 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
@@ -211,7 +211,54 @@ const untouched = (payment: BookingPayment) =>
   (payment.amountCents ?? 0) === 0 && // mutation-ok: ?? and || agree, since the only falsy amount is 0
   payment.manualHeldCents === 0;
 
-// length-ok: over the limit when the rule was set
+/** Whether this redeemer may still spend the diver's credit, proved under the trip, booking and person locks. */
+async function stillAuthorized(
+  tx: AppTransaction,
+  input: Scope & { bookingId: string },
+  authority: RedeemAuthority,
+  booking: typeof bookings.$inferSelect,
+): Promise<boolean> {
+  if (authority.kind === "staff") {
+    if (!isStaff((await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId)) ?? undefined))
+      return false;
+  } else if (authority.kind === "diver_session") {
+    // Re-proved under the trip, booking and beneficiary locks: a sign-out
+    // or an erasure that committed meanwhile is seen here. The session's
+    // person is the beneficiary and the actor (`redeemSignedInTripCredit`),
+    // and the booking was already found as that person's own.
+    const session = await lockDiverSession(tx, {
+      shopId: input.shopId,
+      token: authority.token,
+    });
+    if (session?.personId !== input.personId || booking.identityUnconfirmedAt) return false;
+  } else {
+    // mutation-ok: a lock that serializes a readiness spend against a revoke; contention cannot be provoked on PGlite's single connection
+    await tx
+      .select({ id: bookingCapabilities.id })
+      .from(bookingCapabilities)
+      .where(
+        and(
+          eq(bookingCapabilities.shopId, input.shopId),
+          eq(bookingCapabilities.bookingId, input.bookingId),
+        ),
+      )
+      .for("update");
+    const cap = await verifyBookingCapability(tx, {
+      token: authority.token,
+      purpose: "readiness",
+    });
+    if (
+      !cap?.delivered ||
+      cap.shopId !== input.shopId ||
+      cap.personId !== input.personId ||
+      cap.bookingId !== input.bookingId ||
+      booking.identityUnconfirmedAt
+    )
+      return false;
+  }
+  return true;
+}
+
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },
@@ -264,47 +311,7 @@ async function redeemWithAuthority(
       if (!shop || shop.currency !== input.currency) return refused("changed");
       if (!(await lockTripCreditPerson(tx, input.shopId, input.personId)))
         return refused("not_found");
-      if (authority.kind === "staff") {
-        if (
-          !isStaff((await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId)) ?? undefined)
-        )
-          return refused("not_authorized");
-      } else if (authority.kind === "diver_session") {
-        // Re-proved under the trip, booking and beneficiary locks: a sign-out
-        // or an erasure that committed meanwhile is seen here. The session's
-        // person is the beneficiary and the actor (`redeemSignedInTripCredit`),
-        // and the booking was already found as that person's own.
-        const session = await lockDiverSession(tx, {
-          shopId: input.shopId,
-          token: authority.token,
-        });
-        if (session?.personId !== input.personId || booking.identityUnconfirmedAt)
-          return refused("not_authorized");
-      } else {
-        // mutation-ok: a lock that serializes a readiness spend against a revoke; contention cannot be provoked on PGlite's single connection
-        await tx
-          .select({ id: bookingCapabilities.id })
-          .from(bookingCapabilities)
-          .where(
-            and(
-              eq(bookingCapabilities.shopId, input.shopId),
-              eq(bookingCapabilities.bookingId, input.bookingId),
-            ),
-          )
-          .for("update");
-        const cap = await verifyBookingCapability(tx, {
-          token: authority.token,
-          purpose: "readiness",
-        });
-        if (
-          !cap?.delivered ||
-          cap.shopId !== input.shopId ||
-          cap.personId !== input.personId ||
-          cap.bookingId !== input.bookingId ||
-          booking.identityUnconfirmedAt
-        )
-          return refused("not_authorized");
-      }
+      if (!(await stillAuthorized(tx, input, authority, booking))) return refused("not_authorized");
       const balance = await tripCreditBalance(tx, input.shopId, input.personId, input.currency);
       if (balance === null) return refused("unavailable");
       const [prior] = await tx
