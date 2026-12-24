@@ -2,9 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved, shops } from "@/db/schema/index";
+import { cards, shops } from "@/db/schema/index";
 import { isJudgedAgency } from "@/lib/certifications/agency-check";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import {
   certificationForAgencyCheck,
@@ -15,11 +16,7 @@ import {
 const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string, dateOfBirth = "1990-04-12") {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth });
   return person.id;
 }
 
@@ -29,22 +26,19 @@ async function card(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [row] = await db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind: "level",
-        shopId,
-        personId,
-        agency: "ssi",
-        level: "open_water",
-        identifier: `SSI-${personId.slice(0, 8)}`,
-        status: "pending",
-        ...values,
-      }),
-    )
-    .returning();
-  if (!row) throw new Error("failed to insert a card");
+  const row = await insertCard(
+    db,
+    wholeCard({
+      kind: "level",
+      shopId,
+      personId,
+      agency: "ssi",
+      level: "open_water",
+      identifier: `SSI-${personId.slice(0, 8)}`,
+      status: "pending",
+      ...values,
+    }),
+  );
   return row;
 }
 
@@ -199,11 +193,7 @@ describe("listAgencyCheckableCards", () => {
     await db.update(shops).set({ padiChecksEnabled: true }).where(eq(shops.id, shop.id));
     const dated = await diver(db, shop.id, "Lena Ortiz");
     const padi = await card(db, shop.id, dated, { agency: "padi", identifier: "1506AB1234" });
-    const [undated] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Iris Dale" })
-      .returning();
-    if (!undated) throw new Error("failed to insert a diver");
+    const undated = await insertPerson(db, shop.id, { fullName: "Iris Dale" });
     const undatedCard = await card(db, shop.id, undated.id, {
       agency: "padi",
       identifier: "1506AB9999",

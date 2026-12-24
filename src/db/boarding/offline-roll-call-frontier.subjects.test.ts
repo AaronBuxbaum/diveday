@@ -1,13 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
 
 const ctx = fileScopedShopContext();
@@ -20,10 +21,7 @@ async function reefWithCrew(db: AppDb, shopId: string) {
   const [seat] = reef ? await getTripRoster(db, shopId, reef.id) : [];
   const [staff] = await listStaff(db, shopId);
   if (!reef || !seat || !staff) throw new Error("demo reef trip, seat or staff missing");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shopId, tripId: reef.id, personId: staff.person.id })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shopId, tripId: reef.id, personId: staff.person.id });
   return { tripId: reef.id, bookingId: seat.booking.id, staffId: staff.person.id };
 }
 

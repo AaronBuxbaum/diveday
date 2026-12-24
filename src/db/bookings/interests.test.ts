@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
-import { bookings, courses, interests, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { bookings, courses, interests, peopleWithRemoved } from "@/db/schema";
 import {
   createTrip,
   getTripRoster,
@@ -12,6 +12,7 @@ import {
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { createBooking } from "./bookings";
 import { deliverSeatOffer } from "./interest-offers";
 import {
@@ -146,12 +147,10 @@ describe("askForDeparture (in-memory PGlite)", () => {
 describe("askForDepartureAsKnownDiver", () => {
   async function knownDiver() {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines@example.com" })
-      .returning();
-    if (!person) throw new Error("setup: no person");
-    await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Ines Duarte",
+      email: "ines@example.com",
+    });
     return person;
   }
 
@@ -417,11 +416,11 @@ describe("deliverSeatOffer on a wait-list interest", () => {
 describe("listDepartureInterests / getDepartureInterestForTrip cross-tenant isolation (CR-007)", () => {
   it("neither shop can read the other's real departure interest by substituting its own trip/interest id", async () => {
     const { db, shop, fullTrip } = await seededContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-waitlist-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-waitlist-test",
+      timezone: "UTC",
+    });
 
     const joined = await askForDeparture(db, { shopId: shop.id, tripId: fullTrip.id, ...visitor });
     if (!joined.ok) throw new Error(`join failed: ${joined.reason}`);

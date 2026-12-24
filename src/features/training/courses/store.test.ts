@@ -4,18 +4,13 @@ import { describe, expect, it } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  cards,
-  courses,
-  peopleWithRemoved,
-  tripAssignments,
-  tripRequirements,
-} from "@/db/schema/index";
+import { type cards, courses, tripAssignments, tripRequirements } from "@/db/schema/index";
 import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
 import { createTrip, getTripWithBooked, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson, insertTripAssignment } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { editCourse, listActiveCourses, setCourseVisibility } from "./store";
 import { createCourse } from "./store.test-support";
@@ -326,11 +321,11 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
 
     /** A diver already on file, so the booking reuses the row carrying the DOB. */
     async function diverWithDob(db: AppDb, shopId: string, dob: string | null, email: string) {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId, fullName: `Age Diver ${email}`, email, dateOfBirth: dob })
-        .returning();
-      if (!person) throw new Error("failed to insert age-test diver");
+      const person = await insertPerson(db, shopId, {
+        fullName: `Age Diver ${email}`,
+        email,
+        dateOfBirth: dob,
+      });
       return person;
     }
 
@@ -595,9 +590,11 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("instructor missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: session.id, personId: instructor.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: session.id,
+      personId: instructor.person.id,
+    });
 
     const stored = await getTripWithBooked(db, shop.id, session.id);
     expect(stored?.course?.id).toBe(course.id);
@@ -755,9 +752,11 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       // Assigned directly, like the Advanced-baseline test above: this session
       // sits on a fixed 2030 date and the crew-overlap guard is not what these
       // cases are about.
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
+      await insertTripAssignment(db, {
+        shopId: shopId,
+        tripId: session.id,
+        personId: instructor.person.id,
+      });
       return session;
     }
 
@@ -768,12 +767,12 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       slug: string,
       card: Partial<typeof cards.$inferInsert> = {},
     ) {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId, fullName: `Card Diver ${slug}`, email: `card-${slug}@example.com` })
-        .returning();
-      if (!person) throw new Error("failed to insert card-state diver");
-      await db.insert(cards).values(
+      const person = await insertPerson(db, shopId, {
+        fullName: `Card Diver ${slug}`,
+        email: `card-${slug}@example.com`,
+      });
+      await insertCard(
+        db,
         wholeCard({
           kind: "level",
           shopId,

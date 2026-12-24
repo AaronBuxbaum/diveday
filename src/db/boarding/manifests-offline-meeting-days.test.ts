@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { rollCallEventsBothSubjects, tripAssignments, tripScheduleDays } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import { log } from "@/lib/platform/log";
 import { nowMs } from "@/lib/time/clock";
+import { ensureTripAssignment } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 
@@ -64,10 +65,7 @@ async function twoDayCourse() {
       endsAt: new Date(now + 2 * HOUR),
     },
   ]);
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: ctx.shop.id, tripId: reef.id, personId: staff.id })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: ctx.shop.id, tripId: reef.id, personId: staff.id });
   return { ...ctx, now };
 }
 

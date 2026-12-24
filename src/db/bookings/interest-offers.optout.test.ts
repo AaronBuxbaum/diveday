@@ -1,4 +1,3 @@
-// file-length-ok: over the limit when the rule was set
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +6,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
+import { insertBooking, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { cancelBooking, createBooking, moveBooking } from "./bookings";
 
@@ -46,7 +46,6 @@ const {
   dateRequestOfferBookings,
   interests,
   peopleWithRemoved,
-  shops,
   deals,
   tripsWithDeleted,
 } = await import("@/db/schema");
@@ -281,15 +280,10 @@ describe("invitableSeats and the deal", () => {
   it("keeps the unbooked seats of a person-linked date-request party held", async () => {
     const { db, shop, trip } = await context();
     const baseline = await invitableSeats(db, await tripRow(db, trip.id));
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Known date requester",
-        email: "known-requester@example.com",
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("setup: date requester missing");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Known date requester",
+      email: "known-requester@example.com",
+    });
     const [request] = await db
       .insert(interests)
       .values({
@@ -420,17 +414,11 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, bookingEmail));
     if (!bookedPerson) throw new Error("setup: booking person missing");
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: bookedPerson.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("setup: booking missing");
+    const booking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: bookedPerson.id },
+      { status: "booked" },
+    );
     const otherDeparture = (await upcomingTripsWithCounts(db, shop.id)).find(
       (candidate) => candidate.id !== trip.id,
     );
@@ -461,17 +449,11 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, secondBookingEmail));
     if (!secondPerson) throw new Error("setup: second booking person missing");
-    const [secondBooking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: secondPerson.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!secondBooking) throw new Error("setup: second booking missing");
+    const secondBooking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: secondPerson.id },
+      { status: "booked" },
+    );
     const foreignBookingEmail = "foreign-3102@example.com";
     await askAnytime(db, {
       shopId: shop.id,
@@ -484,59 +466,33 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, foreignBookingEmail));
     if (!foreignPerson) throw new Error("setup: second booking person missing");
-    const [foreignBooking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: otherDeparture.id,
-        personId: foreignPerson.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!foreignBooking) throw new Error("setup: second departure booking missing");
+    const foreignBooking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: otherDeparture.id, personId: foreignPerson.id },
+      { status: "booked" },
+    );
 
     const foreignShopSuffix = randomBytes(4).toString("hex");
-    const [foreignShop] = await db
-      .insert(shops)
-      .values({
-        name: `Other shop ${foreignShopSuffix}`,
-        slug: `other-shop-${foreignShopSuffix}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!foreignShop) throw new Error("setup: foreign shop missing");
-    const [foreignTrip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: foreignShop.id,
-        title: "Foreign departure",
-        startsAt: trip.startsAt,
-        endsAt: trip.endsAt,
-        capacity: 2,
-      })
-      .returning();
-    if (!foreignTrip) throw new Error("setup: foreign trip missing");
-    const [foreignTenantPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: foreignShop.id,
-        fullName: "Foreign shop diver",
-        email: `foreign-tenant-${foreignShopSuffix}@example.com`,
-      })
-      .returning();
-    if (!foreignTenantPerson) throw new Error("setup: foreign tenant person missing");
-    const [foreignTenantBooking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: foreignShop.id,
-        tripId: foreignTrip.id,
-        personId: foreignTenantPerson.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!foreignTenantBooking) throw new Error("setup: foreign tenant booking missing");
+    const foreignShop = await insertShop(db, {
+      name: `Other shop ${foreignShopSuffix}`,
+      slug: `other-shop-${foreignShopSuffix}`,
+      timezone: "UTC",
+    });
+    const foreignTrip = await insertTrip(db, foreignShop.id, {
+      title: "Foreign departure",
+      startsAt: trip.startsAt,
+      endsAt: trip.endsAt,
+      capacity: 2,
+    });
+    const foreignTenantPerson = await insertPerson(db, foreignShop.id, {
+      fullName: "Foreign shop diver",
+      email: `foreign-tenant-${foreignShopSuffix}@example.com`,
+    });
+    const foreignTenantBooking = await insertBooking(
+      db,
+      { shopId: foreignShop.id, tripId: foreignTrip.id, personId: foreignTenantPerson.id },
+      { status: "booked" },
+    );
     expect(
       await associateDateRequestOfferBooking(db, {
         shopId: shop.id,
@@ -643,17 +599,11 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, thirdBookingEmail));
     if (!thirdPerson) throw new Error("setup: third booking person missing");
-    const [thirdBooking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: thirdPerson.id,
-        status: "booked",
-      })
-      .returning({ id: bookings.id });
-    if (!thirdBooking) throw new Error("setup: third booking missing");
+    const thirdBooking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: thirdPerson.id },
+      { status: "booked" },
+    );
     expect(
       await associateDateRequestOfferBooking(db, {
         shopId: shop.id,
@@ -723,13 +673,11 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!bookedPerson) throw new Error("setup: person missing");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: bookedPerson.id,
-      status: "booked",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: bookedPerson.id },
+      { status: "booked" },
+    );
     const baseline = await invitableSeats(db, departure);
     expect(baseline).toBeGreaterThanOrEqual(2);
     expect(baseline).toBeLessThan(departure.capacity);
@@ -860,16 +808,14 @@ describe("invitableSeats and the deal", () => {
       })
       .returning();
     if (!promo) throw new Error("setup: promo failed");
-    const crowd = await db
-      .insert(peopleWithRemoved)
-      .values(
-        Array.from({ length: 41 }, (_, index) => ({
-          shopId: shop.id,
-          fullName: `Listed Diver ${index}`,
-          email: `listed-${index}@example.com`,
-        })),
-      )
-      .returning({ id: peopleWithRemoved.id });
+    const crowd = await insertEach(
+      Array.from({ length: 41 }, (_, index) => ({
+        shopId: shop.id,
+        fullName: `Listed Diver ${index}`,
+        email: `listed-${index}@example.com`,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const [waiter, ...listed] = crowd;
     if (!waiter) throw new Error("setup: people failed");
     const parents = await db

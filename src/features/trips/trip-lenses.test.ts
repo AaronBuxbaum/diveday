@@ -1,9 +1,10 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripLenses, tripsWithDeleted } from "@/db/schema/index";
+import { tripLenses, tripsWithDeleted } from "@/db/schema/index";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   countDeparturesByTripLens,
   createTripLens,
@@ -22,11 +23,11 @@ const ctx = fileScopedShopContext();
  * collision suffix rather than against the rule it means to pin.
  */
 async function rivalShop(db: AppDb) {
-  const [rival] = await db
-    .insert(shops)
-    .values({ name: "Rival Reef", slug: "rival-reef-lenses", timezone: "America/New_York" })
-    .returning();
-  if (!rival) throw new Error("rival shop insert failed");
+  const rival = await insertShop(db, {
+    name: "Rival Reef",
+    slug: "rival-reef-lenses",
+    timezone: "America/New_York",
+  });
   return rival;
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { reopenSeat } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -48,22 +49,11 @@ describe("a child marked Under 18 on one seat, with a second seat nobody marked"
       .update(bookings)
       .set({ status: "cancelled" })
       .where(and(eq(bookings.tripId, other.id), eq(bookings.personId, ctx.person.id)));
-    const [second] = await ctx.db
-      .insert(bookings)
-      .values({
-        shopId: ctx.shop.id,
-        tripId: other.id,
-        personId: ctx.person.id,
-        participantType: "diver",
-        bookedAs: "diver",
-        status: "booked",
-      })
-      .onConflictDoUpdate({
-        target: [bookings.tripId, bookings.personId],
-        set: { status: "booked", minorDeclaredAt: null },
-      })
-      .returning({ id: bookings.id });
-    if (!second) throw new Error("second seat was not written");
+    const second = await reopenSeat(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: other.id,
+      personId: ctx.person.id,
+    });
     return { ...ctx, second };
   }
 

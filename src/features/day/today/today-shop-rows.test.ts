@@ -15,7 +15,6 @@ import {
   orders,
   peopleWithRemoved,
   shops,
-  tripAssignments,
   tripReviews,
 } from "@/db/schema";
 import { getTripRoster, listStaff, setTripStatus } from "@/db/trips/trips";
@@ -28,6 +27,7 @@ import { unansweredMessagesSubjectText } from "@/i18n/today-office-labels";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import type { TodayAction } from "./today";
 import { unfilteredToday } from "./today.test-support";
@@ -712,10 +712,7 @@ describe("unfiled incident reports on Today (safety sheet 2026-10-15, item 3)", 
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!owner || !crew || !trip) throw new Error("expected seeded staff and a departure");
     await db.delete(incidentReports).where(eq(incidentReports.shopId, shop.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: crew.id });
     const started = await startIncidentReport(db, {
       shopId: shop.id,
       tripId: trip.id,

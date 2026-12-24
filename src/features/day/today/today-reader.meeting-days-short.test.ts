@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
+import { tripScheduleDays } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { getShopDayDepartures, todaysDepartures } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 
@@ -23,20 +24,13 @@ beforeEach(() => vi.stubEnv("DIVEDAY_CLOCK", "2026-08-01T14:00:00.000Z"));
 afterEach(() => vi.unstubAllEnvs());
 
 async function course(db: AppDb) {
-  const [s] = await db
-    .insert(shops)
-    .values({ name: "Short Course Divers", slug: "md-short", timezone: ZONE })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: s?.id ?? "",
-      title: "Open Water, weekend",
-      startsAt: new Date(SAT.start),
-      endsAt: new Date(SUN.end),
-      capacity: 6,
-    })
-    .returning();
+  const s = await insertShop(db, { name: "Short Course Divers", slug: "md-short", timezone: ZONE });
+  const trip = await insertTrip(db, s?.id ?? "", {
+    title: "Open Water, weekend",
+    startsAt: new Date(SAT.start),
+    endsAt: new Date(SUN.end),
+    capacity: 6,
+  });
   if (!s || !trip) throw new Error("fixture failed");
   await db.insert(tripScheduleDays).values([
     { tripId: trip.id, dayNumber: 1, startsAt: new Date(SAT.start), endsAt: new Date(SAT.end) },

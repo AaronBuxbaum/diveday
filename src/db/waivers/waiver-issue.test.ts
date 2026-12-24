@@ -33,6 +33,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import {
   issueAndDeliverPersonWaiver,
@@ -109,11 +110,10 @@ describe("issueAndDeliverWaiver", () => {
     sesSend.mockResolvedValue({ MessageId: "person-waiver-message" });
 
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Unscheduled Diver", email: "unscheduled@dive.day" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Unscheduled Diver",
+      email: "unscheduled@dive.day",
+    });
 
     const result = await issueAndDeliverPersonWaiver(db, shop.id, person.id);
     expect(result).toMatchObject({
@@ -306,11 +306,10 @@ describe("issueAndDeliverWaiver", () => {
   it("falls back to SMS, and reports no_phone when there is no dialable number", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Textable Diver", phone: "+13055550143" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Textable Diver",
+      phone: "+13055550143",
+    });
 
     const sms = { send: vi.fn().mockResolvedValue({ status: "sent", providerMessageId: "sns" }) };
     const texted = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
@@ -345,11 +344,10 @@ describe("issueAndDeliverWaiver", () => {
     sesSend.mockResolvedValue({ MessageId: "ses-id" });
 
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Counter Diver", email: "counter@dive.day" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Counter Diver",
+      email: "counter@dive.day",
+    });
 
     const result = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
       channel: "link",

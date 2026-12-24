@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEvents, peopleWithRemoved } from "@/db/schema";
+import { activityEvents } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
 
 const ctx = fileScopedShopContext();
@@ -10,14 +11,8 @@ const MINUTE_MS = 60_000;
 
 async function twoPeople() {
   const { db, shop } = ctx;
-  const [reader, diver] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Window Reader" },
-      { shopId: shop.id, fullName: "Window Diver" },
-    ])
-    .returning({ id: peopleWithRemoved.id });
-  if (!reader || !diver) throw new Error("fixture people missing");
+  const reader = await insertPerson(db, shop.id, { fullName: "Window Reader" });
+  const diver = await insertPerson(db, shop.id, { fullName: "Window Diver" });
   const read = () =>
     recordMedicalAlertTrailLine(db, {
       shopId: shop.id,

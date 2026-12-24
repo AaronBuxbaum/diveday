@@ -26,17 +26,16 @@ afterEach(() => {
 });
 
 import {
-  bookings,
   peopleWithRemoved,
   personRoles,
   shops,
-  tripAssignments,
   tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { resolveShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
+import { insertBooking, insertPerson, insertTripAssignment } from "@/test/rows";
 
 /**
  * An after-dive roll call still open half an hour after the
@@ -85,16 +84,13 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
       .where(eq(tripsWithDeleted.id, trip.id));
   }
   const [staff] = await listStaff(db, shop.id);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Ana Ruiz" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Ana Ruiz" });
   if (!staff || !person) throw new Error("fixture people missing");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-    .returning();
-  if (!booking) throw new Error("booking insert failed");
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const mark = async (checkpoint: RollCallCheckpoint, status: "boarded" | "not_boarded") =>
     seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -169,17 +165,10 @@ describe("sendStaleRollCallAlerts", () => {
   it("sums diver and crew rows, and keeps the two counts apart", async () => {
     const { db, shop, trip, mark } = await departure(2 * HOUR);
     await mark("after_dive_1", "not_boarded");
-    const [second] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Bea Soto" })
-      .returning();
+    const second = await insertPerson(db, shop.id, { fullName: "Bea Soto" });
     const [staff, crewMember] = await listStaff(db, shop.id);
     if (!second || !staff || !crewMember) throw new Error("fixture people missing");
-    const [seat] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: second.id })
-      .returning();
-    if (!seat) throw new Error("booking insert failed");
+    const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: second.id });
     const boardedAt = new Date(trip.endsAt.getTime() - 3 * HOUR);
     await seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -190,9 +179,11 @@ describe("sendStaleRollCallAlerts", () => {
       checkpoint: "departure",
       occurredAt: boardedAt,
     });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: crewMember.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: crewMember.person.id,
+    });
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: trip.id,

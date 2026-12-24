@@ -6,10 +6,10 @@ import {
   gearServiceEvents,
   peopleWithRemoved,
   priorGearAssignments,
-  shops,
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { prepareGearImport } from "./rules";
 import { commitGearImport } from "./store";
 
@@ -31,11 +31,11 @@ async function staffAndDiver(db: AppDb, shopId: string) {
 }
 
 async function otherShop(db: AppDb) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef-gear-import", timezone: "America/New_York" })
-    .returning();
-  if (!other) throw new Error("other shop insert failed");
+  const other = await insertShop(db, {
+    name: "Other Reef",
+    slug: "other-reef-gear-import",
+    timezone: "America/New_York",
+  });
   return other;
 }
 
@@ -248,8 +248,7 @@ describe("commitGearImport", () => {
       const { db, shop } = ctx;
       const { staffId } = await staffAndDiver(db, shop.id);
       const other = await otherShop(db);
-      await db.insert(peopleWithRemoved).values({
-        shopId: other.id,
+      await insertPerson(db, other.id, {
         fullName: "Nadia Neighbour",
         email: "nadia.neighbour@example.com",
       });

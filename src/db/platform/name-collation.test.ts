@@ -3,6 +3,7 @@ import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertEach, insertPerson } from "@/test/rows";
 
 /**
  * **`people.full_name` carries its own ICU collation**, so a name-ordered list
@@ -44,10 +45,10 @@ const ICU_ORDER = ["Ana", "Ángel", "Bea", "Ñuria", "Zoe"];
 
 describe("people.full_name ordering (PGlite, the engine the suite runs on)", () => {
   it("returns ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(peopleWithRemoved)
-      .values(NAMES.map((fullName) => ({ shopId: ctx.shop.id, fullName })))
-      .returning({ id: peopleWithRemoved.id });
+    const inserted = await insertEach(
+      NAMES.map((fullName) => ({ shopId: ctx.shop.id, fullName })),
+      (row) => insertPerson(ctx.db, row.shopId, row),
+    );
 
     const rows = await ctx.db
       .select({ fullName: peopleWithRemoved.fullName })
@@ -187,11 +188,7 @@ describe("people.full_name matching, not ordering", () => {
   });
 
   it("folds case but never accents, so a search says what it means", async () => {
-    const [inserted] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "ÁNGEL RUIZ" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!inserted) throw new Error("person insert returned no row");
+    const inserted = await insertPerson(ctx.db, ctx.shop.id, { fullName: "ÁNGEL RUIZ" });
 
     const matches = async (query: string) =>
       (

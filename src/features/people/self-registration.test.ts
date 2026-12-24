@@ -9,6 +9,7 @@ import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
@@ -369,17 +370,19 @@ describe("self-registration", () => {
       const email = `ines-${randomUUID()}@example.com`;
       const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
       // The card a staffer sighted, off the physical plastic.
-      await db.insert(cards).values({
-        reviewedAt: nowDate(),
-        reviewedByPersonId: personId,
-        kind: "level",
-        shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "open_water",
-        identifier: "PADI-11111",
-        status: "verified",
-      });
+      await insertCard(
+        db,
+        { shopId: shop.id, personId },
+        {
+          reviewedAt: nowDate(),
+          reviewedByPersonId: personId,
+          kind: "level",
+          agency: "padi",
+          level: "open_water",
+          identifier: "PADI-11111",
+          status: "verified",
+        },
+      );
 
       await registerDiverAtShop(db, {
         shopId: shop.id,

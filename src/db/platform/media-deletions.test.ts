@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { diveSites, mediaDeletionAttempts, peopleWithRemoved, shops } from "@/db/schema";
+import { diveSites, mediaDeletionAttempts, peopleWithRemoved } from "@/db/schema";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   queueAndAttemptMediaDeletion,
   queueMediaDeletion,
@@ -188,11 +189,11 @@ describe("unfinished media deletions", () => {
 
   it("scopes to the requesting shop", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-media-deletions-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-media-deletions-test",
+      timezone: "UTC",
+    });
     await queueMediaDeletion(db, {
       shopId: otherShop.id,
       kind: "recap_photo",
@@ -229,11 +230,11 @@ describe("retryMediaDeletion", () => {
 
   it("does not retry another shop's attempt", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop 2", slug: "other-shop-media-deletions-test-2", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop 2",
+      slug: "other-shop-media-deletions-test-2",
+      timezone: "UTC",
+    });
     const attempt = await queueMediaDeletion(db, {
       shopId: otherShop.id,
       kind: "recap_photo",
@@ -457,23 +458,14 @@ it("cannot let an old recoverable-delete response discharge a promoted erasure",
 
 it("attributes a delayed retirement to the authoritative merge survivor", async () => {
   const { db, shop } = ctx;
-  const [survivor] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Survivor" })
-    .returning();
-  if (!survivor) throw new Error("missing survivor");
-  const [shell] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Merged source",
-      mergedIntoPersonId: survivor.id,
-      mergedAt: await dbNowPlus(db, 0),
-      deletedAt: await dbNowPlus(db, 0),
-      mergedByPersonId: survivor.id,
-    })
-    .returning();
-  if (!shell) throw new Error("missing shell");
+  const survivor = await insertPerson(db, shop.id, { fullName: "Survivor" });
+  const shell = await insertPerson(db, shop.id, {
+    fullName: "Merged source",
+    mergedIntoPersonId: survivor.id,
+    mergedAt: await dbNowPlus(db, 0),
+    deletedAt: await dbNowPlus(db, 0),
+    mergedByPersonId: survivor.id,
+  });
   const attempt = await queueMediaDeletion(db, {
     shopId: shop.id,
     personId: shell.id,
@@ -485,40 +477,25 @@ it("attributes a delayed retirement to the authoritative merge survivor", async 
 
 it("follows a merge chain into an erased survivor and refuses cycles", async () => {
   const { db, shop } = ctx;
-  const [survivor] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Erased",
-      anonymizedAt: await dbNowPlus(db, 0),
-      deletedAt: await dbNowPlus(db, 0),
-    })
-    .returning();
-  if (!survivor) throw new Error("missing survivor");
-  const [middle] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Middle",
-      mergedIntoPersonId: survivor.id,
-      mergedAt: await dbNowPlus(db, 0),
-      deletedAt: await dbNowPlus(db, 0),
-      mergedByPersonId: survivor.id,
-    })
-    .returning();
-  if (!middle) throw new Error("missing middle");
-  const [shell] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Source",
-      mergedIntoPersonId: middle.id,
-      mergedAt: await dbNowPlus(db, 0),
-      deletedAt: await dbNowPlus(db, 0),
-      mergedByPersonId: survivor.id,
-    })
-    .returning();
-  if (!shell) throw new Error("missing source");
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Erased",
+    anonymizedAt: await dbNowPlus(db, 0),
+    deletedAt: await dbNowPlus(db, 0),
+  });
+  const middle = await insertPerson(db, shop.id, {
+    fullName: "Middle",
+    mergedIntoPersonId: survivor.id,
+    mergedAt: await dbNowPlus(db, 0),
+    deletedAt: await dbNowPlus(db, 0),
+    mergedByPersonId: survivor.id,
+  });
+  const shell = await insertPerson(db, shop.id, {
+    fullName: "Source",
+    mergedIntoPersonId: middle.id,
+    mergedAt: await dbNowPlus(db, 0),
+    deletedAt: await dbNowPlus(db, 0),
+    mergedByPersonId: survivor.id,
+  });
   const input = {
     shopId: shop.id,
     personId: shell.id,

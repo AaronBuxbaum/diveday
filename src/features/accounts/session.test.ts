@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { personRoles, userAccounts } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { NotFound, Redirected } from "@/test/harness";
@@ -20,6 +20,7 @@ import {
 import { headers } from "next/headers";
 import { auth } from "@/db/accounts/auth";
 import { instance } from "@/test/narrow";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { isLiveShopStaff, requireShopSurface, requireStaffSession } from "./session";
 
 const authMock = vi.mocked(auth);
@@ -281,23 +282,17 @@ describe("isLiveShopStaff", () => {
   });
 
   it("is false for a real, active staff member of a different shop", async () => {
-    const [otherShop] = await context.db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("failed to insert other shop");
-    const [otherPerson] = await context.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other Owner", email: "other-owner@example.com" })
-      .returning();
-    if (!otherPerson) throw new Error("failed to insert other shop’s staff person");
-    await context.db.insert(personRoles).values({ personId: otherPerson.id, role: "owner" });
-    await context.db.insert(userAccounts).values({
-      personId: otherPerson.id,
-      email: "other-owner@example.com",
-      hashedPassword: "x",
-      status: "active",
+    const otherShop = await insertShop(context.db, {
+      name: "Other Shop",
+      slug: "other-shop",
+      timezone: "UTC",
     });
+    const otherPerson = await insertPerson(context.db, otherShop.id, {
+      fullName: "Other Owner",
+      email: "other-owner@example.com",
+      roles: ["owner"],
+    });
+    await insertUserAccount(context.db, otherPerson.id, { email: "other-owner@example.com" });
     const session = staffSession({
       shopId: otherShop.id,
       shopSlug: otherShop.slug,

@@ -17,6 +17,7 @@ import {
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import {
   clearAnswers,
   openOnDevice,
@@ -39,17 +40,12 @@ const now = new Date("2026-07-18T12:00:00.000Z");
 afterEach(() => vi.unstubAllEnvs());
 
 async function diver(input: { dateOfBirth: string | null; email?: string }) {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: ctx.shop.id,
-      fullName: `Mia Seatless ${crypto.randomUUID().slice(0, 6)}`,
-      email: input.email ?? `mia.${crypto.randomUUID().slice(0, 6)}@dive.day`,
-      phone: "+13055550188",
-      dateOfBirth: input.dateOfBirth,
-    })
-    .returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: `Mia Seatless ${crypto.randomUUID().slice(0, 6)}`,
+    email: input.email ?? `mia.${crypto.randomUUID().slice(0, 6)}@dive.day`,
+    phone: "+13055550188",
+    dateOfBirth: input.dateOfBirth,
+  });
   return person;
 }
 

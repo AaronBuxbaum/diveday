@@ -19,6 +19,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import type { RecapPageData } from "./recap/recap-types";
 import { getRecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";
@@ -76,15 +77,11 @@ describe("buildAfterStateProps", () => {
     });
     if (!second) throw new Error("second departure missing");
     expect(calendarDateInTimezone(second.startsAt, data.shop.timezone)).toBe(day);
-    const [seat] = await ctx.db
-      .insert(bookings)
-      .values({
-        shopId: data.shop.id,
-        tripId: second.id,
-        personId: data.personId,
-        bookedAs: "diver",
-      })
-      .returning();
+    const seat = await insertBooking(ctx.db, {
+      shopId: data.shop.id,
+      tripId: second.id,
+      personId: data.personId,
+    });
     const otherData = await getRecapPageData(ctx.db, seat.id);
     if (!otherData) throw new Error("second recap missing");
     const [batch] = await ctx.db
@@ -313,12 +310,7 @@ describe("buildAfterStateProps", () => {
       plannedDives: 2,
     });
     if (!own || !ahead) throw new Error("held departure not created");
-    await ctx.db.insert(bookings).values({
-      shopId: ctx.shop.id,
-      tripId: ahead.id,
-      personId: own.personId,
-      bookedAs: "diver",
-    });
+    await insertBooking(ctx.db, { shopId: ctx.shop.id, tripId: ahead.id, personId: own.personId });
     const base = {
       db: ctx.db,
       data,
@@ -361,12 +353,7 @@ describe("buildAfterStateProps", () => {
       isPrivate: true,
     });
     if (!own || !ahead) throw new Error("later departure not created");
-    await ctx.db.insert(bookings).values({
-      shopId: ctx.shop.id,
-      tripId: ahead.id,
-      personId: own.personId,
-      bookedAs: "diver",
-    });
+    await insertBooking(ctx.db, { shopId: ctx.shop.id, tripId: ahead.id, personId: own.personId });
     const base = {
       db: ctx.db,
       data,

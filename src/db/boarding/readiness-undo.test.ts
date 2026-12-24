@@ -2,12 +2,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import type { DiveSpecialty } from "@/db/schema";
-import { cards, shops } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   createCard,
   getBookingReadiness,
@@ -179,11 +180,11 @@ describe("undoing a card review (unreviewCard / unreviewCard)", () => {
       certificationId: specialty.id,
       status: "verified",
     });
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-unreview", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-unreview",
+      timezone: "UTC",
+    });
 
     expect(
       await unreviewCard(db, {

@@ -4,6 +4,7 @@ import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertTrip } from "@/test/rows";
 import {
   COURSE_MATERIALS_WINDOW_DAYS,
   courseMaterialsDoneByPerson,
@@ -191,28 +192,18 @@ describe("a course run as two departures", () => {
     if (!session?.courseId) throw new Error("the seeded student sits on no course session");
     const courseId = session.courseId;
     const later = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
-    const [openWater] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Advanced Open Water Diver — open water",
-        courseId,
-        startsAt: later(session.startsAt, 30),
-        endsAt: later(session.endsAt, 30),
-        capacity: 6,
-      })
-      .returning();
-    if (!openWater) throw new Error("second departure insert failed");
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: openWater.id,
-        personId: session.personId,
-      })
-      .returning();
-    if (!seat) throw new Error("second seat insert failed");
+    const openWater = await insertTrip(db, shop.id, {
+      title: "Advanced Open Water Diver — open water",
+      courseId,
+      startsAt: later(session.startsAt, 30),
+      endsAt: later(session.endsAt, 30),
+      capacity: 6,
+    });
+    const seat = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: openWater.id,
+      personId: session.personId,
+    });
     const doneAround = (around: Date, shopId = shop.id) =>
       courseMaterialsDoneByPerson(db, { shopId, courseId, personIds: [session.personId], around });
     return {

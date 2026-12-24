@@ -7,6 +7,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { refusedBy } from "@/test/other-shop";
+import { insertShop } from "@/test/rows";
 import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward } from "./trips";
 
 /**
@@ -240,11 +241,11 @@ describe("rollSeriesForward on the days a departure holds the hull", () => {
 describe("a template on another shop's hull", () => {
   it("is refused by the database, so the roll never reads one", async () => {
     const { db, template } = await wednesdayMornings();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-yard-edges", timezone: TZ })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-yard-edges",
+      timezone: TZ,
+    });
     const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     await refusedBy(
       db,

@@ -1,7 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { ensureTripAssignment } from "@/test/rows";
 import "@/test/harness";
-import { offlineReviewRefusals, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
+import { offlineReviewRefusals, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { editTripSection, getTripRoster, listStaff } from "@/db/trips/trips";
@@ -37,10 +38,11 @@ describePostgres("offline review refusal receipt", () => {
       );
       if (!subject || !owner) throw new Error("fixture missing");
       if (first === "ordinary_crew_first")
-        await pg.db
-          .insert(tripAssignments)
-          .values({ shopId: shop.id, tripId: trip.id, personId: owner.person.id })
-          .onConflictDoNothing();
+        await ensureTripAssignment(pg.db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          personId: owner.person.id,
+        });
       const old = (await buildOfflineManifestCopies(pg.db, shop, owner.person.id, [trip.id]))
         .payloads[0];
       const oldWitness = old?.rollCallWitnesses?.[`seat:${subject.booking.id}:after_dive_1`];

@@ -7,6 +7,7 @@ import { listStaff, setTripCrew } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { issuedCardsForTrip, processingQuery } from "./agency-processing";
 
@@ -27,17 +28,13 @@ describe("the certification date typed into PADI", () => {
       })
       .returning();
     const startsAt = new Date(now.getTime() + 2 * DAY_MS);
-    const [session] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "OW weekend",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 3_600_000),
-        capacity: 6,
-        courseId: course.id,
-      })
-      .returning();
+    const session = await insertTrip(db, shop.id, {
+      title: "OW weekend",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3_600_000),
+      capacity: 6,
+      courseId: course.id,
+    });
     const instructor = (await listStaff(db, shop.id)).find((s) => s.roles.includes("instructor"));
     if (!instructor) throw new Error("no instructor");
     await setTripCrew(db, shop.id, session.id, [instructor.person.id]);

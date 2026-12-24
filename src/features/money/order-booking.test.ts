@@ -1,7 +1,8 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookingPayments, bookings, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookingPayments, bookings, tripsWithDeleted } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { getOrderBookingContext } from "./order-booking";
 
@@ -61,11 +62,11 @@ describe("getOrderBookingContext", () => {
 
   it("resolves nothing for another shop's booking", async () => {
     const seat = await depositSeat();
-    const [other] = await ctx.db
-      .insert(shops)
-      .values({ name: "Elsewhere Diving", slug: "elsewhere-order-booking", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(ctx.db, {
+      name: "Elsewhere Diving",
+      slug: "elsewhere-order-booking",
+      timezone: "UTC",
+    });
     expect(await getOrderBookingContext(ctx.db, other.id, seat.bookingId)).toBeNull();
   });
 });

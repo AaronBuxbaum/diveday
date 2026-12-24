@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   getBookingTripId,
   getWaiverSignerOnFile,
@@ -96,11 +97,11 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
       .where(eq(bookings.shopId, shop.id))
       .limit(1);
     if (!row) throw new Error("seed has no booking");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-waiver-signing", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-waiver-signing",
+      timezone: "UTC",
+    });
 
     // The same ids under their own shop do resolve, so the nulls below are the shop filter.
     expect(await getBookingTripId(db, shop.id, row.bookingId)).not.toBeNull();
@@ -133,11 +134,11 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
       .update(bookings)
       .set({ minorDeclaredAt: new Date("2026-01-01T00:00:00Z") })
       .where(eq(bookings.id, row.bookingId));
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-minor-declared", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-minor-declared",
+      timezone: "UTC",
+    });
 
     // Under its own shop the declaration reads, so the falses below are the lookup, not the data.
     const own = { shopId: shop.id, personId: row.personId, bookingId: row.bookingId };

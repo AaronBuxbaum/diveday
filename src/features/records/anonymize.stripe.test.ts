@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   orders,
@@ -15,6 +14,7 @@ import {
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
@@ -69,22 +69,15 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("raises the session and the customer for a diver who only ever tipped", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Tipping Tomás", email: "tomas@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: await seededTripId(db, shop.id),
-        personId: diver.id,
-      })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Tipping Tomás",
+      email: "tomas@example.com",
+    });
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: await seededTripId(db, shop.id),
+      personId: diver.id,
+    });
     await insertTip(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -121,22 +114,15 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("raises no customer obligation for a tip Stripe never minted one for", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Abandoned Ama", email: "ama@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: await seededTripId(db, shop.id),
-        personId: diver.id,
-      })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Abandoned Ama",
+      email: "ama@example.com",
+    });
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: await seededTripId(db, shop.id),
+      personId: diver.id,
+    });
     await insertTip(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -166,18 +152,12 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("still owes the session snapshot for a completed checkout with no customer pointer", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Settled Sanne", email: "sanne@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Settled Sanne",
+      email: "sanne@example.com",
+    });
     const tripId = await seededTripId(db, shop.id);
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, { shopId: shop.id, tripId, personId: diver.id });
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({
@@ -218,22 +198,17 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("raises a checkout this diver paid for but holds no seat on", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [payer] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Paying Priya", email: "priya@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    const [traveller] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Traveling Tom", email: "tom@example.com" })
-      .returning({ id: peopleWithRemoved.id });
+    const payer = await insertPerson(db, shop.id, {
+      fullName: "Paying Priya",
+      email: "priya@example.com",
+    });
+    const traveller = await insertPerson(db, shop.id, {
+      fullName: "Traveling Tom",
+      email: "tom@example.com",
+    });
     if (!payer || !traveller) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: payer.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
-    const [theirSeat] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: traveller.id })
-      .returning({ id: bookings.id });
-    if (!theirSeat) throw new Error("fixture insert failed");
+    const theirSeat = await insertBooking(db, { shopId: shop.id, tripId, personId: traveller.id });
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({
@@ -272,22 +247,17 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("clears the hosted page on a party checkout this diver paid for but holds no seat on", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [payer] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Paying Pilar", email: "pilar@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    const [traveller] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Traveling Theo", email: "theo@example.com" })
-      .returning({ id: peopleWithRemoved.id });
+    const payer = await insertPerson(db, shop.id, {
+      fullName: "Paying Pilar",
+      email: "pilar@example.com",
+    });
+    const traveller = await insertPerson(db, shop.id, {
+      fullName: "Traveling Theo",
+      email: "theo@example.com",
+    });
     if (!payer || !traveller) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: payer.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
-    const [theirSeat] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: traveller.id })
-      .returning({ id: bookings.id });
-    if (!theirSeat) throw new Error("fixture insert failed");
+    const theirSeat = await insertBooking(db, { shopId: shop.id, tripId, personId: traveller.id });
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({
@@ -334,18 +304,12 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("folds one customer object reached twice into a single obligation", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Repeat Rina", email: "rina@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Repeat Rina",
+      email: "rina@example.com",
+    });
     const tripId = await seededTripId(db, shop.id);
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, { shopId: shop.id, tripId, personId: diver.id });
     await db.insert(orders).values({
       shopId: shop.id,
       personId: diver.id,
@@ -410,18 +374,12 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("clears the hosted page on a sole-occupant checkout the address sweep already blanked", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Solo Sofia", email: "sofia@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Solo Sofia",
+      email: "sofia@example.com",
+    });
     const tripId = await seededTripId(db, shop.id);
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, { shopId: shop.id, tripId, personId: diver.id });
     // The address sweep matches this first and nulls `customer_email`; the sole-occupant sweep must still reach it.
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
@@ -465,18 +423,12 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
   it("owes a sole-occupant checkout that carries no address at all", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Nameless Noor", email: "noor@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Nameless Noor",
+      email: "noor@example.com",
+    });
     const tripId = await seededTripId(db, shop.id);
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, { shopId: shop.id, tripId, personId: diver.id });
     // Nothing writes a null address today; with one, the booking join is the only handle.
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)

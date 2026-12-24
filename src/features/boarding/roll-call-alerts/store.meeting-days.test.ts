@@ -1,17 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripScheduleDays,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { shops, tripScheduleDays } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { sendStaleRollCallAlerts } from "./store";
 
 /**
@@ -47,18 +42,13 @@ function recorder() {
 async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
   const { db, shop } = ctx;
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Open Water, two Saturdays",
-      startsAt: days[0]?.startsAt ?? DAY_ONE.startsAt,
-      endsAt: days.at(-1)?.endsAt ?? DAY_TWO.endsAt,
-      capacity: 6,
-      plannedDives: 1,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Open Water, two Saturdays",
+    startsAt: days[0]?.startsAt ?? DAY_ONE.startsAt,
+    endsAt: days.at(-1)?.endsAt ?? DAY_TWO.endsAt,
+    capacity: 6,
+    plannedDives: 1,
+  });
   await db
     .insert(tripScheduleDays)
     .values(days.map((day, index) => ({ tripId: trip.id, dayNumber: index + 1, ...day })));
@@ -70,16 +60,14 @@ async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
     occurredAt: Date,
   ) => Promise<unknown>)[] = [];
   for (let index = 0; index < divers; index++) {
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: index === 0 ? "Ana Ruiz" : `Diver ${index + 1}` })
-      .returning();
-    if (!person) throw new Error("fixture person missing");
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-      .returning();
-    if (!booking) throw new Error("booking insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: index === 0 ? "Ana Ruiz" : `Diver ${index + 1}`,
+    });
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     marks.push((checkpoint, status, occurredAt) =>
       seedRollCallEvidence(db, {
         shopId: shop.id,

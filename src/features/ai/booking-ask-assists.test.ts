@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
-import { peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
+import { shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertPerson } from "@/test/rows";
 import { bookingAskFromMessage, bookingAskFromNote } from "./booking-ask-assists";
 
 const ctx = fileScopedShopContext();
@@ -37,12 +38,10 @@ function reading(value: Record<string, unknown>) {
 describe("bookingAskFromNote", () => {
   it("reads a scribble into the form's fields and links the diver the phone belongs to", async () => {
     await ctx.db.update(shops).set({ addressCountry: "US" }).where(eq(shops.id, ctx.shop.id));
-    const [jen] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "Jen Smith", phone: "+17865559871" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!jen) throw new Error("fixture insert failed");
-    await ctx.db.insert(personRoles).values({ personId: jen.id, role: "diver" });
+    const jen = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Jen Smith",
+      phone: "+17865559871",
+    });
     const provider = reading({
       fullName: "Jen Smith",
       phone: "786 555 9871",

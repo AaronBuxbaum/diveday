@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { replaceShopfrontPhotos, setShopProfile } from "./shops";
 
 const ctx = fileScopedShopContext();
@@ -15,10 +16,11 @@ const ctx = fileScopedShopContext();
 describe("a shop's brand", () => {
   it("saves and clears a welcome on only the selected shop", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-welcome-test", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Other",
+      slug: "other-welcome-test",
+      timezone: "UTC",
+    });
     await setShopProfile(db, shop.id, {
       welcomeText: " Welcome, {diver}. ",
       welcomeSigner: " Ana ",

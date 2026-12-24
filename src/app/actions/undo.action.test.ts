@@ -27,6 +27,7 @@ import {
 } from "@/app/shop/[shopSlug]/divers/[personId]/card-actions";
 import { deleteDiverNoteAction } from "@/app/shop/[shopSlug]/divers/[personId]/note-actions";
 import { deletePersonAction } from "@/app/shop/[shopSlug]/divers/[personId]/record-actions";
+import { insertPerson } from "@/test/rows";
 import { undoAction } from "./undo";
 
 const ctx = fileScopedShopContext();
@@ -36,11 +37,10 @@ async function context() {
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   await signInAsPerson(owner);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Undo Ula", email: "ula@example.com" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Undo Ula",
+    email: "ula@example.com",
+  });
   return { db, shop, owner, captain, personId: person.id };
 }
 
@@ -278,11 +278,10 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 
   it("refuses a card offer that names one diver's record and another diver's card", async () => {
     const { db, shop, personId } = await context();
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Other Otto", email: "otto@example.com" })
-      .returning();
-    if (!other) throw new Error("failed to insert a diver");
+    const other = await insertPerson(db, shop.id, {
+      fullName: "Other Otto",
+      email: "otto@example.com",
+    });
     const card = await createCard(db, {
       kind: "level",
       shopId: shop.id,
@@ -510,11 +509,10 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
 describe("a note's Undo names a note of this record, by id", () => {
   it("refuses a note id from another diver's record, and leaves it deleted", async () => {
     const { db, shop, owner, personId } = await context();
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Other Olga", email: "olga@example.com" })
-      .returning();
-    if (!other) throw new Error("failed to insert a diver");
+    const other = await insertPerson(db, shop.id, {
+      fullName: "Other Olga",
+      email: "olga@example.com",
+    });
     const note = await addDiverNote(db, {
       shopId: shop.id,
       personId: other.id,

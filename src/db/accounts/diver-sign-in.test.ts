@@ -1,12 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { capabilities, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DIVER_SESSION_TTL_MS, DIVER_SIGN_IN_TTL_MS } from "@/lib/accounts/capabilities";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   endDiverSession,
   issueDiverSignIn,
@@ -24,12 +25,7 @@ import {
 const ctx = fileScopedShopContext();
 
 async function diver(email = "ana-signin@example.com", fullName = "Ana Reyes") {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName, email })
-    .returning();
-  if (!person) throw new Error("fixture insert failed");
-  await ctx.db.insert(personRoles).values({ personId: person.id, role: "diver" });
+  const person = await insertPerson(ctx.db, ctx.shop.id, { fullName, email });
   return person;
 }
 
@@ -136,10 +132,11 @@ describe("diver sign-in", () => {
   it("reads as nobody in another shop", async () => {
     await diver();
     const session = await signedIn("ana-signin@example.com");
-    const [other] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-signin", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(ctx.db, {
+      name: "Other Reef",
+      slug: "other-reef-signin",
+      timezone: "UTC",
+    });
     expect(
       await readDiverSession(ctx.db, { shopId: other?.id ?? "", token: session.token }),
     ).toBeNull();

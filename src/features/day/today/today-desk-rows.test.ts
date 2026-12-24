@@ -12,6 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { groupByDeparture } from "./day-spine";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
@@ -60,8 +61,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
     await db.update(shops).set({ emergencyReference: BLANK }).where(eq(shops.id, shop.id));
     const now = nowDate();
     const startsAt = new Date(now.getTime() - 3 * HOUR);
-    await db.insert(tripRows).values({
-      shopId: shop.id,
+    await insertTrip(db, shop.id, {
       title: "Out Now — Molasses",
       startsAt,
       endsAt: new Date(now.getTime() + 2 * HOUR),
@@ -96,8 +96,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
       );
     const before = await getTodayWork(db, unfilteredToday(shop, now));
     expect(before.actions.some((row) => row.kind === "emergency_card_blank")).toBe(false);
-    await db.insert(tripRows).values({
-      shopId: shop.id,
+    await insertTrip(db, shop.id, {
       title: "Out Now — French Reef",
       startsAt: new Date(now.getTime() - 2 * HOUR),
       endsAt: new Date(now.getTime() + HOUR),
@@ -133,19 +132,14 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
       );
     for (const offset of [-1, 0, 1]) {
       const startsAt = new Date(now.getTime() - DEPARTURE_BUFFER_MS + offset);
-      const [trip] = await db
-        .insert(tripRows)
-        .values({
-          shopId: shop.id,
-          title: `Boundary ${offset} — Molasses`,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * HOUR),
-          capacity: 12,
-          plannedDives: 2,
-          priceCents: 13000,
-        })
-        .returning();
-      if (!trip) throw new Error("trip insert returned no row");
+      const trip = await insertTrip(db, shop.id, {
+        title: `Boundary ${offset} — Molasses`,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * HOUR),
+        capacity: 12,
+        plannedDives: 2,
+        priceCents: 13000,
+      });
       const work = await getTodayWork(db, unfilteredToday(shop, now));
       const rows = work.actions.filter((row) => row.kind === "emergency_card_blank");
       expect(rows, `offset ${offset}`).toHaveLength(1);
@@ -167,27 +161,23 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
       .where(
         and(eq(tripRows.shopId, shop.id), gt(tripRows.startsAt, new Date(now.getTime() - HOUR))),
       );
-    await db.insert(tripRows).values([
-      {
-        shopId: shop.id,
-        title: "Back Already — Molasses",
-        startsAt: new Date(now.getTime() - 6 * HOUR),
-        endsAt: new Date(now.getTime() - 2 * HOUR),
-        capacity: 12,
-        plannedDives: 2,
-        priceCents: 13000,
-      },
-      {
-        shopId: shop.id,
-        title: "Called Off — French Reef",
-        startsAt: new Date(now.getTime() - 2 * HOUR),
-        endsAt: new Date(now.getTime() + HOUR),
-        capacity: 12,
-        plannedDives: 2,
-        priceCents: 13000,
-        ...calledOffColumns(),
-      },
-    ]);
+    await insertTrip(db, shop.id, {
+      title: "Back Already — Molasses",
+      startsAt: new Date(now.getTime() - 6 * HOUR),
+      endsAt: new Date(now.getTime() - 2 * HOUR),
+      capacity: 12,
+      plannedDives: 2,
+      priceCents: 13000,
+    });
+    await insertTrip(db, shop.id, {
+      title: "Called Off — French Reef",
+      startsAt: new Date(now.getTime() - 2 * HOUR),
+      endsAt: new Date(now.getTime() + HOUR),
+      capacity: 12,
+      plannedDives: 2,
+      priceCents: 13000,
+      ...calledOffColumns(),
+    });
     const work = await getTodayWork(db, unfilteredToday(shop, now));
     expect(work.actions.some((row) => row.kind === "emergency_card_blank")).toBe(false);
   });

@@ -16,6 +16,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
@@ -314,9 +315,11 @@ describe("today's work queue (in-memory PGlite)", () => {
     expect(pair).toHaveLength(2);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
     for (const member of pair) {
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: reef.id, personId: member.person.id });
+      await insertTripAssignment(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        personId: member.person.id,
+      });
     }
 
     const work = await getTodayWork(db, unfilteredToday(shop));

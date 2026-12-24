@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, tripsWithDeleted } from "@/db/schema";
+import { boats, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { createTrip, createTripOrRefusal, editTripSection } from "./trips";
 
 /**
@@ -22,11 +23,11 @@ const at = (day: number, hour = 8) =>
 
 async function shopWithHulls(pg: Awaited<ReturnType<typeof postgresTestDb>>) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: `Yard write ${suffix}`, slug: `yard-write-${suffix}`, timezone: TZ })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(pg.db, {
+    name: `Yard write ${suffix}`,
+    slug: `yard-write-${suffix}`,
+    timezone: TZ,
+  });
   return {
     shop,
     hullA: await createBoat(pg.db, { shopId: shop.id, name: "Hull A", capacity: 12 }),

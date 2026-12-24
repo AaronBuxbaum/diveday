@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   capabilities,
   deals,
   gearItems,
@@ -22,6 +21,7 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
@@ -49,12 +49,10 @@ async function erasureFixtures() {
 describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () => {
   it("takes the imported money trail, the rental words, and the bounce text", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Kwame Mensah", email: "kwame@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Kwame Mensah",
+      email: "kwame@example.com",
+    });
 
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
@@ -63,11 +61,11 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: diver.id,
+    });
 
     // 1. The prior system's payment trail, and the receipt document behind it.
     await db.insert(importedPaymentHistory).values({

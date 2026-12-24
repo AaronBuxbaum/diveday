@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { courses, peopleWithRemoved, personRoles, tripAssignments } from "@/db/schema";
+import { courses } from "@/db/schema";
 import { trainingPlanView } from "@/features/training/training-plan-view";
 import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertTripAssignment } from "@/test/rows";
 import { charterContext, markSeat, seatBlockerCodes } from "@/test/training-mark-context";
 import { getTripManifest, recordCrewRollCall } from "./manifests";
 
@@ -22,35 +23,25 @@ it("keeps plans unresolved when a not-aboard instructor later returns", async ()
       sourceTemplateSlug: "open-water-diver",
     })
     .where(eq(courses.id, f.course.courseId));
-  const [helper] = await f.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: f.shop.id, fullName: "Plan helper" })
-    .returning();
-  if (!helper) throw new Error("helper missing");
-  await f.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
-  await f.db.insert(tripAssignments).values([
-    {
-      shopId: f.shop.id,
-      tripId: f.charter.id,
-      personId: f.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: f.owner,
-    },
-    {
-      shopId: f.shop.id,
-      tripId: f.charter.id,
-      personId: helper.id,
-      tripRole: "divemaster",
-      assignedByPersonId: f.owner,
-    },
-    {
-      shopId: f.shop.id,
-      tripId: f.course.tripId,
-      personId: f.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: f.owner,
-    },
-  ]);
+  const helper = await insertPerson(f.db, f.shop.id, {
+    fullName: "Plan helper",
+    roles: ["divemaster"],
+  });
+  await insertTripAssignment(
+    f.db,
+    { shopId: f.shop.id, tripId: f.charter.id, personId: f.instructor },
+    { tripRole: "instructor", assignedByPersonId: f.owner },
+  );
+  await insertTripAssignment(
+    f.db,
+    { shopId: f.shop.id, tripId: f.charter.id, personId: helper.id },
+    { tripRole: "divemaster", assignedByPersonId: f.owner },
+  );
+  await insertTripAssignment(
+    f.db,
+    { shopId: f.shop.id, tripId: f.course.tripId, personId: f.instructor },
+    { tripRole: "instructor", assignedByPersonId: f.owner },
+  );
   expect((await markSeat(f)).ok).toBe(true);
   const beforePlan = await seatBlockerCodes(f);
   const base = {

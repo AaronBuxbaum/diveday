@@ -9,11 +9,11 @@ import {
   peopleWithRemoved,
   personRoles,
   pushSubscriptions,
-  shops,
   userAccounts,
 } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
 import {
   inviteStaffMember,
   listShopSpokenLanguages,
@@ -34,24 +34,15 @@ async function makeStaff(
   opts: { status?: "invited" | "active" | "disabled" } = {},
 ): Promise<{ personId: string; userAccountId: string }> {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Staff ${seq}`, email: `staff.${seq}@example.com` })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  const [account] = await db
-    .insert(userAccounts)
-    .values({
-      personId: person.id,
-      email: `staff.${seq}@example.com`,
-      hashedPassword: "x",
-      status: opts.status ?? "active",
-    })
-    .returning();
-  if (!account) throw new Error("failed to insert account");
+  const person = await insertPerson(db, shopId, {
+    fullName: `Staff ${seq}`,
+    email: `staff.${seq}@example.com`,
+    roles,
+  });
+  const account = await insertUserAccount(db, person.id, {
+    email: `staff.${seq}@example.com`,
+    status: opts.status ?? "active",
+  });
   return { personId: person.id, userAccountId: account.id };
 }
 
@@ -77,11 +68,11 @@ async function stripOtherOwners(db: AppDb, shopId: string, keepPersonId: string)
 
 async function makeOtherShop(db: AppDb): Promise<string> {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Other Shop ${seq}`, slug: `other-shop-${seq}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("failed to insert shop");
+  const shop = await insertShop(db, {
+    name: `Other Shop ${seq}`,
+    slug: `other-shop-${seq}`,
+    timezone: "UTC",
+  });
   return shop.id;
 }
 
@@ -115,12 +106,10 @@ describe("inviteStaffMember", () => {
 
   it("reuses an existing active diver's person record instead of forking a new one", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Theo Marsh", email: "theo@example.com" })
-      .returning();
-    if (!diver) throw new Error("failed to insert diver");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Theo Marsh",
+      email: "theo@example.com",
+    });
 
     const result = await inviteStaffMember(db, {
       shopId: shop.id,
@@ -227,7 +216,7 @@ describe("setStaffRoles", () => {
   it("replaces the staff-role subset without touching a diver role", async () => {
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
-    await db.insert(personRoles).values({ personId: staff.personId, role: "diver" });
+    await insertRoles(db, staff.personId, "diver");
 
     const result = await setStaffRoles(db, {
       shopId: shop.id,
@@ -492,7 +481,7 @@ describe("removeStaffMember", () => {
   it("strips staff roles and disables the account, leaving a diver role in place", async () => {
     const { db, shop } = ctx;
     const staff = await makeStaff(db, shop.id, ["crew"]);
-    await db.insert(personRoles).values({ personId: staff.personId, role: "diver" });
+    await insertRoles(db, staff.personId, "diver");
 
     const result = await removeStaffMember(db, {
       shopId: shop.id,
@@ -677,12 +666,10 @@ describe("listShopStaff", () => {
       .update(peopleWithRemoved)
       .set({ staffPhotoPath: "/staff/zed.webp" })
       .where(eq(peopleWithRemoved.id, zed.personId));
-    const [diverOnly] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Diver Only", email: "diver-only@example.com" })
-      .returning();
-    if (!diverOnly) throw new Error("failed to insert diver");
-    await db.insert(personRoles).values({ personId: diverOnly.id, role: "diver" });
+    const diverOnly = await insertPerson(db, shop.id, {
+      fullName: "Diver Only",
+      email: "diver-only@example.com",
+    });
 
     const staff = await listShopStaff(db, shop.id);
     const zedRow = staff.find((member) => member.personId === zed.personId);
@@ -744,11 +731,7 @@ describe("setStaffLanguages", () => {
 
   it("refuses a person who holds no staff role", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Priya Shah" })
-      .returning();
-    if (!diver) throw new Error("failed to insert diver");
+    const diver = await insertPerson(db, shop.id, { fullName: "Priya Shah" });
 
     expect(
       await setStaffLanguages(db, { shopId: shop.id, personId: diver.id, languages: ["de"] }),
@@ -764,11 +747,11 @@ describe("setStaffLanguages", () => {
     // The action takes a raw personId, and `people` is the only table here carrying a shop_id.
     const { db, shop } = ctx;
     seq += 1;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: `other-shop-${seq}`, timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("failed to insert shop");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: `other-shop-${seq}`,
+      timezone: "UTC",
+    });
     const { personId } = await makeStaff(db, other.id, ["captain"]);
 
     expect(await setStaffLanguages(db, { shopId: shop.id, personId, languages: ["de"] })).toBe(

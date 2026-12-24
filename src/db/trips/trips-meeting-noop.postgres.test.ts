@@ -3,10 +3,11 @@ import { expect, it } from "vitest";
 import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { createPerson } from "@/db/people/people";
 import { asBoolean } from "@/db/platform/sql-values";
-import { crewAvailabilityBlocks, tripAssignments, tripScheduleDays } from "@/db/schema";
+import { crewAvailabilityBlocks, tripScheduleDays } from "@/db/schema";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertTripAssignment } from "@/test/rows";
 import { createTrip, editTripSection, listTripScheduleDays } from "./trips";
 
 async function fixture() {
@@ -120,9 +121,7 @@ describePostgres("meeting-day saves on real PostgreSQL", () => {
       origin: "seed",
       roles: [],
     });
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
+    await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: crew.id });
     await pg.db.insert(crewAvailabilityBlocks).values({
       shopId: shop.id,
       personId: crew.id,

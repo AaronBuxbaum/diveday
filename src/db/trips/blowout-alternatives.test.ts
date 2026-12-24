@@ -3,12 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
-import { shops, tripBlowoutDivers, tripBlowouts, tripsWithDeleted } from "@/db/schema";
+import { tripBlowoutDivers, tripBlowouts, tripsWithDeleted } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { listNonBoatOfferOptions } from "./blowout-alternatives";
 import { callDayBlowout, callTripBlowout, resumeTripBlowout } from "./blowouts";
@@ -198,10 +199,11 @@ describe("staff-selected non-boat recovery offers", () => {
 
   it("rejects foreign choices before cancellation without persisting or exposing their ids", async () => {
     const { db, input, departure } = await setup();
-    const [foreign] = await db
-      .insert(shops)
-      .values({ name: "Other shop", slug: `other-${randomUUID()}`, timezone: "America/New_York" })
-      .returning();
+    const foreign = await insertShop(db, {
+      name: "Other shop",
+      slug: `other-${randomUUID()}`,
+      timezone: "America/New_York",
+    });
     const target = await departure("Private foreign pool", 100, "pool", 4, foreign.id);
     const email = fakeEmail();
     expect(

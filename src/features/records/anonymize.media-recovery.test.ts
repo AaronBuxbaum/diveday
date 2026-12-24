@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { mediaDeletionAttempts, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { anonymizeDiver } from "./anonymize";
 
 const fileCtx = fileScopedShopContext({ history: true });
@@ -21,13 +22,8 @@ async function erasureFixtures() {
 describe("erasure of recoverable detached media", () => {
   it("purges prior replaced versions even when the current record no longer references their URL", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver, other] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Erased diver" },
-        { shopId: shop.id, fullName: "Other diver" },
-      ])
-      .returning();
+    const diver = await insertPerson(db, shop.id, { fullName: "Erased diver" });
+    const other = await insertPerson(db, shop.id, { fullName: "Other diver" });
     const url = `${MANAGED_BLOB_HOST}/medical-clearances/replaced.pdf`;
     const [prior, unrelated] = await db
       .insert(mediaDeletionAttempts)

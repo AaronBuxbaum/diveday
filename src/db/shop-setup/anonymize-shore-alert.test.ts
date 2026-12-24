@@ -7,6 +7,7 @@ import {
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
 import { seededShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { setShopShoreAlertContact } from "./shops";
 
 /**
@@ -25,11 +26,10 @@ describe("anonymizeDiver — the shore contact's address", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Rosa Shore", email: "rosa@example.com" })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Rosa Shore",
+      email: "rosa@example.com",
+    });
     const at = new Date("2026-10-15T12:00:00Z");
     await setShopShoreAlertContact(db, shop.id, {
       email: shoreEmail,

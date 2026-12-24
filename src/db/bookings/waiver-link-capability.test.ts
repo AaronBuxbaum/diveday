@@ -2,14 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability, mintCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import {
-  bookings,
-  capabilities,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  waiverRecords,
-} from "@/db/schema";
+import { bookings, capabilities, peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   type CounterWaiverKey,
@@ -24,6 +17,7 @@ import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { DAY_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { refusedBy } from "@/test/other-shop";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   clearAnswers,
   issueCounterLink,
@@ -260,15 +254,11 @@ describe("the waiver_link capability", () => {
 
   it("is never minted over another shop's release, and the database refuses such a link", async () => {
     const { db, recordId } = await counterSeat();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({
-        name: "Other Counter",
-        slug: `other-counter-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Counter",
+      slug: `other-counter-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
     await expect(
       mintCapability(db, { purpose: "waiver_link", shopId: otherShop.id, subjectId: recordId }),
     ).rejects.toThrow(/outside its shop/);
@@ -283,11 +273,7 @@ describe("the waiver_link capability", () => {
 
   it("opens nothing once the seat changes hands, is cancelled or is held", async () => {
     const { db, shop, bookingId, token } = await counterSeat();
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Someone Else", email: null })
-      .returning({ id: peopleWithRemoved.id });
-    if (!other) throw new Error("another diver missing");
+    const other = await insertPerson(db, shop.id, { fullName: "Someone Else", email: null });
     const [seat] = await db
       .select({ personId: bookings.personId })
       .from(bookings)
@@ -325,16 +311,10 @@ describe("the waiver_link capability", () => {
 
   it("opens nothing after a diver merge that replaces the contact, and the release waits for a fresh code (issue 4057)", async () => {
     const { db, shop, bookingId, token, personId, fullName } = await counterSeat("Jules Merge");
-    const [survivor] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName,
-        email: `jules-kept-${crypto.randomUUID().slice(0, 6)}@example.com`,
-      })
-      .returning();
-    if (!survivor) throw new Error("survivor insert failed");
-    await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName,
+      email: `jules-kept-${crypto.randomUUID().slice(0, 6)}@example.com`,
+    });
     const merged = await mergeDiverRecords({
       db,
       shopId: shop.id,

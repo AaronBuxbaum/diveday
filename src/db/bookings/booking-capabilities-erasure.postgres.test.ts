@@ -15,8 +15,6 @@ import {
   notificationDeliveries,
   notificationSendQueue,
   peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
@@ -26,6 +24,7 @@ import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { text } from "@/test/narrow";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 
 async function waitForStage<T>(promise: Promise<T>, stage: string): Promise<T> {
@@ -42,41 +41,27 @@ async function waitForStage<T>(promise: Promise<T>, stage: string): Promise<T> {
   }
 }
 async function confirmationFixture(pg: Awaited<ReturnType<typeof postgresTestDb>>, suffix: string) {
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({
-      name: `Confirmation race ${suffix}`,
-      slug: `confirmation-race-${suffix}`,
-      timezone: "UTC",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(pg.db, {
+    name: `Confirmation race ${suffix}`,
+    slug: `confirmation-race-${suffix}`,
+    timezone: "UTC",
+  });
   const now = nowDate();
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Confirmation test",
-      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-      capacity: 2,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Confirmation Diver",
-      email: `confirm-${suffix}@example.org`,
-    })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking insert returned no row");
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Confirmation test",
+    startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+    endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+    capacity: 2,
+  });
+  const person = await insertPerson(pg.db, shop.id, {
+    fullName: "Confirmation Diver",
+    email: `confirm-${suffix}@example.org`,
+  });
+  const booking = await insertBooking(pg.db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   return { shop, trip, person, booking, now };
 }
 
@@ -84,33 +69,27 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("does not mint after an erasure already holds the subject lock", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Erasure race ${suffix}`, slug: `erasure-race-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Erasure race ${suffix}`,
+      slug: `erasure-race-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Race test",
-        startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-        endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Race Diver", email: `race-${suffix}@example.com` })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Race test",
+      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Race Diver",
+      email: `race-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     const existing = await issueBookingCapability(pg.db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -164,33 +143,27 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("keeps a successful provider call and its normal tracking write inside the erasure fence", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Fenced send ${suffix}`, slug: `fenced-send-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Fenced send ${suffix}`,
+      slug: `fenced-send-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Fenced send test",
-        startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-        endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Fenced Diver", email: `fenced-${suffix}@example.com` })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Fenced send test",
+      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Fenced Diver",
+      email: `fenced-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
 
     let releaseProvider!: () => void;
     let signalProvider!: () => void;
@@ -273,36 +246,31 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("refuses a scanned reminder subject after the booking has been repointed", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Repoint ${suffix}`, slug: `repoint-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Repoint ${suffix}`,
+      slug: `repoint-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Repoint test",
-        startsAt: new Date(now.getTime() + 86400000),
-        endsAt: new Date(now.getTime() + 90000000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [oldPerson, newPerson] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Old Subject", email: `old-${suffix}@example.com` },
-        { shopId: shop.id, fullName: "New Subject", email: `new-${suffix}@example.com` },
-      ])
-      .returning();
-    if (!oldPerson || !newPerson) throw new Error("person insert returned no rows");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: newPerson.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Repoint test",
+      startsAt: new Date(now.getTime() + 86400000),
+      endsAt: new Date(now.getTime() + 90000000),
+      capacity: 1,
+    });
+    const oldPerson = await insertPerson(pg.db, shop.id, {
+      fullName: "Old Subject",
+      email: `old-${suffix}@example.com`,
+    });
+    const newPerson = await insertPerson(pg.db, shop.id, {
+      fullName: "New Subject",
+      email: `new-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: newPerson.id,
+    });
     const send = vi.fn(async () => ({ status: "sent" as const }));
     const result = await withErasureCoordinatedBookingSend(
       pg.db,
@@ -322,33 +290,27 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("does not recreate retry tracking after erasure wins following a claimed send", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Retry erase ${suffix}`, slug: `retry-erase-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Retry erase ${suffix}`,
+      slug: `retry-erase-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Retry erase test",
-        startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-        endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Retry Diver", email: `retry-${suffix}@example.com` })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Retry erase test",
+      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Retry Diver",
+      email: `retry-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
 
     const notification = {
       kind: "booking_confirmation" as const,
@@ -442,41 +404,27 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("suppresses a claimed retry when erasure wins before the provider fence", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: `Retry pre-fence ${suffix}`,
-        slug: `retry-pre-fence-${suffix}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Retry pre-fence ${suffix}`,
+      slug: `retry-pre-fence-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Retry pre-fence test",
-        startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-        endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Pre-fence Diver",
-        email: `pre-fence-${suffix}@example.com`,
-      })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Retry pre-fence test",
+      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Pre-fence Diver",
+      email: `pre-fence-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     await sendNotification(
       pg.db,
       {
@@ -556,36 +504,31 @@ describePostgres("capability issuance and erasure serialization", () => {
   it("parks a claimed retry when its booking was repointed and clears the sealed payload", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Retry move ${suffix}`, slug: `retry-move-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Retry move ${suffix}`,
+      slug: `retry-move-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Retry move test",
-        startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-        endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [oldPerson, newPerson] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Retry Old", email: `retry-old-${suffix}@example.com` },
-        { shopId: shop.id, fullName: "Retry New", email: `retry-new-${suffix}@example.com` },
-      ])
-      .returning();
-    if (!oldPerson || !newPerson) throw new Error("person insert returned no rows");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: oldPerson.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Retry move test",
+      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+      capacity: 1,
+    });
+    const oldPerson = await insertPerson(pg.db, shop.id, {
+      fullName: "Retry Old",
+      email: `retry-old-${suffix}@example.com`,
+    });
+    const newPerson = await insertPerson(pg.db, shop.id, {
+      fullName: "Retry New",
+      email: `retry-new-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: oldPerson.id,
+    });
     await sendNotification(
       pg.db,
       {
@@ -684,15 +627,10 @@ describePostgres("capability issuance and erasure serialization", () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
     const { shop, person, booking } = await confirmationFixture(pg, suffix);
-    const [replacement] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Replacement Diver",
-        email: `replacement-${suffix}@example.org`,
-      })
-      .returning();
-    if (!replacement) throw new Error("replacement insert returned no row");
+    const replacement = await insertPerson(pg.db, shop.id, {
+      fullName: "Replacement Diver",
+      email: `replacement-${suffix}@example.org`,
+    });
 
     let releaseRepoint!: () => void;
     let signalRepoint!: () => void;

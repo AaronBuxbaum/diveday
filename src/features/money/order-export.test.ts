@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { orderLineItems, orders, peopleWithRemoved, shops } from "@/db/schema/index";
+import { orderLineItems, orders } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { listOrderLinesForExport } from "./order-export";
 
 const ctx = fileScopedShopContext();
@@ -13,8 +14,7 @@ async function orderFor(
   status: "open" | "paid" = "paid",
 ) {
   const { db } = ctx;
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
   const total = lines.reduce((sum, line) => sum + line.cents, 0);
   const [order] = await db
     .insert(orders)
@@ -78,11 +78,11 @@ describe("listOrderLinesForExport", () => {
 
   it("never carries another shop's orders", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere Diving", slug: "elsewhere-order-export", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, {
+      name: "Elsewhere Diving",
+      slug: "elsewhere-order-export",
+      timezone: "UTC",
+    });
     await orderFor(other.id, "Zora Elsewhere", [
       { kind: "trip_fee", description: "Charter", cents: 9_500 },
     ]);

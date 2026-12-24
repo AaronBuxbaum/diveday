@@ -2,11 +2,8 @@ import { and, eq, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import {
-  bookings,
-  cards,
   interests,
   peopleWithRemoved,
-  shops,
   tripDives,
   tripRequirements,
   tripsWithDeleted,
@@ -16,6 +13,14 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import {
+  insertBooking,
+  insertCard,
+  insertEach,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import { planDiveOne, siteOfTrip } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { noShowSalvage } from "./no-show";
 
@@ -44,31 +49,16 @@ async function context() {
 }
 
 async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: Date, slug: string) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("other shop insert failed");
-  const [stranger] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Someone Else" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Their Reef Run",
-      startsAt: new Date(now.getTime() + 10 * MINUTE_MS),
-      endsAt: new Date(now.getTime() + 4 * 60 * MINUTE_MS),
-      capacity: 6,
-    })
-    .returning();
+  const shop = await insertShop(db, { name: "Other Reef", slug, timezone: "America/New_York" });
+  const stranger = await insertPerson(db, shop.id, { fullName: "Someone Else" });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Their Reef Run",
+    startsAt: new Date(now.getTime() + 10 * MINUTE_MS),
+    endsAt: new Date(now.getTime() + 4 * 60 * MINUTE_MS),
+    capacity: 6,
+  });
   if (!stranger || !trip) throw new Error("other tenant fixture failed");
-  const [seat] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: stranger.id })
-    .returning();
-  if (!seat) throw new Error("other tenant booking failed");
+  const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: stranger.id });
   return { shop, stranger, trip, seat };
 }
 
@@ -105,17 +95,12 @@ describe("noShowSalvage", () => {
   it("falls back to a day the diver who missed could be put on instead", async () => {
     const { db, shop, trip, personId, now } = await context();
     const siteId = await siteOfTrip(db, trip.id);
-    const [alternative] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Second Reef Run",
-        startsAt: new Date(trip.startsAt.getTime() + 24 * 60 * MINUTE_MS),
-        endsAt: new Date(trip.startsAt.getTime() + 28 * 60 * MINUTE_MS),
-        capacity: 8,
-      })
-      .returning();
-    if (!alternative) throw new Error("alternative trip insert failed");
+    const alternative = await insertTrip(db, shop.id, {
+      title: "Second Reef Run",
+      startsAt: new Date(trip.startsAt.getTime() + 24 * 60 * MINUTE_MS),
+      endsAt: new Date(trip.startsAt.getTime() + 28 * 60 * MINUTE_MS),
+      capacity: 8,
+    });
     await planDiveOne(db, [alternative.id], siteId);
 
     const offer = await salvageFor(db, { shopId: shop.id, tripId: trip.id, personId, now });
@@ -139,10 +124,10 @@ describe("noShowSalvage", () => {
       endsAt: new Date(trip.startsAt.getTime() + (hours + 4) * 60 * MINUTE_MS),
       capacity: 8,
     });
-    const [alreadyOn, gated, open] = await db
-      .insert(tripsWithDeleted)
-      .values([day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")])
-      .returning();
+    const [alreadyOn, gated, open] = await insertEach(
+      [day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")],
+      (row) => insertTrip(db, row.shopId, row),
+    );
     if (!alreadyOn || !gated || !open) throw new Error("alternative trip insert failed");
     await planDiveOne(db, [alreadyOn.id, gated.id, open.id], siteId);
     // They already hold a seat on one day…
@@ -154,17 +139,19 @@ describe("noShowSalvage", () => {
     });
     if (!rebooked.ok) throw new Error(`booking failed: ${rebooked.reason}`);
     // …and another asks a card they do not hold.
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: personId,
-      kind: "level",
-      shopId: shop.id,
-      personId: personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: "OW-SALVAGE-1",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "OW-SALVAGE-1",
+        status: "verified",
+      },
+    );
     await db.insert(tripRequirements).values({
       tripId: gated.id,
       shopId: shop.id,
@@ -202,16 +189,16 @@ describe("noShowSalvage", () => {
       endsAt: new Date(trip.startsAt.getTime() + (hours + 3) * 60 * MINUTE_MS),
       capacity: 8,
     });
-    const [first, held, rescue, master, fifth] = await db
-      .insert(tripsWithDeleted)
-      .values([
+    const [first, held, rescue, master, fifth] = await insertEach(
+      [
         day(20, "Rank One Reef Run"),
         day(21, "Rank Two Reef Run"),
         day(22, "Rank Three Reef Run"),
         day(23, "Rank Four Reef Run"),
         day(24, "Rank Five Reef Run"),
-      ])
-      .returning();
+      ],
+      (row) => insertTrip(db, row.shopId, row),
+    );
     if (!first || !held || !rescue || !master || !fifth) throw new Error("trip insert failed");
     await planDiveOne(db, [first.id, held.id, rescue.id, master.id, fifth.id], siteId);
     // The pool is exactly these five: the shop's other days go private, which
@@ -233,17 +220,19 @@ describe("noShowSalvage", () => {
       personId,
     });
     if (!seat.ok) throw new Error(`booking failed: ${seat.reason}`);
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: personId,
-      kind: "level",
-      shopId: shop.id,
-      personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: "OW-SALVAGE-STEP",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "OW-SALVAGE-STEP",
+        status: "verified",
+      },
+    );
     await db.insert(tripRequirements).values([
       { tripId: rescue.id, shopId: shop.id, minimumCertificationLevel: "rescue" },
       { tripId: master.id, shopId: shop.id, minimumCertificationLevel: "rescue" },
@@ -265,17 +254,12 @@ describe("noShowSalvage", () => {
     const other = roster.find((seat) => seat.person.id !== personId)?.person.id;
     if (!other) throw new Error("expected a second seat on the reef trip");
     const siteId = await siteOfTrip(db, trip.id);
-    const [alternative] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Third Reef Run",
-        startsAt: new Date(trip.startsAt.getTime() + 24 * 60 * MINUTE_MS),
-        endsAt: new Date(trip.startsAt.getTime() + 28 * 60 * MINUTE_MS),
-        capacity: 8,
-      })
-      .returning();
-    if (!alternative) throw new Error("alternative trip insert failed");
+    const alternative = await insertTrip(db, shop.id, {
+      title: "Third Reef Run",
+      startsAt: new Date(trip.startsAt.getTime() + 24 * 60 * MINUTE_MS),
+      endsAt: new Date(trip.startsAt.getTime() + 28 * 60 * MINUTE_MS),
+      capacity: 8,
+    });
     await planDiveOne(db, [alternative.id], siteId);
     const held = await createBooking(db, {
       actor: "staff",

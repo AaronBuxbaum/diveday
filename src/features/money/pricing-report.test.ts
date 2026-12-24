@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  peopleWithRemoved,
-  pricingVolumeStatements,
-  shopSubscriptions,
-  shops,
-  userAccounts,
-} from "@/db/schema";
+import { pricingVolumeStatements, shopSubscriptions } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { pricingByPlan } from "./pricing-report";
 
 const PAID_AT = new Date("2031-06-15T12:00:00Z");
@@ -20,26 +15,16 @@ async function shopOn(
   options: { isDemo?: boolean; login?: boolean; currency?: "usd" | "jpy" } = {},
 ) {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: "Arm Shop",
-      slug: `plan-shop-${seq}`,
-      timezone: "UTC",
-      isDemo: options.isDemo ?? false,
-      currency: options.currency ?? "usd",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Arm Shop",
+    slug: `plan-shop-${seq}`,
+    timezone: "UTC",
+    isDemo: options.isDemo ?? false,
+    currency: options.currency ?? "usd",
+  });
   if (options.login ?? true) {
-    const [owner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Owner" })
-      .returning();
-    if (!owner) throw new Error("person insert failed");
-    await db
-      .insert(userAccounts)
-      .values({ personId: owner.id, email: `plan-${seq}@example.test`, hashedPassword: "x" });
+    const owner = await insertPerson(db, shop.id, { fullName: "Owner" });
+    await insertUserAccount(db, owner.id, { email: `plan-${seq}@example.test` });
   }
   await db.insert(shopSubscriptions).values({ shopId: shop.id, ...values });
   return shop.id;

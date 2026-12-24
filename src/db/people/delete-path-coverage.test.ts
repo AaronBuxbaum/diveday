@@ -3,14 +3,7 @@ import type { PgTransactionConfig } from "drizzle-orm/pg-core";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import {
-  accountSessions,
-  mediaDeletionAttempts,
-  offlineReviewRefusals,
-  peopleWithRemoved,
-  shops,
-  userAccounts,
-} from "@/db/schema";
+import { accountSessions, mediaDeletionAttempts, offlineReviewRefusals, shops } from "@/db/schema";
 import {
   clearDemoSchedule,
   createDemoShop,
@@ -20,6 +13,7 @@ import {
 import { RESET_KEEPS, RESET_PERSON_SCOPED } from "@/db/seed/reset-keeps";
 import { capturedDemoResetPlan, resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
 import { seededTestDb } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { schemaTablesByName } from "@/test/schema-tables";
 import { PERSON_COLUMNS } from "./person-columns";
 
@@ -226,25 +220,13 @@ describe("shop-scoped delete-path coverage", () => {
     const db = await seededTestDb();
     const [shop] = await db.select().from(shops).where(eq(shops.slug, "blue-mantis")).limit(1);
     if (!shop) throw new Error("test setup: the canonical demo shop is missing");
-    const [purgedPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Delete Path Session",
-        email: "delete-path-session@example.com",
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!purgedPerson) throw new Error("test setup: expected a non-staff demo person");
-    const [purgedAccount] = await db
-      .insert(userAccounts)
-      .values({
-        personId: purgedPerson.id,
-        email: "delete-path-session@example.com",
-        hashedPassword: "x",
-        status: "active",
-      })
-      .returning({ id: userAccounts.id });
-    if (!purgedAccount) throw new Error("test setup: expected a purged account");
+    const purgedPerson = await insertPerson(db, shop.id, {
+      fullName: "Delete Path Session",
+      email: "delete-path-session@example.com",
+    });
+    const purgedAccount = await insertUserAccount(db, purgedPerson.id, {
+      email: "delete-path-session@example.com",
+    });
     await db.insert(accountSessions).values({
       userAccountId: purgedAccount.id,
       personId: purgedPerson.id,

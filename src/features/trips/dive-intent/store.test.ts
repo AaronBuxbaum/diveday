@@ -1,21 +1,21 @@
 import { and, eq, isNotNull, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 import { diveIntentTallyForTrip, diveIntentTallyForTrips } from "./store";
 
 let seq = 0;
 
 async function makeDiver(db: AppDb, shopId: string) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Diver ${seq}`, email: `intent.${seq}@bluemantis.dive` })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("failed to insert diver");
+  const person = await insertPerson(db, shopId, {
+    fullName: `Diver ${seq}`,
+    email: `intent.${seq}@bluemantis.dive`,
+  });
   return person.id;
 }
 
@@ -53,13 +53,11 @@ describe("diveIntentTallyForTrip", () => {
     const [trip] = await twoTrips(db, shop.id);
     const answers = ["small_life", "small_life", "easing_back", "good_day", "easing_back"] as const;
     for (const intent of answers) {
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip,
-        personId: await makeDiver(db, shop.id),
-        diveIntent: intent,
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip, personId: await makeDiver(db, shop.id) },
+        { diveIntent: intent },
+      );
     }
     const expected = diveIntentTally(answers);
     expect(await diveIntentTallyForTrip(db, shop.id, trip)).toEqual(expected);
@@ -76,8 +74,7 @@ describe("diveIntentTallyForTrip", () => {
     // the buddy panel render no line rather than a heading over nothing.
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
-    await db.insert(bookings).values({
-      bookedAs: "diver",
+    await insertBooking(db, {
       shopId: shop.id,
       tripId: trip,
       personId: await makeDiver(db, shop.id),
@@ -92,21 +89,16 @@ describe("diveIntentTallyForTrip", () => {
   it("does not count a canceled seat", async () => {
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: await makeDiver(db, shop.id),
-      diveIntent: "a_wreck",
-      status: "cancelled",
-    });
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: await makeDiver(db, shop.id),
-      diveIntent: "a_wreck",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: await makeDiver(db, shop.id) },
+      { diveIntent: "a_wreck", status: "cancelled" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: await makeDiver(db, shop.id) },
+      { diveIntent: "a_wreck" },
+    );
     expect(await diveIntentTallyForTrip(db, shop.id, trip)).toEqual([
       { intent: "a_wreck", count: 1 },
     ]);
@@ -115,13 +107,11 @@ describe("diveIntentTallyForTrip", () => {
   it("does not count a seat on a departure the shop took off the board", async () => {
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: await makeDiver(db, shop.id),
-      diveIntent: "skills",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: await makeDiver(db, shop.id) },
+      { diveIntent: "skills" },
+    );
     await db
       .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
@@ -132,13 +122,11 @@ describe("diveIntentTallyForTrip", () => {
   it("refuses to answer for another shop's departure", async () => {
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: await makeDiver(db, shop.id),
-      diveIntent: "good_day",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: await makeDiver(db, shop.id) },
+      { diveIntent: "good_day" },
+    );
     const foreignShop = "00000000-0000-0000-0000-000000000000";
     const single = await diveIntentTallyForTrip(db, foreignShop, trip);
     const batch = await diveIntentTallyForTrips(db, foreignShop, [trip]);
@@ -154,26 +142,23 @@ describe("diveIntentTallyForTrips", () => {
     const [answered, silent] = await twoTrips(db, shop.id);
     const answers = ["small_life", "easing_back", "good_day", "small_life", "easing_back"] as const;
     for (const intent of answers) {
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: answered,
-        personId: await makeDiver(db, shop.id),
-        diveIntent: intent,
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: answered, personId: await makeDiver(db, shop.id) },
+        { diveIntent: intent },
+      );
     }
-    await db.insert(bookings).values({
-      bookedAs: "diver",
+    await insertBooking(db, {
       shopId: shop.id,
       tripId: silent,
       personId: await makeDiver(db, shop.id),
     });
 
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "intent-rival-reef", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "intent-rival-reef",
+      timezone: "America/New_York",
+    });
     const rivalTrip = await createTrip(db, {
       shopId: rival.id,
       title: "Rival Reef morning dive",
@@ -184,13 +169,11 @@ describe("diveIntentTallyForTrips", () => {
       diveMode: "shore",
     });
     if (!rivalTrip) throw new Error("rival trip creation failed");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: rival.id,
-      tripId: rivalTrip.id,
-      personId: await makeDiver(db, rival.id),
-      diveIntent: "a_wreck",
-    });
+    await insertBooking(
+      db,
+      { shopId: rival.id, tripId: rivalTrip.id, personId: await makeDiver(db, rival.id) },
+      { diveIntent: "a_wreck" },
+    );
 
     const byTrip = await diveIntentTallyForTrips(db, shop.id, [answered, silent, rivalTrip.id]);
     expect(byTrip.get(answered)).toEqual(diveIntentTally(answers));

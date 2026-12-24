@@ -1,17 +1,18 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { integrationDeliveries, shopIntegrations, shops } from "@/db/schema";
+import { integrationDeliveries, shopIntegrations } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { claimIntegrationDelivery, enqueueIntegrationEvent } from "./integration-events";
 
 describePostgres("integration delivery claims across independent sessions", () => {
   it("awards one claim and spends one attempt when workers select the same delivery", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Delivery contention", slug: "delivery-contention", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
+    const shop = await insertShop(pg.db, {
+      name: "Delivery contention",
+      slug: "delivery-contention",
+      timezone: "UTC",
+    });
     await pg.db.insert(shopIntegrations).values({
       shopId: shop.id,
       provider: "zapier",

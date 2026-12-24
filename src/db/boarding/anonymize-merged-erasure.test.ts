@@ -1,17 +1,17 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
-import {
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { peopleWithRemoved, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import { recordCrewRollCall } from "./manifests";
 import { crewSubject } from "./roll-call-subject";
 
@@ -32,33 +32,21 @@ async function erasureFixtures() {
 describe("anonymizeDiver — a real merged diver chain", () => {
   it("erases personal fields across more than 64 ordinary merges", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [first] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Deep Chain Diver",
-        email: "deep-chain-old@example.test",
-        dateOfBirth: "1990-04-02",
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!first) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: first.id, role: "diver" });
+    const first = await insertPerson(db, shop.id, {
+      fullName: "Deep Chain Diver",
+      email: "deep-chain-old@example.test",
+      dateOfBirth: "1990-04-02",
+    });
 
     // Build the chain only through the ordinary merge writer. Each source has
     // diver data and no staff history, satisfying the live merge guards.
     let sourceId = first.id;
     const chainIds = [first.id];
     for (let index = 2; index <= 66; index += 1) {
-      const [survivor] = await db
-        .insert(peopleWithRemoved)
-        .values({
-          shopId: shop.id,
-          fullName: "Deep Chain Diver",
-          dateOfBirth: "1990-04-02",
-        })
-        .returning({ id: peopleWithRemoved.id });
-      if (!survivor) throw new Error("fixture insert failed");
-      await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
+      const survivor = await insertPerson(db, shop.id, {
+        fullName: "Deep Chain Diver",
+        dateOfBirth: "1990-04-02",
+      });
       const merged = await mergeDiverRecords({
         db,
         shopId: shop.id,
@@ -93,18 +81,18 @@ describe("anonymizeDiver — a real merged diver chain", () => {
 describe("anonymizeDiver — a third-party roll-call note that names the diver", () => {
   it("leaves another crew member's note untouched, whoever it names", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [source, erased] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Rose Chen", dateOfBirth: "1990-04-02" },
-        { shopId: shop.id, fullName: "Adaeze Nwosu", dateOfBirth: "1990-04-02" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!source || !erased) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: erased.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Rose Chen",
+      dateOfBirth: "1990-04-02",
+      roles: [],
+    });
+    const erased = await insertPerson(db, shop.id, {
+      fullName: "Adaeze Nwosu",
+      dateOfBirth: "1990-04-02",
+      roles: [],
+    });
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, erased.id, "diver");
     const preview = await getDiverMergePreview(db, {
       shopId: shop.id,
       personId: source.id,
@@ -120,51 +108,32 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       acknowledged: preview.acknowledgement,
     });
     expect(merged.ok).toBe(true);
-    const [namesake] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Rose Chen", dateOfBirth: "1988-07-12" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!namesake) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
-    const [otherShop] = await db
-      .insert(shops)
-      .values({
-        name: "Other Crew Note Shop",
-        slug: `other-crew-note-${shop.id.slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning({ id: shops.id });
+    const namesake = await insertPerson(db, shop.id, {
+      fullName: "Rose Chen",
+      dateOfBirth: "1988-07-12",
+    });
+    const otherShop = await insertShop(db, {
+      name: "Other Crew Note Shop",
+      slug: `other-crew-note-${shop.id.slice(0, 8)}`,
+      timezone: "UTC",
+    });
     if (!erased || !otherShop) throw new Error("fixture insert failed");
-    const [otherPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other Crew Member" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!otherPerson) throw new Error("fixture insert failed");
-    const [shopTrip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Crew Note Dive",
-        startsAt: new Date("2026-11-01T12:00:00.000Z"),
-        endsAt: new Date("2026-11-01T15:00:00.000Z"),
-        capacity: 8,
-      })
-      .returning({ id: tripsWithDeleted.id });
-    const [otherTrip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: otherShop.id,
-        title: "Other Shop Dive",
-        startsAt: new Date("2026-11-01T12:00:00.000Z"),
-        endsAt: new Date("2026-11-01T15:00:00.000Z"),
-        capacity: 8,
-      })
-      .returning({ id: tripsWithDeleted.id });
+    const otherPerson = await insertPerson(db, otherShop.id, { fullName: "Other Crew Member" });
+    const shopTrip = await insertTrip(db, shop.id, {
+      title: "Crew Note Dive",
+      startsAt: new Date("2026-11-01T12:00:00.000Z"),
+      endsAt: new Date("2026-11-01T15:00:00.000Z"),
+      capacity: 8,
+    });
+    const otherTrip = await insertTrip(db, otherShop.id, {
+      title: "Other Shop Dive",
+      startsAt: new Date("2026-11-01T12:00:00.000Z"),
+      endsAt: new Date("2026-11-01T15:00:00.000Z"),
+      capacity: 8,
+    });
     if (!shopTrip || !otherTrip) throw new Error("fixture insert failed");
     const occurredAt = new Date("2026-10-20T12:00:00.000Z");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: shopTrip.id, personId: owner.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: shopTrip.id, personId: owner.id });
     for (const note of [
       "Last saw Bob with Rose Chen at the stern.",
       "Adaeze checked the oxygen bank before departure.",

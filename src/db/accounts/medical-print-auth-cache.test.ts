@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { canPerson } from "@/db/accounts/authz";
-import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
+import { userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 
 // Vitest normally resolves React's client build, whose cache is a passthrough.
 // Model a single React server render's argument-keyed cache to test that a
@@ -29,18 +30,8 @@ const ctx = fileScopedShopContext();
 describe("medical packet authorization during a server render", () => {
   it("rechecks account status after a prior authorization in the same request", async () => {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Packet printer" })
-      .returning();
-    if (!person) throw new Error("expected printer");
-    await db.insert(personRoles).values({ personId: person.id, role: "crew" });
-    await db.insert(userAccounts).values({
-      personId: person.id,
-      email: "packet-printer@example.com",
-      hashedPassword: "x",
-      status: "active",
-    });
+    const person = await insertPerson(db, shop.id, { fullName: "Packet printer", roles: ["crew"] });
+    await insertUserAccount(db, person.id, { email: "packet-printer@example.com" });
 
     expect(await canPerson(db, shop.id, person.id, "printMedicalAlerts")).toBe(true);
     await db

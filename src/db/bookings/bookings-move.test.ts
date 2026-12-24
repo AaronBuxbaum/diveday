@@ -8,7 +8,6 @@ import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
 import {
   activityEvents,
   bookings,
-  cards,
   courses,
   dateRequestOfferBookings,
   inboundMessages,
@@ -29,6 +28,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { insertCard } from "@/test/rows";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { createBooking, listSeatMoveTargets, moveBooking } from "./bookings";
 import { associateDateRequestOfferBooking } from "./interests";
@@ -268,17 +268,19 @@ describe("moveBooking", () => {
     const { db, shop, from, to, seat } = await setup();
     // A diver with no card on file is admitted blind (H-20260724-certification-levels-agency-rules); one with an Open
     // Water card is measured against it.
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: seat.personId,
-      kind: "level",
-      shopId: shop.id,
-      personId: seat.personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: "C-MOVE-1",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: seat.personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: seat.personId,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "C-MOVE-1",
+        status: "verified",
+      },
+    );
     await db.delete(tripRequirements).where(eq(tripRequirements.tripId, to.id));
     await db.insert(tripRequirements).values({
       tripId: to.id,

@@ -620,6 +620,26 @@
     },
     {
       "includes": [
+        "src/app/api/**/*.test.ts",
+        "src/app/api/**/*.test.tsx",
+        "src/app/actions/**/*.test.ts",
+        "src/app/actions/**/*.test.tsx",
+        "src/features/**/*.test.ts",
+        "src/features/**/*.test.tsx",
+        "src/db/**/*.test.ts",
+        "src/db/**/*.test.tsx",
+        "!src/db/money/**",
+        "!src/db/schema/**",
+        "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
+        "!src/db/certifications/cards-ledger.test.ts",
+        "!src/db/certifications/self-declared-cards.test.ts",
+        "!src/db/people/people.test.ts",
+        "!src/db/trips/five-dive-weekend.postgres.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
+    },
+    {
+      "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
         "!**/*.test.ts",

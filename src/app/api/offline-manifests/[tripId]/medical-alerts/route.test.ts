@@ -1,21 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { medicalAlertsResponse } from "@/test/offline-manifest-response";
+import { insertStaff } from "@/test/rows";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
-import {
-  activityEvents,
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-  waiverRecords,
-} from "@/db/schema";
+import { activityEvents, tripAssignments, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
@@ -25,6 +18,7 @@ const ctx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { insertTripAssignment } from "@/test/rows";
 import { POST } from "./route";
 
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
@@ -40,24 +34,6 @@ const session = (shopId: string, personId: string, roles: Role[]): DiveDaySessio
     roles,
   },
 });
-
-let seq = 0;
-async function makeStaff(db: AppDb, shopId: string, roles: Role[]): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Alert Saver ${seq}` })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `alert.saver.${seq}@example.com`,
-    hashedPassword: "x",
-    status: "active",
-  });
-  return person.id;
-}
 
 /** An alert on one seat's standing release on the demo departure. */
 async function alerted() {
@@ -137,17 +113,19 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
 
   it("hands them to crew the owner or a manager put on the departure, and refuses crew who rostered themselves or whom an instructor rostered", async () => {
     const { db, shop, tripId, bookingId, recordId, diverId, owner } = await alerted();
-    const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
+    const divemaster = (await insertStaff(db, shop.id, ["divemaster"])).id;
     vi.mocked(auth).mockResolvedValue(session(shop.id, divemaster, ["divemaster"]));
     // Not on the crew.
     expect((await call(tripId)).status).toBe(403);
     // On it by their own hand.
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: divemaster });
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId, personId: divemaster },
+      { assignedByPersonId: divemaster },
+    );
     expect((await call(tripId)).status).toBe(403);
     // On it by an instructor's hand (security review 2, M-1): still refused.
-    const instructor = await makeStaff(db, shop.id, ["instructor"]);
+    const instructor = (await insertStaff(db, shop.id, ["instructor"])).id;
     await db
       .update(tripAssignments)
       .set({ assignedByPersonId: instructor })

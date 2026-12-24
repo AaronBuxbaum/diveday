@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema/index";
+import { courses, personRoles, tripAssignments } from "@/db/schema/index";
 import { clearTrainingDive, dropTrainingMarkWithin } from "@/db/training/training-marks";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertTripAssignment } from "@/test/rows";
 import { charterContext, markSeat } from "@/test/training-mark-context";
 import { trainingPlanView } from "./training-plan-view";
 import { readTrainingPlan, setTrainingPlanAssignment } from "./training-plans";
@@ -13,28 +14,20 @@ const fileCtx = fileScopedShopContext();
 describe("training planning assignments", () => {
   it("records one assistant with one rostered instructor without changing the training mark", async () => {
     const ctx = await charterContext(fileCtx);
-    const [helper] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "Plan helper" })
-      .returning();
-    if (!helper) throw new Error("helper not created");
-    await ctx.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
-    await ctx.db.insert(tripAssignments).values([
-      {
-        shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
-        personId: ctx.instructor,
-        tripRole: "instructor",
-        assignedByPersonId: ctx.owner,
-      },
-      {
-        shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
-        personId: helper.id,
-        tripRole: "divemaster",
-        assignedByPersonId: ctx.owner,
-      },
-    ]);
+    const helper = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Plan helper",
+      roles: ["divemaster"],
+    });
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: ctx.instructor },
+      { tripRole: "instructor", assignedByPersonId: ctx.owner },
+    );
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: helper.id },
+      { tripRole: "divemaster", assignedByPersonId: ctx.owner },
+    );
     expect((await markSeat(ctx)).ok).toBe(true);
     expect(
       await setTrainingPlanAssignment(ctx.db, {
@@ -45,11 +38,11 @@ describe("training planning assignments", () => {
         instructorPersonId: ctx.instructor,
       }),
     ).toEqual({ ok: true });
-    const [otherShop] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: `plan-other-${crypto.randomUUID()}`, timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("other shop not created");
+    const otherShop = await insertShop(ctx.db, {
+      name: "Other Reef",
+      slug: `plan-other-${crypto.randomUUID()}`,
+      timezone: "UTC",
+    });
     expect(await readTrainingPlan(ctx.db, otherShop.id, ctx.charter.id)).toEqual({
       assistants: [],
       students: [],
@@ -88,13 +81,11 @@ describe("training planning assignments", () => {
 
   it("assigns a marked student only to a rostered session instructor and clears the plan with the mark", async () => {
     const ctx = await charterContext(fileCtx);
-    await ctx.db.insert(tripAssignments).values({
-      shopId: ctx.shop.id,
-      tripId: ctx.charter.id,
-      personId: ctx.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: ctx.owner,
-    });
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: ctx.instructor },
+      { tripRole: "instructor", assignedByPersonId: ctx.owner },
+    );
     expect((await markSeat(ctx)).ok).toBe(true);
     const input = {
       shopId: ctx.shop.id,
@@ -104,13 +95,11 @@ describe("training planning assignments", () => {
       instructorPersonId: ctx.instructor,
     };
     expect(await setTrainingPlanAssignment(ctx.db, input)).toEqual({ ok: false });
-    await ctx.db.insert(tripAssignments).values({
-      shopId: ctx.shop.id,
-      tripId: ctx.course.tripId,
-      personId: ctx.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: ctx.owner,
-    });
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.course.tripId, personId: ctx.instructor },
+      { tripRole: "instructor", assignedByPersonId: ctx.owner },
+    );
     expect(await setTrainingPlanAssignment(ctx.db, input)).toEqual({ ok: true });
     // Even an edited prerequisite cannot turn continuing education into Open Water coverage.
     await ctx.db
@@ -163,28 +152,20 @@ describe("training planning assignments", () => {
 
   it("erases an assistant's planning assignment and refuses to recreate it", async () => {
     const ctx = await charterContext(fileCtx);
-    const [helper] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "Plan helper" })
-      .returning();
-    if (!helper) throw new Error("helper not created");
-    await ctx.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
-    await ctx.db.insert(tripAssignments).values([
-      {
-        shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
-        personId: ctx.instructor,
-        tripRole: "instructor",
-        assignedByPersonId: ctx.owner,
-      },
-      {
-        shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
-        personId: helper.id,
-        tripRole: "divemaster",
-        assignedByPersonId: ctx.owner,
-      },
-    ]);
+    const helper = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Plan helper",
+      roles: ["divemaster"],
+    });
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: ctx.instructor },
+      { tripRole: "instructor", assignedByPersonId: ctx.owner },
+    );
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: helper.id },
+      { tripRole: "divemaster", assignedByPersonId: ctx.owner },
+    );
     const plan = {
       shopId: ctx.shop.id,
       tripId: ctx.charter.id,

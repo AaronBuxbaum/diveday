@@ -2,9 +2,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { countGearItems } from "@/db/gear/gear";
-import { orders, peopleWithRemoved, shops } from "@/db/schema";
+import { orders, peopleWithRemoved } from "@/db/schema";
 import { countShopTrips } from "@/db/trips/trips";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { shopRenderFacts } from "./shop-render-facts";
 
 const ctx = fileScopedShopContext();
@@ -56,11 +57,11 @@ describe("shopRenderFacts", () => {
 
   it("reports an empty shop as nothing, and reads no other shop's rows", async () => {
     const db = await unseededTestDb();
-    const [empty] = await db
-      .insert(shops)
-      .values({ name: "Empty Shop", slug: "empty-render-facts", timezone: "America/New_York" })
-      .returning();
-    if (!empty) throw new Error("setup shop insert failed");
+    const empty = await insertShop(db, {
+      name: "Empty Shop",
+      slug: "empty-render-facts",
+      timezone: "America/New_York",
+    });
     expect(await shopRenderFacts(db, empty.id)).toEqual({
       tripCount: 0,
       everTakenAnOrder: false,

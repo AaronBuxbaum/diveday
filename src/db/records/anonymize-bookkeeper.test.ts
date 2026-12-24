@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { seededShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 
 vi.mock("@/features/money/bookkeeper/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/money/bookkeeper/store")>();
@@ -39,11 +40,10 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Bea Books", email: "Bea@Example.com" })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Bea Books",
+      email: "Bea@Example.com",
+    });
     const now = new Date("2026-10-15T12:00:00Z");
     await setBookkeeper(db, {
       shopId: shop.id,

@@ -15,11 +15,12 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { activityEvents, incidentReports, tripAssignments, tripScheduleDays } from "@/db/schema";
+import { activityEvents, incidentReports, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   complete,
   OTHER_SHOP,
@@ -180,9 +181,11 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       await markMissingSubjectFound(db, { ...input, actorPersonId: f.ashore.id, provider }),
     ).toEqual({ ok: false, reason: "not_found" });
     // Rostered on it, they may, though the report is the divemaster's.
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: f.trip.id, personId: f.ashore.id });
+    await insertTripAssignment(db, {
+      shopId: ctx.shop.id,
+      tripId: f.trip.id,
+      personId: f.ashore.id,
+    });
     expect(
       await markMissingSubjectFound(db, { ...input, actorPersonId: f.ashore.id, provider }),
     ).toEqual({ ok: true, changed: true, allClear: "sent" });

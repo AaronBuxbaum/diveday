@@ -1,12 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  checkoutsOfEitherPurpose,
-  pricingVolumeStatements,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { checkoutsOfEitherPurpose, pricingVolumeStatements } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { closePricingMonth, hasIncompleteCollectionEvidence } from "./pricing-volume";
 
 const JUNE = { year: 2031, month: 6 };
@@ -19,23 +15,13 @@ type Checkout = Partial<typeof checkoutsOfEitherPurpose.$inferInsert>;
 
 async function fixture() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Hold Shop", slug: "hold-shop", timezone: ZONE })
-    .returning();
-  const [trip] = shop
-    ? await db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: shop.id,
-          title: "Reef",
-          startsAt: new Date("2031-09-01T12:00:00Z"),
-          endsAt: new Date("2031-09-01T15:00:00Z"),
-          capacity: 8,
-        })
-        .returning()
-    : [];
-  if (!shop || !trip) throw new Error("fixture missing");
+  const shop = await insertShop(db, { name: "Hold Shop", slug: "hold-shop", timezone: ZONE });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Reef",
+    startsAt: new Date("2031-09-01T12:00:00Z"),
+    endsAt: new Date("2031-09-01T15:00:00Z"),
+    capacity: 8,
+  });
   let n = 0;
   const checkout = (values: Checkout) => {
     n += 1;

@@ -3,9 +3,10 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema";
+import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { editTrip, editTripSection } from "./trips-record";
 
 /**
@@ -30,18 +31,19 @@ const HOUR_MS = 60 * 60 * 1000;
 
 async function tripWithTwoOfThreeTaken(db: AppDb) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Shrink ${suffix}`, slug: `shrink-${suffix}`, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Shrink ${suffix}`,
+    slug: `shrink-${suffix}`,
+    timezone: "America/New_York",
+  });
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const endsAt = new Date(startsAt.getTime() + 4 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({ shopId: shop.id, title: "Two-Tank Reef", startsAt, endsAt, capacity: 3 })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt,
+    capacity: 3,
+  });
   for (const name of ["Nora Quinn", "Ravi Chandra"]) {
     const booked = await createBooking(db, {
       actor: "staff",

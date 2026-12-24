@@ -5,7 +5,6 @@ import {
   boatSnags,
   boats,
   preDepartureChecklistItems,
-  shops,
   trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
@@ -14,6 +13,7 @@ import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   answerSnag,
   noteSnag,
@@ -220,11 +220,11 @@ describe("boat snags (in-memory PGlite)", () => {
 
   it("uses the shop's checklist on both boats and refuses another shop's item", async () => {
     const { db, shop, first, third, item, captain } = await snagContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Another shop", slug: "another-snag-shop", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("other shop missing");
+    const otherShop = await insertShop(db, {
+      name: "Another shop",
+      slug: "another-snag-shop",
+      timezone: "UTC",
+    });
     const [foreignItem] = await db
       .insert(preDepartureChecklistItems)
       .values({ shopId: otherShop.id, label: "Other shop's radio" })

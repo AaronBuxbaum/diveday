@@ -4,13 +4,7 @@ import { headCountView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_compon
 import { readManifestPage } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-reads";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { cancelBooking } from "@/db/bookings/bookings";
-import {
-  boats,
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  tripAssignments,
-} from "@/db/schema";
+import { boats, peopleWithRemoved, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -25,6 +19,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertRoles } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { getTripRoster, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -48,7 +43,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
     const booking = roster[0];
     if (!booking) throw new Error("seeded booking missing");
     const actor = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    await db.insert(personRoles).values({ personId: booking.person.id, role: "divemaster" });
+    await insertRoles(db, booking.person.id, "divemaster");
     const existingCrew = await db
       .select()
       .from(tripAssignments)

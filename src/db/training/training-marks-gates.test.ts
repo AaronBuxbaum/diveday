@@ -13,13 +13,17 @@ import {
   courseFormRecords,
   courses,
   peopleWithRemoved,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
 } from "@/db/schema";
 import { changeTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertBooking,
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import {
   charterContext as charterContextFor,
   markSeat,
@@ -112,13 +116,11 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       await markSeat(ctx);
       // Rostered by the owner as the divemaster, written straight in: the
       // course rules would refuse a session left with no instructor.
-      await ctx.db.insert(tripAssignments).values({
-        shopId: ctx.shop.id,
-        tripId: ctx.course.tripId,
-        personId: ctx.instructor,
-        tripRole: "divemaster",
-        assignedByPersonId: ctx.owner,
-      });
+      await insertTripAssignment(
+        ctx.db,
+        { shopId: ctx.shop.id, tripId: ctx.course.tripId, personId: ctx.instructor },
+        { tripRole: "divemaster", assignedByPersonId: ctx.owner },
+      );
       expect(await roster(ctx, ctx.instructor, "instructor")).toBe(true);
       expect(await clear(ctx)).toEqual({ ok: false, reason: "forms_owed" });
     });
@@ -235,14 +237,14 @@ describe("training marks — the gates the build review closed (in-memory PGlite
     // session is not the course's; once they teach it, they are,
     // rostered by somebody else.
     const rostered = { personId: ctx.instructor, tripRole: "instructor" as const };
-    await ctx.db.insert(tripAssignments).values({
+    await insertTripAssignment(ctx.db, {
       shopId: ctx.shop.id,
       ...rostered,
       tripId: ctx.charter.id,
       assignedByPersonId: ctx.owner,
     });
     expect((await row())?.trainingDive?.instructorAboard).toBe(false);
-    await ctx.db.insert(tripAssignments).values({
+    await insertTripAssignment(ctx.db, {
       shopId: ctx.shop.id,
       ...rostered,
       tripId: ctx.course.tripId,
@@ -427,13 +429,15 @@ describe("training marks — the gates the build review closed (in-memory PGlite
 
       const instructor = await charterContext();
       await markSeat(instructor);
-      await instructor.db.insert(tripAssignments).values({
-        shopId: instructor.shop.id,
-        tripId: instructor.course.tripId,
-        personId: instructor.instructor,
-        tripRole: "instructor",
-        assignedByPersonId: instructor.owner,
-      });
+      await insertTripAssignment(
+        instructor.db,
+        {
+          shopId: instructor.shop.id,
+          tripId: instructor.course.tripId,
+          personId: instructor.instructor,
+        },
+        { tripRole: "instructor", assignedByPersonId: instructor.owner },
+      );
       expect(await recordAs(instructor, instructor.instructor)).toMatchObject({ ok: true });
     });
 
@@ -448,31 +452,24 @@ describe("training marks — the gates the build review closed (in-memory PGlite
 
   it("refuses, in the database, a mark naming another shop's seat", async () => {
     const ctx = await charterContext();
-    const [other] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-training-mark", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("fixture insert failed");
-    const [person] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: ctx.course.fullName })
-      .returning({ id: peopleWithRemoved.id });
-    const [trip] = await ctx.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: other.id,
-        title: "Their course",
-        startsAt: ctx.course.startsAt,
-        endsAt: ctx.course.endsAt,
-        capacity: 6,
-      })
-      .returning({ id: tripsWithDeleted.id });
+    const other = await insertShop(ctx.db, {
+      name: "Other Shop",
+      slug: "other-shop-training-mark",
+      timezone: "UTC",
+    });
+    const person = await insertPerson(ctx.db, other.id, { fullName: ctx.course.fullName });
+    const trip = await insertTrip(ctx.db, other.id, {
+      title: "Their course",
+      startsAt: ctx.course.startsAt,
+      endsAt: ctx.course.endsAt,
+      capacity: 6,
+    });
     if (!person || !trip) throw new Error("fixture insert failed");
-    const [theirs] = await ctx.db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: other.id, tripId: trip.id, personId: person.id })
-      .returning({ id: bookings.id });
-    if (!theirs) throw new Error("fixture insert failed");
+    const theirs = await insertBooking(ctx.db, {
+      shopId: other.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     await expect(
       ctx.db.transaction((tx) =>
         tx

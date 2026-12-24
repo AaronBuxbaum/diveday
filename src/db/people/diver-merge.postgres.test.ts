@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertEach, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 /**
@@ -21,32 +22,22 @@ import { mergeDiverRecords } from "./diver-merge";
  */
 async function pair(db: AppDb) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Merge Race ${suffix}`, slug: `merge-race-${suffix}`, timezone: "UTC" })
-    .returning({ id: shops.id });
-  if (!shop) throw new Error("shop insert returned no row");
-  const rows = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Owner Person" },
+  const shop = await insertShop(db, {
+    name: `Merge Race ${suffix}`,
+    slug: `merge-race-${suffix}`,
+    timezone: "UTC",
+  });
+  const rows = await insertEach(
+    [
+      { shopId: shop.id, fullName: "Owner Person", roles: ["owner" as const] },
       { shopId: shop.id, fullName: "Maya Rivera" },
       { shopId: shop.id, fullName: "Maya Rivera" },
-    ])
-    .returning({ id: peopleWithRemoved.id });
+    ],
+    (row) => insertPerson(db, row.shopId, row),
+  );
   const [owner, a, b] = rows;
   if (!owner || !a || !b) throw new Error("people insert returned no rows");
-  await db.insert(personRoles).values([
-    { personId: owner.id, role: "owner" },
-    { personId: a.id, role: "diver" },
-    { personId: b.id, role: "diver" },
-  ]);
-  await db.insert(userAccounts).values({
-    personId: owner.id,
-    email: `owner-${suffix}@example.com`,
-    hashedPassword: "x",
-    status: "active",
-  });
+  await insertUserAccount(db, owner.id, { email: `owner-${suffix}@example.com` });
   return { shopId: shop.id, ownerId: owner.id, a: a.id, b: b.id };
 }
 

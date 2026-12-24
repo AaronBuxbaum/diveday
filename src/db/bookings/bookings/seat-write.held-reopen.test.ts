@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking, setBookingDietaryNote } from "@/db/bookings/bookings";
-import { bookings, courses, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { bookings, courses, tripsWithDeleted } from "@/db/schema";
 import {
   courseCodesByBooking,
   issueCourseCode,
@@ -10,6 +10,7 @@ import {
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -77,7 +78,7 @@ describe("reopening a diver's cancelled seat", () => {
       const staff = await listStaff(db, shopId);
       const instructor = staff.find((one) => one.roles.includes("instructor"));
       if (!instructor) throw new Error("no instructor");
-      await db.insert(tripAssignments).values({ shopId, tripId, personId: instructor.person.id });
+      await insertTripAssignment(db, { shopId, tripId, personId: instructor.person.id });
       await db
         .update(tripsWithDeleted)
         .set({ courseId: course.id, lunchAboard: true })

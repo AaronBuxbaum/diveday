@@ -24,6 +24,7 @@ import { setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
@@ -307,10 +308,7 @@ it("refuses erased beneficiaries, disabled staff, currency changes, and foreign 
     .set({ deletedAt: nowDate() })
     .where(eq(peopleWithRemoved.id, diver.id));
   expect(await redeemTripCredit(db, redeem)).toMatchObject({ ok: false, reason: "not_found" });
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other", slug: randomUUID(), timezone: "UTC" })
-    .returning();
+  const other = await insertShop(db, { name: "Other", slug: randomUUID(), timezone: "UTC" });
   expect(
     await grantTripCredit(db, { ...grant, attemptId: randomUUID(), shopId: other.id }),
   ).toMatchObject({ ok: false, reason: "not_found" });
@@ -420,17 +418,13 @@ it("refuses a higher fare correction and a credit-covered move without changing 
       to: "snorkeler",
     }),
   ).toMatchObject({ ok: false, reason: "participant_type_unavailable" });
-  const [other] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Other boat",
-      startsAt: new Date(trip.startsAt.getTime() + 86_400_000),
-      endsAt: new Date(trip.endsAt.getTime() + 86_400_000),
-      capacity: 4,
-      priceCents: 10_000,
-    })
-    .returning();
+  const other = await insertTrip(db, shop.id, {
+    title: "Other boat",
+    startsAt: new Date(trip.startsAt.getTime() + 86_400_000),
+    endsAt: new Date(trip.endsAt.getTime() + 86_400_000),
+    capacity: 4,
+    priceCents: 10_000,
+  });
   expect(
     await moveBooking(db, {
       shopId: shop.id,
@@ -453,18 +447,13 @@ it("lets the credit a call-off returned be spent on the departure the seat moves
   expect(
     await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
   ).toEqual({ status: "credit_returned" });
-  const [other] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Other boat",
-      startsAt: new Date(trip.startsAt.getTime() + 86_400_000),
-      endsAt: new Date(trip.endsAt.getTime() + 86_400_000),
-      capacity: 4,
-      priceCents: 10_000,
-    })
-    .returning();
-  if (!other) throw new Error("no other boat");
+  const other = await insertTrip(db, shop.id, {
+    title: "Other boat",
+    startsAt: new Date(trip.startsAt.getTime() + 86_400_000),
+    endsAt: new Date(trip.endsAt.getTime() + 86_400_000),
+    capacity: 4,
+    priceCents: 10_000,
+  });
   expect(
     await moveBooking(db, {
       shopId: shop.id,

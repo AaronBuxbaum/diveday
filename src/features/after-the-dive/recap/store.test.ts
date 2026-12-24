@@ -5,7 +5,6 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
-  cards,
   executedDives,
   notificationDeliveries,
   peopleWithRemoved,
@@ -23,6 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { insertCard, insertEach } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import { bookingsLeftAtTheDock } from "./recap-dock.store";
@@ -377,7 +377,7 @@ describe("the course recap's certification", () => {
     // 2. Pending: sighted but not yet confirmed.
     // 3. Imported: carried in from a spreadsheet, provenance unknown.
     // 4. Verified, this shop's — but issued from another departure.
-    await db.insert(cards).values(
+    await insertEach(
       wholeCards([
         {
           kind: "level",
@@ -421,6 +421,7 @@ describe("the course recap's certification", () => {
           issuedFromTripId: other.id,
         },
       ]),
+      (row) => insertCard(db, row),
     );
 
     expect((await getRecapPageData(db, bookingId))?.course?.certification).toBeNull();

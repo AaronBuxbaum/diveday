@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rollCallEventsBothSubjects, shops, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment, insertShop } from "@/test/rows";
 import {
   getTripManifest,
   recordCrewRollCall,
@@ -35,10 +36,7 @@ async function reefDeparture() {
   // Start from a departure nobody has counted on, whatever the seed recorded.
   await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
   await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: reef.id, personId: staff.person.id })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.person.id });
   return { db, shop, reef, bookingId: booking.booking.id, staffId: staff.person.id };
 }
 
@@ -141,10 +139,7 @@ describe("rollCallOpenOnTrip", () => {
     const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const other = upcoming.find((trip) => trip.id !== reef.id);
     if (!other) throw new Error("a second demo trip is missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: other.id, personId: staffId })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: other.id, personId: staffId });
     const counted = await recordCrewRollCall(db, {
       shopId: shop.id,
       tripId: other.id,
@@ -159,11 +154,11 @@ describe("rollCallOpenOnTrip", () => {
 
   it("names no trip of another shop", async () => {
     const { db, reef } = await reefDeparture();
-    const [elsewhere] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere Divers", slug: "elsewhere-2285", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!elsewhere) throw new Error("second shop missing");
+    const elsewhere = await insertShop(db, {
+      name: "Elsewhere Divers",
+      slug: "elsewhere-2285",
+      timezone: "UTC",
+    });
     expect(await rollCallOpenOnTrip(db, elsewhere.id, reef.id)).toBe(false);
   });
 

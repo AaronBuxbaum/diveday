@@ -14,14 +14,7 @@ import {
   setBookingPickupDetails,
   splitBookingIdentity,
 } from "@/db/bookings/bookings";
-import {
-  bookings,
-  courses,
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { bookings, courses, tripsWithDeleted } from "@/db/schema/index";
 import {
   courseCodesByBooking,
   issueCourseCode,
@@ -43,6 +36,7 @@ import {
 } from "@/features/training/course-next-step";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertTripAssignment } from "@/test/rows";
 import { getBookedCard, getReadyPageData } from "./ready";
 import { markBookingRunningLate } from "./running-late";
 
@@ -78,7 +72,7 @@ async function reopenedAs(typedName: string) {
   const instructor = (await listStaff(db, shopId)).find((s) => s.roles.includes("instructor"));
   if (!course || !instructor) throw new Error("seed is missing an intro course or instructor");
   const staffPersonId = instructor.person.id;
-  await db.insert(tripAssignments).values({ shopId, tripId: trip.id, personId: staffPersonId });
+  await insertTripAssignment(db, { shopId, tripId: trip.id, personId: staffPersonId });
   await db
     .update(tripsWithDeleted)
     .set({ courseId: course.id, lunchAboard: true })
@@ -316,12 +310,10 @@ describe("reopening a party lead's cancelled seat", () => {
 
   it("parts the companions when the desk re-points the seat to a namesake", async () => {
     const { db, shop } = ctx;
-    const [namesake] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ines Flyhome", email: "ines-namesake@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!namesake) throw new Error("no namesake");
-    await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
+    const namesake = await insertPerson(db, shop.id, {
+      fullName: "Ines Flyhome",
+      email: "ines-namesake@example.com",
+    });
     const { leadId, leoId, memberId, companions } = await leadReopenedAs("Ines Flyhome");
     const seat = { shopId: shop.id, bookingId: leadId };
     const actorPersonId = await staffer();

@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courseTemplateSnapshot, getCourseTemplate } from "@/content/course-templates";
-import { courses, shops } from "@/db/schema/index";
+import { courses } from "@/db/schema/index";
 import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import { createTrip, listUpcomingSessionsForCourse } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   editCourse,
@@ -305,21 +306,17 @@ describe("course content and public pages (in-memory PGlite)", () => {
 describe("sitemap queries (in-memory PGlite)", () => {
   it("includes a live shop's schedule and active course, and excludes hidden courses and demo shops", async () => {
     const db = await unseededTestDb();
-    const [liveShop] = await db
-      .insert(shops)
-      .values({ name: "Live Shop", slug: "live-shop-sitemap", timezone: "America/New_York" })
-      .returning();
-    if (!liveShop) throw new Error("setup live shop insert failed");
-    const [demoShop] = await db
-      .insert(shops)
-      .values({
-        name: "Demo Shop",
-        slug: "demo-shop-sitemap",
-        timezone: "America/New_York",
-        isDemo: true,
-      })
-      .returning();
-    if (!demoShop) throw new Error("setup demo shop insert failed");
+    const liveShop = await insertShop(db, {
+      name: "Live Shop",
+      slug: "live-shop-sitemap",
+      timezone: "America/New_York",
+    });
+    const demoShop = await insertShop(db, {
+      name: "Demo Shop",
+      slug: "demo-shop-sitemap",
+      timezone: "America/New_York",
+      isDemo: true,
+    });
 
     await createCourse(db, {
       shopId: liveShop.id,

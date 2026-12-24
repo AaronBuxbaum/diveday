@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { shops, workOrders } from "@/db/schema/index";
+import { workOrders } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { collectedWorkOrdersPage, workOrderBoard } from "./work-orders-board";
 
 const ctx = fileScopedShopContext();
@@ -10,13 +11,16 @@ const TODAY = "2026-10-08";
 describe("collected work order board", () => {
   it("shows the latest pickups before applying the collected limit", async () => {
     const { db } = ctx;
-    const [shop, rival] = await db
-      .insert(shops)
-      .values([
-        { name: "Work Order Divers", slug: "work-order-pickups", timezone: "America/New_York" },
-        { name: "Rival Reef", slug: "rival-pickups", timezone: "America/New_York" },
-      ])
-      .returning();
+    const shop = await insertShop(db, {
+      name: "Work Order Divers",
+      slug: "work-order-pickups",
+      timezone: "America/New_York",
+    });
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-pickups",
+      timezone: "America/New_York",
+    });
     const maya = await createDiver(db, {
       shopId: shop.id,
       fullName: "Maya Pressure",

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { collectionEntries, shops } from "@/db/schema";
+import { collectionEntries } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { closePricingMonth, processedVolumeCents } from "./pricing-volume";
 
 const TERMS = { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 300 } as const;
@@ -12,11 +13,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function fixture() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Moved Zone", slug: "moved-zone", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
+  const shop = await insertShop(db, { name: "Moved Zone", slug: "moved-zone", timezone: "UTC" });
   const collect = (amountCents: number, at: string) =>
     db.insert(collectionEntries).values({
       shopId: shop.id,

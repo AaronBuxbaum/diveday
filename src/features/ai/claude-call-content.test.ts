@@ -9,6 +9,7 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import { IN_FLIGHT_WINDOW_MS, runAssist } from "./assists/store";
 import { ERASURE_OVERLAP_MS } from "./claude-call-content";
 import { flagWaitingReviews } from "./review-assists";
@@ -209,11 +210,11 @@ describe("runAssist keeps what the call said", () => {
 
 describe("erasing a diver", () => {
   async function otherShop() {
-    const [shop] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("insert failed");
+    const shop = await insertShop(ctx.db, {
+      name: "Other Reef",
+      slug: "other-reef",
+      timezone: "UTC",
+    });
     return shop;
   }
 

@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createCard, deleteCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
+import { cards, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { restoreCard } from "./card-restore";
 
@@ -184,18 +185,14 @@ describe("restoreCard", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Merge Source", phone: "+1 305 555 0199" },
-        { shopId: shop.id, fullName: "Merge Source", email: "merge-survivor@example.com" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("expected two people");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Merge Source",
+      phone: "+1 305 555 0199",
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Merge Source",
+      email: "merge-survivor@example.com",
+    });
     const card = await createCard(db, {
       kind: "level",
       shopId: shop.id,
@@ -251,15 +248,11 @@ describe("restoreCard", () => {
       certificationId: card.id,
       deletedByPersonId: staffId,
     });
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Elsewhere",
-        slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!other) throw new Error("expected a second shop");
+    const other = await insertShop(db, {
+      name: "Elsewhere",
+      slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
 
     expect(
       await restoreCard(db, {

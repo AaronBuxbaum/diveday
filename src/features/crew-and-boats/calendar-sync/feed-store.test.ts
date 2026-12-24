@@ -7,6 +7,7 @@ import { deleteDiver, restoreDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertRoles } from "@/test/rows";
 import {
   issueCalendarFeed,
   listCalendarFeeds,
@@ -220,7 +221,7 @@ describe("verifyCalendarFeed", () => {
     if (!issued) throw new Error("issue failed");
 
     await db.delete(personRoles).where(eq(personRoles.personId, personId));
-    await db.insert(personRoles).values({ personId, role: "crew" });
+    await insertRoles(db, personId, "crew");
 
     // The credential still exists and is unrevoked; the scope is what fails.
     expect(await verifyCalendarFeed(db, { token: issued.token })).toBeNull();

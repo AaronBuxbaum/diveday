@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { instance } from "@/test/narrow";
+import { insertCard, insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 import { reverseCardReview, reviewCard } from "./card-review";
@@ -17,11 +18,7 @@ let personId: string;
 
 beforeEach(async () => {
   owner = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
-  const [diver] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName: "Clara Claims" })
-    .returning();
-  if (!diver) throw new Error("diver insert failed");
+  const diver = await insertPerson(ctx.db, ctx.shop.id, { fullName: "Clara Claims" });
   personId = diver.id;
 });
 
@@ -118,21 +115,18 @@ describe("a diver's own claim", () => {
 });
 
 it("a card staff captured keeps its own facts through a review and its Undo", async () => {
-  const [card] = await ctx.db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId,
-        agency: "naui",
-        level: "open_water",
-        identifier: "N-1",
-        status: "pending",
-      }),
-    )
-    .returning();
-  if (!card) throw new Error("card insert failed");
+  const card = await insertCard(
+    ctx.db,
+    wholeCard({
+      kind: "level",
+      shopId: ctx.shop.id,
+      personId,
+      agency: "naui",
+      level: "open_water",
+      identifier: "N-1",
+      status: "pending",
+    }),
+  );
   await review(card.id, { matchedClaim: MATCH, agencyChecked: true, sighting: SEEN });
   const kept = { agency: "naui", level: "open_water", identifier: "N-1" };
   const reviewed = await level();

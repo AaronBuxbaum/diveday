@@ -1,7 +1,8 @@
 import { ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { ownerLogins, roleLogins } from "./owner-logins";
 
 const ctx = fileScopedShopContext();
@@ -17,19 +18,13 @@ async function addStaff(
   } = {},
 ) {
   const { db, shop } = ctx;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: options.shopId ?? shop.id,
-      fullName: label,
-      deletedAt: options.deleted ? new Date("2026-01-01T00:00:00Z") : null,
-      anonymizedAt: options.anonymized ? new Date("2026-01-01T00:00:00Z") : null,
-    })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("staff person insert failed");
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  await db.insert(userAccounts).values({
-    personId: person.id,
+  const person = await insertPerson(db, options.shopId ?? shop.id, {
+    fullName: label,
+    deletedAt: options.deleted ? new Date("2026-01-01T00:00:00Z") : null,
+    anonymizedAt: options.anonymized ? new Date("2026-01-01T00:00:00Z") : null,
+    roles,
+  });
+  await insertUserAccount(db, person.id, {
     email: `${label}@example.test`,
     status: options.status ?? "active",
   });

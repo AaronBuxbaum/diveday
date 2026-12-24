@@ -6,6 +6,7 @@ import { cards, certificationJuniorReviews, peopleWithRemoved } from "@/db/schem
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { recordJuniorCardStatus } from "./certification-junior";
 
 const ctx = fileScopedShopContext();
@@ -182,20 +183,18 @@ describe("junior card sighting", () => {
 
   it("records junior status on a level card only, never on a nitrox card keyed by its id", async () => {
     const { db, shop, diver, staff } = await setup();
-    const [gas] = await db
-      .insert(cards)
-      .values({
+    const gas = await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
+      {
         reviewedByPersonId: diver.id,
         kind: "nitrox",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "naui",
         identifier: `JN-${diver.id}`,
         status: "verified",
         reviewedAt: new Date("2026-10-01T00:00:00Z"),
-      })
-      .returning();
-    if (!gas) throw new Error("nitrox card missing");
+      },
+    );
     expect(
       await recordJuniorCardStatus(db, {
         shopId: shop.id,

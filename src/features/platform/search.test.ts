@@ -6,13 +6,13 @@ import {
   gearItems,
   orders,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
   workOrders,
 } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { text } from "@/test/narrow";
+import { insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { resolveRecentRecords, searchShop } from "./search";
 
 const ctx = fileScopedShopContext();
@@ -129,11 +129,11 @@ describe("searchShop", () => {
   it("shows no gear group for a shop that has never used the register", async () => {
     // A shop of its own: the seeded one runs a gear register (ADR 20260815-minimal-gear-register).
     const { db } = ctx;
-    const [fresh] = await db
-      .insert(shops)
-      .values({ name: "No Gear Divers", slug: "no-gear-divers", timezone: "America/New_York" })
-      .returning();
-    if (!fresh) throw new Error("shop insert returned no row");
+    const fresh = await insertShop(db, {
+      name: "No Gear Divers",
+      slug: "no-gear-divers",
+      timezone: "America/New_York",
+    });
 
     const result = await searchShop(db, {
       shopId: fresh.id,
@@ -165,11 +165,10 @@ describe("searchShop", () => {
   /** `people.phone` is free text, so a staffer types the digits caller ID showed. */
   it("finds a diver by the bare digits of a formatted phone number", async () => {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Caller Id", phone: "+1 (305) 555-0199" })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Caller Id",
+      phone: "+1 (305) 555-0199",
+    });
 
     const asTyped = await searchShop(db, {
       shopId: shop.id,
@@ -204,11 +203,10 @@ describe("searchShop", () => {
   /** `8877` is a substring only of the digits of `"+1 (999) 888-7766"`, so only digit matching finds it. */
   it("switches to digit matching at the floor and not below it", async () => {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Floor Case", phone: "+1 (999) 888-7766" })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Floor Case",
+      phone: "+1 (999) 888-7766",
+    });
 
     const atFloor = await searchShop(db, {
       shopId: shop.id,
@@ -256,9 +254,8 @@ describe("searchShop", () => {
     "distinguishes same-day departures with shop-local times and zone in %s",
     async (locale) => {
       const { db, shop } = ctx;
-      const departures = await db
-        .insert(tripsWithDeleted)
-        .values([
+      const departures = await insertEach(
+        [
           {
             shopId: shop.id,
             title: "Twin twilight charter",
@@ -273,8 +270,9 @@ describe("searchShop", () => {
             endsAt: new Date("2026-08-23T03:30:00Z"),
             capacity: 8,
           },
-        ])
-        .returning();
+        ],
+        (row) => insertTrip(db, row.shopId, row),
+      );
       const results = await searchShop(db, {
         shopId: shop.id,
         rawQuery: "Twin twilight charter",
@@ -304,27 +302,25 @@ describe("searchShop", () => {
   /** More than `PER_GROUP` matching trips on both sides of `now`, so the limit truncates. */
   it("orders the trips group by nearness to now, in either direction", async () => {
     const { db } = ctx;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Nearness Divers", slug: "nearness-divers", timezone: "America/New_York" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(db, {
+      name: "Nearness Divers",
+      slug: "nearness-divers",
+      timezone: "America/New_York",
+    });
 
     const now = new Date("2026-08-22T16:00:00.000Z");
     // Hours from `now`, deliberately unsorted so nothing passes by insertion order.
     const offsetHours = [720, -3, 168, 2, -720, 24, -48, 336, -120, 72, -240, -480];
-    const inserted = await db
-      .insert(tripsWithDeleted)
-      .values(
-        offsetHours.map((hours) => ({
-          shopId: shop.id,
-          title: `Nearness Charter ${hours}h`,
-          startsAt: new Date(now.getTime() + hours * HOUR_MS),
-          endsAt: new Date(now.getTime() + (hours + 3) * HOUR_MS),
-          capacity: 8,
-        })),
-      )
-      .returning();
+    const inserted = await insertEach(
+      offsetHours.map((hours) => ({
+        shopId: shop.id,
+        title: `Nearness Charter ${hours}h`,
+        startsAt: new Date(now.getTime() + hours * HOUR_MS),
+        endsAt: new Date(now.getTime() + (hours + 3) * HOUR_MS),
+        capacity: 8,
+      })),
+      (row) => insertTrip(db, row.shopId, row),
+    );
     expect(inserted).toHaveLength(12);
     const titleById = new Map(inserted.map((trip) => [trip.id, trip.title]));
 
@@ -353,16 +349,15 @@ describe("searchShop", () => {
 
   it("never returns another shop's people, even when both have a same-named diver", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Second Shop", slug: "second-shop", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("insert failed");
-    const [otherPriya] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Priya Sharma", email: "priya@second.example" })
-      .returning();
-    if (!otherPriya) throw new Error("insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Second Shop",
+      slug: "second-shop",
+      timezone: "America/New_York",
+    });
+    const otherPriya = await insertPerson(db, otherShop.id, {
+      fullName: "Priya Sharma",
+      email: "priya@second.example",
+    });
 
     const resultForShop = await searchShop(db, {
       shopId: shop.id,
@@ -522,11 +517,11 @@ describe("searchShop", () => {
 
   it("never returns another shop's dive sites, courses, or orders", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Second Shop", slug: "second-shop-2", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Second Shop",
+      slug: "second-shop-2",
+      timezone: "America/New_York",
+    });
     const [otherSite] = await db
       .insert(diveSites)
       .values({ shopId: otherShop.id, name: "Priya's Point", slug: "priyas-point" })
@@ -593,18 +588,16 @@ describe("resolveRecentRecords", () => {
       )
       .limit(1);
     if (!priya) throw new Error("seeded diver missing");
-    const [gone] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Gone Diver", deletedAt: new Date("2026-06-01Z") })
-      .returning({ id: peopleWithRemoved.id });
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Third Shop", slug: "third-shop", timezone: "UTC" })
-      .returning();
-    const [elsewhere] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: text(otherShop?.id), fullName: "Elsewhere Diver" })
-      .returning({ id: peopleWithRemoved.id });
+    const gone = await insertPerson(db, shop.id, {
+      fullName: "Gone Diver",
+      deletedAt: new Date("2026-06-01Z"),
+    });
+    const otherShop = await insertShop(db, {
+      name: "Third Shop",
+      slug: "third-shop",
+      timezone: "UTC",
+    });
+    const elsewhere = await insertPerson(db, text(otherShop?.id), { fullName: "Elsewhere Diver" });
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)

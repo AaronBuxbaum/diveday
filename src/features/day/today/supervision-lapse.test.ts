@@ -2,14 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, tripCourseCrewCounts } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  courses,
-  peopleWithRemoved,
-  personRoles,
-  staffCredentials,
-  tripAssignments,
-} from "@/db/schema";
+import { courses, personRoles, staffCredentials } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { createTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
@@ -19,6 +12,7 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 import { getTodayWork } from "./index";
 import { unfilteredToday } from "./today.test-support";
 
@@ -53,12 +47,11 @@ async function staffer(
   role: "instructor" | "divemaster",
 ): Promise<string> {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: name, email: `lapse-staff-${seq}@example.com` })
-    .returning();
-  if (!person) throw new Error("failed to insert staffer");
-  await db.insert(personRoles).values({ personId: person.id, role });
+  const person = await insertPerson(db, shopId, {
+    fullName: name,
+    email: `lapse-staff-${seq}@example.com`,
+    roles: [role],
+  });
   return person.id;
 }
 
@@ -88,12 +81,11 @@ async function rating(
 async function seat(db: AppDb, shopId: string, tripId: string, count: number) {
   for (let i = 0; i < count; i++) {
     seq += 1;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: `Student ${seq}`, email: `lapse-student-${seq}@example.com` })
-      .returning();
-    if (!diver) throw new Error("failed to insert student");
-    await db.insert(bookings).values({ bookedAs: "diver", shopId, tripId, personId: diver.id });
+    const diver = await insertPerson(db, shopId, {
+      fullName: `Student ${seq}`,
+      email: `lapse-student-${seq}@example.com`,
+    });
+    await insertBooking(db, { shopId, tripId, personId: diver.id });
   }
 }
 
@@ -126,7 +118,7 @@ async function session(
   // Straight to the rows: the crew editor's overlap and instructor refusals
   // are not what these tests are about.
   for (const personId of crew) {
-    await db.insert(tripAssignments).values({ shopId: shopId, tripId: trip.id, personId });
+    await insertTripAssignment(db, { shopId: shopId, tripId: trip.id, personId });
   }
   return trip;
 }
@@ -346,7 +338,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
     const keiko = await instructor(db, shop.id, "Keiko Tanaka");
     const backup = await instructor(db, shop.id, "Divemaster Dee");
     await db.delete(personRoles).where(eq(personRoles.personId, backup));
-    await db.insert(personRoles).values({ personId: backup, role: "divemaster" });
+    await insertRoles(db, backup, "divemaster");
     // Inside Today's window, so the queue reads it.
     const startsAt = new Date(nowMs() + 3 * HOUR_MS);
     const trip = await session(db, shop.id, [keiko, backup], {

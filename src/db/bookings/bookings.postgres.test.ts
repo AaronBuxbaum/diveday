@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, personRoles, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { createBooking, createBookingParty } from "./bookings";
 
 /**
@@ -59,29 +60,20 @@ const HOUR_MS = 60 * 60 * 1000;
 /** A shop with one departure, `capacity` seats, sailing tomorrow. */
 async function tripWithSeats(db: AppDb, capacity: number) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `Race Test Divers ${suffix}`,
-      slug: `race-test-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Race Test Divers ${suffix}`,
+    slug: `race-test-${suffix}`,
+    timezone: "America/New_York",
+  });
   // Relative to the frozen clock the whole suite runs on, not the wall clock:
   // `createBookingRecord` refuses a departure at or before `nowDate()`.
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      capacity,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity,
+  });
   return { shopId: shop.id, tripId: trip.id };
 }
 
@@ -206,28 +198,18 @@ describePostgres("createBooking under real concurrency", () => {
 /** A second departure at the same shop, so one party can name the other's divers. */
 async function anotherTripIn(db: AppDb, shopId: string, capacity: number): Promise<string> {
   const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Night Dive",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS),
-      capacity,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shopId, {
+    title: "Night Dive",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS),
+    capacity,
+  });
   return trip.id;
 }
 
 /** A diver this shop already holds, so a party naming them takes a lock rather than an insert. */
 async function existingDiver(db: AppDb, shopId: string, fullName: string, email: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, email })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+  const person = await insertPerson(db, shopId, { fullName, email });
   return person;
 }
 

@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, tripsWithDeleted } from "@/db/schema/index";
+import { boats } from "@/db/schema/index";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { stablePacket } from "./stable-packet";
 import { readTripPaperIdentity } from "./trip-paper-identity";
 
@@ -20,23 +21,20 @@ describePostgres("packet identity against concurrent committed ABA hull edits", 
   it("discards sections read across an overlapping hull edit even when its name returns to the original", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Packet ${suffix}`, slug: `packet-${suffix}`, timezone: "UTC" })
-      .returning();
+    const shop = await insertShop(pg.db, {
+      name: `Packet ${suffix}`,
+      slug: `packet-${suffix}`,
+      timezone: "UTC",
+    });
     const boat = await createBoat(pg.db, { shopId: shop.id, name: "Original Hull", capacity: 12 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        boatId: boat.id,
-        title: "Concurrent packet",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 10,
-      })
-      .returning();
+    const trip = await insertTrip(pg.db, shop.id, {
+      boatId: boat.id,
+      title: "Concurrent packet",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 10,
+    });
     const writerDb = pg.connect();
     const readerDb = pg.connect();
     let attempts = 0;

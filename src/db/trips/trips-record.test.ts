@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   boatTripFixture,
   tripBoatPatch,
@@ -636,11 +637,11 @@ describe("editing a departure's boat, mode and public sale", () => {
     const { db, shop, trip } = await boatTrip();
     // A second tenant in the same database, so the hull exists and is refused
     // for being someone else's — not merely for being absent.
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-hulls", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-hulls",
+      timezone: "America/New_York",
+    });
     const theirs = await createBoat(db, { shopId: other.id, name: "Their Boat", capacity: 12 });
 
     const outcome = await editTrip(db, shop.id, trip.id, { ...patch(trip), boatId: theirs.id });

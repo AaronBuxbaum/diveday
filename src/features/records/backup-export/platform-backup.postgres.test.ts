@@ -1,22 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { platformBackupProgress, shops } from "@/db/schema";
+import { platformBackupProgress } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { claimPlatformBackupShop, finishPlatformBackupShop } from "./platform-backup";
 
 describePostgres("platform backup progress under real concurrency", () => {
   it("admits one overlapping invocation for a shop and records only its completion", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: "Platform backup lease",
-        slug: `platform-backup-${randomUUID()}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(pg.db, {
+      name: "Platform backup lease",
+      slug: `platform-backup-${randomUUID()}`,
+      timezone: "UTC",
+    });
 
     const now = new Date("2026-10-26T05:00:00Z");
     const tokens = [randomUUID(), randomUUID()];

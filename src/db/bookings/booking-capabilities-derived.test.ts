@@ -3,13 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookingCapabilities,
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import {
@@ -20,6 +14,7 @@ import {
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { countingShopContext } from "@/test/query-count";
+import { insertShop } from "@/test/rows";
 import {
   consumeBookingCapability,
   hasLiveDeliveredReadinessLink,
@@ -481,10 +476,11 @@ describe("a row's identity never changes", () => {
     await issueBookingCapability(db, { shopId: shop.id, bookingId, purpose: "readiness" });
     const [row] = await liveRows(db, bookingId);
     if (!row) throw new Error("expected a row");
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: `elsewhere-${randomUUID().slice(0, 8)}`, timezone: "UTC" })
-      .returning({ id: shops.id });
+    const otherShop = await insertShop(db, {
+      name: "Elsewhere",
+      slug: `elsewhere-${randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
     const set = Object.fromEntries(
       Object.entries(change).map(([key, value]) => [
         key,

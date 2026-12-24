@@ -1,15 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
-import {
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  staffCredentialHistory,
-  staffCredentials,
-} from "@/db/schema";
+import { personRoles, staffCredentialHistory, staffCredentials } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertShop } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   changeStaffCredential,
@@ -23,12 +18,10 @@ const OTHER_SHOP = "00000000-0000-0000-0000-000000000000";
 
 async function fixture() {
   const { db, shop } = ctx;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Credential holder" })
-    .returning();
-  if (!person) throw new Error("person missing");
-  await db.insert(personRoles).values({ personId: person.id, role: "captain" });
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Credential holder",
+    roles: ["captain"],
+  });
   const card = await createStaffCredential(db, {
     shopId: shop.id,
     personId: person.id,
@@ -107,7 +100,7 @@ describe("staff credential versions", () => {
       }),
     ).toBe(true);
     await db.delete(personRoles).where(eq(personRoles.personId, person.id));
-    await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+    await insertRoles(db, person.id, "diver");
     expect(
       await anonymizeDiver(db, { shopId: shop.id, personId: person.id, actorPersonId: owner }),
     ).toMatchObject({ ok: true });
@@ -127,17 +120,8 @@ describe("staff credential versions", () => {
   });
   it("exports this shop's versions without another shop's credential history", async () => {
     const { db, shop, card } = await fixture();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival", slug: "rival-history", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival missing");
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Other crew" })
-      .returning();
-    if (!other) throw new Error("rival staff missing");
-    await db.insert(personRoles).values({ personId: other.id, role: "captain" });
+    const rival = await insertShop(db, { name: "Rival", slug: "rival-history", timezone: "UTC" });
+    const other = await insertPerson(db, rival.id, { fullName: "Other crew", roles: ["captain"] });
     const otherCard = await createStaffCredential(db, {
       shopId: rival.id,
       personId: other.id,

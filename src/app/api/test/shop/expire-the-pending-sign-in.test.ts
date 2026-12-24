@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { accountSignInChallenges, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { accountSignInChallenges } from "@/db/schema";
 import {
   createPendingHandle,
   hashPendingHandle,
@@ -12,29 +12,22 @@ import {
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { POST } from "./route";
 
 const ctx = fileScopedShopContext();
 
 async function fixture() {
-  const [shop] = await ctx.db
-    .insert(shops)
-    .values({
-      name: "Private auth fixture",
-      slug: "private-auth-fixture",
-      timezone: "UTC",
-      isDemo: true,
-    })
-    .returning();
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Auth fixture" })
-    .returning();
-  const [account] = await ctx.db
-    .insert(userAccounts)
-    .values({ personId: person.id, email: "auth@private-auth-fixture.demo.invalid" })
-    .returning();
+  const shop = await insertShop(ctx.db, {
+    name: "Private auth fixture",
+    slug: "private-auth-fixture",
+    timezone: "UTC",
+    isDemo: true,
+  });
+  const person = await insertPerson(ctx.db, shop.id, { fullName: "Auth fixture" });
+  const account = await insertUserAccount(ctx.db, person.id, {
+    email: "auth@private-auth-fixture.demo.invalid",
+  });
   const handle = createPendingHandle();
   const [challenge] = await ctx.db
     .insert(accountSignInChallenges)

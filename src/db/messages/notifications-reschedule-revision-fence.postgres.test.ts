@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { notificationSendQueue, shops, tripsWithDeleted } from "@/db/schema";
+import { notificationSendQueue, tripsWithDeleted } from "@/db/schema";
 import { setShopAddress } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
 import { editTrip } from "@/db/trips/trips-record";
@@ -12,6 +12,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { advanceClock } from "@/test/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -30,11 +31,11 @@ async function fixture() {
     Buffer.from("0123456789abcdef0123456789abcdef").toString("base64"),
   );
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Revision Fence", slug: "revision-fence", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
+  const shop = await insertShop(pg.db, {
+    name: "Revision Fence",
+    slug: "revision-fence",
+    timezone: "UTC",
+  });
   const startsAt = new Date("2035-03-12T12:00:00Z");
   const trip = await createTrip(pg.db, {
     shopId: shop.id,

@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import type { cards } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { withAgencyChecks } from "./index";
 
 const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string, dateOfBirth = "1990-04-12") {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth });
   return person.id;
 }
 
@@ -21,20 +18,18 @@ async function card(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [row] = await db
-    .insert(cards)
-    .values({
+  const row = await insertCard(
+    db,
+    { shopId, personId },
+    {
       kind: "level",
-      shopId,
-      personId,
       agency: "ssi",
       level: "open_water",
       identifier: `SSI-${personId.slice(0, 8)}`,
       status: "pending",
       ...values,
-    })
-    .returning();
-  if (!row) throw new Error("failed to insert a card");
+    },
+  );
   return row;
 }
 

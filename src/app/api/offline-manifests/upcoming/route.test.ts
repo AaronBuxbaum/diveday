@@ -1,23 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { upcomingResponse } from "@/test/offline-manifest-response";
+import { insertStaff } from "@/test/rows";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
-import {
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-  waiverRecords,
-} from "@/db/schema";
+import { personRoles, tripAssignments, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
-import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineManifestMayHoldMedicalAlertWords,
@@ -42,6 +34,7 @@ const ctx = fileScopedShopContext();
 const { auth } = await import("@/db/accounts/auth");
 
 import { record } from "@/test/narrow";
+import { insertShop, insertTripAssignment } from "@/test/rows";
 import { GET } from "./route";
 
 const staffSession = (
@@ -71,42 +64,6 @@ async function staffContext() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   return { db, shop, personId };
-}
-
-let seq = 0;
-
-/**
- * A staff member built to order, so a test can say "their account is disabled"
- * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
- * `loadActiveStaffRoles` is specified against.
- */
-async function makeStaff(
-  db: AppDb,
-  shopId: string,
-  roles: Role[],
-  opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
-): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: `Upcoming Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `upcoming.staff.${seq}@example.com`,
-    hashedPassword: "x",
-    status: opts.status ?? "active",
-  });
-  return person.id;
 }
 
 beforeEach(() => {
@@ -276,7 +233,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     // header just as much: still an authenticated, per-session answer on the
     // shared tablet, and a proxy that held it would hand the next caller a
     // refusal they did not earn.
-    const stripped = await makeStaff(db, shop.id, []);
+    const stripped = (await insertStaff(db, shop.id, [])).id;
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
     const refusal = await GET(causalRequest());
     expect(refusal.status).toBe(401);
@@ -297,7 +254,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop } = await staffContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(causalRequest());
@@ -318,7 +275,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
       const allowed = await (await GET(causalRequest())).text();
       expect(allowed).toContain("emergencyContact");
 
-      const demoted = await makeStaff(db, shop.id, ["diver"]);
+      const demoted = (await insertStaff(db, shop.id, ["diver"])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
       const refused = await GET(causalRequest());
       expect(refused.status).toBe(401);
@@ -330,8 +287,12 @@ describe("GET /api/offline-manifests/upcoming", () => {
 
     it("refuses a disabled account and a deleted person, both still holding a staff token", async () => {
       const { db, shop } = await staffContext();
-      const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
-      const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
+      const disabled = (
+        await insertStaff(db, shop.id, ["owner"], { account: { status: "disabled" } })
+      ).id;
+      const deleted = (
+        await insertStaff(db, shop.id, ["owner"], { deletedAt: new Date("2026-06-01T00:00:00Z") })
+      ).id;
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -344,12 +305,12 @@ describe("GET /api/offline-manifests/upcoming", () => {
       // the tenant boundary `shopId` already draws: this shop's id paired with
       // a person who is not theirs finds nothing.
       const { db, shop } = await staffContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-        .returning();
-      if (!otherShop) throw new Error("insert failed");
-      const foreign = await makeStaff(db, otherShop.id, ["owner"]);
+      const otherShop = await insertShop(db, {
+        name: "Reef Runners",
+        slug: "reef-runners",
+        timezone: "America/New_York",
+      });
+      const foreign = (await insertStaff(db, otherShop.id, ["owner"])).id;
 
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
@@ -361,7 +322,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
       // side of the delete, and the only thing that changed is a row. Before
       // this fix the second call still returned the whole board.
       const { db, shop } = await staffContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = staffSession(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET(causalRequest())).status).toBe(200);
@@ -420,10 +381,12 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   it("carries the fact alone for a divemaster a manager put on the crew, too", async () => {
     const { db, shop, personId } = await staffContext();
     const { tripId, bookingId } = await alertOnDemoSeat(db, shop.id);
-    const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: personId });
+    const divemaster = (await insertStaff(db, shop.id, ["divemaster"])).id;
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId, personId: divemaster },
+      { assignedByPersonId: personId },
+    );
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, divemaster, ["divemaster"]));
     const seat = await seatOnCopy(bookingId);
     expect(seat?.medicalAlert).toEqual({ release: expect.any(String) });
@@ -433,7 +396,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   it("says per departure whether this viewer may still hold the words, read live (security review 2, L3)", async () => {
     const { db, shop, personId } = await staffContext();
     const { tripId } = await alertOnDemoSeat(db, shop.id);
-    const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
+    const divemaster = (await insertStaff(db, shop.id, ["divemaster"])).id;
     const answer = async () => {
       const body: unknown = await (await GET(causalRequest())).json();
       return offlineManifestMayHoldMedicalAlertWords(body, tripId);
@@ -448,9 +411,11 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, divemaster, ["divemaster"]));
     expect(await answer()).toBe(false);
     // Put on the crew by the owner: may hold them.
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId, personId: divemaster, assignedByPersonId: personId });
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId, personId: divemaster },
+      { assignedByPersonId: personId },
+    );
     expect(await answer()).toBe(true);
     // Taken off the boat: the next refresh is told to drop them.
     await db

@@ -1,17 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
-import {
-  orderLineItems,
-  orders,
-  peopleWithRemoved,
-  pricingVolumeStatements,
-  shopSubscriptions,
-  shops,
-  userAccounts,
-} from "@/db/schema";
+import { orderLineItems, orders, pricingVolumeStatements, shopSubscriptions } from "@/db/schema";
 import { setShopFreeTerm } from "@/features/money/shop-subscriptions";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { closePercentMonths } from "./close-pass";
 
 const ON = { monthlyCents: 0, basisPoints: 300 };
@@ -28,25 +21,15 @@ function fakeProvider() {
 describe("free-term money in a closed month", () => {
   it("stays free after the free term is withdrawn", async () => {
     const db = await unseededTestDb();
-    const [shop] = await db
-      .insert(shops)
-      .values({
-        name: "Free Shop",
-        slug: "free-shop",
-        timezone: "UTC",
-        currency: "usd",
-        createdAt: new Date("2031-01-01T00:00:00Z"),
-      })
-      .returning();
-    if (!shop) throw new Error("shop");
-    const [owner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Owner" })
-      .returning();
-    if (!owner) throw new Error("owner");
-    await db
-      .insert(userAccounts)
-      .values({ personId: owner.id, email: "free@example.test", hashedPassword: "x" });
+    const shop = await insertShop(db, {
+      name: "Free Shop",
+      slug: "free-shop",
+      timezone: "UTC",
+      currency: "usd",
+      createdAt: new Date("2031-01-01T00:00:00Z"),
+    });
+    const owner = await insertPerson(db, shop.id, { fullName: "Owner" });
+    await insertUserAccount(db, owner.id, { email: "free@example.test" });
     await db.insert(shopSubscriptions).values({
       shopId: shop.id,
       stripeCustomerId: "cus_free",

@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEvents, peopleWithRemoved, shops } from "@/db/schema";
+import { activityEvents } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertPerson, insertShop } from "@/test/rows";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
 
 /**
@@ -18,19 +19,13 @@ describePostgres("recordMedicalAlertTrailLine under real concurrency", () => {
     const pg = await postgresTestDb();
     const db = pg.db;
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: `Alert ${suffix}`, slug: `alert-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
-    const [reader, diver] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Rail Reader" },
-        { shopId: shop.id, fullName: "Alerted Diver" },
-      ])
-      .returning();
-    if (!reader || !diver) throw new Error("people insert failed");
+    const shop = await insertShop(db, {
+      name: `Alert ${suffix}`,
+      slug: `alert-${suffix}`,
+      timezone: "UTC",
+    });
+    const reader = await insertPerson(db, shop.id, { fullName: "Rail Reader" });
+    const diver = await insertPerson(db, shop.id, { fullName: "Alerted Diver" });
     const departureId = crypto.randomUUID();
 
     const outcomes = await Promise.all(

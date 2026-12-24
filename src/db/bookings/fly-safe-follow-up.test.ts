@@ -21,6 +21,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertPerson } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 
 const ctx = fileScopedShopContext();
@@ -82,11 +83,7 @@ describe("flying guidance follow-up", () => {
       now,
       provider: fakeEmail({ status: "failed", retryable: false }).provider,
     });
-    const [staff] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff Member" })
-      .returning();
-    if (!staff) throw new Error("staff missing");
+    const staff = await insertPerson(db, shop.id, { fullName: "Staff Member" });
     const [task] = await listShopFlySafeFollowUps(db, { shopId: shop.id, now });
     expect(task).toMatchObject({ bookingId, status: "follow_up" });
     expect(

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cards } from "@/db/schema";
 import { getDiverProfile } from "@/features/people/divers/diver-profile";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -14,99 +14,111 @@ describe("diver profile card ordering", () => {
     const tiedAt = new Date("2026-10-28T12:00:00.000Z");
     const newestAt = new Date("2026-10-28T12:01:00.000Z");
 
-    await db.insert(cards).values([
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "level",
         id: "00000000-0000-4000-8000-000000000102",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "ssi",
         level: "open_water",
         identifier: "B",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "level",
         id: "00000000-0000-4000-8000-000000000101",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "gue",
         level: "open_water",
         identifier: "A",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "level",
         id: "00000000-0000-4000-8000-000000000103",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "padi",
         level: "rescue",
         identifier: "NEW",
         createdAt: newestAt,
       },
-    ]);
-    await db.insert(cards).values([
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "specialty",
         id: "00000000-0000-4000-8000-000000000202",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "ssi",
         specialty: "deep",
         identifier: "B",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "specialty",
         id: "00000000-0000-4000-8000-000000000201",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "gue",
         specialty: "deep",
         identifier: "A",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "specialty",
         id: "00000000-0000-4000-8000-000000000203",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "padi",
         specialty: "wreck",
         identifier: "NEW",
         createdAt: newestAt,
       },
-    ]);
-    await db.insert(cards).values([
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "nitrox",
         id: "00000000-0000-4000-8000-000000000302",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "ssi",
         identifier: "B",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "nitrox",
         id: "00000000-0000-4000-8000-000000000301",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "gue",
         identifier: "A",
         createdAt: tiedAt,
       },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
       {
         kind: "nitrox",
         id: "00000000-0000-4000-8000-000000000303",
-        shopId: shop.id,
-        personId: diver.id,
         agency: "padi",
         identifier: "NEW",
         createdAt: newestAt,
       },
-    ]);
+    );
 
     const first = await getDiverProfile(db, shop.id, diver.id);
     const second = await getDiverProfile(db, shop.id, diver.id);

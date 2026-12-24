@@ -15,6 +15,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { createCourseForm, listCourseForms, setCourseFormRequirements } from "./course-forms";
 import { BODY, signCourseForm } from "./course-forms.test-support";
 
@@ -235,12 +236,10 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
       .update(courseFormRecords)
       .set({ formTitle: "Something else" })
       .where(eq(courseFormRecords.id, ctx.recordId));
-    const [survivor] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: ctx.seat.fullName, dateOfBirth: "1990-04-02" })
-      .returning();
-    if (!survivor) throw new Error("survivor insert failed");
-    await ctx.db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
+    const survivor = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: ctx.seat.fullName,
+      dateOfBirth: "1990-04-02",
+    });
     const preview = await getDiverMergePreview(ctx.db, {
       shopId: ctx.shop.id,
       personId: ctx.seat.personId,
@@ -291,14 +290,10 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
 
   it("follows the diver into the record a merge keeps", async () => {
     const ctx = await signedSeat();
-    const [survivor] = await ctx.db
-      .insert(peopleWithRemoved)
-      // The same name and date as the seat's diver (`courseContext` sets
-      // 1990-04-02), so the merge asks for no "two people" acknowledgement.
-      .values({ shopId: ctx.shop.id, fullName: ctx.seat.fullName, dateOfBirth: "1990-04-02" })
-      .returning();
-    if (!survivor) throw new Error("survivor insert failed");
-    await ctx.db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
+    const survivor = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: ctx.seat.fullName,
+      dateOfBirth: "1990-04-02",
+    });
 
     const preview = await getDiverMergePreview(ctx.db, {
       shopId: ctx.shop.id,

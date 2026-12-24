@@ -17,6 +17,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertEach, insertPerson, insertTrip } from "@/test/rows";
 import {
   awaitsTriage,
   diverReplyLanguage,
@@ -59,12 +60,10 @@ function answering(value: unknown) {
 }
 
 async function diverWithMessage(body: string, providerMessageId = `assist-${body.length}`) {
-  const [diver] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName: "Lena Vogel", email: "lena.vogel@example.org" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!diver) throw new Error("fixture insert failed");
-  await ctx.db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+  const diver = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: "Lena Vogel",
+    email: "lena.vogel@example.org",
+  });
   const recorded = await recordInboundMessage(ctx.db, {
     senderAuthenticated: true,
     shopId: ctx.shop.id,
@@ -334,7 +333,7 @@ describe("replyFacts", () => {
 
   it("says when the list stopped at its limit", async () => {
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(tripsWithDeleted).values(
+    await insertEach(
       Array.from({ length: 31 }, (_, index) => ({
         shopId: ctx.shop.id,
         title: `Extra boat ${index}`,
@@ -342,6 +341,7 @@ describe("replyFacts", () => {
         endsAt: new Date(soon.getTime() + index * 60_000 + 3 * 60 * 60 * 1000),
         capacity: 8,
       })),
+      (row) => insertTrip(ctx.db, row.shopId, row),
     );
     const { window } = await replyFacts(ctx.db, ctx.shop.id);
     expect(window).toContain("The list stops at that limit");
@@ -377,13 +377,14 @@ describe("replyFacts", () => {
       isRehearsal,
       priceCents: 43_210,
     });
-    await ctx.db
-      .insert(tripsWithDeleted)
-      .values([
+    await insertEach(
+      [
         departure("Okafor family charter", true, false),
         departure("Crew rehearsal run", true, true),
         departure("Open reef morning", false, false),
-      ]);
+      ],
+      (row) => insertTrip(ctx.db, row.shopId, row),
+    );
     const facts = (await replyFacts(ctx.db, ctx.shop.id)).lines.join("\n");
     expect(facts).toContain("Open reef morning");
     expect(facts).not.toContain("Okafor family charter");
@@ -397,8 +398,7 @@ describe("replyFacts", () => {
     // constraint ever goes, the clause still keeps a rehearsal out.
     await ctx.db.execute(sql`alter table trips drop constraint trips_rehearsal_is_private`);
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(tripsWithDeleted).values({
-      shopId: ctx.shop.id,
+    await insertTrip(ctx.db, ctx.shop.id, {
       title: "Public rehearsal run",
       startsAt: soon,
       endsAt: new Date(soon.getTime() + 3 * 60 * 60 * 1000),

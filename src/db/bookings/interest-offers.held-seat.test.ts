@@ -4,6 +4,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -20,7 +21,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
-const { bookings, interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
+const { interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -161,12 +162,7 @@ describe("an offer to someone already aboard", () => {
       })
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: person.id,
-    });
+    await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: person.id });
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,
@@ -204,13 +200,11 @@ describe("an offer to someone already aboard", () => {
       })
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: person.id,
-      status: "cancelled",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: person.id },
+      { status: "cancelled" },
+    );
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,

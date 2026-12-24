@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { inboundMessages, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   countUnansweredMessages,
   deleteStrangerInboundMessage,
@@ -55,11 +56,7 @@ async function shopWithCountry(
   country: string,
   slug: string,
 ): Promise<string> {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: slug, slug, timezone: "UTC", addressCountry: country })
-    .returning({ id: shops.id });
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: slug, slug, timezone: "UTC", addressCountry: country });
   return row.id;
 }
 
@@ -69,12 +66,7 @@ async function addDiver(
   fullName: string,
   phone: string,
 ): Promise<string> {
-  const [row] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, phone })
-    .returning({ id: peopleWithRemoved.id });
-  if (!row) throw new Error("person insert failed");
-  await db.insert(personRoles).values({ personId: row.id, role: "diver" });
+  const row = await insertPerson(db, shopId, { fullName, phone });
   return row.id;
 }
 
@@ -180,11 +172,11 @@ describe("attribution by address", () => {
   it("never matches a diver from another shop, even on the same address", async () => {
     const { db, shop } = ctx;
     const diver = await firstDiver(db, shop.id);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-inbox", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-inbox",
+      timezone: "UTC",
+    });
     expect(
       await matchPersonByAddress(db, otherShop.id, "email", diver.email.toLowerCase()),
     ).toBeNull();

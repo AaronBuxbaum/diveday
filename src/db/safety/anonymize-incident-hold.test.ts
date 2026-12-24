@@ -13,6 +13,7 @@ import {
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertEach, insertPerson, insertTripAssignment } from "@/test/rows";
 import { writeAlertFact } from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
 import { removeIncidentPerson } from "./incident-reports";
 
@@ -117,14 +118,11 @@ describe("erasure and an incident's legal hold", () => {
       .from(trips)
       .where(eq(trips.shopId, shop.id));
     expect(departures.length).toBeGreaterThan(3);
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Fixture diver" })
-      .returning({ id: peopleWithRemoved.id });
+    const person = await insertPerson(db, shop.id, { fullName: "Fixture diver" });
     const unrelated = departures.at(-1);
     const crewOnly = departures.at(-2);
     if (!person || !unrelated || !crewOnly) throw new Error("expected fixture rows");
-    await db.insert(bookings).values(
+    await insertEach(
       departures.slice(0, -2).map((trip, index) => ({
         shopId: shop.id,
         tripId: trip.id,
@@ -132,10 +130,9 @@ describe("erasure and an incident's legal hold", () => {
         bookedAs: "diver" as const,
         status: index === 0 ? ("booked" as const) : ("cancelled" as const),
       })),
+      (row) => insertBooking(db, row),
     );
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: crewOnly.id, personId: person.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: crewOnly.id, personId: person.id });
     expect(await unrelatedDeparture(person.id)).toEqual(unrelated);
   });
 
@@ -175,9 +172,7 @@ describe("erasure and an incident's legal hold", () => {
 
   it("refuses a former staffer who crewed the held departure", async () => {
     const { db, shop, owner, diver, elsewhere } = await setting();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: elsewhere.id, personId: diver });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: elsewhere.id, personId: diver });
     await report(db, { shopId: shop.id, tripId: elsewhere.id, createdBy: owner, held: true });
     expect(await erase(db, shop.id, diver, owner)).toMatchObject({ reason: "incident_hold" });
   });

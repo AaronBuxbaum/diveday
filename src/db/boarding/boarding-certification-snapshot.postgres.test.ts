@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, peopleWithRemoved, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
+import { cards, peopleWithRemoved, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -12,6 +12,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertCard, insertPerson, insertRoles } from "@/test/rows";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import { recordRollCall } from "./manifests";
 
@@ -84,26 +85,20 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const [seat] = await getTripRoster(pg.db, shop.id, reef.id);
     const [staff] = await listStaff(pg.db, shop.id);
     if (!seat || !staff) throw new Error("seat or staff missing");
-    const [reviewer] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Original name" })
-      .returning();
-    if (!reviewer) throw new Error("reviewer missing");
-    const [card] = await pg.db
-      .insert(cards)
-      .values({
+    const reviewer = await insertPerson(pg.db, shop.id, { fullName: "Original name" });
+    const card = await insertCard(
+      pg.db,
+      { shopId: shop.id, personId: seat.person.id },
+      {
         kind: "level",
-        shopId: shop.id,
-        personId: seat.person.id,
         agency: "padi",
         level: "rescue",
         identifier: "STATEMENT-CARD",
         status: "verified",
         reviewedAt: nowDate(),
         reviewedByPersonId: reviewer.id,
-      })
-      .returning();
-    if (!card) throw new Error("card missing");
+      },
+    );
     const issued = await issueWaiverRequest(pg.db, { shopId: shop.id, bookingId: seat.booking.id });
     if (!issued.ok) throw new Error("waiver missing");
     await completeWaiver(pg.db, issued.key, {
@@ -164,19 +159,17 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const [seat] = await getTripRoster(pg.db, shop.id, reef.id);
     const [staff] = await listStaff(pg.db, shop.id);
     if (!seat || !staff) throw new Error("seat or staff missing");
-    const [card] = await pg.db
-      .insert(cards)
-      .values({
+    const card = await insertCard(
+      pg.db,
+      { shopId: shop.id, personId: seat.person.id },
+      {
         kind: "level",
-        shopId: shop.id,
-        personId: seat.person.id,
         agency: "padi",
         level: "rescue",
         identifier: "REVIEW-WHILE-WAITING",
         status: "pending",
-      })
-      .returning();
-    if (!card) throw new Error("card missing");
+      },
+    );
     const issued = await issueWaiverRequest(pg.db, { shopId: shop.id, bookingId: seat.booking.id });
     if (!issued.ok) throw new Error("waiver missing");
     await completeWaiver(pg.db, issued.key, {
@@ -230,29 +223,31 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const [seat] = await getTripRoster(pg.db, shop.id, reef.id);
     const owner = (await listStaff(pg.db, shop.id)).find((row) => row.roles.includes("owner"));
     if (!seat || !owner) throw new Error("seat or owner missing");
-    const [source, survivor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
-        { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("reviewers missing");
-    await pg.db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await pg.db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: seat.person.id,
-      agency: "padi",
-      level: "rescue",
-      identifier: "MERGED-RACE-CARD",
-      status: "verified",
-      reviewedAt: nowDate(),
-      reviewedByPersonId: source.id,
+    const source = await insertPerson(pg.db, shop.id, {
+      fullName: "Former reviewer",
+      dateOfBirth: "1980-04-02",
+      roles: [],
     });
+    const survivor = await insertPerson(pg.db, shop.id, {
+      fullName: "Former reviewer",
+      dateOfBirth: "1980-04-02",
+      roles: [],
+    });
+    await insertRoles(pg.db, source.id, "diver");
+    await insertRoles(pg.db, survivor.id, "diver");
+    await insertCard(
+      pg.db,
+      { shopId: shop.id, personId: seat.person.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "rescue",
+        identifier: "MERGED-RACE-CARD",
+        status: "verified",
+        reviewedAt: nowDate(),
+        reviewedByPersonId: source.id,
+      },
+    );
     const issued = await issueWaiverRequest(pg.db, { shopId: shop.id, bookingId: seat.booking.id });
     if (!issued.ok) throw new Error("waiver missing");
     await completeWaiver(pg.db, issued.key, {
@@ -321,17 +316,19 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const [seat] = await getTripRoster(pg.db, shop.id, reef.id);
     const owner = (await listStaff(pg.db, shop.id)).find((row) => row.roles.includes("owner"));
     if (!seat || !owner) throw new Error("seat or owner missing");
-    await pg.db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: seat.person.id,
-      agency: "padi",
-      level: "rescue",
-      identifier: "SELF-REVIEW-CARD",
-      status: "verified",
-      reviewedAt: nowDate(),
-      reviewedByPersonId: seat.person.id,
-    });
+    await insertCard(
+      pg.db,
+      { shopId: shop.id, personId: seat.person.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "rescue",
+        identifier: "SELF-REVIEW-CARD",
+        status: "verified",
+        reviewedAt: nowDate(),
+        reviewedByPersonId: seat.person.id,
+      },
+    );
     const issued = await issueWaiverRequest(pg.db, { shopId: shop.id, bookingId: seat.booking.id });
     if (!issued.ok) throw new Error("waiver missing");
     await completeWaiver(pg.db, issued.key, {

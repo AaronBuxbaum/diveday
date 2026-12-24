@@ -8,11 +8,11 @@ import {
   peopleWithRemoved,
   processorErasureObligations,
   shopStripeAccounts,
-  shops,
 } from "@/db/schema/index";
 import type { CustomerProvider, DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { setLogSink } from "@/lib/platform/log";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   attemptProcessorErasure,
   attemptProcessorErasures,
@@ -61,16 +61,12 @@ async function twoShops() {
   const { db, shop } = ctx;
   const ownerId = await personIdByName(db, shop.id, "Dana Reyes");
   await upsertShopStripeAccount(db, shop.id, "acct_test");
-  const [otherShop] = await db
-    .insert(shops)
-    .values({ name: "Other Shop", slug: "other-shop-processor-erasure", timezone: "UTC" })
-    .returning();
-  if (!otherShop) throw new Error("second shop insert failed");
-  const [otherPerson] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: otherShop.id, fullName: "Other Diver" })
-    .returning();
-  if (!otherPerson) throw new Error("second shop person insert failed");
+  const otherShop = await insertShop(db, {
+    name: "Other Shop",
+    slug: "other-shop-processor-erasure",
+    timezone: "UTC",
+  });
+  const otherPerson = await insertPerson(db, otherShop.id, { fullName: "Other Diver" });
   await upsertShopStripeAccount(db, otherShop.id, "acct_other");
   return { db, shop, ownerId, otherShop, otherPerson };
 }

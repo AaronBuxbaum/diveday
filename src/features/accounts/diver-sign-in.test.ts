@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertPerson } from "@/test/rows";
 import { sendDiverSignInMail } from "./diver-sign-in";
 
 const ctx = fileScopedShopContext({ realShop: true });
 
 async function diver() {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName: "Ana Reyes", email: "ana-mail@example.com" })
-    .returning();
-  if (!person) throw new Error("fixture insert failed");
-  await ctx.db.insert(personRoles).values({ personId: person.id, role: "diver" });
+  const person = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: "Ana Reyes",
+    email: "ana-mail@example.com",
+  });
   return person;
 }
 

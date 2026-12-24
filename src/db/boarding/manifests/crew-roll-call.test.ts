@@ -5,6 +5,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/harness";
 import { NOBODY, rollCallScenes } from "@/test/roll-call-scenes";
+import { insertTripAssignment } from "@/test/rows";
 
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 vi.mock("@/lib/time/clock", async (importOriginal) => {
@@ -242,9 +243,11 @@ describe("the proof an offline crew tap carries", () => {
       .where(
         and(eq(tripAssignments.tripId, boat.tripId), eq(tripAssignments.personId, boat.crewId)),
       );
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ shopId: boat.shopId, tripId: boat.tripId, personId: boat.crewId });
+    await insertTripAssignment(ctx.db, {
+      shopId: boat.shopId,
+      tripId: boat.tripId,
+      personId: boat.crewId,
+    });
     expect(await crew().send(await witnessed(crew()))).toStrictEqual(review);
   });
 

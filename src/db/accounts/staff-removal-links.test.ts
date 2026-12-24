@@ -1,10 +1,11 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles } from "@/db/schema";
 import { removeStaffMember, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import {
   checkAccountToken,
   consumeAccountToken,
@@ -22,17 +23,8 @@ async function makeStaff(
 ): Promise<{ personId: string; userAccountId: string }> {
   seq += 1;
   const email = `removal.links.${seq}@example.com`;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Leaver ${seq}`, email })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  const [account] = await db
-    .insert(userAccounts)
-    .values({ personId: person.id, email, hashedPassword: "x", status: "active" })
-    .returning();
-  if (!account) throw new Error("failed to insert account");
+  const person = await insertPerson(db, shopId, { fullName: `Leaver ${seq}`, email, roles });
+  const account = await insertUserAccount(db, person.id, { email });
   return { personId: person.id, userAccountId: account.id };
 }
 

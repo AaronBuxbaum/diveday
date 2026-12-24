@@ -8,7 +8,6 @@ import {
   accountSessions,
   accountSignInChallenges,
   peopleWithRemoved,
-  personRoles,
   shops,
   userAccounts,
 } from "@/db/schema";
@@ -21,6 +20,7 @@ import { totpCode } from "@/lib/accounts/totp";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { appDb } from "@/test/app-db";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
 import { beginTotpEnrollment, disableTotp, enableTotp } from "./account-security";
 import { completePendingSignIn, startCredentialSignIn } from "./sign-in-challenges";
 import { setAccountPassword } from "./user-accounts";
@@ -35,23 +35,17 @@ async function persist(tx: AppTransaction, verified: VerifiedUser) {
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Challenge contention", slug: "challenge-contention", timezone: "UTC" })
-    .returning();
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Challenge staff" })
-    .returning();
-  const [account] = await pg.db
-    .insert(userAccounts)
-    .values({
-      personId: person.id,
-      email: "challenge@example.com",
-      hashedPassword: await hashPassword("correct-password"),
-    })
-    .returning();
-  await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
+  const shop = await insertShop(pg.db, {
+    name: "Challenge contention",
+    slug: "challenge-contention",
+    timezone: "UTC",
+  });
+  const person = await insertPerson(pg.db, shop.id, { fullName: "Challenge staff", roles: [] });
+  const account = await insertUserAccount(pg.db, person.id, {
+    email: "challenge@example.com",
+    hashedPassword: await hashPassword("correct-password"),
+  });
+  await insertRoles(pg.db, person.id, "owner");
   const enrollment = await beginTotpEnrollment(pg.db, account.id);
   if (!enrollment) throw new Error("enrollment unavailable");
   await enableTotp(pg.db, account.id, totpCode(enrollment.secret));
@@ -109,12 +103,12 @@ function pauseTransactionEntry(db: AppDb) {
 describePostgres("pending sign-in across independent Postgres backends", () => {
   it("serializes actual Remove and live-person erasure against an already-resolved completion", async () => {
     const h = await fixture();
-    const [actor] = await h.pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: h.person.shopId, fullName: "Erasure owner" })
-      .returning();
-    await h.pg.db.insert(userAccounts).values({ personId: actor.id, email: "eraser@example.com" });
-    await h.pg.db.insert(personRoles).values({ personId: actor.id, role: "owner" });
+    const actor = await insertPerson(h.pg.db, h.person.shopId, {
+      fullName: "Erasure owner",
+      roles: [],
+    });
+    await insertUserAccount(h.pg.db, actor.id, { email: "eraser@example.com" });
+    await insertRoles(h.pg.db, actor.id, "owner");
     const handle = await h.issue();
     const paused = pauseTransactionEntry(h.pg.connect());
     const completion = completePendingSignIn(
@@ -219,14 +213,12 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
 
   it("rejects a cross-tenant account id without trying to lock that account", async () => {
     const h = await fixture();
-    const [otherShop] = await h.pg.db
-      .insert(shops)
-      .values({ name: "Other shop", slug: "other-shop", timezone: "UTC" })
-      .returning();
-    const [otherPerson] = await h.pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other staff" })
-      .returning();
+    const otherShop = await insertShop(h.pg.db, {
+      name: "Other shop",
+      slug: "other-shop",
+      timezone: "UTC",
+    });
+    const otherPerson = await insertPerson(h.pg.db, otherShop.id, { fullName: "Other staff" });
     const gate = await h.gate();
     try {
       const answer = await h.pg.connect().transaction(async (tx) => {

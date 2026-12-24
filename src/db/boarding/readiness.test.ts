@@ -10,6 +10,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import {
   createCard,
@@ -321,20 +322,19 @@ describe("trip readiness (in-memory PGlite)", () => {
       requiresNitrox: false,
       requiresPayment: false,
     });
-    const [imported] = await db
-      .insert(cards)
-      .values({
+    const imported = await insertCard(
+      db,
+      { shopId: shop.id, personId: rosterEntry.person.id },
+      {
         kind: "specialty",
-        shopId: shop.id,
-        personId: rosterEntry.person.id,
         agency: "padi",
         specialty: "deep",
         identifier: "PADI-IMPORTED-DEEP",
         status: "verified",
         importedAt: new Date("2026-07-01T00:00:00Z"),
         importedFromLabel: "Reef Runners",
-      })
-      .returning();
+      },
+    );
 
     // Verified, imported, unconfirmed → the deep dive is blocked, and the blocker
     // names the fix rather than the fault.

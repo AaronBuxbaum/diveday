@@ -3,18 +3,17 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import {
-  incidentReports,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { incidentReports } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import { startIncidentReport, startMissingDiverReport } from "./incident-reports";
 
 /**
@@ -36,31 +35,21 @@ const HOUR_MS = 60 * 60 * 1000;
 
 async function departureWithCrew(db: AppDb) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Incident Race ${suffix}`, slug: `incident-race-${suffix}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Incident Race ${suffix}`,
+    slug: `incident-race-${suffix}`,
+    timezone: "UTC",
+  });
   const startsAt = new Date(nowDate().getTime() - HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      capacity: 12,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [crew] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Sal Rivera" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!crew) throw new Error("person insert returned no row");
-  await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
-  await db.insert(userAccounts).values({ personId: crew.id, email: `sal-${suffix}@example.com` });
-  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity: 12,
+  });
+  const crew = await insertPerson(db, shop.id, { fullName: "Sal Rivera", roles: ["divemaster"] });
+  await insertUserAccount(db, crew.id, { email: `sal-${suffix}@example.com` });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: crew.id });
   return { shopId: shop.id, tripId: trip.id, crewId: crew.id, suffix };
 }
 
@@ -71,19 +60,11 @@ async function twoMoreCrew(
 ) {
   const ids: string[] = [];
   for (const name of ["Ana Ortiz", "Dev Patel"]) {
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: at.shopId, fullName: name })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("person insert returned no row");
-    await db.insert(personRoles).values({ personId: person.id, role: "divemaster" });
-    await db.insert(userAccounts).values({
-      personId: person.id,
+    const person = await insertPerson(db, at.shopId, { fullName: name, roles: ["divemaster"] });
+    await insertUserAccount(db, person.id, {
       email: `${name.split(" ")[0]?.toLowerCase()}-${at.suffix}@example.com`,
     });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: at.shopId, tripId: at.tripId, personId: person.id });
+    await insertTripAssignment(db, { shopId: at.shopId, tripId: at.tripId, personId: person.id });
     ids.push(person.id);
   }
   const [second, missing] = ids;

@@ -39,6 +39,7 @@ import { getTripGuests } from "@/features/trips/trip-guests/store";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertPerson } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 import { deliverSeatOffer, offerDepartureToDiver } from "./interest-offers";
 import { askForDeparture } from "./interests";
@@ -459,10 +460,10 @@ describe("past-diver invites switched off", () => {
     const upcoming = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const open = upcoming.find((trip) => trip.booked < trip.capacity);
     const [staff] = await listStaff(db, shop.id);
-    const [someone] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Pat Past", email: "pat-past@example.com" })
-      .returning({ id: peopleWithRemoved.id });
+    const someone = await insertPerson(db, shop.id, {
+      fullName: "Pat Past",
+      email: "pat-past@example.com",
+    });
     if (!open || !staff || !someone) throw new Error("fixture missing");
     const [row] = await db
       .insert(interests)

@@ -2,20 +2,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  diveSites,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripDives,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema/index";
+import { diveSites, tripDives, tripsWithDeleted } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { latestTripStage, latestTripStagesByTrip, recordTripStage } from "./trip-stages";
 
 const ctx = fileScopedShopContext();
@@ -31,31 +23,22 @@ const NOW = new Date("2026-07-21T13:30:00.000Z");
 
 async function freshShop(slug: string) {
   const db = ctx.db;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Shop ${slug}`, slug, timezone: ZONE })
-    .returning();
-  if (!shop) throw new Error("test shop insert failed");
+  const shop = await insertShop(db, { name: `Shop ${slug}`, slug, timezone: ZONE });
   return { db, shopId: shop.id };
 }
 
 async function aStaffer(db: AppDb, shopId: string, fullName = "Keiko Tanaka") {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("test person insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role: "instructor" });
+  const person = await insertPerson(db, shopId, { fullName, roles: ["instructor"] });
   // A role alone is not staff: `loadActiveStaffRoles` reads the account's
   // status, so a crew member with a disabled account is refused at the tap.
-  await db.insert(userAccounts).values({
-    personId: person.id,
+  await insertUserAccount(db, person.id, {
     email: `${fullName.toLowerCase().replaceAll(" ", ".")}.${shopId.slice(0, 8)}@demo.invalid`,
-    hashedPassword: "x",
   });
   return person.id;
 }
 
 async function aDiver(db: AppDb, shopId: string, fullName = "Ada Lindqvist") {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("test person insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
   return person.id;
 }
 
@@ -117,11 +100,11 @@ describe("recordTripStage", () => {
 
   it("refuses another shop's departure", async () => {
     const { db, shopId } = await freshShop("stage-tenant");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Neighbour", slug: "stage-neighbour", timezone: ZONE })
-      .returning();
-    if (!other) throw new Error("neighbor insert failed");
+    const other = await insertShop(db, {
+      name: "Neighbour",
+      slug: "stage-neighbour",
+      timezone: ZONE,
+    });
     const theirs = await aDeparture(db, other.id);
     const staffer = await aStaffer(db, shopId);
     expect(
@@ -257,11 +240,7 @@ describe("latestTripStagesByTrip", () => {
 describe("recordTripStage on the way home", () => {
   async function aBoardedDiver(db: AppDb, shopId: string, tripId: string, staffer: string) {
     const person = await aDiver(db, shopId, "Ana Ruiz");
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId, tripId, personId: person })
-      .returning();
-    if (!booking) throw new Error("test booking insert failed");
+    const booking = await insertBooking(db, { shopId, tripId, personId: person });
     await seedRollCallEvidence(db, {
       shopId,
       tripId,

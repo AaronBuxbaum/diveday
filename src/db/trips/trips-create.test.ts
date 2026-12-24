@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { courses, shops } from "@/db/schema";
+import { courses } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { createTrip } from "./trips-create";
 
 const ctx = fileScopedShopContext();
@@ -25,10 +26,11 @@ describe("a departure's assigned hull", () => {
     const { db, shop } = ctx;
     // A second shop in the same database, so the boat id is real and only its
     // owner is wrong.
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-hull", timezone: "America/New_York" })
-      .returning({ id: shops.id });
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-hull",
+      timezone: "America/New_York",
+    });
     const theirBoat = await createBoat(db, {
       shopId: other.id,
       name: "Their Reef Runner",

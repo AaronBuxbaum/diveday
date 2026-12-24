@@ -2,15 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
-import {
-  activityEvents,
-  peopleWithRemoved,
-  personRoles,
-  waiverRecords,
-  waiverSealAcknowledgements,
-} from "@/db/schema";
+import { activityEvents, waiverRecords, waiverSealAcknowledgements } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   clearAnswers,
@@ -126,12 +121,10 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
   it("rings again when the diver is merged into another record (#3956)", async () => {
     const { db, shop, recordId, owner, person, quietInvalid, quietAcknowledged } =
       await acknowledged();
-    const [survivor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: person.fullName, email: "kept@example.com" })
-      .returning();
-    if (!survivor) throw new Error("survivor missing");
-    await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: person.fullName,
+      email: "kept@example.com",
+    });
     const preview = await getDiverMergePreview(db, {
       shopId: shop.id,
       personId: person.id,
@@ -279,12 +272,10 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
   it("refuses a staffer who may not manage waivers, another shop, and an empty note", async () => {
     const { db, shop, recordId, owner } = await brokenRelease();
     await recheckWaiverSeals(db, { now: later });
-    const [crew] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Deckhand Dee" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!crew) throw new Error("crew insert failed");
-    await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
+    const crew = await insertPerson(db, shop.id, {
+      fullName: "Deckhand Dee",
+      roles: ["divemaster"],
+    });
     const input = {
       shopId: shop.id,
       recordId,
