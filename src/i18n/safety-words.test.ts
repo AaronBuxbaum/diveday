@@ -47,6 +47,10 @@ const SAFETY_WORDS = {
   "staffing.credentials.missing.captain": "No captain’s license on file",
   "staffing.credentials.missing.instructor": "No instructor rating on file",
   "waiversStaff.signatures.integrityUnsealed": "Can’t be checked for changes",
+  "checkIn.noShow.money": "Marking someone not here does not charge or refund anything.",
+  "checkIn.noShow.nothing": "Nobody is waiting, and no similar departure has room for them.",
+  "checkIn.turnAway.money": "Nothing was charged or refunded.",
+  "checkIn.turnAway.noWaitlist": "Nobody is waiting for this seat.",
 } as const;
 
 const DIVER_SAFETY_WORDS = {

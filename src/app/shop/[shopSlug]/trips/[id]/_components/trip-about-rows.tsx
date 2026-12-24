@@ -47,6 +47,7 @@ import type { departureConditionReads } from "./departure-conditions";
 import { participantTermsRows } from "./ParticipantTermsSection";
 import { crewNamesOf } from "./phases/phase-slots";
 import { RequirementsSection } from "./RequirementsSection";
+import type { TripAboutRow } from "./TripAboutSection";
 import { boatClashText, tripCrewNotesOf } from "./trip-crew-notes";
 import { tripSeatSummary } from "./trip-seat-summary";
 
@@ -225,84 +226,11 @@ function bookingTermsFor(
   return bookingTerms;
 }
 
-// length-ok: over the limit when the rule was set
-function departureDefinitionRows(context: TripAboutRowsContext) {
-  const {
-    overview,
-    liveBoatClashes,
-    shop,
-    shopSlug,
-    tripId,
-    locale,
-    t,
-    tripNotice,
-    shopBoats,
-    shopLenses,
-    automatedForecast,
-    tideLines,
-    held,
-  } = context;
-  const {
-    trip,
-    cancelled,
-    staff,
-    requirement,
-    siteRequirement,
-    scheduleDays,
-    canConfigure,
-    diveSites,
-    crew,
-  } = overview;
-  const bookingPriceCents = perDiverBookingPriceCents(trip, trip.course);
-  const { crewIds, tripRoleByPerson, crewGap, onShiftIds, clashes } = crew;
-  const crewNotes = tripCrewNotesOf(overview, shop, locale, t);
-  const { ratingLapsedNote, languageGapNote, underTargetNote } = crewNotes;
-  const detailsStatus = noticeForForm(tripNotice, "details");
-  const conditionsStatus = noticeForForm(tripNotice, "conditions");
-  const requirementsStatus = noticeForForm(tripNotice, "requirements");
-  const siteNames = diveSites.sites.map((site) => site.name);
-  const planSummary = siteNames.length > 0 ? siteNames.join(" + ") : t("trips.about.noneSet");
-  const requirementsSummary = admissionDisplay(trip.course, requirement, siteRequirement, t);
-  const temperatureUnit = temperatureUnitFor(shop);
-  const conditionParts = crewConditionFacts(trip, shop.depthUnit, temperatureUnit, t);
-  // The tide stands in for the at-rest line only when there is nothing else: "No conditions yet"
-  // beside a known slack would be the summary contradicting its own panel.
-  const conditionsSummary = trip.conditionsHold
-    ? t("trips.conditions.holdOnSummary")
-    : // Deliberately no tide fallback here. `tideLines[0]` is *one site's*
-      // water, and the strip strips the site prefix the panel below adds for exactly that reason --
-      // so on a two-stationed-site day it would state dive one's tide as the whole departure's
-      // conditions.
-      conditionParts.join(" · ") || t("trips.about.noConditions");
-  const assignedCrew = assignedCrewNames(overview);
-  // The fleet's row for this departure's boat, for its name on the about line.
-  const boat = shopBoats.find((row) => row.id === trip.boatId);
-  const bookingTerms = bookingTermsFor(trip, shop.currency, locale, t);
-
-  // The clash is a fact about two boats that will both sail, so a called-off departure drops it
-  // with the rest of the live-trip nudges — `crewClashes` answers nothing for one anyway, and this
-  // keeps the two from ever disagreeing on screen.
-  const liveClashes = cancelled ? [] : clashes;
-  // The crew row opens itself whenever there is crew work to do — nobody assigned, a standing
-  // clash, a course without its instructor, a shortfall against the shop's own target, or a
-  // language nobody aboard speaks.
-  const crewRowOpen =
-    Boolean(noticeForForm(tripNotice, "crew")) ||
-    (shop.crewScheduleEnabled && crewIds.length === 0) ||
-    liveClashes.length > 0 ||
-    (!cancelled &&
-      (crewGap.code !== "none" ||
-        underTargetNote !== null ||
-        languageGapNote !== null ||
-        ratingLapsedNote !== null));
-
-  const editorFor = (section: DepartureDetailsSection) => departureEditor(context, section);
-  const crewSummary =
-    assignedCrew.length > 0
-      ? cachedListFormat(locale, { style: "long", type: "conjunction" }).format(assignedCrew)
-      : t("trips.crew.notAssignedYet");
-  const boatSummary = boat?.name ?? t("trips.about.noBoat");
-
+function whenAndWhereRows(context: TripAboutRowsContext) {
+  const { overview, liveBoatClashes, shop, shopSlug, locale, t, tripNotice, shopBoats } = context;
+  const { trip, scheduleDays } = overview;
+  const boatSummary =
+    shopBoats.find((row) => row.id === trip.boatId)?.name ?? t("trips.about.noBoat");
   return [
     {
       id: "timing",
@@ -314,14 +242,14 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         .filter(Boolean)
         .join(" · "),
       editorOpen: Boolean(noticeForForm(tripNotice, "timing")),
-      editor: editorFor("timing"),
+      editor: departureEditor(context, "timing"),
     },
     {
       id: "meeting",
       label: t("trips.about.meet"),
       value: meetingPointLine(meetingPointOfRows(shop, trip)),
       editorOpen: Boolean(noticeForForm(tripNotice, "meeting")),
-      editor: editorFor("meeting"),
+      editor: departureEditor(context, "meeting"),
     },
     {
       id: "boat",
@@ -345,8 +273,39 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
           </>
         ),
       editorOpen: Boolean(noticeForForm(tripNotice, "boat")),
-      editor: editorFor("boat"),
+      editor: departureEditor(context, "boat"),
     },
+  ];
+}
+
+function crewRow(context: TripAboutRowsContext) {
+  const { overview, shop, shopSlug, tripId, locale, t, tripNotice } = context;
+  const { cancelled, staff, crew } = overview;
+  const { crewIds, tripRoleByPerson, crewGap, onShiftIds, clashes } = crew;
+  const crewNotes = tripCrewNotesOf(overview, shop, locale, t);
+  const { ratingLapsedNote, languageGapNote, underTargetNote } = crewNotes;
+  const assignedCrew = assignedCrewNames(overview);
+  // The clash is a fact about two boats that will both sail, so a called-off departure drops it
+  // with the rest of the live-trip nudges — `crewClashes` answers nothing for one anyway, and this
+  // keeps the two from ever disagreeing on screen.
+  const liveClashes = cancelled ? [] : clashes;
+  // The crew row opens itself whenever there is crew work to do — nobody assigned, a standing
+  // clash, a course without its instructor, a shortfall against the shop's own target, or a
+  // language nobody aboard speaks.
+  const crewRowOpen =
+    Boolean(noticeForForm(tripNotice, "crew")) ||
+    (shop.crewScheduleEnabled && crewIds.length === 0) ||
+    liveClashes.length > 0 ||
+    (!cancelled &&
+      (crewGap.code !== "none" ||
+        underTargetNote !== null ||
+        languageGapNote !== null ||
+        ratingLapsedNote !== null));
+  const crewSummary =
+    assignedCrew.length > 0
+      ? cachedListFormat(locale, { style: "long", type: "conjunction" }).format(assignedCrew)
+      : t("trips.crew.notAssignedYet");
+  return [
     // **On every departure, whatever the crew schedule says**: who is aboard
     // is manifest data, not planning (ADR 20261005-crew-schedule-is-a-setting).
     {
@@ -391,12 +350,25 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         </>
       ),
     },
+  ];
+}
+
+function planAndPriceRows(context: TripAboutRowsContext) {
+  const { overview, shop, locale, t, tripNotice, shopBoats } = context;
+  const { trip, cancelled, diveSites } = overview;
+  const bookingPriceCents = perDiverBookingPriceCents(trip, trip.course);
+  const detailsStatus = noticeForForm(tripNotice, "details");
+  const siteNames = diveSites.sites.map((site) => site.name);
+  const planSummary = siteNames.length > 0 ? siteNames.join(" + ") : t("trips.about.noneSet");
+  const boat = shopBoats.find((row) => row.id === trip.boatId);
+  const bookingTerms = bookingTermsFor(trip, shop.currency, locale, t);
+  return [
     {
       id: "plan",
       label: t("trips.about.plan"),
       value: planSummary,
       editorOpen: Boolean(noticeForForm(tripNotice, "plan")),
-      editor: editorFor("plan"),
+      editor: departureEditor(context, "plan"),
     },
     {
       // Existing Set a price links land on this object.
@@ -415,7 +387,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         </>
       ),
       editorOpen: Boolean(noticeForForm(tripNotice, "booking")) || Boolean(detailsStatus),
-      editor: editorFor("booking"),
+      editor: departureEditor(context, "booking"),
     },
     {
       // A fact, not a form: the capacity itself is edited in the Price row.
@@ -428,6 +400,14 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         boat?.certifiedPassengers ?? null,
       ),
     },
+  ];
+}
+
+function requirementsRow({ overview, tripId, locale, t, tripNotice }: TripAboutRowsContext) {
+  const { trip, requirement, siteRequirement, canConfigure, diveSites } = overview;
+  const requirementsStatus = noticeForForm(tripNotice, "requirements");
+  const requirementsSummary = admissionDisplay(trip.course, requirement, siteRequirement, t);
+  return [
     {
       id: "requirements",
       label: t("trips.about.whoCanBook"),
@@ -450,6 +430,26 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         />
       ) : undefined,
     },
+  ];
+}
+
+function conditionsRow(context: TripAboutRowsContext) {
+  const { overview, shop, tripId, locale, t, tripNotice, automatedForecast, tideLines, held } =
+    context;
+  const { trip } = overview;
+  const conditionsStatus = noticeForForm(tripNotice, "conditions");
+  const temperatureUnit = temperatureUnitFor(shop);
+  const conditionParts = crewConditionFacts(trip, shop.depthUnit, temperatureUnit, t);
+  // The tide stands in for the at-rest line only when there is nothing else: "No conditions yet"
+  // beside a known slack would be the summary contradicting its own panel.
+  const conditionsSummary = trip.conditionsHold
+    ? t("trips.conditions.holdOnSummary")
+    : // Deliberately no tide fallback here. `tideLines[0]` is *one site's*
+      // water, and the strip strips the site prefix the panel below adds for exactly that reason --
+      // so on a two-stationed-site day it would state dive one's tide as the whole departure's
+      // conditions.
+      conditionParts.join(" · ") || t("trips.about.noConditions");
+  return [
     {
       id: "conditions",
       label: t("trips.about.conditions"),
@@ -501,7 +501,13 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         </>
       ),
     },
-    ...participantTermsRows({ ...overview, shop, locale, tripNotice }),
+  ];
+}
+
+function nameRow(context: TripAboutRowsContext) {
+  const { overview, t, tripNotice, shopLenses } = context;
+  const { trip } = overview;
+  return [
     {
       id: "departure-details",
       label: t("trips.about.nameAndDescription"),
@@ -519,8 +525,21 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
         </>
       ),
       editorOpen: Boolean(noticeForForm(tripNotice, "departure")),
-      editor: editorFor("departure"),
+      editor: departureEditor(context, "departure"),
     },
+  ];
+}
+
+function departureDefinitionRows(context: TripAboutRowsContext): TripAboutRow[] {
+  const { overview, shop, locale, tripNotice } = context;
+  return [
+    ...whenAndWhereRows(context),
+    ...crewRow(context),
+    ...planAndPriceRows(context),
+    ...requirementsRow(context),
+    ...conditionsRow(context),
+    ...participantTermsRows({ ...overview, shop, locale, tripNotice }),
+    ...nameRow(context),
   ];
 }
 

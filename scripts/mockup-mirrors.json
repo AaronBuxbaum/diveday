@@ -13,7 +13,7 @@
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx": "e7174f42a5e8bba4",
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixRow.tsx": "d4557fe401c135d7",
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixSection.tsx": "2a846018bc887610",
-  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "0b880bd2d3997832",
+  "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "2a2579ae675a341c",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx": "b6a586ebbc2cb259",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx": "23e7c7008598b513",
   "src/components/IdentityCheck.tsx": "ffe5d54d12eb3329",

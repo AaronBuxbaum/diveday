@@ -398,8 +398,340 @@ function seatRemedyControl(
   return null;
 }
 
+type FixDesk = Pick<RosterRowContext, "t" | "arrival" | "trip"> & {
+  phase: FixListPhase;
+  mode: FixListMode;
+  byId: ReadonlyMap<string, Seat>;
+  list: ReturnType<typeof fixListOf>;
+  tripFixes: readonly TripFix[];
+};
+
+/** The phrase for a guest with nothing to fix: what they come as, and with whom. */
+function kindPhrase(seat: Seat, t: FixDesk["t"]): string | null {
+  return (
+    [
+      seat.entry.booking.participantType === "diver"
+        ? null
+        : staffParticipantTypeLabel(t, seat.entry.booking.participantType),
+      seat.party ? t("trips.fixList.with", { names: seat.party }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || null
+  );
+}
+
+/** One reason in the row's words: the amount when money is the reason, the ask when it is one. */
+function reasonText(reason: FixReason, seat: Seat | undefined, t: FixDesk["t"]): string {
+  if (reason === "payment_due" && seat?.owed)
+    return t("trips.fixList.reason.paymentDueAmount", { amount: seat.owed });
+  if (reason === "help_requested" && seat?.helpRequest)
+    return t(HELP_KIND_KEYS[seat.helpRequest.kind]);
+  const ask = seat?.entry.booking.reEntryAsk;
+  if (reason === "re_entry_ask" && ask) return t(RE_ENTRY_PHRASE_KEYS[ask]);
+  // Opened for signing, but no email or text could carry it: say so, not "sent".
+  if (reason === "waiver_pending" && seat && !seat.reachable)
+    return t("trips.fixList.reason.waiverNothingSent");
+  return t(REASON_KEYS[reason]);
+}
+
+/** Every reason the guest has, worst first, each said once. */
+function phraseOf(
+  item: FixItem,
+  seat: Seat | undefined,
+  t: FixDesk["t"],
+  omit?: string[],
+): string | null {
+  if (item.reasons.length === 0) return seat ? kindPhrase(seat, t) : null;
+  const lines = [...new Set(item.reasons.map((reason) => reasonText(reason, seat, t)))];
+  return lines.filter((line) => !omit?.includes(line)).join(" · ");
+}
+
+function callControl(seat: Seat, t: FixDesk["t"]) {
+  const phone = seat.entry.person.phone;
+  if (!phone) return null;
+  return (
+    <a href={`tel:${phone}`} className={REMEDY_ACTION}>
+      {t("trips.fixList.remedy.call", {
+        name: firstNameOf(seat.entry.person.fullName, seat.entry.person.fullName),
+      })}
+    </a>
+  );
+}
+
+function remedyControl(
+  remedy: FixRemedy,
+  seat: Seat | undefined,
+  { t, phase }: FixDesk,
+): { control?: FixListRow["control"]; openLabel?: string; panelHoldsControl?: boolean } {
+  if (remedy === "send_waiver" && seat?.sendWaiver)
+    return { control: seat.sendWaiver, panelHoldsControl: true };
+  // Nothing could be sent: the counter's QR code is the way to sign.
+  if (remedy === "send_waiver" && seat?.counterHref) {
+    const href = seat.counterHref;
+    return {
+      control: (
+        <Link href={href} className={REMEDY_ACTION}>
+          {t("trips.partyWaiverQueue.counter")}
+        </Link>
+      ),
+      // The opened guest draws its own counter link beside the waiver line.
+      panelHoldsControl: true,
+    };
+  }
+  if (remedy === "review_cards" && seat)
+    return {
+      control: (
+        <Link href={seat.cardsHref} className={REMEDY_ACTION}>
+          {t(REMEDY_KEYS.review_cards)}
+        </Link>
+      ),
+      // The opened guest's certification line carries the same door.
+      panelHoldsControl: true,
+    };
+  const remote = seat ? seatRemedyControl(remedy, seat, t) : null;
+  if (remote) return remote;
+  if (remedy === "take_payment" && seat?.owed)
+    return { openLabel: t("trips.fixList.remedy.takeAmount", { amount: seat.owed }) };
+  // The day before, what nobody can do from the desk is a call away.
+  if (phase === "ready" && seat && (remedy === "open" || remedy === "fit_gear")) {
+    const call = callControl(seat, t);
+    if (call) return { control: call };
+  }
+  return { openLabel: t(REMEDY_KEYS[remedy === "send_waiver" ? "open" : remedy]) };
+}
+
+function reminderLine(at: Date, { t, trip }: FixDesk) {
+  return t("trips.fixList.reminderAt", {
+    when: formatWeekdayTime(at, trip.locale, trip.shopTimezone),
+  });
+}
+
+function fixRow(item: FixItem, desk: FixDesk, said: Said = {}): FixListRow {
+  const { t, arrival, phase, mode, byId } = desk;
+  const seat = byId.get(item.guestId);
+  const tone = reasonTone(item.reasons);
+  const {
+    control = null,
+    openLabel = null,
+    panelHoldsControl = false,
+  } = remedyControl(item.remedy, seat, desk);
+  const reminder =
+    !said.reminder &&
+    seat?.reminderAt &&
+    item.reasons.length > 0 &&
+    (phase === "filling" || phase === "ready")
+      ? reminderLine(seat.reminderAt, desk)
+      : null;
+  const phrase =
+    [phraseOf(item, seat, t, said.lines), reminder].filter(Boolean).join(" · ") || null;
+  return {
+    key: item.guestId,
+    guestIds: [item.guestId],
+    // A guest who arrived and then went blocked says so (domain review of layer B, F3).
+    phrase:
+      tone === "danger" && seat?.guest.checkedIn && phrase
+        ? t("trips.fixList.here", { reason: phrase })
+        : phrase,
+    tone,
+    control,
+    arrivalControl:
+      mode === "checkin" && seat?.guest.checkedIn ? arrival?.controls.get(item.guestId) : null,
+    panelHoldsArrival: seat?.panelHoldsArrival,
+    openLabel,
+    panelHoldsControl,
+  };
+}
+
+/** A plain row: the guest's name, what they come as, and the desk's tap. */
+function plainRow(id: string, { t, arrival, byId }: FixDesk, phrase?: string | null): FixListRow {
+  const seat = byId.get(id);
+  const tap = arrival?.controls.get(id) ?? null;
+  return {
+    key: id,
+    guestIds: [id],
+    phrase: phrase !== undefined ? phrase : seat ? kindPhrase(seat, t) : null,
+    tone: "muted",
+    control: tap,
+    openLabel: null,
+    panelHoldsControl: seat?.panelHoldsArrival ?? false,
+  };
+}
+
+function folded(
+  key: string,
+  label: string,
+  ids: string[],
+  mark: "success" | "none",
+  desk: FixDesk,
+): FixListSection {
+  const nameOf = (id: string) => desk.byId.get(id)?.entry.person.fullName ?? "";
+  const listFormat = cachedListFormat(desk.trip.locale, { style: "long", type: "conjunction" });
+  return {
+    key,
+    label,
+    tone: "default",
+    folded: { names: listFormat.format(ids.map(nameOf)), mark },
+    rows: ids.map((id) => plainRow(id, desk)),
+  };
+}
+
+function tripRows(tone: TripFix["tone"], { tripFixes }: FixDesk): FixListRow[] {
+  return tripFixes
+    .filter((fix) => fix.tone === tone)
+    .map((fix) => ({
+      key: `trip:${fix.key}`,
+      guestIds: [],
+      title: fix.text,
+      phrase: null,
+      tone,
+      control: (
+        <Link href={fix.action.href} className={REMEDY_ACTION}>
+          {fix.action.label}
+        </Link>
+      ),
+      openLabel: null,
+    }));
+}
+
+/** One send that reaches every guest in a group whose waiver is the worst thing left. */
+function askAll(items: readonly FixItem[], { t, trip, byId }: FixDesk): ReactNode | null {
+  const ids = items.filter((item) => item.remedy === "send_waiver").map((item) => item.guestId);
+  if (ids.length < 2 || !ids.every((id) => byId.get(id)?.waiverSendable)) return null;
+  return (
+    <WaiverSendControl
+      surface="roster"
+      tripId={trip.tripId}
+      bookingIds={ids}
+      label={t("trips.fixList.askAll", { count: ids.length })}
+      pendingLabel={t("words.busy.sending")}
+      className={REMEDY_ACTION}
+      wrapperClassName=""
+      copy={waiverSendCopy(t)}
+    />
+  );
+}
+
+function releasedSections(desk: FixDesk): FixListSection[] {
+  const { t, list } = desk;
+  return [
+    folded("notHere", t("trips.fixList.groups.notHere"), list.notHere, "none", desk),
+    folded("turnedAway", t("trips.fixList.groups.turnedAway"), list.turnedAway, "none", desk),
+  ];
+}
+
+function cantBoardSection(desk: FixDesk): FixListSection {
+  const { t, list } = desk;
+  return {
+    key: "cantBoard",
+    label: t("trips.fixList.groups.cantBoard"),
+    tone: "danger",
+    action: askAll(list.blocking, desk),
+    rows: [...tripRows("danger", desk), ...list.blocking.map((item) => fixRow(item, desk))],
+  };
+}
+
+function worthSection(desk: FixDesk): FixListSection {
+  const { t, list } = desk;
+  return {
+    key: "worth",
+    label: t("trips.fixList.groups.worth"),
+    tone: "default",
+    action: askAll(list.worthAMinute, desk),
+    rows: [...tripRows("warning", desk), ...list.worthAMinute.map((item) => fixRow(item, desk))],
+  };
+}
+
+function fillingSections(desk: FixDesk): FixListSection[] {
+  const { t, byId, list } = desk;
+  const filling = fillingRows({
+    list,
+    reminderOf: (id) => byId.get(id)?.reminderAt ?? null,
+    textOf: (item, reason) => reasonText(reason, byId.get(item.guestId), t),
+    row: (item, said) => fixRow(item, desk, said),
+    everyone: (reasons) => t("trips.fixList.everyone", { reasons }),
+    reminderLine: (at) => reminderLine(at, desk),
+  });
+  return [
+    {
+      key: "booked",
+      label: t("trips.fixList.booked"),
+      tone: "default",
+      note: filling.note,
+      summary: {
+        label: t("trips.clock.sentence.guestCount", { count: list.fine.length }),
+        phrase: t("trips.fixList.nothingYet"),
+        toggle: t("trips.fixList.allGuests"),
+        rows: list.fine.map((id) => plainRow(id, desk)),
+      },
+      // Days ahead a guest's reason is said quietly, opened in place;
+      // the trip's own fixes (a hull booked twice) keep their door.
+      rows: [...tripRows("danger", desk), ...tripRows("warning", desk), ...filling.rows],
+    },
+  ];
+}
+
+function readySections(desk: FixDesk, after: ReactNode): FixListSection[] {
+  const { t, list } = desk;
+  return [
+    cantBoardSection(desk),
+    worthSection(desk),
+    {
+      key: "fine",
+      label: t("trips.fixList.groups.fine"),
+      tone: "default",
+      headless: true,
+      summary: {
+        label: t("trips.fixList.ready", { count: list.fine.length }),
+        phrase: t("trips.fixList.readyPhrase"),
+        toggle: t("trips.fixList.allGuests"),
+        rows: list.fine.map((id) => plainRow(id, desk)),
+      },
+      after,
+      rows: [],
+    },
+  ];
+}
+
+function checkInSections(desk: FixDesk): FixListSection[] {
+  const { t, mode, byId, list } = desk;
+  return [
+    cantBoardSection(desk),
+    ...(mode === "checkin"
+      ? [
+          {
+            key: "toCome",
+            label: t("trips.fixList.groups.toCome"),
+            tone: "default" as const,
+            rows: list.toCome.map((item) => ({
+              ...plainRow(item.guestId, desk, phraseOf(item, byId.get(item.guestId), t)),
+              tone: reasonTone(item.reasons),
+            })),
+          },
+        ]
+      : []),
+    worthSection(desk),
+    folded(
+      "fine",
+      t(mode === "checkin" ? "trips.fixList.groups.here" : "trips.fixList.groups.fine"),
+      list.fine,
+      "success",
+      desk,
+    ),
+  ];
+}
+
+function phaseSections(desk: FixDesk, after: ReactNode): FixListSection[] {
+  const { t, phase, byId } = desk;
+  if (phase === "filling") return fillingSections(desk);
+  if (phase === "ready") return readySections(desk, after);
+  if (phase === "checkin") return checkInSections(desk);
+  const booked = [...byId.values()]
+    .filter((seat) => !seat.guest.released)
+    .map((seat) => seat.guest.id);
+  return [folded("booked", t("trips.fixList.booked"), booked, "none", desk)];
+}
+
 /** **The guest list's sections and rows** for `GuestFixList`, by phase. */
-// length-ok: over the limit when the rule was set
 export function guestFixRows(
   context: RosterRowContext,
   {
@@ -421,288 +753,8 @@ export function guestFixRows(
     seats.map((seat) => seat.guest),
     { mode },
   );
-  const listFormat = cachedListFormat(trip.locale, { style: "long", type: "conjunction" });
-  const nameOf = (id: string) => byId.get(id)?.entry.person.fullName ?? "";
-
-  /** The phrase for a guest with nothing to fix: what they come as, and with whom. */
-  const kindPhrase = (seat: Seat): string | null =>
-    [
-      seat.entry.booking.participantType === "diver"
-        ? null
-        : staffParticipantTypeLabel(t, seat.entry.booking.participantType),
-      seat.party ? t("trips.fixList.with", { names: seat.party }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || null;
-
-  /** One reason in the row's words: the amount when money is the reason, the ask when it is one. */
-  const reasonText = (reason: FixReason, seat: Seat | undefined): string => {
-    if (reason === "payment_due" && seat?.owed)
-      return t("trips.fixList.reason.paymentDueAmount", { amount: seat.owed });
-    if (reason === "help_requested" && seat?.helpRequest)
-      return t(HELP_KIND_KEYS[seat.helpRequest.kind]);
-    const ask = seat?.entry.booking.reEntryAsk;
-    if (reason === "re_entry_ask" && ask) return t(RE_ENTRY_PHRASE_KEYS[ask]);
-    // Opened for signing, but no email or text could carry it: say so, not "sent".
-    if (reason === "waiver_pending" && seat && !seat.reachable)
-      return t("trips.fixList.reason.waiverNothingSent");
-    return t(REASON_KEYS[reason]);
-  };
-
-  /** Every reason the guest has, worst first, each said once. */
-  const phraseOf = (item: FixItem, seat: Seat | undefined, omit?: string[]): string | null => {
-    if (item.reasons.length === 0) return seat ? kindPhrase(seat) : null;
-    const lines = [...new Set(item.reasons.map((reason) => reasonText(reason, seat)))];
-    return lines.filter((line) => !omit?.includes(line)).join(" · ");
-  };
-
-  const callControl = (seat: Seat) => {
-    const phone = seat.entry.person.phone;
-    if (!phone) return null;
-    return (
-      <a href={`tel:${phone}`} className={REMEDY_ACTION}>
-        {t("trips.fixList.remedy.call", {
-          name: firstNameOf(seat.entry.person.fullName, seat.entry.person.fullName),
-        })}
-      </a>
-    );
-  };
-
-  const remedyControl = (
-    remedy: FixRemedy,
-    seat: Seat | undefined,
-  ): { control?: FixListRow["control"]; openLabel?: string; panelHoldsControl?: boolean } => {
-    if (remedy === "send_waiver" && seat?.sendWaiver)
-      return { control: seat.sendWaiver, panelHoldsControl: true };
-    // Nothing could be sent: the counter's QR code is the way to sign.
-    if (remedy === "send_waiver" && seat?.counterHref) {
-      const href = seat.counterHref;
-      return {
-        control: (
-          <Link href={href} className={REMEDY_ACTION}>
-            {t("trips.partyWaiverQueue.counter")}
-          </Link>
-        ),
-        // The opened guest draws its own counter link beside the waiver line.
-        panelHoldsControl: true,
-      };
-    }
-    if (remedy === "review_cards" && seat)
-      return {
-        control: (
-          <Link href={seat.cardsHref} className={REMEDY_ACTION}>
-            {t(REMEDY_KEYS.review_cards)}
-          </Link>
-        ),
-        // The opened guest's certification line carries the same door.
-        panelHoldsControl: true,
-      };
-    const remote = seat ? seatRemedyControl(remedy, seat, t) : null;
-    if (remote) return remote;
-    if (remedy === "take_payment" && seat?.owed)
-      return { openLabel: t("trips.fixList.remedy.takeAmount", { amount: seat.owed }) };
-    // The day before, what nobody can do from the desk is a call away.
-    if (phase === "ready" && seat && (remedy === "open" || remedy === "fit_gear")) {
-      const call = callControl(seat);
-      if (call) return { control: call };
-    }
-    return { openLabel: t(REMEDY_KEYS[remedy === "send_waiver" ? "open" : remedy]) };
-  };
-
-  const reminderLine = (at: Date) =>
-    t("trips.fixList.reminderAt", { when: formatWeekdayTime(at, trip.locale, trip.shopTimezone) });
-  const fixRow = (item: FixItem, said: Said = {}): FixListRow => {
-    const seat = byId.get(item.guestId);
-    const tone = reasonTone(item.reasons);
-    const {
-      control = null,
-      openLabel = null,
-      panelHoldsControl = false,
-    } = remedyControl(item.remedy, seat);
-    const reminder =
-      !said.reminder &&
-      seat?.reminderAt &&
-      item.reasons.length > 0 &&
-      (phase === "filling" || phase === "ready")
-        ? reminderLine(seat.reminderAt)
-        : null;
-    const phrase = [phraseOf(item, seat, said.lines), reminder].filter(Boolean).join(" · ") || null;
-    return {
-      key: item.guestId,
-      guestIds: [item.guestId],
-      // A guest who arrived and then went blocked says so (domain review of layer B, F3).
-      phrase:
-        tone === "danger" && seat?.guest.checkedIn && phrase
-          ? t("trips.fixList.here", { reason: phrase })
-          : phrase,
-      tone,
-      control,
-      arrivalControl:
-        mode === "checkin" && seat?.guest.checkedIn ? arrival?.controls.get(item.guestId) : null,
-      panelHoldsArrival: seat?.panelHoldsArrival,
-      openLabel,
-      panelHoldsControl,
-    };
-  };
-
-  /** A plain row: the guest's name, what they come as, and the desk's tap. */
-  const plainRow = (id: string, phrase?: string | null): FixListRow => {
-    const seat = byId.get(id);
-    const tap = arrival?.controls.get(id) ?? null;
-    return {
-      key: id,
-      guestIds: [id],
-      phrase: phrase !== undefined ? phrase : seat ? kindPhrase(seat) : null,
-      tone: "muted",
-      control: tap,
-      openLabel: null,
-      panelHoldsControl: seat?.panelHoldsArrival ?? false,
-    };
-  };
-
-  const folded = (
-    key: string,
-    label: string,
-    ids: string[],
-    mark: "success" | "none",
-  ): FixListSection => ({
-    key,
-    label,
-    tone: "default",
-    folded: { names: listFormat.format(ids.map(nameOf)), mark },
-    rows: ids.map((id) => plainRow(id)),
-  });
-
-  const tripRows = (tone: TripFix["tone"]): FixListRow[] =>
-    tripFixes
-      .filter((fix) => fix.tone === tone)
-      .map((fix) => ({
-        key: `trip:${fix.key}`,
-        guestIds: [],
-        title: fix.text,
-        phrase: null,
-        tone,
-        control: (
-          <Link href={fix.action.href} className={REMEDY_ACTION}>
-            {fix.action.label}
-          </Link>
-        ),
-        openLabel: null,
-      }));
-
-  /** One send that reaches every guest in a group whose waiver is the worst thing left. */
-  const askAll = (items: readonly FixItem[]): ReactNode | null => {
-    const ids = items.filter((item) => item.remedy === "send_waiver").map((item) => item.guestId);
-    if (ids.length < 2 || !ids.every((id) => byId.get(id)?.waiverSendable)) return null;
-    return (
-      <WaiverSendControl
-        surface="roster"
-        tripId={trip.tripId}
-        bookingIds={ids}
-        label={t("trips.fixList.askAll", { count: ids.length })}
-        pendingLabel={t("words.busy.sending")}
-        className={REMEDY_ACTION}
-        wrapperClassName=""
-        copy={waiverSendCopy(t)}
-      />
-    );
-  };
-
-  const released = [
-    folded("notHere", t("trips.fixList.groups.notHere"), list.notHere, "none"),
-    folded("turnedAway", t("trips.fixList.groups.turnedAway"), list.turnedAway, "none"),
-  ];
-
-  const cantBoard: FixListSection = {
-    key: "cantBoard",
-    label: t("trips.fixList.groups.cantBoard"),
-    tone: "danger",
-    action: askAll(list.blocking),
-    rows: [...tripRows("danger"), ...list.blocking.map((item) => fixRow(item))],
-  };
-  const worth: FixListSection = {
-    key: "worth",
-    label: t("trips.fixList.groups.worth"),
-    tone: "default",
-    action: askAll(list.worthAMinute),
-    rows: [...tripRows("warning"), ...list.worthAMinute.map((item) => fixRow(item))],
-  };
-
-  const booked = seats.filter((seat) => !seat.guest.released).map((seat) => seat.guest.id);
-  const filling = fillingRows({
-    list: phase === "filling" ? list : { ...list, blocking: [], worthAMinute: [] },
-    reminderOf: (id) => byId.get(id)?.reminderAt ?? null,
-    textOf: (item, reason) => reasonText(reason, byId.get(item.guestId)),
-    row: fixRow,
-    everyone: (reasons) => t("trips.fixList.everyone", { reasons }),
-    reminderLine,
-  });
-  const sections: FixListSection[] =
-    phase === "listed"
-      ? [folded("booked", t("trips.fixList.booked"), booked, "none"), ...released]
-      : phase === "filling"
-        ? [
-            {
-              key: "booked",
-              label: t("trips.fixList.booked"),
-              tone: "default",
-              note: filling.note,
-              summary: {
-                label: t("trips.clock.sentence.guestCount", { count: list.fine.length }),
-                phrase: t("trips.fixList.nothingYet"),
-                toggle: t("trips.fixList.allGuests"),
-                rows: list.fine.map((id) => plainRow(id)),
-              },
-              // Days ahead a guest's reason is said quietly, opened in place;
-              // the trip's own fixes (a hull booked twice) keep their door.
-              rows: [...tripRows("danger"), ...tripRows("warning"), ...filling.rows],
-            },
-            ...released,
-          ]
-        : phase === "ready"
-          ? [
-              cantBoard,
-              worth,
-              {
-                key: "fine",
-                label: t("trips.fixList.groups.fine"),
-                tone: "default",
-                headless: true,
-                summary: {
-                  label: t("trips.fixList.ready", { count: list.fine.length }),
-                  phrase: t("trips.fixList.readyPhrase"),
-                  toggle: t("trips.fixList.allGuests"),
-                  rows: list.fine.map((id) => plainRow(id)),
-                },
-                after,
-                rows: [],
-              },
-              ...released,
-            ]
-          : [
-              cantBoard,
-              ...(mode === "checkin"
-                ? [
-                    {
-                      key: "toCome",
-                      label: t("trips.fixList.groups.toCome"),
-                      tone: "default" as const,
-                      rows: list.toCome.map((item) => ({
-                        ...plainRow(item.guestId, phraseOf(item, byId.get(item.guestId))),
-                        tone: reasonTone(item.reasons),
-                      })),
-                    },
-                  ]
-                : []),
-              worth,
-              folded(
-                "fine",
-                t(mode === "checkin" ? "trips.fixList.groups.here" : "trips.fixList.groups.fine"),
-                list.fine,
-                "success",
-              ),
-              ...released,
-            ];
+  const desk: FixDesk = { t, arrival, trip, phase, mode, byId, list, tripFixes };
+  const sections = [...phaseSections(desk, after), ...releasedSections(desk)];
 
   const guests: FixListGuest[] = seats.map(({ entry }) => {
     const seat = rosterSeat(entry, false, context);

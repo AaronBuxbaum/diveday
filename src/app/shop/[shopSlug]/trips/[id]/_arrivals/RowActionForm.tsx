@@ -27,12 +27,12 @@ export function RowActionForm({
   className?: string;
   children: ReactNode;
 }) {
-  const { keepScroll, refresh } = useRefreshKeepingScroll();
   const [result, formAction] = useActionState<RowActionResult, FormData>(
     async (_previous, formData) => {
       onSubmitting?.();
       try {
         await action(formData);
+        return { ok: true };
       } catch (error) {
         // Rethrow Next's redirect sentinel before reporting a failed send, so
         // a refused action does not show a contradictory transport message.
@@ -41,11 +41,10 @@ export function RowActionForm({
         // outcome may be unknown, so do not assert whether the mutation committed.
         return { ok: false };
       }
-      refresh();
-      return { ok: true };
     },
     null,
   );
+  const keepScroll = useRefreshKeepingScroll(result?.ok ? result : null);
 
   return (
     <form action={formAction} className={className} onSubmit={keepScroll}>
