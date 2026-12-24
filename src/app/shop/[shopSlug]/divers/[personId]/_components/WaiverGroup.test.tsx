@@ -10,6 +10,8 @@ import { instance } from "@/test/narrow";
 import type { DiverProfile } from "./shared";
 import { WaiverGroup } from "./WaiverGroup";
 
+const staff = staffTranslator("en-US");
+
 // Both server actions this group reaches for drag better-auth (and with it the
 // whole Next server runtime) in behind them; this suite is about which controls
 // the group offers, so they are stubbed rather than booted.
@@ -199,7 +201,7 @@ describe("the waiver group", () => {
     const door = screen.getByTestId("diver-file-group-waiver").querySelector("summary");
     expect(screen.getByText("Not signed")).toHaveClass("text-danger");
     expect(door).toHaveTextContent("Can’t board Fri, Oct 9 · 6:30 AM.");
-    expect(door).not.toHaveTextContent("Waiver not signed. Not sent yet.");
+    expect(door).not.toHaveTextContent(staff("shared.readiness.blockers.waiverNotSent"));
   });
 
   /**
@@ -236,7 +238,9 @@ describe("the waiver group", () => {
     expect(screen.getAllByText("Changed after signing").length).toBeGreaterThan(0);
     expect(screen.queryByText("Signed")).toBeNull();
     expect(row).not.toHaveTextContent("Good until");
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeVisible();
   });
 
   // Final dock review N2: no seat ahead, so no departure blocker to read the
@@ -276,7 +280,9 @@ describe("the waiver group", () => {
     expect(screen.getAllByText("Not signed")).toHaveLength(1);
     expect(screen.queryByText("Not sent")).toBeNull();
     expect(screen.queryByText("Send options")).toBeNull();
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeVisible();
   });
 
   it("gives the status ledger's Send the waiver a focusable place to land", () => {
@@ -303,9 +309,13 @@ describe("the waiver group", () => {
       screen.getByTestId("diver-file-group-waiver").querySelector("summary"),
     ).toHaveTextContent(/Medical review · Held since Sep 2, 2026/);
     expect(screen.getByRole("button", { name: /Record the physician’s answer/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeNull();
   });
 
   /**
@@ -330,7 +340,9 @@ describe("the waiver group", () => {
     });
     expect(link).toHaveAttribute("href", "/api/medical-clearances/rec-9/diver-form");
     // And a way to turn it away, so a wrong photo is not stuck in the slot.
-    expect(screen.getByRole("button", { name: "Can’t use this form" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("divers.waiver.rejectDiverForm") }),
+    ).toBeTruthy();
   });
 
   it("offers no doctor's form when the diver sent none", () => {
@@ -565,17 +577,27 @@ describe("the waiver group", () => {
   it("offers every route a staffer could take, and only the ones the record supports", () => {
     renderCard(diver({ email: "priya@dive.day", phone: "+13055550142" }));
 
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Text waiver" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeTruthy();
   });
 
   it("drops the email button for a diver with no address on file", () => {
     renderCard(diver({ phone: "+13055550142" }));
 
-    expect(screen.queryByRole("button", { name: "Email waiver" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Text waiver" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+    ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
   });
 
@@ -588,17 +610,27 @@ describe("the waiver group", () => {
   it("drops the text button for a number that cannot be dialed internationally", () => {
     renderCard(diver({ email: "priya@dive.day", phone: "555-0142" }));
 
-    expect(screen.queryByRole("button", { name: "Text waiver" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Email waiver" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeTruthy();
   });
 
   it("keeps the link and the paper attestation for a diver with no contact details at all", () => {
     renderCard(diver({}));
 
-    expect(screen.queryByRole("button", { name: "Email waiver" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Text waiver" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+    ).toBeNull();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeTruthy();
   });
 
   /**
@@ -621,7 +653,9 @@ describe("the waiver group", () => {
 
     expect(screen.getByTestId("diver-file-group-waiver")).toHaveTextContent(/Signed/);
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeNull();
   });
 
   /**
@@ -658,13 +692,15 @@ describe("the waiver group", () => {
 
   it("offers the evaluation to a reader who may open it", () => {
     renderCard(clearedDiver(true), undefined, true);
-    const link = screen.getByRole("link", { name: "Open the physician’s evaluation" });
+    const link = screen.getByRole("link", { name: staff("divers.waiver.openClearanceDocument") });
     expect(link).toHaveAttribute("href", "/api/medical-clearances/record-1");
   });
 
   it("draws no door for a reader who may not open it", () => {
     renderCard(clearedDiver(true), undefined, false);
-    expect(screen.queryByRole("link", { name: "Open the physician’s evaluation" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: staff("divers.waiver.openClearanceDocument") }),
+    ).toBeNull();
   });
 
   it("draws no door when the shop kept the paper instead of uploading it", () => {
@@ -672,7 +708,9 @@ describe("the waiver group", () => {
     // an ordinary one — there is simply no file, and an offer to open nothing
     // would read as a fault.
     renderCard(clearedDiver(false), undefined, true);
-    expect(screen.queryByRole("link", { name: "Open the physician’s evaluation" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: staff("divers.waiver.openClearanceDocument") }),
+    ).toBeNull();
   });
 
   /**
@@ -745,11 +783,15 @@ describe("the waiver group", () => {
     renderCard(diver({ email: "priya@dive.day" }));
 
     expect(screen.queryByRole("checkbox")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mark signed on paper" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    );
 
     const attestation = screen.getByRole("checkbox");
     expect(attestation.getAttribute("required")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Record paper signature" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }),
+    ).toBeTruthy();
   });
 
   /**
@@ -767,7 +809,9 @@ describe("the waiver group", () => {
     });
 
     expect(screen.getByRole("checkbox")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Record paper signature" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }),
+    ).toBeTruthy();
   });
 
   /**
@@ -780,8 +824,8 @@ describe("the waiver group", () => {
   // fact). What must not appear anywhere is the other sentence.
   it("does not call a copied link a sent one", () => {
     renderCard(diver({ email: "priya@dive.day", waiverRequest: "link_copied" }));
-    expect(screen.getAllByText("Link copied; not sent from here").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Link sent; awaiting signature")).toBeNull();
+    expect(screen.getAllByText(staff("divers.stats.waiverLinkCopied")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(staff("divers.stats.waiverSent"))).toBeNull();
   });
 
   it("calls an expired release expired, and keeps a failed resend on the door", () => {
@@ -795,12 +839,12 @@ describe("the waiver group", () => {
     const door = screen.getByTestId("diver-file-group-waiver").querySelector("summary");
     expect(door).not.toHaveTextContent("Not signed");
     expect(door).toHaveTextContent(/Last signed Aug 27, 2025/);
-    expect(door).toHaveTextContent("Failed to deliver");
+    expect(door).toHaveTextContent(staff("divers.stats.waiverFailed"));
   });
 
   it("still says sent when a message actually went out", () => {
     renderCard(diver({ email: "priya@dive.day", waiverRequest: "not_signed" }));
-    expect(screen.getAllByText("Link sent; awaiting signature").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(staff("divers.stats.waiverSent")).length).toBeGreaterThan(0);
   });
 
   it("leaves the form closed once the paper release has been recorded", () => {
@@ -811,7 +855,9 @@ describe("the waiver group", () => {
     });
 
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeTruthy();
   });
 });
 

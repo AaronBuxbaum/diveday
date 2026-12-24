@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingPayment } from "@/db/money/payments";
 import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { bookingPaymentEvents, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import type { RefundCheckoutResult } from "@/lib/money/payments/checkout";
@@ -85,6 +86,17 @@ describe("giving back a seat one charge, or an invoice, paid", () => {
       sourceKind: "decision",
       checkoutId: null,
       sourceHeldCents: 0,
+    });
+  });
+
+  it("keeps naming the charge when Stripe gives the refund no id", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+    await two.pay("deposit");
+    const provider = fakeCheckout({ refundCheckoutSession: async () => ({ status: "refunded" }) });
+    expect((await shopCancels(two, provider)).status).toBe("refunded");
+    expect(await getBookingPayment(ctx.db, two.shopId, two.bookingId)).toMatchObject({
+      status: "refunded",
+      providerRef: two.sessionIds.deposit,
     });
   });
 

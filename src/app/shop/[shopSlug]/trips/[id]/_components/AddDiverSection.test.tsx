@@ -2,12 +2,15 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
 import { aBookableDiver } from "@/test/diver-profile";
 import { aSimilarDiver } from "@/test/similar-diver";
 import { AddDiverSection } from "./AddDiverSection";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/trips/trip-1/guests"));
 
@@ -379,7 +382,7 @@ describe("AddDiverSection name-match prompt", () => {
     renderPrompt([match({ lastDiveDayAt: null })]);
 
     expect(screen.queryByText(/Last dive day here/)).toBeNull();
-    expect(screen.queryByText("No dive days here yet")).toBeNull();
+    expect(screen.queryByText(staff("divers.page.confirmMatchesNoDiveDay"))).toBeNull();
   });
 
   it("names the candidate with no dive day once a sibling has one", () => {
@@ -392,7 +395,7 @@ describe("AddDiverSection name-match prompt", () => {
     ]);
 
     expect(screen.getByText("Last dive day here: Wed, Aug 26")).toBeInTheDocument();
-    expect(screen.getByText("No dive days here yet")).toBeInTheDocument();
+    expect(screen.getByText(staff("divers.page.confirmMatchesNoDiveDay"))).toBeInTheDocument();
   });
 
   it("marks the pick as a name match, so the seat it takes is identity-unconfirmed", () => {
@@ -560,7 +563,9 @@ describe("AddDiverSection opened from a date request", () => {
       />,
     );
     const href =
-      screen.getByRole("link", { name: "Add for this request" }).getAttribute("href") ?? "";
+      screen
+        .getByRole("link", { name: staff("trips.addDiver.addForRequest") })
+        .getAttribute("href") ?? "";
     const query = new URL(href, "https://diveday.test").searchParams;
     expect(query.get("name")).toBe("Imani Okafor");
     expect(query.get("email")).toBe("imani@example.com");
@@ -595,7 +600,7 @@ describe("AddDiverSection opened from a date request", () => {
         }}
       />,
     );
-    const doors = screen.getAllByRole("link", { name: "Add for this request" });
+    const doors = screen.getAllByRole("link", { name: staff("trips.addDiver.addForRequest") });
     expect(doors.length).toBeGreaterThan(0);
     for (const door of doors) {
       const query = new URL(door.getAttribute("href") ?? "", "https://diveday.test").searchParams;
@@ -606,7 +611,8 @@ describe("AddDiverSection opened from a date request", () => {
       const href = link.getAttribute("href") ?? "";
       if (!href.includes("/divers?") || href.includes("waitlist=true")) continue;
       const query = new URL(href, "https://diveday.test").searchParams;
-      if (query.get("request")) expect(link).toHaveAccessibleName("Add for this request");
+      if (query.get("request"))
+        expect(link).toHaveAccessibleName(staff("trips.addDiver.addForRequest"));
     }
   });
 

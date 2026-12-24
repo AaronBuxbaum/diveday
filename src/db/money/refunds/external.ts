@@ -287,7 +287,7 @@ async function seatsHoldingMoneyFrom(
 }
 
 function nothingLeftOnCharge(checkout: BookingCheckout, reversedTotal: number): boolean {
-  const asked = checkout.settledTotalCents ?? checkout.totalCents; // mutation-ok: ?? and || agree, since no paid checkout settles at 0
+  const asked = checkout.settledTotalCents ?? checkout.totalCents;
   return reversedTotal >= Math.min(asked, capturedTotalCents(checkout));
 }
 

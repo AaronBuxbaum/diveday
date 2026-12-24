@@ -7,7 +7,10 @@ import { callArgs } from "@/test/mock-calls";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 import { DiverRecordMenu } from "./DiverRecordMenu";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
+
+const staff = staffTranslator("en-US");
 
 it("names the avatar picker according to whether a photo exists", () => {
   const { rerender } = renderStaff(
@@ -15,7 +18,7 @@ it("names the avatar picker according to whether a photo exists", () => {
   );
   expect(screen.getByLabelText("Add a photo")).toBeTruthy();
   rerender(<DiverPhotoControl name="Ada Diver" photoPath="/photo.jpg" action={vi.fn()} />);
-  expect(screen.getByLabelText("Change photo")).toBeTruthy();
+  expect(screen.getByLabelText(staff("divers.header.photoChange"))).toBeTruthy();
 });
 
 it("confirms photo removal and reports the result in a toast", async () => {

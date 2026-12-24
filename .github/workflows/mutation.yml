@@ -3,8 +3,8 @@ name: Breakage drills
 # The weekly whole-file breakage drills (ADR 20261122-diff-mutation-testing;
 # docs/engineering/testing.md#breakage-drills). Each pull request already breaks the lines it
 # changed in money and safety code (ci.yml's `mutation-diff`); this breaks every line of the
-# files in scripts/mutation/floors.json, one leg per file, and holds each file's score (the
-# share of breaks a test caught) to its floor, which only rises. A red run files itself
+# files in scripts/mutation/weekly-files.json, one leg per file, and fails a file with a break no
+# test caught and no `mutation-ok` reason excuses. A red run files itself
 # (scripts/workflow-alert.mjs).
 on:
   schedule:
@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: files
-        run: echo "files=$(node -e 'const f=require("./scripts/mutation/floors.json");console.log(JSON.stringify(Object.keys(f).filter((k)=>!k.startsWith("//"))))')" >> "$GITHUB_OUTPUT"
+        run: echo "files=$(node -p 'JSON.stringify(require("./scripts/mutation/weekly-files.json"))')" >> "$GITHUB_OUTPUT"
 
   drill:
     name: Drill ${{ matrix.file }}
@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - name: Break every line and hold the score to its floor
+      - name: Break every line and expect a test to catch each break
         env:
           FILE: ${{ matrix.file }}
         run: pnpm mutate --file "$FILE" --summary "$GITHUB_STEP_SUMMARY"

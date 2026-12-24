@@ -267,13 +267,6 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/checkout-shares.ts:sharesNotReturnedToSeats",
-    (p) => [
-      p.shop.id,
-      [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
-    ],
-  ],
-  [
     "money/checkout-shares.ts:countRefundToSeat",
     (p) => [
       {

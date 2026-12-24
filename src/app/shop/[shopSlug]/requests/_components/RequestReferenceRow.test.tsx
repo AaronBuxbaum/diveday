@@ -68,7 +68,7 @@ describe("a request seen from a day it did not name first", () => {
     // None of the body that belongs to the full record.
     expect(item.textContent).not.toContain("tomas.ferreira@example.com");
     expect(item.textContent).not.toContain("A two-tank on the wrecks");
-    expect(screen.queryByRole("link", { name: "Create a booking" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("requests.createBooking") })).toBeNull();
   });
 
   // A23: the day that holds the full record is named in plain words, a label rather than a

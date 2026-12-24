@@ -78,11 +78,7 @@ describe("AgencyCheck and the extension's version", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check with SSI" }));
     });
-    expect(
-      screen.getByText(
-        "Review SSI’s terms and complete the check, then return to mark the correct card certified.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(t("divers.certifications.agencyCheck.manualOpened"))).toBeVisible();
     expect(action).not.toHaveBeenCalled();
     expect(reportAgencyCheckPageAction).not.toHaveBeenCalled();
   });
@@ -271,7 +267,9 @@ describe("AgencyCheck when the browser is in the way", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check with NAUI" }));
     });
-    expect(await screen.findByText("The extension was updated. Reload this page.")).toBeVisible();
+    expect(
+      await screen.findByText(t("divers.certifications.agencyCheck.extensionReloaded")),
+    ).toBeVisible();
   });
 
   /** extension-certs-08: "Sign in to the PADI Pros' Site first" links to where that happens. */
@@ -282,10 +280,9 @@ describe("AgencyCheck when the browser is in the way", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check with PADI" }));
     });
-    expect(await screen.findByRole("link", { name: "Sign in to PADI" })).toHaveAttribute(
-      "href",
-      "https://pro.padi.com/",
-    );
+    expect(
+      await screen.findByRole("link", { name: t("divers.certifications.agencyCheck.signIn") }),
+    ).toHaveAttribute("href", "https://pro.padi.com/");
   });
 });
 
@@ -327,7 +324,11 @@ describe("AgencyCheck and the diver's name", () => {
     ]);
     const second = instance(action.mock.calls[1]?.[1], FormData);
     expect(second.get("lastName")).toBe("García López");
-    expect(await screen.findByRole("button", { name: "Try another spelling" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", {
+        name: t("divers.certifications.agencyCheck.anotherSpelling"),
+      }),
+    ).toBeVisible();
   });
 
   it("checks again with the names the staffer typed", async () => {
@@ -341,8 +342,14 @@ describe("AgencyCheck and the diver's name", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check with NAUI" }));
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Try another spelling" }));
-    fireEvent.change(screen.getByLabelText("Given name"), { target: { value: "Robert" } });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: t("divers.certifications.agencyCheck.anotherSpelling"),
+      }),
+    );
+    fireEvent.change(screen.getByLabelText(t("divers.certifications.agencyCheck.givenName")), {
+      target: { value: "Robert" },
+    });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     });

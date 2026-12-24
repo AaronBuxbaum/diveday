@@ -52,7 +52,7 @@ describe("the record's booking continuation", () => {
   it("keeps the diver and durable query state without replaying consumed notices or edits", () => {
     const { container } = picker();
     container.querySelector("details")?.setAttribute("open", "");
-    const later = screen.getByRole("link", { name: "Later departures" });
+    const later = screen.getByRole("link", { name: t("divers.bookActivity.laterDepartures") });
     const url = new URL(later.getAttribute("href") ?? "", "https://example.test");
     expect(url.pathname).toBe(`/shop/blue-mantis/divers/${personId}`);
     expect(url.searchParams.get("bookingPage")).toBe("2");
@@ -69,13 +69,15 @@ describe("the record's booking continuation", () => {
   it("holds the later page open and offers the earlier page without changing the diver", () => {
     const { container } = picker(2);
     expect(container.querySelector("details")).toHaveAttribute("open");
-    const earlier = screen.getByRole("link", { name: "Earlier departures" });
+    const earlier = screen.getByRole("link", { name: t("divers.bookActivity.earlierDepartures") });
     const url = new URL(earlier.getAttribute("href") ?? "", "https://example.test");
     expect(url.pathname).toBe(`/shop/blue-mantis/divers/${personId}`);
     expect(url.searchParams.get("bookingPage")).toBe("1");
     expect(screen.getByRole("combobox", { name: "Departure" })).toHaveValue("");
     expect(screen.getByRole("option", { name: /Later reef/ })).toHaveValue(trip.id);
-    expect(screen.queryByRole("link", { name: "Later departures" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: t("divers.bookActivity.laterDepartures") }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows an honest empty state and no unusable booking controls when nothing matches", () => {

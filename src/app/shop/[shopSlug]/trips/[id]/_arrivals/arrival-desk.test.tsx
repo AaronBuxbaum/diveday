@@ -18,6 +18,8 @@ import "@/test/harness";
 import "@/test/client-navigation";
 import { insertBooking, insertCard, insertPerson } from "@/test/rows";
 
+const staff = staffTranslator("en-US");
+
 const ctx = fileScopedShopContext();
 // Unmount each test's rows: a row's links schedule React work that would
 // otherwise run after the file's jsdom is gone ("window is not defined").
@@ -104,7 +106,7 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       .update(bookings)
       .set({ welcomeSharedAt: seat.now })
       .where(eq(bookings.id, seat.bookingId));
-    expect(await belowFor(seat)).toHaveTextContent("First dive with us");
+    expect(await belowFor(seat)).toHaveTextContent(staff("shared.welcomeCue.firstTrip"));
   });
 
   it("puts the dock line under the cue: the first name to say and the card they hold (UX review 2026-10-10, item 36)", async () => {
@@ -132,7 +134,7 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       })
       .where(eq(bookings.id, seat.bookingId));
     const below = await belowFor(seat);
-    expect(below).toHaveTextContent("A little nervous.");
+    expect(below).toHaveTextContent(staff("shared.welcomeCue.hello.nervous"));
     expect(below).not.toHaveTextContent(/panic|sertraline/i);
     expect(below.querySelectorAll("p")).toHaveLength(2);
   });
@@ -196,7 +198,7 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       .set({ welcomeSharedAt: null })
       .where(eq(bookings.id, seat.bookingId));
     const below = await belowFor(seat);
-    expect(below).not.toHaveTextContent("First dive with us");
+    expect(below).not.toHaveTextContent(staff("shared.welcomeCue.firstTrip"));
     expect(below).not.toHaveTextContent("Say hello");
   });
 });
@@ -254,7 +256,7 @@ describe("the counter's turned-away door (H-20261015-who-may-turn-someone)", () 
     expect(below).toHaveTextContent("Seen at the desk, turned away: card");
     // dde-2 #3: the one money door that works is the move on their row, and
     // it is a link to that door, not a sentence pointing at it.
-    expect(below).toHaveTextContent("Nothing was charged or refunded.");
+    expect(below).toHaveTextContent(staff("checkIn.turnAway.money"));
     const move = Array.from(below.querySelectorAll("a")).find(
       (link) => link.textContent === "Move the booking to another day",
     );
@@ -262,7 +264,7 @@ describe("the counter's turned-away door (H-20261015-who-may-turn-someone)", () 
       `/shop/${seat.shop.slug}/trips/${seat.trip.id}#move-booking-${seat.bookingId}`,
     );
     expect(below).not.toHaveTextContent("Marking someone not here");
-    expect(below).not.toHaveTextContent("Open their orders");
+    expect(below).not.toHaveTextContent(staff("checkIn.noShow.moneyDoor"));
     expect(below.querySelector('a[href*="?add=1"]')).toBeNull();
   });
 });
@@ -303,11 +305,11 @@ describe("a turned-away row around the boat's start", () => {
   it("keeps Undo and the move a minute before the start, and offers neither from it", async () => {
     const { seat, at } = await turnedAwaySeat();
     const before = await deskAt(seat, at(-1));
-    expect(before.control).toHaveTextContent("Put back on the list");
+    expect(before.control).toHaveTextContent(staff("checkIn.noShow.undo"));
     expect(before.below).toHaveTextContent(MOVE);
     for (const minutes of [0, 10]) {
       const after = await deskAt(seat, at(minutes));
-      expect(after.control).not.toHaveTextContent("Put back on the list");
+      expect(after.control).not.toHaveTextContent(staff("checkIn.noShow.undo"));
       expect(after.below).toHaveTextContent("Seen at the desk, turned away: card");
       expect(after.below).toHaveTextContent(REMOVE);
       expect(after.below).not.toHaveTextContent(MOVE);
@@ -365,7 +367,7 @@ describe("the paper pass on an arrived row (fourth review, item 48)", () => {
     });
     if (!desk) throw new Error("the boat is outside its arrivals window");
     const below = render(<div>{desk.arrival.below.get(row.bookingId)}</div>).container;
-    expect(below).toHaveTextContent("Print a pass");
+    expect(below).toHaveTextContent(staff("print.counter.passDoor"));
     // The row's end is the undo tap alone (a client island, so read its
     // element rather than mounting it without a router).
     const end = anElement(desk.arrival.controls.get(row.bookingId));

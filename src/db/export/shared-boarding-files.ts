@@ -28,8 +28,8 @@ export const ROLL_CALL_EVENTS_CSV = sharedFile<ShopRow<"rollCallRows">>({
       value: (row, { bookingPerson, personName }) =>
         nameOf(personName, bookingPerson.get(row.bookingId)),
     },
-    { header: "status", in: "both", value: (row) => row.statementStatus ?? row.status },
-    { header: "statement_status", in: "both", value: (row) => row.statementStatus ?? row.status },
+    { header: "status", in: "both", value: (row) => row.statementStatus },
+    { header: "statement_status", in: "both", value: (row) => row.statementStatus },
     {
       header: "capture_context",
       in: "both",
@@ -47,7 +47,7 @@ export const ROLL_CALL_EVENTS_CSV = sharedFile<ShopRow<"rollCallRows">>({
     {
       header: "causal_frontier",
       in: "both",
-      value: (row) => (row.causalFrontier === null ? null : JSON.stringify(row.causalFrontier)),
+      value: (row) => JSON.stringify(row.causalFrontier),
     },
     { header: "evidence_conflict", in: "both", value: (row) => row.evidenceConflict },
     {

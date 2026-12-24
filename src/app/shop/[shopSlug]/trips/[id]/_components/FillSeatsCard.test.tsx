@@ -57,10 +57,9 @@ describe("Fill the last N", () => {
     expect(within(card).getByText("Ravi Menon")).toBeVisible();
     expect(within(card).getByRole("button", { name: /Ravi Menon/ })).toBeVisible();
     expect(within(card).getByRole("button", { name: "Copy link" })).toBeVisible();
-    expect(within(card).getByRole("link", { name: "Add a guest yourself" })).toHaveAttribute(
-      "href",
-      "/trip?add=1#add-a-booking",
-    );
+    expect(
+      within(card).getByRole("link", { name: t("trips.clock.filling.addYourself") }),
+    ).toHaveAttribute("href", "/trip?add=1#add-a-booking");
     // One group draws no group heading.
     expect(within(card).queryByText("Asked for this trip")).toBeNull();
   });
@@ -75,7 +74,7 @@ describe("Fill the last N", () => {
     renderCard({ heading: "Who wants in · 1", addHref: null });
     const card = screen.getByRole("region", { name: "Who wants in · 1" });
     expect(within(card).getByText("Ravi Menon")).toBeVisible();
-    expect(within(card).queryByText("Add a guest yourself")).toBeNull();
+    expect(within(card).queryByText(t("trips.clock.filling.addYourself"))).toBeNull();
     expect(within(card).getByRole("button", { name: "Copy link" })).toBeVisible();
   });
 
@@ -83,10 +82,12 @@ describe("Fill the last N", () => {
     renderCard({ addForm: <p>the add form</p> });
     const card = screen.getByRole("region", { name: "Fill the last 2" });
     const rows = within(card).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Add a guest yourself");
+    expect(rows[0]).toHaveTextContent(t("trips.clock.filling.addYourself"));
     expect(within(instance(rows[0], HTMLElement)).getByText("the add form")).toBeVisible();
     // The form is the add: its row draws no second Add.
-    expect(within(card).queryByRole("link", { name: "Add a guest yourself" })).toBeNull();
+    expect(
+      within(card).queryByRole("link", { name: t("trips.clock.filling.addYourself") }),
+    ).toBeNull();
   });
 
   it("words the add row as the caller says (sold elsewhere: type or paste)", () => {
@@ -98,7 +99,7 @@ describe("Fill the last N", () => {
     });
     const card = screen.getByRole("region", { name: "Add guests" });
     expect(within(card).getByText("Type them in, or paste your list")).toBeVisible();
-    expect(within(card).queryByText("Add a guest yourself")).toBeNull();
+    expect(within(card).queryByText(t("trips.clock.filling.addYourself"))).toBeNull();
     expect(within(card).queryByRole("button", { name: "Copy link" })).toBeNull();
   });
 
@@ -106,7 +107,7 @@ describe("Fill the last N", () => {
     const { container } = renderCard({ pastGuests: { count: 4, list: <p>Ana Ruiz</p> } });
     const share = container.querySelector("details.group\\/share");
     if (!(share instanceof HTMLDetailsElement)) throw new Error("no Share disclosure");
-    expect(within(share).getByText("Share")).toBeVisible();
+    expect(within(share).getByText(t("trips.clock.filling.share"))).toBeVisible();
     expect(within(share).getByText("Invite 4 past guests, or copy the booking link")).toBeVisible();
     // Both controls live inside it, and nowhere else in the card.
     expect(share.open).toBe(false);
@@ -128,7 +129,7 @@ describe("Fill the last N", () => {
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
     cleanup();
     renderCard({ canOffer: false, pastGuests: { count: 4, list: <p>Ana Ruiz</p> } });
-    expect(screen.queryByText("Share")).toBeNull();
+    expect(screen.queryByText(t("trips.clock.filling.share"))).toBeNull();
     expect(screen.queryByText("Ana Ruiz")).toBeNull();
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });

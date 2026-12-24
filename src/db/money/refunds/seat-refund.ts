@@ -59,25 +59,24 @@ export async function nextSourceToRefund(
       amountCents: Math.min(onSeatCents, onChargeCents),
     });
   }
-  if (held.length < 2) {
-    return {
-      refundCents: amountCents,
-      providerRef: holding[0]?.providerRef ?? providerRef,
-      checkoutId: holding[0]?.checkoutId ?? null, // mutation-ok: an id is never empty, so ?? and || agree
-      stillHeld: null,
-    };
-  }
+  const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0];
+  if (held.length < 2)
+    return next
+      ? {
+          refundCents: amountCents,
+          providerRef: next.providerRef,
+          checkoutId: next.checkoutId,
+          stillHeld: null,
+        }
+      : { refundCents: amountCents, providerRef, checkoutId: null, stillHeld: null };
   const addsUp = holding.reduce((sum, source) => sum + source.amountCents, 0) === amountCents;
-  const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0]; // mutation-ok: a found source is an object, so ?? and || agree
-  if (!next || !addsUp) return null;
   const other = holding.find((source) => source !== next);
+  if (!next || !other || !addsUp) return null;
   return {
     refundCents: next.amountCents,
     providerRef: next.providerRef,
     checkoutId: next.checkoutId,
-    stillHeld: other
-      ? { amountCents: amountCents - next.amountCents, providerRef: other.providerRef }
-      : null,
+    stillHeld: { amountCents: amountCents - next.amountCents, providerRef: other.providerRef },
   };
 }
 

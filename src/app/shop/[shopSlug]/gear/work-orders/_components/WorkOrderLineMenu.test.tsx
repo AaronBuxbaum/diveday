@@ -2,9 +2,12 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { WorkOrderLineMenu } from "./WorkOrderLineMenu";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/gear/work-orders/ticket"));
 
@@ -45,7 +48,9 @@ function menu(notice?: string) {
 }
 async function submitTyped(container: HTMLElement) {
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Corrected seal" } });
-  fireEvent.change(screen.getByLabelText("Price each"), { target: { value: "bad" } });
+  fireEvent.change(screen.getByLabelText(staff("workOrders.form.unitAmount")), {
+    target: { value: "bad" },
+  });
   const form = container.querySelector("form");
   if (!form) throw new Error("Missing edit form");
   await act(async () => {
@@ -60,10 +65,10 @@ it("reopens the refused line and retains its attempted fields through a redirect
   first.unmount();
   renderStaff(menu("invalid-amount"));
   expect(screen.getByLabelText("Description")).toHaveValue("Corrected seal");
-  expect(screen.getByLabelText("Price each")).toHaveValue("bad");
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toHaveValue("bad");
   expect(screen.getByText("Check the price.").closest("form")).toBeTruthy();
   fireEvent.keyDown(document, { key: "Escape" });
-  expect(screen.queryByLabelText("Price each")).toBeNull();
+  expect(screen.queryByLabelText(staff("workOrders.form.unitAmount"))).toBeNull();
   expect(screen.getByRole("button", { name: "Change Old seal" })).toHaveFocus();
 });
 it("clears the saved line draft after remount even while its editor is folded", async () => {
@@ -89,7 +94,9 @@ it("keeps a refused attempt made after a previous success and clears only its la
       }),
   );
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Later seal" } });
-  fireEvent.change(screen.getByLabelText("Price each"), { target: { value: "bad" } });
+  fireEvent.change(screen.getByLabelText(staff("workOrders.form.unitAmount")), {
+    target: { value: "bad" },
+  });
   const form = view.container.querySelector("form");
   if (!form) throw new Error("Missing editor");
   fireEvent.submit(form);
@@ -99,9 +106,11 @@ it("keeps a refused attempt made after a previous success and clears only its la
     finish();
   });
   await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
-  expect(screen.getByLabelText("Price each")).toHaveValue("bad");
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toHaveValue("bad");
   expect(screen.getByLabelText("Description")).toHaveValue("Later seal");
-  fireEvent.change(screen.getByLabelText("Price each"), { target: { value: "15" } });
+  fireEvent.change(screen.getByLabelText(staff("workOrders.form.unitAmount")), {
+    target: { value: "15" },
+  });
   updateLine.mockImplementationOnce(
     () =>
       new Promise<void>((resolve) => {
@@ -114,13 +123,13 @@ it("keeps a refused attempt made after a previous success and clears only its la
     finish();
   });
   expect(window.sessionStorage.getItem(keptTypedKey("work-order-edit-line", scope))).toBeNull();
-  expect(screen.queryByLabelText("Price each")).toBeNull();
+  expect(screen.queryByLabelText(staff("workOrders.form.unitAmount"))).toBeNull();
 });
 
 it("reopens a preserved closed menu when its redirect brings a validated refusal", () => {
   const view = renderStaff(menu());
   view.rerender(menu("invalid-amount"));
-  expect(screen.getByLabelText("Price each")).toBeVisible();
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toBeVisible();
   expect(screen.getByText("Check the price.")).toBeVisible();
 });
 
@@ -128,12 +137,12 @@ it("keeps an explicit close until a new same-code refusal reopens that line", ()
   const result = menu("invalid-amount");
   const view = renderStaff(result);
   fireEvent.keyDown(document, { key: "Escape" });
-  expect(screen.queryByLabelText("Price each")).toBeNull();
+  expect(screen.queryByLabelText(staff("workOrders.form.unitAmount"))).toBeNull();
   expect(screen.getByRole("button", { name: "Change Old seal" })).toHaveFocus();
   view.rerender(result);
-  expect(screen.queryByLabelText("Price each")).toBeNull();
+  expect(screen.queryByLabelText(staff("workOrders.form.unitAmount"))).toBeNull();
   view.rerender(menu("invalid-amount"));
-  expect(screen.getByLabelText("Price each")).toBeVisible();
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toBeVisible();
 });
 
 it("holds edit controls during its action and restores the refused values before reuse", async () => {
@@ -147,16 +156,18 @@ it("holds edit controls during its action and restores the refused values before
   const view = renderStaff(menu());
   fireEvent.click(screen.getByRole("button", { name: "Change Old seal" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-  fireEvent.change(screen.getByLabelText("Price each"), { target: { value: "bad" } });
+  fireEvent.change(screen.getByLabelText(staff("workOrders.form.unitAmount")), {
+    target: { value: "bad" },
+  });
   const form = view.container.querySelector("form");
   if (!form) throw new Error("Missing editor");
   fireEvent.submit(form);
-  expect(screen.getByLabelText("Price each")).toBeDisabled();
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toBeDisabled();
   view.rerender(menu("invalid-amount"));
   await act(async () => {
     finish();
   });
   await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
-  expect(screen.getByLabelText("Price each")).toBeEnabled();
-  expect(screen.getByLabelText("Price each")).toHaveValue("bad");
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toBeEnabled();
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toHaveValue("bad");
 });

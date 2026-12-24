@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
 import type { BuilderMoreOptions } from "./builder-types";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -132,7 +135,9 @@ describe("AddPanel", () => {
     expect(
       screen.getByText("Passenger places exceed the capacity left after assigned crew (6)."),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Put it on the board" })).not.toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: staff("schedule.builder.putOnBoard") }),
+    ).not.toBeDisabled();
     fireEvent.change(screen.getByLabelText("Passenger places"), { target: { value: "6" } });
     expect(
       screen.queryByText("Passenger places exceed the capacity left after assigned crew (6)."),

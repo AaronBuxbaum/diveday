@@ -1,0 +1,5 @@
+interface:
+  display_name: "reframe"
+  short_description: "pstack: reframe"
+policy:
+  allow_implicit_invocation: false

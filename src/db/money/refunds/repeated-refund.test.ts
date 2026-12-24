@@ -84,4 +84,34 @@ describe("one diver's refund from a shared deposit, made again after it failed",
       parkedRefundCents: 0,
     });
   });
+
+  it("uses up only what it gives back when two failed refunds came back", async () => {
+    const world = await open();
+    await world.payOnline(ctx.db, "deposit", WHOLE);
+    await world.chargeRefunded(ctx.db, "deposit", 2_000);
+    await world.chargeRefunded(ctx.db, "deposit", WHOLE);
+    await world.refundFailed(ctx.db, "deposit", { id: "re_first", cents: 2_000 });
+    await world.refundFailed(ctx.db, "deposit", { id: "re_rest", cents: WHOLE - 2_000 });
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    expect(await world.books(ctx.db)).toMatchObject({
+      seats: { ana: { heldCents: 0 }, ben: { heldCents: 0 } },
+      returnedWithNoSeatCents: WHOLE - 1_000,
+      parkedRefundCents: 0,
+      ledger: { deposit: WHOLE - 1_000 },
+    });
+  });
+
+  it("counts nothing against a diver who cancelled before the deposit was paid", async () => {
+    const world = await open();
+    await world.cancel(ctx.db, "ana", () => "refused");
+    await world.payOnline(ctx.db, "deposit", WHOLE);
+    await world.chargeRefunded(ctx.db, "deposit", WHOLE);
+    await world.refundFailed(ctx.db, "deposit", { id: "re_whole", cents: WHOLE });
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    expect(await world.books(ctx.db)).toMatchObject({
+      seats: { ana: { heldCents: 0 }, ben: { status: "refunded", heldCents: 0 } },
+      returnedWithNoSeatCents: WHOLE - 1_000,
+      parkedRefundCents: 0,
+    });
+  });
 });

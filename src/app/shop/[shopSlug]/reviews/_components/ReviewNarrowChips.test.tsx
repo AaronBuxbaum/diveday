@@ -13,10 +13,10 @@ describe("narrowing the reviews", () => {
   it("offers All, 3 stars and under, and With a comment, marking the current one", () => {
     const { getByRole } = render(<ReviewNarrowChips base={base} narrow="low" t={t} />);
     expect(getByRole("link", { name: "All" })).toHaveAttribute("href", base);
-    const low = getByRole("link", { name: "3 stars and under" });
+    const low = getByRole("link", { name: t("reviews.narrow.low") });
     expect(low).toHaveAttribute("href", `${base}?show=low`);
     expect(low).toHaveAttribute("aria-current", "true");
-    expect(getByRole("link", { name: "With a comment" })).toHaveAttribute(
+    expect(getByRole("link", { name: t("reviews.narrow.comment") })).toHaveAttribute(
       "href",
       `${base}?show=comment`,
     );

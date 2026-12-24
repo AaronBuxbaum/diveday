@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
-import { countRefundToSeat, sharesNotReturnedToSeats } from "@/db/money/checkout-shares";
+import { countRefundToSeat, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { spendParkedRefund } from "@/db/money/parked-refunds";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { heldOnSeats } from "@/db/money/seat-sources";
@@ -65,17 +65,14 @@ async function countAgainOnRefundedSeats(
   refundCents: number,
 ): Promise<void> {
   const held = await heldOnSeats(tx, shopId, bookingIds);
-  const shares = await sharesNotReturnedToSeats(
-    tx,
-    shopId,
-    bookingIds.map((bookingId) => ({ bookingId, checkoutId: id })),
-  );
   let uncountedCents = refundCents;
-  for (const [index, bookingId] of bookingIds.entries()) {
+  for (const bookingId of bookingIds) {
     const heldCents = held.get(bookingId)?.get(id);
     if (heldCents === undefined) continue;
-    const cents = Math.min(uncountedCents, Math.max(0, (shares[index] ?? 0) - heldCents));
-    if (cents > 0) await countRefundToSeat(tx, { shopId, bookingId, checkoutId: id }, cents);
+    const seat = { shopId, bookingId, checkoutId: id };
+    const shareCents = await shareNotReturnedToSeat(tx, seat);
+    const cents = Math.min(uncountedCents, Math.max(0, shareCents - heldCents));
+    if (cents > 0) await countRefundToSeat(tx, seat, cents);
     uncountedCents -= cents;
   }
 }

@@ -12,7 +12,7 @@ const roster = "/shop/blue-mantis/divers";
 describe("the roster's order line", () => {
   it("links the other order, keeping the search and the view", () => {
     render(<RosterOrderLine roster={roster} query="reyes" filter="not_back" sort="name" t={t} />);
-    expect(screen.getByRole("link", { name: "Last dived" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.list.sortLastDived") })).toHaveAttribute(
       "href",
       `${roster}?q=reyes&filter=not_back&sort=last_dived`,
     );

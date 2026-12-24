@@ -9,6 +9,8 @@ import { aCreature, aDiveBriefing, type DiveBriefingOverrides } from "@/test/div
 import { courseDayPlan, TripDayPlan } from "./TripDayPlan";
 import type { DiveBriefing } from "./types";
 
+const diver = diverTranslator("en-US");
+
 vi.mock("@/components/MapFrame", () => ({ MapFrame: () => null }));
 
 /**
@@ -304,7 +306,7 @@ describe("TripDayPlan's profile", () => {
       />,
     );
     const block = screen.getByTestId("trip-site-reviews");
-    expect(within(block).getByText("From divers who went")).toBeInTheDocument();
+    expect(within(block).getByText(diver("trip.siteReviews.heading"))).toBeInTheDocument();
     expect(
       within(block).getByText(
         "“Calm, unhurried briefing, exactly what I wanted for my first boat dive back.”",
@@ -568,7 +570,7 @@ describe("TripDayPlan's course plan", () => {
     expect(
       within(plan).getByText("One shallow open-water dive, maximum 12 meters"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Gear is included.")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.courseGearIncluded"))).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "The day" })).toBeInTheDocument();
   });
 
@@ -582,7 +584,7 @@ describe("TripDayPlan's course plan", () => {
       />,
     );
     expect(screen.getByText("Your afternoon")).toBeInTheDocument();
-    expect(screen.queryByText("Gear is included.")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("trip.courseGearIncluded"))).not.toBeInTheDocument();
   });
 
   it("names the gear when the course includes more or less than the scuba unit (issue #2796)", () => {
@@ -595,7 +597,7 @@ describe("TripDayPlan's course plan", () => {
       />,
     );
     expect(screen.getByText("Included with the course: Wetsuit.")).toBeInTheDocument();
-    expect(screen.queryByText("Gear is included.")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("trip.courseGearIncluded"))).not.toBeInTheDocument();
   });
 
   it("still says the afternoon on a session with no dives planned", () => {
@@ -652,7 +654,7 @@ describe("TripLookFor", () => {
       />,
     );
 
-    expect(screen.getByText("Look for")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.lookFor"))).toBeInTheDocument();
     expect(screen.getAllByText("Stoplight parrotfish")).toHaveLength(1);
     expect(screen.getAllByText("Green turtle")).toHaveLength(1);
     expect(
@@ -856,10 +858,15 @@ describe("shared site briefing beats", () => {
     );
 
     expect(screen.getByRole("heading", { level: 2, name: "The route" })).toBeVisible();
-    expect(screen.getByRole("heading", { level: 2, name: "The site" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: diver("trip.theSite", { count: 1 }) }),
+    ).toBeVisible();
     expect(screen.getByText("North reef ridge")).toBeVisible();
     expect(screen.getByText("Return west with the current.")).toBeVisible();
     expect(screen.getByText("Follow the north ridge and return along the sand.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open map ↗" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: diver("site.openMap") })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
   });
 });

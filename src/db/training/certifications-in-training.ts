@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courses, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -45,7 +45,6 @@ export async function listCourseSeatsInTraining(
         //: only a diver's seat is a student's.
         eq(bookings.participantType, "diver"),
         eq(trips.status, "scheduled"),
-        isNotNull(courses.certifiesLevel),
       ),
     );
   return rows.flatMap(({ level, ...row }) => (level ? [{ ...row, level }] : []));

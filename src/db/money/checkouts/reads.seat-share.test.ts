@@ -5,7 +5,6 @@ import {
   heldForSeatByCheckout,
   seatAsks,
   shareNotReturnedToSeat,
-  sharesNotReturnedToSeats,
 } from "@/db/money/checkout-shares";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import {
@@ -51,10 +50,6 @@ describe("what a checkout still holds for a seat", () => {
     expect(await held(crypto.randomUUID())).toBe(0);
   });
 
-  it("answers nothing when asked about no seat", async () => {
-    expect(await sharesNotReturnedToSeats(ctx.db, ctx.shop.id, [])).toEqual([]);
-  });
-
   it("is never more than the charge has left after refunds", async () => {
     await refunded(checkout.totalCents - 500);
     expect(await held()).toBe(500);
@@ -68,7 +63,6 @@ it("has the seat's share left to give back, and nothing for a seat it never serv
     bookingId,
     checkoutId: checkout.id,
   }));
-  expect(await sharesNotReturnedToSeats(ctx.db, ctx.shop.id, pairs)).toEqual([REEF_PRICE_CENTS, 0]);
   expect(
     await Promise.all(
       pairs.map((pair) => shareNotReturnedToSeat(ctx.db, { shopId: ctx.shop.id, ...pair })),
