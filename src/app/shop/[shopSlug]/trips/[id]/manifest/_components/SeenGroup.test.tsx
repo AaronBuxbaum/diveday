@@ -1,28 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
 import { router } from "@/test/client-navigation";
-import { SeenGroup, type SeenGroupCopy } from "./SeenGroup";
+import { renderStaff } from "@/test/staff-intl";
+import { SeenGroup } from "./SeenGroup";
 
 /**
  * **The crew's Seen group** (slice 20r, the living reef). It rides the manifest
  * and it is not a safety control: nothing here gates anything, and every
  * assertion below is about what a crew can reach with one wet hand.
  */
-const copy: SeenGroupCopy = {
-  heading: "Seen",
-  consequence: "At Molasses Reef. Divers read this on the trip page.",
-  delete: "Delete",
-  refusal: "That did not save. Tap it again.",
-  offlineLabel: "Offline: a tap will not save until the boat has bars",
-  connectivity: {
-    online: "Online",
-    onlineTitle: "This device is online.",
-    offlineTitle: "This device has no connection right now.",
-  },
-};
+const REFUSAL = "No signal. Tap it again when the boat has bars.";
 
 /**
  * `navigator.onLine` is read in an effect, so it has to be set **before**
@@ -49,8 +39,14 @@ afterEach(cleanup);
 
 describe("SeenGroup", () => {
   it("offers every face as its own tap", () => {
-    render(
-      <SeenGroup chips={chips} tallies={[]} copy={copy} recordAction={noop} deleteAction={noop} />,
+    renderStaff(
+      <SeenGroup
+        chips={chips}
+        tallies={[]}
+        siteName="Molasses Reef"
+        recordAction={noop}
+        deleteAction={noop}
+      />,
     );
     for (const chip of chips) {
       expect(screen.getByRole("button", { name: chip.name })).toBeInTheDocument();
@@ -61,7 +57,7 @@ describe("SeenGroup", () => {
   });
 
   it("says the count, and says Delete", () => {
-    render(
+    renderStaff(
       <SeenGroup
         chips={chips}
         tallies={[
@@ -69,10 +65,9 @@ describe("SeenGroup", () => {
             slug: "green-sea-turtle",
             name: "Green sea turtle",
             count: 3,
-            deleteLabel: "Delete Green sea turtle",
           },
         ]}
-        copy={copy}
+        siteName="Molasses Reef"
         recordAction={noop}
         deleteAction={noop}
       />,
@@ -92,7 +87,7 @@ describe("SeenGroup", () => {
     // "Delete" stopped 12px short of the rule it ends (x 1115 against 1127;
     // pixel probe, DEPARTURE-5-09, K-06): the padding of a box painted only on
     // hover.
-    render(
+    renderStaff(
       <SeenGroup
         chips={chips}
         tallies={[
@@ -100,10 +95,9 @@ describe("SeenGroup", () => {
             slug: "nurse-shark",
             name: "Nurse shark",
             count: 1,
-            deleteLabel: "Delete Nurse shark",
           },
         ]}
-        copy={copy}
+        siteName="Molasses Reef"
         recordAction={noop}
         deleteAction={noop}
       />,
@@ -116,7 +110,7 @@ describe("SeenGroup", () => {
     // A row that floated tapped species to the front would rearrange itself
     // under a thumb already reaching for the next one, on a moving deck. The
     // tally below is what says which have been seen.
-    render(
+    renderStaff(
       <SeenGroup
         chips={chips}
         tallies={[
@@ -124,10 +118,9 @@ describe("SeenGroup", () => {
             slug: "nurse-shark",
             name: "Nurse shark",
             count: 2,
-            deleteLabel: "Delete Nurse shark",
           },
         ]}
-        copy={copy}
+        siteName="Molasses Reef"
         recordAction={noop}
         deleteAction={noop}
       />,
@@ -141,8 +134,14 @@ describe("SeenGroup", () => {
   it("names the reef the taps attach to, and that they leave the shop", () => {
     // The one line that earns its place: which site, and that a diver reads it.
     // Both are consequences the chips cannot show on their own.
-    render(
-      <SeenGroup chips={chips} tallies={[]} copy={copy} recordAction={noop} deleteAction={noop} />,
+    renderStaff(
+      <SeenGroup
+        chips={chips}
+        tallies={[]}
+        siteName="Molasses Reef"
+        recordAction={noop}
+        deleteAction={noop}
+      />,
     );
     expect(
       screen.getByText("At Molasses Reef. Divers read this on the trip page."),
@@ -152,8 +151,14 @@ describe("SeenGroup", () => {
   });
 
   it("gives every tap a boat-sized target", () => {
-    const { container } = render(
-      <SeenGroup chips={chips} tallies={[]} copy={copy} recordAction={noop} deleteAction={noop} />,
+    const { container } = renderStaff(
+      <SeenGroup
+        chips={chips}
+        tallies={[]}
+        siteName="Molasses Reef"
+        recordAction={noop}
+        deleteAction={noop}
+      />,
     );
     // 44px, the floor every size clears, on a wet deck with one hand.
     for (const button of container.querySelectorAll("form button")) {
@@ -178,8 +183,14 @@ describe("SeenGroup", () => {
    */
   it("says a tap will not save, before anyone taps", () => {
     setOnline(false);
-    render(
-      <SeenGroup chips={chips} tallies={[]} copy={copy} recordAction={noop} deleteAction={noop} />,
+    renderStaff(
+      <SeenGroup
+        chips={chips}
+        tallies={[]}
+        siteName="Molasses Reef"
+        recordAction={noop}
+        deleteAction={noop}
+      />,
     );
     expect(screen.getByRole("status")).toHaveTextContent(
       "Offline: a tap will not save until the boat has bars",
@@ -197,8 +208,14 @@ describe("SeenGroup", () => {
 
   it("says nothing about the connection while there is one", () => {
     setOnline(true);
-    render(
-      <SeenGroup chips={chips} tallies={[]} copy={copy} recordAction={noop} deleteAction={noop} />,
+    renderStaff(
+      <SeenGroup
+        chips={chips}
+        tallies={[]}
+        siteName="Molasses Reef"
+        recordAction={noop}
+        deleteAction={noop}
+      />,
     );
     // No permanently green badge on a surface where connectivity is not the
     // subject — the absence of the warning is what reads as "fine".
@@ -207,33 +224,33 @@ describe("SeenGroup", () => {
 
   it("says a refused tap did not save, and asks for it again", async () => {
     router.refresh.mockClear();
-    render(
+    renderStaff(
       <SeenGroup
         chips={chips}
         tallies={[]}
-        copy={copy}
+        siteName="Molasses Reef"
         recordAction={async () => ({ status: "error" })}
         deleteAction={noop}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Nurse shark" }));
-    expect(await screen.findByText(copy.refusal)).toBeInTheDocument();
+    expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("refreshes, and reads as no lost connection, when sightings were switched off", async () => {
     router.refresh.mockClear();
-    render(
+    renderStaff(
       <SeenGroup
         chips={chips}
         tallies={[]}
-        copy={copy}
+        siteName="Molasses Reef"
         recordAction={async () => ({ status: "switched_off" })}
         deleteAction={noop}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Nurse shark" }));
     await vi.waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText(copy.refusal)).toBeNull();
+    expect(screen.queryByText(REFUSAL)).toBeNull();
   });
 });

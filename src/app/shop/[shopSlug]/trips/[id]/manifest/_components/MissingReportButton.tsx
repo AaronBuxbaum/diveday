@@ -1,13 +1,10 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { ConnectivityStatus, type ConnectivityStatusCopy } from "@/components/ConnectivityStatus";
-import {
-  refusePress,
-  wasMultiTouch,
-  watchRollCallTouches,
-} from "@/components/roll-call-touch-guard";
+import { refusePress, wasMultiTouch } from "@/components/roll-call-touch-guard";
 import { buttonClass } from "@/components/ui/button";
+import { useRollCallTouchWatch } from "@/components/use-roll-call-touch-watch";
 import type { MissingReportState } from "../../incidents/actions";
 
 export type MissingReportAction = (
@@ -67,8 +64,7 @@ export function MissingReportButton({
       : action,
     null,
   );
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => watchRollCallTouches(), []);
+  useRollCallTouchWatch();
   return (
     <form action={formAction} className="mt-3">
       {offline ? (

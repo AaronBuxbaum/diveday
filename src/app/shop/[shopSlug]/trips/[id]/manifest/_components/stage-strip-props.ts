@@ -6,27 +6,13 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { formatShortDate, formatTime } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { boatStageOf, type MeetingWindow } from "@/lib/trips/trip-phase";
-import {
-  STAGE_WORD_KEYS,
-  TRIP_STAGES,
-  type TripStage,
-  type TripStageReading,
-} from "@/lib/trips/trip-stages";
-import type { StageStripCopy } from "./StageStrip";
-
-/** The word each stage takes on a phone, where five full words do not fit one row (B06). */
-const STAGE_SHORT_WORD_KEYS = {
-  boarding: "manifest.stage.shortBoarding",
-  underway: "manifest.stage.shortUnderway",
-  surface: "manifest.stage.shortSurface",
-  heading_in: "manifest.stage.shortHeadingIn",
-  home: "manifest.stage.shortHome",
-} as const satisfies Record<TripStage, string>;
+import { STAGE_WORD_KEYS, type TripStageReading } from "@/lib/trips/trip-stages";
+import type { StageStripFacts } from "./StageStrip";
 
 type GapManifest = Pick<TripManifest, "trip" | "checkpoint" | "summary" | "crew">;
 
 /**
- * `StageStrip`'s selected word and copy, read once on the server.
+ * `StageStrip`'s selected word and what it says beside it, read once on the server.
  *
  * **One stage vocabulary**: the strip selects
  * the word Today's card and the departure header print, by the one rule
@@ -58,7 +44,7 @@ export function stageStripProps(
     /** The run's real meeting windows, when it is a multi-day one (`meetingWindowsByTrip`). */
     meetingWindows?: readonly MeetingWindow[];
   },
-): { current: TripStageReading["stage"] | null; copy: StageStripCopy } {
+): StageStripFacts & { current: TripStageReading["stage"] | null } {
   const trip = "trip" in input ? input.trip : input.manifests[0]?.trip;
   if (!trip) throw new Error("stageStripProps: a departure has at least its dock manifest");
   const homewardGap = "manifests" in input ? homewardCheckpointGap(input.manifests) : null;
@@ -90,53 +76,28 @@ export function stageStripProps(
       : null;
   return {
     current: shown?.stage ?? null,
-    copy: {
-      legend: t("manifest.stage.legend"),
-      errorRefusal: t("manifest.stage.errorRefusal"),
-      taps: TRIP_STAGES.map((value) => ({
-        stage: value,
-        label: t(STAGE_WORD_KEYS[value]),
-        shortLabel: t(STAGE_SHORT_WORD_KEYS[value]),
-      })),
-      recordedLine: shown
-        ? t("manifest.stage.recordedLine", {
-            name: shown.recordedByName ?? "",
-            time: formatTime(shown.recordedAt, input.locale, input.timeZone),
-          })
-        : undefined,
-      earlyLine: early
-        ? t("manifest.stage.earlyLine", {
-            stage: t(STAGE_WORD_KEYS[early.stage]),
-            time: formatTime(early.recordedAt, input.locale, input.timeZone),
-            date: formatShortDate(departureDay.from, input.locale, input.timeZone),
-          })
-        : undefined,
-      // Home said with the last after-dive count open: the
-      // strip asks first, naming the count, and never refuses.
-      homeConfirm: homewardGap
-        ? {
-            question: `${checkpointGapLine(t, homewardGap)} ${t("manifest.stage.homeConfirmQuestion")}`,
-            confirmLabel: t("manifest.stage.homeConfirm"),
-            backLabel: t("manifest.stage.homeConfirmBack"),
-          }
-        : undefined,
-      // What the Home tap recorded, said beside who said it.
-      homeNotCounted:
-        shown?.stage === "home" && shown.notCounted
-          ? t("manifest.stage.homeNotCounted", { count: shown.notCounted })
-          : undefined,
-      // A same-page address: the roll call is this manifest at that checkpoint.
-      rollCallOpen: homewardGap
-        ? {
-            line: checkpointGapLine(t, homewardGap),
-            openLabel: t("manifest.stage.openRollCall"),
-            href: `?checkpoint=${homewardGap.checkpoint}`,
-            plan:
-              homewardGap.kind === "not_counted" && planHref
-                ? { label: t("manifest.checkpointGap.setPlan"), href: planHref }
-                : undefined,
-          }
-        : undefined,
-    },
+    recordedLine: shown
+      ? t("manifest.stage.recordedLine", {
+          name: shown.recordedByName ?? "",
+          time: formatTime(shown.recordedAt, input.locale, input.timeZone),
+        })
+      : undefined,
+    earlyLine: early
+      ? t("manifest.stage.earlyLine", {
+          stage: t(STAGE_WORD_KEYS[early.stage]),
+          time: formatTime(early.recordedAt, input.locale, input.timeZone),
+          date: formatShortDate(departureDay.from, input.locale, input.timeZone),
+        })
+      : undefined,
+    // What the Home tap recorded, said beside who said it.
+    homeNotCounted: shown?.stage === "home" && shown.notCounted ? shown.notCounted : undefined,
+    // A same-page address: the roll call is this manifest at that checkpoint.
+    rollCallOpen: homewardGap
+      ? {
+          line: checkpointGapLine(t, homewardGap),
+          href: `?checkpoint=${homewardGap.checkpoint}`,
+          planHref: homewardGap.kind === "not_counted" ? planHref : undefined,
+        }
+      : undefined,
   };
 }

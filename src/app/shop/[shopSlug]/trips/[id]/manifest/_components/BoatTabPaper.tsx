@@ -56,7 +56,9 @@ export function BoatTabPaper({
       departure={paperIdentity.identity.slice(1)}
       status={boatSheetStatus({ manifests, manifest, checkpoint, t })}
       diveLog={
-        diveLog && logged ? { heading: diveLog.labels.heading, line: logged.summaryLine } : null
+        diveLog && logged
+          ? { heading: t("manifest.executedDive.heading"), line: logged.summaryLine }
+          : null
       }
     >
       <ManifestPaper

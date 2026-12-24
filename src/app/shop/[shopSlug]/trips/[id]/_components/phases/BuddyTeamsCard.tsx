@@ -64,6 +64,7 @@ export async function BuddyTeamsCard({
         dissolveBuddyTeamAction={dissolveBuddyTeamAction.bind(null, actionContext)}
         // The Trip page's section heads are row-sized (finding 9).
         headingClass={CARD_HEADING}
+        copyFor={{ locale, timeZone: context.shop.timezone }}
         t={t}
       />
     </div>

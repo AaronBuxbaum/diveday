@@ -5,11 +5,10 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import {
   PrintedKitBlanks,
   PrintedMissingProcedure,
-  printedBoatProcedureCopy,
   printedKitRegister,
 } from "./PrintedBoatProcedure";
 
-const copy = printedBoatProcedureCopy(staffTranslator("en-US"));
+const t = staffTranslator("en-US");
 
 /**
  * What the laminated boat card used to carry and nothing else printed once it
@@ -21,7 +20,7 @@ describe("the printed boat procedure", () => {
   afterEach(cleanup);
 
   it("prints the missing-diver procedure in full", () => {
-    render(<PrintedMissingProcedure copy={copy} headingId="missing" />);
+    render(<PrintedMissingProcedure t={t} headingId="missing" />);
     expect(screen.getByRole("heading", { name: "If someone is missing" })).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -34,7 +33,7 @@ describe("the printed boat procedure", () => {
     // The shop's own numbers may not be printed at all (dive-domain review):
     // the steps that need no number come first, in both languages.
     for (const locale of ["en-US", "es-ES"] as const) {
-      const text = printedBoatProcedureCopy(staffTranslator(locale)).missing;
+      const text = staffTranslator(locale)("print.packet.missing");
       const radio = text.indexOf("16");
       const numbersBelow =
         locale === "en-US" ? text.indexOf("numbers below") : text.indexOf("números de abajo");
@@ -47,7 +46,7 @@ describe("the printed boat procedure", () => {
     // DiveDay holds none of these facts, and a value it invented would be worse
     // than a blank: the crew who trusts it spends the minute
     // finding out.
-    render(<PrintedKitBlanks copy={copy} headingId="kit" />);
+    render(<PrintedKitBlanks t={t} headingId="kit" />);
     const section = screen.getByRole("region", { name: "Oxygen and first aid" });
     const terms = within(section)
       .getAllByRole("term")
@@ -65,11 +64,11 @@ describe("the printed boat procedure", () => {
   });
 
   it("carries both in Spanish", () => {
-    const es = printedBoatProcedureCopy(staffTranslator("es-ES"));
+    const es = staffTranslator("es-ES");
     render(
       <>
-        <PrintedMissingProcedure copy={es} headingId="missing" />
-        <PrintedKitBlanks copy={es} headingId="kit" />
+        <PrintedMissingProcedure t={es} headingId="missing" />
+        <PrintedKitBlanks t={es} headingId="kit" />
       </>,
     );
     expect(screen.getByRole("heading", { name: "Si falta alguien" })).toBeInTheDocument();
@@ -83,7 +82,6 @@ describe("the printed boat procedure", () => {
 
 describe("the register's line above the kit blanks (fourth review item 17, review F2)", () => {
   afterEach(cleanup);
-  const t = staffTranslator("en-US");
   const record = {
     boatName: "Mantis I",
     oxygenKits: ["O2 Kit A"],
@@ -99,7 +97,7 @@ describe("the register's line above the kit blanks (fourth review item 17, revie
     expect(register).toMatch(
       /^Register: O2 Kit A and Trauma bag aboard Mantis I; oxygen kit serviced Sep\s30,\s2026$/,
     );
-    render(<PrintedKitBlanks copy={copy} headingId="kit" register={register} />);
+    render(<PrintedKitBlanks t={t} headingId="kit" register={register} />);
     const section = screen.getByRole("region", { name: "Oxygen and first aid" });
     expect(section).toHaveTextContent(/Register: O2 Kit A and Trauma bag aboard Mantis I/);
     const definitions = within(section).getAllByRole("definition");

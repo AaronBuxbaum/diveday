@@ -7,6 +7,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { buddyAlertFor } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
 import { instance } from "@/test/narrow";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import {
   boardedAt,
@@ -14,7 +15,6 @@ import {
   diver,
   notBackAt,
   renderList,
-  renderOnDeck,
   t,
 } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";

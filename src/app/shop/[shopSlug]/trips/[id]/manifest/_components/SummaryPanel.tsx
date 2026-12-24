@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
@@ -11,6 +12,153 @@ import { hasNonDivers } from "@/lib/bookings/participant-types";
 import { scopedId } from "@/lib/trips/element-id";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
+
+type Summary = TripManifest["summary"];
+
+/** Said in the pinned half: a person is unaccounted for, or the boat is over a limit. */
+function DangerLine({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-2 text-base font-bold text-danger" role="status">
+      {children}
+    </p>
+  );
+}
+
+function ResultCounts({
+  isDeparture,
+  summary,
+  ashore,
+  t,
+}: {
+  isDeparture: boolean;
+  summary: Summary;
+  ashore: number;
+  t: StaffTranslator;
+}) {
+  // The count row waits for the first diver result to land.
+  if (summary.awaiting >= summary.totalDivers) return null;
+  // The head count, in words and figures. Every entry is a label plus a
+  // number — never a colour-coded chip a captain has to decode in sunlight
+  // (phone/sunlight invariant), and `tabular-nums` so the figures hold their
+  // columns as they tick.
+  //
+  // **The entries are mutually exclusive and sum to `totalDivers`**, at both
+  // kinds of checkpoint. Every diver has at most one roll-call result, so:
+  //
+  //  - at departure — `boarded` + `notBoarded` + `awaiting` covers "aboard",
+  //    "a human said they're not", and "nobody has said" with nothing left
+  //    over (`notBackAboard` is structurally 0 there).
+  //  - after a dive — the same three, with `notBoarded` split into the stated
+  //    "not back aboard" and the settled `ashore` above.
+  //
+  // This is why "Blocked" is not on the row: it is a readiness fact, not a
+  // roll-call outcome, so it overlapped `awaiting` and made a 9-diver boat read
+  // "Boarded 0 · Not boarded 0 · Awaiting 9 · Blocked 1" — ten people on a boat
+  // with nine seats. The count it carried is in the blocked sentence below, in
+  // words.
+  const counts: Array<{ label: string; value: number }> = isDeparture
+    ? [
+        { label: t("manifest.summaryBoarded"), value: summary.boarded },
+        { label: t("manifest.summaryNotBoarded"), value: summary.notBoarded },
+        { label: t("manifest.summaryAwaiting"), value: summary.awaiting },
+      ]
+    : [
+        { label: t("manifest.summaryBoarded"), value: summary.boarded },
+        { label: t("manifest.summaryNotBackAboard"), value: summary.notBackAboard },
+        // A calm, settled word for the people who never left the dock — they
+        // are accounted for on land, and naming them alongside the missing
+        // keeps the row honest instead of silently dropping them.
+        { label: t("manifest.summaryAshore"), value: ashore },
+        { label: t("manifest.summaryAwaiting"), value: summary.awaiting },
+      ];
+  if (!counts.some((count) => count.value > 0)) return null;
+  return (
+    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
+      {counts
+        .filter((count) => count.value > 0)
+        .map((count) => (
+          <div key={count.label} className="flex items-baseline gap-1.5">
+            <dt className="text-muted">{count.label}</dt>
+            <dd className="font-bold tabular-nums">{count.value}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+function NotBackAboardNames({
+  divers,
+  crew,
+  t,
+}: {
+  divers: ReadonlyArray<{ bookingId: string; fullName: string }>;
+  crew: ReadonlyArray<{ id: string; fullName: string }>;
+  t: StaffTranslator;
+}) {
+  const missing: Array<{ key: string; id: string; label: string }> = [
+    ...divers.map((diver) => ({
+      key: `missing-diver-${diver.bookingId}`,
+      id: diver.bookingId,
+      label: diver.fullName,
+    })),
+    ...crew.map((member) => ({
+      key: `missing-crew-${member.id}`,
+      id: member.id,
+      label: t("manifest.buddyCrewName", { name: member.fullName }),
+    })),
+  ];
+  if (missing.length === 0) return null;
+  return (
+    <ul
+      data-device-text-missing=""
+      className="mt-2 flex flex-wrap gap-2"
+      aria-label={t("manifest.notBackAboardListLabel")}
+    >
+      {missing.map((person) => (
+        <li key={person.key}>
+          <DeckPersonChip
+            id={person.id}
+            label={person.label}
+            className="inline-flex min-h-11 items-center rounded-full border border-danger/60 bg-surface px-4 text-base font-semibold text-danger hover:bg-surface-sunken focus-visible:focus-ring"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The muted half: what is still open when nothing here is an emergency. It goes quiet
+ * whenever a danger line above already names the same gap, and for `divers_awaiting`, whose
+ * count the pinned row already states. The diver gap itself can never be suppressed by a crew
+ * emergency: the pinned count row carries it. `no_divers` keeps its closing sentence. Uncalled
+ * crew are named by count even while divers are still open: the diver gap outranks them in
+ * `reason`, so without `crewReason` a divemaster nobody has called would go unmentioned until
+ * the last diver is counted.
+ */
+function quietLine(completeness: TripManifest["completeness"], t: StaffTranslator): string | null {
+  const crewAwaiting = () =>
+    t("manifest.crewAwaiting", { count: completeness.crewCounts.crewAwaiting });
+  switch (completeness.reason) {
+    case "divers_not_back_aboard":
+    case "divers_awaiting":
+      return completeness.crewReason === "crew_awaiting" ? crewAwaiting() : null;
+    case "crew_not_back_aboard":
+      return null;
+    case "crew_none_assigned":
+      return t("manifest.crewNoneAssignedYet");
+    case "crew_none_aboard":
+      return t("manifest.crewNoneAboard");
+    case "crew_awaiting":
+      return crewAwaiting();
+    case "no_divers":
+      // An empty roster keeps the checkpoint open, and the sentence must not
+      // read as an all-clear over a manifest that counts nobody.
+      return t("manifest.noDiversLine");
+    default:
+      return t("manifest.allAccountedFor");
+  }
+}
 
 /**
  * The sticky progress panel: which checkpoint is live, how much of it is
@@ -40,7 +188,6 @@ import { PanelHeight } from "./PanelHeight";
  * page's own column, and the card stays pinned for the whole roll call. Keep
  * it that way: re-introducing a wrapper here silently un-pins the panel again.
  */
-// length-ok: over the limit when the rule was set
 export function SummaryPanel({
   idPrefix,
   checkpoint,
@@ -118,40 +265,6 @@ export function SummaryPanel({
   // exactly the settled half, and it is never negative because the missing set
   // is a subset of the not-boarded set by construction.
   const ashore = summary.notBoarded - summary.notBackAboard;
-  // The head count, in words and figures. Every entry is a label plus a
-  // number — never a colour-coded chip a captain has to decode in sunlight
-  // (phone/sunlight invariant), and `tabular-nums` so the figures hold their
-  // columns as they tick.
-  //
-  // **The entries are mutually exclusive and sum to `totalDivers`**, at both
-  // kinds of checkpoint. Every diver has at most one roll-call result, so:
-  //
-  //  - at departure — `boarded` + `notBoarded` + `awaiting` covers "aboard",
-  //    "a human said they're not", and "nobody has said" with nothing left
-  //    over (`notBackAboard` is structurally 0 there).
-  //  - after a dive — the same three, with `notBoarded` split into the stated
-  //    "not back aboard" and the settled `ashore` above.
-  //
-  // This is why "Blocked" is not on the row: it is a readiness fact, not a
-  // roll-call outcome, so it overlapped `awaiting` and made a 9-diver boat read
-  // "Boarded 0 · Not boarded 0 · Awaiting 9 · Blocked 1" — ten people on a boat
-  // with nine seats. The count it carried is in the blocked sentence below, in
-  // words.
-  const counts: Array<{ label: string; value: number }> = isDeparture
-    ? [
-        { label: t("manifest.summaryBoarded"), value: summary.boarded },
-        { label: t("manifest.summaryNotBoarded"), value: summary.notBoarded },
-        { label: t("manifest.summaryAwaiting"), value: summary.awaiting },
-      ]
-    : [
-        { label: t("manifest.summaryBoarded"), value: summary.boarded },
-        { label: t("manifest.summaryNotBackAboard"), value: summary.notBackAboard },
-        // A calm, settled word for the people who never left the dock — they
-        // are accounted for on land, and naming them alongside the missing
-        // keeps the row honest instead of silently dropping them.
-        { label: t("manifest.summaryAshore"), value: ashore },
-        { label: t("manifest.summaryAwaiting"), value: summary.awaiting },
-      ];
   // A stated "a crew member did not come back" must be on screen even when the
   // *top* reason is a clerical diver gap. `rollCallCompleteness` ranks
   // `divers_awaiting` above `crew_not_back_aboard` deliberately (other surfaces
@@ -162,48 +275,7 @@ export function SummaryPanel({
   // is never suppressed by a diver gap. Both danger lines may show at once.
   const crewNotBackAboard = completeness.crewReason === "crew_not_back_aboard";
   const diversNotBackAboard = completeness.reason === "divers_not_back_aboard";
-  // The muted half: what is still open when nothing here is an emergency. It goes quiet
-  // whenever a danger line above already names the same gap, and for `divers_awaiting`, whose
-  // count the pinned row already states. The diver gap itself can never be suppressed by a crew
-  // emergency: the pinned count row carries it. `no_divers` keeps its closing sentence. Uncalled
-  // crew are named by count even while divers are still open: the diver gap outranks them in
-  // `reason`, so without `crewReason` a divemaster nobody has called would go unmentioned until
-  // the last diver is counted.
-  const crewAwaitingText =
-    completeness.crewReason === "crew_awaiting"
-      ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
-      : null;
-  const mutedText =
-    diversNotBackAboard || completeness.reason === "divers_awaiting"
-      ? crewAwaitingText
-      : completeness.reason === "crew_not_back_aboard"
-        ? null
-        : completeness.reason === "crew_none_assigned"
-          ? t("manifest.crewNoneAssignedYet")
-          : completeness.reason === "crew_none_aboard"
-            ? t("manifest.crewNoneAboard")
-            : completeness.reason === "crew_awaiting"
-              ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
-              : completeness.reason === "no_divers"
-                ? // An empty roster keeps the checkpoint open, and the sentence must not
-                  // read as an all-clear over a manifest that counts nobody.
-                  t("manifest.noDiversLine")
-                : t("manifest.allAccountedFor");
-  // The count row waits for the first diver result to land.
-  const rollCallStarted = summary.awaiting < summary.totalDivers;
-  // Who the two danger lines are about.
-  const missing: Array<{ key: string; id: string; label: string }> = [
-    ...notBackAboardDivers.map((diver) => ({
-      key: `missing-diver-${diver.bookingId}`,
-      id: diver.bookingId,
-      label: diver.fullName,
-    })),
-    ...notBackAboardCrew.map((member) => ({
-      key: `missing-crew-${member.id}`,
-      id: member.id,
-      label: t("manifest.buddyCrewName", { name: member.fullName }),
-    })),
-  ];
+  const mutedText = quietLine(completeness, t);
   return (
     <>
       {/* Pinned under the chrome bar by reading its height, never by
@@ -302,42 +374,31 @@ export function SummaryPanel({
             is the arithmetic complement of the "0 of 8 recorded" fraction two
             lines up. The entries still sum to the boat: a dropped entry is
             exactly a zero. */}
-        {rollCallStarted && counts.some((count) => count.value > 0) ? (
-          <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
-            {counts
-              .filter((count) => count.value > 0)
-              .map((count) => (
-                <div key={count.label} className="flex items-baseline gap-1.5">
-                  <dt className="text-muted">{count.label}</dt>
-                  <dd className="font-bold tabular-nums">{count.value}</dd>
-                </div>
-              ))}
-          </dl>
-        ) : null}
+        <ResultCounts isDeparture={isDeparture} summary={summary} ashore={ashore} t={t} />
         {(summary.recountRequired ?? 0) > 0 ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
+          <DangerLine>
             {t("manifest.recountRequired", { count: summary.recountRequired ?? 0 })}
-          </p>
+          </DangerLine>
         ) : null}
         {(summary.historicalReviewRequired ?? 0) > 0 ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
+          <DangerLine>
             {t("manifest.historicalReviewRequired", {
               count: summary.historicalReviewRequired ?? 0,
             })}
-          </p>
+          </DangerLine>
         ) : null}
         {/* Everything below stays *pinned*: each of these lines says a person
             is unaccounted for, and a captain scrolling the roster must not be
             able to push that off the top of the screen. */}
         {diversNotBackAboard ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
+          <DangerLine>
             {t("manifest.notBackAboardOpen", { count: summary.notBackAboard })}
-          </p>
+          </DangerLine>
         ) : null}
         {crewNotBackAboard ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
+          <DangerLine>
             {t("manifest.crewNotBackAboard", { count: crewCounts.crewNotBackAboard })}
-          </p>
+          </DangerLine>
         ) : null}
         {/* The names behind the two counts above, each opening that person
             on the roll call (`DeckPersonChip`). Pinned rather than in the scrolling half, and never gated
@@ -347,23 +408,7 @@ export function SummaryPanel({
             crew — whose rows are below the whole diver roster. The glossary
             makes the argument for naming: a number that named nobody could not
             help anyone find a missing person. */}
-        {missing.length > 0 ? (
-          <ul
-            data-device-text-missing=""
-            className="mt-2 flex flex-wrap gap-2"
-            aria-label={t("manifest.notBackAboardListLabel")}
-          >
-            {missing.map((person) => (
-              <li key={person.key}>
-                <DeckPersonChip
-                  id={person.id}
-                  label={person.label}
-                  className="inline-flex min-h-11 items-center rounded-full border border-danger/60 bg-surface px-4 text-base font-semibold text-danger hover:bg-surface-sunken focus-visible:focus-ring"
-                />
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <NotBackAboardNames divers={notBackAboardDivers} crew={notBackAboardCrew} t={t} />
         {/* **More passengers aboard than this trip allows.** Nothing on the
             boarding path refuses — a crew member tapping Boarded on a diver
             the desk wrote off as not here takes that seat back rather than
@@ -374,14 +419,12 @@ export function SummaryPanel({
             top of the screen. It counts passengers the crew have recorded
             aboard, never roster rows. */}
         {summary.overCapacity > 0 ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
-            {t("manifest.overCapacityLine", { count: summary.overCapacity })}
-          </p>
+          <DangerLine>{t("manifest.overCapacityLine", { count: summary.overCapacity })}</DangerLine>
         ) : null}
         {summary.overBoatCapacity > 0 ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
+          <DangerLine>
             {t("manifest.overBoatCapacityLine", { count: summary.overBoatCapacity })}
-          </p>
+          </DangerLine>
         ) : null}
         {/* Buddy teams that came back split — someone aboard, someone not
             (ADR 20260804-buddy-teams). Its own line, never folded into the
@@ -389,9 +432,7 @@ export function SummaryPanel({
             nothing, and the checkpoint's own open/closed verdict must not
             appear to depend on it. */}
         {separatedTeams > 0 ? (
-          <p className="mt-2 text-base font-bold text-danger" role="status">
-            {t("manifest.buddySeparatedLine", { count: separatedTeams })}
-          </p>
+          <DangerLine>{t("manifest.buddySeparatedLine", { count: separatedTeams })}</DangerLine>
         ) : null}
       </PanelHeight>
     </>

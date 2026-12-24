@@ -15,7 +15,7 @@ export type MedicalAlertView = {
   /** Keeps the revealed words through closing and reopening the sheet. */
   keepAs: string;
   /** This seat on the device's saved copy, for the no-signal fallback. */
-  // copy-type-ok: there when the rule was set
+  // copy-type-ok: the ids that find this seat in the phone’s saved copy of the manifest, not words
   savedCopy: { tripId: string; bookingId: string };
   /** "Emergency: show the alert", for a reader the crew rule refuses, until the trip's days end. */
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
