@@ -21,6 +21,7 @@ import {
   GuestMoreMenu,
 } from "./guest-actions";
 import { MoveSeatControl } from "./MoveSeatControl";
+import { RemovePaymentChoice } from "./RemovePaymentChoice";
 import type { RosterRowContext } from "./RosterRow";
 import type { RowOutstanding } from "./roster-row-outstanding";
 import type { RowReasonLines } from "./roster-row-reasons";
@@ -279,7 +280,10 @@ export function OpenedGuest({
             // banner cannot claw back, so it asks first (docs/design/principles.md §7).
             <form action={seat.removeBookingAction} className="space-y-3">
               <input type="hidden" name="bookingId" value={booking.id} />
-              <p className="text-sm">{seat.removeConfirm}</p>
+              <p className="text-sm">{seat.removeConfirm.text}</p>
+              {seat.removeConfirm.choice ? (
+                <RemovePaymentChoice choice={seat.removeConfirm.choice} t={t} />
+              ) : null}
               {seat.carriedChartersNote ? (
                 <p className="text-sm text-muted">{seat.carriedChartersNote}</p>
               ) : null}

@@ -223,8 +223,9 @@ type ActivityParamShapes = {
   counter_payment_not_recorded_paid_online: { actor: string };
   /** Card money on an already-closed checkout, sent back from the Orders index. */
   paid_after_close_refunded: { actor: string };
-  /** A removed seat's payment was refunded by card, inside the shop's window. */
+  /** A removed seat's payment was refunded by card. */
   seat_refunded: { actor: string; diver: string };
+  seat_payment_kept: { actor: string; diver: string };
   /** A seat was marked waived: a free place, the shop's call. */
   payment_waived: { actor: string; diver: string };
   /** A seat was marked refunded without moving money through DiveDay. */
@@ -399,6 +400,7 @@ export const ACTIVITY_CODES = [
   "counter_payment_not_recorded_paid_online",
   "paid_after_close_refunded",
   "seat_refunded",
+  "seat_payment_kept",
   "payment_waived",
   "payment_marked_refunded",
   "payment_balance_written_off",
