@@ -7,16 +7,14 @@ import {
   collectionEntries,
   orderLineItems,
   orders,
-  peopleWithRemoved,
   pricingVolumeStatements,
   shopSubscriptions,
   shops,
-  tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema";
 import { latestPricingStatement } from "@/features/money/pricing-volume";
 import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop, insertTrip, insertUserAccount } from "@/test/rows";
 import { closePercentMonths, lastClosedMonth } from "./close-pass";
 
 /**
@@ -38,26 +36,16 @@ async function percentShop(
   shop: { isDemo?: boolean; currency?: "usd" | "eur" | "jpy" } = {},
 ) {
   seq += 1;
-  const [row] = await db
-    .insert(shops)
-    .values({
-      name: "Close Shop",
-      slug: `close-shop-${seq}`,
-      timezone: "UTC",
-      isDemo: shop.isDemo ?? false,
-      currency: shop.currency ?? "usd",
-      createdAt: new Date("2031-01-01T00:00:00Z"),
-    })
-    .returning();
-  if (!row) throw new Error("shop insert failed");
-  const [owner] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: row.id, fullName: "Owner" })
-    .returning();
-  if (!owner) throw new Error("person insert failed");
-  await db
-    .insert(userAccounts)
-    .values({ personId: owner.id, email: `close-${seq}@example.test`, hashedPassword: "x" });
+  const row = await insertShop(db, {
+    name: "Close Shop",
+    slug: `close-shop-${seq}`,
+    timezone: "UTC",
+    isDemo: shop.isDemo ?? false,
+    currency: shop.currency ?? "usd",
+    createdAt: new Date("2031-01-01T00:00:00Z"),
+  });
+  const owner = await insertPerson(db, row.id, { fullName: "Owner" });
+  await insertUserAccount(db, owner.id, { email: `close-${seq}@example.test` });
   await db.insert(shopSubscriptions).values({
     shopId: row.id,
     stripeCustomerId: `cus_close_${seq}`,
@@ -136,17 +124,12 @@ async function unconfirmedMay(db: AppDb, shopId: string, withKnownMayReceipt: bo
       evidence: {},
     });
   }
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Unconfirmed receipt",
-      startsAt: new Date("2031-06-20T12:00:00Z"),
-      endsAt: new Date("2031-06-20T15:00:00Z"),
-      capacity: 8,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
+  const trip = await insertTrip(db, shopId, {
+    title: "Unconfirmed receipt",
+    startsAt: new Date("2031-06-20T12:00:00Z"),
+    endsAt: new Date("2031-06-20T15:00:00Z"),
+    capacity: 8,
+  });
   const [checkout] = await db
     .insert(checkoutsOfEitherPurpose)
     .values({

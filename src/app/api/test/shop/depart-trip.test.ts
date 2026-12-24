@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { shops, tripsWithDeleted } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { noShowClaim, noShowGate } from "@/lib/boarding/no-show";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
@@ -16,6 +16,7 @@ const ctx = fileScopedShopContext();
  * and `noShowClaim` over the trip's own departure.
  */
 
+import { insertShop, insertTrip } from "@/test/rows";
 import { POST } from "./route";
 
 const secret = "e2e-test-secret";
@@ -139,24 +140,19 @@ describe("the departTrip fact", () => {
     // The id arrives in the request body, so the shop it belongs to is the fact's to establish —
     // and the write re-establishes it rather than trusting the read two lines above.
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Reef Runners",
+      slug: "reef-runners",
+      timezone: "America/New_York",
+    });
     expect(otherShop.id).not.toBe(shop.id);
     const startsAt = new Date(nowDate().getTime() + 4 * HOUR_MS);
-    const [foreign] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: otherShop.id,
-        title: "Reef Runners morning two-tank",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS),
-        capacity: 8,
-      })
-      .returning();
-    if (!foreign) throw new Error("insert failed");
+    const foreign = await insertTrip(db, otherShop.id, {
+      title: "Reef Runners morning two-tank",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS),
+      capacity: 8,
+    });
 
     const response = await POST(departRequest({ tripId: foreign.id, minutesAgo: 10 }));
     expect(response.status).toBe(404);

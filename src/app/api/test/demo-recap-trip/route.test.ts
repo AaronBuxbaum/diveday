@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed/identifiers";
 import { fileScopedShopContext } from "@/test/db";
-
+import { insertShop } from "@/test/rows";
 import { GET } from "./route";
 
 const seeded = fileScopedShopContext();
@@ -19,11 +19,11 @@ function request(authorization?: string) {
 }
 
 async function createRivalShop(db: AppDb) {
-  const [rival] = await db
-    .insert(shops)
-    .values({ name: "Rival Reef", slug: "recap-trip-lookup-rival", timezone: "America/New_York" })
-    .returning({ id: shops.id });
-  if (!rival) throw new Error("rival shop insert failed");
+  const rival = await insertShop(db, {
+    name: "Rival Reef",
+    slug: "recap-trip-lookup-rival",
+    timezone: "America/New_York",
+  });
   return rival;
 }
 

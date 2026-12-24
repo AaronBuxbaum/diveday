@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityEvents, shops, waiverRecords } from "@/db/schema";
+import { activityEvents, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import {
@@ -37,6 +37,7 @@ import { auth } from "@/db/accounts/auth";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { isRole } from "@/lib/accounts/authz";
 import { readS3Object } from "@/lib/platform/storage";
+import { insertShop } from "@/test/rows";
 import { staffSession } from "@/test/staff-session";
 import { GET as getEvaluation } from "../route";
 import { GET as getDiverForm } from "./route";
@@ -174,11 +175,11 @@ describe("GET /api/medical-clearances/[recordId]/diver-form", () => {
 
   it("404s staff of another shop, and an id that is not a record", async () => {
     const { db, record, crew } = await sentForm();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-2797-route", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("expected a second shop");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-2797-route",
+      timezone: "UTC",
+    });
     // The crew member's id with the other shop in the session: they are not
     // staff there, and the record is not that shop's either.
     signIn(crew.person.id, other.id, crew.roles);

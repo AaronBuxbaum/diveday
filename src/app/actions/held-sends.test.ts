@@ -17,6 +17,7 @@ import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip } from "@/db/trips/trips";
 import { instance } from "@/test/narrow";
+import { insertPerson } from "@/test/rows";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
@@ -132,11 +133,7 @@ describe("holdSendAction", () => {
   it("holds a counter rental's waiver send with its ticket, and refreshes that ticket", async () => {
     const { db, shop, captain } = await context();
     await signIn(captain);
-    const [walkIn] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Counter Walk-In" })
-      .returning();
-    if (!walkIn) throw new Error("person insert failed");
+    const walkIn = await insertPerson(db, shop.id, { fullName: "Counter Walk-In" });
     const ticketId = "6f3c2a10-1b2c-4d3e-8f4a-5b6c7d8e9f00";
     const form = new FormData();
     form.set("holdKind", "waiver_send");
@@ -164,11 +161,10 @@ describe("holdSendAction", () => {
   it("carries the desk's guardian answer on a Copy link, and only a yes", async () => {
     const { db, shop, captain } = await context();
     await signIn(captain);
-    const [minor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Counter Minor", dateOfBirth: "2012-03-04" })
-      .returning();
-    if (!minor) throw new Error("person insert failed");
+    const minor = await insertPerson(db, shop.id, {
+      fullName: "Counter Minor",
+      dateOfBirth: "2012-03-04",
+    });
     const form = (answer?: string) => {
       const data = new FormData();
       data.set("holdKind", "waiver_send");

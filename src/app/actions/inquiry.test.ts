@@ -32,6 +32,7 @@ vi.mock("@/db/messages/notifications", async (importOriginal) => {
 
 import { sendNotification } from "@/db/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { insertShop } from "@/test/rows";
 import { submitInquiryAction } from "./inquiry";
 
 let db: AppDb;
@@ -169,10 +170,11 @@ describe("course date requests without a shop notification address (issue 2860)"
   });
 
   it("never accepts another shop's course or exposes a retained request in that shop's inbox", async () => {
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-2860", timezone: "America/New_York" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-2860",
+      timezone: "America/New_York",
+    });
     await db
       .insert(courses)
       .values({ shopId: other.id, slug: "other-course-2860", title: "Other course" });

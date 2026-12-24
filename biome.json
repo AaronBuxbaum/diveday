@@ -617,6 +617,15 @@
     },
     {
       "includes": [
+        "src/app/api/**/*.test.ts",
+        "src/app/api/**/*.test.tsx",
+        "src/app/actions/**/*.test.ts",
+        "src/app/actions/**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
+    },
+    {
+      "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
         "!**/*.test.ts",

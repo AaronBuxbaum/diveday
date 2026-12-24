@@ -10,7 +10,6 @@ import {
   peopleWithRemoved,
   preDepartureCheckEvents,
   rollCallEventsBothSubjects,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { editTripSection, getTripRoster } from "@/db/trips/trips";
@@ -31,6 +30,7 @@ beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());
 const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
+import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { POST } from "./route";
 
 function postRequest(body: unknown) {
@@ -671,22 +671,19 @@ it("keeps review private from signed-out, revoked and other-tenant staff", async
   expect((await GET(get(trip.id))).status).toBe(401);
   expect((await confirm(post({}))).status).toBe(401);
   auth.mockResolvedValue(staffSession(shop.id, staffPersonId));
-  const [otherShop] = await db
-    .insert(shops)
-    .values({ name: "Synthetic other shop", slug: `other-${crypto.randomUUID()}`, timezone: "UTC" })
-    .returning();
-  const [otherTrip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: otherShop.id,
-      title: "Other trip",
-      startsAt: trip.startsAt,
-      endsAt: trip.endsAt,
-      capacity: 4,
-      plannedDives: 1,
-      priceCents: 0,
-    })
-    .returning();
+  const otherShop = await insertShop(db, {
+    name: "Synthetic other shop",
+    slug: `other-${crypto.randomUUID()}`,
+    timezone: "UTC",
+  });
+  const otherTrip = await insertTrip(db, otherShop.id, {
+    title: "Other trip",
+    startsAt: trip.startsAt,
+    endsAt: trip.endsAt,
+    capacity: 4,
+    plannedDives: 1,
+    priceCents: 0,
+  });
   const otherResponse = await GET(get(otherTrip.id));
   expect(otherResponse.status).toBe(404);
   expect(otherResponse.headers.get("cache-control")).toContain("no-store");
@@ -757,10 +754,7 @@ it("opens only the witnessed original person for authorized review, and stops af
     name: original.fullName,
     sameAssignment: true,
   });
-  const [replacement] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Synthetic replacement" })
-    .returning();
+  const replacement = await insertPerson(db, shop.id, { fullName: "Synthetic replacement" });
   await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, booking.id));
   const before = await identify(request());
   expect(before.headers.get("cache-control")).toContain("no-store");
