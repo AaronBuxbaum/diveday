@@ -41,7 +41,6 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "offline_assignment_generation",
     "offline_crew_assignment_id",
   ],
-  // `shop_id` is the same value on every row of a single-shop bundle.
   shops: [
     "jurisdiction",
     "is_demo",
