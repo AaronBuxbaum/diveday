@@ -24,10 +24,9 @@
 //   node scripts/check-referee-edits.mjs --base <ref> [--head HEAD] --body-file <path> [--out <json>]
 //   node scripts/check-referee-edits.mjs --base <ref> --explain      (what to hand the reviewer)
 //
-// CI runs it in the `Reviews` job on every pull request, against the stack's base, and hands the
-// JSON to the risk card. Heuristics over source text, so it over-reports a little and says what it saw.
+// The `Reviews` status and the risk card both run it, against the stack's base. Heuristics over source text, so it over-reports a little and says what it saw.
 //
-// @guard-off reads a pull request's body, so CI's safeguards job runs it
+// @guard-off reads a pull request's body, so the `Reviews` status runs it
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
