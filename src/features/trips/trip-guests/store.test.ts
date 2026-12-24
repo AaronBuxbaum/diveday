@@ -105,7 +105,7 @@ describe("getTripGuests", () => {
       const joiner = async (fullName: string, night: boolean) => {
         const person = await insertPerson(db, shop.id, {
           fullName,
-          email: `${fullName.split(" ")[0]}@example.com`,
+          email: `${fullName.split(" ")[0]}@example.com`.toLowerCase(),
         });
         await insertCard(
           db,
