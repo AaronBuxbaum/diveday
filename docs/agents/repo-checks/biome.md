@@ -234,7 +234,11 @@ Refuses `issueShopCard` in `src` outside the roster's `course-actions.ts`, the w
 
 ## deskTableReader
 
-Refuses the activity table (`activityEvents`) anywhere in `src` outside tests and the 28 files `biome.json` names for this rule (21 staff readers, the table's own schema file, three seed files, one test helper, and the export's `index.ts` and `tables.ts`; the diver's own copy in `diver-files.ts` and `shared-files.ts` stays refused). Every line in that table is the shop's own account or the desk's handoff, so a new direct reader names itself in the pull request; everything else goes through a staff reader. It keeps the reach `unfilteredTable` had over this table before the diver audience was removed. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
+Refuses the activity table (`activityEvents`) in `src` outside tests and what `biome.json` leaves out for this rule: `src/db/day`, `src/features/day`, `src/features/records`, `src/db/seed`, the table's schema and facts, the shop export's `index.ts` and `tables.ts` (the diver's own copy in `diver-files.ts` and `shared-files.ts` stays refused), and the older direct readers elsewhere, each by name because moving it behind a staff reader changes a query. Every line in that table is the shop's own account or the desk's handoff, so a new direct reader goes in one of those folders or through a staff reader. Tests: `scripts/lint-rules/deskTableReader.test.mjs`.
+
+## unfilteredTable
+
+Refuses `checkoutsOfEitherPurpose`, `checkoutBookingsOfEitherPurpose` and `rollCallEventsBothSubjects` in `src` outside tests and what `biome.json` leaves out: the money, boarding, seed, anonymize and report folders, the schema, the shop export's `index.ts` and `tables.ts`, `src/test`, and a few files elsewhere by name. Everywhere else reads one half through `fareCheckouts`, `tipCheckouts`, `seatMarks` or `crewMarks`. Inside those folders nothing holds a new read to one half. Tests: `scripts/lint-rules/unfilteredTable.test.mjs`.
 
 ## deskLinesStayStaff
 

@@ -14,21 +14,24 @@ describe("deskTableReader", () => {
     "src/app/shop/[shopSlug]/activity/page-body.tsx",
     "src/db/export/diver-files.ts",
     "src/db/export/shared-files.ts",
+    "src/db/trips/new-scan.ts",
+    "src/features/money/new-report.ts",
     "src/db/schema/bookings.ts",
-    "src/db/seed/reef-week.ts",
     "src/db/trips/trips.test-support.ts",
   ])("refuses a new direct reader of the activity table in %s", (file) => {
     expect(refused(file)).toBe(true);
   });
 
   it.each([
-    "src/db/day/shop-activity.ts",
+    "src/db/day/new-reader.ts",
+    "src/features/records/new-sweep.ts",
+    "src/db/trips/trip-read-marks.ts",
     "src/features/day/today-catch-up.ts",
     "src/db/schema/activity.ts",
     "src/db/seed/desk-trail.ts",
     "src/db/export/tables.ts",
     "src/db/day/shop-activity.test.ts",
-  ])("leaves the named staff reader %s alone", (file) => {
+  ])("leaves the staff reader %s alone", (file) => {
     expect(refused(file)).toBe(false);
   });
 });

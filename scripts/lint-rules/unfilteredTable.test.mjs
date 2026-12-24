@@ -14,8 +14,8 @@ const namedRead = (table) =>
 describe("unfilteredTable", () => {
   it.each(TABLES)("refuses a new reader of %s in every layer", (table) => {
     const files = [
-      "src/db/money/new-scan.ts",
-      "src/features/reports/new-digest.ts",
+      "src/db/trips/new-scan.ts",
+      "src/features/trips/new-digest.ts",
       "src/app/s/[shopSlug]/page.tsx",
       "src/lib/records/new.ts",
       "src/components/New.tsx",
@@ -48,14 +48,16 @@ describe("unfilteredTable", () => {
     expect(refusals({ "src/features/x/y.ts": source }, "unfilteredTable")).not.toEqual([]);
   });
 
-  it("leaves the views, the files that already hold both halves, and tests alone", () => {
+  it("leaves the views, the folders that hold both halves, and tests alone", () => {
     expect(
       refusals(
         {
           "src/features/x/y.ts":
             'import { crewMarks, fareCheckouts, seatMarks, tipCheckouts } from "@/db/schema";\nexport const t = [crewMarks, fareCheckouts, seatMarks, tipCheckouts];\n',
           "src/db/schema/payments.ts": namedRead("checkoutsOfEitherPurpose"),
-          "src/db/boarding/roll-call-subject.ts": namedRead("rollCallEventsBothSubjects"),
+          "src/db/boarding/new-gate.ts": namedRead("rollCallEventsBothSubjects"),
+          "src/db/money/new-ledger.ts": namedRead("checkoutsOfEitherPurpose"),
+          "src/db/trips/trips-record.ts": namedRead("rollCallEventsBothSubjects"),
           "src/features/x/y.test.ts": namedRead("checkoutsOfEitherPurpose"),
         },
         "unfilteredTable",
