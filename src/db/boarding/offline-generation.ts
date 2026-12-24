@@ -38,6 +38,7 @@ export async function keepingSeatGeneration<T>(
     .from(bookings)
     .where(seat);
   const written = await write();
+  // mutation-ok: the caller holds the seat's lock, so its row is there
   if (held) await tx.update(bookings).set(held).where(seat);
   return written;
 }
