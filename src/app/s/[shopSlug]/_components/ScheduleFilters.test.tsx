@@ -1,30 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
-import { ScheduleFilters, type ScheduleFiltersCopy } from "./ScheduleFilters";
+import { renderDiver } from "@/test/intl";
+import { ScheduleFilters } from "./ScheduleFilters";
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
 afterEach(cleanup);
 
-const copy: ScheduleFiltersCopy = {
-  partySize: "How many of you?",
-  anyPartySize: "Any party size",
-  disclosure: "More filters",
-  tripType: "Trip type",
-  allTrips: "All trips",
-  funDive: "Fun dive",
-  course: "Course",
-  hasSpace: "Has space",
-  canDive: "Existing certification",
-  canDiveUnsaid: "Not saying",
-  canDiveLevels: [{ value: "open_water", label: "Open Water" }],
-  hideAboveLevel: "Hide trips above my level",
-};
-
 function filters(canDiveFilter: string | null = "open_water") {
-  return render(
+  return renderDiver(
     <ScheduleFilters
       month={null}
       lens={null}
@@ -32,7 +18,7 @@ function filters(canDiveFilter: string | null = "open_water") {
       hasSpaceFilter={false}
       canDiveFilter={canDiveFilter}
       hideAboveFilter={false}
-      copy={copy}
+      canDiveLevels={["open_water", "advanced_open_water"]}
     />,
   );
 }
@@ -54,7 +40,7 @@ describe("the filter form's layout", () => {
     for (const control of [
       screen.getByRole("combobox", { name: "Existing certification" }),
       screen.getByRole("combobox", { name: "How many of you?" }),
-      screen.getByRole("checkbox", { name: "Hide trips above my level" }),
+      screen.getByRole("checkbox", { name: "Hide what needs more" }),
     ]) {
       expect(control.closest("[id] > div")).toBe(row);
     }
@@ -62,13 +48,13 @@ describe("the filter form's layout", () => {
 });
 
 /**
- * **One row, one toggle**: the filters sit beside the chips and the month rail, and "More filters"
+ * **One row, one toggle**: the filters sit beside the chips and the month rail, and "Filter trips"
  * opens the panel under that row.
  */
 describe("the More filters toggle", () => {
   it("opens and closes the panel it controls", () => {
     filters(null);
-    const toggle = screen.getByRole("button", { name: "More filters" });
+    const toggle = screen.getByRole("button", { name: "Filter trips" });
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
 
     expect(panel).not.toBeNull();
@@ -82,7 +68,7 @@ describe("the More filters toggle", () => {
 
   it("starts open while a filter is set", () => {
     filters("open_water");
-    expect(screen.getByRole("button", { name: "More filters" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Filter trips" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -91,7 +77,7 @@ describe("the More filters toggle", () => {
 
 describe("the collapsed filter selection", () => {
   it("summarizes only the non-lens selections while the controls are closed", () => {
-    render(
+    renderDiver(
       <ScheduleFilters
         month={null}
         lens="wrecks"
@@ -99,10 +85,10 @@ describe("the collapsed filter selection", () => {
         hasSpaceFilter
         canDiveFilter={null}
         hideAboveFilter={false}
-        copy={copy}
+        canDiveLevels={["open_water", "advanced_open_water"]}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "More filters" });
+    const toggle = screen.getByRole("button", { name: "Filter trips" });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Fun dive · Has space")).toBeInTheDocument();
@@ -118,7 +104,7 @@ describe("the collapsed filter selection", () => {
 
 it("offers the party count inside the filters and bounds it to eight", () => {
   filters(null);
-  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Filter trips" }));
   const count = screen.getByRole("combobox", { name: "How many of you?" });
   expect(count).toBeVisible();
   expect(

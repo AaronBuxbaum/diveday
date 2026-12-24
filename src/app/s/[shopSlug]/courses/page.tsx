@@ -15,6 +15,7 @@ import { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { activeCourseAgencies, courseDoors, listActiveCourses } from "@/features/training/courses";
+import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { type CertificationLevel, certificationRank } from "@/lib/boarding/readiness";
@@ -77,13 +78,91 @@ export async function generateMetadata({
   };
 }
 
+/** One course on the ladder: its row, and its next dates under it. */
+function CourseRow({
+  course,
+  shop,
+  sessions,
+  locale,
+  t,
+}: {
+  course: Awaited<ReturnType<typeof listActiveCourses>>[number];
+  shop: NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
+  sessions: Parameters<typeof CourseDates>[0]["sessions"];
+  locale: string;
+  t: DiverTranslator;
+}) {
+  const totalCents = courseTotalCents(course);
+  const when = courseRowDate({
+    nextStart: sessions[0]?.startsAt ?? null,
+    // The course page's date request stands only with a shop email behind it.
+    canAsk: Boolean(shop.contactEmail),
+    locale,
+    timeZone: shop.timezone,
+    t,
+  });
+  const coursePath = publicCoursePath(shop.slug, course.slug);
+  return (
+    <li>
+      <div className="px-2">
+        <Link
+          // "Ask for a date" lands on the course's own request form.
+          href={when?.kind === "ask" ? `${coursePath}#get-in-touch` : coursePath}
+          className={`${ledgerRowRoomClass} group flex gap-4 py-5 transition-colors hover:bg-surface-sunken focus-visible:focus-ring-inset`}
+        >
+          {course.heroImageUrl ? (
+            <StoredPhoto
+              src={course.heroImageUrl}
+              alt=""
+              className="size-16 shrink-0 rounded-inset"
+              sizes="64px"
+            />
+          ) : (
+            <div aria-hidden="true" className="size-16 shrink-0 rounded-inset bg-surface-sunken" />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+            <div className="min-w-0">
+              <h3 className={`${ITEM_TITLE_CLASS} group-hover:text-primary`}>{course.title}</h3>
+              {course.summary ? (
+                <p className="mt-1 max-w-xl text-sm text-muted">{course.summary}</p>
+              ) : null}
+              {course.durationText || when?.kind === "ask" ? (
+                <p className="mt-2 text-sm text-muted">
+                  {course.durationText}
+                  {course.durationText && when?.kind === "ask" ? " · " : null}
+                  {when?.kind === "ask" ? (
+                    <span className="font-medium text-primary">{when.text}</span>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+            {totalCents !== null ? (
+              <p className="shrink-0 text-base font-semibold tabular-nums">
+                {formatMoneyScanned(totalCents, toShopCurrency(shop.currency), locale)}
+              </p>
+            ) : null}
+          </div>
+        </Link>
+      </div>
+      <div className="px-2">
+        <CourseDates
+          sessions={sessions}
+          shopSlug={shop.slug}
+          locale={locale}
+          timeZone={shop.timezone}
+          t={t}
+        />
+      </div>
+    </li>
+  );
+}
+
 /**
  * The diver-facing course catalog — active courses only, every visitor sees the same page. The
  * staff roster (hidden courses, visibility toggles, edit links) is its own surface at
  * `/shop/[shopSlug]/courses`; this page used to be that page's other half, chosen by a session
  * check on a URL inside the staff namespace (ADR 20260803-public-shop-namespace).
  */
-// length-ok: over the limit when the rule was set
 export default async function PublicCoursesPage({
   params,
   searchParams,
@@ -128,9 +207,6 @@ export default async function PublicCoursesPage({
     shop.id,
     catalog.map((course) => course.id),
   );
-  // The course page's date request stands only with a shop email behind it.
-  const canAsk = Boolean(shop.contactEmail);
-  const currency = toShopCurrency(shop.currency);
   // The shop's first agency keeps the bare URL canonical, so the page a diver
   // lands on and the page a search engine indexes are the same one.
   const base = publicCoursesPath(shopSlug);
@@ -191,75 +267,16 @@ export default async function PublicCoursesPage({
                 : t("courses.index.groupStart")}
             </GroupLabel>
             <ul className="-mx-2 mt-2 divide-y divide-border border-y border-border">
-              {courses.map((course) => {
-                const totalCents = courseTotalCents(course);
-                const when = courseRowDate({
-                  nextStart: nextStarts.get(course.id)?.[0]?.startsAt ?? null,
-                  canAsk,
-                  locale,
-                  timeZone: shop.timezone,
-                  t,
-                });
-                const coursePath = publicCoursePath(shopSlug, course.slug);
-                return (
-                  <li key={course.id}>
-                    <div className="px-2">
-                      <Link
-                        // "Ask for a date" lands on the course's own request form.
-                        href={when?.kind === "ask" ? `${coursePath}#get-in-touch` : coursePath}
-                        className={`${ledgerRowRoomClass} group flex gap-4 py-5 transition-colors hover:bg-surface-sunken focus-visible:focus-ring-inset`}
-                      >
-                        {course.heroImageUrl ? (
-                          <StoredPhoto
-                            src={course.heroImageUrl}
-                            alt=""
-                            className="size-16 shrink-0 rounded-inset"
-                            sizes="64px"
-                          />
-                        ) : (
-                          <div
-                            aria-hidden="true"
-                            className="size-16 shrink-0 rounded-inset bg-surface-sunken"
-                          />
-                        )}
-                        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                          <div className="min-w-0">
-                            <h3 className={`${ITEM_TITLE_CLASS} group-hover:text-primary`}>
-                              {course.title}
-                            </h3>
-                            {course.summary ? (
-                              <p className="mt-1 max-w-xl text-sm text-muted">{course.summary}</p>
-                            ) : null}
-                            {course.durationText || when?.kind === "ask" ? (
-                              <p className="mt-2 text-sm text-muted">
-                                {course.durationText}
-                                {course.durationText && when?.kind === "ask" ? " · " : null}
-                                {when?.kind === "ask" ? (
-                                  <span className="font-medium text-primary">{when.text}</span>
-                                ) : null}
-                              </p>
-                            ) : null}
-                          </div>
-                          {totalCents !== null ? (
-                            <p className="shrink-0 text-base font-semibold tabular-nums">
-                              {formatMoneyScanned(totalCents, currency, locale)}
-                            </p>
-                          ) : null}
-                        </div>
-                      </Link>
-                    </div>
-                    <div className="px-2">
-                      <CourseDates
-                        sessions={nextStarts.get(course.id) ?? []}
-                        shopSlug={shopSlug}
-                        locale={locale}
-                        timeZone={shop.timezone}
-                        t={t}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
+              {courses.map((course) => (
+                <CourseRow
+                  key={course.id}
+                  course={course}
+                  shop={shop}
+                  sessions={nextStarts.get(course.id) ?? []}
+                  locale={locale}
+                  t={t}
+                />
+              ))}
             </ul>
           </section>
         ))

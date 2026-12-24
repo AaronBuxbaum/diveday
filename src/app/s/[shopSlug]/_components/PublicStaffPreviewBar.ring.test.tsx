@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
@@ -16,11 +17,15 @@ afterEach(cleanup);
  * from `sm` the ring's top band sat off the page and its bottom band crossed the bar's border into
  * the sticky chrome under it.
  */
-const WORDS = { short: "[short]", long: "[long]", board: "[board]", manage: "[manage]" };
+const WORDS = {
+  short: "Divers see this page.",
+  long: "You work here. This is the page divers see.",
+  board: "Open the board",
+};
 
 function staffBar() {
   cleanup();
-  render(<PublicStaffPreviewBar shopSlug="blue-mantis" words={WORDS} />);
+  renderStaff(<PublicStaffPreviewBar shopSlug="blue-mantis" />);
   const link = screen.getByRole("link", { name: WORDS.board });
   const row = instance(link.parentElement, HTMLElement);
   const sentence = instance(screen.getByText(WORDS.short).parentElement, HTMLElement);

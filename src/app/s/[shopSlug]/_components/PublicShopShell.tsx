@@ -42,8 +42,8 @@ import { hasActiveCourses } from "@/features/training/courses";
 import { languageEndonym, localeEndonym } from "@/i18n/language-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
 import { whatsAppChatHref } from "@/lib/messages/contact-links";
 import { deskTimeOn } from "@/lib/messages/desk-hours";
@@ -69,11 +69,104 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import { LazyPublicStaffPreviewBar } from "./LazyPublicStaffPreviewBar";
 import { everHadDepartureRead } from "./schedule-reads";
 
+type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
+type Session = Awaited<ReturnType<typeof auth>>;
+
+function demoRoleOf(session: Session): "owner" | "instructor" | "divemaster" | "captain" | "diver" {
+  const roles = session?.user?.roles ?? [];
+  if (roles.includes("owner") || roles.includes("manager")) return "owner";
+  return (
+    (["instructor", "divemaster", "captain"] as const).find((role) => roles.includes(role)) ??
+    "diver"
+  );
+}
+
+function offeredDemoRoles(
+  present: Awaited<ReturnType<typeof listShopRolesPresent>> | null,
+): string[] {
+  // Owner and diver (public guest) are always offered; instructor/divemaster/
+  // captain only appear when this shop actually seeded someone in that role.
+  if (!present) return ["owner", "diver"];
+  return [
+    "owner",
+    ...(["instructor", "divemaster", "captain"] as const).filter((role) => present.has(role)),
+    "diver",
+  ];
+}
+
+function DemoBand({
+  shop,
+  session,
+  rolesPresent,
+  t,
+}: {
+  shop: Shop;
+  session: Session;
+  rolesPresent: Awaited<ReturnType<typeof listShopRolesPresent>> | null;
+  t: DiverTranslator;
+}) {
+  const availableRoles = offeredDemoRoles(rolesPresent);
+  return (
+    <LazyDemoBanner
+      switchRole={switchDemoRoleAction}
+      dismissStarts={dismissDemoStartsAction}
+      startsDismissed={shop.demoStartsDismissedAt != null}
+      currentRole={demoRoleOf(session)}
+      starts={DEMO_STARTS.flatMap((start) => {
+        const destination = demoStartFrom(start.id);
+        return destination
+          ? [{ id: start.id, role: destination.role, label: t(`demo.${start.copy}`) }]
+          : [];
+      })}
+      currentName={session?.user?.name}
+      shopSlug={shop.slug}
+      roles={DEMO_ROLE_META.filter((role) => availableRoles.includes(role.id)).map((role) => {
+        const title = t(DEMO_ROLE_KEYS[role.id].title);
+        return {
+          ...role,
+          title,
+          switchAriaLabel: t("demo.switchToAria", { role: title }),
+        };
+      })}
+      copy={{
+        shopLabel: t("demo.shopLabel"),
+        viewingAs: t("demo.viewingAs"),
+        switchRole: t("demo.switchRole"),
+        sharedWarning: t("demo.sharedWarning"),
+        current: t("demo.current"),
+        switchAction: t("demo.switchAction"),
+        switchFailed: t("demo.switchFailed"),
+        startTitle: t("demo.startTitle"),
+        dismissStarts: t("demo.dismissStarts"),
+      }}
+      isMintedDemo={shop.slug !== DEMO_SHOP_SLUG}
+    />
+  );
+}
+
+// The public map, built once for the whole namespace so no page has to grow its own cross-links.
+function publicNavItems(
+  shop: Shop,
+  { teaches, sellsPackages }: { teaches: boolean; sellsPackages: boolean },
+  t: DiverTranslator,
+) {
+  const navItems: PublicShopNavItem[] = [];
+  navItems.push({ href: publicSchedulePath(shop.slug), label: t("schedule.title") });
+  // Packages earns a tab only while one is on sale: a shop that has never
+  // defined one, or whose packages have all lapsed, shows no such door.
+  if (teaches && shop.coursesEnabled) {
+    navItems.push({ href: publicCoursesPath(shop.slug), label: t("courses.index.title") });
+  }
+  if (sellsPackages) {
+    navItems.push({ href: publicPackagesPath(shop.slug), label: t("packages.navLabel") });
+  }
+  return navItems;
+}
+
 /**
  * Everything above the page: the negotiated skip link, the demo banner and its role switcher, the
  * "you work here" staff bar, and the shop's own header nav.
  */
-// length-ok: over the limit when the rule was set
 export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
   // Set only by src/proxy.ts on a genuine embed request — a layout is never handed searchParams
@@ -127,46 +220,6 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     // so it stands in for find-my-booking (ADR 20261125-diver-sign-in).
     !isEmbed && shop ? currentDiver(db, shop.id) : null,
   ]);
-
-  // Owner and diver (public guest) are always offered; instructor/divemaster/
-  // captain only appear when this shop actually seeded someone in that role.
-  let availableRoles: string[] = ["owner", "diver"];
-  if (present) {
-    availableRoles = [
-      "owner",
-      ...(["instructor", "divemaster", "captain"] as const).filter((role) => present.has(role)),
-      "diver",
-    ];
-  }
-
-  // The public map, built once for the whole namespace so no page has to grow its own cross-links.
-  const navItems: PublicShopNavItem[] = [];
-  if (!isEmbed && shop) {
-    navItems.push({ href: publicSchedulePath(shop.slug), label: t("schedule.title") });
-    // Packages earns a tab only while one is on sale: a shop that has never
-    // defined one, or whose packages have all lapsed, shows no such door.
-    if (teaches && shop.coursesEnabled) {
-      navItems.push({ href: publicCoursesPath(shop.slug), label: t("courses.index.title") });
-    }
-    if (packagesOnSale.length > 0) {
-      navItems.push({ href: publicPackagesPath(shop.slug), label: t("packages.navLabel") });
-    }
-  }
-
-  let currentRole: "owner" | "instructor" | "divemaster" | "captain" | "diver" = "diver";
-  if (session?.user) {
-    if (session.user.roles.includes("owner") || session.user.roles.includes("manager")) {
-      currentRole = "owner";
-    } else if (session.user.roles.includes("instructor")) {
-      currentRole = "instructor";
-    } else if (session.user.roles.includes("divemaster")) {
-      currentRole = "divemaster";
-    } else if (session.user.roles.includes("captain")) {
-      currentRole = "captain";
-    }
-  }
-
-  const staffT = staffTranslator(locale);
   // Each language named in itself (src/i18n/language-labels.ts): the reader reaching for this is
   // the one who cannot read the page around it.
   const languages: LanguageChoice[] = DIVER_LOCALES.map((value) => ({
@@ -184,40 +237,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
         level="shell"
       />
       {showBanner && shop ? (
-        <LazyDemoBanner
-          switchRole={switchDemoRoleAction}
-          dismissStarts={dismissDemoStartsAction}
-          startsDismissed={shop?.demoStartsDismissedAt != null}
-          currentRole={currentRole}
-          starts={DEMO_STARTS.flatMap((start) => {
-            const destination = demoStartFrom(start.id);
-            return destination
-              ? [{ id: start.id, role: destination.role, label: t(`demo.${start.copy}`) }]
-              : [];
-          })}
-          currentName={session?.user?.name}
-          shopSlug={shopSlug}
-          roles={DEMO_ROLE_META.filter((role) => availableRoles.includes(role.id)).map((role) => {
-            const title = t(DEMO_ROLE_KEYS[role.id].title);
-            return {
-              ...role,
-              title,
-              switchAriaLabel: t("demo.switchToAria", { role: title }),
-            };
-          })}
-          copy={{
-            shopLabel: t("demo.shopLabel"),
-            viewingAs: t("demo.viewingAs"),
-            switchRole: t("demo.switchRole"),
-            sharedWarning: t("demo.sharedWarning"),
-            current: t("demo.current"),
-            switchAction: t("demo.switchAction"),
-            switchFailed: t("demo.switchFailed"),
-            startTitle: t("demo.startTitle"),
-            dismissStarts: t("demo.dismissStarts"),
-          }}
-          isMintedDemo={shop.slug !== DEMO_SHOP_SLUG}
-        />
+        <DemoBand shop={shop} session={session} rolesPresent={present} t={t} />
       ) : null}
       {showBanner && shop?.brandHeroImageUrl?.startsWith("/demo-shop/generated/") ? (
         <p className="mx-auto w-full max-w-6xl px-4 pt-3 text-sm text-muted sm:px-6">
@@ -225,21 +245,19 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
         </p>
       ) : null}
       {showStaffBar && shop ? (
-        <LazyPublicStaffPreviewBar
-          shopSlug={shop.slug}
-          words={{
-            short: staffT("shared.publicPreview.divesSee"),
-            long: staffT("shared.publicPreview.youWorkHere"),
-            board: staffT("shared.publicPreview.openTheBoard"),
-            manage: staffT("trips.publicPreview.manage"),
-          }}
-        />
+        <StaffIntlProvider
+          locale={locale}
+          timeZone={shop.timezone}
+          namespaces={["shared.publicPreview", "trips.publicPreview"]}
+        >
+          <LazyPublicStaffPreviewBar shopSlug={shop.slug} />
+        </StaffIntlProvider>
       ) : null}
       {!isEmbed && shop ? (
         <PublicShopHeader
           shop={shop}
           navAriaLabel={t("shopChrome.navAriaLabel")}
-          navItems={navItems}
+          navItems={publicNavItems(shop, { teaches, sellsPackages: packagesOnSale.length > 0 }, t)}
           recoveryLabel={signedInDiver ? undefined : t("findMyBooking.link")}
           recoveryHref={
             everHadDeparture ? publicFindMyBookingPath(shop.slug) : FIND_YOUR_BOOKING_PATH
