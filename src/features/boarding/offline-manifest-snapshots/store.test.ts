@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { offlineManifestSnapshotRevisions } from "@/db/schema/index";
+import { offlineManifestSnapshotRevisions, tripScheduleDays } from "@/db/schema/index";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug, getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -15,6 +15,7 @@ import {
   latestOfflineManifestSnapshotRevisions,
   nextOfflineManifestSnapshotRevision,
   readOfflineManifestRoster,
+  readOfflineManifestRosterWithWindows,
 } from "./store";
 import { offlineSyncInstants } from "./sync-instants";
 
@@ -97,6 +98,20 @@ describe("offline manifest snapshot ordering", () => {
     // No snapshot was ever issued for this trip: the read says so, and writes no counter.
     expect(roster?.snapshotRevision).toBe(0);
     expect(await revisionRows(trip.id)).toEqual([]);
+  });
+
+  it("reads the meeting days beside the roster, and none for a departure without them", async () => {
+    const { db, shop } = context;
+    const [trip] = await upcomingTripsWithCounts(db, shop.id, new Date(0));
+    if (!trip) throw new Error("offline manifest trip missing");
+    const windows = async () =>
+      (await readOfflineManifestRosterWithWindows(db, shop.id, trip.id))?.windows;
+    const days = eq(tripScheduleDays.tripId, trip.id);
+    await db.delete(tripScheduleDays).where(days);
+    expect(await windows()).toBeUndefined();
+    const day = { startsAt: trip.startsAt, endsAt: trip.endsAt };
+    await db.insert(tripScheduleDays).values({ tripId: trip.id, dayNumber: 1, ...day });
+    expect(await windows()).toEqual([day]);
   });
 
   it("issues increasing server revisions under the erasure fence, each for the read before it", async () => {

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
@@ -8,7 +8,12 @@ import {
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
-import { bookings, courseElearningCodes, paymentOperationIntents } from "@/db/schema";
+import {
+  bookings,
+  courseElearningCodes,
+  paymentOperationIntents,
+  tripAssignments,
+} from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -314,6 +319,37 @@ async function targetsIn(
     sql`select booking_id::text as v from booking_checkout_bookings
           where checkout_id = ${checkoutId ?? null} order by booking_id limit 1`,
   );
+  const gearTripId = await first(
+    db,
+    sql.raw(`select b.trip_id::text as v from gear_reservations r join bookings b on b.id = r.booking_id
+         where r.shop_id = '${shopId}' and r.returned_at is null
+         order by ${seedOrder("gear_reservations", "r", columns)} limit 1`),
+  );
+  const seatsBelowLevel = await db.execute<{
+    person_id: string;
+    trip_id: string;
+    starts_at: string;
+  }>(
+    sql.raw(`select c.person_id::text, t.id::text as trip_id, t.starts_at::text
+         from trip_requirements q join trips t on t.id = q.trip_id
+         join cards c on c.shop_id = t.shop_id and c.kind = 'level' and c.level = 'open_water'
+         where t.shop_id = '${shopId}' and t.course_id is null
+           and q.minimum_certification_level in ('advanced_open_water', 'rescue')
+           and c.status = 'verified' and c.deleted_at is null
+         order by t.starts_at, t.title, c.identifier limit 20`),
+  );
+  const studentsNearFunDives = await db.execute<{
+    person_id: string;
+    trip_id: string;
+    starts_at: string;
+  }>(
+    sql.raw(`select b.person_id::text, t.id::text as trip_id, t.starts_at::text
+         from bookings b join trips c on c.id = b.trip_id and c.course_id is not null
+         join trips t on t.shop_id = c.shop_id and t.course_id is null and t.status = 'scheduled'
+           and t.starts_at between c.starts_at - interval '14 days' and c.ends_at
+         where b.shop_id = '${shopId}' and b.status = 'booked'
+         order by t.starts_at desc, t.title, ${seedOrder("bookings", "b", columns)} limit 200`),
+  );
   const siteIds = await many(
     db,
     sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
@@ -353,6 +389,15 @@ async function targetsIn(
     checkoutId,
     checkoutBookingId,
     depositBookingId,
+    gearTripId,
+    seatsBelowLevel: seatsBelowLevel.rows.map((seat) => ({
+      personId: seat.person_id,
+      trip: { id: seat.trip_id, courseId: null, startsAt: new Date(seat.starts_at) },
+    })),
+    studentsNearFunDives: studentsNearFunDives.rows.map((seat) => ({
+      personId: seat.person_id,
+      departure: { id: seat.trip_id, startsAt: new Date(seat.starts_at) },
+    })),
     messageId: await any("inbound_messages"),
     credentialId: await any("staff_credentials"),
     itemId: await any("pre_departure_checklist_items"),
@@ -504,6 +549,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   }
   const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
   await assignCourseCode(db, a, picked);
+  await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   return {
     reopenedLeadBookingId: await reopenPartyLead(db, a, tripId),
     token: session.token,
@@ -541,6 +587,22 @@ async function holdReceiptsOnCancelledSeat(
     .returning({ id: paymentOperationIntents.id });
   if (!byCheckout) throw new Error("cross-shop fixture: no held receipt in shop A");
   return byCheckout.id;
+}
+
+async function crewCourseInstructorsOnFunDives(db: AppDb, a: Shop, assignerId: string) {
+  await db
+    .update(tripAssignments)
+    .set({ assignedByPersonId: assignerId })
+    .where(and(eq(tripAssignments.shopId, a.id), ne(tripAssignments.personId, assignerId)));
+  await db.execute(sql`insert into trip_assignments (shop_id, trip_id, person_id, assigned_by_person_id)
+    select distinct c.shop_id, t.id, i.person_id, ${assignerId}::uuid
+      from trips c
+      join trip_assignments i on i.trip_id = c.id
+      join person_roles r on r.person_id = i.person_id and r.role = 'instructor'
+      join trips t on t.shop_id = c.shop_id and t.course_id is null and t.status = 'scheduled'
+        and t.starts_at between c.starts_at - interval '14 days' and c.ends_at
+     where c.shop_id = ${a.id} and c.course_id is not null
+    on conflict do nothing`);
 }
 
 async function assignCourseCode(db: AppDb, a: Shop, picked: Record<string, unknown>) {

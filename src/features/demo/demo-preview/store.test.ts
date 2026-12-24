@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { demoPreviews, shops } from "@/db/schema/index";
+import { type DemoPreview, demoPreviews, shops } from "@/db/schema/index";
 import { purgeMintedDemoShops } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
-import { unseededTestDb } from "@/test/db";
+import { fileScopedEmptyContext } from "@/test/db";
 import { text } from "@/test/narrow";
 import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
 import {
@@ -36,10 +36,17 @@ function input(overrides: Partial<PreviewInput> = {}): PreviewInput {
   };
 }
 
+let issuedNow: DemoPreview;
+const ctx = fileScopedEmptyContext({
+  committedBeforeTests: async (db) => {
+    issuedNow = await issuePreview(db, input(), NOW);
+  },
+});
+
 describe("issuePreview", () => {
   it("mints a demo shop wearing the prospect's name, colour and town, with no logo", async () => {
-    const db = await unseededTestDb();
-    const preview = await issuePreview(db, input(), NOW);
+    const { db } = ctx;
+    const preview = issuedNow;
 
     const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
     expect(shop).toMatchObject({
@@ -55,8 +62,8 @@ describe("issuePreview", () => {
   });
 
   it("keeps no word of Blue Mantis's own: welcome, signer, year, about line, notice and badges", async () => {
-    const db = await unseededTestDb();
-    const preview = await issuePreview(db, input(), NOW);
+    const { db } = ctx;
+    const preview = issuedNow;
     const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
     expect(shop).toMatchObject({
       welcomeText: null,
@@ -69,7 +76,7 @@ describe("issuePreview", () => {
   });
 
   it("wears the prospect's own logo when one was copied from their site", async () => {
-    const db = await unseededTestDb();
+    const { db } = ctx;
     const logoUrl = "https://media.example/shop-logos/reef-line.webp";
     const preview = await issuePreview(db, input({ logoUrl }), NOW);
     const [shop] = await db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
@@ -77,7 +84,7 @@ describe("issuePreview", () => {
   });
 
   it("wears the prospect's own about line when the site gave one", async () => {
-    const db = await unseededTestDb();
+    const { db } = ctx;
     const preview = await issuePreview(
       db,
       input({ description: "Family-run dive boat out of Islamorada since last spring." }),
@@ -88,7 +95,7 @@ describe("issuePreview", () => {
   });
 
   it("keeps the demo's own colour and town when none is given", async () => {
-    const db = await unseededTestDb();
+    const { db } = ctx;
     const preview = await issuePreview(
       db,
       input({ brandColor: null, locality: null, region: null }),
@@ -102,8 +109,8 @@ describe("issuePreview", () => {
 
 describe("the three signals", () => {
   it("counts a fetch, an open and activity apart, and names the first of each", async () => {
-    const db = await unseededTestDb();
-    const preview = await issuePreview(db, input(), NOW);
+    const { db } = ctx;
+    const preview = issuedNow;
     const later = new Date(NOW.getTime() + 60_000);
 
     await recordPreviewFetch(db, preview.id, NOW);
@@ -125,7 +132,7 @@ describe("the three signals", () => {
   });
 
   it("matches nothing for a shop that is not a preview, or a link that never existed", async () => {
-    const db = await unseededTestDb();
+    const { db } = ctx;
     expect(await recordPreviewActivity(db, "3f2504e0-4f89-41d3-9a0c-0305e82c3301", NOW)).toBeNull();
     expect(await recordPreviewOpen(db, "3f2504e0-4f89-41d3-9a0c-0305e82c3301", NOW)).toEqual({
       first: false,
@@ -136,8 +143,8 @@ describe("the three signals", () => {
 
 describe("after the reaper", () => {
   it("keeps the record of who looked when the demo shop is deleted", async () => {
-    const db = await unseededTestDb();
-    const preview = await issuePreview(db, input(), NOW);
+    const { db } = ctx;
+    const preview = issuedNow;
     await recordPreviewOpen(db, preview.id, NOW);
 
     await purgeMintedDemoShops(db);

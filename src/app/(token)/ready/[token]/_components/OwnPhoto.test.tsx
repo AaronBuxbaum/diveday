@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { OwnPhoto } from "./OwnPhoto";
 
 vi.mock("@/features/people/person-photo", () => ({ getDiverPhotoState: vi.fn() }));
 
 import { getDiverPhotoState } from "@/features/people/person-photo";
 
-const db = {} as AppDb;
+const db = EMPTY_DB;
 const base = { db, token: "token", t: diverTranslator("en-US") };
 beforeEach(() => vi.clearAllMocks());
 

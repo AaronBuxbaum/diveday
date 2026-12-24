@@ -12,7 +12,7 @@ import { aSimilarDiver } from "@/test/similar-diver";
  * draft of the lead's details behind.
  */
 
-vi.mock("@/features/people/divers/store", () => ({ findSimilarDivers: vi.fn(async () => []) }));
+vi.mock("@/features/people/divers/store", () => ({ findSimilarDiversFor: vi.fn(async () => []) }));
 vi.mock("@/features/bookings/seat-diver", () => ({ seatDiver: vi.fn(), seatParty: vi.fn() }));
 vi.mock("@/features/platform/form-drafts", () => ({ discardFormDraft: vi.fn(async () => {}) }));
 vi.mock("@/features/platform/navigation", () => ({
@@ -22,7 +22,7 @@ vi.mock("@/features/platform/navigation", () => ({
 }));
 
 import { type SeatPartyResult, seatParty } from "@/features/bookings/seat-diver";
-import { findSimilarDivers } from "@/features/people/divers/store";
+import { findSimilarDiversFor } from "@/features/people/divers/store";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import { seatPartyAction } from "./seat-diver";
 
@@ -70,22 +70,26 @@ async function landing(data: FormData): Promise<string> {
   throw new Error("the action neither redirected nor threw");
 }
 
+function onFileAs(matches: (name: string) => ReturnType<typeof aSimilarDiver>[]) {
+  vi.mocked(findSimilarDiversFor).mockImplementation(async (_db, _shop, names) =>
+    names.map(matches),
+  );
+}
+
 beforeEach(() => {
   signInAtFakeGate("captain", { personId: "staff", shop: { id: SHOP_ID, slug: "blue-mantis" } });
   vi.mocked(seatParty).mockResolvedValue({
     ok: true,
     seats: [aSeat(LEAD_BOOKING, "Ana Lopez")],
   });
-  vi.mocked(findSimilarDivers).mockResolvedValue([]);
+  onFileAs(() => []);
 });
 
 afterEach(() => vi.clearAllMocks());
 
 describe("seatPartyAction", () => {
   it("names the rows that read like somebody on file, and seats nobody", async () => {
-    vi.mocked(findSimilarDivers).mockImplementation(async (_db, _shop, name) =>
-      name === "Leo Lopez" ? [aSimilarDiver({ id: LEO_ON_FILE })] : [],
-    );
+    onFileAs((name) => (name === "Leo Lopez" ? [aSimilarDiver({ id: LEO_ON_FILE })] : []));
     const to = new URL(await landing(form()), "http://x");
     expect(to.searchParams.get("notice")).toBe("party-on-file");
     expect(to.searchParams.get("onFile-2")).toBe("Leo Lopez");
@@ -94,7 +98,7 @@ describe("seatPartyAction", () => {
   });
 
   it("seats each row as the staffer chose: the record on file, or a new person", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
+    onFileAs(() => [aSimilarDiver({ id: LEO_ON_FILE })]);
     await landing(
       form([
         [partyMemberField(0, "match"), "new"],
@@ -143,7 +147,7 @@ describe("seatPartyAction", () => {
   });
 
   it("refuses a chosen record that is not one of that row's candidates", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
+    onFileAs(() => [aSimilarDiver({ id: LEO_ON_FILE })]);
     const stranger = "55555555-5555-4555-8555-555555555555";
     const to = new URL(
       await landing(
@@ -160,7 +164,7 @@ describe("seatPartyAction", () => {
   });
 
   it("still asks about a row the staffer has not settled", async () => {
-    vi.mocked(findSimilarDivers).mockResolvedValue([aSimilarDiver({ id: LEO_ON_FILE })]);
+    onFileAs(() => [aSimilarDiver({ id: LEO_ON_FILE })]);
     const to = new URL(
       await landing(form([[partyMemberField(2, "match"), LEO_ON_FILE]])),
       "http://x",

@@ -222,6 +222,70 @@ function notesByBookingOf(
   return notesByBooking;
 }
 
+function factsByBooking(
+  prepDivers: Awaited<ReturnType<typeof listTripPrepDivers>>,
+  readinessRows: Awaited<ReturnType<typeof listTripReadiness>>,
+) {
+  // The roster is the spine of the diver section; waiver, readiness, fit and
+  // nitrox detail hang off it by booking id so each diver renders as one
+  // consolidated card.
+  const rentalFit = new Map(prepDivers.map((row) => [row.bookingId, row.fit] as const));
+  const nitrox = new Map(
+    prepDivers
+      .filter((row) => row.wantsNitrox)
+      .map(
+        (row) => [row.bookingId, { requested: true, approved: nitroxTanksApproved(row) }] as const,
+      ),
+  );
+  const readiness = new Map(readinessRows.map((row) => [row.booking.id, row] as const));
+  const waiver = new Map(
+    readinessRows.map(
+      (row) =>
+        [row.booking.id, { booking: row.booking, person: row.person, waiver: row.waiver }] as const,
+    ),
+  );
+  return { rentalFit, nitrox, readiness, waiver };
+}
+
+function courseSessionFacts(
+  course: NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>["course"],
+  roster: Awaited<ReturnType<typeof getTripRosterWithPaymentMarks>>["roster"],
+  shop: TripGuestsShop,
+) {
+  const hasMaterials = readLearningMaterials(course?.learningMaterials).length > 0;
+  return {
+    /**
+     * A split on this departure must take a date of birth: it is a course
+     * with a minimum age, which reads the new record's date. A
+     * seat whose same-name seats include such a course asks too
+     * (`SameNameHeldSeat.asksDateOfBirth`).
+     */
+    splitAsksDateOfBirth: Boolean(course?.minimumAge),
+    /**
+     * Whether this roster may certify at all: a course session, and never an
+     * intro one (a DSD, a Try Scuba, a refresher). An intro issues no card, and
+     * a tap there would mint a verified one for a diver who has never been
+     * certified; `certifyDiverFromRosterAction` refuses it too.
+     */
+    certifies: courseCertifiesStudents(course),
+    /** The rung this course issues (`courses.certifies_level`), where "Certify diver" opens. */
+    certifyDefaultLevel: course?.certifiesLevel ?? null,
+    /**
+     * The course carries learning materials, so each seat says whether a
+     * staffer has marked them done (ADR 20261008-course-learning-materials).
+     * The tick itself is on the booking row the roster already read.
+     */
+    courseHasMaterials: hasMaterials,
+    /**
+     * What the DiveDay browser extension would search the agency's eLearning
+     * page for, per seat, where it can (H-20261008-padi-elearning-check): a PADI course with materials.
+     */
+    elearningQueryByBooking: elearningQueries(course, roster, shop),
+    /** The same course, where the shop's switch keeps PADI's eLearning check off (H-20261014-padi-divechek). */
+    elearningChecksOff: hasMaterials && !agencyCheckOffered(course?.agency ?? "", shop),
+  };
+}
+
 export async function getTripGuests(
   db: AppDb,
   shop: TripGuestsShop,
@@ -486,11 +550,12 @@ export async function getTripGuests(
 
   const heldSeatLastDiveDay = lastDiveDayBySeat(heldSeats, heldLastDiveDays);
 
-  const packageDivesByBooking = new Map<string, number>();
-  for (const { booking } of roster) {
-    const dives = packageDivesByPerson.get(booking.personId);
-    if (dives) packageDivesByBooking.set(booking.id, dives);
-  }
+  const packageDivesByBooking = new Map(
+    roster.flatMap(({ booking }) => {
+      const dives = packageDivesByPerson.get(booking.personId);
+      return dives ? [[booking.id, dives] as const] : [];
+    }),
+  );
 
   const notesByBooking = notesByBookingOf(bookingNotes, diverNotes);
 
@@ -502,25 +567,6 @@ export async function getTripGuests(
     dealRequirement,
     waitlistPersonIds,
   });
-
-  // The roster is the spine of the diver section; waiver, readiness, fit and
-  // nitrox detail hang off it by booking id so each diver renders as one
-  // consolidated card.
-  const rentalFitByBooking = new Map(prepDivers.map((row) => [row.bookingId, row.fit] as const));
-  const nitroxByBooking = new Map(
-    prepDivers
-      .filter((row) => row.wantsNitrox)
-      .map(
-        (row) => [row.bookingId, { requested: true, approved: nitroxTanksApproved(row) }] as const,
-      ),
-  );
-  const readinessByBooking = new Map(readinessRows.map((row) => [row.booking.id, row] as const));
-  const waiverByBooking = new Map(
-    readinessRows.map(
-      (row) =>
-        [row.booking.id, { booking: row.booking, person: row.person, waiver: row.waiver }] as const,
-    ),
-  );
 
   return {
     trip,
@@ -567,39 +613,8 @@ export async function getTripGuests(
     paymentMarksByBooking,
     textableBookings,
     fixListFacts: fixListFactsRead,
-    /**
-     * A split on this departure must take a date of birth: it is a course
-     * with a minimum age, which reads the new record's date. A
-     * seat whose same-name seats include such a course asks too
-     * (`SameNameHeldSeat.asksDateOfBirth`).
-     */
-    splitAsksDateOfBirth: Boolean(trip.course?.minimumAge),
-    /**
-     * Whether this roster may certify at all: a course session, and never an
-     * intro one (a DSD, a Try Scuba, a refresher). An intro issues no card, and
-     * a tap there would mint a verified one for a diver who has never been
-     * certified; `certifyDiverFromRosterAction` refuses it too.
-     */
-    certifies: courseCertifiesStudents(trip.course ?? null),
-    /** The rung this course issues (`courses.certifies_level`), where "Certify diver" opens. */
-    certifyDefaultLevel: trip.course?.certifiesLevel ?? null,
-    /**
-     * The course carries learning materials, so each seat says whether a
-     * staffer has marked them done (ADR 20261008-course-learning-materials).
-     * The tick itself is on the booking row the roster already read.
-     */
-    courseHasMaterials: readLearningMaterials(trip.course?.learningMaterials).length > 0,
+    ...courseSessionFacts(trip.course ?? null, roster, shop),
     ...courseProgress,
-    /**
-     * What the DiveDay browser extension would search the agency's eLearning
-     * page for, per seat, where it can (H-20261008-padi-elearning-check): a PADI course with materials.
-     */
-    elearningQueryByBooking: elearningQueries(trip.course ?? null, roster, shop),
-    /** The same course, where the shop's switch keeps PADI's eLearning check off (H-20261014-padi-divechek). */
-    elearningChecksOff:
-      Boolean(trip.course) &&
-      readLearningMaterials(trip.course?.learningMaterials).length > 0 &&
-      !agencyCheckOffered(trip.course?.agency ?? "", shop),
     /**
      * Per diver, the cards the DiveDay browser extension could check with
      * their agencies from this tab (H-20261008-cert-check-extension). Held seats are never in it.
@@ -641,12 +656,7 @@ export async function getTripGuests(
       showPromote: lastMinuteMatched.length > 0 || lastMinutePromos.length > 0,
     },
     certificationSummaries,
-    byBooking: {
-      rentalFit: rentalFitByBooking,
-      nitrox: nitroxByBooking,
-      readiness: readinessByBooking,
-      waiver: waiverByBooking,
-    },
+    byBooking: factsByBooking(prepDivers, readinessRows),
   };
 }
 

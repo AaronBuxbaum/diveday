@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -20,7 +20,7 @@ import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
-import { seededShopContext, unseededTestDb } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { mintASetupLink } from "@/test/shop-facts/mint-tokens";
 
 /**
@@ -46,7 +46,7 @@ async function valuesOf(response: Response): Promise<Record<string, unknown>> {
   return (await response.json()).values;
 }
 
-async function cancelledTripIds(db: Awaited<ReturnType<typeof seededShopContext>>["db"]) {
+async function cancelledTripIds(db: AppDb) {
   const rows = await db
     .select({ id: tripsWithDeleted.id })
     .from(tripsWithDeleted)
@@ -63,9 +63,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const ctx = fileScopedShopContext();
+
 describe("POST /api/test/shop", () => {
   it("opens enough capacity for the party waiver captures when asked", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const [trip] = await db
@@ -107,7 +109,7 @@ describe("POST /api/test/shop", () => {
   });
 
   it("cancels no departure for a caller who asked for another state", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     const before = await cancelledTripIds(db);
 
@@ -119,7 +121,7 @@ describe("POST /api/test/shop", () => {
   }, 60_000);
 
   it("owes a refund on a cancelled departure when the caller asks for it", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest(["owedRefund"]));
@@ -135,7 +137,7 @@ describe("POST /api/test/shop", () => {
    * counter must keep under "Still to clear", made through the real check-in.
    */
   it("checks a diver in and then blocks them when asked", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest(["checkedInBlocked"]));
@@ -163,7 +165,7 @@ describe("POST /api/test/shop", () => {
    * concern" line needs a unit off the wall and a return whose words are not the unit's own note.
    */
   it("returns the benched regulator with a concern when asked, and not otherwise", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const calm = z
@@ -202,7 +204,7 @@ describe("POST /api/test/shop", () => {
    * list's waiver word only shows for a holder the shop has no signature for.
    */
   it("lends a mask to someone with no waiver when asked", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const body = z
@@ -227,7 +229,7 @@ describe("POST /api/test/shop", () => {
    * its record shows every outcome band.
    */
   it("leaves one seat on the finished boat with no dock result when asked", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest(["uncountedSeat"]));
@@ -264,7 +266,7 @@ describe("POST /api/test/shop", () => {
    * **A full boat nobody has counted the crew on**: the station's warning needs every seat aboard.
    */
   it("boards every seat on the next boat, checked in or not, and counts no crew", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     const now = nowDate();
     const nextOf = async () => {
@@ -297,7 +299,7 @@ describe("POST /api/test/shop", () => {
 
   describe("the facts list (issue #2759)", () => {
     it("refuses a name nobody knows, and says which names there are", async () => {
-      const { db } = await seededShopContext();
+      const { db } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const response = await POST(seedRequest(["troublePanels", "gearOutt"]));
@@ -310,7 +312,7 @@ describe("POST /api/test/shop", () => {
     }, 60_000);
 
     it("writes nothing for an empty list", async () => {
-      const { db, shop } = await seededShopContext();
+      const { db, shop } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const response = await POST(seedRequest());
@@ -320,7 +322,7 @@ describe("POST /api/test/shop", () => {
     }, 60_000);
 
     it("writes the back-office panels when the set is named, and not otherwise", async () => {
-      const { db, shop } = await seededShopContext();
+      const { db, shop } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       expect((await POST(seedRequest(["gearOut"]))).status).toBe(200);
@@ -344,7 +346,7 @@ describe("POST /api/test/shop", () => {
 
   describe("the door's grammar (issue #2759)", () => {
     it("refuses arguments a fact does not take, and a fact that needs some without them", async () => {
-      const { db } = await seededShopContext();
+      const { db } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const response = await POST(
@@ -373,7 +375,7 @@ describe("POST /api/test/shop", () => {
     });
 
     it("refuses a private fact on the canonical demo, and writes nothing", async () => {
-      const { db, shop } = await seededShopContext();
+      const { db, shop } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const response = await POST(seedRequest(["troublePanels", "todayCatchUp"]));
@@ -388,7 +390,7 @@ describe("POST /api/test/shop", () => {
     ])(
       "keeps $name fleet settings out of later canonical captures",
       async (fact) => {
-        const { db, shop } = await seededShopContext();
+        const { db, shop } = ctx;
         vi.mocked(getDb).mockResolvedValue(db);
         const fleet = () =>
           db
@@ -409,7 +411,7 @@ describe("POST /api/test/shop", () => {
     );
 
     it("writes to another demo shop by slug, and refuses it once it is real", async () => {
-      const { db, shop } = await seededShopContext();
+      const { db, shop } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
       await db.update(shops).set({ slug: "operational-private-demo" }).where(eq(shops.id, shop.id));
 
@@ -435,7 +437,7 @@ describe("POST /api/test/shop", () => {
     }, 60_000);
 
     it("mints a shop of the test's own, writes the facts to it, and its teardown drops it", async () => {
-      const { db, shop: canonical } = await seededShopContext();
+      const { db, shop: canonical } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const response = await POST(
@@ -471,7 +473,7 @@ describe("POST /api/test/shop", () => {
     }, 60_000);
 
     it("drops a real-shaped mint, which only this server may", async () => {
-      const { db } = await seededShopContext();
+      const { db } = ctx;
       vi.mocked(getDb).mockResolvedValue(db);
 
       const minted = await POST(

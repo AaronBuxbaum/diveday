@@ -296,12 +296,15 @@ const nextConfig: NextConfig = {
   //
   // Vercel's 8 GB builder cannot hold TypeScript 7's checker (peak near 7.7 GB;
   // exit 137, 2026-11-05), so Vercel runs no typecheck. CI typechecks every
-  // commit and the deploy gate builds only green ones. CI's required build
-  // retains Next's full application/generated-type check; safeguards checks
-  // the independent service worker, or both programs when no build runs.
-  ...(process.env.VERCEL === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
+  // commit and the deploy gate builds only green ones. The e2e build skips it
+  // too: every browser job waits for that build, and the safeguards job runs
+  // the same check on the same generated route types (scripts/typecheck-ci.mjs).
+  ...(process.env.VERCEL === "1" || isE2EBuild ? { typescript: { ignoreBuildErrors: true } } : {}),
   experimental: {
     useTypeScriptCli: true,
+    // CI never restores `.next/cache` (.github/workflows/ci.yml, the build job),
+    // so writing its 700 MB only made the browser jobs wait.
+    ...(isE2EBuild ? { turbopackFileSystemCacheForBuild: false } : {}),
     // Static-generation workers only need to be serialized when they'd share
     // one file-backed PGlite database (src/db/client.ts): a real DATABASE_URL
     // (production/preview) is a pooled connection built for concurrent

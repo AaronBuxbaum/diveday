@@ -104,28 +104,13 @@ export function BackupsSection({
           }
         >
           {destination ? (
-            <div className="space-y-2 text-sm">
-              <p className="font-medium wrap-anywhere">
-                {destination.prefix
-                  ? `${destination.bucket}/${destination.prefix}`
-                  : destination.bucket}
-              </p>
-              <p>
-                {t("backup.status.lastDelivered")}:{" "}
-                {destination.verifiedAt
-                  ? formatDateTimeTz(destination.verifiedAt, locale, timeZone)
-                  : t("backup.status.never")}
-              </p>
-              {latestDelivery ? (
-                <p>
-                  {t("backup.status.latestResult")}: {statusText(t, latestDelivery.status)} ·{" "}
-                  {formatDateTimeTz(latestDelivery.startedAt, locale, timeZone)}
-                </p>
-              ) : null}
-              {latestDelivery?.status === "failed" ? (
-                <p className="text-danger">{deliveryErrorText(t, latestDelivery.errorCode)}</p>
-              ) : null}
-            </div>
+            <DestinationStanding
+              destination={destination}
+              latestDelivery={latestDelivery}
+              locale={locale}
+              timeZone={timeZone}
+              t={t}
+            />
           ) : (
             <p className="text-sm text-muted">{t("backup.status.notConfiguredDescription")}</p>
           )}
@@ -156,94 +141,7 @@ export function BackupsSection({
           </summary>
           <div className="border-t border-border p-5 sm:p-6">
             <p className="mb-4 text-sm text-muted">{t("backup.form.description")}</p>
-            <FieldGrid as="form" action={saveBackupDestinationAction} columns={2}>
-              <Field
-                label={t("backup.form.endpointLabel")}
-                description={t("backup.form.endpointHint")}
-                className="sm:col-span-2"
-              >
-                <input
-                  name="endpoint"
-                  type="url"
-                  required
-                  maxLength={500}
-                  defaultValue={destination?.endpoint ?? ""}
-                  placeholder="https://accountid.r2.cloudflarestorage.com"
-                  className={controlClass}
-                />
-              </Field>
-              <Field
-                label={t("backup.form.regionLabel")}
-                // The code is wrapped rather than spelled with non-breaking
-                // hyphens: a staffer copies it into the field below, and a
-                // U+2011 would paste as a different character.
-                description={t.rich("backup.form.regionHint", {
-                  nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
-                })}
-              >
-                <input
-                  name="region"
-                  required
-                  maxLength={100}
-                  defaultValue={destination?.region ?? ""}
-                  placeholder="auto"
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("backup.form.bucketLabel")}>
-                <input
-                  name="bucket"
-                  required
-                  maxLength={200}
-                  defaultValue={destination?.bucket ?? ""}
-                  placeholder="dive-shop-backups"
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("backup.form.prefixLabel")} hint={t("backup.form.optionalHint")}>
-                <input
-                  name="prefix"
-                  maxLength={200}
-                  defaultValue={destination?.prefix ?? ""}
-                  placeholder="diveday"
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("backup.form.accessKeyIdLabel")}>
-                <input
-                  name="accessKeyId"
-                  required
-                  maxLength={200}
-                  autoComplete="off"
-                  defaultValue={destination?.accessKeyId ?? ""}
-                  className={controlClass}
-                />
-              </Field>
-              {/* Write-only, deliberately: no defaultValue, ever. The stored secret
-              is sealed and there is no code path that could put it back into
-              this page — blank on an update means "keep what is stored". */}
-              <Field
-                label={t("backup.form.secretLabel")}
-                description={
-                  destination ? t("backup.form.secretKeepHint") : t("backup.form.secretHint")
-                }
-                className="sm:col-span-2"
-              >
-                <input
-                  name="secretAccessKey"
-                  required={!destination}
-                  type="password"
-                  maxLength={500}
-                  autoComplete="new-password"
-                  className={controlClass}
-                />
-              </Field>
-              <FieldActions>
-                <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
-                  {t("backup.form.submit")}
-                </SubmitButton>
-              </FieldActions>
-            </FieldGrid>
+            <DestinationForm destination={destination} t={t} />
           </div>
         </SectionCard>
 
@@ -262,95 +160,13 @@ export function BackupsSection({
             // `nested`, neither does a fill or a shadow of its own.
             <EmptyState title={t("backup.history.empty")} icon={false} nested />
           ) : (
-            <>
-              {/* **One stacked block per delivery, at every width.** The
-                date on its own line, then run, outcome and size together, then
-                the details on a line of their own. A shop opens this list to
-                find out that last Monday's backup did not land, so the reason
-                has to be on screen without a guessed gesture
-                (FU-20260811-backup-delivery-history-clips-on-a-phone).
-
-                It was a five-column table from `xl` (K-143), and that table
-                never had the room: the settings pane is about 610px at 1280,
-                the stamp, run, outcome and size take 544 of it, and Details,
-                a 40-character object key or a failure sentence, broke one
-                syllable per line in what was left ("dive day/ dive day- back up-b lue-…"). The stack gives it the row.
-
-                Still a table, so each delivery stays a row and each value a
-                cell to assistive tech and to the e2e specs that read them; the
-                headings stay for a screen reader, and only the layout is a
-                stack. Every value exists once in the DOM.
-
-                `flush` inside this card: no card-on-card shadow or second
-                bg-surface; a thin border stays as the boundary, the same nested
-                treatment as the import preview. */}
-              <Table flush shellClassName="rounded-inset border border-border">
-                <THead className="sr-only">
-                  <Th>{t("backup.history.when")}</Th>
-                  <Th>{t("backup.history.kind")}</Th>
-                  <Th>{t("backup.history.outcome")}</Th>
-                  <Th numeric>{t("backup.history.size")}</Th>
-                  <Th>{t("backup.history.details")}</Th>
-                </THead>
-                <TBody className="block">
-                  {deliveries.rows.map((delivery) => (
-                    <tr
-                      key={delivery.id}
-                      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3"
-                    >
-                      <Td pad={false} align="baseline" className="basis-full font-medium">
-                        {formatDateTimeTz(delivery.startedAt, locale, timeZone)}
-                      </Td>
-                      <Td pad={false} align="baseline" className="text-muted">
-                        {delivery.trigger === "scheduled"
-                          ? t("backup.history.trigger.scheduled")
-                          : t("backup.history.trigger.manual")}
-                      </Td>
-                      <Td pad={false} align="baseline">
-                        <Badge tone={STATUS_TONE[delivery.status]}>
-                          {statusText(t, delivery.status)}
-                        </Badge>
-                      </Td>
-                      <Td pad={false} align="baseline" className="text-muted tabular-nums">
-                        {delivery.byteCount === null
-                          ? "—"
-                          : formatByteSize(delivery.byteCount, locale)}
-                      </Td>
-                      <Td pad={false} muted align="baseline" className="basis-full">
-                        {delivery.status === "failed" ? (
-                          deliveryErrorText(t, delivery.errorCode)
-                        ) : delivery.status === "superseded" ? (
-                          <span>
-                            {t("backup.history.supersededDetails")}
-                            {delivery.objectKey ? (
-                              <>
-                                <br />
-                                <span className="font-mono text-xs [overflow-wrap:anywhere]">
-                                  {delivery.objectKey}
-                                </span>
-                              </>
-                            ) : null}
-                          </span>
-                        ) : delivery.objectKey ? (
-                          <span className="font-mono text-xs [overflow-wrap:anywhere]">
-                            {delivery.objectKey}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
-                    </tr>
-                  ))}
-                </TBody>
-              </Table>
-              <Pager
-                page={deliveries.page}
-                pageCount={deliveries.pageCount}
-                href={(nextPage) => `${basePath}?page=${nextPage}#backups`}
-                words={staffPagerWords(t)}
-                total={t("backup.history.total", { count: deliveries.total })}
-              />
-            </>
+            <DeliveryHistory
+              deliveries={deliveries}
+              basePath={basePath}
+              locale={locale}
+              timeZone={timeZone}
+              t={t}
+            />
           )}
         </SectionCard>
 
@@ -373,5 +189,238 @@ export function BackupsSection({
         ) : null}
       </div>
     </section>
+  );
+}
+
+function DestinationStanding({
+  destination,
+  latestDelivery,
+  locale,
+  timeZone,
+  t,
+}: {
+  destination: NonNullable<BackupDestination>;
+  latestDelivery: ShopBackupDelivery | null;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="font-medium wrap-anywhere">
+        {destination.prefix ? `${destination.bucket}/${destination.prefix}` : destination.bucket}
+      </p>
+      <p>
+        {t("backup.status.lastDelivered")}:{" "}
+        {destination.verifiedAt
+          ? formatDateTimeTz(destination.verifiedAt, locale, timeZone)
+          : t("backup.status.never")}
+      </p>
+      {latestDelivery ? (
+        <p>
+          {t("backup.status.latestResult")}: {statusText(t, latestDelivery.status)} ·{" "}
+          {formatDateTimeTz(latestDelivery.startedAt, locale, timeZone)}
+        </p>
+      ) : null}
+      {latestDelivery?.status === "failed" ? (
+        <p className="text-danger">{deliveryErrorText(t, latestDelivery.errorCode)}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function DestinationForm({
+  destination,
+  t,
+}: {
+  destination: BackupDestination;
+  t: StaffTranslator;
+}) {
+  return (
+    <FieldGrid as="form" action={saveBackupDestinationAction} columns={2}>
+      <Field
+        label={t("backup.form.endpointLabel")}
+        description={t("backup.form.endpointHint")}
+        className="sm:col-span-2"
+      >
+        <input
+          name="endpoint"
+          type="url"
+          required
+          maxLength={500}
+          defaultValue={destination?.endpoint ?? ""}
+          placeholder="https://accountid.r2.cloudflarestorage.com"
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("backup.form.regionLabel")}
+        // The code is wrapped rather than spelled with non-breaking
+        // hyphens: a staffer copies it into the field below, and a
+        // U+2011 would paste as a different character.
+        description={t.rich("backup.form.regionHint", {
+          nowrap: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
+        })}
+      >
+        <input
+          name="region"
+          required
+          maxLength={100}
+          defaultValue={destination?.region ?? ""}
+          placeholder="auto"
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("backup.form.bucketLabel")}>
+        <input
+          name="bucket"
+          required
+          maxLength={200}
+          defaultValue={destination?.bucket ?? ""}
+          placeholder="dive-shop-backups"
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("backup.form.prefixLabel")} hint={t("backup.form.optionalHint")}>
+        <input
+          name="prefix"
+          maxLength={200}
+          defaultValue={destination?.prefix ?? ""}
+          placeholder="diveday"
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("backup.form.accessKeyIdLabel")}>
+        <input
+          name="accessKeyId"
+          required
+          maxLength={200}
+          autoComplete="off"
+          defaultValue={destination?.accessKeyId ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      {/* Write-only, deliberately: no defaultValue, ever. The stored secret
+              is sealed and there is no code path that could put it back into
+              this page — blank on an update means "keep what is stored". */}
+      <Field
+        label={t("backup.form.secretLabel")}
+        description={destination ? t("backup.form.secretKeepHint") : t("backup.form.secretHint")}
+        className="sm:col-span-2"
+      >
+        <input
+          name="secretAccessKey"
+          required={!destination}
+          type="password"
+          maxLength={500}
+          autoComplete="new-password"
+          className={controlClass}
+        />
+      </Field>
+      <FieldActions>
+        <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+          {t("backup.form.submit")}
+        </SubmitButton>
+      </FieldActions>
+    </FieldGrid>
+  );
+}
+
+function DeliveryHistory({
+  deliveries,
+  basePath,
+  locale,
+  timeZone,
+  t,
+}: {
+  deliveries: BackupDeliveries;
+  basePath: string;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <>
+      {/* **One stacked block per delivery, at every width.** The
+                date on its own line, then run, outcome and size together, then
+                the details on a line of their own. A shop opens this list to
+                find out that last Monday's backup did not land, so the reason
+                has to be on screen without a guessed gesture
+                (FU-20260811-backup-delivery-history-clips-on-a-phone).
+
+                It was a five-column table from `xl` (K-143), and that table
+                never had the room: the settings pane is about 610px at 1280,
+                the stamp, run, outcome and size take 544 of it, and Details,
+                a 40-character object key or a failure sentence, broke one
+                syllable per line in what was left ("dive day/ dive day- back up-b lue-…"). The stack gives it the row.
+
+                Still a table, so each delivery stays a row and each value a
+                cell to assistive tech and to the e2e specs that read them; the
+                headings stay for a screen reader, and only the layout is a
+                stack. Every value exists once in the DOM.
+
+                `flush` inside this card: no card-on-card shadow or second
+                bg-surface; a thin border stays as the boundary, the same nested
+                treatment as the import preview. */}
+      <Table flush shellClassName="rounded-inset border border-border">
+        <THead className="sr-only">
+          <Th>{t("backup.history.when")}</Th>
+          <Th>{t("backup.history.kind")}</Th>
+          <Th>{t("backup.history.outcome")}</Th>
+          <Th numeric>{t("backup.history.size")}</Th>
+          <Th>{t("backup.history.details")}</Th>
+        </THead>
+        <TBody className="block">
+          {deliveries.rows.map((delivery) => (
+            <tr key={delivery.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3">
+              <Td pad={false} align="baseline" className="basis-full font-medium">
+                {formatDateTimeTz(delivery.startedAt, locale, timeZone)}
+              </Td>
+              <Td pad={false} align="baseline" className="text-muted">
+                {delivery.trigger === "scheduled"
+                  ? t("backup.history.trigger.scheduled")
+                  : t("backup.history.trigger.manual")}
+              </Td>
+              <Td pad={false} align="baseline">
+                <Badge tone={STATUS_TONE[delivery.status]}>{statusText(t, delivery.status)}</Badge>
+              </Td>
+              <Td pad={false} align="baseline" className="text-muted tabular-nums">
+                {delivery.byteCount === null ? "—" : formatByteSize(delivery.byteCount, locale)}
+              </Td>
+              <Td pad={false} muted align="baseline" className="basis-full">
+                {delivery.status === "failed" ? (
+                  deliveryErrorText(t, delivery.errorCode)
+                ) : delivery.status === "superseded" ? (
+                  <span>
+                    {t("backup.history.supersededDetails")}
+                    {delivery.objectKey ? (
+                      <>
+                        <br />
+                        <span className="font-mono text-xs [overflow-wrap:anywhere]">
+                          {delivery.objectKey}
+                        </span>
+                      </>
+                    ) : null}
+                  </span>
+                ) : delivery.objectKey ? (
+                  <span className="font-mono text-xs [overflow-wrap:anywhere]">
+                    {delivery.objectKey}
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </Td>
+            </tr>
+          ))}
+        </TBody>
+      </Table>
+      <Pager
+        page={deliveries.page}
+        pageCount={deliveries.pageCount}
+        href={(nextPage) => `${basePath}?page=${nextPage}#backups`}
+        words={staffPagerWords(t)}
+        total={t("backup.history.total", { count: deliveries.total })}
+      />
+    </>
   );
 }

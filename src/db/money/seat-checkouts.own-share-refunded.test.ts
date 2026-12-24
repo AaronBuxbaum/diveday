@@ -11,6 +11,7 @@ import {
   attributeUnattributedRefund,
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -23,7 +24,7 @@ const DEPOSIT = 5_000;
 
 it("holds nothing on a seat whose half of the party deposit and whose invoice both went back", async () => {
   const ctx = await checkoutContext();
-  const sam = ctx.bookingIds[1] as string;
+  const sam = ctx.bookingIds[1];
   const { db, shop } = ctx;
   await db
     .update(tripsWithDeleted)
@@ -80,7 +81,7 @@ it("holds nothing on a seat whose half of the party deposit and whose invoice bo
     fakeInvoicing(),
   );
   if (!invoiced.ok) throw new Error(invoiced.reason);
-  const stripeInvoiceId = invoiced.order.stripeInvoiceId as string;
+  const stripeInvoiceId = mustExist(invoiced.order.stripeInvoiceId, "a Stripe invoice id");
   await applyInvoicePaid(db, { stripeInvoiceId, amountPaidCents: PRICE });
   await recordOrderPaymentIntent(db, { stripeInvoiceId, paymentIntentId: "pi_sam_invoice" });
   advanceClock();

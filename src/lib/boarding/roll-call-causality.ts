@@ -73,7 +73,6 @@ export type RollCallProjection = {
   conflict: boolean;
   frontier: string[];
   orderingUnknown: boolean;
-  /** A conflict cannot close a checkpoint even when its risk status is aboard. */
 };
 
 function causalEvidenceFrontier(

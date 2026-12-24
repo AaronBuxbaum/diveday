@@ -4,7 +4,8 @@
 - **Date:** 2026-10-24
 - **Amends:** [20260815-per-test-private-shops](20260815-per-test-private-shops.md) (how the
   per-test reset is served, not what it restores)
-- **Amended by:** [20261120-e2e-purge-settles-by-set](20261120-e2e-purge-settles-by-set.md) (the purge)
+- **Amended by:** [20261120-e2e-purge-settles-by-set](20261120-e2e-purge-settles-by-set.md) (the purge),
+  [20261223-e2e-servers-start-from-a-built-database](20261223-e2e-servers-start-from-a-built-database.md) (boot)
 
 ## Context
 

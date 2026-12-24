@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
-import { departureOpenToDiver } from "@/db/bookings/interest-offers";
+import { departuresOpenToDivers } from "@/db/bookings/open-departures";
 import type { AppDb } from "@/db/client";
 import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
@@ -12,8 +12,6 @@ import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 export const REBOOK_WINDOW_MS = 24 * HOUR_MS;
 
 const REBOOK_HORIZON_MS = 7 * DAY_MS;
-
-const REBOOK_STEP = 4;
 
 export type SailedRebooking =
   | { kind: "booked"; tripId: string; startsAt: Date }
@@ -132,40 +130,30 @@ export async function sailedRebooking(
     ...ahead.filter((candidate) => !similarIds.has(candidate.id)),
   ];
 
-  const openDayFor = new Map<string, SailedRebooking | null>();
-  await Promise.all(
-    personIds
-      .filter((personId) => !laterByPerson.has(personId))
-      .map(async (personId) => {
-        for (let start = 0; start < ranked.length; start += REBOOK_STEP) {
-          const step = ranked.slice(start, start + REBOOK_STEP);
-          const open = await Promise.all(
-            step.map((candidate) =>
-              departureOpenToDiver(db, { shopId, tripId: candidate.id, personId, now }),
-            ),
-          );
-          const index = open.indexOf(true);
-          const found = index >= 0 ? step[index] : undefined;
-          if (found) {
-            openDayFor.set(personId, {
-              kind: "open",
-              tripId: found.id,
-              title: found.title,
-              startsAt: found.startsAt,
-              seatsLeft: Math.max(0, found.sellableCapacity - found.booked),
-            });
-            return;
-          }
-        }
-        openDayFor.set(personId, null);
-      }),
-  );
+  const openFor = await departuresOpenToDivers(db, {
+    shopId,
+    tripIds: ranked.map((candidate) => candidate.id),
+    personIds: personIds.filter((personId) => !laterByPerson.has(personId)),
+    now,
+  });
+  const openDayFor = (personId: string): SailedRebooking | null => {
+    const open = openFor.get(personId);
+    const found = ranked.find((candidate) => open?.has(candidate.id));
+    if (!found) return null;
+    return {
+      kind: "open",
+      tripId: found.id,
+      title: found.title,
+      startsAt: found.startsAt,
+      seatsLeft: Math.max(0, found.sellableCapacity - found.booked),
+    };
+  };
 
   for (const seat of seats) {
     const booked = laterByPerson.get(seat.personId);
-    const next: SailedRebooking | null | undefined = booked
+    const next: SailedRebooking | null = booked
       ? { kind: "booked", tripId: booked.tripId, startsAt: booked.startsAt }
-      : openDayFor.get(seat.personId);
+      : openDayFor(seat.personId);
     if (next) {
       result.set(seat.bookingId, { personId: seat.personId, personName: seat.personName, next });
     }

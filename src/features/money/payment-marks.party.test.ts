@@ -36,16 +36,16 @@ async function aPartyOfThree() {
     email: "nora-party-pay@example.com",
   });
   if (!lead.ok) throw new Error(`lead booking failed: ${lead.reason}`);
-  const seats: string[] = [];
-  for (const seatName of ["Ada Quinn", "Milo Quinn"]) {
+  const seat = async (seatName: string) => {
     const added = await addPartySeat(db, {
       shopId: shop.id,
       leadBookingId: lead.bookingId,
       seatName,
     });
     if (!added.ok) throw new Error(`seat ${seatName} refused`);
-    seats.push(added.bookingId);
-  }
+    return added.bookingId;
+  };
+  const seats: [string, string] = [await seat("Ada Quinn"), await seat("Milo Quinn")];
   const [leadRow] = await db
     .select({ personId: bookings.personId })
     .from(bookings)
@@ -83,18 +83,18 @@ describe("markPartyPaid", () => {
     const result = await markPartyPaid(db, { ...base, amountCents: FARE + 5_000 });
     expect(result).toMatchObject({ kind: "split", unspentCents: FARE * 3 - FARE - 5_000 });
     expect(await held(leadId)).toEqual({ status: "paid", amountCents: FARE });
-    expect(await held(seatIds[0] as string)).toEqual({
+    expect(await held(seatIds[0])).toEqual({
       status: "deposit_paid",
       amountCents: 5_000,
     });
-    expect(await held(seatIds[1] as string)).toBeNull();
+    expect(await held(seatIds[1])).toBeNull();
   });
 
   it("adds to a deposit already taken by hand instead of replacing it", async () => {
     const { seatIds, base, db, shop, leadId } = await aPartyOfThree();
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: seatIds[0] as string,
+      bookingId: seatIds[0],
       status: "deposit_paid",
       currency: "usd" as const,
       amountCents: 3_000,
@@ -107,8 +107,8 @@ describe("markPartyPaid", () => {
       amountCents: FARE + 9_000 + 1_000,
     });
     expect(await held(leadId)).toEqual({ status: "paid", amountCents: FARE });
-    expect(await held(seatIds[0] as string)).toEqual({ status: "paid", amountCents: FARE });
-    expect(await held(seatIds[1] as string)).toEqual({
+    expect(await held(seatIds[0])).toEqual({ status: "paid", amountCents: FARE });
+    expect(await held(seatIds[1])).toEqual({
       status: "deposit_paid",
       amountCents: 1_000,
     });
@@ -125,7 +125,7 @@ describe("markPartyPaid", () => {
     const { leadId, seatIds, base, db, shop } = await aPartyOfThree();
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: seatIds[1] as string,
+      bookingId: seatIds[1],
       status: "deposit_paid",
       currency: "usd" as const,
       amountCents: 2_000,
@@ -137,12 +137,12 @@ describe("markPartyPaid", () => {
     // Nothing landed on the seats that could have taken it, and the online
     // payment still points at its Stripe record.
     expect(await held(leadId)).toBeNull();
-    expect((await getBookingPayment(db, shop.id, seatIds[1] as string))?.provider).toBe("stripe");
+    expect((await getBookingPayment(db, shop.id, seatIds[1]))?.provider).toBe("stripe");
   });
 
   it("pays a Stripe deposit's remaining balance without replacing its captured pointer", async () => {
     const { leadId, seatIds, base, db, shop } = await aPartyOfThree();
-    const seat = seatIds[1] as string;
+    const seat = seatIds[1];
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId: seat,
@@ -174,7 +174,7 @@ describe("markPartyPaid", () => {
     const { leadId, seatIds, base, db, shop } = await aPartyOfThree();
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: seatIds[0] as string,
+      bookingId: seatIds[0],
       status: "paid",
       currency: "usd" as const,
       amountCents: FARE,
@@ -188,8 +188,8 @@ describe("markPartyPaid", () => {
     });
     expect(result.kind).toBe("split");
     expect(await held(leadId)).toEqual({ status: "paid", amountCents: FARE });
-    expect((await getBookingPayment(db, shop.id, seatIds[0] as string))?.provider).toBe("stripe");
-    expect(await held(seatIds[1] as string)).toEqual({ status: "paid", amountCents: FARE });
+    expect((await getBookingPayment(db, shop.id, seatIds[0]))?.provider).toBe("stripe");
+    expect(await held(seatIds[1])).toEqual({ status: "paid", amountCents: FARE });
   });
 
   it("says so when no seat owes anything", async () => {
@@ -224,7 +224,7 @@ describe("markPartyPaid", () => {
   it("does not pay a cancelled seat", async () => {
     const { base, db, seatIds, shop } = await aPartyOfThree();
     const { cancelBooking } = await import("@/db/bookings/bookings");
-    await cancelBooking(db, shop.id, seatIds[1] as string);
+    await cancelBooking(db, shop.id, seatIds[1]);
     const result = await markPartyPaid(db, { ...base, amountCents: FARE * 3 });
     expect(result).toEqual({ kind: "over", owedCents: FARE * 2 });
   });
@@ -287,7 +287,7 @@ describe("paymentMarkFactsForTrip", () => {
     });
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: seatIds[0] as string,
+      bookingId: seatIds[0],
       status: "deposit_paid",
       currency: "usd" as const,
       amountCents: 3_000,
@@ -295,11 +295,11 @@ describe("paymentMarkFactsForTrip", () => {
     });
     const facts = await paymentMarkFactsForTrip(db, shop.id, trip.id);
     expect(facts.get(leadId)).toMatchObject({ depositUnrecorded: true, balanceOwedCents: null });
-    expect(facts.get(seatIds[0] as string)).toMatchObject({
+    expect(facts.get(seatIds[0])).toMatchObject({
       depositUnrecorded: false,
       balanceOwedCents: FARE - 3_000,
     });
-    expect(facts.get(seatIds[1] as string)).toMatchObject({
+    expect(facts.get(seatIds[1])).toMatchObject({
       depositUnrecorded: false,
       balanceOwedCents: FARE,
     });
