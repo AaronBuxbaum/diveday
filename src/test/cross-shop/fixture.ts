@@ -551,7 +551,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   return {
-    reopenedLeadBookingId: await reopenPartyLead(db, a, tripId),
+    reopenedLeadBookingId: await reopenPartyLead(db, a, tripId, text(picked.bookingId)),
     token: session.token,
     sendId: held.id,
     reportId: report.reportId,
@@ -615,7 +615,12 @@ async function assignCourseCode(db: AppDb, a: Shop, picked: Record<string, unkno
   });
 }
 
-async function reopenPartyLead(db: AppDb, a: Shop, tripId: string): Promise<string> {
+async function reopenPartyLead(
+  db: AppDb,
+  a: Shop,
+  tripId: string,
+  leadBookingId: string,
+): Promise<string> {
   const [lead, member] = await db
     .select({ id: bookings.id })
     .from(bookings)
@@ -626,9 +631,10 @@ async function reopenPartyLead(db: AppDb, a: Shop, tripId: string): Promise<stri
         isNull(bookings.partyLeadBookingId),
       ),
     )
-    .orderBy(desc(bookings.id))
+    .orderBy(desc(eq(bookings.id, leadBookingId)), desc(bookings.id))
     .limit(2);
-  if (!lead || !member) throw new Error("cross-shop fixture: no two seats to make a party of");
+  if (lead?.id !== leadBookingId || !member)
+    throw new Error("cross-shop fixture: no two seats to make a party of");
   await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, lead.id));
   await db.update(bookings).set({ partyLeadBookingId: lead.id }).where(eq(bookings.id, member.id));
   return lead.id;

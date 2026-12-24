@@ -305,6 +305,32 @@ describe("a superseded hold (issue #3780)", () => {
     );
     expect(summary.waiversSkippedMedicalHold).toBe(0);
   });
+
+  it("adds no imported release over a cleared referral that still stands, so the physician's date keeps its own year", async () => {
+    const { db, shop, importer, person, template } = await heldDiver(
+      "cleared.standing@example.com",
+      "Cleared Cora",
+    );
+    const signedAt = new Date(nowDate().getTime() - 60 * 60 * 1000);
+    const evaluatedOn = new Date(nowDate().getTime() - 300 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    await db.insert(waiverRecords).values({
+      ...heldRecord({ shopId: shop.id, personId: person.id, bookingId: null, template, signedAt }),
+      supersededAt: null,
+      medicalClearedAt: signedAt,
+      medicalClearedByPersonId: importer,
+      medicalClearanceEvaluatedOn: evaluatedOn,
+      medicalClearancePhysicianName: "Dr. Ruiz",
+    });
+    const summary = await commitContactImport(
+      db,
+      shop.id,
+      prepareContactImport(`full_name,email,waiver_accepted\nCleared Cora,${person.email},yes`),
+      importer,
+    );
+    expect(summary).toMatchObject({ waiversAdded: 0, waiversSkippedExisting: 1 });
+  });
 });
 
 /**
