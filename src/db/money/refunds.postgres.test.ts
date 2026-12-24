@@ -592,7 +592,7 @@ describePostgres("booking refunds under real concurrency", () => {
     const gate = await holdRowLock(pg, bookingRowLock(bookingId));
     answer();
     await waitForLockWaiters(pg.db, 1);
-    const free = await pg.db.execute(
+    const free = await pg.db.execute<{ id: string }>(
       sql`select id from booking_checkouts where shop_id = ${shopId} for update skip locked`,
     );
     await gate.release();
