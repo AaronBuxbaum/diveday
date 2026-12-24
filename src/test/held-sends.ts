@@ -2,7 +2,7 @@ import { and, eq, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { heldSendValues } from "@/db/messages/held-send-rows";
 import { notificationSendQueue } from "@/db/schema";
-import type { HeldSendPayload } from "@/lib/messages/held-sends";
+import { type HeldSendPayload, heldSendPayloadSchema } from "@/lib/messages/held-sends";
 
 /**
  * Held sends as a test reads them: the send-queue rows still
@@ -21,7 +21,7 @@ export type HeldRow = {
 
 function intentOf(row: typeof notificationSendQueue.$inferSelect): HeldSendPayload {
   if (!row.intent) throw new Error(`queue row ${row.id} holds no send`);
-  return row.intent;
+  return heldSendPayloadSchema.parse(row.intent);
 }
 
 function heldWhere(match: { id?: string; shopId?: string; kind?: string }): SQL {

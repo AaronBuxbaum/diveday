@@ -8,7 +8,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -22,7 +21,7 @@ import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
-import { jsonOf, textList } from "./json";
+import { jsonOf, scalarRecord, textList } from "./json";
 
 /** Stripe's subscription statuses, as stored. */
 export const stripeSubscriptionStatus = pgEnum(
@@ -192,7 +191,7 @@ export const collectionEntries = pgTable(
     amountCents: integer("amount_cents").notNull(),
     reversesEntryId: bigint("reverses_entry_id", { mode: "number" }),
     /** The exact source facts used, not a future reread. */
-    evidence: jsonb("evidence").$type<Record<string, number | string | boolean | null>>().notNull(),
+    evidence: jsonOf("evidence", scalarRecord).notNull(),
     /** First exact checkout evidence keeps its completion time. */
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),

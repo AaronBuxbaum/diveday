@@ -50,7 +50,7 @@ export async function recordAssistResult(
     shopId: string;
     feature: string;
     subjectKey: string;
-    value: unknown;
+    value: Record<string, unknown>;
     inputDigest: string;
   },
 ): Promise<void> {

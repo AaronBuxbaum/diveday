@@ -4,7 +4,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
@@ -13,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { shops } from "./core";
+import { jsonObject, jsonOf } from "./json";
 
 /**
  * **Every Claude call, one row each** (ADR 20261018-claude-assists): the shop cap and platform
@@ -108,7 +108,7 @@ export const assistResults = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     feature: text("feature").notNull(),
     subjectKey: text("subject_key").notNull(),
-    value: jsonb("value").notNull(),
+    value: jsonOf("value", jsonObject).notNull(),
     inputDigest: text("input_digest").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),

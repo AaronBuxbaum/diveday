@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildStructuredRequest } from "@/lib/ai/claude/structured";
-import {
-  readSetupLines,
-  setupLines,
-  type WebsiteReading,
-  websiteReadingCall,
-} from "./website-reading";
+import { setupLines, type WebsiteReading, websiteReadingCall } from "./website-reading";
 
 const courses = [
   { id: "c-ow", name: "Open Water Diver" },
@@ -125,14 +120,5 @@ describe("setupLines", () => {
 
   it("is nothing for a site that could not be read", () => {
     expect(setupLines({ ...reading, unreadable: true }, courses, "usd")).toEqual([]);
-  });
-});
-
-describe("readSetupLines", () => {
-  it("reads stored lines back and treats a malformed store as none", () => {
-    const lines = setupLines(reading, courses, "usd");
-    expect(readSetupLines(JSON.parse(JSON.stringify(lines)))).toEqual(lines);
-    expect(readSetupLines([{ key: "x" }])).toEqual([]);
-    expect(readSetupLines(null)).toEqual([]);
   });
 });

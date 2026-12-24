@@ -3,7 +3,6 @@ import {
   bigint,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -15,7 +14,7 @@ import {
 import { z } from "zod";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { jsonOf } from "./json";
+import { jsonObject, jsonOf, textRecord } from "./json";
 
 export const shopBackupDestinations = pgTable("shop_backup_destinations", {
   /** One per shop; reconfiguring is an upsert. */
@@ -206,7 +205,7 @@ export const integrationOauthStates = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     personId: uuid("person_id").notNull(),
     provider: integrationProvider("provider").notNull(),
-    context: jsonb("context").$type<Record<string, string>>().notNull().default({}),
+    context: jsonOf("context", textRecord).notNull().default({}),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
@@ -229,7 +228,7 @@ export const integrationEvents = pgTable(
     entityType: text("entity_type").notNull(),
     entityId: text("entity_id").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
-    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    payload: jsonOf("payload", jsonObject).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

@@ -5,7 +5,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgSequence,
   pgTable,
@@ -14,11 +13,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { HeldSendPayload } from "@/lib/messages/held-sends";
+import { z } from "zod";
 import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf } from "./json";
 
 /**
  * A one-time bearer link proving a shop controls the front-desk address it typed; it goes to
@@ -240,7 +240,7 @@ export const notificationSendQueue = pgTable(
      * never both. Never retried: a lapsed `processing` claim settles `failed` (`held_send_interrupted`),
      * as some divers may already have it.
      */
-    intent: jsonb("intent").$type<HeldSendPayload>(),
+    intent: jsonOf("intent", z.looseObject({ kind: z.string() })),
     /** Who tapped Send; null once the row settles. */
     actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",

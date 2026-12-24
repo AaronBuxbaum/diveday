@@ -6,7 +6,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -14,12 +13,13 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { DraftFields, FormDraftKind } from "@/lib/platform/form-drafts";
+import type { FormDraftKind } from "@/lib/platform/form-drafts";
 import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
+import { jsonOf, scalarRecord, textRecord } from "./json";
 import { orders } from "./payments";
 import { tripsWithDeleted } from "./trips";
 
@@ -110,7 +110,7 @@ export const activityEvents = pgTable(
      * The **names** the sentence needs, as recorded at the time; erasure rewrites the row to
      * `ACTIVITY_REDACTED`.
      */
-    params: jsonb("params").$type<Record<string, string>>().notNull().default({}),
+    params: jsonOf("params", textRecord).notNull().default({}),
     occurredAt: appNowTimestamp("occurred_at").notNull(),
     /**
      * Write order: `occurred_at` ties within a request and under a frozen clock, and the random `id`
@@ -159,12 +159,8 @@ export const tripChangeEvents = pgTable(
     tripId: uuid("trip_id").notNull(),
     kind: tripChangeEventKind("kind").notNull(),
     source: tripChangeEventSource("source").notNull(),
-    beforeValue: jsonb("before_value")
-      .$type<Record<string, string | number | boolean | null> | null>()
-      .default(null),
-    afterValue: jsonb("after_value")
-      .$type<Record<string, string | number | boolean | null>>()
-      .notNull(),
+    beforeValue: jsonOf("before_value", scalarRecord.nullable()).default(null),
+    afterValue: jsonOf("after_value", scalarRecord).notNull(),
     actorPersonId: uuid("actor_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
@@ -295,7 +291,7 @@ export const formDrafts = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id").notNull(),
     form: text("form").$type<FormDraftKind>().notNull(),
-    fields: jsonb("fields").$type<DraftFields>().notNull(),
+    fields: jsonOf("fields", textRecord).notNull(),
     savedAt: appNowTimestamp("saved_at").notNull(),
   },
   (table) => [
