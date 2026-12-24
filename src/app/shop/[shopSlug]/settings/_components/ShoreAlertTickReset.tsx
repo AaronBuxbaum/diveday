@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { toEmail } from "@/lib/people/email";
 
 /**
  * **A changed address never inherits the old tick** (H-20261014-stale-roll-call-recipients owner review #1).
@@ -24,10 +25,10 @@ export function ShoreAlertTickReset() {
     const consent = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsent"]');
     const consentFor = form?.querySelector<HTMLInputElement>('input[name="shoreAlertConsentFor"]');
     if (!email || !consent || !consentFor) return;
-    const drawnFor = consentFor.value.trim().toLowerCase();
+    const drawnFor = toEmail(consentFor.value);
     if (drawnFor.length === 0) return;
     const onInput = () => {
-      if (email.value.trim().toLowerCase() === drawnFor) return;
+      if (toEmail(email.value) === drawnFor) return;
       consent.checked = false;
       consentFor.value = "";
     };

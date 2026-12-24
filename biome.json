@@ -629,6 +629,16 @@
     },
     {
       "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/people/email.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/emailForm.grit"]
+    },
+    {
+      "includes": [
         "src/app/api/**/*.test.ts",
         "src/app/api/**/*.test.tsx",
         "src/app/actions/**/*.test.ts",
