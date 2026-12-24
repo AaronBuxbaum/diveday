@@ -23,6 +23,7 @@ import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
+import { emailCheck } from "./email-check";
 import { jsonOf } from "./json";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
 import { paymentEventChecks, seatSourceColumns } from "./seat-source";
@@ -760,6 +761,7 @@ export const checkoutsOfEitherPurpose = pgTable(
       sql`${table.paidAfterCloseCents} is null or ${table.paidAfterCloseCents} >= 0`,
     ),
     index("booking_checkouts_stripe_payment_intent_idx").on(table.stripePaymentIntentId),
+    emailCheck("booking_checkouts_customer_email_canonical", table.customerEmail),
     check("booking_checkouts_refunded_nonnegative", sql`${table.refundedCents} >= 0`),
     checkoutCompletedStamped(table),
     index("booking_checkouts_shop_trip_idx").on(table.shopId, table.tripId),

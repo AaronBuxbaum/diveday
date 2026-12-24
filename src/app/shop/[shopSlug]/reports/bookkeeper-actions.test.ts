@@ -9,6 +9,7 @@ import {
   setBookkeeper,
 } from "@/features/money/bookkeeper/store";
 import type { Notification } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
@@ -117,16 +118,16 @@ describe("saveBookkeeperAction", () => {
       status: "confirmation-sent",
     });
     expect(await readBookkeeper(db, shop.id)).toMatchObject({
-      email: "Books@ledger.example",
+      email: "books@ledger.example",
       confirmedAt: null,
     });
     const link = sent.list.find((n) => n.kind === "bookkeeper_confirmation");
-    expect(link).toMatchObject({ to: "Books@ledger.example" });
+    expect(link).toMatchObject({ to: "books@ledger.example" });
     expect(link && "attachments" in link).toBe(false);
     expect(kinds()).not.toContain("bookkeeper_month_end");
     expect(sent.list.filter((n) => n.kind === "bookkeeper_notice")[0]).toMatchObject({
       event: "set",
-      email: "Books@ledger.example",
+      email: "books@ledger.example",
       actorName: "Dana Reyes",
     });
     expect(checkRateLimit.mock.calls.map(([key]) => key)).toContain(
@@ -172,7 +173,7 @@ describe("saveBookkeeperAction", () => {
     await setBookkeeper(db, {
       shopId: shop.id,
       timeZone: shop.timezone,
-      email,
+      email: toEmail(email),
       personId: gone.id,
       now: at,
     });

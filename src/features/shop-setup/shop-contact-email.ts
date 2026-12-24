@@ -51,7 +51,7 @@ function liveToken(token: string, now: Date) {
 /** The shop still names the address this token was minted for. */
 function shopStillNamesAddress() {
   return exists(
-    sql`(select 1 from ${shops} where ${shops.id} = ${shopContactEmailConfirmationTokens.shopId} and lower(${shops.contactEmail}) = ${shopContactEmailConfirmationTokens.email})`,
+    sql`(select 1 from ${shops} where ${shops.id} = ${shopContactEmailConfirmationTokens.shopId} and ${shops.contactEmail} = ${shopContactEmailConfirmationTokens.email})`,
   );
 }
 
@@ -152,9 +152,7 @@ export async function consumeShopContactEmailConfirmation(
       const [stamped] = await tx
         .update(shops)
         .set({ contactEmailConfirmedAt: now })
-        .where(
-          and(eq(shops.id, claimed.shopId), sql`lower(${shops.contactEmail}) = ${claimed.email}`),
-        )
+        .where(and(eq(shops.id, claimed.shopId), eq(shops.contactEmail, claimed.email)))
         .returning({ id: shops.id });
       if (!stamped) throw ADDRESS_CHANGED_UNDER_CLAIM;
       return { shopId: claimed.shopId };

@@ -15,7 +15,7 @@ import { defineAction, land, type NoticeOf } from "@/features/platform/server-ac
 import { issueShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { toDiverLocale } from "@/i18n/settings";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { toEmail } from "@/lib/people/email";
+import { toEmail, toEmailOrNull } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { MAX_EMERGENCY_LINES, normalizeEmergencyReference } from "@/lib/safety/emergency-reference";
 import { nextShoreAlertContact } from "@/lib/safety/shore-alert-contact";
@@ -64,7 +64,7 @@ export const saveEmergencyReferenceAction = defineAction({
     const current = await getShopById(db, shopId);
     const shore = nextShoreAlertContact({
       current: {
-        email: current?.shoreAlertEmail ?? null,
+        email: toEmailOrNull(current?.shoreAlertEmail),
         consentAt: current?.shoreAlertConsentAt ?? null,
         consentByPersonId: current?.shoreAlertConsentByPersonId ?? null,
         confirmedAt: current?.shoreAlertConfirmedAt ?? null,

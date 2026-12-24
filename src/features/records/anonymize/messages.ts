@@ -268,14 +268,14 @@ export async function scrubPiiBlob(
         shoreAlertConsentByPersonId: null,
         shoreAlertConfirmedAt: null,
       })
-      .where(and(eq(shops.id, shopId), sql`lower(${shops.shoreAlertEmail}) = ${address}`))
+      .where(and(eq(shops.id, shopId), eq(shops.shoreAlertEmail, address)))
       .returning({ id: shops.id });
     logFuzzyMatch(ctx, "shore_alert_email", cleared.length);
     // The bookkeeper's address on the same footing.
     const unsent = await tx
       .update(shops)
       .set(BOOKKEEPER_CLEARED)
-      .where(and(eq(shops.id, shopId), sql`lower(${shops.bookkeeperEmail}) = ${address}`))
+      .where(and(eq(shops.id, shopId), eq(shops.bookkeeperEmail, address)))
       .returning({ id: shops.id });
     logFuzzyMatch(ctx, "bookkeeper_email", unsent.length);
     if (unsent.length > 0) ctx.found.bookkeeperCleared = true;

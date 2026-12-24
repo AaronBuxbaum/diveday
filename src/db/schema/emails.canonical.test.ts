@@ -33,8 +33,28 @@ const group = {
   place: "Key Largo",
 };
 const shop = { shop_id: ID };
+const newShop = { name: "Reef", slug: "reef-canonical", timezone: "UTC" };
 const OTHER_NEEDED_COLUMNS: Record<string, Record<string, string>> = {
   "people.email": { ...shop, full_name: "Ana" },
+  "shops.contact_email": newShop,
+  "shops.shore_alert_email": {
+    ...newShop,
+    shore_alert_consent_at: AT,
+    shore_alert_consent_by_person_id: ID,
+  },
+  "shops.bookkeeper_email": newShop,
+  "booking_checkouts.customer_email": {
+    ...shop,
+    purpose: "fare",
+    stripe_account_id: "acct",
+    stripe_session_id: "cs",
+    currency: "usd",
+    amount_per_diver_cents: "1",
+    total_cents: "1",
+    trip_id: ID,
+    checkout_url: "https://stripe.example",
+    expires_at: AT,
+  },
   "user_accounts.email": { person_id: ID },
   "bookings.delivery_email": { ...shop, trip_id: ID, person_id: ID, booked_as: "diver" },
   "setup_requests.email": {
@@ -89,13 +109,6 @@ const OTHER_NEEDED_COLUMNS: Record<string, Record<string, string>> = {
   },
 };
 
-const SHOWN_AS_TYPED = [
-  "shops.contact_email",
-  "shops.shore_alert_email",
-  "shops.bookkeeper_email",
-  "booking_checkouts.customer_email",
-];
-
 const emailColumns = Object.values(schema).flatMap((table) =>
   is(table, PgTable)
     ? Object.values(getColumns(table))
@@ -109,9 +122,7 @@ const emailColumns = Object.values(schema).flatMap((table) =>
 );
 
 it("covers every column that holds an email address", () => {
-  expect([...new Set(emailColumns)].sort()).toEqual(
-    [...Object.keys(OTHER_NEEDED_COLUMNS), ...SHOWN_AS_TYPED].sort(),
-  );
+  expect([...new Set(emailColumns)].sort()).toEqual(Object.keys(OTHER_NEEDED_COLUMNS).sort());
 });
 
 describe.each(Object.entries(OTHER_NEEDED_COLUMNS))("%s", (name, rest) => {
