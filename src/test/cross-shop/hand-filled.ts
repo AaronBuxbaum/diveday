@@ -265,18 +265,6 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
   ],
   [
-    "money/parked-refunds.ts:takeParkedRefundOffSeat",
-    (p) => [
-      { shopId: p.shop.id, bookingId: p.values.checkoutBookingId },
-      { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
-      { id: p.values.holdId, amountCents: 100 },
-    ],
-  ],
-  [
-    "money/parked-refunds.ts:spendParkedRefund",
-    (p) => [p.shop.id, { id: p.values.holdId, amountCents: 100 }, 50],
-  ],
-  [
     "money/parked-refunds.ts:giveBackEmptiedCheckout",
     (p) => [
       p.shop.id,
