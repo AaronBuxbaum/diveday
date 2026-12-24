@@ -58,7 +58,7 @@ export const GET = tokenRoute({
       },
     });
 
-    await touchCalendarFeed(db, { feedId: feed.feedId, now });
+    await touchCalendarFeed(db, { shopId: feed.shopId, feedId: feed.feedId, now });
 
     return new Response(file, {
       headers: {

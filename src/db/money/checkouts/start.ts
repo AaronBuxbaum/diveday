@@ -302,7 +302,11 @@ export async function startBookingCheckout(
             ? "promotion redemption cap reached"
             : "promotion reservation not held",
       });
-      await releaseBookingCheckoutClaim(db, input.bookingIds, intentId);
+      await releaseBookingCheckoutClaim(db, {
+        shopId: input.shopId,
+        bookingIds: input.bookingIds,
+        intentId,
+      });
       return {
         ok: false,
         reason: reservation === "used_up" ? "promo_used_up" : "checkout_unavailable",

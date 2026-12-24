@@ -13,7 +13,7 @@ import {
   signPendingWaiver,
 } from "@/db/waivers/waiver-records";
 import { instance, text } from "@/test/narrow";
-import type { HandFill, Perspective } from "./plan";
+import type { DatabaseFunction, HandFill, Perspective } from "./plan";
 
 const valuesOf = ({ values }: Perspective) => ({
   now: instance(values.now, Date),
@@ -48,7 +48,7 @@ const signedAtDesk = (perspective: Perspective) => {
   };
 };
 
-export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[unknown, HandFill]> = [
+export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[DatabaseFunction, HandFill]> = [
   [
     issueWaiverRecord,
     (perspective) => {

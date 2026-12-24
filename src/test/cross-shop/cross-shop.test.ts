@@ -31,6 +31,7 @@ export async function partlySeen(db: AppDb, input: Imported & { shopId: string }
 export async function party(db: AppDb, requests: Lookup[], options: { holdUntil?: Date } = {}) {}
 export async function notices(tx: AppTransaction, notices: readonly Edit[], now: Date = new Date()) {}
 export async function generic(db: AppDb, requests: Array<Lookup>, more: ReadonlyArray<Scoped>) {}
+export async function branded(db: AppDb, shopId: string, email: Email) {}
 export async function plainList(db: AppDb, shopId: string, tripIds: string[]) {}
 export async function inferred(db: AppDb, notification: Inferred) {}
 export async function noShop(db: AppDb, token: string) {}

@@ -536,6 +536,24 @@ describe("places excused from a fixed limit", () => {
     expect(swapped.needsEyes[0].what).toContain("src/db/a.test.ts");
   });
 
+  it("counts a function newly excused from naming its shop, whatever tag went in the same change", () => {
+    const excused = (name) =>
+      `/** Reads it. */\n// no-shop-ok: a token names its shop\nexport async function ${name}(db, id) {}\n`;
+    const file = "src/db/people/reads.ts";
+    const swapped = report({
+      changes: [change(file)],
+      before: texts({ [file]: excused("byToken") }),
+      after: texts({ [file]: excused("anyBooking") }),
+    });
+    expect(swapped.loosens).toBe(1);
+    const moved = report({
+      changes: [change(file), change("src/db/people/tokens.ts", "A")],
+      before: texts({ [file]: excused("byToken") }),
+      after: texts({ "src/db/people/tokens.ts": excused("byToken") }),
+    });
+    expect(moved.loosens).toBe(0);
+  });
+
   it("counts a length tag on a script's own test", () => {
     const file = "scripts/check-effects.test.mjs";
     const source = "// file-length-ok: one table of cases";

@@ -1,10 +1,13 @@
 import { tripsPersonReadsMedicalAlertsOn } from "@/db/accounts/authz";
+import { touchCapability } from "@/db/accounts/capabilities";
 import { diveDaysBeforeEach } from "@/db/after-the-dive/executed-dives";
 import { claimAllClearText } from "@/db/boarding/incident-alert-recipients";
+import { keepingSeatGeneration } from "@/db/boarding/offline-generation";
 import { tripAdmissionsFor } from "@/db/bookings/bookings/course-seats";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { departureOpenToDiver, departuresOpenToDivers } from "@/db/bookings/open-departures";
 import { listGearAssignmentsOnTrips, listTripGearAssignments } from "@/db/gear/gear-availability";
+import { settleHeldSend } from "@/db/messages/held-sends";
 import { sendAndRecordNotification } from "@/db/messages/notifications/delivery";
 import { sendNotification, sendNotificationBatch } from "@/db/messages/notifications/send";
 import {
@@ -19,7 +22,15 @@ import {
   depositBalancesFor,
   startBalanceCheckout,
 } from "@/db/money/checkouts/balance";
-import { giveBackEmptiedCheckout } from "@/db/money/parked-refunds";
+import {
+  giveBackEmptiedCheckout,
+  spendParkedRefund,
+  takeParkedRefundOffSeat,
+} from "@/db/money/parked-refunds";
+import {
+  claimBookingsForCheckout,
+  releaseBookingCheckoutClaim,
+} from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
 import {
   seatHeldFromCheckout,
@@ -27,6 +38,7 @@ import {
   stripeHeldAfterRefund,
 } from "@/db/money/seat-checkouts";
 import { seatFareCovered } from "@/db/money/seat-fare";
+import { resolveMediaDeletion } from "@/db/platform/media-deletions";
 import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
 import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
 import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
@@ -41,7 +53,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { CARDS_HAND_FILLED } from "./hand-filled-cards";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
-import type { HandFill, Perspective } from "./plan";
+import type { DatabaseFunction, HandFill, Perspective } from "./plan";
 
 /**
  * **Functions the sweep calls with arguments written by hand.**
@@ -130,7 +142,7 @@ function boatTripBefore({ values }: Perspective) {
   return { boatId: values.boatId, diveMode: "boat", startsAt: values.startsAt };
 }
 
-export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<unknown, HandFill>([
+export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunction, HandFill>([
   [sendNotification, (perspective) => [confirmation(perspective)]],
   [sendNotificationBatch, (perspective) => [[confirmation(perspective)]]],
   [sendAndRecordNotification, (perspective) => [confirmation(perspective)]],
@@ -333,17 +345,44 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<unknown, Hand
     ],
   ],
   [
-    "money/parked-refunds.ts:takeParkedRefundOffSeat",
+    takeParkedRefundOffSeat,
     (p) => [
       { shopId: p.shop.id, bookingId: p.values.emptiedBookingId },
       { id: p.values.emptiedCheckoutId, stripeSessionId: "cs_swept_emptied" },
       { id: p.values.parkedRefundId, amountCents: 1 },
     ],
   ],
+  [spendParkedRefund, (p) => [p.shop.id, { id: p.values.parkedRefundId, amountCents: 1 }, 1]],
+  [touchCapability, (p) => [{ shopId: p.shop.id, id: p.values.calendarFeedId }]],
   [
-    "money/parked-refunds.ts:spendParkedRefund",
-    (p) => [p.shop.id, { id: p.values.parkedRefundId, amountCents: 1 }, 1],
+    resolveMediaDeletion,
+    (p) => [{ shopId: p.shop.id, id: p.values.mediaDeletionId }, { status: "succeeded" }],
   ],
+  [
+    claimBookingsForCheckout,
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingIds: [p.values.checkoutBookingId],
+        intentId: p.values.parkedRefundId,
+      },
+    ],
+  ],
+  [
+    releaseBookingCheckoutClaim,
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingIds: [p.values.emptiedBookingId],
+        intentId: p.values.parkedRefundId,
+      },
+    ],
+  ],
+  [
+    keepingSeatGeneration,
+    (p) => [{ shopId: p.shop.id, bookingId: p.values.bookingId }, async () => p.shop.id],
+  ],
+  [settleHeldSend, (p) => [{ shopId: p.shop.id, id: p.values.claimedSendId }, "sent"]],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
   [

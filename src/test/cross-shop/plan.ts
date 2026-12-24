@@ -60,6 +60,8 @@ function missingSlots(fn: DbFunction, fillable: ReadonlySet<string>): string[] {
  */
 export type HandFill = (perspective: Perspective) => unknown[];
 
+export type DatabaseFunction = (...args: never[]) => unknown;
+
 export function classify(
   fn: DbFunction,
   fillable: ReadonlySet<string>,

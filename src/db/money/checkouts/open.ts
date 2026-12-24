@@ -44,6 +44,7 @@ export async function claimCheckoutAttempt(
     tripId: input.tripId,
   });
   const claimed = await claimBookingsForCheckout(db, {
+    shopId: input.shopId,
     bookingIds: input.bookingIds,
     intentId: intent.id,
   });
@@ -131,10 +132,10 @@ export async function openCheckoutPage(
 
     return { ok: true, checkout: created, reused: false };
   } finally {
-    await releaseBookingCheckoutClaim(
-      db,
-      seats.map((seat) => seat.bookingId),
+    await releaseBookingCheckoutClaim(db, {
+      shopId: quote.shopId,
+      bookingIds: seats.map((seat) => seat.bookingId),
       intentId,
-    );
+    });
   }
 }

@@ -150,9 +150,9 @@ describe("the cross-shop sweep", () => {
     const stale = of("staleTag").map((verdict) => functionKey(verdict.fn));
     expect(stale, "takes a shop or is called by hand: delete its tag").toEqual([]);
 
-    expect(handFilled.size, "a call in hand-filled.ts names no exported src/db function").toBe(
-      HAND_FILLED.size,
-    );
+    const found = new Set([...handFilled.values()]);
+    const lost = [...HAND_FILLED].filter(([, fill]) => !found.has(fill)).map(([fn]) => String(fn));
+    expect(lost, "a call in hand-filled.ts names no exported src/db function").toEqual([]);
     expect(
       writtenTags(sources),
       "a tag sits above something that is not a swept database function",

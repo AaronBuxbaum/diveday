@@ -486,15 +486,20 @@ export async function openCapabilityAmong<P extends CapabilityPurpose>(
  * Only a `use: "reusable"` purpose carries the column, so any other row is
  * left alone.
  */
-// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function touchCapability(
   db: DbExecutor,
-  input: { id: string; now?: Date },
+  input: { shopId: string; id: string; now?: Date },
 ): Promise<void> {
   await db
     .update(capabilities)
     .set({ lastAccessedAt: input.now ?? nowDate() })
-    .where(and(eq(capabilities.id, input.id), inArray(capabilities.purpose, reusablePurposes())));
+    .where(
+      and(
+        eq(capabilities.id, input.id),
+        eq(capabilities.shopId, input.shopId),
+        inArray(capabilities.purpose, reusablePurposes()),
+      ),
+    );
 }
 
 export type LiveCapability<P extends CapabilityPurpose> = {

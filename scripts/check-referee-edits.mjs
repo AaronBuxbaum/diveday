@@ -191,7 +191,10 @@ const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
 const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
 const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
 
-/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags and the dead copy keys it lists. */
+const NO_SHOP_FUNCTION =
+  /no-shop-ok:(?:(?!no-shop-ok:)[\s\S])*?\bexport (?:async )?(?:function|const) (\w+)/g;
+
+/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags (a `no-shop-ok` with its function) and the dead copy keys it lists. */
 export function excuses(file, source) {
   if (!source || !TAGGABLE.test(file)) return [];
   const names = new Set([...source.matchAll(TAG_NAME)].map((match) => match[1]));
@@ -200,7 +203,10 @@ export function excuses(file, source) {
   const hash = file.endsWith(".yml");
   const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g) ?? [];
   return [
-    ...held.flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...held
+      .filter((name) => name !== "no-shop")
+      .flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...[...source.matchAll(NO_SHOP_FUNCTION)].map((match) => `no-shop ${match[1]}`),
     ...listed,
   ];
 }

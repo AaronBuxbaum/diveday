@@ -29,7 +29,7 @@ export async function recordSmsKeyword(
     });
 }
 
-// no-shop-ok: a provider callback; the provider's own id finds the shop
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function isSmsOptedOut(db: DbExecutor, phone: string): Promise<boolean> {
   const rows = await db
     .select({ phone: smsOptOuts.phone })
@@ -43,7 +43,7 @@ export async function isSmsOptedOut(db: DbExecutor, phone: string): Promise<bool
  * Which of these numbers are on the STOP list, in one read. For a caller that
  * would otherwise mint something for a text the wrapper below will refuse.
  */
-// no-shop-ok: a provider callback; the provider's own id finds the shop
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function optedOutPhones(
   db: DbExecutor,
   phones: readonly string[],

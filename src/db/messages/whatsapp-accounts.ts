@@ -354,7 +354,7 @@ export function whatsAppTextSenderForAccount(
 }
 
 /** Senders keyed by shop id for the crons' single pass; a shop with no usable row is absent. */
-// no-shop-ok: a provider callback; the provider's own id finds the shop
+// no-shop-ok: a scheduled job asks for every shop it is about to send for, by those shops' ids
 export async function whatsAppProvidersForShops(
   db: DbExecutor,
   shopIds: readonly string[],

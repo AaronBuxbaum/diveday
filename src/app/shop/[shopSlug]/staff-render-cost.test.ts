@@ -2,8 +2,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getReadyPageData } from "@/features/boarding/ready";
 import { liveSeat } from "@/test/ready-page";
-import { readyPageOf } from "@/test/ready-page-of";
 import "@/test/fake-next-server";
 import {
   issueBookingCapability,
@@ -274,7 +274,7 @@ async function readinessLinkForParty(plain: AppDb, shopId: string, size: number)
 async function readyPageReads(db: AppDb, token: string) {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
   if (!capability) throw new Error("the readiness link did not verify");
-  const data = liveSeat(await readyPageOf(db, capability.bookingId));
+  const data = liveSeat(await getReadyPageData(db, capability));
   await Promise.all([
     issuePartySeatClaims(db, { shopId: data.shop.id, leadBookingId: capability.bookingId }),
     getShopBySlug(db, data.shop.slug),

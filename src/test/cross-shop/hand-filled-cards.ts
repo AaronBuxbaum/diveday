@@ -2,7 +2,7 @@ import { deleteCard } from "@/db/boarding/readiness/card-delete";
 import { reverseCardReview, reviewCard, unreviewCard } from "@/db/boarding/readiness/card-review";
 import { createCard } from "@/db/boarding/readiness/certifications";
 import { issueShopCard } from "@/db/boarding/readiness/shop-issued";
-import type { HandFill, Perspective } from "./plan";
+import type { DatabaseFunction, HandFill, Perspective } from "./plan";
 
 const reviewedCard = ({ shop, values }: Perspective) => ({
   kind: "level",
@@ -14,7 +14,7 @@ const undo: HandFill = (perspective) => [
   { ...reviewedCard(perspective), reviewedAt: perspective.values.reviewedCardAt },
 ];
 
-export const CARDS_HAND_FILLED: ReadonlyArray<[unknown, HandFill]> = [
+export const CARDS_HAND_FILLED: ReadonlyArray<[DatabaseFunction, HandFill]> = [
   [
     createCard,
     ({ shop, values }) => [

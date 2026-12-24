@@ -126,6 +126,8 @@ function fieldsOf(type: MaybeNode, lookup: TypeLookup, depth = 0): Slot[] | null
     return membersToSlots(type.body, lookup);
   }
   if (type.type === "TSIntersectionType") {
+    const branded = type.types.some((part) => part.type === "TSStringKeyword");
+    if (branded) return null;
     return type.types.flatMap((part) => fieldsOf(part, lookup, depth + 1) ?? unseen);
   }
   if (type.type === "TSUnionType") {

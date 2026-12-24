@@ -22,7 +22,7 @@ function refilled(config: Config, now: number) {
  * waits on the row lock and reads the first one's result, so two requests can never both
  * spend the same token. Returns whether a token was spent and what is left.
  */
-// no-shop-ok: an account belongs to a person, not a shop
+// no-shop-ok: a rate limit counts one key's tries; the row holds no shop's data
 export async function takeFromBucket(
   db: DbExecutor,
   key: string,
@@ -49,7 +49,7 @@ export async function takeFromBucket(
 }
 
 /** Gives one token back, refilled first and never past capacity. A key never seen stays unseen. */
-// no-shop-ok: an account belongs to a person, not a shop
+// no-shop-ok: a rate limit counts one key's tries; the row holds no shop's data
 export async function refundToBucket(
   db: DbExecutor,
   key: string,
