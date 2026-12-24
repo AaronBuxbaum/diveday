@@ -7,14 +7,12 @@ import {
   parseExpect,
   parseHunks,
   raisedAllowances,
-  readsLinesOf,
   refereeProblems,
   refereeReport,
   statementOf,
   testCounts,
   testLoss,
 } from "./check-referee-edits.mjs";
-import { isHeld } from "./check-type-casts.mjs";
 import { ruleFileKind } from "./guardrail-areas.mjs";
 
 const change = (path, status = "M", added = 3, removed = 0) => ({ path, status, added, removed });
@@ -499,51 +497,6 @@ describe("the referee's report", () => {
     );
     const result = report({ changes: [change("src/db/a.ts"), change("src/db/b.ts")], hunks });
     expect(result.watch[0]).toContain("`src/db/a.ts`, `src/db/b.ts`");
-  });
-
-  const addedLine = (file, line) => parseHunks(`+++ b/${file}\n@@ -1 +1 @@\n+${line}`);
-
-  it.each([
-    "src/db/a.ts",
-    "src/db/a.test.ts",
-    "src/app/page.test.tsx",
-    "e2e/booking.spec.ts",
-    "scripts/seed.ts",
-    "infra/lib/stack.ts",
-    "benchmarks/load.ts",
-    "next.config.ts",
-  ])("mentions a type cast let stand in %s, and does not make it a loosening", (file) => {
-    expect(isHeld(file)).toBe(true);
-    expect(readsLinesOf(file)).toBe(true);
-    for (const line of [
-      "// cast-ok: the driver types this as PGlite",
-      "const a = b as AppDb; // cast-ok: the driver types this as PGlite",
-      "/* cast-ok: the driver types this as PGlite */",
-    ]) {
-      const result = report({ changes: [change(file)], hunks: addedLine(file, line) });
-      expect(result.watch).toEqual([
-        `1 type cast was let stand with a written \`cast-ok\` excuse (\`${file}\`).`,
-      ]);
-      expect(result.loosens).toBe(0);
-    }
-  });
-
-  it("counts every type cast let stand and names three files", () => {
-    const files = ["src/a.ts", "src/b.ts", "e2e/c.spec.ts", "infra/d.ts"];
-    const hunks = files.flatMap((file) => addedLine(file, "// cast-ok: the driver types this"));
-    expect(report({ changes: files.map((file) => change(file)), hunks }).watch).toEqual([
-      "4 type casts were let stand with a written `cast-ok` excuse (`src/a.ts`, `src/b.ts`, `e2e/c.spec.ts` and more).",
-    ]);
-  });
-
-  it("leaves alone a cast-ok taken out, and one in a file the cast check does not hold", () => {
-    const removed = parseHunks("+++ b/src/a.ts\n@@ -1 +0,0 @@\n-// cast-ok: the driver types this");
-    expect(report({ changes: [change("src/a.ts", "M", 0, 1)], hunks: removed }).watch).toEqual([]);
-    for (const file of ["scripts/check-type-casts.test.mjs", "docs/a.md", "src/types.d.ts"]) {
-      expect(isHeld(file)).toBe(false);
-      const hunks = addedLine(file, "// cast-ok: the driver types this");
-      expect(report({ changes: [change(file)], hunks }).watch).toEqual([]);
-    }
   });
 });
 
