@@ -5,9 +5,11 @@ import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import {
+  REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
+import { setSeatSource } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
@@ -591,6 +593,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   });
   return {
     ...emptied,
+    ...(await reopenSeatHandedBack(db, a, picked)),
     gearOnlyBookingId: await payForGearAlone(db, a, picked, owner.person_id),
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
@@ -732,6 +735,43 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     emptiedCheckoutId: checkoutId,
     parkedRefundId: parked.id,
   };
+}
+
+async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const { id: handedBackBookingId } = await unpaidSeat(db, a, picked);
+  const seat = { shopId: a.id, bookingId: handedBackBookingId, currency: "usd" as const };
+  const sessionId = "cs_swept_handed_back";
+  await setBookingPayment(db, {
+    ...seat,
+    status: "paid",
+    amountCents: FILLED_NUMBER,
+    provider: "stripe",
+    providerRef: sessionId,
+  });
+  await setSeatSource(db, {
+    ...seat,
+    status: "refunded",
+    amountCents: 0,
+    source: { from: "decision" },
+  });
+  await db
+    .update(bookings)
+    .set({ seatReopenedAt: nowDate() })
+    .where(eq(bookings.id, handedBackBookingId));
+  const handedBackCheckoutId = await first(
+    db,
+    sql`select id::text as v from booking_checkouts where stripe_session_id = ${sessionId}`,
+  );
+  if (!handedBackCheckoutId) throw new Error("cross-shop fixture: no checkout handed back");
+  await db.insert(paymentOperationIntents).values({
+    shopId: a.id,
+    checkoutId: handedBackCheckoutId,
+    kind: "refund",
+    amountCents: FILLED_NUMBER,
+    errorMessage: REFUND_FAILURE_ATTRIBUTION,
+    stripeObjectId: "re_swept_came_back",
+  });
+  return { handedBackBookingId, handedBackCheckoutId };
 }
 
 async function crewCourseInstructorsOnFunDives(db: AppDb, a: Shop, assignerId: string) {

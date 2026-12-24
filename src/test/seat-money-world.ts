@@ -350,6 +350,18 @@ export async function openMoneyWorld(
       });
       return outcome.status;
     },
+    matchToFailedRefund: async (on: AppDb) => {
+      advanceClock();
+      const [refund] = await listUnattributedRefunds(on, shopId);
+      if (!refund) return "nothing_parked" as const;
+      const outcome = await attributeUnattributedRefund(on, {
+        shopId,
+        intentId: refund.intentId,
+        actorPersonId: owner,
+        target: "failed_refund",
+      });
+      return outcome.status;
+    },
     books: (on: AppDb) => readBooks(on, world),
     sources: (on: AppDb) => readSources(on, world),
   };

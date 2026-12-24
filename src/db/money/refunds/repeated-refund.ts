@@ -1,8 +1,8 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
 import { countRefundToSeat, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { spendParkedRefund } from "@/db/money/parked-refunds";
-import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
+import { cameBackToNoSeatYet } from "@/db/money/payment-operations";
 import { heldOnSeats } from "@/db/money/seat-sources";
 import { asInteger } from "@/db/platform/sql-values";
 import { paymentOperationIntents } from "@/db/schema";
@@ -24,10 +24,31 @@ export async function takeRepeatedRefund(
   if (cameBack.length === 0) return "nothing_came_back";
   const same = cameBack.find((failed) => failed.amountCents === refundCents);
   if (left === "seats_hold_money" && !same) return "may_be_another_seats_money";
-  const takesAll = left === "nothing_on_the_charge";
-  let owedCents = takesAll ? Number.POSITIVE_INFINITY : refundCents;
+  if (left === "nothing_on_the_charge") {
+    await spendWhatCameBack(tx, checkout, cameBack, Number.POSITIVE_INFINITY);
+    return "nothing_came_back";
+  }
+  await spendWhatCameBack(tx, checkout, same ? [same] : cameBack, refundCents);
+  return "taken_from_what_came_back";
+}
+
+export async function takeOffWhatCameBack(
+  tx: AppTransaction,
+  checkout: CheckoutOnSeats,
+  refundCents: number,
+): Promise<number> {
+  return spendWhatCameBack(tx, checkout, await cameBackToNoSeat(tx, checkout), refundCents);
+}
+
+async function spendWhatCameBack(
+  tx: AppTransaction,
+  checkout: CheckoutOnSeats,
+  cameBack: readonly { id: string; amountCents: number }[],
+  refundCents: number,
+): Promise<number> {
+  let owedCents = refundCents;
   let takenCents = 0;
-  for (const failed of same && !takesAll ? [same] : cameBack) {
+  for (const failed of cameBack) {
     const cents = Math.min(failed.amountCents, owedCents);
     if (cents === 0) break;
     await spendParkedRefund(tx, checkout.shopId, failed, cents);
@@ -35,7 +56,7 @@ export async function takeRepeatedRefund(
     takenCents += cents;
   }
   await countAgainOnRefundedSeats(tx, checkout, takenCents);
-  return takesAll ? "nothing_came_back" : "taken_from_what_came_back";
+  return takenCents;
 }
 
 async function cameBackToNoSeat(tx: AppTransaction, { shopId, id }: CheckoutOnSeats) {
@@ -49,10 +70,7 @@ async function cameBackToNoSeat(tx: AppTransaction, { shopId, id }: CheckoutOnSe
       and(
         eq(paymentOperationIntents.shopId, shopId),
         eq(paymentOperationIntents.checkoutId, id),
-        eq(paymentOperationIntents.kind, "refund"),
-        eq(paymentOperationIntents.status, "started"),
-        eq(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
-        gt(paymentOperationIntents.amountCents, 0),
+        cameBackToNoSeatYet(),
       ),
     )
     .orderBy(asc(paymentOperationIntents.startedAt), asc(paymentOperationIntents.amountCents))

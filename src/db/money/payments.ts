@@ -36,11 +36,11 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import {
+  everWaitedForTheDesk,
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
   stopsHandMarks,
-  waitsForTheDesk,
 } from "./payment-operations";
 import { sourcesThatPaidSeat } from "./seat-checkouts";
 import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
@@ -390,7 +390,7 @@ async function isFirstWordOfReceipt(tx: AppTransaction, input: SeatReceiptInput)
   return (
     input.provider === "stripe" &&
     !(await providerSourceWasApplied(tx, input)) &&
-    !(await waitsForTheDesk(tx, input.shopId, input.receiptSource))
+    !(await everWaitedForTheDesk(tx, input.shopId, input.receiptSource))
   );
 }
 

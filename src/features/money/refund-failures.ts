@@ -10,7 +10,7 @@ import {
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { providerOfMoneyHeld } from "@/db/money/seat-give-back";
-import { seatEntriesNewestFirst } from "@/db/money/seat-sources";
+import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema/index";
@@ -308,6 +308,7 @@ async function putFailedRefundBack(
   },
 ): Promise<void> {
   const { shopId, bookingId, from, cents, currency, provider, pointsAt } = back;
+  if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
   const manualHeldCents = seat?.manualHeldCents ?? 0;

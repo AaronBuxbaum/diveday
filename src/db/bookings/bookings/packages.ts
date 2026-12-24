@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   consumeEntitlementsForBooking,
@@ -9,7 +9,13 @@ import { heldForExtrasAlone } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import type { BookingPayment } from "@/db/schema";
-import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
+import {
+  bookingPaymentEvents,
+  bookingPayments,
+  bookings,
+  includingDeleted,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 
@@ -112,6 +118,30 @@ export async function releasePackageCoverageForBooking(
   return released;
 }
 
+async function callOffReturnedDives(
+  tx: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+  calledOffAt: Date,
+): Promise<boolean> {
+  const [newest] = await tx
+    .select({
+      operation: bookingPaymentEvents.operation,
+      occurredAt: bookingPaymentEvents.occurredAt,
+    })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        inArray(bookingPaymentEvents.operation, ["package_consumed", "package_released"]),
+      ),
+    )
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
+    .limit(1);
+  if (!newest) return false;
+  return newest.operation === "package_consumed" || newest.occurredAt >= calledOffAt;
+}
+
 /**
  * The prepaid dives the flag withheld, spent now that the shop has said who
  * this seat belongs to.
@@ -137,10 +167,14 @@ export async function releasePackageCoverageForBooking(
  */
 export async function settleConfirmedPackageCoverage(
   tx: DbExecutor,
-  input: { shopId: string; bookingId: string; personId: string },
+  input: { shopId: string; bookingId: string; personId: string; calledOffAt?: Date | null },
 ) {
   const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
-  const settled = payment !== null && payment.status !== "unpaid";
+  const extrasWentBack =
+    payment?.status === "refunded" && input.calledOffAt
+      ? await callOffReturnedDives(tx, input, input.calledOffAt)
+      : false;
+  const settled = payment !== null && payment.status !== "unpaid" && !extrasWentBack;
   if (settled && !(await heldForExtrasAlone(tx, input))) return;
   const [row] = await tx
     .select({

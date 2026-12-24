@@ -1,8 +1,9 @@
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { PaymentStatus } from "@/db/schema";
-import { bookingPaymentEvents } from "@/db/schema";
+import { bookingPaymentEvents, bookings } from "@/db/schema";
 import {
+  handedBackAt,
   heldBySeatSource,
   lineWithoutReceipt,
   namesReceipt,
@@ -45,7 +46,11 @@ const lineColumns = {
   sourceHeldCents: bookingPaymentEvents.sourceHeldCents,
 };
 
-type SeatEntry = SeatSourceEntry & { bookingId: string; status: PaymentStatus };
+type SeatEntry = SeatSourceEntry & {
+  bookingId: string;
+  status: PaymentStatus;
+  occurredAt: Date;
+};
 
 async function entriesBySeat(
   db: DbExecutor,
@@ -57,6 +62,7 @@ async function entriesBySeat(
       ...lineColumns,
       bookingId: bookingPaymentEvents.bookingId,
       status: bookingPaymentEvents.status,
+      occurredAt: bookingPaymentEvents.occurredAt,
     })
     .from(bookingPaymentEvents)
     .where(
@@ -74,6 +80,21 @@ export async function seatEntriesNewestFirst(
   { shopId, bookingId }: Seat,
 ): Promise<SeatEntry[]> {
   return (await entriesBySeat(db, shopId, [bookingId])).get(bookingId) ?? [];
+}
+
+export async function handedBackBeforeReopening(
+  db: DbExecutor,
+  { shopId, bookingId }: Seat,
+  from: ReceiptSource,
+): Promise<boolean> {
+  const [seat] = await db
+    .select({ reopenedAt: bookings.seatReopenedAt })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  const reopenedAt = seat?.reopenedAt;
+  if (!reopenedAt) return false;
+  const returnedAt = handedBackAt(await seatEntriesNewestFirst(db, { shopId, bookingId }), from);
+  return returnedAt !== null && returnedAt <= reopenedAt;
 }
 
 export async function heldOnSeats(

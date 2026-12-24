@@ -50,21 +50,14 @@ const STATUSES_A_NEW_RECEIPT_REACHES: ReadonlySet<PaymentStatus> = new Set<Payme
   "deposit_paid",
 ]);
 
-const TAKES_NO_MONEY: ReadonlySet<PaymentEventOperation> = new Set<PaymentEventOperation>([
-  "refund_failed",
-  "package_released",
-]);
-
 export function receiptRefusedOnCancelledSeat(
   bookingStatus: string,
   next: PaymentStatus,
   operation: PaymentEventOperation,
 ) {
-  return (
-    bookingStatus === "cancelled" &&
-    STATUSES_A_NEW_RECEIPT_REACHES.has(next) &&
-    !TAKES_NO_MONEY.has(operation)
-  );
+  if (bookingStatus !== "cancelled" || !STATUSES_A_NEW_RECEIPT_REACHES.has(next)) return false;
+  if (operation === "refund_failed") return false;
+  return !(operation === "package_released" && next === "deposit_paid");
 }
 
 function isNewReceiptAfterRefund(

@@ -384,6 +384,7 @@ export async function reinstateTrip(
           shopId,
           personId: seat.personId,
           bookingId: seat.id,
+          calledOffAt: existing.trip.cancelledAt,
         });
       }
     }

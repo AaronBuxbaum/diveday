@@ -182,10 +182,15 @@ and most of December's money faults were that step missing one.
   where a named fault makes it wrong.
 - **A group refund made again after it failed takes the money that came back, not a seat's.** When the
   amount is the one that failed, it uses up that returned money and no seat moves. When the amount
-  differs and a seat still holds money, it waits for staff to match it. It never falls on a diver
-  because theirs is the only seat holding money.
+  differs and a seat still holds money, it waits for staff to match it, to a seat or to the refund
+  that failed. Matching it to the failed refund uses up the returned money and moves no seat. It
+  never falls on a diver because theirs is the only seat holding money.
 - **A receipt handed back by hand no longer counts toward the fare.** After such a return and a new
-  booking of the seat, a new Stripe payment lands on it instead of waiting for staff.
+  booking of the seat, a new Stripe payment lands on it instead of waiting for staff. An older refund
+  of that receipt that fails later pays nothing toward the new booking: the diver is owed it, and the
+  seat stays as it was.
+- **A payment that ever waited for staff never pays a seat by itself.** Marking it handled settles it
+  with the diver, so a repeated message or a later check of the same payment changes no seat.
 - **A refund that fails after a cancel marks the seat owed** (`refund_failed`), so it joins the list
   staff already pay from.
 - **The columns are nullable, and an older entry has none.** The sum counts money on such an entry as

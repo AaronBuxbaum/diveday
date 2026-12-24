@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  handedBackAt,
   lineWithoutReceipt,
   namesReceipt,
   receiptColumns,
@@ -210,5 +211,37 @@ describe("statusAfterFailedRefund", () => {
     ],
   ])("%s", (_why, status, newestFirst, tookBack) => {
     expect(statusAfterFailedRefund(newestFirst, { from: CHECKOUT, tookBack })).toBe(status);
+  });
+});
+
+describe("handedBackAt", () => {
+  const at = (minute: number) => new Date(Date.UTC(2031, 0, 1, 12, minute));
+  const paid = (minute: number) => ({
+    status: "paid" as const,
+    sourceKind: "checkout" as const,
+    checkoutId: "checkout-1",
+    orderId: null,
+    sourceHeldCents: 7_000,
+    occurredAt: at(minute),
+  });
+  const decided = (status: "refunded" | "unpaid", minute: number) => ({
+    status,
+    sourceKind: "decision" as const,
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents: 0,
+    occurredAt: at(minute),
+  });
+
+  it("names the newest return by hand after the payment", () => {
+    expect(handedBackAt([decided("unpaid", 3), decided("refunded", 2), paid(1)], CHECKOUT)).toEqual(
+      at(2),
+    );
+  });
+
+  it("is nothing for a payment written since, or a seat nobody handed anything back on", () => {
+    expect(handedBackAt([paid(3), decided("refunded", 2)], CHECKOUT)).toBeNull();
+    expect(handedBackAt([decided("unpaid", 2), paid(1)], CHECKOUT)).toBeNull();
+    expect(handedBackAt([decided("unpaid", 2)], ORDER)).toBeNull();
   });
 });

@@ -89,6 +89,18 @@ export function receiptId(from: ReceiptSource): string {
   return "checkoutId" in from ? from.checkoutId : from.orderId;
 }
 
+export function handedBackAt(
+  newestFirst: readonly (SeatSourceEntry & { status: PaymentStatusValue; occurredAt: Date })[],
+  from: ReceiptSource,
+): Date | null {
+  const source = receiptId(from);
+  for (const { checkoutId, orderId, sourceKind, status, occurredAt } of newestFirst) {
+    if ((checkoutId ?? orderId) === source) return null;
+    if (sourceKind === "decision" && status === "refunded") return occurredAt;
+  }
+  return null;
+}
+
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
 
 export function statusAfterFailedRefund(

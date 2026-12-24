@@ -4,10 +4,12 @@ import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { spendParkedRefund, takeParkedRefundOffSeat } from "@/db/money/parked-refunds";
 import {
+  cameBackToNoSeatYet,
   cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
+import { takeOffWhatCameBack } from "@/db/money/refunds";
 import { seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
@@ -53,6 +55,7 @@ export type UnattributedRefund = {
   /** The checkout's seats that still hold money from it: the choices. */
   seats: UnattributedRefundSeat[];
   cancelledSeats: CancelledSeatHold[];
+  cameBackCents: number;
 };
 
 const QUEUE_LIMIT = 50;
@@ -166,6 +169,8 @@ export async function listUnattributedRefunds(
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(paymentOperationIntents.id));
 
+  const cameBack = await cameBackPerCheckout(db, shopId, checkoutIds);
+
   const sessionOf = new Map(held.map((row) => [row.checkoutId, row.stripeSessionId]));
   const seatsHeld = await seatsHeldFromCheckouts(
     db,
@@ -199,6 +204,7 @@ export async function listUnattributedRefunds(
       cancelledSeats: holdRows
         .filter((hold) => hold.checkoutId === row.checkoutId)
         .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
+      cameBackCents: cameBack.find((back) => back.checkoutId === row.checkoutId)?.cents ?? 0,
     });
   return refunds;
 }
@@ -207,6 +213,26 @@ export async function listUnattributedRefunds(
 export type AttributeUnattributedRefundOutcome =
   | { status: "attributed"; remainingCents: number }
   | { status: "not_found" | "not_on_checkout" | "nothing_held" };
+
+async function cameBackPerCheckout(db: AppDb, shopId: string, checkoutIds: string[]) {
+  return db
+    .select({
+      checkoutId: paymentOperationIntents.checkoutId,
+      cents: sql`sum(${paymentOperationIntents.amountCents})`.mapWith(asInteger),
+    })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        inArray(paymentOperationIntents.checkoutId, checkoutIds),
+        cameBackToNoSeatYet(),
+      ),
+    )
+    .groupBy(paymentOperationIntents.checkoutId);
+}
+
+type SeatTarget = { bookingId: string } | { holdId: string };
+export type RefundTarget = SeatTarget | "failed_refund";
 
 type HeldRefund = PaymentOperationIntent & { amountCents: number };
 
@@ -220,12 +246,11 @@ export async function attributeUnattributedRefund(
     shopId: string;
     intentId: string;
     actorPersonId: string;
-    target: { bookingId: string } | { holdId: string };
+    target: RefundTarget;
   },
 ): Promise<AttributeUnattributedRefundOutcome> {
   const { shopId, intentId, target } = input;
-  const targetId = "holdId" in target ? target.holdId : target.bookingId;
-  if (!isUuid(shopId) || !isUuid(intentId) || !isUuid(targetId)) return { status: "not_found" };
+  if (!isUuid(shopId) || !isUuid(intentId) || !namesARow(target)) return { status: "not_found" };
 
   return db.transaction(async (tx): Promise<AttributeUnattributedRefundOutcome> => {
     const heldNow = and(
@@ -248,15 +273,27 @@ export async function attributeUnattributedRefund(
       .where(and(eq(fareCheckouts.id, parked.checkoutId), eq(fareCheckouts.shopId, shopId)))
       .limit(1);
     if (!checkout) return { status: "not_found" };
-    const bookingId = await coveredBooking(tx, shopId, checkout.id, target);
+    const bookingIds = await seatsAnswering(tx, shopId, checkout.id, target);
+    const [bookingId] = bookingIds;
     if (!bookingId) return { status: "not_on_checkout" };
 
-    await lockSeatsInOrder(tx, [bookingId]);
+    await lockSeatsInOrder(tx, bookingIds);
     const [intent] = await tx.select().from(paymentOperationIntents).where(heldNow).for("update");
     if (!intent || intent.amountCents === null || intent.checkoutId !== checkout.id) {
       return { status: "not_found" };
     }
     const refund: HeldRefund = { ...intent, amountCents: intent.amountCents };
+    if (target === "failed_refund") {
+      const covered = { id: checkout.id, shopId, bookingIds };
+      const takenCents = await takeOffWhatCameBack(tx, covered, refund.amountCents);
+      if (takenCents === 0) return { status: "nothing_held" };
+      await tx
+        .update(paymentOperationIntents)
+        .set({ markedHandledByPersonId: input.actorPersonId })
+        .where(heldNow);
+      const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
+      return { status: "attributed", remainingCents };
+    }
     const takenCents =
       "holdId" in target
         ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
@@ -274,11 +311,38 @@ export async function attributeUnattributedRefund(
   });
 }
 
+function namesARow(target: RefundTarget): boolean {
+  if (target === "failed_refund") return true;
+  return isUuid("holdId" in target ? target.holdId : target.bookingId);
+}
+
+async function seatsAnswering(
+  tx: AppTransaction,
+  shopId: string,
+  checkoutId: string,
+  target: RefundTarget,
+): Promise<string[]> {
+  if (target !== "failed_refund") {
+    const bookingId = await coveredBooking(tx, shopId, checkoutId, target);
+    return bookingId ? [bookingId] : [];
+  }
+  const covered = await tx
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+      ),
+    );
+  return covered.map((seat) => seat.bookingId);
+}
+
 async function coveredBooking(
   tx: AppTransaction,
   shopId: string,
   checkoutId: string,
-  target: { bookingId: string } | { holdId: string },
+  target: SeatTarget,
 ): Promise<string | null | undefined> {
   if ("holdId" in target) {
     const [hold] = await tx

@@ -54,6 +54,15 @@ export function stopsHandMarks(): SQL {
   );
 }
 
+export function cameBackToNoSeatYet(): SQL {
+  return allOf(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    eq(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
+    gt(paymentOperationIntents.amountCents, 0),
+  );
+}
+
 export function isReconciliationHold(intent: PaymentOperationIntent): boolean {
   return (
     intent.status === "started" &&
@@ -99,10 +108,11 @@ export async function hasUndrawnSettlementHold(
   return rows.length > 0;
 }
 
-export async function waitsForTheDesk(
+async function heldForTheDesk(
   db: DbExecutor,
   shopId: string,
   source: HeldSource,
+  still?: SQL,
 ): Promise<boolean> {
   const rows = await db
     .select({ id: paymentOperationIntents.id })
@@ -111,12 +121,28 @@ export async function waitsForTheDesk(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         holdOnSource(source),
-        eq(paymentOperationIntents.status, "started"),
         inArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+        still,
       ),
     )
     .limit(1);
   return rows.length > 0;
+}
+
+export async function everWaitedForTheDesk(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+): Promise<boolean> {
+  return heldForTheDesk(db, shopId, source);
+}
+
+export async function waitsForTheDesk(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+): Promise<boolean> {
+  return heldForTheDesk(db, shopId, source, eq(paymentOperationIntents.status, "started"));
 }
 
 export async function markReconciliationHoldHandled(

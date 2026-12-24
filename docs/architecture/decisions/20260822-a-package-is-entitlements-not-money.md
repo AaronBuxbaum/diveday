@@ -75,7 +75,7 @@ shop:
 - **Does a shop-cancelled departure give the dive back?** Yes. The entitlement is released and the
   seat has its own `dive_returned` money story rather than entering the owed-cash-refund queue. This
   happens at once, whoever calls the boat off. Reinstating the departure spends the dives again for
-  every seat still held.
+  every seat still held, also when the seat's extras were refunded meanwhile.
 - **Does a package pay for a seat that already holds money?** Only when that money is for extras
   alone. Then it stays, and the seat reads paid once the dives cover the day. A seat whose fare holds
   money, or was waived, spends nothing.

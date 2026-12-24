@@ -335,6 +335,24 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     "money/parked-refunds.ts:spendParkedRefund",
     (p) => [p.shop.id, { id: p.values.parkedRefundId, amountCents: 1 }, 1],
   ],
+  [
+    "money/refunds/repeated-refund.ts:takeOffWhatCameBack",
+    (p) => [
+      {
+        id: p.values.handedBackCheckoutId,
+        shopId: p.shop.id,
+        bookingIds: [p.values.handedBackBookingId],
+      },
+      1,
+    ],
+  ],
+  [
+    "money/seat-sources.ts:handedBackBeforeReopening",
+    (p) => [
+      { shopId: p.shop.id, bookingId: p.values.handedBackBookingId },
+      { checkoutId: p.values.handedBackCheckoutId },
+    ],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
   [
