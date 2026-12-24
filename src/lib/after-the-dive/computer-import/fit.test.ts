@@ -110,9 +110,11 @@ describe("official FIT adapter", () => {
       message("FILE_ID", { type: "activity", productName: "Perdix 2" }),
       session,
     ]);
-    // Field 8 is the product name; its definition is the number, the size, then the base type.
-    const at = bytes.findIndex((byte, i) => i > 14 && byte === 8 && bytes[i + 2] === 7);
-    bytes[at + 2] = 0x0d;
+    const [productNameField, textType, byteType] = [8, 7, 0x0d];
+    const definition = bytes.findIndex(
+      (byte, i) => i > 14 && byte === productNameField && bytes[i + 2] === textType,
+    );
+    bytes[definition + 2] = byteType;
     const crc = CrcCalculator.calculateCRC(bytes, 0, bytes.length - 2);
     new DataView(bytes.buffer, bytes.byteOffset).setUint16(bytes.length - 2, crc, true);
     expect(parseFit(bytes)[0]?.device).toBeNull();
