@@ -8,6 +8,7 @@ import {
   like,
   lt,
   lte,
+  ne,
   notInArray,
   or,
   type SQL,
@@ -39,6 +40,17 @@ export function notAHeldSettlement(): SQL {
   return anyOf(
     isNull(paymentOperationIntents.errorMessage),
     notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+  );
+}
+
+export function stopsHandMarks(): SQL {
+  return allOf(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    anyOf(
+      isNull(paymentOperationIntents.errorMessage),
+      ne(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
+    ),
   );
 }
 
@@ -182,6 +194,7 @@ export async function drawDownCancelledSeatHold(
   shopId: string,
   hold: { id: string; amountCents: number },
   refundedCents: number,
+  countedOnSeats: ReadonlyMap<string, number> = new Map(),
 ): Promise<void> {
   const stillHeldCents = hold.amountCents - refundedCents;
   const [drawn] = await db
@@ -205,7 +218,8 @@ export async function drawDownCancelledSeatHold(
     });
   if (drawn?.bookingId && drawn.checkoutId) {
     const { bookingId, checkoutId } = drawn;
-    await countRefundToSeat(db, { shopId, bookingId, checkoutId }, refundedCents);
+    const uncountedCents = refundedCents - (countedOnSeats.get(bookingId) ?? 0);
+    await countRefundToSeat(db, { shopId, bookingId, checkoutId }, uncountedCents);
   }
 }
 
