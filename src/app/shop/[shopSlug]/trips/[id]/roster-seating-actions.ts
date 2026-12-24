@@ -40,7 +40,7 @@ import { type ActionContext, defineAction, land } from "@/features/platform/serv
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { diverNameSchema, diverPhoneSchema, emailSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
@@ -57,7 +57,7 @@ import { certBlockGate, refundGate, tripBound, tripPage } from "./trip-config";
 const addDiverSchema = z.object({
   // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: single(diverNameSchema),
-  email: single(diverEmailSchema),
+  email: single(emailSchema),
   phone: blankAsAbsent(diverPhoneSchema),
 });
 

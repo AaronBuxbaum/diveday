@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { emailBounces, includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
+import { toEmail } from "@/lib/people/email";
 import { firstRow } from "@/lib/platform/must-exist";
 
 /**
@@ -44,7 +45,7 @@ export async function recordEmailBounces(
         shopId: report.shopId && knownShops.has(report.shopId) ? report.shopId : null,
         providerMessageId: report.providerMessageId,
         event: report.event,
-        recipient: report.recipient,
+        recipient: toEmail(report.recipient),
         bounceType: report.bounceType,
         bounceSubType: report.bounceSubType,
         smtpStatus: report.smtpStatus,

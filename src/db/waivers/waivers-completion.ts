@@ -33,6 +33,7 @@ import {
 } from "@/db/waivers/waiver-records";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/messages/contact";
+import { toEmailOrNull } from "@/lib/people/email";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
@@ -613,16 +614,16 @@ function guardianEvidence(
   });
   if (!evidence) return { ok: false };
   if (!isGuardianRelationship(guardian.relationship)) return { ok: false };
-  const email = guardian.email.trim().toLowerCase();
+  const email = toEmailOrNull(guardian.email);
   // Optional, but a malformed address is refused, never stored silently as null.
-  if (email !== "" && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
+  if (email !== null && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
   // The online path has no namesake exception: unlike paper, nobody watched two people sign.
   if (personNamesMatch(evidence.signerName, diverFullName)) return { ok: false };
   return {
     ok: true,
     name: evidence.signerName,
     relationship: guardian.relationship,
-    email: email === "" ? null : email,
+    email,
     method: evidence.method,
     consentedAt: evidence.consentedAt,
     signedAt: evidence.signedAt,

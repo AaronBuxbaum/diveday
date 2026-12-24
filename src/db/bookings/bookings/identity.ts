@@ -1,5 +1,4 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
@@ -481,7 +480,6 @@ export async function splitBookingIdentity(
         .update(bookings)
         .set({
           personId: person.id,
-          offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${person.id}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
           // A queued offline arrival saved before this was about another
           // person.
           seatReopenedAt: now,

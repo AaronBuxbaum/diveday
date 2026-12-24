@@ -1,7 +1,7 @@
 import { and, asc, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { advanceMeetingGeneration } from "@/db/boarding/offline-generation";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -484,19 +484,11 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
       // calendar client re-alerts on are when the boat leaves and where it
       // goes, so both have to be compared against what the patch asks for.
       startsAt: tripsWithDeleted.startsAt,
-      startsAtMicros:
-        sql`((extract(epoch from ${tripsWithDeleted.startsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
       // Read so a moved start time is told to the crew of a running
       // departure only.
       status: tripsWithDeleted.status,
       // Read so a changed return time files the activity line too.
       endsAt: tripsWithDeleted.endsAt,
-      endsAtMicros:
-        sql`((extract(epoch from ${tripsWithDeleted.endsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
       meetingPointLabel: tripsWithDeleted.meetingPointLabel,
       meetingPointAddress: tripsWithDeleted.meetingPointAddress,
       arrivalLandmark: tripsWithDeleted.arrivalLandmark,
@@ -748,18 +740,7 @@ async function updateTripRecord(
     const timesMoved =
       existing.startsAt.getTime() !== patch.startsAt.getTime() ||
       existing.endsAt.getTime() !== patch.endsAt.getTime();
-    const meetingTimesChanged =
-      existing.startsAtMicros !== String(BigInt(patch.startsAt.getTime()) * 1000n) ||
-      existing.endsAtMicros !== String(BigInt(patch.endsAt.getTime()) * 1000n);
-    const boatChanged = patch.boatId !== undefined && patch.boatId !== existing.boatId;
-    if (meetingTimesChanged || scheduleDaysMoved || boatChanged) {
-      await tx
-        .update(tripsWithDeleted)
-        .set({
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
-        })
-        .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
-    }
+    if (scheduleDaysMoved) await advanceMeetingGeneration(tx, { shopId, tripId });
     timesChanged = timesMoved;
     // "Working it anyway" was said about the old days.
     if (timesMoved || scheduleDaysMoved) {

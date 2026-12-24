@@ -14,6 +14,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";
+import { toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
 
@@ -267,10 +268,7 @@ export async function retireStaleCheckout(db: AppDb, existing: BookingCheckout):
  * handed the lead's page, receipt and Stripe customer.
  */
 export function hasPageFor(checkout: BookingCheckout, customerEmail: string): boolean {
-  return (
-    Boolean(checkout.checkoutUrl) &&
-    checkout.customerEmail?.toLowerCase() === customerEmail.toLowerCase()
-  );
+  return Boolean(checkout.checkoutUrl) && checkout.customerEmail === toEmail(customerEmail);
 }
 
 /**

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DiverMessageKey } from "@/i18n/messages";
+import { toEmail } from "@/lib/people/email";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
@@ -173,7 +174,7 @@ const setupRequestSchema = z
       .min(1, "required")
       .max(DIVER_EMAIL_MAX, "invalid")
       .pipe(z.email("invalid"))
-      .transform((value) => value.toLowerCase()),
+      .transform(toEmail),
     phone: z
       .string()
       .trim()

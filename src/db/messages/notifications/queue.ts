@@ -18,6 +18,7 @@ import {
   notificationSubjectPhone,
   reviveDates,
 } from "@/lib/messages/notifications";
+import { toEmailOrNull } from "@/lib/people/email";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import {
@@ -335,8 +336,8 @@ async function persistQueuedRetry(
       idempotencyKey: notificationIdempotencyKey(input),
       payloadSealed: sealSecret(JSON.stringify(input), key),
       // Beside the seal so erasure can find them; `kinds.test.ts` keeps `subjectEmail` declared.
-      recipientEmail: "to" in input ? input.to : null,
-      subjectEmail: notificationSubjectEmail(input),
+      recipientEmail: "to" in input ? toEmailOrNull(input.to) : null,
+      subjectEmail: toEmailOrNull(notificationSubjectEmail(input)),
       subjectPhone: notificationSubjectPhone(input),
       bookingId: queuedSeatId(input),
       recipientPersonId: subject.recipientPersonId,

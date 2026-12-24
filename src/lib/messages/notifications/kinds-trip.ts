@@ -1,12 +1,8 @@
 import { z } from "zod";
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { SHOP_CURRENCIES } from "@/lib/money/money";
-import {
-  emailAddressSchema,
-  localeSchema,
-  meetingPointSchema,
-  tripTitleSchema,
-} from "./kind-fields";
+import { emailSchema } from "@/lib/people/person-fields";
+import { localeSchema, meetingPointSchema, tripTitleSchema } from "./kind-fields";
 
 export const SHOP_CANCELLATION_PAYMENT_STORIES = [
   "none",
@@ -19,7 +15,7 @@ export type ShopCancellationPaymentStory = (typeof SHOP_CANCELLATION_PAYMENT_STO
 const tripReminderFields = {
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   tripTitle: tripTitleSchema,
@@ -70,7 +66,7 @@ export const tripRescheduledSchema = z.object({
   kind: z.literal("trip_rescheduled"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -93,7 +89,7 @@ export const tripRecapSchema = z.object({
   kind: z.literal("trip_recap"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   tripTitle: tripTitleSchema,
@@ -123,7 +119,7 @@ export const tripConditionsHoldSchema = z.object({
   seatId: z.uuid(),
   tripId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -141,7 +137,7 @@ export const tripGoingSchema = z.object({
   seatId: z.uuid(),
   tripId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -161,7 +157,7 @@ export const tripMinimumNotMetSchema = z.object({
   tripId: z.uuid(),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -184,7 +180,7 @@ export const tripBlowoutSchema = z.object({
   blowoutDiverId: z.uuid(),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -220,7 +216,7 @@ export const bookingCancelledSchema = z.object({
   kind: z.literal("booking_cancelled"),
   bookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),

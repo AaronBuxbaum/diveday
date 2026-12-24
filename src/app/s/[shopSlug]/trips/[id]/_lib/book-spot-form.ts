@@ -11,7 +11,7 @@ import { describeCheckoutLine } from "@/i18n/participant-labels";
 import { requestLocale } from "@/i18n/request";
 import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { diverNameSchema, diverPhoneSchema, emailSchema } from "@/lib/people/person-fields";
 import { log } from "@/lib/platform/log";
 import { embedTripPath } from "@/lib/public-site/embed-routes";
 import { publicTripPath } from "@/lib/public-site/public-routes";
@@ -47,7 +47,7 @@ export function tripPagePath({ shopSlug, tripId, embed }: TripRef): string {
 
 export const bookSchema = z.object({
   fullName: diverNameSchema,
-  email: diverEmailSchema,
+  email: emailSchema,
   phone: diverPhoneSchema.optional(),
 });
 

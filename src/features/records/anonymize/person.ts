@@ -9,7 +9,6 @@ import {
   isNull,
   notInArray,
   or,
-  sql,
 } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
@@ -381,12 +380,7 @@ export async function scrubDiverLogin(
     // The login address can differ from `people.email`. This shop's rows only.
     await tx
       .delete(emailBounces)
-      .where(
-        and(
-          eq(emailBounces.shopId, ctx.shopId),
-          sql`lower(${emailBounces.recipient}) = ${account.email}`,
-        ),
-      );
+      .where(and(eq(emailBounces.shopId, ctx.shopId), eq(emailBounces.recipient, account.email)));
     // The session lookup does not read `disabled`, so live sessions must go.
     await tx.delete(accountSessions).where(eq(accountSessions.userAccountId, account.id));
     await tx

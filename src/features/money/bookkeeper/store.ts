@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import {
   issueCapability,
   spendCapability,
@@ -16,6 +16,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications/index";
+import { type Email, toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
@@ -93,7 +94,7 @@ export const BOOKKEEPER_CLEARED = {
  */
 export async function setBookkeeper(
   db: AppDb,
-  input: { shopId: string; timeZone: string; email: string | null; personId: string; now: Date },
+  input: { shopId: string; timeZone: string; email: Email | null; personId: string; now: Date },
 ): Promise<{ change: BookkeeperChange; confirmed: boolean }> {
   return db.transaction(async (tx) => {
     const [current] = await tx
@@ -407,7 +408,7 @@ export async function recordBookkeeperDeliveryOutcome(
 ): Promise<"bounced" | "cleared" | "unchanged"> {
   const sameAddress = and(
     eq(shops.id, input.shopId),
-    eq(sql`lower(${shops.bookkeeperEmail})`, input.recipient.trim().toLowerCase()),
+    eq(shops.bookkeeperEmail, toEmail(input.recipient)),
   );
   if (input.outcome === "delivered") {
     const cleared = await db
@@ -451,7 +452,7 @@ export async function resolveBookkeeperStopToken(
     .where(eq(shops.id, capability.shopId))
     .limit(1);
   if (!row) return null;
-  const named = row.email !== null && row.email.toLowerCase() === capability.subjectId;
+  const named = row.email === capability.subjectId;
   return { shopName: row.shopName, alreadyStopped: capability.usedAt !== null || !named };
 }
 
@@ -475,7 +476,7 @@ export async function stopBookkeeperByToken(
       token: input.token,
       now,
     });
-    if (!spent || !row?.email || row.email.toLowerCase() !== spent.subjectId) return null;
+    if (!spent || !row?.email || row.email !== spent.subjectId) return null;
     await tx.update(shops).set(BOOKKEEPER_CLEARED).where(eq(shops.id, row.id));
     await withdrawUnspentCapabilities(tx, { purpose: "bookkeeper_stop", shopId: row.id });
     await recordActivityRow(tx, {

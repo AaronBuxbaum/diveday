@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { readBoatList, sendListToBoat, startGroupList } from ".";
@@ -26,7 +27,7 @@ it("opens the boat's emailed list on the trip day of a trip made 450 days ahead"
   const { list } = await startGroupList(db, {
     name: "Reef Rats",
     leaderName: "Maya Chen",
-    leaderEmail: "maya@example.com",
+    leaderEmail: toEmail("maya@example.com"),
     locale: "en-US",
     tripDate: new Date(start + 450 * DAY_MS).toISOString().slice(0, 10),
     timeZone: "America/New_York",
@@ -36,7 +37,7 @@ it("opens the boat's emailed list on the trip day of a trip made 450 days ahead"
   const leader = await mintGroupLink(db, { purpose: "group_leader", list, subjectId: list.id });
 
   onDay(390);
-  const sent = await sendListToBoat(db, leader, "trips@example.com");
+  const sent = await sendListToBoat(db, leader, toEmail("trips@example.com"));
   if (!sent) throw new Error("the leader's link should still open");
   await sent.send();
   const boat = new URL(mailed.at(-1)?.url ?? "https://none.example/x").pathname.split("/").at(-1);

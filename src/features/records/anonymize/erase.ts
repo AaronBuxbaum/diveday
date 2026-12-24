@@ -21,7 +21,6 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
-import { asText } from "@/db/platform/sql-values";
 import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
@@ -391,7 +390,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
 
   // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
-    .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+    .selectDistinct({ address: waiverRecords.guardianEmail })
     .from(waiverRecords)
     .where(
       and(
@@ -401,19 +400,19 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
       ),
     );
   // An address still held for somebody else here stays their contact.
-  const candidates = guardianRows.map((row) => row.address);
+  const candidates = guardianRows.flatMap((row) => row.address ?? []);
   const stillHeld =
     candidates.length === 0
       ? []
       : [
           ...(await tx
-            .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+            .selectDistinct({ address: waiverRecords.guardianEmail })
             .from(waiverRecords)
             .where(
               and(
                 eq(waiverRecords.shopId, shopId),
                 ne(waiverRecords.personId, personId),
-                inArray(sql`lower(${waiverRecords.guardianEmail})`, candidates),
+                inArray(waiverRecords.guardianEmail, candidates),
               ),
             )),
           ...(await tx
