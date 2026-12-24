@@ -23,7 +23,7 @@ export function useWalkSwipe({
   beats,
   go,
 }: {
-  rootRef: RefObject<HTMLDivElement | null>;
+  rootRef: RefObject<HTMLElement | null>;
   sliding: RefObject<boolean>;
   index: number;
   total: number;

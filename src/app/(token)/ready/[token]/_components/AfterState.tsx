@@ -165,6 +165,248 @@ function BuddyLink({ url, t }: { url: string | null; t: AfterStateProps["t"] }) 
   );
 }
 
+/** The day itself, and what it left the diver holding. */
+function DayRecord({ context }: { context: AfterStateProps }) {
+  const {
+    t,
+    locale,
+    shop,
+    trip,
+    when,
+    diverName,
+    sites,
+    diveRecord,
+    flySafe,
+    observedSpecies,
+    conservation = [],
+    course,
+    shoutout,
+    photos,
+    computerDives,
+    visitCount,
+    postcard,
+    logFilePath = null,
+    siteMark,
+  } = context;
+  return (
+    <>
+      <DiveRecord
+        t={t}
+        locale={locale}
+        shop={shop}
+        trip={trip}
+        when={when}
+        diverName={diverName}
+        sites={sites}
+        diveRecord={diveRecord}
+        observedSpecies={observedSpecies}
+        photos={photos}
+        visitCount={visitCount}
+        siteMark={siteMark}
+        postcard={postcard}
+        course={course}
+        logFilePath={logFilePath}
+      />
+
+      <RecordComputerDives t={t} shop={shop} computerDives={computerDives} />
+
+      <ConservationFacts facts={conservation} shopName={shop.name} locale={locale} t={t} />
+
+      <FlySafeLine flySafe={flySafe} shopName={shop.name} t={t} />
+
+      {shoutout ? (
+        <figure className="mt-10">
+          <blockquote className="text-xl leading-relaxed font-medium text-pretty">
+            {t("recap.crewQuote", { words: shoutout })}
+          </blockquote>
+          <figcaption className="mt-2 text-sm text-muted">{t("recap.fromYourCrew")}</figcaption>
+        </figure>
+      ) : null}
+
+      {/* What a course day left the student holding — before the review ask,
+          which stays the page's one primary. */}
+      {course ? (
+        <CourseAfterState
+          t={t}
+          courseTitle={course.title}
+          shopName={shop.name}
+          certification={course.certification}
+          nextStep={course.nextStep}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function KeepsakeDoors({
+  context,
+  notices,
+}: {
+  context: AfterStateProps;
+  notices: ReturnType<typeof afterNotices>;
+}) {
+  const {
+    t,
+    locale,
+    shop,
+    trip,
+    fieldGuide,
+    photos,
+    maxPhotos,
+    photosOn,
+    currency,
+    canTip,
+    tip,
+    tipPresets,
+    ownReview,
+    ownPulse,
+    params,
+    canShareWithBoat,
+    actions,
+  } = context;
+  // Resolved before anything decides what to render, because `fieldGuideCards` drops a slug the
+  // catalog no longer carries: a site whose whole guide has aged out arrives with rows and resolves
+  // to no cards, and counting rows instead of cards would open a drawer onto a site heading with
+  // nothing under it — the empty drawer this feature exists not to render.
+  const fieldGuideGroups = fieldGuide
+    .map((site) => ({ siteName: site.siteName, cards: fieldGuideCards(site.rows, t) }))
+    .filter((group) => group.cards.length > 0);
+  const { photoNotice, tipNotice, externalReviewUrl } = notices;
+  return (
+    <ul className="mt-10">
+      {/* ——— The other thing worth saying, and it is private. It stands
+            **outside the review's `<form>`** — a private field inside a public
+            one is a trap, and a diver who has already left a review must still
+            be able to reach this.
+
+            It used to be a standing section at the review's own weight: five
+            chips, a textarea and a "Send it to the shop" button, all open, so
+            the page asked one question twice and a diver had to work out which
+            one the page wanted. It is the first
+            quiet door now, directly under the review, shut at rest — a
+            complaint is a minority act at a minority moment, which is exactly
+            what disclosure is for (principle 8). It opens on arrival only when
+            there is something in it already: a diver's own standing pulse, or
+            a `?pulse=` this render has to answer. */}
+      <Door
+        id="pulse"
+        summary={t("recap.pulseHeading")}
+        open={hasRecapPulseNotice(params.pulse) || ownPulse !== null}
+      >
+        <RecapPulse
+          t={t}
+          shopName={shop.name}
+          ownPulse={ownPulse}
+          notice={params.pulse}
+          action={actions.submitPulse}
+        />
+      </Door>
+
+      {photosOn ? (
+        <PhotoDoor
+          t={t}
+          shopName={shop.name}
+          tripTitle={trip.title}
+          photos={photos}
+          maxPhotos={maxPhotos}
+          canShareWithBoat={canShareWithBoat}
+          notice={photoNotice}
+          action={actions.uploadPhoto}
+          unshareAction={actions.unsharePhoto}
+        />
+      ) : null}
+
+      <TipDoor
+        t={t}
+        locale={locale}
+        shopName={shop.name}
+        currency={currency}
+        canTip={canTip}
+        tip={tip}
+        tipPresets={tipPresets}
+        tipParam={params.tip}
+        notice={tipNotice}
+        action={actions.startTip}
+      />
+
+      {/* ——— What these places are known to hold, for a next dive.
+            Closed on arrival and never promoted: the review ask above is the
+            page's one primary, and this is a keepsake's footnote. Absent
+            entirely when no site the day dived names a species — an empty
+            drawer is a heading apologising for having nothing behind it. */}
+      <FieldGuideDoor t={t} groups={fieldGuideGroups} />
+
+      <ExternalReviewRow url={externalReviewUrl} comment={ownReview?.comment ?? null} t={t} />
+    </ul>
+  );
+}
+
+/** The way out: the seat already held or the pick, then every other door off this page. */
+function WhatComesNext({ context }: { context: AfterStateProps }) {
+  const {
+    t,
+    shop,
+    nextDeparture,
+    nextDive,
+    nextDiveWorded,
+    nextDiveHref = null,
+    bookedNext = null,
+    whatsNext = null,
+    yourDays = null,
+    buddyLinkUrl = null,
+  } = context;
+  return (
+    <>
+      <NextDiveCard
+        t={t}
+        shopSlug={shop.slug}
+        pick={nextDive}
+        href={nextDiveHref}
+        when={nextDiveWorded?.when ?? ""}
+        reason={nextDiveWorded?.reason ?? ""}
+        levelCovers={nextDiveWorded?.levelCovers ?? null}
+      />
+      {/* ——— **The seat they already hold, in the pick's place**. A regular booked on Dec 5 is told so rather than
+          sold another seat; `/recap` never carries it. */}
+      {bookedNext ? (
+        <SectionCard padding="lg" className="mt-10" title={t("recap.nextDiveHeading")}>
+          <p className="text-base">{t("recap.bookedNext", bookedNext)}</p>
+        </SectionCard>
+      ) : null}
+      {/* ——— One course or one package, never both. */}
+      <WhatsNextRow row={whatsNext} />
+
+      {/* ——— Every other day with the shop, each row sending its own fresh
+          link (H-20261014-other-days-send-fresh). Only `/ready` fills it. */}
+      {yourDays}
+
+      <BuddyLink url={buddyLinkUrl} t={t} />
+
+      {/* ——— One fact, one link. The shop's next public departure is the only
+          thing worth saying on the way out; when the board is empty the link
+          goes on its own rather than borrowing a sentence.
+
+          **The fact stands down when the card above rendered.** Two "here is
+          what is next" claims one scroll apart, naming two different
+          departures, is the page arguing with itself — so the card wins and
+          the footer keeps the link it always had. */}
+      <footer className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6">
+        {nextDeparture && !nextDive && !bookedNext ? (
+          <p className="min-w-0 flex-1 text-base text-muted">
+            {nextDeparture.title} · {nextDeparture.when}
+          </p>
+        ) : null}
+        <Link
+          href={publicSchedulePath(shop.slug)}
+          className={buttonClass({ variant: "link", flush: true })}
+        >
+          {t("recap.seeWhatsNext")}
+        </Link>
+      </footer>
+    </>
+  );
+}
+
 /**
  * **The thread's third state: after the dive** — ADR
  * 20260827-the-divers-thread, decision 4 (slice 7d).
@@ -238,7 +480,6 @@ export function AfterState({
 }) {
   const {
     t,
-    locale,
     shop,
     trip,
     when,
@@ -246,54 +487,17 @@ export function AfterState({
     diverName,
     sites,
     diveRecord,
-    flySafe,
-    fieldGuide,
     observedSpecies,
-    conservation = [],
     course,
-    shoutout,
-    photos,
-    computerDives,
-    maxPhotos,
-    photosOn,
-    visitCount,
-    currency,
-    canTip,
-    tip,
-    tipPresets,
     canReview,
     ownReview,
     crewChoices,
-    ownPulse,
     params,
-    nextDeparture,
-    postcard,
-    nextDive,
-    nextDiveWorded,
-    nextDiveHref = null,
-    bookedNext = null,
-    whatsNext = null,
-    yourDays = null,
-    buddyLinkUrl = null,
-    logFilePath = null,
-    canShareWithBoat,
     actions,
-    siteMark,
   } = context;
-  // Resolved before anything decides what to render, because `fieldGuideCards` drops a slug the
-  // catalog no longer carries: a site whose whole guide has aged out arrives with rows and resolves
-  // to no cards, and counting rows instead of cards would open a drawer onto a site heading with
-  // nothing under it — the empty drawer this feature exists not to render.
-  const fieldGuideGroups = fieldGuide
-    .map((site) => ({ siteName: site.siteName, cards: fieldGuideCards(site.rows, t) }))
-    .filter((group) => group.cards.length > 0);
   const firstName = diverName.trim().split(/\s+/)[0] || t("recap.namelessFallback");
   const greeting = t("thread.afterGreeting", { name: firstName });
-  const { reviewNotice, photoNotice, tipNotice, externalReviewUrl } = afterNotices(
-    params,
-    ownReview,
-    shop.reviewUrl,
-  );
+  const notices = afterNotices(params, ownReview, shop.reviewUrl);
 
   /**
    * **The last coral this thread spends** (decision 6). The moment is "you're
@@ -344,176 +548,24 @@ export function AfterState({
           celebrate={celebrate}
         />
 
-        <DiveRecord
-          t={t}
-          locale={locale}
-          shop={shop}
-          trip={trip}
-          when={when}
-          diverName={diverName}
-          sites={sites}
-          diveRecord={diveRecord}
-          observedSpecies={observedSpecies}
-          photos={photos}
-          visitCount={visitCount}
-          siteMark={siteMark}
-          postcard={postcard}
-          course={course}
-          logFilePath={logFilePath}
-        />
-
-        <RecordComputerDives t={t} shop={shop} computerDives={computerDives} />
-
-        <ConservationFacts facts={conservation} shopName={shop.name} locale={locale} t={t} />
-
-        <FlySafeLine flySafe={flySafe} shopName={shop.name} t={t} />
-
-        {shoutout ? (
-          <figure className="mt-10">
-            <blockquote className="text-xl leading-relaxed font-medium text-pretty">
-              {t("recap.crewQuote", { words: shoutout })}
-            </blockquote>
-            <figcaption className="mt-2 text-sm text-muted">{t("recap.fromYourCrew")}</figcaption>
-          </figure>
-        ) : null}
-
-        {/* What a course day left the student holding — before the review ask,
-          which stays the page's one primary. */}
-        {course ? (
-          <CourseAfterState
-            t={t}
-            courseTitle={course.title}
-            shopName={shop.name}
-            certification={course.certification}
-            nextStep={course.nextStep}
-          />
-        ) : null}
+        <DayRecord context={context} />
 
         {/* ——— The one ask. It is the page's single primary in every variant: a
           sparse keepsake never promotes a door to fill the space above it. */}
         {canReview ? (
           <ReviewAsk
             t={t}
-            notice={reviewNotice}
+            notice={notices.reviewNotice}
             ownReview={ownReview}
             crewChoices={crewChoices}
-            stepsBack={externalReviewUrl !== null}
+            stepsBack={notices.externalReviewUrl !== null}
             action={actions.submitReview}
           />
         ) : null}
 
-        <ul className="mt-10">
-          {/* ——— The other thing worth saying, and it is private. It stands
-            **outside the review's `<form>`** — a private field inside a public
-            one is a trap, and a diver who has already left a review must still
-            be able to reach this.
+        <KeepsakeDoors context={context} notices={notices} />
 
-            It used to be a standing section at the review's own weight: five
-            chips, a textarea and a "Send it to the shop" button, all open, so
-            the page asked one question twice and a diver had to work out which
-            one the page wanted. It is the first
-            quiet door now, directly under the review, shut at rest — a
-            complaint is a minority act at a minority moment, which is exactly
-            what disclosure is for (principle 8). It opens on arrival only when
-            there is something in it already: a diver's own standing pulse, or
-            a `?pulse=` this render has to answer. */}
-          <Door
-            id="pulse"
-            summary={t("recap.pulseHeading")}
-            open={hasRecapPulseNotice(params.pulse) || ownPulse !== null}
-          >
-            <RecapPulse
-              t={t}
-              shopName={shop.name}
-              ownPulse={ownPulse}
-              notice={params.pulse}
-              action={actions.submitPulse}
-            />
-          </Door>
-
-          {photosOn ? (
-            <PhotoDoor
-              t={t}
-              shopName={shop.name}
-              tripTitle={trip.title}
-              photos={photos}
-              maxPhotos={maxPhotos}
-              canShareWithBoat={canShareWithBoat}
-              notice={photoNotice}
-              action={actions.uploadPhoto}
-              unshareAction={actions.unsharePhoto}
-            />
-          ) : null}
-
-          <TipDoor
-            t={t}
-            locale={locale}
-            shopName={shop.name}
-            currency={currency}
-            canTip={canTip}
-            tip={tip}
-            tipPresets={tipPresets}
-            tipParam={params.tip}
-            notice={tipNotice}
-            action={actions.startTip}
-          />
-
-          {/* ——— What these places are known to hold, for a next dive.
-            Closed on arrival and never promoted: the review ask above is the
-            page's one primary, and this is a keepsake's footnote. Absent
-            entirely when no site the day dived names a species — an empty
-            drawer is a heading apologising for having nothing behind it. */}
-          <FieldGuideDoor t={t} groups={fieldGuideGroups} />
-
-          <ExternalReviewRow url={externalReviewUrl} comment={ownReview?.comment ?? null} t={t} />
-        </ul>
-
-        <NextDiveCard
-          t={t}
-          shopSlug={shop.slug}
-          pick={nextDive}
-          href={nextDiveHref}
-          when={nextDiveWorded?.when ?? ""}
-          reason={nextDiveWorded?.reason ?? ""}
-          levelCovers={nextDiveWorded?.levelCovers ?? null}
-        />
-        {/* ——— **The seat they already hold, in the pick's place**. A regular booked on Dec 5 is told so rather than
-          sold another seat; `/recap` never carries it. */}
-        {bookedNext ? (
-          <SectionCard padding="lg" className="mt-10" title={t("recap.nextDiveHeading")}>
-            <p className="text-base">{t("recap.bookedNext", bookedNext)}</p>
-          </SectionCard>
-        ) : null}
-        {/* ——— One course or one package, never both. */}
-        <WhatsNextRow row={whatsNext} />
-
-        {/* ——— Every other day with the shop, each row sending its own fresh
-          link (H-20261014-other-days-send-fresh). Only `/ready` fills it. */}
-        {yourDays}
-
-        <BuddyLink url={buddyLinkUrl} t={t} />
-
-        {/* ——— One fact, one link. The shop's next public departure is the only
-          thing worth saying on the way out; when the board is empty the link
-          goes on its own rather than borrowing a sentence.
-
-          **The fact stands down when the card above rendered.** Two "here is
-          what is next" claims one scroll apart, naming two different
-          departures, is the page arguing with itself — so the card wins and
-          the footer keeps the link it always had. */}
-        <footer className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6">
-          {nextDeparture && !nextDive && !bookedNext ? (
-            <p className="min-w-0 flex-1 text-base text-muted">
-              {nextDeparture.title} · {nextDeparture.when}
-            </p>
-          ) : null}
-          <Link
-            href={publicSchedulePath(shop.slug)}
-            className={buttonClass({ variant: "link", flush: true })}
-          >
-            {t("recap.seeWhatsNext")}
-          </Link>
-        </footer>
+        <WhatComesNext context={context} />
       </main>
     </RecordPaper>
   );

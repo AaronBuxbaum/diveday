@@ -316,6 +316,14 @@ test("the walkthrough's bar fills as the clock, and holding the screen freezes i
   const walk = page.getByRole("group", { name: t("marketing.home.walk.label") });
   // Scroll once the walk has taken over: the page shortens under the reader when it does.
   await expect(walk.locator("ol[data-walk-list]")).toHaveAttribute("data-walk", "");
+  // The first card's own page swap waits for a reader, as the walk does.
+  const swaps = await walk.locator("[data-walk-idle]").evaluate((list) =>
+    [...list.querySelectorAll("*")]
+      .map((element) => getComputedStyle(element, "::after"))
+      .filter((style) => style.content !== "none" && style.animationName !== "none")
+      .map((style) => style.animationPlayState),
+  );
+  expect(new Set(swaps)).toEqual(new Set(["paused"]));
   await walk.scrollIntoViewIfNeeded();
   // The first card holds its page for FIRST_CARD_HOLD_MS before its bar moves; the second starts at
   // once, so a test that waits on the fill opens that one rather than racing the hold.

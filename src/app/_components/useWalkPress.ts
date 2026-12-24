@@ -30,7 +30,7 @@ export function useWalkPress({
   go,
   onHeld,
 }: {
-  rootRef: RefObject<HTMLDivElement | null>;
+  rootRef: RefObject<HTMLElement | null>;
   sliding: RefObject<boolean>;
   index: number;
   total: number;
@@ -126,12 +126,12 @@ export function useWalkPress({
 
   useTouchDrag(rootRef, { onPress: press, onMove: moveTo, onLift: lift, onCancel: release });
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     press(event.clientX, event.clientY);
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     const wasDragging = dragging.current;
     if (moveTo(event.clientX, event.clientY) && !wasDragging) {
@@ -140,12 +140,12 @@ export function useWalkPress({
     }
   };
 
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     lift(event.clientX, event.target);
   };
 
-  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerEnd = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch") release();
   };
 

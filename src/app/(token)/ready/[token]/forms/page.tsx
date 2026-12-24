@@ -60,6 +60,48 @@ async function deadLinkPage(db: Awaited<ReturnType<typeof getDb>>, token: string
   );
 }
 
+function AllSigned({
+  shopName,
+  prep,
+  t,
+}: {
+  shopName: string;
+  /** Null for a forms-only link, which cannot open the prep page. */
+  prep: string | null;
+  t: DiverTranslator;
+}) {
+  return (
+    <ThreadShell shopName={shopName} title={t("courseForms.doneTitle")}>
+      <p className="mt-4 text-base text-muted">{t("courseForms.doneBody")}</p>
+      {prep ? (
+        <Link href={prep} className={`${buttonClass()} mt-6`}>
+          {t("courseForms.backToPrep")}
+        </Link>
+      ) : null}
+    </ThreadShell>
+  );
+}
+
+type CourseForms = NonNullable<Awaited<ReturnType<typeof getCourseFormsForBooking>>>;
+
+// A minor today, or a form the student already signed alone as a minor:
+// either way the guardian's half is what this page collects.
+function needsGuardian(
+  form: CourseForms["outstanding"][number],
+  enrollment: CourseForms["enrollment"],
+) {
+  return (
+    form.gap === "guardian_missing" ||
+    // A youth form is co-signed whatever the record holds (H6).
+    isYouthForm(form) ||
+    guardianSignatureRequired(
+      enrollment.dateOfBirth,
+      signingDate(nowDate(), enrollment.timezone),
+      enrollment.minorDeclared,
+    )
+  );
+}
+
 /** The guardian's half, with the Sign button (`children`) at its foot. */
 function GuardianCard({
   fullName,
@@ -172,32 +214,13 @@ export default async function CourseFormsPage({
   if (required.length === 0 && offerPrep) redirect(prep);
 
   if (outstanding.length === 0) {
-    return (
-      <ThreadShell shopName={shop.name} title={t("courseForms.doneTitle")}>
-        <p className="mt-4 text-base text-muted">{t("courseForms.doneBody")}</p>
-        {offerPrep ? (
-          <Link href={prep} className={`${buttonClass()} mt-6`}>
-            {t("courseForms.backToPrep")}
-          </Link>
-        ) : null}
-      </ThreadShell>
-    );
+    return <AllSigned shopName={shop.name} prep={offerPrep ? prep : null} t={t} />;
   }
 
   const [form] = outstanding;
   if (!form) redirect(prep);
   const current = required.length - outstanding.length + 1;
-  // A minor today, or a form the student already signed alone as a minor:
-  // either way the guardian's half is what this page collects.
-  const guardianRequired =
-    form.gap === "guardian_missing" ||
-    // A youth form is co-signed whatever the record holds (H6).
-    isYouthForm(form) ||
-    guardianSignatureRequired(
-      enrollment.dateOfBirth,
-      signingDate(nowDate(), enrollment.timezone),
-      enrollment.minorDeclared,
-    );
+  const guardianRequired = needsGuardian(form, enrollment);
   const errorKey = error && Object.hasOwn(ERRORS, error) ? ERRORS[error] : undefined;
 
   const signBlock = (

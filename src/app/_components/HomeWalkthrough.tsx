@@ -27,7 +27,7 @@ export function HomeWalkthrough({
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<boolean | null>(null);
   const [held, setHeld] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLFieldSetElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const sliding = useRef(false);
   const total = beats.length;
@@ -52,7 +52,7 @@ export function HomeWalkthrough({
 
   const go = (to: number) => setIndex(((to % total) + total) % total);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target instanceof HTMLElement && event.target.closest("a")) return;
     if (event.key === "ArrowRight") go(index + 1);
     else if (event.key === "ArrowLeft") go(index - 1);
@@ -71,10 +71,8 @@ export function HomeWalkthrough({
   });
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a labelled group is the pattern for a stepper
-    <div
+    <fieldset
       ref={rootRef}
-      role="group"
       aria-roledescription="walkthrough"
       aria-label={t("label")}
       onKeyDown={onKeyDown}
@@ -83,7 +81,7 @@ export function HomeWalkthrough({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerEnd}
       onPointerLeave={onPointerEnd}
-      className="relative scroll-mt-20 overflow-x-clip"
+      className="relative min-w-0 scroll-mt-20 overflow-x-clip"
     >
       {ready ? (
         <>
@@ -102,7 +100,7 @@ export function HomeWalkthrough({
       ) : null}
       {children}
       {ready ? <p className="mt-4 text-sm text-muted">{t("hint")}</p> : null}
-    </div>
+    </fieldset>
   );
 }
 
