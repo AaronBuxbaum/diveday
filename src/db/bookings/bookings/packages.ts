@@ -9,7 +9,6 @@ import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
-import { firstRow } from "@/lib/platform/must-exist";
 
 export async function settlePackageCoverage(
   tx: DbExecutor,
@@ -50,7 +49,7 @@ export async function settlePackageCoverage(
       amountCents: 0,
       currency: await getShopCurrency(tx, input.shopId),
       provider: "dive_package",
-      providerRef: firstRow(spent, "the prepaid dives this seat spent").id,
+      providerRef: spent[0]?.id ?? null,
       operation: "package_consumed",
     });
   }
