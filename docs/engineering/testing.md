@@ -31,6 +31,9 @@ is the shape Next's own docs say Vitest does not support
 `*-actions.ts` modules, which a test imports and calls against a real database; the page's own
 flow belongs in `e2e/` ([ADR 20260720](../architecture/decisions/20260720-vitest-plugin-rsc-evaluation.md)). MSW is for the rare client component that fetches one of our own routes.
 
+**Expected values come from outside the code**: a known literal, a worked example or the spec. A test
+that recomputes the answer the way the code does can never disagree with it.
+
 **Mock the framework edge, never `@/db/*`.** A unit test may replace `next/*` (headers,
 navigation, cache), the session, and provider HTTP (Stripe, email, SMS: `src/test/fakes.ts`);
 the first four come from [the test harness](#the-test-harness), not a hand-written `vi.mock`. The
