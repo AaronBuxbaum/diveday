@@ -8,6 +8,7 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { consumeAccountToken } from "./account-tokens";
 
@@ -71,7 +72,7 @@ export async function findActiveAccountByEmail(
     .from(userAccounts)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
-    .where(and(eq(userAccounts.email, email.toLowerCase()), eq(userAccounts.status, "active")))
+    .where(and(eq(userAccounts.email, toEmail(email)), eq(userAccounts.status, "active")))
     .limit(1);
   return row ?? null;
 }

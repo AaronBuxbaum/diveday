@@ -13,6 +13,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { buddyCreditEntryId } from "@/lib/money/trip-credit";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -51,7 +52,7 @@ async function referral(options: { endsAgoMs?: number } = {}) {
   const friend = await createPerson(db, {
     shopId: shop.id,
     fullName: "Brought Friend",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });
@@ -319,7 +320,7 @@ describe("buddy credit", () => {
     const second = await createPerson(db, {
       shopId: shop.id,
       fullName: "Second Friend",
-      email: `${randomUUID()}@example.com`,
+      email: toEmail(`${randomUUID()}@example.com`),
       phone: null,
       origin: "counter",
     });

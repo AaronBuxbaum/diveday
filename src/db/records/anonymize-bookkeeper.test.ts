@@ -41,7 +41,7 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
     if (!owner) throw new Error("expected the seeded owner");
     const [diver] = await db
       .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Bea Books", email: "Bea@Example.com" })
+      .values({ shopId: shop.id, fullName: "Bea Books", email: "bea@example.com" })
       .returning();
     if (!diver) throw new Error("diver insert failed");
     const now = new Date("2026-10-15T12:00:00Z");

@@ -8,6 +8,7 @@ import { createPerson } from "@/db/people/people";
 import { shops } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { grantTripCredit } from "@/features/money/trip-credit";
+import { toEmail } from "@/lib/people/email";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
@@ -45,7 +46,7 @@ export async function prepareSignedInDiver(db: AppDb, shop: { id: string }, now:
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "Marisol Vega",
-    email,
+    email: toEmail(email),
     phone: null,
     origin: "counter",
   });

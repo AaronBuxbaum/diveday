@@ -19,6 +19,7 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications";
 import { isWithinSendWindow } from "@/lib/messages/send-window";
+import { toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -55,7 +56,7 @@ export async function recordPackageGift(
   const { person } = await findOrCreatePerson(db, {
     shopId: input.shopId,
     fullName: input.recipient.fullName,
-    email: input.recipient.email,
+    email: toEmail(input.recipient.email),
     origin: "public_order",
   });
   const [gift] = await db

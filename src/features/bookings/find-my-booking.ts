@@ -23,6 +23,7 @@ import {
 } from "@/features/bookings/your-days";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import { notificationProviderSignal, recipientLocale } from "@/lib/messages/notifications";
+import { type Email, toEmailOrNull } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
@@ -38,7 +39,7 @@ export async function sendFindMyBookingLinks(
   input: { shopId: string; email: string; origin: string; now?: Date },
 ): Promise<void> {
   const now = input.now ?? nowDate();
-  const email = input.email.trim().toLowerCase();
+  const email = toEmailOrNull(input.email);
   if (!email) return;
 
   const [shop] = await db
@@ -182,7 +183,7 @@ const LOG_ENTRY_RESEND_GAP_MS = 24 * 60 * 60 * 1000;
 /** One email, the newest dive day's recap link (H-20261014-other-days-send-fresh). A recap link is stateless, so the guard is a readiness-link delivery in the last day; only then is the budget spent. */
 async function sendLatestLogEntry(
   db: AppDb,
-  input: { shopId: string; email: string; now: Date; origin: string },
+  input: { shopId: string; email: Email; now: Date; origin: string },
 ): Promise<void> {
   const matches = await db
     .select({ personId: people.id })

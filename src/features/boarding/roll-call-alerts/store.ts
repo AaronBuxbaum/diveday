@@ -286,7 +286,7 @@ export async function sendStaleRollCallAlerts(
             if (delivery.status === "sent") {
               ownersReached += 1;
               summary.emails += 1;
-              ownerCopies.add(owner.email.trim().toLowerCase());
+              ownerCopies.add(owner.email);
             }
           }
         }

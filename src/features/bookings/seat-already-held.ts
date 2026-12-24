@@ -13,9 +13,9 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
-
 import type { DiverLocale } from "@/i18n/settings";
 import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
+import { toEmailOrNull } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
@@ -94,7 +94,7 @@ export async function heldSeatOnTrip(
   db: AppDb,
   input: { shopId: string; tripId: string; email: string },
 ): Promise<{ shopId: string; bookingId: string } | null> {
-  const address = input.email.trim().toLowerCase();
+  const address = toEmailOrNull(input.email);
   if (!address) return null;
   const [held] = await db
     .select({ id: bookings.id })

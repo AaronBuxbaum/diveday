@@ -12,14 +12,12 @@ export function importIdentityConflicts(
   existing: { email: string | null; fullName: string }[] = [],
 ): Set<string> {
   const names = new Map(
-    existing.flatMap((person) =>
-      person.email ? [[person.email.toLowerCase(), person.fullName] as const] : [],
-    ),
+    existing.flatMap((person) => (person.email ? [[person.email, person.fullName] as const] : [])),
   );
   const conflicts = new Set<string>();
   for (const row of rows) {
     if (!row.email || row.action === "skip") continue;
-    const key = row.email.toLowerCase();
+    const key = row.email;
     const name = names.get(key);
     if (name !== undefined && !sameImportIdentity(name, row.fullName)) conflicts.add(key);
     else names.set(key, row.fullName);
@@ -30,7 +28,7 @@ export function importIdentityConflicts(
 function refuseImportIdentityConflicts(rows: PreparedRow[]): void {
   const conflicts = importIdentityConflicts(rows);
   for (const row of rows) {
-    if (!row.email || !conflicts.has(row.email.toLowerCase())) continue;
+    if (!row.email || !conflicts.has(row.email)) continue;
     row.action = "skip";
     row.mergedIntoRow = null;
     row.issues.push({ level: "error", code: "manual_identity_conflict" });

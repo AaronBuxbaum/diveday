@@ -10,6 +10,7 @@ import { activityEvents, collectionEntries, orders } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertShop } from "@/test/rows";
@@ -29,7 +30,7 @@ async function setup() {
   const payer = await createPerson(db, {
     shopId: shop.id,
     fullName: "Local balance diver",
-    email: "local-balance@example.com",
+    email: toEmail("local-balance@example.com"),
     phone: null,
     origin: "counter",
   });

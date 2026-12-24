@@ -1,4 +1,14 @@
-import { boolean, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved } from "./core";
 
@@ -60,6 +70,7 @@ export const userAccounts = pgTable(
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
+    check("user_accounts_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
     uniqueIndex("user_accounts_email_unique").on(table.email),
     uniqueIndex("user_accounts_person_unique").on(table.personId),
   ],

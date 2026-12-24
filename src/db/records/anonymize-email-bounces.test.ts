@@ -39,7 +39,7 @@ describe("anonymizeDiver — bounce records", () => {
 
     const [diver] = await db
       .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Erased Diver", email: "Erased.Diver@example.org" })
+      .values({ shopId: shop.id, fullName: "Erased Diver", email: "erased.diver@example.org" })
       .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });

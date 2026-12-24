@@ -2,6 +2,7 @@ import { Client } from "pg";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { mintDemoLink } from "../../../scripts/demo-link";
@@ -36,7 +37,7 @@ describePostgres("magic sign-in contention", () => {
         })
         .returning();
       await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
-      const issued = await issueMagicSignIn(pg.db, account.email);
+      const issued = await issueMagicSignIn(pg.db, toEmail(account.email));
       if (!issued) throw new Error("expected eligible account");
       const statuses = await Promise.all(
         [1, 2].map(() =>
@@ -131,7 +132,7 @@ describePostgres("magic sign-in and staff writer lock order", () => {
       })
       .returning();
     await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
-    const issued = await issueMagicSignIn(pg.db, account.email);
+    const issued = await issueMagicSignIn(pg.db, toEmail(account.email));
     if (!issued) throw new Error("no eligible account");
     const writer = new Client({ connectionString: pg.url, statement_timeout: 5000 });
     await writer.connect();

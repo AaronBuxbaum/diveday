@@ -10,6 +10,7 @@ import { single } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
 import { go } from "@/features/platform/token-action";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { shopPath } from "@/lib/platform/staff-notices";
 
@@ -31,7 +32,7 @@ export const requestMagicSignIn = definePublicAction({
   run: async ({ email }) => {
     if (publicAppUrl())
       after(async () => {
-        await sendMagicSignInMail(await getDb(), email);
+        await sendMagicSignInMail(await getDb(), toEmail(email));
       });
     return sent();
   },

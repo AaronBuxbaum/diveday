@@ -1,4 +1,5 @@
 import type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
+import { toEmailOrNull } from "@/lib/people/email";
 
 export type { BookableDiver, SimilarDiver } from "@/lib/people/diver-choice-types";
 
@@ -48,15 +49,15 @@ import { nowDate } from "@/lib/time/clock";
 /**
  * The live person in this shop who owns an email, or null. The email is the
  * identity key (people_shop_email_unique), so this is how a caller that was
- * refused a second row finds the first: matched case-insensitively against
- * the stored lower-case form, and never a removed person.
+ * refused a second row finds the first, and
+ * never a removed person.
  */
 export async function findLiveDiverIdByEmail(
   db: AppDb,
   shopId: string,
   email: string,
 ): Promise<string | null> {
-  const key = email.trim().toLowerCase();
+  const key = toEmailOrNull(email);
   if (!key) return null;
   const [row] = await db
     .select({ id: people.id })
@@ -84,7 +85,7 @@ export type NewDiver = {
  * off from the first's history.
  */
 export async function createDiver(db: AppDb, input: NewDiver) {
-  const email = input.email?.trim().toLowerCase() || null;
+  const email = toEmailOrNull(input.email);
   const typed = input.phone?.trim() || null;
   const phone = await storedPhone(db, input.shopId, typed);
   // The display-name fallback keeps what the staffer typed rather than the
@@ -177,7 +178,7 @@ export async function editDiver(
     emergencyContactPhone?: string;
   },
 ): Promise<UpdateDiverResult> {
-  const email = input.email?.trim().toLowerCase() || null;
+  const email = toEmailOrNull(input.email);
   if (email) {
     const [existing] = await db
       .select({ id: people.id })

@@ -51,6 +51,7 @@ import {
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import type { ProcessorErasureTargetInput } from "@/features/records/processor-erasure";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 
 const ERASED_PERSON_COLUMNS = {
   fullName: ANONYMIZED_PERSON_NAME,
@@ -383,7 +384,7 @@ export async function scrubDiverLogin(
       .where(
         and(
           eq(emailBounces.shopId, ctx.shopId),
-          sql`lower(${emailBounces.recipient}) = ${account.email.toLowerCase()}`,
+          sql`lower(${emailBounces.recipient}) = ${account.email}`,
         ),
       );
     // The session lookup does not read `disabled`, so live sessions must go.
@@ -392,7 +393,7 @@ export async function scrubDiverLogin(
       .update(userAccounts)
       .set({
         // An explicit unusable value says "erased" where null says "never set".
-        email: `${redactedUniqueValue("erased")}@invalid`,
+        email: toEmail(`${redactedUniqueValue("erased")}@invalid`),
         hashedPassword: redactedUniqueValue("erased"),
         emailVerifiedAt: null,
         status: "disabled",

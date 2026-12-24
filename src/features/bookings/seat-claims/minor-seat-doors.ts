@@ -4,6 +4,7 @@ import { getBookingsReadiness } from "@/db/boarding/readiness";
 import { leadMayActForParty } from "@/db/bookings/held-party";
 import type { AppDb } from "@/db/client";
 import { bookings, people, type peopleWithRemoved, shops, waiverRecords } from "@/db/schema/index";
+import { toEmailOrNull } from "@/lib/people/email";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 
 /**
@@ -24,8 +25,8 @@ function minorSeatSignable(
   >,
   context: { leadEmail: string | null; timezone: string; now: Date; claimable: boolean },
 ): boolean {
-  const ownEmail = person.email?.trim().toLowerCase() || null;
-  const leadEmail = context.leadEmail?.trim().toLowerCase() || null;
+  const ownEmail = toEmailOrNull(person.email);
+  const leadEmail = toEmailOrNull(context.leadEmail);
   return (
     context.claimable &&
     booking.claimedAt === null &&

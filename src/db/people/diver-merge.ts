@@ -690,12 +690,7 @@ function conflictingFields(source: DiverMergeSide, survivor: DiverMergeSide): Di
   const conflicts: DiverMergeField[] = [];
   if (source.fullName.trim() !== survivor.fullName.trim()) conflicts.push("fullName");
   if (differs(source.dateOfBirth, survivor.dateOfBirth)) conflicts.push("dateOfBirth");
-  if (
-    differs(
-      source.email?.trim().toLowerCase() ?? null,
-      survivor.email?.trim().toLowerCase() ?? null,
-    )
-  ) {
+  if (differs(source.email, survivor.email)) {
     conflicts.push("email");
   }
   if (differs(source.phone?.trim() ?? null, survivor.phone?.trim() ?? null))

@@ -2,7 +2,6 @@
 
 import { after } from "next/server";
 import { z } from "zod";
-
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
@@ -14,6 +13,7 @@ import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { requestTranslator } from "@/i18n/request";
 import { rentalFitSizeText } from "@/lib/gear/rental-fit-text";
+import { toEmailOrNull } from "@/lib/people/email";
 import {
   hasContactPath,
   SELF_DECLARED_AGENCIES,
@@ -87,7 +87,7 @@ export const registerAtShopAction = defineTokenAnswer({
     // Whether the release goes out at all, decided per recipient: a bucket on the address or number
     // being *written to*, and for a text (billed to the shop) the shop's own country, no demo shop,
     // and a daily cap.
-    const email = parsed.data.email?.trim().toLowerCase() ?? null;
+    const email = toEmailOrNull(parsed.data.email);
     const delivery = await selfRegistrationReleaseDelivery(shop, {
       email,
       phone: parsed.data.phone ?? null,

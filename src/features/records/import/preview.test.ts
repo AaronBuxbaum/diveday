@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { peopleWithRemoved } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { insertShop } from "@/test/rows";
@@ -15,7 +16,7 @@ describe("import roster match preview", () => {
     const person = await createPerson(db, {
       shopId: shop.id,
       fullName: "Existing",
-      email: "match@example.com",
+      email: toEmail("match@example.com"),
       phone: null,
       origin: "import",
     });
@@ -44,7 +45,7 @@ describe("import roster match preview", () => {
     await createPerson(db, {
       shopId: other.id,
       fullName: "Other",
-      email: "other@example.com",
+      email: toEmail("other@example.com"),
       phone: null,
       origin: "import",
     });
@@ -110,7 +111,7 @@ it.each(["recognized", "assisted", "manual"] as const)(
     const person = await createPerson(ctx.db, {
       shopId: ctx.shop.id,
       fullName: "Original Diver",
-      email: "stale-name@example.com",
+      email: toEmail("stale-name@example.com"),
       phone: null,
       origin: "import",
     });
@@ -148,7 +149,7 @@ it("previews existing and repeated past-booking history without creating seats",
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "History Diver",
-    email: "history-preview@example.com",
+    email: toEmail("history-preview@example.com"),
     phone: null,
     origin: "import",
   });

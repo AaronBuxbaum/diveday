@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { collectionEntries, orders } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordPurchase } from "./store";
@@ -15,7 +16,7 @@ it("erases identifying receipt reference but preserves numerical fee evidence", 
   const payer = await createPerson(db, {
     shopId: shop.id,
     fullName: "Kwame Mensah",
-    email: "kwame-private@mail.example",
+    email: toEmail("kwame-private@mail.example"),
     phone: null,
     origin: "counter",
   });

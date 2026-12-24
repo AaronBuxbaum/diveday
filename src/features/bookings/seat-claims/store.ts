@@ -51,6 +51,7 @@ import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { paymentStanding } from "@/lib/money/payment-status";
+import { toEmail } from "@/lib/people/email";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
@@ -249,7 +250,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     return { ok: false, reason: "invalid" };
   }
 
-  const email = input.email.trim().toLowerCase();
+  const email = toEmail(input.email);
   const fullName = input.fullName.trim();
   // Look up without creating: a refused claim leaves no orphan person.
   const [atAddress] = await tx

@@ -6,6 +6,7 @@ import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { bindSignInToken } from "@/lib/accounts/magic-sign-in";
 import { totpCode } from "@/lib/accounts/totp";
 import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo/demo-bypass";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -32,7 +33,7 @@ async function fixture() {
     .where(eq(userAccounts.id, account.id));
   const persist = vi.fn(async () => "session");
   const issue = async () => {
-    const issued = await issueMagicSignIn(db, email);
+    const issued = await issueMagicSignIn(db, toEmail(email));
     if (!issued) throw new Error("expected eligible account");
     return issued;
   };
@@ -107,11 +108,13 @@ describe("magic email sign-in", () => {
       expect(
         await issueMagicSignIn(
           h.db,
-          reason === "unknown"
-            ? "missing@example.com"
-            : reason === "namespace"
-              ? "owner@demo.invalid"
-              : h.email,
+          toEmail(
+            reason === "unknown"
+              ? "missing@example.com"
+              : reason === "namespace"
+                ? "owner@demo.invalid"
+                : h.email,
+          ),
         ),
       ).toBeNull();
     },

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { askAnytime } from "@/db/bookings/interests";
 import { findOrCreatePerson } from "@/db/people/people";
 import { interests, peopleWithRemoved, shops } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issuePersonCourtesyEmailUnsubscribeToken,
@@ -17,7 +18,7 @@ async function seededPerson() {
     origin: "counter",
     shopId: shop.id,
     fullName: "Nora Quinn",
-    email: "nora-courtesy@example.com",
+    email: toEmail("nora-courtesy@example.com"),
   });
   return { db, shop, person };
 }
@@ -111,7 +112,7 @@ describe("a complaint opts the address out", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Sam Reyes",
-      email: "sam@example.com",
+      email: toEmail("sam@example.com"),
     });
     const [otherShop] = await db
       .insert(shops)
@@ -122,7 +123,7 @@ describe("a complaint opts the address out", () => {
       origin: "counter",
       shopId: otherShop.id,
       fullName: "Nora Quinn",
-      email: "nora-courtesy@example.com",
+      email: toEmail("nora-courtesy@example.com"),
     });
     const at = new Date("2026-09-02T12:00:00.000Z");
 

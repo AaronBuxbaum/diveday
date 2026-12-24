@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { shops, tripCreditEntries } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { seededShopContext } from "@/test/db";
 import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { setShopCurrency } from "./shop-currency";
@@ -69,7 +70,7 @@ describe("setShopCurrency fixes the currency once the shop holds money", () => {
     const diver = await createPerson(db, {
       shopId: fresh.id,
       fullName: "Credit Holder",
-      email: "credit-holder@example.com",
+      email: toEmail("credit-holder@example.com"),
       phone: null,
       origin: "counter",
     });

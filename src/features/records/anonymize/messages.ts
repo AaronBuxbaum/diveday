@@ -131,7 +131,7 @@ export async function scrubInbox(
         and(
           eq(inboundMessages.shopId, shopId),
           eq(inboundMessages.channel, "email"),
-          eq(inboundMessages.fromAddress, ctx.email.toLowerCase()),
+          eq(inboundMessages.fromAddress, ctx.email),
         ),
       );
   }
@@ -197,7 +197,7 @@ export async function scrubPiiBlob(
   // rows go, matched on `recipient_email`, `subject_email` (a kind about someone it is not addressed to) and
   // `booking_id`. A soft-deleted duplicate may share a live person's address; accepted and logged.
   if (ctx.email) {
-    const address = ctx.email.toLowerCase();
+    const address = ctx.email;
     const dropped = await tx
       .delete(notificationSendQueue)
       .where(
@@ -215,7 +215,7 @@ export async function scrubPiiBlob(
   // A guardian's queued mail not tied to this diver is not this erasure's. Bounce records go by address on
   // this shop's rows; DiveDay's own retention takes the rest.
   if (ctx.email) {
-    const address = ctx.email.toLowerCase();
+    const address = ctx.email;
     const bounces = await tx
       .delete(emailBounces)
       .where(
@@ -264,7 +264,7 @@ export async function scrubPiiBlob(
   // A shore contact who is also this diver loses the address, consent and links; the shop has none until it
   // saves one (H-20261014-stale-roll-call-recipients).
   if (ctx.email) {
-    const address = ctx.email.toLowerCase();
+    const address = ctx.email;
     const cleared = await tx
       .update(shops)
       .set({

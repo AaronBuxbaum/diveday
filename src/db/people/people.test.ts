@@ -5,6 +5,7 @@ import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { firstHandLocale } from "@/i18n/negotiate";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
@@ -21,15 +22,11 @@ import {
 const ctx = fileScopedShopContext();
 
 describe("selectActivePersonByEmail", () => {
-  // Two copies of this lookup once drifted: this one lowercased both sides,
-  // the one in staff-accounts.ts only the column, so a mixed-case argument
-  // there found nobody and its caller would have forked a second person for
-  // the same address. There is one copy now, and this pins its contract.
-  it("matches an address whatever the case of the argument and of the stored value", async () => {
+  it("matches an address whatever the case it was typed in", async () => {
     const { db, shop } = ctx;
     const [person] = await db
       .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ines Duarte", email: "Ines.Duarte@Example.com" })
+      .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines.duarte@example.com" })
       .returning();
     if (!person) throw new Error("failed to insert person");
 
@@ -38,7 +35,7 @@ describe("selectActivePersonByEmail", () => {
       "INES.DUARTE@EXAMPLE.COM",
       "Ines.Duarte@Example.com",
     ]) {
-      expect((await selectActivePersonByEmail(db, shop.id, email))?.id).toBe(person.id);
+      expect((await selectActivePersonByEmail(db, shop.id, toEmail(email)))?.id).toBe(person.id);
     }
   });
 
@@ -54,8 +51,10 @@ describe("selectActivePersonByEmail", () => {
       { shopId: otherShop.id, fullName: "Elsewhere", email: "elsewhere@example.com" },
     ]);
 
-    expect(await selectActivePersonByEmail(db, shop.id, "Gone@example.com")).toBeNull();
-    expect(await selectActivePersonByEmail(db, shop.id, "Elsewhere@example.com")).toBeNull();
+    expect(await selectActivePersonByEmail(db, shop.id, toEmail("Gone@example.com"))).toBeNull();
+    expect(
+      await selectActivePersonByEmail(db, shop.id, toEmail("Elsewhere@example.com")),
+    ).toBeNull();
   });
 });
 
@@ -75,7 +74,7 @@ describe("createPerson (issue #2726)", () => {
     const person = await createPerson(db, {
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora-door@example.com",
+      email: toEmail("nora-door@example.com"),
       phone: null,
       origin: "waitlist",
     });
@@ -88,7 +87,7 @@ describe("createPerson (issue #2726)", () => {
     const owner = await createPerson(db, {
       shopId: shop.id,
       fullName: "Owner Door",
-      email: "owner-door@example.com",
+      email: toEmail("owner-door@example.com"),
       phone: null,
       origin: "onboard",
       roles: ["owner", "manager"],
@@ -96,7 +95,7 @@ describe("createPerson (issue #2726)", () => {
     const invited = await createPerson(db, {
       shopId: shop.id,
       fullName: "Invited Door",
-      email: "invited-door@example.com",
+      email: toEmail("invited-door@example.com"),
       phone: null,
       origin: "invite",
       roles: [],
@@ -125,13 +124,13 @@ describe("createPerson (issue #2726)", () => {
     const first = await findOrCreatePerson(db, {
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora-origin@example.com",
+      email: toEmail("nora-origin@example.com"),
       origin: "public_booking",
     });
     const second = await findOrCreatePerson(db, {
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora-origin@example.com",
+      email: toEmail("nora-origin@example.com"),
       origin: "waitlist",
     });
     expect(second.created).toBe(false);
@@ -158,7 +157,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(result.created).toBe(true);
     expect(result.person.email).toBe("nora@example.com");
@@ -170,13 +169,13 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     const second = await findOrCreatePerson(db, {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Q. Quinn", // a re-entered name doesn't fork the record
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(second.created).toBe(false);
     expect(second.person.id).toBe(first.person.id);
@@ -196,7 +195,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     // Callers are expected to normalize before calling (every current call
     // site does — src/db/bookings/bookings/, waitlist.ts, divers.ts, import.ts all
@@ -206,7 +205,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(second.person.id).toBe(first.person.id);
   });
@@ -217,7 +216,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     // A brand-new person always matches — the submitted name IS the person.
     expect(created.nameMatches).toBe(true);
@@ -227,7 +226,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Q. Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(sameHuman.created).toBe(false);
     expect(sameHuman.nameMatches).toBe(true);
@@ -237,7 +236,7 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Ben Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(differentHuman.created).toBe(false);
     expect(differentHuman.person.id).toBe(created.person.id);
@@ -256,20 +255,20 @@ describe("findOrCreatePerson (CR-008)", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     const elsewhere = await findOrCreatePerson(db, {
       origin: "counter",
       shopId: otherShop.id,
       fullName: "Nora Quinn",
-      email: "nora@example.com",
+      email: toEmail("nora@example.com"),
     });
     expect(elsewhere.person.id).not.toBe(here.person.id);
   });
 });
 
 describe("people_shop_email_unique (CR-008)", () => {
-  it("the database itself rejects a second active person with the same email in different casing", async () => {
+  it("the database itself rejects a second active person with the same email", async () => {
     const { db, shop } = ctx;
     await db
       .insert(peopleWithRemoved)
@@ -279,7 +278,7 @@ describe("people_shop_email_unique (CR-008)", () => {
     try {
       await db
         .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Nora Q.", email: "NORA@Example.com" });
+        .values({ shopId: shop.id, fullName: "Nora Q.", email: "nora@example.com" });
     } catch (error) {
       caught = error;
     }
@@ -328,7 +327,7 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
       origin: "counter",
       shopId,
       fullName: "Ingrid Vogel",
-      email: `ingrid-${crypto.randomUUID()}@example.com`,
+      email: toEmail(`ingrid-${crypto.randomUUID()}@example.com`),
     });
     return result.person;
   }
@@ -364,7 +363,7 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
       origin: "counter",
       shopId: shop.id,
       fullName: "Ingrid Vogel",
-      email: victimEmail,
+      email: toEmail(victimEmail),
     });
     await recordDiverOwnLocale(db, {
       shopId: shop.id,

@@ -35,6 +35,7 @@ import {
   movingHeldContact,
 } from "@/lib/bookings/held-seat";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import { toEmailOrNull } from "@/lib/people/email";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -302,7 +303,7 @@ export async function splitBookingIdentity(
   if (dateOfBirth && !(isValidCalendarDate(dateOfBirth) && isPlausibleDateOfBirth(dateOfBirth))) {
     return { ok: false, reason: "date_of_birth_invalid" };
   }
-  const email = input.email?.trim().toLowerCase() || null;
+  const email = toEmailOrNull(input.email);
   type Refusal =
     | "not_held"
     | "medical_hold"

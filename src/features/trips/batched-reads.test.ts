@@ -24,6 +24,7 @@ import { previewPartyPayment } from "@/features/money/payment-marks";
 import { listUnattributedRefunds } from "@/features/money/unattributed-refunds";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
 import { chartersRelyingOnCourseSeats } from "@/features/training/course-dependent-seats";
+import { toEmail } from "@/lib/people/email";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fakeCheckout } from "@/test/fakes";
 import { countingShopContext, expectQueryCountInvariant } from "@/test/query-count";
@@ -311,7 +312,7 @@ describe("readers that once asked per row", () => {
       const person = await createPerson(db, {
         shopId: ctx.shop.id,
         fullName: `Student ${index}`,
-        email: `student-batched-${index}@example.com`,
+        email: toEmail(`student-batched-${index}@example.com`),
         phone: null,
         origin: "import",
       });

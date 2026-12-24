@@ -651,9 +651,9 @@ export const peopleWithRemoved = pgTable(
       "people_cannot_merge_into_self",
       sql`${table.mergedIntoPersonId} is null or ${table.mergedIntoPersonId} <> ${table.id}`,
     ),
-    // Case-insensitive, over live rows only.
+    check("people_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
     uniqueIndex("people_shop_email_unique")
-      .on(table.shopId, sql`lower(${table.email})`)
+      .on(table.shopId, table.email)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),
     // Must match `personNameMatch` (src/db/people/person-search.ts), or Postgres skips the index.
     index("people_full_name_trgm_idx").using(
