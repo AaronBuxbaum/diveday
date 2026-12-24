@@ -39,6 +39,10 @@ export const VENDORED_SKILL_OVERRIDES = [
     fix: "put `disable-model-invocation: true` back in its frontmatter: wizard has no caller, and tdd restates the AGENTS.md hard rule and docs/engineering/testing.md, so either description would cost every session for nothing",
   },
   {
+    phrase: "docs/harness/claude-code.md",
+    fix: "point it at `docs/agents/pstack.md`, which maps pstack's Cursor names and says which of this repository's rules win",
+  },
+  {
     phrase: "/setup-matt-pocock-skills",
     fix: 'point at the "Agent skills" section of CLAUDE.md and docs/agents/issue-tracker.md instead — this repository has no such command',
   },
@@ -292,7 +296,8 @@ export function reviewerWithoutDroppedList(agentName, contents, receiptAgents = 
       `.claude/agents/${agentName}.md: a receipt reviewer reports in the shape of \`${RUBRIC}\`, which its receipt hook checks; cite it`,
     ];
   }
-  if (agentName === "Explore" || /\*\*Dropped\*\*/.test(contents)) return [];
+  if (["Explore", "poteto-agent"].includes(agentName) || /\*\*Dropped\*\*/.test(contents))
+    return [];
   return [
     `.claude/agents/${agentName}.md: a reviewer ends its report with a **Dropped** list, the findings it considered and could not prove; add the paragraph the other reviewers carry`,
   ];

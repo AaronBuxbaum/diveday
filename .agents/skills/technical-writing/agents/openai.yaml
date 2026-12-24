@@ -1,0 +1,5 @@
+interface:
+  display_name: "technical-writing"
+  short_description: "pstack: technical writing"
+policy:
+  allow_implicit_invocation: false

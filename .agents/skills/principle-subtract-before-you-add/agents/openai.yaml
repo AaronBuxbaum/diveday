@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-subtract-before-you-add"
+  short_description: "pstack: principle subtract before you add"
+policy:
+  allow_implicit_invocation: false
