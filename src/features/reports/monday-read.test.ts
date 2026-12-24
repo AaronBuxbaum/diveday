@@ -20,7 +20,7 @@ beforeEach(async () => {
     .where(eq(shops.id, ctx.shop.id));
 });
 
-async function readBack(value: unknown) {
+async function readBack(value: Record<string, unknown>) {
   const provider = fakeClaude({
     reply: () => fakeClaudeMessage({ text: JSON.stringify({ sentences: [] }) }),
   });
@@ -44,6 +44,6 @@ it("reads the stored sentences that are whole and skips the ones that are not", 
   ]);
 });
 
-it.each(["words", {}, { sentences: "words" }])("reads no sentences from %j", async (value) => {
+it.each([{}, { sentences: "words" }])("reads no sentences from %j", async (value) => {
   expect(await readBack(value)).toEqual([]);
 });

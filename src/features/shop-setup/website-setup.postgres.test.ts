@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops, websiteSetupDrafts } from "@/db/schema/index";
-import type { SetupLine } from "@/features/ai/website-reading";
+import type { SetupLine } from "@/lib/shop-setup/setup-line";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { insertShop } from "@/test/rows";
 import { acceptSetupLine, dismissSetupLine, readWebsiteSetup } from "./website-setup";

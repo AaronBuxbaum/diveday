@@ -5,11 +5,11 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { SetupLine, SetupLineKind } from "@/features/ai/website-reading";
 import type { WebsiteSetup } from "@/features/shop-setup/website-setup";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { deskTimeOn } from "@/lib/messages/desk-hours";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
+import type { SetupLine, SetupLineKind } from "@/lib/shop-setup/setup-line";
 import { formatDateTimeTz, formatMoneyCents, formatTime } from "@/lib/time/format";
 import {
   acceptSetupLineAction,

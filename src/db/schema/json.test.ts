@@ -1,6 +1,16 @@
 import { eq, getTableName, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { diveSites, people, peopleWithRemoved, shops } from "@/db/schema";
+import {
+  departureBoatSafetySnapshots,
+  diveSites,
+  executedDives,
+  people,
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
+  shops,
+  waiverRecords,
+} from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { shapedJsonColumns } from "@/test/json-columns";
 
@@ -27,6 +37,32 @@ describe("a jsonOf column", () => {
       .returning();
     expect(site?.landmarks).toEqual(landmarks);
     expect(site?.imageUrls).toEqual([]);
+  });
+
+  it("checks the value as it is stored, so a key holding undefined is no key", async () => {
+    const dive = { visibility: "20 m", current: undefined, tide: undefined };
+    expect(() => executedDives.observedConditions.mapToDriverValue(dive)).not.toThrow();
+    expect(() =>
+      executedDives.observedConditions.mapToDriverValue({ ...dive, tide: "high" }),
+    ).toThrow(/tide/);
+  });
+
+  it("never refuses crew or waiver evidence for a word or key it does not know", () => {
+    const question = { id: "a", kind: "newer", prompt: "?", required: false, newer: 1 };
+    const kit = { gearItemId: "g", label: "O2", kind: "newer", newer: 1 };
+    const { captureContext, readinessBlockers } = rollCallEventsBothSubjects;
+    const writes: [PgColumn, unknown][] = [
+      [captureContext, { meetingDay: 0, newer: 1 }],
+      [readinessBlockers, [{ code: "newer", params: { requiredLevel: "newer", newer: 1 } }]],
+      [departureBoatSafetySnapshots.notices, [{ code: "kit_off_service", ...kit }]],
+      [waiverRecords.shopAnswers, [{ ...question, answer: null }]],
+      [
+        waiverRecords.medicalAnswers,
+        { questionnaireId: "newer", questionnaireVersion: 99, responses: { q: true }, newer: 1 },
+      ],
+    ];
+    for (const [column, value] of writes)
+      expect(column.mapToDriverValue(value), column.name).toEqual(value);
   });
 
   it("lets a sql expression through to the database", async () => {

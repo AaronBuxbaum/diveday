@@ -1,15 +1,9 @@
+import { date, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import {
-  date,
-  index,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
-import type { BoatSafetyNotice } from "@/lib/safety/boat-safety";
-import { boatPaperRecord, boatRadioRecord } from "@/lib/safety/boat-snapshot-shape";
+  boatNoticeRecords,
+  boatPaperRecord,
+  boatRadioRecord,
+} from "@/lib/safety/boat-snapshot-shape";
 import { boats } from "./boats";
 import { sameShopKey } from "./columns";
 import { shops } from "./core";
@@ -63,7 +57,7 @@ export const departureBoatSafetySnapshots = pgTable(
     radio: jsonOf("radio", boatRadioRecord)
       .notNull()
       .default({ callSign: null, mmsi: null, workingChannel: null }),
-    notices: jsonb("notices").$type<BoatSafetyNotice[]>().notNull(),
+    notices: jsonOf("notices", boatNoticeRecords).notNull(),
     capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
   },
   (table) => [

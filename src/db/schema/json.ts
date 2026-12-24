@@ -6,7 +6,8 @@ export function jsonOf<Value>(name: string, shape: z.ZodType<Value, Value>) {
     dataType: () => "jsonb",
     codec: "jsonb",
     toDriver(value) {
-      const checked = shape.safeParse(value);
+      const stored: unknown = JSON.parse(JSON.stringify(value));
+      const checked = shape.safeParse(stored);
       if (checked.success) return value;
       throw new TypeError(
         `${name} was given a value its shape refuses: ${z.prettifyError(checked.error)}`,
@@ -16,3 +17,9 @@ export function jsonOf<Value>(name: string, shape: z.ZodType<Value, Value>) {
 }
 
 export const textList = z.array(z.string());
+export const textRecord = z.record(z.string(), z.string());
+export const scalarRecord = z.record(
+  z.string(),
+  z.union([z.string(), z.number(), z.boolean(), z.null()]),
+);
+export const jsonObject = z.record(z.string(), z.unknown());

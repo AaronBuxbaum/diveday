@@ -26,6 +26,9 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { PLAN_CHANGE_NOTE_MAX, type PlanChangeReason } from "@/lib/trips/plan-change";
 
+const observedWord = (value: unknown) =>
+  typeof value === "string" && value.length <= 120 ? value : undefined;
+
 export type ExecutedDiveInput = {
   shopId: string;
   tripId: string;
@@ -357,16 +360,10 @@ export async function upsertExecutedDive(
       enteredAt: input.enteredAt ?? null,
       exitedAt: input.exitedAt ?? null,
       maxDepthMeters: input.maxDepthMeters ?? null,
-      observedConditions: input.observedConditions
-        ? Object.fromEntries(
-            Object.entries(input.observedConditions).filter(
-              ([key, value]) =>
-                (key === "visibility" || key === "current") &&
-                typeof value === "string" &&
-                value.length <= 120,
-            ),
-          )
-        : null,
+      observedConditions: input.observedConditions && {
+        visibility: observedWord(input.observedConditions.visibility),
+        current: observedWord(input.observedConditions.current),
+      },
       notRecorded: [...new Set(input.notRecorded ?? [])].filter((value) => value === "depth"),
       observedSpeciesSlug: input.keepObservedSpecies ? null : (observedSpeciesSlug ?? null),
       observedSpeciesEntries: (input.observedSpeciesEntries ?? [])

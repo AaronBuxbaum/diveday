@@ -5,7 +5,6 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   pgView,
@@ -438,9 +437,12 @@ export const executedDives = pgTable(
     enteredAt: timestamp("entered_at", { withTimezone: true }),
     exitedAt: timestamp("exited_at", { withTimezone: true }),
     maxDepthMeters: doublePrecision("max_depth_meters"),
-    observedConditions: jsonb("observed_conditions")
-      .$type<Record<string, unknown> | null>()
-      .default(null),
+    observedConditions: jsonOf(
+      "observed_conditions",
+      z
+        .strictObject({ visibility: z.string().optional(), current: z.string().optional() })
+        .nullable(),
+    ).default(null),
     /** Explicit field-level omissions, e.g. `max_depth`, rather than fake zeroes. */
     notRecorded: jsonOf("not_recorded", textList).notNull().default([]),
     observedSpeciesSlug: text("observed_species_slug"),

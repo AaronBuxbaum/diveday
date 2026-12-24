@@ -1290,6 +1290,10 @@
       "plugins": ["./scripts/lint-rules/schemaClock.grit"]
     },
     {
+      "includes": ["src/db/schema/**/*.ts", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/bareJsonb.grit"]
+    },
+    {
       "includes": [
         "src/db/bookings/bookings/**/*.ts",
         "src/features/bookings/seat-diver.ts",
