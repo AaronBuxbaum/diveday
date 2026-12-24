@@ -26,9 +26,12 @@ export function useMenuDismissalEvents({
   close,
   inside,
   returnFocus,
+  onEscape,
 }: {
   open: boolean;
   close: () => void;
+  /** What Escape does where it is not the same act as a tap elsewhere. */
+  onEscape?: () => void;
   /** Everything a pointerdown may land on without dismissing. */
   inside: readonly React.RefObject<HTMLElement | null>[];
   /** Where Escape sends focus — the disclosure's own trigger. */
@@ -39,6 +42,8 @@ export function useMenuDismissalEvents({
   // exists-only-while-open contract.
   const insideRef = useRef(inside);
   insideRef.current = inside;
+  const escapeRef = useRef(onEscape);
+  escapeRef.current = onEscape;
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +56,7 @@ export function useMenuDismissalEvents({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (escapeRef.current) return escapeRef.current();
       close();
       returnFocus.current?.focus();
     };

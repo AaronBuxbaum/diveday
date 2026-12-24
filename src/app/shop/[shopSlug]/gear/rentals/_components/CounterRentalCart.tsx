@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useId, useReducer, useRef, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
@@ -23,6 +14,7 @@ import {
   StickyFormActions,
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
+import { useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
@@ -150,30 +142,14 @@ export function CounterRentalCart({
 
   const byId = new Map(groups.flatMap((group) => group.units.map((unit) => [unit.id, unit])));
 
-  const restore = useEffectEvent(() => {
+  const restore = () => {
     if (!restoreKept) return;
     const kept = readKeptCart(restoreKept, (id) => byId.has(id));
     if (!kept) return;
     const fillValues = fillOptions.map((option) => option.value);
     changeCart({ type: "restored", kept, fillValues });
-  });
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!restoreKept) return;
-    restore();
-    const form = keptAnchor.current?.closest("form");
-    let frame = 0;
-    const onReset = () => {
-      cancelAnimationFrame(frame);
-      // effect-ok: over the limit when the rule was set
-      frame = requestAnimationFrame(() => restore());
-    };
-    form?.addEventListener("reset", onReset);
-    return () => {
-      cancelAnimationFrame(frame);
-      form?.removeEventListener("reset", onReset);
-    };
-  }, [restoreKept]);
+  };
+  useKeptForm(keptAnchor, { key: restoreKept, restoring: true, restore });
   const picked = pickedIds.flatMap((id) => byId.get(id) ?? []);
   const asSet =
     setPrice !== null &&
@@ -201,15 +177,12 @@ export function CounterRentalCart({
   // Save the supported cart before per-row fields use up the 80-name draft.
   const keptPicked = picked.slice(0, RENTAL_UNITS_MAX);
   const rowError = (unit: PickerUnit) => counterRentalRowError(unit, refusal, rawFillOf(unit));
-  const updateInvoiceAddress = useCallback(() => {
+  const checkInvoiceAddress = useCallback((fields: HTMLElement | null) => {
+    if (!fields) return;
     setInvoiceAddressInvalid(
-      Boolean(reviewRef.current?.querySelector('input[name^="customerAddress"]:invalid')),
+      Boolean(fields.querySelector('input[name^="customerAddress"]:invalid')),
     );
   }, []);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (payment === "invoice") updateInvoiceAddress();
-  }, [payment, updateInvoiceAddress]);
   const needsPrice = (raw: string) =>
     raw.trim() === "" || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100_000;
   const needsReview =
@@ -281,7 +254,7 @@ export function CounterRentalCart({
             event.target instanceof HTMLInputElement &&
             event.target.name.startsWith("customerAddress")
           )
-            updateInvoiceAddress();
+            checkInvoiceAddress(event.currentTarget);
         }}
       >
         <SectionCard title={t("counterRentals.new.pickedHeading")}>
@@ -356,7 +329,12 @@ export function CounterRentalCart({
               </ul>
 
               <CounterRentalPayment
-                {...{ payment, payments, paymentNote, invoiceExtras }}
+                {...{ payment, payments, paymentNote }}
+                invoiceExtras={
+                  <div ref={checkInvoiceAddress} className="contents">
+                    {invoiceExtras}
+                  </div>
+                }
                 setPayment={(chosen) => changeCart({ type: "paymentChosen", payment: chosen })}
               />
             </div>

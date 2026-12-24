@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
+import { useFrameLoaded } from "@/components/use-frame-loaded";
+import { useQrDataUrl } from "@/components/use-qr-data-url";
 import { localeEndonym } from "@/i18n/language-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -72,9 +74,6 @@ export function EmbedGenerator({
   const [look, setLook] = useState<EmbedLook>("site");
   const [lang, setLang] = useState<string>("auto");
   const [partner, setPartner] = useState("");
-  // Which frame has finished loading.
-  const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
-  const previewFrameRef = useRef<HTMLIFrameElement>(null);
   const ids = { kind: useId(), look: useId(), language: useId() };
 
   const options = { look, lang, show: show || null };
@@ -115,35 +114,9 @@ export function EmbedGenerator({
       )
     : null;
   const frameKey = `${kind}-${show}-${lang}-${look}`;
-  const frameLoaded = loadedFrame === frameKey;
+  const { frameRef, loaded: frameLoaded, onLoad } = useFrameLoaded(frameKey, frameUrl);
   // Every other preview is drawn at once; a framed widget waits for its load.
   const previewDrawn = !isOneOf(FRAMED, kind) || frameLoaded;
-
-  // A same-origin frame can finish before this Client Component hydrates,
-  // before React has attached its onLoad handler. Check once after hydration
-  // and listen natively for loads that finish after the effect runs.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const frame = previewFrameRef.current;
-    if (!frame || !frameUrl) return;
-    const expectedPath = new URL(frameUrl, window.location.href).pathname;
-    const markLoaded = () => {
-      try {
-        const document = frame.contentDocument;
-        if (
-          document?.readyState === "complete" &&
-          new URL(document.URL).pathname === expectedPath
-        ) {
-          setLoadedFrame(frameKey);
-        }
-      } catch {
-        // Cross-origin frames keep using the onLoad event below.
-      }
-    };
-    markLoaded();
-    frame.addEventListener("load", markLoaded);
-    return () => frame.removeEventListener("load", markLoaded);
-  }, [frameKey, frameUrl]);
 
   return (
     <div className="space-y-10">
@@ -268,11 +241,11 @@ export function EmbedGenerator({
                     // opens at full size in a tab of its own instead.
                     <>
                       <iframe
-                        ref={previewFrameRef}
+                        ref={frameRef}
                         key={frameKey}
                         title={t("settings.embed.preview")}
                         src={frameUrl ?? undefined}
-                        onLoad={() => setLoadedFrame(frameKey)}
+                        onLoad={onLoad}
                         className={`hidden w-full rounded-lg border-0 bg-surface @md:block ${
                           frameLoaded ? "h-[480px]" : "pointer-events-none h-0 opacity-0"
                         }`}
@@ -313,18 +286,7 @@ export function EmbedGenerator({
 
 function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
   const t = useStaffTranslations();
-  const [qr, setQr] = useState<string | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let cancelled = false;
-    void import("qrcode").then(async (QRCode) => {
-      const url = await QRCode.toDataURL(target, { margin: 1, width: 240 });
-      if (!cancelled) setQr(url);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [target]);
+  const qr = useQrDataUrl(target);
   return (
     <div className="flex flex-col items-center gap-3 py-4">
       {qr ? (

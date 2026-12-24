@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useForgetOnLanding, useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
@@ -58,7 +59,7 @@ export function OrderEditor({
   const focusRow = useRef<number | null>(null);
   const key = keptTypedKey(INVOICE_FORM, scope);
 
-  const restoreFields = useEffectEvent(() => {
+  const restoreFields = () => {
     const form = anchor.current?.closest("form");
     if (!form) return;
     try {
@@ -71,60 +72,31 @@ export function OrderEditor({
     } catch {
       /* Storage can be unavailable in a private tab. */
     }
-  });
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (restore) restoreFields();
-    else {
-      try {
-        window.sessionStorage.removeItem(key);
-      } catch {
-        /* No stored typing. */
-      }
+  };
+  const writeKept = (kept: string | null) => {
+    try {
+      if (kept) window.sessionStorage.setItem(key, kept);
+      else window.sessionStorage.removeItem(key);
+    } catch {
+      /* Refusal still renders when storage is unavailable. */
     }
-  }, [key, restore]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    if (!form) return;
-    const onSubmit = () => {
+  };
+  useForgetOnLanding(restore ? null : key, () => writeKept(null));
+  useKeptForm(anchor, {
+    key,
+    restoring: restore,
+    restore: restoreFields,
+    keep: (form) => {
       // A new attempt makes an old successful landing unable to consume this submission.
       if (attemptField.current) attemptField.current.value = window.crypto.randomUUID();
-      const kept = retainInvoice(new FormData(form), nowMs());
-      try {
-        if (kept) window.sessionStorage.setItem(key, kept);
-        else window.sessionStorage.removeItem(key);
-      } catch {
-        /* Refusal still renders when storage is unavailable. */
-      }
-    };
-    let frame = 0;
-    const onReset = () => {
-      cancelAnimationFrame(frame);
-      // effect-ok: over the limit when the rule was set
-      frame = requestAnimationFrame(() => {
-        if (restore) restoreFields();
-      });
-    };
-    form.addEventListener("submit", onSubmit);
-    form.addEventListener("reset", onReset);
-    return () => {
-      cancelAnimationFrame(frame);
-      form.removeEventListener("submit", onSubmit);
-      form.removeEventListener("reset", onReset);
-    };
-  }, [key, restore]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (focusRow.current === null || !rows.some((row) => row.id === focusRow.current)) return;
-    anchor.current
-      ?.closest("form")
-      ?.querySelector<HTMLInputElement>(
-        `[data-invoice-row="${focusRow.current}"] input[type="text"]`,
-      )
-      ?.focus();
+      writeKept(retainInvoice(new FormData(form), nowMs()));
+    },
+  });
+  const focusWanted = (id: number, description: HTMLInputElement | null) => {
+    if (!description || focusRow.current !== id) return;
     focusRow.current = null;
-  }, [rows]);
+    description.focus();
+  };
 
   const change = (id: number, field: keyof InvoiceRow, value: string) => {
     setRows((previous) =>
@@ -178,6 +150,7 @@ export function OrderEditor({
               </Field>
               <Field label={t("orders.new.lineItemDescriptionLabel")}>
                 <input
+                  ref={(input) => focusWanted(row.id, input)}
                   type="text"
                   name={`description-${index}`}
                   required

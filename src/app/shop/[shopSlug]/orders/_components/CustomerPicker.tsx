@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { useDebouncedCall } from "@/components/use-debounced-call";
+import { useForgetOnLanding, useRestoreOnRefusal } from "@/components/use-kept-form";
 import type { OrderableCustomer } from "@/db/money/orders";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isRecord } from "@/lib/platform/unknown-value";
@@ -85,59 +87,58 @@ export function CustomerPicker({
   } | null>(null);
   const [, startSearch] = useTransition();
   const asked = useRef(0);
-  const box = useRef<HTMLInputElement>(null);
+  const focusBox = useRef(false);
+  const { call: afterPause, cancel } = useDebouncedCall(SEARCH_PAUSE_MS);
   const resultsId = useId();
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const typed = query.trim();
+  function search(next: string) {
+    setQuery(next);
+    const typed = next.trim();
+    const ask = ++asked.current;
     if (!typed) {
+      cancel();
       setAnswer(null);
       return;
     }
-    const ask = ++asked.current;
-    // effect-ok: over the limit when the rule was set
-    const timer = setTimeout(() => {
+    afterPause(() => {
       startSearch(async () => {
         const found = await searchOrderCustomersAction(typed);
         // Only the newest question's answer lands; a slow early one is dropped.
         if (ask === asked.current) setAnswer({ query: typed, ...found });
       });
-    }, SEARCH_PAUSE_MS);
-    return () => clearTimeout(timer);
-  }, [query]);
+    });
+  }
 
   const keptKey = keep ? keptTypedKey("order-customer", keep.scope) : null;
   const restoring = keep?.restore ?? false;
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!keptKey) return;
-    if (!restoring) {
-      writeKeptCustomer(keptKey, null);
-      return;
-    }
-    const kept = readKeptCustomer(keptKey);
-    if (!kept) return;
-    setChosen((now) => now ?? kept);
-    onChangeRef.current?.(kept.id);
-  }, [keptKey, restoring]);
+  useForgetOnLanding(restoring ? null : keptKey, () => {
+    if (keptKey) writeKeptCustomer(keptKey, null);
+  });
+  useRestoreOnRefusal({
+    key: keptKey,
+    restoring,
+    restore: () => {
+      const kept = keptKey ? readKeptCustomer(keptKey) : null;
+      if (!kept) return;
+      setChosen((now) => now ?? kept);
+      onChange?.(kept.id);
+    },
+  });
 
   // A required picker refuses the send while nobody is chosen, on the box.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    box.current?.setCustomValidity(required && !chosen ? chooseMessage : "");
-  }, [required, chosen, chooseMessage]);
+  function readyBox(box: HTMLInputElement | null) {
+    if (!box) return;
+    box.setCustomValidity(required && !chosen ? chooseMessage : "");
+    if (focusBox.current) box.focus();
+    focusBox.current = false;
+  }
 
   function choose(customer: OrderableCustomer | null) {
     setChosen(customer);
     if (keptKey) writeKeptCustomer(keptKey, customer);
-    setQuery("");
-    setAnswer(null);
+    search("");
     onChange?.(customer?.id ?? emptyValue);
-    // effect-ok: over the limit when the rule was set
-    if (!customer) requestAnimationFrame(() => box.current?.focus());
+    focusBox.current = customer === null;
   }
 
   return (
@@ -160,7 +161,7 @@ export function CustomerPicker({
       ) : (
         <Field label={t("orders.new.customerLabel")} description={description}>
           <input
-            ref={box}
+            ref={readyBox}
             type="search"
             autoComplete="off"
             spellCheck={false}
@@ -170,7 +171,7 @@ export function CustomerPicker({
             }
             aria-controls={resultsId}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => search(event.target.value)}
             className={controlClass}
           />
         </Field>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { MapEmbed } from "@/components/MapEmbed";
 import { RouteWaypoint } from "@/components/RouteWaypoint";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { useFormFieldInput } from "@/components/use-form-field-input";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   DEFAULT_ROUTE_ZOOM,
@@ -48,30 +49,15 @@ export function RouteEditor({
 
   // Read the sibling uncontrolled coordinate fields so new sites can draw
   // before saving; SiteFormShell restores them after a refused submit.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = rootRef.current?.closest("form");
-    if (!form) return;
-    const latField = form.elements.namedItem("forecastLatitude");
-    const lngField = form.elements.namedItem("forecastLongitude");
-    if (!(latField instanceof HTMLInputElement) || !(lngField instanceof HTMLInputElement)) return;
-    const read = () => {
-      const lat = Number.parseFloat(latField.value);
-      const lng = Number.parseFloat(lngField.value);
-      setCoordinates(
-        Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-          ? { lat, lng }
-          : null,
-      );
-    };
-    read();
-    latField.addEventListener("input", read);
-    lngField.addEventListener("input", read);
-    return () => {
-      latField.removeEventListener("input", read);
-      lngField.removeEventListener("input", read);
-    };
-  }, []);
+  useFormFieldInput(rootRef, ["forecastLatitude", "forecastLongitude"], ([typedLat, typedLng]) => {
+    const lat = Number.parseFloat(typedLat ?? "");
+    const lng = Number.parseFloat(typedLng ?? "");
+    setCoordinates(
+      Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+        ? { lat, lng }
+        : null,
+    );
+  });
 
   const full = points.length >= MAX_ROUTE_POINTS;
 

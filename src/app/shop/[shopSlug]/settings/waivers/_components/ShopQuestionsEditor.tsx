@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -153,13 +153,9 @@ function questionHealthWord(row: DraftQuestion, words: readonly string[]): strin
  * A control that tells the browser it is invalid, so the form's own gate stops Publish before
  * anything is lost.
  */
-function useValidity<T extends HTMLInputElement | HTMLTextAreaElement>(message: string) {
-  const ref = useRef<T>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    ref.current?.setCustomValidity(message);
-  }, [message]);
-  return ref;
+function validity(message: string) {
+  return (control: HTMLInputElement | HTMLTextAreaElement | null) =>
+    control?.setCustomValidity(message);
 }
 
 /**
@@ -210,45 +206,31 @@ export function ShopQuestionsEditor({
 
   const questions = asQuestions(rows);
   const serialised = JSON.stringify(questions);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  // effect-ok: over the limit when the rule was set
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `serialised` is the list's identity; the callback is read through a ref.
-  useEffect(() => {
-    onChangeRef.current?.(questions);
-  }, [serialised]);
+  function change(next: DraftQuestion[]) {
+    setRows(next);
+    onChange?.(asQuestions(next));
+  }
 
   function update(id: string, patch: Partial<DraftQuestion>) {
     touch(id);
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    change(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   }
 
   function move(index: number, by: -1 | 1) {
-    setRows((current) => {
-      const target = index + by;
-      if (target < 0 || target >= current.length) return current;
-      const next = [...current];
-      const [row] = next.splice(index, 1);
-      if (row) next.splice(target, 0, row);
-      return next;
-    });
+    const target = index + by;
+    if (target < 0 || target >= rows.length) return;
+    const next = [...rows];
+    const [row] = next.splice(index, 1);
+    if (row) next.splice(target, 0, row);
+    change(next);
   }
 
   function add() {
-    setRows((current) =>
-      current.length >= SHOP_QUESTIONS_MAX
-        ? current
-        : [
-            ...current,
-            {
-              id: newShopQuestionId(),
-              kind: "yes_no",
-              prompt: "",
-              required: false,
-              optionsText: "",
-            },
-          ],
-    );
+    if (rows.length >= SHOP_QUESTIONS_MAX) return;
+    change([
+      ...rows,
+      { id: newShopQuestionId(), kind: "yes_no", prompt: "", required: false, optionsText: "" },
+    ]);
   }
 
   return (
@@ -281,7 +263,7 @@ export function ShopQuestionsEditor({
             onUpdate={(patch) => update(row.id, patch)}
             onInvalid={() => touch(row.id)}
             onMove={(by) => move(index, by)}
-            onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))}
+            onDelete={() => change(rows.filter((item) => item.id !== row.id))}
           />
         ))}
       </ol>
@@ -330,8 +312,6 @@ function QuestionRow({
   const named = problem ? problemText(problem, copy.problems) : null;
   const promptMessage = named && !named.onOptions ? named.text : "";
   const optionsMessage = named?.onOptions ? named.text : "";
-  const promptRef = useValidity<HTMLInputElement>(promptMessage);
-  const optionsRef = useValidity<HTMLTextAreaElement>(optionsMessage);
   return (
     <li
       data-shop-question={row.id}
@@ -351,7 +331,7 @@ function QuestionRow({
           }
         >
           <input
-            ref={promptRef}
+            ref={validity(promptMessage)}
             required
             maxLength={SHOP_QUESTION_PROMPT_MAX}
             value={row.prompt}
@@ -383,7 +363,7 @@ function QuestionRow({
             error={showProblem && optionsMessage ? optionsMessage : undefined}
           >
             <textarea
-              ref={optionsRef}
+              ref={validity(optionsMessage)}
               required
               rows={4}
               value={row.optionsText}
