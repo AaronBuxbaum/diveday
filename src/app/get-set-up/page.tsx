@@ -2,17 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EntryShell } from "@/components/account/EntryShell";
 import { MarketingFooter } from "@/components/MarketingFooter";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { recordFrom } from "@/lib/platform/typed-record";
 import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import { eventSource } from "@/lib/reports/funnel";
-import {
-  SETUP_CURRENT_SYSTEM_KEYS,
-  SETUP_CURRENT_SYSTEMS,
-  setupPreselection,
-} from "@/lib/shop-setup/setup-requests";
-import { SetupRequestForm, type SetupRequestFormWords } from "./_components/SetupRequestForm";
+import { setupPreselection } from "@/lib/shop-setup/setup-requests";
+import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
+import { SetupRequestForm } from "./_components/SetupRequestForm";
 
 // `instant = true`: the frame paints from the static shell while the locale and `?from=` stream in
 // behind this segment's `loading.tsx` (ADR 20260804-instant-navigation).
@@ -42,30 +39,8 @@ export default async function GetSetUpPage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
-  const t = diverTranslator(await requestLocale());
-  const words: SetupRequestFormWords = {
-    shopName: t("marketing.setUp.shopName"),
-    region: t("marketing.setUp.region"),
-    currentSystem: t("marketing.setUp.currentSystem"),
-    notSpecified: t("marketing.setUp.notSpecified"),
-    current: recordFrom(SETUP_CURRENT_SYSTEMS, (system) => t(SETUP_CURRENT_SYSTEM_KEYS[system])),
-    whichSystem: t("marketing.setUp.whichSystem"),
-    anotherSystem: t("marketing.setUp.anotherSystem"),
-    contactName: t("marketing.setUp.contactName"),
-    email: t("marketing.setUp.email"),
-    phone: t("marketing.setUp.phone"),
-    optional: t("common.optional"),
-    website: t("marketing.setUp.website"),
-    submit: t("marketing.setUp.submit"),
-    sending: t("words.busy.sending"),
-    errors: {
-      required: t("marketing.setUp.errors.required"),
-      invalid: t("marketing.setUp.errors.invalid"),
-      email: t("marketing.setUp.errors.email"),
-    },
-    rateLimited: t("common.rateLimited"),
-  };
-
+  const locale = await requestLocale();
+  const t = diverTranslator(locale);
   return (
     <div className="flex flex-1 flex-col">
       <EntryShell
@@ -90,12 +65,20 @@ export default async function GetSetUpPage({
           </p>
         }
       >
-        <SetupRequestForm
-          source={eventSource(from)}
-          words={words}
-          systems={MIGRATION_GUIDES.map((guide) => ({ slug: guide.slug, name: guide.competitor }))}
-          preselect={setupPreselection(from)}
-        />
+        <DiverIntlProvider
+          locale={locale}
+          timeZone={DEFAULT_TIMEZONE}
+          namespaces={["marketing.setUp", "common"]}
+        >
+          <SetupRequestForm
+            source={eventSource(from)}
+            systems={MIGRATION_GUIDES.map((guide) => ({
+              slug: guide.slug,
+              name: guide.competitor,
+            }))}
+            preselect={setupPreselection(from)}
+          />
+        </DiverIntlProvider>
       </EntryShell>
       <MarketingFooter />
     </div>

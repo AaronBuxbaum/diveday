@@ -1,32 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { FeeComparison, type FeeComparisonLabels } from "./FeeComparison";
-
-const labels: FeeComparisonLabels = {
-  sliderLabel: "Money received",
-  subscription: "Subscription fee",
-  free: "Free",
-  bookingFee: "Booking fee",
-  otaFee: "OTA booking fee",
-  processing: "Card transaction fee",
-  total: "Each month",
-  totalNote: "{percent} of the month",
-  otaFootnote: "Assumes {share} of bookings come through OTAs.",
-  otaSource: "Source: Arival",
-  systems: {
-    fareharbor: { name: "FareHarbor", estimated: "(estimated)" },
-    diveday: { name: "DiveDay" },
-  },
-};
+import { renderDiver } from "@/test/intl";
+import { FeeComparison } from "./FeeComparison";
 
 const renderIt = () =>
-  render(
+  renderDiver(
     <FeeComparison
-      labels={labels}
+      fareHarborName="FareHarbor"
       locale="en-US"
       diveDay={{ monthlyCents: 0, basisPoints: 100 }}
     />,
+    "en-US",
+    ["marketing.pricing.compare"],
   );
 
 afterEach(cleanup);
