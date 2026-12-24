@@ -258,7 +258,7 @@ describe("a write that changes the meeting advances its number", () => {
   });
 });
 
-describe("a diver's own cancel keeps the number", () => {
+describe("a diver's own cancel advances the number", () => {
   it("for their seat and the unclaimed seats that go with it", async () => {
     const { lead, member } = await party();
     const before = [await seatNumber(lead), await seatNumber(member)];
@@ -268,7 +268,8 @@ describe("a diver's own cancel keeps the number", () => {
       "cancelled",
       "cancelled",
     ]);
-    expect([await seatNumber(lead), await seatNumber(member)]).toEqual(before);
+    expect(await seatNumber(lead)).not.toBe(before[0]);
+    expect(await seatNumber(member)).not.toBe(before[1]);
   });
 });
 
