@@ -14,6 +14,9 @@
 //
 // The report is not committed: a generated table in a shared doc was the top merge-conflict file
 // for the human-decision index, so coverage is derived on demand.
+//
+// @guard stories
+// @rule e2e
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

@@ -53,7 +53,7 @@ interface DemoBannerProps {
   isMintedDemo?: boolean;
   /**
    * The switch-role server action, passed down by the layout. Shared components
-   * never import from `src/app` (pnpm check:architecture) — the route that owns
+   * never import from `src/app` (pnpm check:repo architecture) — the route that owns
    * the surface hands its actions in as props.
    */
   switchRole: (roleId: string, shopSlug: string, start?: string) => Promise<void>;

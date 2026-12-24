@@ -1269,7 +1269,7 @@ test("the spreadsheet guide brings a no-system shop across for free", async ({ p
 test("no marketing page apologizes for the company's size or age", async ({ page }) => {
   // The facts stay and the self-deprecation is pinned out by name: each of these shipped as a sentence
   // someone thought was honest, so a review will not catch the next. These meet en-US only; es-ES is
-  // held by `pnpm check:locale`, not this test.
+  // held by `pnpm check:repo locale`, not this test.
   const apologetics = [
     /small (enough|vendor|team|company)/i,
     /(new|small) vendor/i,

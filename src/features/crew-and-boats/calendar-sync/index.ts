@@ -4,7 +4,7 @@
  *
  * This file is the module's entire public surface: nothing outside
  * `src/features/crew-and-boats/calendar-sync/` may import its internals, and
- * `pnpm check:architecture` enforces that. See ./README.md for the contract.
+ * `pnpm check:repo architecture` enforces that. See ./README.md for the contract.
  */
 
 export { type FeedLabels, feedDocument } from "./feed-document";

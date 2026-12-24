@@ -5,6 +5,9 @@ import { judgeFileTag } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
 
 // A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: one that must says `source-read-ok: <why>` in a comment.
+//
+// @guard source-reading-tests
+// @rule surfaces
 
 const ROOT = process.cwd();
 const GUARD = "source-reading-tests";

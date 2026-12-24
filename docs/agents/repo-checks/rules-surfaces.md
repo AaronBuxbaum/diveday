@@ -97,7 +97,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `src/components/ui/` — `form.tsx` (`Field`, `FieldGrid`, `controlClass`, `FormStatus`,
   `FieldErrorFocus`, and `StatusInView`, which `FormStatus` carries), `button.ts` (`buttonClass`),
   `card.tsx` (`SectionCard`, `sectionCardClass`), `tone.ts` (`toneMark`). Readiness words: `src/i18n/readiness-labels.ts` — never spell a status
-  inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:styles`).
+  inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:repo styles`).
 - **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/platform/paging.ts`. Every
   paged staff list wears it with `words={staffPagerWords(t)}`, and the public reviews archive with
   the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/platform/cursor.ts`)
@@ -181,7 +181,7 @@ page gates itself as well (ADR 20260804-instant-navigation; the **instant-naviga
 ## Never hard-code a locale, and every rendered date names its zone
 
 Every date, time and money figure formats for the negotiated request locale (`requestLocale`) —
-never a literal `"en-US"` (`pnpm check:locale`). Timestamps are stored as UTC instants and
+never a literal `"en-US"` (`pnpm check:repo locale`). Timestamps are stored as UTC instants and
 displayed in the shop's own zone, so every date/time render passes `shop.timezone` alongside the
 locale. This is not a style preference: `Intl` falls back to the *host* zone when no zone is given,
 and every DiveDay server and CI box is UTC, so an omission renders a 7:30 AM departure as 11:30 AM —
@@ -193,12 +193,12 @@ Biome's `timezone` rule enforces the rest ([Now Biome rules](biome.md#now-biome-
 
 Diver copy in `src/i18n/locales/<locale>/diver.json`, DiveDay's marketing and switching pages in
 `locales/<locale>/content/<section>.json`, staff copy in
-`locales/<locale>/staff/<namespace>.json` (one file per area). `pnpm check:copy` is a full gate over
+`locales/<locale>/staff/<namespace>.json` (one file per area). `pnpm check:repo copy` is a full gate over
 `src/app`, `src/components` and `src/features`, bar the three files its ratchet names: any hard-coded
 copy fails it, including an English fallback behind `||`, `??` or a ternary. **Never add English
 (or any language) as a string the user will read outside `src/i18n/locales/`** — every new sentence
 lands in *every* locale's bundle in the same change, and a key missing from one locale fails
-`pnpm check:locale`. Waiver/medical wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit. **Any diver Client
+`pnpm check:repo locale`. Waiver/medical wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit. **Any diver Client
 Component that reads copy needs `DiverIntlProvider` above it** — without one it throws during the
 server render and the page silently degrades to a blank client-only 200;
 `scripts/check-intl-providers.mjs` fails on a consumer with no provider in an ancestor segment.

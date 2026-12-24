@@ -4,7 +4,11 @@ import process from "node:process";
 import { parseSync } from "oxc-parser";
 import { filesUnder } from "./files-under.mjs";
 
-/** An exported function takes at most two plain-string ids in a row and at most five arguments. */
+/** An exported function takes at most two plain-string ids in a row and at most five arguments.
+ *
+ * @guard id-params
+ * @rule domain
+ */
 const ROOT = process.cwd();
 const MOST_IDS = 2;
 const MOST_ARGUMENTS = 5;

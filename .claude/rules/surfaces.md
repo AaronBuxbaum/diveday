@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/app/` and `src/components/`
 
-[What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#surfaces) is generated; the reasoning and ADRs no refusal message carries are in
+`node scripts/rule-tables.mjs surfaces` prints what a machine holds; the reasoning and ADRs no refusal message carries are in
 [docs/agents/repo-checks/rules-surfaces.md](../../docs/agents/repo-checks/rules-surfaces.md).
 
 ## Where things are
@@ -66,8 +66,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
 - **A form's outcome** (`FormStatus`) is routed by
   `noticeForForm`, brought on screen by `StatusInView`.
-- **Copy comes from a message bundle, in every locale at once**: `pnpm check:copy`,
-  `pnpm check:locale`; a diver Client Component needs `DiverIntlProvider` above it
+- **Copy comes from a message bundle, in every locale at once**: `pnpm check:repo copy`,
+  `pnpm check:repo locale`; a diver Client Component needs `DiverIntlProvider` above it
   (`scripts/check-intl-providers.mjs`). Waiver and medical text is signed in English, with a courtesy copy beside it (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit).
 - **Every sentence earns its place, or it is deleted**: the **copy-restraint** skill; an
   accessibility trade goes in [docs/design/accessibility-tradeoffs.md](../../docs/design/accessibility-tradeoffs.md).
@@ -76,8 +76,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   error and every door to it is gone: `feature-coverage.test.ts`, typecheck
   ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)).
 - **Look at what you changed**: `node scripts/screenshot.mjs`, the **design-review** skill, an
-  `e2e/` spec and a visual capture (`pnpm check:route-coverage`); safety surfaces get
+  `e2e/` spec and a visual capture (`pnpm check:repo route-coverage`); safety surfaces get
   `dive-domain-expert`.
-- **A page or feature adds no effect and no timer** (`pnpm check:effects`): derive during render,
+- **A page or feature adds no effect and no timer** (`pnpm check:repo effects`): derive during render,
   act in the event handler, or call a named hook from `src/components` or `src/lib`;
   `--write` banks a fall.

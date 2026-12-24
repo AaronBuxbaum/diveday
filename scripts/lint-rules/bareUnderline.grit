@@ -1,3 +1,4 @@
+// @rule surfaces
 language js
 
 JsxAttribute() as $attr where {

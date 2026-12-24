@@ -100,7 +100,7 @@ export function diverTranslator(locale: string | null | undefined) {
     locale: resolved,
     // Typed through `messagesFor` so key inference sees one bundle shape
     // rather than a union of every locale's (they are structurally identical
-    // — `pnpm check:locale` is what keeps them that way).
+    // — `pnpm check:repo locale` is what keeps them that way).
     messages: messagesFor(resolved),
     onError: translatorOnError,
     getMessageFallback: ({ key }) => messageFallback(DIVER_MESSAGES[DEFAULT_DIVER_LOCALE], key),

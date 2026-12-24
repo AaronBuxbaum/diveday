@@ -2,6 +2,8 @@
 // the SDK on every cold start, before its own checks and with no DSN. Scoped in biome.json to
 // src/app minus tests and the browser re-export; a re-export counts, `import type` and a dynamic
 // import() pass.
+//
+// @rule infra
 language js
 
 or {

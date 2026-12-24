@@ -141,5 +141,5 @@ console.log(
     : "\nRevert rate: origin/main is not readable here",
 );
 console.log(
-  "\nNothing here is a gate. `pnpm check:context-budget` is the only one of these numbers that can fail a build.",
+  "\nNothing here is a gate. `pnpm check:repo context-budget` is the only one of these numbers that can fail a build.",
 );

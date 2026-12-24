@@ -22,6 +22,9 @@ import { placeholders } from "./locale-placeholders.mjs";
  *   declarations in `src/i18n/label-maps.test.ts` make a separate claim.
  * - Legally reviewed waiver and medical wording is excluded from translation
  *   pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit, while date formatting remains in scope.
+ *
+ * @guard locale
+ * @rule i18n
  */
 
 const ROOT = process.cwd();
@@ -32,7 +35,7 @@ const DEFAULT_LOCALE = "en-US";
  * Every message bundle, with the floor below which the bundle is presumed
  * broken rather than merely small. The staff bundle's floor is historical —
  * it started at one key while surfaces migrated off inline English; the
- * migration finished, and `pnpm check:copy` keeps it finished.
+ * migration finished, and `pnpm check:repo copy` keeps it finished.
  */
 const BUNDLES = [
   { file: "diver.json", minimumKeys: 40 },

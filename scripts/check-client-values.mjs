@@ -3,7 +3,11 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 
-/** A module the server renders may hand a client module's value on, never read into it. */
+/** A module the server renders may hand a client module's value on, never read into it.
+ *
+ * @guard client-values
+ * @rule surfaces
+ */
 const ROOT = process.cwd();
 const ENTRY =
   /^src\/app\/(?:.*\/)?(?:page|page-body|layout|route|loading|error|not-found|default|template)\.tsx?$/;

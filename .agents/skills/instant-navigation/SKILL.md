@@ -55,7 +55,7 @@ streams in after. Two consequences sessions have paid for:
 
 - **In e2e**: asserting (or crawling) right after a navigation can run against the linkless
   skeleton. Wait for an element that exists only on the destination page's real body — see the
-  `debug` skill ("A race is fixed by naming what you wait for") and `pnpm check:e2e-hygiene`.
+  `debug` skill ("A race is fixed by naming what you wait for") and `pnpm check:repo e2e-hygiene`.
 - **In the app**: a `<Link>` transition does not run the browser's fragment scroll or reset
   focus; `src/components/ScrollToHash.tsx` exists for the anchor case.
 
@@ -73,7 +73,7 @@ re-render). See ADR `20260801-cache-components-activity-state` and the `debug` s
 section before inventing a wait.
 
 Activity keeps a hidden route's state for its next visit. Reset it with a `key`, never an effect
-(`pnpm check:effects`): the record's id or the `?checkpoint=` the state belongs to, from the
+(`pnpm check:repo effects`): the record's id or the `?checkpoint=` the state belongs to, from the
 parent (`CheckpointSwitch`); `useRouter().bfcacheId` for a route with no record, which is fresh on
 a push and kept on Back (`ImportWizard`, `ScheduleBuilder`); and a panel the URL opens is derived
 from the URL (`ScheduleBuilder`'s `?add=`).

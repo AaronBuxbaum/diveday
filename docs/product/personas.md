@@ -109,7 +109,7 @@ pages erode trust fast — especially around money, medicine, and legal text.
 20260731-domain-layer-copy-leaks) — copy lives in `diver.json`/`staff.json`; every date, time, and
 money figure formats for the negotiated request locale, never a literal `"en-US"`; sentences are
 composed as single ICU messages, not assembled from JSX fragments that break word order in
-translation; `pnpm check:locale` and `pnpm check:copy` stay clean. The shop's declared currency and
+translation; `pnpm check:repo locale` and `pnpm check:repo copy` stay clean. The shop's declared currency and
 the current locale-resolution rules are the contract; do not infer a missing mechanism from
 the old July review's USD-only inventory.
 

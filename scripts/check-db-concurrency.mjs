@@ -28,6 +28,9 @@ import { filesUnder } from "./files-under.mjs";
  * the end-of-file token is `SyntaxKind.EndOfFile` (the old name reads `undefined` and the loop
  * hangs), and the scanner emits trivia tokens. The migration target is `typescript/unstable/sync`'s
  * `Program`/`Project`; measure first, it builds a program per run.
+ *
+ * @guard db-concurrency
+ * @rule db
  */
 
 const ROOT = process.cwd();

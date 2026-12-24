@@ -24,7 +24,7 @@
  * the counter land in place, the diver's record redirects with its `?notice=`.
  *
  * In `src/lib` rather than beside the actions because `src/components` may not
- * import from `src/app` (`pnpm check:architecture`), and `PaperWaiverControl`
+ * import from `src/app` (`pnpm check:repo architecture`), and `PaperWaiverControl`
  * is the other half of this contract. Nothing here imports anything, so the
  * client bundle pays for three type aliases and one frozen object.
  */

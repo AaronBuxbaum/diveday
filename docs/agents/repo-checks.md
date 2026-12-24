@@ -17,19 +17,21 @@ the guard's name.
 ## The rules index
 
 The repository's written rules are one layer with one index, `scripts/rules-registry.mjs`. A rule
-has one of two holders: a **guard**, a `scripts/check-*.mjs` that `pnpm check:repo` spawns (the
-index's `GUARDS` table is the list it spawns), or a **rule test**, a source-text test the Vitest
-`guards` project collects and `pnpm test:guards` runs. Each row's sentence is the first sentence
-of its holder's header comment and its sources are the ADRs, human decisions and issues that
-header cites, so a rule is written once, beside the code that holds it.
+has one of two holders: a **guard**, a `scripts/check-*.mjs` whose header says `@guard <id>` and
+which `pnpm check:repo` spawns (`pnpm check:repo <id>` runs it alone, with any flags after it), or a
+**rule test**, a source-text test the Vitest `guards` project collects and `pnpm test:guards` runs.
+Each row's sentence is the first sentence of its holder's header comment and its sources are the
+ADRs, human decisions and issues that header cites, so a rule is written once, beside the code that
+holds it.
 
-`node scripts/check-repo.mjs --list` prints the index. `pnpm check:agents` refuses a holder that
-is missing, opens with no header sentence, or cites a decision that does not exist, and a
-`check-*.mjs` that is not in `GUARDS`. No document states how many rules there are: a stated
-count goes stale the day a guard is added, and the index is the count.
+`node scripts/check-repo.mjs --list` prints the index, and `node scripts/rule-tables.mjs [rule-file]`
+prints the guards and lint rules each `.claude/rules/` file's `@rule` lines gather. `pnpm check:repo
+agents` refuses a holder that is missing, opens with no header sentence, names no rule file, or
+cites a decision that does not exist, and a `check-*.mjs` that neither spawns nor runs on a
+schedule. No document states how many rules there are: a stated count goes stale the day a guard is
+added, and the index is the count.
 
-Adding a rule is one act: write the holder with its header sentence, and add a guard's line to
-`GUARDS` (a rule test is found by the `guards` project on its own).
+Adding a rule is one act: write the holder with its header sentence and its tags.
 
 ## A guard earns its place
 
@@ -41,8 +43,8 @@ that ran it, its last refusal and its refusal count. The weekly durations-refres
 90 days, the ledger keeps a refusal past that.
 
 `pnpm guards:stale` lists the guards with no refusal in 90 days (`--days <n>` for another span).
-Once a quarter, delete each one or merge it into a guard that does refuse, with its test, its
-`GUARDS` line and its write-up here. Keep one only with a reason in the PR body: the ledger counts
+Once a quarter, delete each one or merge it into a guard that does refuse, with its test and
+its write-up here. Keep one only with a reason in the PR body: the ledger counts
 CI refusals, so a guard agents trip locally and fix before pushing looks idle when it is not. A
 guard the ledger has not seen yet is too new to judge and is listed apart.
 

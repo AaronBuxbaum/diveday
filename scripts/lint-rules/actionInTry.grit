@@ -2,6 +2,8 @@
 // Next's sentinels: an action that redirects to sign-in throws one, and a bare catch turns an
 // expired session into a generic failure. Scoped in biome.json to src/app and src/components,
 // tests excluded; only a file that opens with "use client" is read.
+//
+// @rule surfaces
 language js
 
 or {

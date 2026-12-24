@@ -9,7 +9,7 @@ import { staffMessagesFor } from "./staff-messages";
  * Puts the named parts of the staff bundle, and nothing else, within reach of
  * `useStaffTranslations()` (ADR 20260811-staff-copy-provider): a file (`calendar`), a section
  * (`schedule.builder`) or one message (`words.busy.adding`). All of it is serialized into the page,
- * so name the smallest that covers the subtree; `pnpm check:intl-providers` refuses a short list.
+ * so name the smallest that covers the subtree; `pnpm check:repo intl-providers` refuses a short list.
  * Every config prop is explicit, for `DiverIntlProvider`'s reason.
  */
 export function StaffIntlProvider({

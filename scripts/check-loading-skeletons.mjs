@@ -31,6 +31,9 @@ import { renderedPageSource } from "./staff-page-declaration.mjs";
  *    gate for a blocking shell; this names the cause in seconds.
  *
  * Comments are read out first, so a docblock may say what a width used to be.
+ *
+ * @guard loading-skeletons
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

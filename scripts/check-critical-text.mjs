@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
  * Keep the concrete, phone-sized part of design principle 2 testable. This is
  * deliberately a small guard for the surfaces named by the decision, not a
  * sweep over every quiet caption in the product.
+ *
+ * @guard critical-text
+ * @rule surfaces
  */
 const read = (path) => readFileSync(path, "utf8");
 const failures = [];

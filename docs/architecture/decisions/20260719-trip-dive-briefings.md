@@ -77,7 +77,7 @@ behavior need not be preserved (H-20260815-no-legacy: no legacy), so both are de
 
 - **The column, in two releases.** The first release removed the `trips.dive_site_id` declaration
   and every reader and writer, leaving the column in the database, unread and unwritten. The deploy
-  guard (`pnpm check:migrations`) refuses a `drop-column` while the previous release still
+  guard (`pnpm check:repo migrations`) refuses a `drop-column` while the previous release still
   declares the column, because that release's whole-row selects name it. The second release,
   `20261101174606_drop-duplicate-lookup-indexes`, dropped the foreign key and the column. Per H-20260815-no-legacy
   there is no backfill: a trip that had a pointer and no `trip_dives` rows (only demo seeds did) is

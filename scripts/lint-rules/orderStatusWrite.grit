@@ -1,3 +1,4 @@
+// @rule domain
 language js
 
 pattern orders_table() {

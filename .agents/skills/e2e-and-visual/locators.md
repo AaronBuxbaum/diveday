@@ -25,7 +25,7 @@ What you *do* need to handle yourself:
 
 - **A second actor's page.** `browser.newContext()`/`context.newPage()` creates a `Page` instance
   the fixture never touches. Wrap it: `const staffPage = makeActivitySafe(await
-  staffContext.newPage());` (also exported from `./fixtures`). `pnpm check:e2e-fixtures` flags an
+  staffContext.newPage());` (also exported from `./fixtures`). `pnpm check:repo e2e-fixtures` flags an
   unwrapped `.newPage()` call.
 - **A raw `.locator()`** (CSS/text selector, or an XPath escape hatch like `xpath=..`) used as a
   final matcher — a direct `.click()`, `.fill()`, a count/visibility assertion — needs its own

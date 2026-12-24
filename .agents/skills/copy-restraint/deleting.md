@@ -9,7 +9,7 @@ three ship together:
 
 1. Delete the `t("…")` call site (and any `<p>` that existed only to hold it).
 2. Delete the key from `src/i18n/locales/en-US/…`.
-3. Delete the same key from `src/i18n/locales/es-ES/…` — `pnpm check:locale` fails on a key that
+3. Delete the same key from `src/i18n/locales/es-ES/…` — `pnpm check:repo locale` fails on a key that
    exists in one locale and not the other, in **either** direction.
 
 Then `pnpm verify --plan`, which names every spec still quoting a sentence you deleted — and, because a

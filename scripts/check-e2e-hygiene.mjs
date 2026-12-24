@@ -18,6 +18,9 @@ import { filesUnder } from "./files-under.mjs";
  *
  * Escape hatch: a line (or the line above it) carrying `diveday:allow-e2e-hygiene <rule>: <why>`
  * passes; the why names the mechanism that makes the wait deterministic.
+ *
+ * @guard e2e-hygiene
+ * @rule e2e
  */
 
 export const ACKNOWLEDGEMENT = "diveday:allow-e2e-hygiene";

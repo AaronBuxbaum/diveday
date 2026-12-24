@@ -11,7 +11,7 @@ import { staffTranslator } from "./staff-messages";
 /**
  * The four maps in this module are the whole distance between a code the
  * domain layer returns and a sentence a diver reads on a boat, and nothing
- * stood beside them: `pnpm check:locale` proves both bundles carry the same
+ * stood beside them: `pnpm check:repo locale` proves both bundles carry the same
  * keys, and the `Record<Code, …>` types prove every code is mapped, but
  * neither proves the key a code is mapped *to* resolves to anything. A key
  * that exists in both bundles under the wrong name resolves through

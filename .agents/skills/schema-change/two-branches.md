@@ -1,6 +1,6 @@
 # Schema change: two branches, two migrations
 
-Part of the **schema-change** skill ([SKILL.md](SKILL.md)). Read it when your branch and another both add a migration, after merging `main` or a stack layer that carries one, or when `drizzle-kit check` or `pnpm check:migrations` reports two heads.
+Part of the **schema-change** skill ([SKILL.md](SKILL.md)). Read it when your branch and another both add a migration, after merging `main` or a stack layer that carries one, or when `drizzle-kit check` or `pnpm check:repo migrations` reports two heads.
 
 ## Two branches, two migrations
 

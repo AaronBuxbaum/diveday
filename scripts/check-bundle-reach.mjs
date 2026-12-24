@@ -6,8 +6,8 @@ import process from "node:process";
 /**
  * Every message-bundle key has a reader.
  *
- * `pnpm check:locale` proves that whatever *is* in a bundle is in every
- * bundle. `pnpm check:copy` proves that no sentence is hard-coded at a call
+ * `pnpm check:repo locale` proves that whatever *is* in a bundle is in every
+ * bundle. `pnpm check:repo copy` proves that no sentence is hard-coded at a call
  * site. Neither proves a key is *read* by anything, so a bundle grows dead copy
  * silently and every deletion has to be re-derived by grep.
  *
@@ -51,6 +51,9 @@ import process from "node:process";
  * A key with no reader fails unless {@link UNREACHED_OK} names it. The list is one to triage,
  * never to delete on sight: some entries are a hole in this walk. A JSON bundle holds no
  * comment, so the names live here, and one that has a reader again (or is gone) is refused.
+ *
+ * @guard bundle-reach
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

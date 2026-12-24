@@ -353,7 +353,7 @@ export const PROBES = Object.freeze({
  * preview). Whether the layout shifts depends on the *specified* style, and a
  * computed style read after the image has loaded cannot recover what that was.
  * So the probe reported correct code, weekly, which is the one thing the
- * ceiling cannot absorb. `pnpm check:image-sizes` holds the neighbouring rule
+ * ceiling cannot absorb. `pnpm check:repo image-sizes` holds the neighbouring rule
  * over the source, where the answer is readable.
  */
 

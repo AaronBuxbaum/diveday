@@ -2,6 +2,8 @@
 // before writing the string under it. Key names are shared across locales, so one English list
 // holds them all. Scoped in biome.json to src/i18n/locales; why, and the value lists per locale,
 // are in docs/agents/repo-checks.md ("Now Biome rules", softDelete).
+//
+// @rule i18n
 language json
 
 JsonMember(name=$name) where {

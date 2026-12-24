@@ -1,6 +1,6 @@
 ---
 name: i18n-copy
-description: Route on-screen copy through a message bundle. Use when adding or editing a string a person reads, or when `pnpm check:copy` fails.
+description: Route on-screen copy through a message bundle. Use when adding or editing a string a person reads, or when `pnpm check:repo copy` fails.
 ---
 
 # Copy goes in a bundle, never in a component
@@ -16,7 +16,7 @@ Decisions: [20260729-diver-copy-localization](../../../docs/architecture/decisio
 [20260730-staff-copy-localization](../../../docs/architecture/decisions/20260730-staff-copy-localization.md),
 [20260803-error-boundary-copy-bridge](../../../docs/architecture/decisions/20260803-error-boundary-copy-bridge.md).
 
-`pnpm check:copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`),
+`pnpm check:repo copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`),
 and the same rule for `src/lib`/`src/db`/`src/features` — see
 [Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). The component half is a plain refusal;
 so is the domain half. Both extractions are done — ADRs
@@ -34,7 +34,7 @@ node scripts/check-copy.mjs --report src/app/shop/[shopSlug]/reports   # what it
 1. Add the keys to **both** `en-US` and `es-ES` bundles. `check:locale` fails on a missing
    translation or a mismatched ICU placeholder, so do them together.
 2. Replace the literals. Group keys by surface (`staffing.coverage.heading`), not by component.
-3. `pnpm check:locale && pnpm check:copy && pnpm typecheck`.
+3. `pnpm check:repo locale && pnpm check:repo copy && pnpm typecheck`.
 
 Use ICU for plurals — `"{count, plural, one {# gap} other {# gaps}}"` — never string concatenation,
 which does not survive translation.
@@ -44,7 +44,7 @@ which does not survive translation.
 - [new-surface.md](new-surface.md) — a new page or component: write English and Spanish together, and the pattern for each component kind.
 - [beyond-components.md](beyond-components.md) — copy from the domain layer (codes, not sentences), non-component copy, and what is genuinely exempt.
 
-## When `pnpm check:copy` fails
+## When `pnpm check:repo copy` fails
 
 Its component half is a plain refusal: it lists each hard-coded string; extract it. Its domain half
 (`src/lib`/`src/db` work) still has a baseline section, and the rows below are its messages.

@@ -72,7 +72,7 @@ Everything in `marketing-page`'s claims policy applies here, plus:
 
 1. Every fact traces to `rollout.md`, `human-decisions/`, or an authorized `marketing.md` claim —
    if it doesn't, flag it as needing product-owner sign-off rather than drafting it as settled.
-2. `pnpm check:docs` — internal links resolve.
+2. `pnpm check:repo docs` — internal links resolve.
 3. For anything persuasion-shaped (the one-pager, a pitch note): launch `conversion-reviewer` —
    it reviews private sales collateral the same way it reviews public pages, and is barred from
    suggesting a fix that would violate the claims policy.

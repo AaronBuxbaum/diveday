@@ -5,6 +5,9 @@ import { judgeTags } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
 
 // A test under `src/db` runs on a real database and never mocks a module of `@/db`, by alias or by a relative path: each such mock is refused unless tagged `db-mock-ok: <why>`. A test anywhere under `src` takes `getDb` from `@/test/harness`; a hand-written mock of `@/db/client` (by alias, by a relative path, or as `vi.mock(import(…))`, in a test or in a helper it imports) is refused unless tagged `db-client-mock-ok: <why>`. The same holds, under `harness-mock-ok:`, for a hand-written mock of the other modules the harness and its client-hook companion `src/test/client-navigation.ts` fake: `next/navigation`, `next/cache`, `next/headers`, `@/features/accounts/session`, `@/db/accounts/auth`, `@/lib/platform/rate-limit`, `@/lib/platform/request-ip`, `@/lib/platform/analytics`, `@/i18n/request`, `next/server`, `@sentry/nextjs` and `@/features/platform/sentry-dsn`. The reader over-counts on purpose: a mention in a comment counts too. The harness loads before a test file's own mocks apply, so at its top level it imports only the runner and its request state; the database, the session and the seed load inside the helpers that need them. The opt-in fake gate, `src/test/fake-session.ts`, owns its own mock of the session module, and the opt-in fake sign-in API, `src/test/fake-sign-in.ts`, its own mock of the auth module; `src/test/fake-rate-limit.ts`, `src/test/fake-request-ip.ts`, `src/test/fake-analytics.ts`, `src/test/fake-i18n-request.ts`, `src/test/fake-next-server.ts` and `src/test/fake-sentry.ts` own the mocks of the rate limiter, the caller address, analytics, the request's locale, `after` and `connection`, and the Sentry SDK and its DSN; all hold to the same rule.
+//
+// @guard db-mocks
+// @rule db
 
 const ROOT = process.cwd();
 export const DB_ROOT = "src/db";

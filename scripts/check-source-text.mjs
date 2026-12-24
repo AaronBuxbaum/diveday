@@ -1,4 +1,7 @@
 // Every source file under `src/`, `scripts/` and `e2e/` is valid UTF-8 with no NUL byte, no text file in the repository holds a live credential, and no reviewer's `*.review.test.*` outlives its review.
+//
+// @guard text
+// @rule scripts
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";

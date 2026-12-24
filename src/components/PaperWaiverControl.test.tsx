@@ -58,7 +58,7 @@ const COPY: PaperWaiverCopy = {
  * A door that refuses once and then accepts, echoing back whatever was
  * submitted — the same contract the three real actions hold to
  * (`paperWaiverRefused`). Built here rather than imported because
- * `src/components` may not reach into `src/app` (`pnpm check:architecture`).
+ * `src/components` may not reach into `src/app` (`pnpm check:repo architecture`).
  */
 function refusingOnce(refusal: PaperWaiverRefusal) {
   const submitted: FormData[] = [];

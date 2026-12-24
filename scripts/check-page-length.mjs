@@ -11,7 +11,7 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * A route stays thin: no `page.tsx` under `src/app` grows past {@link PAGE_LINE_LIMIT} lines, and
  * no top-level function anywhere in the app's source grows past {@link FUNCTION_LINE_LIMIT}.
  *
- * AGENTS.md says routes in `src/app/` stay thin and `pnpm check:architecture` enforces the
+ * AGENTS.md says routes in `src/app/` stay thin and `pnpm check:repo architecture` enforces the
  * dependency *direction*, but nothing measured thinness. The 2026-10-07 audit counted 37 of 83
  * `page.tsx` files over 300 lines and eight over 1,000 — domain logic, Drizzle queries and a
  * dozen local components living in the route file, where the architecture guard cannot see
@@ -73,6 +73,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * makes that edit pays for the split. Every half prints a warning (not a failure) for an
  * untagged entry within {@link NEAR_LIMIT_BAND} of its limit, so a session knows before it
  * edits, and a split aims well under: 350 lines for a page, 120 code lines for a function.
+ *
+ * @guard page-length
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

@@ -104,6 +104,9 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
  *    Type-only, dynamic, nested and index imports count; tests and fixtures do not.
  *    A leaf with no owner fails the check; there is no allowance.
+ *
+ * @guard architecture
+ * @rule domain
  */
 
 const ROOT = process.cwd();

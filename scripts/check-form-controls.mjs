@@ -3,7 +3,11 @@ import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
 
-/** A control named only by its placeholder, and a raw submit button in a server-action form, are refused because axe cannot see either. */
+/** A control named only by its placeholder, and a raw submit button in a server-action form, are refused because axe cannot see either.
+ *
+ * @guard form-controls
+ * @rule surfaces
+ */
 
 const ROOT = process.cwd();
 const ROOTS = ["src/app", "src/components", "src/features"];

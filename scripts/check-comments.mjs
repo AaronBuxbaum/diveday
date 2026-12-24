@@ -20,6 +20,9 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  *
  * Comments are found line by line, not parsed: a `//` inside a string after a space is misread
  * as a comment, on both sides of the diff alike.
+ *
+ * @guard comments
+ * @rule comments
  */
 
 /** Source roots held; content data is prose and is left out. */

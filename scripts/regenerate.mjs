@@ -23,7 +23,6 @@ export function steps({ snapshot = true } = {}) {
       args: ["scripts/check-human-decisions.mjs", "--write"],
     },
     { label: "glossary index", command: "node", args: ["scripts/check-glossary.mjs", "--write"] },
-    { label: "rule tables", command: "node", args: ["scripts/rule-tables.mjs", "--write"] },
     ...(snapshot
       ? [
           {

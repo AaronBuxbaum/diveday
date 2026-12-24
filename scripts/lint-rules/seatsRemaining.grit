@@ -1,3 +1,4 @@
+// @rule surfaces
 language js
 
 JsBinaryExpression() as $count where {

@@ -89,7 +89,7 @@ degrades the page to a blank client-only 200 — which nothing in `pnpm check` c
   the staff side needs, because staff have no first mechanism to reuse.
 - **Read `document.documentElement.lang` in the client boundary and pick from an inlined table** —
   no provider needed, but the words would live in a component instead of a bundle, which is the one
-  rule `pnpm check:copy` exists to hold.
+  rule `pnpm check:repo copy` exists to hold.
 - **A `template.tsx` instead of a `layout.tsx`** — also renders above the boundary, but re-runs on
   every navigation within the segment to buy nothing.
 

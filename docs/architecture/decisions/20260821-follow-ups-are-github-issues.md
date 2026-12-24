@@ -53,7 +53,7 @@ prompt long enough that names a repo path and says it closes the issue — now r
 one check in `pnpm check:repo` that makes a network call; every other check there is a static,
 offline pass over the repo by design (see `check-repo.mjs`'s header comment), and `pnpm check`
 sitting in the commit gate cannot tolerate the network-flake tolerance this repo already refuses
-everywhere else (`pnpm check:e2e-hygiene`'s ban on timing-based retries makes the same argument
+everywhere else (`pnpm check:repo e2e-hygiene`'s ban on timing-based retries makes the same argument
 about a different kind of flake). So the check **fails open**: if `gh` cannot answer — offline,
 unauthenticated, GitHub down — it prints a warning and exits 0 rather than blocking a commit on
 network state. It still fails hard on real content problems once `gh` does answer. CI's

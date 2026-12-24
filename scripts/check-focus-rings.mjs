@@ -11,6 +11,9 @@ import { sourceFiles } from "./source-tree.mjs";
  *
  * The stylesheet half (the global ring and the two utilities) is `scripts/check-stylesheet.mjs`.
  * What renders is the pixel probe's to measure; this reads class strings.
+ *
+ * @guard focus-rings
+ * @rule surfaces
  */
 
 const GUARD = "focus-rings";

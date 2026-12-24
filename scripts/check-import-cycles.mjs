@@ -3,6 +3,9 @@ import path from "node:path";
 import process from "node:process";
 
 // No module under `src` sits in a static runtime import cycle, and loading `src/db/client.ts`, which opens, migrates and seeds the database, never evaluates the demo bootstrap's graph.
+//
+// @guard import-cycles
+// @rule domain
 
 const GUARD = "import-cycles";
 export const SRC_ROOT = "src";

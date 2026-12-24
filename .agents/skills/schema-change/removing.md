@@ -20,7 +20,7 @@ value nothing writes any more:
 
 **What this does not relax**, because it is not about the value of the data:
 
-- The **destructive-migration guard** (`pnpm check:migrations`, ADR 20260806) still applies. It
+- The **destructive-migration guard** (`pnpm check:repo migrations`, ADR 20260806) still applies. It
   exists because a migration runs inside the production build *while the previous release is still
   serving* — a deploy-time problem that having no users does not solve. Your `DROP TABLE` still
   carries its acknowledgement line, and `pre-pilot, no users, H-20260815-no-legacy` is now a sufficient *why*:

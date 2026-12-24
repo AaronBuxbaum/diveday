@@ -2,6 +2,8 @@
 // nobody else would hear of it. In a "use server" file a catch block, a .catch() handler and a
 // second .then() handler each throw, log(), or call recordActionFailure(). Tests are exempt in
 // biome.json.
+//
+// @rule surfaces
 language js
 
 pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }

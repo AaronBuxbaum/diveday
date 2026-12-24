@@ -28,7 +28,7 @@ export function scopedHash(prefix: string | undefined, id: string): string {
  * **Where the morning packing list lives on a departure page.**
  *
  * Here rather than beside the component because `src/features/day/today/today-reader.ts` links at it
- * too, and the dependency direction is one way (`pnpm check:architecture`).
+ * too, and the dependency direction is one way (`pnpm check:repo architecture`).
  * Unscoped and shared with Today: the paper day never renders it.
  */
 export const PREP_SECTION_ID = "packing-list";

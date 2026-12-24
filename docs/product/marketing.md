@@ -452,7 +452,7 @@ a lawyer or a mascot) applies, plus marketing-specific rules:
   the aphorism heading ("The door swings both ways.") and the closing flourish. On 2026-09-03 the
   marketing bundle carried all of them, densely, and every page read as the same voice. The list,
   with a before/after table, is "What gives us away" in [design/brand.md](../design/brand.md);
-  `pnpm check:voice` refuses the mechanical half of it in every bundle, and the rest is read for
+  `pnpm check:repo voice` refuses the mechanical half of it in every bundle, and the rest is read for
   by hand before a page ships. The rule underneath is the one already above: a divemaster giving a
   briefing says the thing.
   **The words were swept on 2026-09-03 and the pages still read as machine-written**, because the
@@ -461,7 +461,7 @@ a lawyer or a mascot) applies, plus marketing-specific rules:
   for a voice defined top-down and six were drawn ([design/voice-strategies-20260917.md](../design/voice-strategies-20260917.md));
   he picked **6, Margin Notes, with 4, Over a Beer, on `/about`** (H-20260903-voice-public-pages-speak, 2026-09-24). The public
   pages are now the product's own screens with the builder's notes under them, `/about` is speech,
-  both registers are in [design/brand.md](../design/brand.md), and `pnpm check:voice` refuses the
+  both registers are in [design/brand.md](../design/brand.md), and `pnpm check:repo voice` refuses the
   four shapes on the public pages' strings so they cannot drift back.
   **On 2026-10-05 (H-20261005-public-pages-sell) the sale went back in front of the notes**: a page that only annotated
   its screens never said why a shop would want them. A section now leads with what the shop gets,
@@ -821,7 +821,7 @@ The nine feature-page screens live in `src/components/MarketingFeatureScreens.ts
 (`src/lib/public-site/feature-pages.ts`), and the homepage's steps name theirs in `STEPS` (`src/app/(marketing)/page.tsx`).
 
 **A mockup is a claim, so it mirrors a real screen element for element.**
-A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
+A drawing names the files it mirrors in `@mirrors` docblock lines, and `pnpm check:repo mockup-mirrors` fails when one of them changes until the drawing is read again and its pin accepted (`docs/agents/repo-checks/mockup-mirrors.md`).
 `ImportPreviewFallback` exists because "we show you exactly what comes across" was the switching
 surface's whole promise and was being made only in prose; it reproduces the wizard's mapped-column
 chips, its "Not recognized, so ignored" line, three of its eight stat tiles, and its row table with
@@ -891,7 +891,7 @@ structure* live; none of them may contain an English sentence:
 | Switching-guide content (per incumbent) | `src/lib/public-site/migration-guides.ts` (key registry; slugs, URLs, source citations); pages in `src/app/(marketing)/switching/` | `marketing.guides.*` in the bundles |
 
 A claim used on more than one page belongs in `src/lib/public-site/marketing.ts` as a shared *key*, not
-copy-pasted. The key-registry files hard-fail `pnpm check:copy` on any unexempted
+copy-pasted. The key-registry files hard-fail `pnpm check:repo copy` on any unexempted
 prose literal (`proseFreeFiles` in the script), so a claim written as English in the registry
 never reaches a review. Page `metadata` blocks (titles/descriptions for search engines and link
 unfurls) are the deliberate exception: they stay English in the page file until a locale-routing

@@ -18,5 +18,5 @@ readiness gate that reads them (`src/lib/boarding/readiness/`), and erasure (`re
 - A signed record is immutable; a correction is a new version.
 - A medical answer that triggers referral fails closed.
 - Submission is idempotent and authorized.
-- A prompt module never reads medical answers or the medical alert (`pnpm check:assist-prompts`).
+- A prompt module never reads medical answers or the medical alert (`pnpm check:repo assist-prompts`).
 - Safety- and security-sensitive: a `dive-domain-expert` and a `security-reviewer` run.

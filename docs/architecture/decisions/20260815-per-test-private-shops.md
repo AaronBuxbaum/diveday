@@ -90,7 +90,7 @@ a private shop, and must instead only write what the reset restores.
   somebody maintains.
 - **`test.describe.configure({ mode: "serial" })`, retries, or fewer workers.** All three trade CI
   wall-clock to hide the coupling. The suite runs `retries: 0` precisely so this class fails loudly,
-  and `pnpm check:e2e-hygiene` refuses the shapes.
+  and `pnpm check:repo e2e-hygiene` refuses the shapes.
 
 ## Consequences
 

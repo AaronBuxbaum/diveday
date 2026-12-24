@@ -12,6 +12,9 @@ import { filesUnder } from "./files-under.mjs";
  * `src/components` and `src/lib` are where one may live, named for what it does. A call to
  * `useEffect`, `useLayoutEffect`, `setTimeout`, `setInterval`, `requestAnimationFrame` or
  * `requestIdleCallback` anywhere else carries `effect-ok: <why>` on or above its line.
+ *
+ * @guard effects
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

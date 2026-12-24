@@ -16,6 +16,9 @@ import { loadMessages } from "./check-raw-messages.mjs";
  * and counts a server composition's provider only on a path that renders the consumer inside it.
  *
  * Staff copy is held one key at a time (ADR 20260811-staff-copy-provider).
+ *
+ * @guard intl-providers
+ * @rule i18n
  */
 
 /** Segment files that can hold a provider above a component in the same directory. */

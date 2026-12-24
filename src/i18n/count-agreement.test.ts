@@ -8,7 +8,7 @@ import { daySpineSummaryText } from "./today-labels";
 /**
  * **A count of one, read in every language we ship.**
  *
- * `pnpm check:icu-plurals` proves the *shape* — that no message interpolates a
+ * `pnpm check:repo icu-plurals` proves the *shape* — that no message interpolates a
  * count beside a word it does not inflect. This proves the *output*: the
  * sentences a shop actually reads, rendered at one, in both locales.
  *

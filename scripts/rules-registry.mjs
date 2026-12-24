@@ -3,266 +3,20 @@
 // holder, the file that goes red when the rule breaks.
 //
 // A holder takes one of two shapes. A **guard** is a `scripts/check-*.mjs` that `pnpm check:repo`
-// spawns; `GUARDS` below is the list it spawns, so the index and the door are the same table. A
+// spawns, found by the `@guard <id>` line in its own header; `pnpm check:repo <id>` runs one. A
 // **rule test** is a source-text test the Vitest `guards` project collects
-// (`src/test/projects.ts`); `pnpm test:guards` runs them. No row is written by hand beyond the
-// guard's line in `GUARDS`: the sentence is the first sentence of the holder's own header comment,
-// and the sources are the ids that header cites, so a rule's reasoning lives once, beside its code.
+// (`src/test/projects.ts`); `pnpm test:guards` runs them. No row is written by hand: the sentence
+// is the first sentence of the holder's own header comment, and the sources are the ids that
+// header cites, so a rule's reasoning lives once, beside its code. A script named `check-*.mjs`
+// that is not a guard says so with `@guard-off <why>`; one that says neither is refused.
 //
 // `node scripts/check-repo.mjs --list` prints the index. `scripts/check-agents.mjs` refuses a row
 // whose holder is missing, has no header sentence, or cites an ADR or human decision that does
 // not exist. No document states how many rules there are; the index is the count.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-
-/** Every guard `pnpm check:repo` spawns: id, then the script under `scripts/`. */
-export const GUARDS = [
-  ["env", "check-env.mjs"],
-  ["architecture", "check-architecture.mjs"],
-  ["styles", "check-styles.mjs"],
-  ["page-length", "check-page-length.mjs"],
-  ["comments", "check-comments.mjs"],
-  ["effects", "check-effects.mjs"],
-  ["component-state", "check-component-state.mjs"],
-  ["copy-types", "check-copy-types.mjs"],
-  ["route-doors", "check-route-doors.mjs"],
-  ["client-values", "check-client-values.mjs"],
-  ["id-params", "check-id-params.mjs"],
-  ["type-casts", "check-type-casts.mjs"],
-  ["form-controls", "check-form-controls.mjs"],
-  ["voice", "check-voice.mjs"],
-  ["db-concurrency", "check-db-concurrency.mjs"],
-  ["floating-promises", "check-floating-promises.mjs"],
-  ["image-sizes", "check-image-sizes.mjs"],
-  ["adrs", "check-adrs.mjs"],
-  ["human-decisions", "check-human-decisions.mjs"],
-  ["design-canvases", "check-design-canvases.mjs"],
-  ["docs", "check-doc-links.mjs"],
-  ["glossary", "check-glossary.mjs"],
-  ["agents", "check-agents.mjs"],
-  ["context-budget", "check-context-budget.mjs"],
-  ["e2e-fixtures", "check-e2e-fixtures.mjs"],
-  ["e2e-hygiene", "check-e2e-hygiene.mjs"],
-  ["critical-journeys", "check-critical-journeys.mjs"],
-  ["stories", "check-stories.mjs"],
-  ["route-coverage", "check-route-coverage.mjs"],
-  ["loading-skeletons", "check-loading-skeletons.mjs"],
-  ["uuid-segments", "check-uuid-segments.mjs"],
-  ["notice-codes", "check-notice-codes.mjs"],
-  ["scroll-preservation", "check-scroll-preservation.mjs"],
-  ["vocabulary", "check-vocabulary.mjs"],
-  ["icu-plurals", "check-icu-plurals.mjs"],
-  ["action-pins", "check-action-pins.mjs"],
-  ["text", "check-source-text.mjs"],
-  ["locale", "check-locale.mjs"],
-  ["copy", "check-copy.mjs"],
-  ["words", "check-words.mjs"],
-  ["bundle-reach", "check-bundle-reach.mjs"],
-  ["migrations", "check-migrations.mjs"],
-  ["migration-graph", "check-migration-graph.mjs"],
-  ["mockup-mirrors", "check-mockup-mirrors.mjs"],
-  ["critical-text", "check-critical-text.mjs"],
-  ["ci-change-detection", "check-ci-change-detection.mjs"],
-  ["node-version", "check-node-version.mjs"],
-  ["closing-keywords", "check-closing-keywords.mjs"],
-  ["intl-providers", "check-intl-providers.mjs"],
-  ["assist-prompts", "check-assist-prompts.mjs"],
-  ["db-mocks", "check-db-mocks.mjs"],
-  ["source-reading-tests", "check-source-reading-tests.mjs"],
-  ["import-cycles", "check-import-cycles.mjs"],
-  ["offline-manifest-bundle", "check-offline-manifest-bundle.mjs"],
-  ["search-expressions", "check-search-expressions.mjs"],
-  ["stylesheet", "check-stylesheet.mjs"],
-  ["focus-rings", "check-focus-rings.mjs"],
-  ["palette", "check-palette.mjs"],
-  ["label-maps", "check-label-maps.mjs"],
-  ["raw-messages", "check-raw-messages.mjs"],
-  ["font-faces", "check-font-faces.mjs"],
-];
-
-/**
- * The path-scoped rule file (`.claude/rules/<name>.md`) each machine holder belongs to: every
- * guard above and every GritQL rule in `scripts/lint-rules/`. `scripts/rule-tables.mjs` renders each
- * rule file's "Held by a machine" table from this and the holders' own sentences.
- */
-export const RULE_FILES = {
-  surfaces: [
-    "actionInTry",
-    "errorToast",
-    "fakeLink",
-    "settingsPane",
-    "marketingEyebrow",
-    "emptyStateActionGap",
-    "statusMarkColumn",
-    "dangerDisclosure",
-    "menuPanel",
-    "removablePhoto",
-    "subTitleWrap",
-    "badgeMark",
-    "mockupFrame",
-    "embedCredit",
-    "uiPrimitives",
-    "fullScreenOverlay",
-    "headerLayer",
-    "segmentedTrack",
-    "typedCross",
-    "shellTitleClass",
-    "doorPictograph",
-    "safetySurfaceHand",
-    "formEncType",
-    "noticeLookup",
-    "noticeParam",
-    "numberedList",
-    "numberedListCss",
-    "openGraph",
-    "ogCardChrome",
-    "ogShopCard",
-    "ogOwnCard",
-    "ogRootRenderer",
-    "phoneJoinsWhole",
-    "iconLeaf",
-    "redirectInTry",
-    "redirectSlugs",
-    "serverExport",
-    "silentCatch",
-    "tripActionGates",
-    "medicalAlertsHand",
-    "seatsOnSale",
-    "seatsRemaining",
-    "buttonClassOverride",
-    "bareUnderline",
-    "personRowsFormatNothing",
-    "chromeOffset",
-    "staffDestination",
-    "timezone",
-    "tokenNotFound",
-    "styles",
-    "stylesheet",
-    "focus-rings",
-    "palette",
-    "font-faces",
-    "page-length",
-    "effects",
-    "component-state",
-    "route-doors",
-    "client-values",
-    "form-controls",
-    "image-sizes",
-    "loading-skeletons",
-    "uuid-segments",
-    "notice-codes",
-    "scroll-preservation",
-    "bundle-reach",
-    "shopReadMemo",
-    "shopReadInAction",
-    "critical-text",
-    "source-reading-tests",
-  ],
-  db: [
-    "buddyTeamWrite",
-    "cardWrite",
-    "demoIdentity",
-    "deskLinesStayStaff",
-    "deskTableReader",
-    "digestBlindSession",
-    "interestBoundary",
-    "eventScope",
-    "markOrder",
-    "personInsert",
-    "removedRowsRead",
-    "schemaClock",
-    "seatLock",
-    "seatStatus",
-    "shopIssuedOneDoor",
-    "unfilteredTable",
-    "waiverWrite",
-    "db-concurrency",
-    "floating-promises",
-    "timeIdOrder",
-    "timeLastOrder",
-    "statedPick",
-    "pagedOffset",
-    "leaseColumn",
-    "bookingLinkDoor",
-    "db-mocks",
-    "migrations",
-    "migration-graph",
-    "search-expressions",
-  ],
-  domain: [
-    "importFreeLeaf",
-    "adviceNeverGates",
-    "clock",
-    "cookieScope",
-    "departureOffset",
-    "integrationDrain",
-    "intlCache",
-    "minorUnits",
-    "personDelete",
-    "selfContained",
-    "shopCurrencyWrite",
-    "orderStatusWrite",
-    "stripeWordWriter",
-    "stripeDoor",
-    "cronGate",
-    "forgivingNeverList",
-    "rawSqlType",
-    "queryInLoop",
-    "architecture",
-    "import-cycles",
-    "id-params",
-    "type-casts",
-    "assist-prompts",
-  ],
-  i18n: [
-    "softDeleteEnUs",
-    "softDeleteEsEs",
-    "softDeleteKey",
-    "softDeleteLocale",
-    "vocabulary",
-    "icu-plurals",
-    "locale",
-    "copy",
-    "copy-types",
-    "words",
-    "intl-providers",
-    "offline-manifest-bundle",
-    "label-maps",
-    "raw-messages",
-  ],
-  e2e: [
-    "screenshotMask",
-    "testBudget",
-    "testRoute",
-    "visualFilter",
-    "e2e-fixtures",
-    "e2e-hygiene",
-    "critical-journeys",
-    "stories",
-    "route-coverage",
-  ],
-  infra: ["envType", "processEnv", "harnessSwitch", "sentryImports", "env", "node-version"],
-  docs: [
-    "voice",
-    "adrs",
-    "human-decisions",
-    "design-canvases",
-    "docs",
-    "glossary",
-    "mockup-mirrors",
-  ],
-  scripts: [
-    "trackerDoor",
-    "agents",
-    "context-budget",
-    "action-pins",
-    "text",
-    "ci-change-detection",
-    "closing-keywords",
-  ],
-  comments: ["comments"],
-};
+import { fileURLToPath } from "node:url";
 
 const COMMENT = /^\s*(?:\/\/+|\/\*+|\*+\/?)/;
 const SKIPPED = /^\s*(?:$|#!|import\b|export\s.*\bfrom\b|\}\s*from\b|from\b|[\w$]+,$)/;
@@ -301,15 +55,72 @@ export function citedSources(header) {
   return [...new Set([...adrs, ...decisions, ...issues])];
 }
 
-/** The leading comment block in full, the part `citedSources` reads. */
-function headerBlock(source) {
+/** The lines of the leading comment block, the part `citedSources` and `headerTags` read. */
+function headerLines(source) {
   const lines = source.split("\n");
   let i = 0;
   while (i < lines.length && !COMMENT.test(lines[i]) && SKIPPED.test(lines[i])) i += 1;
   const block = [];
   for (; i < lines.length && COMMENT.test(lines[i]); i += 1) block.push(lines[i]);
-  return block.join(" ");
+  return block;
 }
+
+/** The values of every `@<name> <value>` line in a file's header. */
+export function headerTags(source, name) {
+  const tag = new RegExp(`^@${name}[ \\t]+(\\S.*)$`);
+  return headerLines(source).flatMap((line) => {
+    const value = line.replace(COMMENT, "").replace(/\*\/\s*$/, "").trim().match(tag)?.[1];
+    return value ? [value] : [];
+  });
+}
+
+const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Every guard `pnpm check:repo` spawns, as `[id, script]` sorted by id. It throws rather than
+ * skip a `check-*.mjs` it cannot place, so a guard whose tag is lost cannot stop running quietly.
+ */
+export function discoverGuards(dir = SCRIPTS) {
+  const guards = new Map();
+  const problems = [];
+  for (const file of readdirSync(dir).sort()) {
+    if (!/^check-.*\.mjs$/.test(file) || file.endsWith(".test.mjs")) continue;
+    const source = readFileSync(path.join(dir, file), "utf8");
+    const ids = headerTags(source, "guard");
+    if (ids.length + headerTags(source, "guard-off").length !== 1) {
+      problems.push(`${file}: its header needs one of \`@guard <id>\` or \`@guard-off <why>\``);
+      continue;
+    }
+    for (const id of ids) {
+      if (guards.has(id)) problems.push(`${file}: ${guards.get(id)} is already \`@guard ${id}\``);
+      guards.set(id, file);
+    }
+  }
+  if (problems.length > 0) throw new Error(`rules registry:\n${problems.join("\n")}`);
+  return [...guards].sort(([a], [b]) => a.localeCompare(b));
+}
+
+export const GUARDS = discoverGuards();
+
+/**
+ * The path-scoped rule file (`.claude/rules/<name>.md`) each machine holder belongs to, read from
+ * the `@rule` line of every guard and every GritQL rule in `scripts/lint-rules/`.
+ */
+export function discoverRuleFiles(dir = SCRIPTS, guards = discoverGuards(dir)) {
+  const grit = readdirSync(path.join(dir, "lint-rules"))
+    .filter((file) => file.endsWith(".grit"))
+    .map((file) => [file.slice(0, -".grit".length), `lint-rules/${file}`]);
+  const assignment = {};
+  for (const [id, file] of [...guards, ...grit]) {
+    for (const name of headerTags(readFileSync(path.join(dir, file), "utf8"), "rule")) {
+      assignment[name] ??= [];
+      assignment[name].push(id);
+    }
+  }
+  return Object.fromEntries(Object.entries(assignment).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+export const RULE_FILES = discoverRuleFiles();
 
 /** The rule tests: every file the Vitest `guards` project collects. */
 export async function ruleTestFiles(root) {
@@ -337,7 +148,7 @@ export async function rulesRegistry(root = process.cwd()) {
       ...row,
       exists: source !== null,
       sentence: source === null ? "" : headerSentence(source),
-      sources: source === null ? [] : citedSources(headerBlock(source)),
+      sources: source === null ? [] : citedSources(headerLines(source).join(" ")),
     };
   });
 }
@@ -371,15 +182,6 @@ export function registryProblems(rows, root = process.cwd()) {
     }
   }
   return problems;
-}
-
-export function guardsWithoutScript(packageScripts, guards = GUARDS) {
-  return guards
-    .filter(([id, script]) => packageScripts[`check:${id}`] !== `node scripts/${script}`)
-    .map(
-      ([id, script]) =>
-        `package.json: every guard runs alone as \`pnpm check:${id}\`, the name its refusals and held-by-a-machine.md print; add "check:${id}": "node scripts/${script}"`,
-    );
 }
 
 /** The index as a Markdown table, for `check-repo.mjs --list`. */

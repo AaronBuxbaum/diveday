@@ -28,7 +28,7 @@ so concurrent additions touch disjoint files and the shared surface shrinks to o
   original JSON for both locales).
 - A new namespace is a new `<namespace>.json` in **every** locale plus one import line in each
   locale's `index.ts`. New keys in an existing area touch only that area's file.
-- `pnpm check:locale` reads the directory exactly the way `index.ts` composes it, and adds the
+- `pnpm check:repo locale` reads the directory exactly the way `index.ts` composes it, and adds the
   integrity checks the layout makes necessary: the same namespace-file set in every locale, and
   every file imported by its locale's `index.ts` — an orphaned file would otherwise read as
   "translated" while never shipping.
@@ -40,7 +40,7 @@ applies mechanically.
 **Amended 2026-11-02 (issue #2773): the first diver split.** DiveDay's own content left
 `diver.json` for `locales/<locale>/content/`, laid out exactly like `staff/`: `marketing.json` and
 `switching.json`, composed by that directory's `index.ts` and merged back into the diver bundle by
-`src/i18n/messages.ts` under the same top-level keys, so no call site changed. `pnpm check:locale`
+`src/i18n/messages.ts` under the same top-level keys, so no call site changed. `pnpm check:repo locale`
 reads `content/` with the same integrity checks as `staff/`.
 
 ## Alternatives considered

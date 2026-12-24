@@ -21,7 +21,7 @@ be the failure this shape exists to prevent — two answers about one boat.
 
 The shapes are structural rather than imported from `src/features/day/today/today-reader.ts` for
 the reason the close-out's own inputs are: `src/lib` never imports `src/db`
-(`pnpm check:architecture`). The shop home hands this an actual
+(`pnpm check:repo architecture`). The shop home hands this an actual
 `DepartureSummary[]`, so dropping or retyping a field upstream still fails
 to compile at that call site.
 

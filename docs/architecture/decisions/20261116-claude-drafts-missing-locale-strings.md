@@ -5,7 +5,7 @@
 
 ## Context
 
-`pnpm check:locale` fails on any key a locale lacks, and the agent that writes a feature writes its Spanish in the same change (`src/i18n/locales/es-ES/README.md`). Nothing drafted that Spanish, so every copy change carried a hand translation. Issue #4250 asked for a drafting helper; a native review is tracked separately in #4217.
+`pnpm check:repo locale` fails on any key a locale lacks, and the agent that writes a feature writes its Spanish in the same change (`src/i18n/locales/es-ES/README.md`). Nothing drafted that Spanish, so every copy change carried a hand translation. Issue #4250 asked for a drafting helper; a native review is tracked separately in #4217.
 
 ## Decision
 

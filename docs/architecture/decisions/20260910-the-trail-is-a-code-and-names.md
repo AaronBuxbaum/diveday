@@ -89,7 +89,7 @@ have, and a code plus its names is the more useful thing to hand a spreadsheet a
 the system is the same information.
 
 **A new line of history costs two lines of copy.** Adding a code without its sentence fails
-`activity-labels.test.ts`; adding it to one locale fails `pnpm check:locale`. That is the intended
+`activity-labels.test.ts`; adding it to one locale fails `pnpm check:repo locale`. That is the intended
 friction: the previous cost of a new trail line was zero, which is how the pattern spread to sixteen
 writers without anyone deciding it should.
 

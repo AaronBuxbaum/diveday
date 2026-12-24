@@ -35,6 +35,9 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  * A line that genuinely means the refused form says `diveday:allow-<rule>: <why>` on the line or
  * the line above (tinted-ink, type-ramp, exit-curves). `--only <rule>` runs one rule; `--report
  * <rule> [prefix]` prints what that rule sees.
+ *
+ * @guard styles
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

@@ -12,6 +12,9 @@ import { filesUnder } from "./files-under.mjs";
  * "A tap never sends the page back to the top" in
  * docs/design/forms-and-controls.md. A fake-link `href` (`#`, `javascript:`)
  * is Biome's `a11y/useValidAnchor`.
+ *
+ * @guard scroll-preservation
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

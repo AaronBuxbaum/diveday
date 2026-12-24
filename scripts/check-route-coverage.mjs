@@ -32,6 +32,9 @@
 // spec or capture vanished; it refuses instead, and `--absorb` is the escape hatch for a merge
 // from a branch that deleted the spec. A writer for this ledger carries every field it does not
 // itself compute.
+//
+// @guard route-coverage
+// @rule e2e
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";

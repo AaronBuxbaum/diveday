@@ -3,7 +3,11 @@ import process from "node:process";
 import { SyntaxKind } from "typescript/unstable/ast";
 import { API, SignatureKind } from "typescript/unstable/sync";
 
-/** A database query or promise that nothing awaits, returns, holds or marks `void` is refused. */
+/** A database query or promise that nothing awaits, returns, holds or marks `void` is refused.
+ *
+ * @guard floating-promises
+ * @rule db
+ */
 
 const ROOT = process.cwd();
 const PROJECTS = ["tsconfig.json", "src/worker/tsconfig.json"];

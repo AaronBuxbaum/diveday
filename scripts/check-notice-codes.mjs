@@ -17,6 +17,9 @@ import { filesUnder } from "./files-under.mjs";
  * 2. **`notice === "<literal>"`**, the reader side, on an identifier ending in `notice`.
  * 3. **A notice map's keys**: the map passed to `noticeFromParam`, or an object typed
  *    `NoticeTone`/`FormNotice` whose every value has a `tone` and a `key`.
+ *
+ * @guard notice-codes
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

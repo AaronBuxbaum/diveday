@@ -79,7 +79,7 @@ export const VENDORED_SKILL_OVERRIDES = [
   {
     phrase: "If no `GLOSSARY.md` exists, create one when the first term is resolved.",
     skills: ["domain-modeling"],
-    fix: "say that the glossary is `docs/product/glossary/`, one file per domain, and that `pnpm check:glossary` refuses a GLOSSARY.md, GLOSSARY-MAP.md or CONTEXT.md",
+    fix: "say that the glossary is `docs/product/glossary/`, one file per domain, and that `pnpm check:repo glossary` refuses a GLOSSARY.md, GLOSSARY-MAP.md or CONTEXT.md",
   },
   {
     phrase: "or recording or editing an ADR.",

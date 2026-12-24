@@ -25,6 +25,9 @@ import process from "node:process";
  * what keeps medical data out of `claude_call_content`.
  *
  * Left alone: test files, and every module that does not build a prompt.
+ *
+ * @guard assist-prompts
+ * @rule domain
  */
 const ROOT = process.cwd();
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;

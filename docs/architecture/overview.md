@@ -56,7 +56,7 @@ Single app at repo root — no monorepo until a second deployable exists
 **Dependency direction:** one way — `app/ → features/ → lib/`+`db/`. `app/` may import anything
 below it; a feature module may import `lib/` and `db/`; `lib/` and `db/` import none of the three
 above them. Domain logic goes in `lib/` (or a feature module) where Vitest can reach it without a
-browser. `pnpm check:architecture` enforces every arrow.
+browser. `pnpm check:repo architecture` enforces every arrow.
 
 **Feature areas** ([20261121-feature-areas](decisions/20261121-feature-areas.md), amending
 [20260730-feature-module-contracts](decisions/20260730-feature-module-contracts.md)):

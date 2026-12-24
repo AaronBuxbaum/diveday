@@ -1,14 +1,24 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   citedSources,
+  discoverGuards,
   GUARDS,
-  guardsWithoutScript,
   headerSentence,
   registryProblems,
   renderRegistry,
   rulesRegistry,
 } from "./rules-registry.mjs";
+
+function guardDir(files) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "guards-"));
+  for (const [name, source] of Object.entries(files)) writeFileSync(path.join(dir, name), source);
+  return dir;
+}
 
 describe("the rules registry", () => {
   it("passes the tree as it stands", async () => {
@@ -80,14 +90,29 @@ describe("the rules registry", () => {
     ]);
   });
 
-  it("refuses a guard that has no pnpm check script of its own name", () => {
-    const guards = [
-      ["a", "check-a.mjs"],
-      ["b", "check-b.mjs"],
-    ];
-    expect(guardsWithoutScript({ "check:a": "node scripts/check-a.mjs" }, guards)).toEqual([
-      'package.json: every guard runs alone as `pnpm check:b`, the name its refusals and held-by-a-machine.md print; add "check:b": "node scripts/check-b.mjs"',
+  it("finds a guard by its header tag and sorts by id", () => {
+    const dir = guardDir({
+      "check-b.mjs": "// Holds b.\n//\n// @guard zeta\n// @rule db\n",
+      "check-a.mjs": "/**\n * Holds a.\n *\n * @guard alpha\n */\n",
+      "check-off.mjs": "// @guard-off runs on a schedule\n",
+      "check-b.test.mjs": "// untagged, and a test is no guard\n",
+    });
+    expect(discoverGuards(dir)).toEqual([
+      ["alpha", "check-a.mjs"],
+      ["zeta", "check-b.mjs"],
     ]);
+  });
+
+  it("refuses a check script that says neither, both, or a taken id", () => {
+    const dir = guardDir({
+      "check-a.mjs": "// Holds a.\n// @guard a\n",
+      "check-both.mjs": "// @guard b\n// @guard-off and not\n",
+      "check-mute.mjs": "// Holds nothing it says.\nconst x = 1; // @guard late\n",
+      "check-twin.mjs": "// @guard a\n",
+    });
+    expect(() => discoverGuards(dir)).toThrow(
+      /check-both\.mjs: its header needs one of[\s\S]*check-mute\.mjs: its header needs[\s\S]*check-twin\.mjs: check-a\.mjs is already/,
+    );
   });
 
   it("renders a table a pipe in a sentence cannot break", () => {

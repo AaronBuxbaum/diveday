@@ -21,6 +21,8 @@
 // Output is grouped per phase and buffered rather than interleaved, and the failures print
 // **last**, after the one-line summaries of everything that passed. A session reading the
 // tail of a long run then lands on what it has to fix instead of on a wall of green.
+//
+// @guard-off the orchestrator one level above check:repo; it spawns check-repo.mjs
 
 import path from "node:path";
 import process from "node:process";

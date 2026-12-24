@@ -33,6 +33,9 @@
 // `real-postgres` CI job, which applies every committed migration to a live
 // server from empty. That job is the proof; this is the fast, offline gate in
 // front of it, and the only one that runs on every pull request.
+//
+// @guard migration-graph
+// @rule db
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";

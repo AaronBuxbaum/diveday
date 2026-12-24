@@ -106,7 +106,7 @@ be forgotten, never usefully reconsidered.
   sentence stay exactly as they are — they are what a broken deployment looks like, and a *second*
   address-entry path would be a worse outcome than the first: the free-text boxes are what published
   a shop's invented spelling of its own town, and the one nobody at DiveDay runs is the one that
-  would rot. `pnpm check:env` continues to skip `PLACES_*` deliberately, so local `pnpm dev` and CI
+  would rot. `pnpm check:repo env` continues to skip `PLACES_*` deliberately, so local `pnpm dev` and CI
   still run with no AWS account; they simply render the address read-only, which is correct for a
   box that has no geocoder behind it.
 - **`Suggest` is priced like `Autocomplete`** (per request, plus the `Core` attributes), so the

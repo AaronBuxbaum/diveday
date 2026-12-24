@@ -8,6 +8,9 @@
 // (H-20261014-seat-is-the-word), whose rules are now rows with zero change in what they refuse.
 //
 // A string that genuinely means the other thing goes in its row's `allow`, with the reason.
+//
+// @guard vocabulary
+// @rule i18n
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";

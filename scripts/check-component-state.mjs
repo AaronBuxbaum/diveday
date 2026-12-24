@@ -6,6 +6,9 @@ import { judgeTags } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
 
 // A component or hook in product code holds its state in at most five `useState` calls; one that needs more says `state-ok: <why>` above it.
+//
+// @guard component-state
+// @rule surfaces
 
 const ROOT = process.cwd();
 const LIMIT = 5;

@@ -49,7 +49,7 @@ test.describe("account security settings", () => {
     // what it would then show. Computing it at the *frozen* instant is what
     // makes this deterministic — the server verifies against `nowMs()`, which
     // DIVEDAY_CLOCK pins fleet-wide, so there is nothing to wait for and no
-    // window to race (`pnpm check:e2e-hygiene` refuses both).
+    // window to race (`pnpm check:repo e2e-hygiene` refuses both).
     const secret = (await page.locator("code").first().innerText()).trim();
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
     await page

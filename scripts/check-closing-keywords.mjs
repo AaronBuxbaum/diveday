@@ -50,6 +50,9 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  * repository is cross-reference — "the same defect a reviewer flagged in #1687",
  * "filed as #1664" — and a rule that read those as intended closures would fail
  * honest branches constantly and be routed around within a week.
+ *
+ * @guard closing-keywords
+ * @rule scripts
  */
 
 const KEYWORDS = [

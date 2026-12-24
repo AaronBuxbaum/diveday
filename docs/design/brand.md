@@ -153,24 +153,24 @@ Color rules:
 > message bundle, every locale, every route's `metadata` literals. The straight `'` survives only
 > inside an ICU-quoted span (`'{depth18}'`, `'{{1}}'`), where it is what makes the span a literal
 > rather than punctuation. Both spellings had been landing since the bundles existed and neither
-> looks wrong on screen; `pnpm check:voice` now refuses the straight one, because Playwright matches
+> looks wrong on screen; `pnpm check:repo voice` now refuses the straight one, because Playwright matches
 > the two as different strings and every e2e spec hard-codes its English.
 
 > **Settled 2026-09-16 (#1664):** quotation marks are `“ ”`, never `"`, in every message bundle and
 > every locale — including Spanish, where `es-ES/README.md` had already chosen them over the
 > peninsular `« »`. The same collision as the apostrophe above at a fifth of the volume: 24
 > strings carrying 54 straight characters against 238 spelling them curly, with two marketing guides
-> one scroll apart making the same rhetorical move in different characters. `pnpm check:voice`
+> one scroll apart making the same rhetorical move in different characters. `pnpm check:repo voice`
 > refuses the straight one with **no ICU exemption** — unlike `'`, a `"` carries no meaning to ICU, so
 > no value needs it and the rule landed at zero.
 
 > **Settled 2026-10-13:** the ellipsis is `…` (U+2026), never three periods, in every bundle and
 > every locale. Five pending labels and placeholders ("Saving...", "Adding...") said it the other way
-> against 281 that did not, and the Spanish copied all five. `pnpm check:voice` refuses `...`, and it
+> against 281 that did not, and the Spanish copied all five. `pnpm check:repo voice` refuses `...`, and it
 > landed at zero.
 
 > **Settled 2026-10-16:** a diver's message never ends in an exclamation mark. "See you on the boat."
-> reads as the same writer as the dock time above it; "See you on the boat!" does not. `pnpm check:voice`
+> reads as the same writer as the dock time above it; "See you on the boat!" does not. `pnpm check:repo voice`
 > refuses `!` and `¡` in `diver.json`, except the WhatsApp template body Meta reviews.
 
 > **Settled 2026-10-21 (#2887, Aaron):** headings have no final period, including complete
@@ -268,7 +268,7 @@ Copy rules:
 - Spell in American English, everywhere a shop or a diver reads: *color*, *center*, *meter*,
   *gray*, *canceled*, *enroll*, *enrollment*, *judgment*, *catalog*, *license*, *organize*,
   *recognize*, *toward* (Aaron, 2026-10-06; H-20261006-english-we-spell). One reader meeting *colour* on one screen and
-  *color* on the next hears two writers. `pnpm check:voice` refuses a British spelling in an
+  *color* on the next hears two writers. `pnpm check:repo voice` refuses a British spelling in an
   English bundle, in a route's metadata and in any prose literal under `src/` (the course and site
   templates, the demo seeds); the list is `BRITISH_SPELLINGS` in `scripts/check-voice.mjs`. Two
   things keep their spelling: a proper name (the demo's Harbour Lantern Dive Co, an address) and
@@ -404,11 +404,11 @@ briefing is plain sentences in the order the day happens, and the confidence is 
   for it every time two clauses want joining and a person almost never does. Use what the dash was
   standing in for: a full stop, a comma, a colon, or "so"/"and"/"because". A dash that survives is
   a label separator in a short string ("Boarded — tap again to undo", "Checked in — 2"), never a
-  hinge inside a sentence. `pnpm check:voice` refuses the rest.
+  hinge inside a sentence. `pnpm check:repo voice` refuses the rest.
 - **The Oxford comma, always.** A list of three or more takes a comma before its "and" or "or":
   "Bookings, forms, and trip details", "by name, phone, or email". Aaron always uses it, and a
   list that skips it reads as two writers. It applies to English only; Spanish takes no comma
-  before "y", "e", "o" or "u". `pnpm check:voice` refuses the missing comma in the en-US bundles,
+  before "y", "e", "o" or "u". `pnpm check:repo voice` refuses the missing comma in the en-US bundles,
   route metadata, and every prose literal under `src/`. It is conservative on purpose: it names a
   list only when the parts look like one (three participles are a list: "booked, signed, checked, and accounted for"), and leaves a pair ("signal or not"), two verbs ("edited
   and rolled forward"), and a name ("Turks and Caicos") alone. The few phrases that are not lists
@@ -430,19 +430,19 @@ briefing is plain sentences in the order the day happens, and the confidence is 
 - **No triplets for rhythm.** Three parallel nouns or clauses because three sounds finished. A list
   has however many items are true. The mechanical half is the **anaphoric triplet**, a comma list
   whose items open with the same word ("never crashes, never logs you out, and never needs five
-  taps"); `pnpm check:voice` refuses it on the public pages, and leaves a list of things alone
+  taps"); `pnpm check:repo voice` refuses it on the public pages, and leaves a list of things alone
   whatever article or possessive opens each one.
 - **No mirrored pairs.** "Nothing gets asked twice and nothing gets missed once." "Records come in
   with a file and leave with a button." Two clauses cut to the same shape so the sentence sounds
-  balanced. Keep the half that carries the fact. `pnpm check:voice` refuses a pair that opens or
+  balanced. Keep the half that carries the fact. `pnpm check:repo voice` refuses a pair that opens or
   closes both halves on the same two words.
 - **No tag sentence.** "One answer, all day." "Better now than after the move." "It does not
   decide." A sentence of four words or fewer at the end of a value, after a long one, is a beat
-  for effect; `pnpm check:voice` refuses it on the public pages. A short sentence in the middle of
+  for effect; `pnpm check:repo voice` refuses it on the public pages. A short sentence in the middle of
   a paragraph is speech and stays.
 - **No house phrase.** "From day one" seven times, "a real person" four, "one ZIP / button /
   number / price" sixteen: a phrase that reads well once becomes the site's tic by the third
-  page. `pnpm check:voice` refuses three words with two of substance on more than two pages of a
+  page. `pnpm check:repo voice` refuses three words with two of substance on more than two pages of a
   bundle; the names of things ("the live demo", "your own Stripe account") are exempt by list,
   and a phrase joins that list because it is what the thing is called, never because it reads
   well.
@@ -489,7 +489,7 @@ consequence has fixed the wrong thing.
 | “Here's how to get your file out of EVE yourself.” | “Getting your file out of EVE takes six steps, all on the shop PC.” |
 | “Rather see it than read about it?” | “See it in the live demo” |
 
-`pnpm check:voice` (`scripts/check-voice.mjs`) refuses the mechanical half of this list in every
+`pnpm check:repo voice` (`scripts/check-voice.mjs`) refuses the mechanical half of this list in every
 message bundle: the prose em-dash, the intensifiers, the lead-ins, the "not just" contrast, and the
 staccato run, per locale, and on the public pages' strings (`marketing.*`, `switching.*`,
 `account.onboard.*`, every route's `metadata`) the four shapes: the mirrored pair, the anaphoric

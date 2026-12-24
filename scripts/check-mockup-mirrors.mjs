@@ -23,6 +23,9 @@ import process from "node:process";
  *
  * A path that no longer exists fails too: the screen was renamed or deleted, and the drawing
  * names something that is not there.
+ *
+ * @guard mockup-mirrors
+ * @rule docs
  */
 
 const ROOT = process.cwd();

@@ -2,6 +2,9 @@
 // Every backticked `src/`, `scripts/` or `e2e/` path in a living doc names something in the tree:
 // a doc that describes deleted code answers "is X shipped?" with a wrong yes. Records of a past
 // moment (ADRs, dated canvases and audits, human decisions) keep the paths they had. A worker's build spec and a follow-up list never live in docs/.
+//
+// @guard docs
+// @rule docs
 
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";

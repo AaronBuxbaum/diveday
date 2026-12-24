@@ -4,6 +4,9 @@ import process from "node:process";
 import { withoutComments } from "./source-tree.mjs";
 
 // The offline boat manifest ships exactly the staff namespaces its view and the `@/i18n` helpers it imports can reach, and never the full staff bundle: a reached namespace it does not ship renders as a raw dotted key on a roll-call row.
+//
+// @guard offline-manifest-bundle
+// @rule i18n
 
 const GUARD = "offline-manifest-bundle";
 export const VIEW = "src/features/boarding/offline-manifest/OfflineManifestView.tsx";

@@ -18,6 +18,9 @@ import { migrationPathsAt, resolveBaseCommit, runGit } from "./previous-release-
  * (`EXECUTE format(...)`) passes. Not covered, because the rule would fire on the common safe
  * case: `ADD CONSTRAINT ... FOREIGN KEY` and `... UNIQUE`, `DROP INDEX`, and `DROP
  * VIEW`/`FUNCTION`/`TRIGGER`.
+ *
+ * @guard migrations
+ * @rule db
  */
 
 const ROOT = process.cwd();

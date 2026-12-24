@@ -4,7 +4,11 @@ import process from "node:process";
 import { parseSync, Visitor } from "oxc-parser";
 import { filesUnder } from "./files-under.mjs";
 
-/** No TypeScript file, tests and e2e included, has a type cast, unless its line carries `cast-ok:` and the reason. */
+/** No TypeScript file, tests and e2e included, has a type cast, unless its line carries `cast-ok:` and the reason.
+ *
+ * @guard type-casts
+ * @rule domain
+ */
 
 const ROOT = process.cwd();
 const ROOTS = ["src", "e2e", "scripts", "infra", "benchmarks"];

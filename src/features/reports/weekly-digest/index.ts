@@ -4,7 +4,7 @@
  *
  * This file is the module's entire public surface: nothing outside
  * `src/features/reports/weekly-digest/` may import its internals, and
- * `pnpm check:architecture` enforces that. See ./README.md for the contract.
+ * `pnpm check:repo architecture` enforces that. See ./README.md for the contract.
  */
 
 export {

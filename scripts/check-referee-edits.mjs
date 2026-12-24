@@ -26,6 +26,8 @@
 //
 // CI runs it in the `Reviews` job on every pull request, against the stack's base, and hands the
 // JSON to the risk card. Heuristics over source text, so it over-reports a little and says what it saw.
+//
+// @guard-off reads a pull request's body, so CI's safeguards job runs it
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

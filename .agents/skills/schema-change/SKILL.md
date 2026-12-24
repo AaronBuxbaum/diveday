@@ -60,6 +60,6 @@ questions — read the schema module.
 - `drizzle/` starts from one baseline, `20261121075816_baseline` (ADR
   20261121-one-baseline-migration). A local `.pglite` built before it fails on "already exists":
   `pnpm db:reset` once.
-- `pnpm check:migration-graph` (inside `pnpm check:repo`) is what keeps parallel sessions from
+- `pnpm check:repo migration-graph` (inside `pnpm check:repo`) is what keeps parallel sessions from
   colliding on the graph; [two-branches.md](two-branches.md) is its remedy. It reads files only — no database, no
   credential — so it answers the same on a laptop as in CI.

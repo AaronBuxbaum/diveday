@@ -108,7 +108,7 @@ test("a diver blocked five ways shows every reason and no check-in", async ({ pa
  *
  * The row **sinks** on the tap into its own "Checked in" group. Every
  * assertion below is on the final DOM — the group's band and the undo control
- * on the row — never on motion, which `pnpm check:e2e-hygiene` refuses.
+ * on the row — never on motion, which `pnpm check:repo e2e-hygiene` refuses.
  */
 // story: DESK-03
 test("a ready diver checks in with one tap, sinks into the checked-in group, and a re-tap undoes it", async ({

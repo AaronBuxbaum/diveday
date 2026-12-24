@@ -1,5 +1,5 @@
 /**
- * The shop's day as the harness walks it. `scripts/simulate-day` walks these states, and `pnpm check:route-coverage` names any without a capture or an exemption.
+ * The shop's day as the harness walks it. `scripts/simulate-day` walks these states, and `pnpm check:repo route-coverage` names any without a capture or an exemption.
  * Plain data and erasable syntax only, so Playwright, vitest and plain Node load it.
  */
 

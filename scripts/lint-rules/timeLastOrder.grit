@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 `$_.orderBy($keys)` where {

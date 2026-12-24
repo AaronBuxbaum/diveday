@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 pattern mark_table() { r"(?:seatMarks|crewMarks|rollCallEventsBothSubjects)" }
