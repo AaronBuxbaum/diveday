@@ -46,18 +46,18 @@ carry it, and what being absent costs.** Everything else derives from it, and no
   amendment below removed it: a value this repository already knows is not configuration, and
   carrying it to the deployment anyway is a round trip that can corrupt it.
 - **`.env.manual` is the only file a human edits.** It holds exactly the `manual` keys. Blank is a
-  supported state for all of them, and `pnpm check:env` prints what is unset and what each one
+  supported state for all of them, and `pnpm check:repo env` prints what is unset and what each one
   switches off — the reasons that used to be skip cases in that script are now `absent:` rows.
 - **`.env.local` is generated** from the stack's document plus `.env.manual`, and overwritten on
   every deploy. `.env.vercel` and `.env.github` are generated from the same two sources — never from
   another target file.
 - **A stack-produced key in `.env.manual` is refused**, not ignored, by both the distributor and
-  `pnpm check:env`. There is no local override for a minted credential: an IAM access key is not a
+  `pnpm check:repo env`. There is no local override for a minted credential: an IAM access key is not a
   preference, and a private copy is a stale copy waiting to happen. Refusing rather than dropping it
   matters because a silently discarded value is exactly what hid the original bug.
 - **`.env.example` is generated** from the registry and committed, because the stack reads it at
   synth (`readEnvExample()`) to build the credentials secret and a self-hoster reads it to see what
-  exists. `pnpm check:env` fails when the committed copy has drifted.
+  exists. `pnpm check:repo env` fails when the committed copy has drifted.
 
 ## Consequences
 
@@ -70,7 +70,7 @@ carry it, and what being absent costs.** Everything else derives from it, and no
 - **Editing `.env.local` no longer does anything durable** — the next deploy overwrites it. Anyone
   used to putting a Stripe key there must move it to `.env.manual`; `pnpm infra:deploy` performs that
   migration once, automatically, by lifting the manual values out of an existing `.env.local`.
-- `pnpm check:env` stopped being a gate on a complete `.env.local` and became a report on
+- `pnpm check:repo env` stopped being a gate on a complete `.env.local` and became a report on
   `.env.manual`. That is a deliberate weakening: every manual value is legitimately absent (a local
   run has no Stripe account and no Neon database), so the old failure mode could only be sustained by
   the skip list that kept growing. What is fatal now are the two structural invariants —

@@ -243,7 +243,7 @@ const nextConfig: NextConfig = {
     // from, no capture can move, and the attribute is not even in the DOM for
     // a Playwright assertion to read. PR #1347 took a fetched candidate from
     // 1080px to 384px and reg-suit reported 0 differences across 732 surfaces
-    // with a baseline resolved. `pnpm check:image-sizes` covers that gap with
+    // with a baseline resolved. `pnpm check:repo image-sizes` covers that gap with
     // arithmetic instead of pixels; this line is why it has to.
     unoptimized: isE2EBuild && process.env.DIVEDAY_IMAGE_SMOKE !== "1",
     // **The optimizer fetches from the distribution we deployed, and nowhere

@@ -21,7 +21,7 @@
  * to undo" rather than a description of a circle. It lives in `src/components`
  * rather than beside the manifest page because the offline boat-mode manifest
  * renders the same five states and may not import from `src/app`
- * (`pnpm check:architecture`) — the drift that gave that surface its own,
+ * (`pnpm check:repo architecture`) — the drift that gave that surface its own,
  * wrong, copy of the row tones once already.
  */
 

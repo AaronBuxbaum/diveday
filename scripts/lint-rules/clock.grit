@@ -1,6 +1,8 @@
 // Read the current time through src/lib/time/clock.ts, never the wall clock directly.
 // Scoped in biome.json to src/lib, src/db and src/features, tests included; why, and the one
 // test that may read the wall clock, are in docs/agents/repo-checks.md ("Now Biome rules").
+//
+// @rule domain
 language js
 
 or {

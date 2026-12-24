@@ -14,7 +14,7 @@
  *     never issued (ADR 20260812-env-provenance-registry).
  *
  * And one more, only where it can be answered: run with `VERCEL_ENV=production`
- * (a Vercel production build, or `VERCEL_ENV=production pnpm check:env` against
+ * (a Vercel production build, or `VERCEL_ENV=production pnpm check:repo env` against
  * a pulled production environment), every registry row marked
  * `requiredInProduction` must be set in this process's environment. Those are
  * the values whose absence is a security gap rather than a switched-off feature
@@ -29,6 +29,9 @@
  * failed on "missing from `.env.local`" and carried a hand-written skip case per
  * key to stop it failing on the ones that are optional by design. Those reasons
  * are rows in the registry now, so this file no longer knows any of them.
+ *
+ * @guard env
+ * @rule infra
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

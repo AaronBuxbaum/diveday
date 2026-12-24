@@ -2,6 +2,8 @@
 // config/env-registry.mjs holds, so a key with no row fails tsc. Scoped in biome.json to src minus
 // tests, the two modules that hold the reads (env.ts and inlined-env.ts, whose literal reads Next
 // inlines at build), the clock writer and the test harness's setup writers.
+//
+// @rule infra
 language js
 
 or {

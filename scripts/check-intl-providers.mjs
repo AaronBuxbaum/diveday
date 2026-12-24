@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { loadMessages } from "./check-raw-messages.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
 /**
  * **Client copy has a provider above it.** Every Client Component that calls
@@ -16,6 +17,9 @@ import { loadMessages } from "./check-raw-messages.mjs";
  * and counts a server composition's provider only on a path that renders the consumer inside it.
  *
  * Staff copy is held one key at a time (ADR 20260811-staff-copy-provider).
+ *
+ * @guard intl-providers
+ * @rule i18n
  */
 
 /** Segment files that can hold a provider above a component in the same directory. */
@@ -32,11 +36,6 @@ export const ERROR_BOUNDARIES_WITH_COPY = [
   "(token)/waivers/[token]/error.tsx",
   "s/[shopSlug]/error.tsx",
 ];
-
-/** `source` with its comments out; block comments first, then line comments. */
-export function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-}
 
 /**
  * The namespaces a provider in this source offers, or null when it mounts
@@ -355,7 +354,7 @@ async function wordingHelpers(root, file, source) {
     if (/\/i18n\/(?:staff-messages|use-staff-translations)$/.test(base)) continue;
     for (const candidate of [`${base}.ts`, `${base}.tsx`]) {
       const helper = await readFile(candidate, "utf8").catch(() => "");
-      if (/\bStaffTranslator\b/.test(helper)) found.push(stripComments(helper));
+      if (/\bStaffTranslator\b/.test(helper)) found.push(withoutComments(helper));
     }
   }
   return found.join("\n");
@@ -369,7 +368,7 @@ export async function providerProblems(root = process.cwd()) {
   const sources = new Map();
   for (const directory of [app, components, path.join(root, "src/features")]) {
     for (const file of await tsxFiles(directory)) {
-      sources.set(file, stripComments(await readFile(file, "utf8")));
+      sources.set(file, withoutComments(await readFile(file, "utf8")));
     }
   }
   const problems = [];

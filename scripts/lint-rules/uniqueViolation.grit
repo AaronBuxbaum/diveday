@@ -1,3 +1,4 @@
+// @rule domain
 language js
 
 `"23505"` as $code where {

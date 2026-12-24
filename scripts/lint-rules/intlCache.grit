@@ -2,6 +2,8 @@
 // bare toLocale*. Intl.Locale is a parsed value with nothing to compile, so it is not refused;
 // toLocaleLowerCase / toLocaleUpperCase fold case and are not refused either. Why:
 // docs/agents/repo-checks.md ("Now Biome rules") and ADR 20260807-intl-formatter-cache.
+//
+// @rule domain
 language js
 
 // The file is read as text first: almost no file mentions Intl or toLocale, and skipping

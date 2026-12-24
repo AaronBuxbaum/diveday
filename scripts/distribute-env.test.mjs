@@ -176,7 +176,7 @@ describe("distribute-env", () => {
   });
 
   it("writes a blank line locally and drops it for a remote target", () => {
-    // Locally the file shows the whole shape so `pnpm check:env` can report what
+    // Locally the file shows the whole shape so `pnpm check:repo env` can report what
     // is unset; pushing an empty value to Vercel would overwrite a variable set
     // by hand in the console with nothing.
     const cwd = workspace();

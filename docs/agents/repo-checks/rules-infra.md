@@ -14,7 +14,7 @@ For `infra/`, `config/`, `.env.example` and the deploy scripts; the rules themse
   only file a human edits (`pnpm env:manual`), `.env.local`/`.env.vercel`/`.env.github` are
   generated from the credentials secret plus `.env.manual`, and nothing merges: a stack-produced key
   in `.env.manual` is refused, not ignored. Add a variable there and nowhere else (ADR
-  20260812-env-provenance-registry). `pnpm check:env` states the two structural facts and reports
+  20260812-env-provenance-registry). `pnpm check:repo env` states the two structural facts and reports
   which manual values are unset — a report, never a failure — except that with
   `VERCEL_ENV=production` it fails on any unset `requiredInProduction` row (`SECRET_ENCRYPTION_KEY`), and on a sealing key that does not decode to 32 bytes.
 - **AWS credentials, and what deploying still leaves for a human**: one Secrets Manager secret

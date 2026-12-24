@@ -10,6 +10,9 @@ import { filesUnder } from "./files-under.mjs";
  *
  * A field that declares a word by hand says `copy-type-ok: <why>` above it (ADR
  * 20260811-staff-copy-provider; docs/agents/repo-checks/copy-types.md).
+ *
+ * @guard copy-types
+ * @rule i18n
  */
 
 const ROOT = process.cwd();

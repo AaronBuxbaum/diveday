@@ -13,7 +13,7 @@ For `src/i18n/`; the rules themselves are in `.claude/rules/i18n.md`.
   a staff Client Component reads the same keys through `useStaffTranslations()` under a
   `StaffIntlProvider` ([copy-types](copy-types.md)).
 - **Every key lands in every locale in the same change.** There is no "translate it later": a key
-  missing from one locale fails `pnpm check:locale`, which also refuses a literal locale in the
+  missing from one locale fails `pnpm check:repo locale`, which also refuses a literal locale in the
   app. Deleting a key means all three edits at once: the call site, `en-US`, and `es-ES`.
 - **Spanish**: read `src/i18n/locales/es-ES/README.md` first — terminology ("centro" for the shop
   entity, the retail-vs-entity split) and LatAm register are already decided.
@@ -29,11 +29,11 @@ For `src/i18n/`; the rules themselves are in `.claude/rules/i18n.md`.
   `useStaffTranslations()` file names to the paths its `StaffIntlProvider` lists.
 - **Voice**: no message bundle reads as machine-written — a prose em-dash, an intensifier
   (*actually*, *genuinely*, *simply*), a "Here's how" lead-in, a "not just X" contrast or a "No X.
-  No Y." run fails `pnpm check:voice`, per locale. So does a British spelling in English
+  No Y." run fails `pnpm check:repo voice`, per locale. So does a British spelling in English
   (*colour*, *centre*, *cancelled*, *grey*): DiveDay spells American (H-20261006-english-we-spell). The reasoning and the before/after table are in
   [docs/design/brand.md](../../design/brand.md)'s "What gives us away".
 - **The apostrophe is `’` (U+2019)**, in every locale and in a route's `metadata` literals. A
-  straight `'` fails `pnpm check:voice` unless it is ICU quoting — `'{depth18}'`, `'{{1}}'` — where
+  straight `'` fails `pnpm check:repo voice` unless it is ICU quoting — `'{depth18}'`, `'{{1}}'` — where
   the straight character is what makes the span a literal and a curly one would print. Both spellings
   render identically and no reader notices; Playwright matches them as different strings and every
   e2e spec hard-codes its English, which is what made this worth a guard (issue #1367).

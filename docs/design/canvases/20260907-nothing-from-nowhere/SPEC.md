@@ -95,7 +95,7 @@ the plan sentence, `hexBackgroundColor` the theme primary, `state: ACTIVE | INAC
 
 A feature module, `src/features/boarding/wallet-pass/`, with `index.ts` as its whole public surface and a
 `README.md` in the shape of `src/features/crew-and-boats/calendar-sync/README.md`. It may import `@/lib/**` and
-`@/db/**`, never `@/app/**` (`pnpm check:architecture`).
+`@/db/**`, never `@/app/**` (`pnpm check:repo architecture`).
 
 ```ts
 // src/features/boarding/wallet-pass/index.ts — the whole public surface

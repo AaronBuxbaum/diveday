@@ -1,3 +1,4 @@
+// @rule surfaces
 language js
 
 `shopBySlugCached($...)` as $read where {

@@ -33,6 +33,9 @@ import process from "node:process";
  * 3. Every `/api/test/<path>` the e2e fleet or the day simulation names must be
  *    a route that exists. A folded route that a spec still calls answers 404,
  *    which `seedFacts` and most callers read as a refusal only at run time.
+ *
+ * @guard e2e-fixtures
+ * @rule e2e
  */
 
 const ROOT = process.cwd();

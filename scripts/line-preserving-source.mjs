@@ -1,9 +1,6 @@
-/** Blank source comments without changing character offsets or line breaks. */
-export function blankComments(source) {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, " "))
-    .replace(/(^|[^:])\/\/[^\n]*/g, (match, lead) => lead + " ".repeat(match.length - lead.length));
-}
+import { blankComments } from "./source-tree.mjs";
+
+export { blankComments };
 
 /** Prepare comment-free source and map match offsets to zero-based line indexes. */
 export function prepareLinePreservingSource(source) {

@@ -3,6 +3,9 @@ import path from "node:path";
 import process from "node:process";
 
 // Each staff search arm that runs an expression rather than a bare column, in `src/db/people/person-search.ts`, writes the same expression as the trigram index under it in `src/db/schema/core.ts`, so Postgres matches the query to the index.
+//
+// @guard search-expressions
+// @rule db
 
 const GUARD = "search-expressions";
 export const QUERY = "src/db/people/person-search.ts";

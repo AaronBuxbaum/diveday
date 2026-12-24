@@ -24,6 +24,9 @@
 // AGENT_DOC_LINE_CAP lines.
 //
 // `--report <path>` writes the current numbers.
+//
+// @guard context-budget
+// @rule scripts
 
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";

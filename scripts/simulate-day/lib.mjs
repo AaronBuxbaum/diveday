@@ -30,7 +30,7 @@ export const EVENING_AFTER_MS = 2 * HOUR_MS;
 
 /**
  * Every state the day must reach, in the order it is reached: the list lives in
- * `src/features/day/world.ts`, which `pnpm check:route-coverage` reads too (issue #2752).
+ * `src/features/day/world.ts`, which `pnpm check:repo route-coverage` reads too (issue #2752).
  * `day.spec.ts` walks it and refuses to skip a state, so a day that cannot reach
  * one fails at it by name.
  */

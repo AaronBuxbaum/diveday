@@ -3,8 +3,12 @@ import path from "node:path";
 import process from "node:process";
 import { judgeFileTag } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
+import { withoutComments } from "./source-tree.mjs";
 
 // A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: one that must says `source-read-ok: <why>` in a comment.
+//
+// @guard source-reading-tests
+// @rule surfaces
 
 const ROOT = process.cwd();
 export const READS_A_TAG_ALLOWS = 9;
@@ -28,10 +32,6 @@ const SOURCE_READER_CALL = /\b(?:sourceFiles|readGlobalsCss|routeSource)\s*\(/g;
 const IMPORT_FROM = /import\s+(?:type\s+)?([^;]*?)\s+from\s+["']([^"']+)["']/g;
 const FIX =
   "Render the component or call the function and assert on what a person sees or what is returned (src/app/shop/[shopSlug]/gear/rentals/_components/RentOutPanel.composition.test.ts). A rule about code shape is a GritQL rule in scripts/lint-rules/ or a check:repo guard, never a test that reads source.";
-
-function withoutComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/[^\n]*/g, "$1");
-}
 
 function argumentOf(code, open) {
   let depth = 0;

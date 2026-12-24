@@ -8,7 +8,7 @@ import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
  * These lived in the diver record's own `_components/shared.ts` until the
  * shared person-row vocabulary needed them (ADR 20260827-people-not-lists,
  * decision 6): `src/components` may not import `src/app`
- * (`pnpm check:architecture`), so a row component that speaks this vocabulary
+ * (`pnpm check:repo architecture`), so a row component that speaks this vocabulary
  * needs it at or below the domain layer. The words and tones that go with each
  * value live in `src/i18n/card-labels.ts`, the same split
  * `readiness.ts`/`readiness-labels.ts` already uses.

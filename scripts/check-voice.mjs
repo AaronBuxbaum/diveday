@@ -1,4 +1,7 @@
 // file-length-ok: over the limit when the rule was set
+//
+// @guard voice
+// @rule docs
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";

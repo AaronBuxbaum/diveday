@@ -1,8 +1,8 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { filesUnder } from "./files-under.mjs";
+import { repoFiles } from "./source-tree.mjs";
 
 /**
  * Every staff `?notice=` code that tsc cannot see is spelled one way: lower-case kebab,
@@ -17,6 +17,9 @@ import { filesUnder } from "./files-under.mjs";
  * 2. **`notice === "<literal>"`**, the reader side, on an identifier ending in `notice`.
  * 3. **A notice map's keys**: the map passed to `noticeFromParam`, or an object typed
  *    `NoticeTone`/`FormNotice` whose every value has a `tone` and a `key`.
+ *
+ * @guard notice-codes
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();
@@ -33,13 +36,7 @@ const allowed = new Set([
   path.normalize("scripts/check-notice-codes.test.mjs"),
 ]);
 
-async function walk(relativeDirectory) {
-  return filesUnder(
-    relativeDirectory,
-    (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
-    (_relativePath, entry) => sourceExtensions.has(path.extname(entry.name)),
-  );
-}
+const isSource = (name) => sourceExtensions.has(path.extname(name));
 
 /**
  * A `notice=` whose value is written out rather than interpolated.
@@ -209,7 +206,7 @@ export function findNoticeCodeViolations(contents) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = [];
   for (const root of guardedRoots) {
-    for (const file of await walk(root)) {
+    for (const file of await repoFiles(ROOT, root, isSource)) {
       if (allowed.has(path.normalize(file))) continue;
       const contents = await readFile(path.join(ROOT, file), "utf8");
       for (const { line, shape } of findNoticeCodeViolations(contents)) {

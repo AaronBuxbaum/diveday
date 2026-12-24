@@ -59,7 +59,7 @@
 //     settings deny the Read tool those names, and `grep`/`find` are allowed without a
 //     prompt, so the shell printed production keys (2026-10-13 review, row 26). A reader
 //     handed a `.env*` path other than `.env.example` is refused; `config/env-registry.mjs`
-//     says what every key is, and `pnpm check:env` which ones are blank.
+//     says what every key is, and `pnpm check:repo env` which ones are blank.
 //
 // The contract is Claude Code's: JSON on stdin, exit 2 with the reason on stderr to block,
 // exit 0 to stay out of the way. It **fails open** on anything it does not understand —
@@ -602,7 +602,7 @@ export function violationFor(
     return (
       `\`${envRead}\` reads an environment file, which holds live keys; the Read tool is denied ` +
       `these files and the shell is not the way round it. \`config/env-registry.mjs\` says what each key is ` +
-      `and who supplies it, \`.env.example\` lists them with no values, and \`pnpm check:env\` says which are blank.`
+      `and who supplies it, \`.env.example\` lists them with no values, and \`pnpm check:repo env\` says which are blank.`
     );
   }
   return null;

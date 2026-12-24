@@ -223,7 +223,7 @@ export default defineConfig({
   // with `--last-failed` (#2633, docs/engineering/testing.md "Flakes").
   retries: 0,
   // A proven flake tagged `@quarantine` (with its issue and a 7-day expiry,
-  // `pnpm check:e2e-hygiene`) leaves every PR, push-gate and local run, and
+  // `pnpm check:repo e2e-hygiene`) leaves every PR, push-gate and local run, and
   // runs nightly in e2e-nightly.yml, which sets DIVEDAY_RUN_QUARANTINE=1.
   grepInvert: process.env.DIVEDAY_RUN_QUARANTINE === "1" ? undefined : /@quarantine\b/,
   // The e2e/visual-*.spec.ts captures write raw `page.screenshot()` PNGs into e2e/screenshots

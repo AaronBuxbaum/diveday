@@ -21,6 +21,9 @@ import { ciFiles, isWorkflow } from "./workflow-files.mjs";
  * image (`ImageOS`), not just `runner.os`, so a browser downloaded on one image is never restored
  * onto the next. Moving images is one pull request that changes `RUNNER_IMAGE` and rebaselines
  * on purpose.
+ *
+ * @guard action-pins
+ * @rule scripts
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

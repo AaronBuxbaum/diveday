@@ -117,7 +117,7 @@ data actually changed, not on every navigation.
 - **Recommendation, not built here:** a shared `useResetOnNavigate()`-style primitive (wrapping the
   `usePathname()` effect pattern used three times above) would remove the duplicated boilerplate and
   give future staff-route components one obvious import instead of a pattern to remember. A
-  `pnpm check:architecture`-style safeguard that flags an un-keyed `useState`/`useRef` in a client
+  `pnpm check:repo architecture`-style safeguard that flags an un-keyed `useState`/`useRef` in a client
   component under a dynamic `src/app/shop/[shopSlug]/**` route with no adjacent reset effect would
   catch the next instance of this class of bug at review time instead of at a domain-expert audit.
   Neither is built as part of this change — revisit if a seventh instance of this pattern turns up,

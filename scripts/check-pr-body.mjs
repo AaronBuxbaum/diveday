@@ -22,6 +22,8 @@
 //
 // With no `--base` and no `--files` it diffs against `origin/main`, which is what a session
 // drafting a body wants.
+//
+// @guard-off reads a pull request's body, so CI's safeguards job runs it
 
 import { readFileSync } from "node:fs";
 import path from "node:path";

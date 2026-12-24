@@ -31,7 +31,7 @@ const HEADER = [
   "#",
   "#   .env.manual  the only file a human edits. It holds exactly the values no",
   "#                system can mint -- a Stripe key, a Neon URL, a Meta app secret.",
-  "#                `pnpm check:env` prints what is still blank and what each one",
+  "#                `pnpm check:repo env` prints what is still blank and what each one",
   "#                switches off. Create it with `node scripts/env-manual.mjs`.",
   "#",
   "#   .env.local   generated. `pnpm infra:deploy` writes it from the deployed",

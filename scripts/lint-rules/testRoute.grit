@@ -1,6 +1,8 @@
 // A handler under src/app/api/test is a door the e2e fleet reaches state through: reset, mint a
 // tenant, mint a password-reset token. defineTestRoute refuses without the harness bearer before
 // the handler reads a body or opens the database, so every handler is one.
+//
+// @rule e2e
 language js
 
 or {

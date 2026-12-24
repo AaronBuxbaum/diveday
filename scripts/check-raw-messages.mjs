@@ -13,6 +13,9 @@ import process from "node:process";
  * keeps its quotes. A `t("some.key")` call with no values on a message that names an argument
  * throws `FORMATTING_ERROR` outside production and prints the template in it. The bundles are read
  * the way `src/i18n/messages.ts` and `staff-messages.ts` compose them.
+ *
+ * @guard raw-messages
+ * @rule i18n
  */
 
 const GUARD = "raw-messages";

@@ -34,7 +34,7 @@ Module shape: [20260730-feature-module-contracts](../../../../docs/architecture/
 ## Public surface
 
 `./index.ts`: `runShopTick`, `shopTickIsHealthy`, `SHOP_TICK_SCANS`, `isShopTickScan`,
-`sweepMinimumSeats` and their types. Deep imports are a `pnpm check:architecture` failure.
+`sweepMinimumSeats` and their types. Deep imports are a `pnpm check:repo architecture` failure.
 
 ## May import
 

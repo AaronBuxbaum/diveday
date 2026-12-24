@@ -17,6 +17,9 @@ import { calls, disabled, literal } from "./e2e-source.mjs";
  * journey's test is fine; the same change renames the row.
  *
  * A row reads `| Journey | \`e2e/<file>.spec.ts\` | <exact test title> |`.
+ *
+ * @guard critical-journeys
+ * @rule e2e
  */
 
 export const LEDGER = "docs/engineering/testing.md";

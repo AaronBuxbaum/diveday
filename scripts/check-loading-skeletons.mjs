@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { blankComments } from "./line-preserving-source.mjs";
-import { appFiles, pageRoutes, withoutComments } from "./source-tree.mjs";
+import { appFiles, blankComments, pageRoutes, withoutComments } from "./source-tree.mjs";
 import { renderedPageSource } from "./staff-page-declaration.mjs";
 
 /**
@@ -31,6 +30,9 @@ import { renderedPageSource } from "./staff-page-declaration.mjs";
  *    gate for a blocking shell; this names the cause in seconds.
  *
  * Comments are read out first, so a docblock may say what a width used to be.
+ *
+ * @guard loading-skeletons
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();

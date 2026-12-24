@@ -46,7 +46,7 @@ All skill bodies live in `.agents/skills/`; Claude directories are symlinks. Loc
   the same commit.
 - Keep frontmatter `description` fields specific about triggers — they are how sessions decide to
   load the skill. They are also the only part of a skill that **every** session pays for, whether or
-  not it opens the file, which is why `pnpm check:context-budget` counts them alongside AGENTS.md
+  not it opens the file, which is why `pnpm check:repo context-budget` counts them alongside AGENTS.md
   and refuses a silent rise. Specific about the trigger, then short; the body is where the length
   belongs, because the body is loaded on purpose.
 - Keep each local `SKILL.md` under about 6k characters: the steps, and one pointer line per
@@ -55,6 +55,6 @@ All skill bodies live in `.agents/skills/`; Claude directories are symlinks. Loc
   thread, so its length is paid on every later call (H-20261014-agents-md-size).
 - An upstream skill (`sourceType: github` in `skills-lock.json`) is pinned, and a
   sync overwrites it. The few lines changed locally are listed in `VENDORED_SKILL_OVERRIDES`
-  (`scripts/agent-layer.mjs`) with the wording that replaced them; after a sync, `pnpm check:agents`
+  (`scripts/agent-layer.mjs`) with the wording that replaced them; after a sync, `pnpm check:repo agents`
   names each one the sync brought back, and the fix is to re-apply that wording.
-- `pnpm check:agents` (part of `check:repo`/`check`) fails on drift and names the fix.
+- `pnpm check:repo agents` (part of `check:repo`/`check`) fails on drift and names the fix.

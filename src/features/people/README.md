@@ -19,4 +19,4 @@ accounts (`accounts`).
 ## Invariants
 
 - Every read and write is scoped by the shop.
-- `same-person.ts` is a prompt module: it never reads medical data (`pnpm check:assist-prompts`).
+- `same-person.ts` is a prompt module: it never reads medical data (`pnpm check:repo assist-prompts`).

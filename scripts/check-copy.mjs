@@ -9,7 +9,7 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  * sentence returned from `src/lib`, `src/db` or `src/features` (ADR
  * 20260731-domain-layer-copy-leaks).
  *
- * `pnpm check:locale` guarantees that whatever *has* been extracted into a message bundle is
+ * `pnpm check:repo locale` guarantees that whatever *has* been extracted into a message bundle is
  * translated into every locale. This finds copy that never made it into a bundle. It is a
  * heuristic over source text, not a TypeScript parse, tuned to under-report rather than
  * over-report. One walk per row of `SCANS`:
@@ -32,6 +32,9 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  * A line marked `i18n-exempt: why` (on it or the line above) and a file marked
  * `i18n-exempt-file: why` are skipped; both need a reason, so an exemption is reviewable.
  * `--report [prefix]` prints what the scans see.
+ *
+ * @guard copy
+ * @rule i18n
  */
 
 const ROOT = process.cwd();

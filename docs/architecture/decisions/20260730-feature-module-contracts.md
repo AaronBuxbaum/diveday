@@ -33,7 +33,7 @@ src/features/<feature>/
   *.test.ts    # tests live beside what they test
 ```
 
-`pnpm check:architecture` enforces four rules:
+`pnpm check:repo architecture` enforces four rules:
 
 1. Every `src/features/<feature>/` has an `index.ts` and a `README.md`.
 2. Nothing outside a module may import past its index — `@/features/x/feed-store` fails,

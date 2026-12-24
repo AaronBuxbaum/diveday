@@ -56,7 +56,7 @@ sits. Leo's entry asks that content images reserve their space; an `<img>` with 
 two shapes that reserve their space perfectly and fail it — `next/image` with `fill`, absolutely
 positioned inside a box that already has a size, and a plain `<img>` sized by a Tailwind class —
 because whether the layout shifts depends on the *specified* style, which a computed style read
-after load cannot recover. It was reporting correct code, weekly. `pnpm check:image-sizes` holds
+after load cannot recover. It was reporting correct code, weekly. `pnpm check:repo image-sizes` holds
 the neighbouring rule over the source, where the answer is readable.
 
 **The ceiling.** In `scripts/persona-bots/findings.mjs`, and unit-tested:

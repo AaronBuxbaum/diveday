@@ -8,8 +8,8 @@ A copy type is the message bundle retyped: once in the type, once where a server
 
 1. Render every state of the area in both locales through its real server assembly, and keep the HTML.
 2. In each client component, `const t = useStaffTranslations()`, and `copy.save` becomes `t("area.section.save")`: the full key, as the server writes it. A `…One`/`…Other` pair that `pluralForm()` chose between becomes one ICU plural. `t.raw()` is still how a shared component that fills its own template gets one.
-3. Mount `StaffIntlProvider` in the page body around the client component, listing the smallest paths that cover it: a section, or a single message. `pnpm check:intl-providers` names any key the list misses.
-4. Delete the type, the file that built it and any key nothing reads (`pnpm check:bundle-reach`).
+3. Mount `StaffIntlProvider` in the page body around the client component, listing the smallest paths that cover it: a section, or a single message. `pnpm check:repo intl-providers` names any key the list misses.
+4. Delete the type, the file that built it and any key nothing reads (`pnpm check:repo bundle-reach`).
 5. In tests, `renderStaff()` (`src/test/staff-intl.tsx`) replaces a fixture of made-up words.
 6. Render again, compare the HTML byte for byte, then bank the fall.
 

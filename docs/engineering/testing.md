@@ -321,7 +321,7 @@ erasure) merges with tests for the failure paths, not only the happy path.
 
 The walks a shop cannot lose, each with the browser test that proves it. This list is the e2e
 floor, not "every important flow" (testing review decision 2, 2026-10-14):
-`pnpm check:critical-journeys` (in `check:repo`) fails when a row's spec is gone or its test is
+`pnpm check:repo critical-journeys` (in `check:repo`) fails when a row's spec is gone or its test is
 renamed, deleted or statically disabled. Comments and quoted examples cannot satisfy a row; skipped
 suites, skip hooks, callback skips, expected failures and quarantine tags are rejected. This source
 check cannot prove fixture-driven runtime outcomes; the browser run supplies that evidence.
@@ -351,7 +351,7 @@ Renaming a journey's test renames its row in the same change.
 
 [product/stories/](../product/stories/README.md) writes down what each persona can do, one id per
 story with a plain "Done when" list. A test claims a story with `// story: ID` on the line above
-it, in `e2e/` or `src/`; `pnpm check:stories` (in `check:repo`) fails on a story nothing proves and
+it, in `e2e/` or `src/`; `pnpm check:repo stories` (in `check:repo`) fails on a story nothing proves and
 nothing owns, and on a marker naming a story that does not exist. `pnpm stories` prints the
 coverage report. A behavior change edits its story in the same PR.
 
@@ -404,7 +404,7 @@ searching open PRs for a fix in flight, or quarantined; never skipped, never giv
   nightly flake hunt.
 - **Quarantine** is the tag `@quarantine` (in the title or the `tag:` option) with, on its line
   or the four above, `// diveday:quarantine #<open issue> until <YYYY-MM-DD>: <what flakes>`.
-  `pnpm check:e2e-hygiene` refuses a tag without both, an expiry more than 7 days out, an expired
+  `pnpm check:repo e2e-hygiene` refuses a tag without both, an expiry more than 7 days out, an expired
   one (so a lapsed quarantine turns every branch red the next day), and more than 3 at once. The
   fix removes the tag; the date is never moved.
 - **Where it runs**: `playwright.config.ts`'s `grepInvert` leaves quarantined tests out of every
@@ -724,7 +724,7 @@ tree is also what ADR 20260730-pinned-browser-visual-determinism assumes.
 
 ## The route coverage ledger
 
-`pnpm check:route-coverage` (part of `pnpm check:repo`) checks static source associations for every
+`pnpm check:repo route-coverage` (part of `pnpm check:repo`) checks static source associations for every
 `src/app/**/page.tsx` route: an `e2e/*.spec.ts` file and an `e2e/visual-*.spec.ts` capture, or a written
 `exempt` reason for the half it lacks. A spec's path literal associates it with a route; a capture
 uses the last such literal within its test. These associations are candidates for coverage, not
@@ -1059,7 +1059,7 @@ rerun on a green base.
 ## Conventions
 
 - **A spec never quotes a sentence.** A locator or text-assertion literal that one en-US
-  bundle key holds is refused by `pnpm check:e2e-hygiene`, which prints the key. Find the element
+  bundle key holds is refused by `pnpm check:repo e2e-hygiene`, which prints the key. Find the element
   by role and name, reading the words from their bundle by key (`diverTranslator("en-US")`,
   `staffTranslator("en-US")`; `.claude/rules/e2e.md` shows both). Seed data (a shop's tagline, a
   diver's review) is not copy: import its constant from the seed, or quote fewer words.
@@ -1122,7 +1122,7 @@ rerun on a green base.
   rule refuses any other handler export there, and `seed-routes.test.ts` walks every route file,
   checks each handler is the door's, and proves each refuses before it reads a body or opens the
   database. A route that writes to a shop reaches it through `requireDemoTenant(request, findShop)`
-  beside it (issue #2751; `pnpm check:e2e-fixtures` refuses one that does not), which refuses a
+  beside it (issue #2751; `pnpm check:repo e2e-fixtures` refuses one that does not), which refuses a
   real or missing shop with the same `testRouteRefused()` answer, `{ error: "not_available" }` and
   a 404, that the door gives.
 - **Visual regression freezes the clock, never masks.** The `e2e/visual-*.spec.ts` files photograph each

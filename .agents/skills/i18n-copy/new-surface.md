@@ -18,7 +18,7 @@ The exception is copy with legal or medical weight — the waiver body and the m
 which stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit and is not a translator's call.
 
 **Both languages are held to the same voice.** A sentence a language model would write (an em-dash
-pivot, "not a project, a file", *actually*, "Here's how") fails `pnpm check:voice` in either
+pivot, "not a project, a file", *actually*, "Here's how") fails `pnpm check:repo voice` in either
 bundle; the list and the reasoning are "What gives us away" in `docs/design/brand.md`. Write the
 sentence plainly in English first and the Spanish follows the same shape.
 
@@ -36,7 +36,7 @@ return <h1>{t("staffing.title")}</h1>;
 ```
 
 Never `staffTranslator(shop.defaultLocale)` directly — that ignores what the reader's device asked
-for. Format dates and money against the same `locale`, never a literal `"en-US"` (`pnpm check:locale`).
+for. Format dates and money against the same `locale`, never a literal `"en-US"` (`pnpm check:repo locale`).
 
 **Staff Client Component:** it cannot translate. The Server Component resolves every string and
 passes them down as one `copy` object — see

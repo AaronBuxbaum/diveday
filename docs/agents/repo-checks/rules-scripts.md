@@ -16,7 +16,7 @@ For `scripts/`, `.claude/` and `.github/`; the rules themselves are in `.claude/
 - **A guard gets a test beside it.** `scripts/check-<name>.mjs` ships with
   `scripts/check-<name>.test.mjs`, and a hook with `scripts/<name>.test.mjs`; `pnpm agent:health`
   lists the ones without. The "leaves alone" cases carry at least as much weight as the refusals.
-- **A guard is spawned by `scripts/check-repo.mjs`** or it never runs; `pnpm check:agents` fails on
+- **A guard is spawned by `scripts/check-repo.mjs`** or it never runs; `pnpm check:repo agents` fails on
   one that is not in the table, and on any of `AGENTS.md`, `docs/agents/working-rules.md` or this
   file's opening line naming a different count than the table holds (`scripts/agent-layer.mjs`).
 - **Limits are fixed.** No guard stores a count in a shared file. A place that breaks a limit says so in its own file, `// <name>-ok: <why>`, read by `scripts/exception-tags.mjs`; a tag with no reason or with nothing to excuse is refused.

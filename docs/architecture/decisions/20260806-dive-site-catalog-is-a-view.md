@@ -65,7 +65,7 @@ exactly one of two views: the shop's saved-site library (default), or DiveDay's 
 ## Consequences
 
 One fewer route, one fewer `loading.tsx`, one fewer file to keep visually in step with the page it
-was always a footnote of. `pnpm check:route-coverage` still lists
+was always a footnote of. `pnpm check:repo route-coverage` still lists
 `/shop/[shopSlug]/dive-sites/catalog` because the redirect itself is a route worth covering, same
 as `/shop/[shopSlug]/blockers`.
 

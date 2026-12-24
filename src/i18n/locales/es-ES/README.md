@@ -6,13 +6,13 @@ made (review finding I18N-5) so the next translator does not re-litigate them st
 
 Rules that outrank everything below: key names and key order never change, only values; every ICU
 placeholder (`{name}`, `{count, plural, …}`, `{hasShop, select, …}`) survives verbatim; and a key
-added here is added to `../en-US/` in the same change. `pnpm check:locale` fails on any of those.
+added here is added to `../en-US/` in the same change. `pnpm check:repo locale` fails on any of those.
 
 ## Who writes the Spanish
 
 **The agent writing the feature writes the Spanish, in the same change.** There is no translation
 queue, no `TODO: translate`, and no waiting on a native reviewer — a key missing from one locale
-fails `pnpm check:locale`, so a string that ships in English ships in Spanish or does not ship.
+fails `pnpm check:repo locale`, so a string that ships in English ships in Spanish or does not ship.
 That is a deliberate call (2026-08-13) about where the bar sits before there are paying shops: a
 same-day imperfect Spanish page beats a perfect one that is three releases behind the English.
 

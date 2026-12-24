@@ -21,6 +21,8 @@ import { OPEN_ONLY_LABELS, tracker } from "./tracker.mjs";
  * is not in `pnpm check:repo`: it runs on a schedule (.github/workflows/follow-ups.yml) and as
  * `pnpm check:follow-ups`. A `gh` call that cannot complete prints a warning and exits
  * `SKIPPED_EXIT`; one that completes with malformed content fails.
+ *
+ * @guard-off reads the live tracker, so it runs on a schedule (follow-ups.yml)
  */
 
 /**

@@ -88,7 +88,7 @@ export function submittedValues(formData: FormData): SubmittedFormValues {
 
 /**
  * The shape both site forms post. No Zod `message` arguments anywhere: a
- * message argument is an English sentence that `pnpm check:copy` cannot see
+ * message argument is an English sentence that `pnpm check:repo copy` cannot see
  * (it only scans JSX), so it sits latent until the first surface renders an
  * issue and leaks untranslated. Failures come back as `DiveSiteFormError`.
  */

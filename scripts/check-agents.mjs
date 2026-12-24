@@ -1,6 +1,9 @@
 // Keeps the agent layer in sync: skill and agent frontmatter, skills-lock.json, the wired hooks,
 // and every path an agent-facing file names. Many short-lived parallel
 // sessions rely on these being accurate; drift here silently misroutes every one of them.
+//
+// @guard agents
+// @rule scripts
 import { existsSync } from "node:fs";
 import { access, lstat, readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -22,7 +25,7 @@ import { listDirs } from "./check-context-budget.mjs";
 import { findLaunchProblems } from "./mcp-launch-guard.mjs";
 import { RECEIPT_AGENTS } from "./review-receipt.mjs";
 import { ruleTableProblems } from "./rule-tables.mjs";
-import { guardsWithoutScript, registryProblems, rulesRegistry } from "./rules-registry.mjs";
+import { GUARDS, registryProblems, rulesRegistry } from "./rules-registry.mjs";
 
 const ROOT = process.cwd();
 const problems = [];
@@ -359,7 +362,7 @@ problems.push(
 // 7. Every guard on disk actually runs. A scripts/check-*.mjs that check-repo.mjs
 // doesn't spawn is a ratchet nobody turns — it would pass review as "checked"
 // while never executing in `pnpm check`.
-const checkRepoSource = await readFile(path.join(ROOT, "scripts/rules-registry.mjs"), "utf8");
+const spawned = new Set(GUARDS.map(([, script]) => script));
 // A guard that reads the network instead of the tree runs on a schedule, never per branch:
 // `check-follow-ups.mjs` reads the live tracker, and inside check:repo one malformed issue
 // turned every open pull request red (#2036). It still has to run somewhere, so its
@@ -375,7 +378,7 @@ for (const [file, [workflow, command]] of Object.entries(SCHEDULED_GUARDS)) {
   const source = await readFile(path.join(ROOT, workflow), "utf8").catch(() => "");
   if (!source.includes(command))
     problems.push(`${workflow}: must run \`${command}\` — ${file} runs nowhere else`);
-  if (checkRepoSource.includes(`"${file}"`))
+  if (spawned.has(file))
     problems.push(
       `scripts/check-repo.mjs: ${file} reads what no branch contains and runs in ${workflow}, not per branch`,
     );
@@ -386,8 +389,8 @@ const checkScripts = (await readdir(path.join(ROOT, "scripts"))).filter(
     file.endsWith(".mjs") &&
     !file.endsWith(".test.mjs") &&
     file !== "check-repo.mjs" &&
-    // Opt-in / env-shaped checks that check-repo runs are listed in its own
-    // `GUARDS` table (scripts/rules-registry.mjs). Two standing exceptions: the e2e build probe, which needs
+    // Opt-in / env-shaped checks that check-repo runs carry `@guard` like any other
+    // (scripts/rules-registry.mjs). Two standing exceptions: the e2e build probe, which needs
     // a completed `pnpm e2e:build` to have anything to inspect, and check-all,
     // which is the orchestrator one level *above* check-repo — it spawns this
     // file, so requiring this file to spawn it would be a cycle.
@@ -399,16 +402,11 @@ const checkScripts = (await readdir(path.join(ROOT, "scripts"))).filter(
 // guard and every rule test has a holder that exists, opens with the sentence it holds, and cites
 // only decisions that exist. No document states a count; the index is the count.
 problems.push(...registryProblems(await rulesRegistry(ROOT), ROOT));
-problems.push(
-  ...guardsWithoutScript(
-    JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8")).scripts ?? {},
-  ),
-);
 
 for (const file of checkScripts) {
-  if (!checkRepoSource.includes(`"${file}"`))
+  if (!spawned.has(file))
     problems.push(
-      `scripts/check-repo.mjs: ${file} exists but is never spawned — add it to GUARDS in scripts/rules-registry.mjs or it will never run`,
+      `scripts/check-repo.mjs: ${file} exists but is never spawned — give its header \`@guard <id>\` and \`@rule <file>\` or it will never run`,
     );
 }
 

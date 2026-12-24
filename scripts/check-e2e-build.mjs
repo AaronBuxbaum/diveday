@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @guard-off needs a completed `pnpm e2e:build` to have anything to inspect
 import { requireFreshBuild } from "./e2e-build-evidence.mjs";
 
 try {

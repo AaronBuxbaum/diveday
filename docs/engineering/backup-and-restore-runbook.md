@@ -548,7 +548,7 @@ or a row into the chat or the log.
    name and today's date into §2's secrets note, replacing its "Aaron, first run with an agent" line.
    No secret value is read aloud or written down.
 3. **Confirm production carries `SECRET_ENCRYPTION_KEY`.** Since 2026-10-23 a production deploy
-   without it fails at build (`pnpm check:env`, [deploy runbook](deploy-and-migrations-runbook.md)).
+   without it fails at build (`pnpm check:repo env`, [deploy runbook](deploy-and-migrations-runbook.md)).
    `pnpm exec vercel env ls --environment production` lists it by name; if it is missing, `pnpm infra:deploy`
    distributes it before the next merge to `main`.
 4. **The first full-dump restore is complete.** Run 40818998626 restored the newest dump on a

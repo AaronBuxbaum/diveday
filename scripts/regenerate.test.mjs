@@ -8,7 +8,6 @@ describe("steps", () => {
     expect(steps({ snapshot: false }).map((step) => step.label)).toEqual([
       "human decision index",
       "glossary index",
-      "rule tables",
     ]);
   });
 });

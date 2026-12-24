@@ -45,6 +45,14 @@ describe("which comment lines count", () => {
     expect(countComments("// effect-ok", DECISIONS, "src/app/a/page.tsx")).toBe(1);
   });
 
+  it("leaves a check script's own registration lines uncounted, and nothing else like them", () => {
+    const header = "// @guard comments\n// @rule domain\n// @guard-off the runner";
+    expect(countComments(header, DECISIONS, "scripts/check-comments.mjs")).toBe(0);
+    expect(countComments(header, DECISIONS, "src/app/a/page.tsx")).toBe(3);
+    const prose = "// @rule of thumb: this works around the retry bug";
+    expect(countComments(prose, DECISIONS, "scripts/check-comments.mjs")).toBe(1);
+  });
+
   it("counts a tag no guard reads in that file", () => {
     const tag = "// effect-ok: over the limit when the rule was set";
     expect(countComments(tag, DECISIONS, "src/db/trips/trips.ts")).toBe(1);

@@ -29,7 +29,7 @@ not a shop concept, and says so.
 - The leaf rule stands: a production `src/lib` or `src/db` file with no other production substrate
   importer belongs in a feature area unless `scripts/substrate-primitives.json` explains it.
 
-`pnpm check:architecture` (rule 3) enforces the area README, the concept-folder index, nothing
+`pnpm check:repo architecture` (rule 3) enforces the area README, the concept-folder index, nothing
 loose under `src/features`, and the doors. The 2026-11-08 ratchets carry over by path.
 
 ## Alternatives considered

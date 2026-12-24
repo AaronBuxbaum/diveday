@@ -1,5 +1,7 @@
 // A script reaches issues and pull requests through scripts/tracker.mjs, which speaks REST: a
 // spawned gh issue or gh pr goes through GraphQL, which cloud sessions are refused.
+//
+// @rule scripts
 language js
 
 `$fn($cmd, $args, $...)` where {

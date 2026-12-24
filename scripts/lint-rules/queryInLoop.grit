@@ -1,6 +1,8 @@
 // A database read awaited in a loop is one round trip per row. A read whose turns depend on each
 // other goes through freshEachTurn (src/db/platform/query-helpers.ts), and a transaction opened per
 // turn is its own unit of work, so neither is refused.
+//
+// @rule domain
 language js
 
 pattern loop_body($body) {

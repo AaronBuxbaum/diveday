@@ -1,6 +1,8 @@
 // An en-US message never calls a delete something else, and never explains which history
 // survived it. Scoped in biome.json to src/i18n/locales/en-US; the word list's reasoning, and
 // why a bare "remove" is not on it, are in docs/agents/repo-checks.md ("Now Biome rules").
+//
+// @rule i18n
 language json
 
 JsonStringValue() as $value where {

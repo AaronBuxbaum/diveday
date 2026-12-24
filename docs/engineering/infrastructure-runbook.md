@@ -612,9 +612,9 @@ So:
 - **`.env.manual` is the only file you edit.** It holds the values no system can mint: the Neon URL,
   the two Stripe secrets from 1Password, Meta's app credentials, the read-only usage tokens, and a
   couple of choices like `OPS_ALERT_EMAIL`. `pnpm env:manual` creates it, and on first run lifts
-  those values out of a pre-split `.env.local` so nothing is re-pasted. `pnpm check:env` lists what
+  those values out of a pre-split `.env.local` so nothing is re-pasted. `pnpm check:repo env` lists what
   is still blank and what each one switches off — every line may legitimately stay empty. The one
-  exception is a Vercel production build: `scripts/vercel-build.mjs` runs `pnpm check:env` before
+  exception is a Vercel production build: `scripts/vercel-build.mjs` runs `pnpm check:repo env` before
   the migrations, and it refuses the deploy when a registry row marked `requiredInProduction` (`SECRET_ENCRYPTION_KEY`
   today) is unset on the project, so provision those
   before the next production deploy.
@@ -652,7 +652,7 @@ Because the application destination format should be the hand-off format. A besp
 transcribing field by field and inventing a mapping from key names to variable names; `.env.example`
 is already the shape of this project's app configuration. It is itself generated from
 [`config/env-registry.mjs`](../../config/env-registry.mjs) — run
-`node scripts/render-env-example.mjs --write` after adding a variable, and `pnpm check:env` fails if
+`node scripts/render-env-example.mjs --write` after adding a variable, and `pnpm check:repo env` fails if
 the committed copy has drifted. The secret document is generated from that file at synth time, so:
 
 - a variable renamed in `.env.example` renames itself in the secret on the next deploy;

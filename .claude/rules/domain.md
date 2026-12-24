@@ -6,7 +6,7 @@ paths:
 
 # Rules for `src/lib/` and `src/features/`
 
-Framework-free domain logic and the feature modules. [What a machine holds](../../docs/agents/repo-checks/held-by-a-machine.md#domain) is generated; the
+Framework-free domain logic and the feature modules. `node scripts/rule-tables.mjs domain` prints what a machine holds; the
 reasoning no refusal message carries is in
 [docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
 
@@ -44,12 +44,12 @@ Today, notifications, offline manifests, auth). What they do not say:
 ## Rules
 
 - **`app → features → lib/db`, one way**, and `src/lib` takes only *types* from `src/db`; a
-  loader that reads is a `src/db` function or a feature module: `pnpm check:architecture`.
+  loader that reads is a `src/db` function or a feature module: `pnpm check:repo architecture`.
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
-  keys: `pnpm check:copy` (ADR 20260731-domain-layer-copy-leaks).
+  keys: `pnpm check:repo copy` (ADR 20260731-domain-layer-copy-leaks).
   A renderer (the page, `src/lib/messages/notifications/**`, the export file, the palette answer) is the
   only `src/lib` or `src/db` module that value-imports `src/i18n` (`settings` aside); the rest returns a
-  `Copy` (`src/lib/platform/copy.ts`) it resolves: `pnpm check:architecture` refuses any other.
+  `Copy` (`src/lib/platform/copy.ts`) it resolves: `pnpm check:repo architecture` refuses any other.
 - **Every formatter takes a required `timeZone`**; a value with no instant says `"UTC"`
   (`src/lib/time/calendar-date.ts`): Biome rule `timezone`. Every `Intl` formatter comes from
   `src/lib/time/intl-cache.ts`: Biome rule `intlCache`.

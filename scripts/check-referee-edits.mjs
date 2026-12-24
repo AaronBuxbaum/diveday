@@ -26,6 +26,8 @@
 //
 // CI runs it in the `Reviews` job on every pull request, against the stack's base, and hands the
 // JSON to the risk card. Heuristics over source text, so it over-reports a little and says what it saw.
+//
+// @guard-off reads a pull request's body, so CI's safeguards job runs it
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -43,6 +45,7 @@ import {
 } from "./guardrail-areas.mjs";
 import { isAncestor, localReceipts, postedReceipts } from "./review-receipt.mjs";
 import { bodySection } from "./risk-card.mjs";
+import { withoutComments } from "./source-tree.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { parseNameStatus } from "./warn-untested-logic.mjs";
 
@@ -52,13 +55,6 @@ export const REFEREE_AGENT = "referee-reviewer";
 const WEIGHTY = new Set(["money", "safety", "privacy", "offline"]);
 
 // --- reading source ---------------------------------------------------------------------------
-
-/** Source with comments removed, so a commented-out assertion is not counted. */
-function withoutComments(source) {
-  return String(source)
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
-}
 
 /** How many tests, assertions and switched-off tests a test file holds. */
 export function testCounts(source) {

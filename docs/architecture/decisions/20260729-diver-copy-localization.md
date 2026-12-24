@@ -59,7 +59,7 @@ own target market (Caribbean, Mediterranean) most often needs. It is a first-pas
 recorded in [human-decisions/](../../product/human-decisions/README.md) as needing native review before it
 is offered to a shop as production-ready.
 
-**`pnpm check:locale` enforces both halves.** It fails on a hard-coded `"en-US"` anywhere under
+**`pnpm check:repo locale` enforces both halves.** It fails on a hard-coded `"en-US"` anywhere under
 `src/app` or `src/components`, and on any key present in the default bundle but missing (or carrying
 different ICU arguments) in another locale. Both are mechanically decidable; "is this string literal
 English prose?" is not, and stays a review expectation — which is exactly why the staff-copy gap
@@ -71,7 +71,7 @@ above has to be tracked in prose rather than by a script.
 anywhere under `src/app` or `src/components` — staff screens included — now formats for the
 negotiated locale. This was the more damaging of the two problems: 81 call sites across 32 files
 passed a compiled-in `"en-US"` to `Intl`, so no amount of translation would have fixed the date order
-on a staff screen. `pnpm check:locale` guards the whole UI tree against a regression.
+on a staff screen. `pnpm check:repo locale` guards the whole UI tree against a regression.
 
 *Translated copy is the diver-facing surface, and as of 2026-07-30 that surface is complete.* The
 public schedule and its calendar, the trip page (header, packing, dive briefings, forecast, share

@@ -29,11 +29,11 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 | `pnpm agent:doctor` | environment problems, each with its fix |
 | `node scripts/stack-map.mjs` | the stack HEAD is in (`--json` for a machine) |
 | `node scripts/agent-evals.mjs` | the agent eval's outcome score ([evals/README.md](../../evals/README.md)); `--recorded` is free, `--run base=… head=…` costs real sessions: run it after changing agent instructions |
-| `pnpm check:env` / `pnpm env:manual` | configuration; see `.claude/rules/infra.md` |
+| `pnpm check:repo env` / `pnpm env:manual` | configuration; see `.claude/rules/infra.md` |
 | `pnpm check:repo` | every static guard; write-ups in [repo-checks.md](repo-checks.md). `--list` (on `node scripts/check-repo.mjs`) prints the index; `pnpm guards:stale` lists guards idle 90 days |
 | `pnpm check:follow-ups` | open `needs-triage` issues still actionable ([issue-tracker.md](issue-tracker.md)) |
-| `pnpm check:context-budget` | the always-loaded word budget, fixed limits |
-| `pnpm check:<name>` | each guard alone, also inside `check:repo` |
+| `pnpm check:repo context-budget` | the always-loaded word budget, fixed limits |
+| `pnpm check:repo <name>` | one guard alone, with any flags after it |
 | session hooks (`.claude/settings.json`) | [session-hooks.md](session-hooks.md) |
 | `pnpm gates` | report: human-decision ages, `in-progress` claims (**live** / **stale** / **unverifiable**), open `needs-triage` issues. Nothing it reports is an agent's to close |
 | `pnpm agent:health` | report: what the agent environment costs and covers |
@@ -103,7 +103,7 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 
 ## Comments
 
-The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
+The rule is `.claude/rules/comments.md` (`pnpm check:repo comments`).
 
 ## Hard rules
 

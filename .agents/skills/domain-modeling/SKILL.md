@@ -37,7 +37,7 @@ If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The m
 │       └── docs/architecture/decisions/
 ```
 
-In this repository the glossary is `docs/product/glossary/`, one file per domain, and the ADRs are `docs/architecture/decisions/`; `pnpm check:glossary` refuses a `GLOSSARY.md`, `GLOSSARY-MAP.md` or `CONTEXT.md` anywhere else.
+In this repository the glossary is `docs/product/glossary/`, one file per domain, and the ADRs are `docs/architecture/decisions/`; `pnpm check:repo glossary` refuses a `GLOSSARY.md`, `GLOSSARY-MAP.md` or `CONTEXT.md` anywhere else.
 
 ## During the session
 

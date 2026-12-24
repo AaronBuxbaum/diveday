@@ -1,6 +1,6 @@
 # raw-messages
 
-`scripts/check-raw-messages.mjs` holds the contract between a message the server fetches unformatted and the client that fills it in. `t.raw(key)` hands a template across the server/client boundary, and `fill()` replaces a bare `{name}` and nothing else. So an ICU plural, select, date or number in such a message reaches the screen as source, and an ICU-escaped `'{depth18}'` keeps its quotes. `pnpm check:locale` passes either way, because both bundles carry the key.
+`scripts/check-raw-messages.mjs` holds the contract between a message the server fetches unformatted and the client that fills it in. `t.raw(key)` hands a template across the server/client boundary, and `fill()` replaces a bare `{name}` and nothing else. So an ICU plural, select, date or number in such a message reaches the screen as source, and an ICU-escaped `'{depth18}'` keeps its quotes. `pnpm check:repo locale` passes either way, because both bundles carry the key.
 
 It reads every `.ts` and `.tsx` under `src` outside `src/i18n/locales`, and the bundles of every locale composed as `src/i18n/messages.ts` and `staff-messages.ts` compose them. It refuses, naming each file and line:
 

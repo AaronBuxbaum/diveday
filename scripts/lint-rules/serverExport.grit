@@ -4,6 +4,8 @@
 // a shop's public pages is a defineTokenAction or defineTokenAnswer behind a door; one that runs
 // with no shop and no session is a definePublicAction or definePublicAnswer, which names its rate
 // limits, and only the files below hold one. Types may be exported too.
+//
+// @rule surfaces
 language js
 
 pattern public_action_file() {

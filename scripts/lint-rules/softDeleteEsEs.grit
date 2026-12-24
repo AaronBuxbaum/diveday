@@ -1,6 +1,8 @@
 // An es-ES message never calls a delete something else. Only the unambiguous action forms are
 // refused: `archivo` is the ordinary Spanish word for a file. Scoped in biome.json to
 // src/i18n/locales/es-ES; see docs/agents/repo-checks.md ("Now Biome rules", softDelete).
+//
+// @rule i18n
 language json
 
 JsonStringValue() as $value where {

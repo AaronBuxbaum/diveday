@@ -19,7 +19,7 @@ import computerDives from "./computerDives.json";
 // rejects a key you can see in the file, the namespace is full, and the fix is
 // a new one rather than a cast.
 //
-// pnpm check:locale proves the file sets match across locales and that every
+// pnpm check:repo locale proves the file sets match across locales and that every
 // file is imported here, so a stray or orphaned namespace cannot ship.
 
 import words from "@/i18n/locales/es-ES/words.json";

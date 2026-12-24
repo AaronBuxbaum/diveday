@@ -92,7 +92,7 @@ it names itself.
   **Every section heading is 24px** (Aaron, #1966): a card's title, a bare group heading, a
   `<summary>` heading, a `<form>` card's first child, a tone panel. A named thing *inside* a
   section (a diver's name on a roll-call row, a departure on the Today spine, a course day) takes
-  `ITEM_TITLE_CLASS`, 18px, and is never an `h2`. `pnpm check:styles` refuses an `h2` at the
+  `ITEM_TITLE_CLASS`, 18px, and is never an `h2`. `pnpm check:repo styles` refuses an `h2` at the
   item rung and the reading ramp's `LEAD_TITLE_CLASS` anywhere under `src/app/shop`.
   The heading has to live above precisely because the body is unreliable: close-out's "Tomorrow"
   heading must survive its card swapping to an `EmptyState`, and a heading inside that card would
@@ -568,7 +568,7 @@ washes or sunken fills, so an ink remains readable when its caller changes the c
   the roll-call fills that use the raw token there are compliant and stay as they are.
 
 From 2026-08-23 to 2026-10-24 the suite's axe scan enforced this with `color-contrast` and no
-exclusion list. That scan is gone; `pnpm check:styles` holds the tinted-fill half, and the
+exclusion list. That scan is gone; `pnpm check:repo styles` holds the tinted-fill half, and the
 rest is remembered again.
 
 `FormStatus` uses `-strong` unconditionally for those two tones. It is mounted in whatever container

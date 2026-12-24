@@ -7,7 +7,7 @@ Part of the **i18n-copy** skill ([SKILL.md](SKILL.md)). Read it when a sentence 
 **A domain layer must return codes, not sentences.** `src/lib` and `src/db` state facts; `src/app`
 and `src/components` choose words. An English string returned from a query is copy the JSX scanner
 never sees — it reaches a page through a variable reference (`{blocker.message}`), not a string
-literal — and `pnpm check:copy` is what catches it instead
+literal — and `pnpm check:repo copy` is what catches it instead
 (`node scripts/check-copy.mjs --report src/lib` to see what it sees, same workflow as
 `check-copy.mjs`). A data module whose *job* is feeding words to pages doesn't get codes — it gets
 message-bundle **keys** (`DiverMessageKey`-typed, the `src/lib/public-site/marketing.ts` pattern) and a place
@@ -74,4 +74,4 @@ module starts feeding words to a page, add it to `proseFreeFiles` in the same ch
 
 **Adding any user-visible sentence means adding it to every locale's bundle at once** — there is
 no English-first workflow; a key present in one locale and missing in another fails
-`pnpm check:locale`.
+`pnpm check:repo locale`.

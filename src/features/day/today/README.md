@@ -38,7 +38,7 @@ may import a feature:
 ## Public surface
 
 Everything importable from outside is re-exported by `./index.ts`. Deep imports are a
-`pnpm check:architecture` failure.
+`pnpm check:repo architecture` failure.
 
 ## May import
 

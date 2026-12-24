@@ -16,7 +16,7 @@ file — write it.
 1. Read `docs/architecture/decisions/README.md` for the ID rules. New records use a
    collision-resistant `YYYYMMDD-kebab-slug.md` ID; do not allocate the next integer.
 2. Copy `docs/architecture/decisions/0000-template.md` to that filename, fill every
-   section. **At most 500 words** (HTML comments not counted), and `pnpm check:adrs` fails an ADR
+   section. **At most 500 words** (HTML comments not counted), and `pnpm check:repo adrs` fails an ADR
    dated after 2026-10-10 that is longer: the decision and the reasons a reviewer needs. The
    incident narrative, measurements and rejected drafts go in the PR, an issue or `docs/`, linked
    from Context. Alternatives get one honest line each; consequences include the escape hatch
@@ -25,6 +25,6 @@ file — write it.
 4. If the stack changed, update the table in `docs/architecture/overview.md`; if this resolves
    a deferred decision, remove it from that table.
 5. Superseding? Delete the old record in the same change, move into the new one anything that
-   still binds, and repoint every link to it (`pnpm check:adrs` refuses a superseded status). A
+   still binds, and repoint every link to it (`pnpm check:repo adrs` refuses a superseded status). A
    record only partly replaced stays; its status line says which part.
 6. Commit the ADR in the same PR as the change it justifies.

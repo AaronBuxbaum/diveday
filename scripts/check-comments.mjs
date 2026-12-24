@@ -20,6 +20,9 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  *
  * Comments are found line by line, not parsed: a `//` inside a string after a space is misread
  * as a comment, on both sides of the diff alike.
+ *
+ * @guard comments
+ * @rule comments
  */
 
 /** Source roots held; content data is prose and is left out. */
@@ -29,6 +32,8 @@ const SKIPPED = [/^src\/content\//, /^scripts\/.*\.test\.mjs$/];
 
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S)/;
+const REGISTRATION = /^\s*\*?\s*@(?:(?:guard|rule)\s+[\w-]+\s*$|guard-off\s+\S)/;
+const REGISTERED = /^scripts\/check-[\w-]+\.mjs$/;
 const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
 const HELD_BY_TEST_GUARDS = /^src\/.+\.test\.[cm]?[jt]sx?$/;
 const HELD_BY_PRODUCT_GUARDS = /^src\/(?!.*\.test\.)/;
@@ -111,6 +116,8 @@ function comments(source) {
   return out;
 }
 
+const registersAGuard = (file, text) => REGISTERED.test(file) && REGISTRATION.test(text);
+
 const tagsAnException = (file, text) =>
   FILES_EACH_TAGS_GUARD_READS[EXCEPTION_TAG.exec(text)?.[1]]?.test(file) ?? false;
 
@@ -124,7 +131,8 @@ export function countComments(source, decisions, file) {
   let count = 0;
   for (const { text, slashes } of comments(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
-    if (DIRECTIVE.test(text) || tagsAnException(file, text)) continue;
+    if (DIRECTIVE.test(text) || registersAGuard(file, text) || tagsAnException(file, text))
+      continue;
     if (slashes && SLASH_COMMENT_DRILL_EXCUSE.test(text)) continue;
     if ((text.match(DECISION) ?? []).some((id) => decisions.has(id))) continue;
     count += 1;

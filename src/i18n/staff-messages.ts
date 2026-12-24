@@ -12,7 +12,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * **Server by default, a provider by exception** (ADR 20260811-staff-copy-provider). A Server
  * Component words things with `staffTranslator`. A staff Client Component reads
  * `useStaffTranslations()`, with the same full keys, under a `StaffIntlProvider` that carries only
- * the parts of the bundle it names, mounted somewhere under `src/app/shop`; `pnpm check:architecture` refuses the
+ * the parts of the bundle it names, mounted somewhere under `src/app/shop`; `pnpm check:repo architecture` refuses the
  * provider and the hook anywhere else, so staff copy still never reaches an anonymous diver's
  * JavaScript.
  *

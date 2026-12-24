@@ -6,7 +6,7 @@ name: E2E nightly
 # - Every test tagged `@quarantine`. playwright.config.ts leaves them out of
 #   every other run; DIVEDAY_RUN_QUARANTINE=1 lets them back in here, so a
 #   quarantined flake is still exercised every night while its issue is open.
-#   `pnpm check:e2e-hygiene` holds each tag to an issue and a 7-day expiry.
+#   `pnpm check:repo e2e-hygiene` holds each tag to an issue and a 7-day expiry.
 # - The flake hunt: the specs that failed on any CI run in the last 7 days
 #   (`scripts/e2e-recent-failures.mjs`, from the failed Playwright jobs'
 #   annotations), each run five times. A real break already fixed passes five

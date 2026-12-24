@@ -1,3 +1,4 @@
+// @rule db
 language js
 
 pattern reads_the_table() {

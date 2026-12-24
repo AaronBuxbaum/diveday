@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260730-staff-copy-localization](20260730-staff-copy-localization.md) shipped `pnpm check:copy`
+[20260730-staff-copy-localization](20260730-staff-copy-localization.md) shipped `pnpm check:repo copy`
 as a ratchet over the ~1,001 hard-coded strings across 110 files that were still compiled into
 `src/app` and `src/components`, and explicitly deferred the mechanical extraction as
 milestone-scale work. That ADR also recorded marketing pages (`/`, `/product`, `/about`,
@@ -54,7 +54,7 @@ the waiver body / medical questionnaire (H-20260730-jurisdiction-waiver-text-med
 
 ## Consequences
 
-- `scripts/copy-baseline.json` goes to empty and `pnpm check:copy` becomes a plain gate (no
+- `scripts/copy-baseline.json` goes to empty and `pnpm check:repo copy` becomes a plain gate (no
   un-extracted debt) rather than a ratchet with a nonzero target — the baseline file can be
   deleted once every entry clears, per that check's own "revisit when" note.
 - Marketing copy is now real bundle content and gets a first-pass `es-ES` translation like the

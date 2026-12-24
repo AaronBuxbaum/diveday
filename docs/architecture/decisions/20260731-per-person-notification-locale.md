@@ -139,5 +139,5 @@ the pre-existing behaviour.
   imprecision: it is no worse than the shop default it replaces, and last-write-wins means the
   diver's own next visit corrects it. If it turns out to matter, the fix is a device-level signal,
   not a wider capture rule.
-- `pnpm check:locale`, `pnpm check:copy`, and the diver/staff bundles are unaffected — this changes
+- `pnpm check:repo locale`, `pnpm check:repo copy`, and the diver/staff bundles are unaffected — this changes
   which bundle is selected, never what is in one.

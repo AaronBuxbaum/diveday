@@ -10,7 +10,7 @@ import {
 } from "./image-sizes-lib.mjs";
 
 /**
- * The arithmetic `pnpm check:image-sizes` decides with (issue #1350).
+ * The arithmetic `pnpm check:repo image-sizes` decides with (issue #1350).
  *
  * It stands in for a browser the visual suite cannot use: `pnpm e2e:build` sets
  * `images.unoptimized`, so there is no srcset and `sizes` is not even in the

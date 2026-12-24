@@ -123,7 +123,7 @@ stray hidden-tree artifact before trusting the rest of the baseline set.
 **Phase 4 — make it the standing convention.**
 Update `docs/engineering/testing.md` and the `e2e-and-visual` skill to state the Activity-safe
 locator rule as a permanent convention (not a one-time migration), so a spec written after this
-lands doesn't regress to a bare `@playwright/test` import. If a `pnpm check:architecture`-style
+lands doesn't regress to a bare `@playwright/test` import. If a `pnpm check:repo architecture`-style
 guard is cheap to add (flagging a spec file that imports `test`/`expect` from `@playwright/test`
 instead of `./fixtures`, the existing rule `docs/engineering/testing.md` already states in prose),
 add it — same spirit as the "recommendation, not built here" closing note in the superseded ADR.
@@ -185,7 +185,7 @@ actually found, against the plan above:
   patching logic was pulled out into an exported `makeActivitySafe(page)` helper so a spec that
   opens a second actor's page via `browser.newContext()`/`context.newPage()` — a separate `Page`
   instance the `page` fixture never touches — can apply the same patch explicitly.
-  `pnpm check:e2e-fixtures` now flags an unwrapped `.newPage()` call.
+  `pnpm check:repo e2e-fixtures` now flags an unwrapped `.newPage()` call.
 - **Three genuine bugs surfaced, not just locator gaps** — exactly the second bucket Phase 2's plan
   anticipated ("Genuine Activity-preserved-state bugs"), though none were state-preservation bugs
   in the sense the sister ADR catalogued. All three were re-verified as fixed against a full local
@@ -261,7 +261,7 @@ actually found, against the plan above:
   shell, inner async body in `<Suspense>`) — the pattern is now proven three times, not
   theoretical. Prioritize by how often each page's redirect path actually fires in practice:
   form-validation failures (`orders/new`, `settings/team`, `dive-sites/[id]`, `promos`) over rarer
-  paths. A `pnpm check:architecture`-style guard that flags a page with `instant = false`, an
+  paths. A `pnpm check:repo architecture`-style guard that flags a page with `instant = false`, an
   unwrapped `searchParams` read, and a `redirect(...)` call inside a `"use server"` action in the
   same file would catch the next instance of this class at review time — the same `grep` used to
   find the 11 above (`instant = false` + `searchParams` + `redirect(` in one `page.tsx`) is a

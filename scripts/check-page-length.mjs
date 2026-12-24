@@ -1,17 +1,16 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-
 import { judgeFileTag, judgeTags } from "./exception-tags.mjs";
-import { filesUnder } from "./files-under.mjs";
 import { LARGE_FILE_LINES } from "./guard-read.mjs";
+import { repoFiles } from "./source-tree.mjs";
 import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
 
 /**
  * A route stays thin: no `page.tsx` under `src/app` grows past {@link PAGE_LINE_LIMIT} lines, and
  * no top-level function anywhere in the app's source grows past {@link FUNCTION_LINE_LIMIT}.
  *
- * AGENTS.md says routes in `src/app/` stay thin and `pnpm check:architecture` enforces the
+ * AGENTS.md says routes in `src/app/` stay thin and `pnpm check:repo architecture` enforces the
  * dependency *direction*, but nothing measured thinness. The 2026-10-07 audit counted 37 of 83
  * `page.tsx` files over 300 lines and eight over 1,000 — domain logic, Drizzle queries and a
  * dozen local components living in the route file, where the architecture guard cannot see
@@ -73,6 +72,9 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * makes that edit pays for the split. Every half prints a warning (not a failure) for an
  * untagged entry within {@link NEAR_LIMIT_BAND} of its limit, so a session knows before it
  * edits, and a split aims well under: 350 lines for a page, 120 code lines for a function.
+ *
+ * @guard page-length
+ * @rule surfaces
  */
 
 const ROOT = process.cwd();
@@ -320,13 +322,6 @@ export function nearLimit(counts, limit, band = NEAR_LIMIT_BAND) {
     .map(([key, lines]) => `${key}: ${lines} of ${limit} — split it before you add to it.`);
 }
 
-const listDirectory = (relativeDirectory) =>
-  readdir(path.join(ROOT, relativeDirectory), { withFileTypes: true });
-
-async function walk(relativeDirectory, wanted = (name) => name === "page.tsx") {
-  return filesUnder(relativeDirectory, listDirectory, (_relativePath, entry) => wanted(entry.name));
-}
-
 const posix = (file) => file.split(path.sep).join("/");
 
 const STAFF_PAGE_FLOOR = 40;
@@ -352,7 +347,7 @@ export function isStaffPageDeclaration(source) {
 
 async function measureDeclarations() {
   const undeclared = new Map();
-  for (const file of await walk(STAFF_ROOT)) {
+  for (const file of await repoFiles(ROOT, STAFF_ROOT, (name) => name === "page.tsx")) {
     const source = await readFile(path.join(ROOT, file), "utf8");
     undeclared.set(posix(file), isStaffPageDeclaration(source) ? 0 : 1);
   }
@@ -361,7 +356,7 @@ async function measureDeclarations() {
 
 async function measurePages() {
   const counts = new Map();
-  for (const file of await walk(GUARDED_ROOT, (name) => PAGE_FILES.has(name))) {
+  for (const file of await repoFiles(ROOT, GUARDED_ROOT, (name) => PAGE_FILES.has(name))) {
     counts.set(posix(file), countLines(await readFile(path.join(ROOT, file), "utf8")));
   }
   return counts;
@@ -370,9 +365,10 @@ async function measurePages() {
 async function heldByLength() {
   const source = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
   const files = [];
-  for (const root of FILE_ROOTS) files.push(...(await walk(root, source)));
-  for (const root of TEST_ROOTS) files.push(...(await walk(root, (name) => TEST_FILE.test(name))));
-  files.push(...(await walk(WORKFLOW_ROOT, (name) => name.endsWith(".yml"))));
+  for (const root of FILE_ROOTS) files.push(...(await repoFiles(ROOT, root, source)));
+  for (const root of TEST_ROOTS)
+    files.push(...(await repoFiles(ROOT, root, (name) => TEST_FILE.test(name))));
+  files.push(...(await repoFiles(ROOT, WORKFLOW_ROOT, (name) => name.endsWith(".yml"))));
   return read(new Set(files));
 }
 
@@ -388,7 +384,7 @@ async function heldFunctions() {
   const files = [];
   for (const root of FUNCTION_ROOTS) {
     const wanted = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
-    files.push(...(await walk(root, wanted)));
+    files.push(...(await repoFiles(ROOT, root, wanted)));
   }
   return read(files);
 }
@@ -398,7 +394,7 @@ async function measureSurfaces() {
   for (const surface of SURFACES) {
     const wanted = (name) => SURFACE_FILE.test(name) && !SURFACE_SKIPPED.test(name);
     let total = 0;
-    for (const file of await walk(surface, wanted)) {
+    for (const file of await repoFiles(ROOT, surface, wanted)) {
       total += countLines(await readFile(path.join(ROOT, file), "utf8"));
     }
     totals.set(surface, total);

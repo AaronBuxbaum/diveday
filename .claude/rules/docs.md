@@ -24,23 +24,23 @@ doc to update when.
 - **Design canvases** (`docs/design/canvases/<YYYYMMDD-slug>/`) argue in pictures and are dated,
   illustrative, and superseded rather than freshened; the ADR carries the decisions and is what
   code obeys; [design/surfaces.md](../../docs/design/surfaces.md) holds the one idea per surface.
-  Never commit the seeded payload — it is build output. `pnpm check:design-canvases` enforces the
+  Never commit the seeded payload — it is build output. `pnpm check:repo design-canvases` enforces the
   mechanics; [design/design-artifacts.md](../../docs/design/design-artifacts.md) sets what a canvas
   may claim.
 - **Human-owned decisions** live in [product/human-decisions/](../../docs/product/human-decisions/README.md);
   an agent records an outcome there only when a human made the call. Its id is `H-YYYYMMDD-slug`
   (the date of the call and a few words of the question), never the next integer; the README's
-  index is generated (`pnpm regen`) and `pnpm check:human-decisions` fails on a duplicate, a
+  index is generated (`pnpm regen`) and `pnpm check:repo human-decisions` fails on a duplicate, a
   numbered `H-<n>` or a citation that names no file. Current direction lives in
   [product/features/](../../docs/product/features/roadmap.md); shipped slices move to
   [product/shipped.md](../../docs/product/shipped.md).
 - **Follow-ups are GitHub issues** labelled `needs-triage` (`check:docs` refuses the section)
   ([agents/issue-tracker.md](../../docs/agents/issue-tracker.md)'s "Filing a follow-up").
 - **Marketing and public-page copy** follows [product/marketing.md](../../docs/product/marketing.md)'s
-  claims policy and [design/brand.md](../../docs/design/brand.md)'s voice; `pnpm check:voice`
+  claims policy and [design/brand.md](../../docs/design/brand.md)'s voice; `pnpm check:repo voice`
   refuses the mechanical tells, and the **brand-voice** skill covers the rest.
-- Links are checked: `pnpm check:docs` (`scripts/check-doc-links.mjs`) fails on a broken path or
+- Links are checked: `pnpm check:repo docs` (`scripts/check-doc-links.mjs`) fails on a broken path or
   a heading anchor that does not exist, across `docs/`, `AGENTS.md`, the skills and these rules.
 - Long-form reasoning belongs here, not in `AGENTS.md`: every session loads that file in full, so a
   rule's *why* and its incident history move into `docs/agents/` and leave a pointer
-  (`pnpm check:context-budget`).
+  (`pnpm check:repo context-budget`).
