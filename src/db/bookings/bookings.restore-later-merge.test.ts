@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { restoreBooking } from "@/db/bookings/bookings";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { mergeDiverRecords } from "./diver-merge";
+import { restoreBooking } from "./bookings";
 
 const ctx = fileScopedShopContext();
 

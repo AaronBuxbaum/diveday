@@ -95,13 +95,13 @@ async function recordMergedInto(
   tx: DbExecutor,
   shopId: string,
   personId: string,
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const [person] = await tx
     .select({ mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId })
     .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
-  return person?.mergedIntoPersonId ?? null;
+  return person?.mergedIntoPersonId;
 }
 
 async function seatOfTheRecordThisDiverWasMergedInto(
