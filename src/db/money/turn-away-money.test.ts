@@ -22,8 +22,9 @@ import { DESK_FLAGGED_CODES } from "@/lib/records/activity";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, fakeSms } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 import { refundBookingOnCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 

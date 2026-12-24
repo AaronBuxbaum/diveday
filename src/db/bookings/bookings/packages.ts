@@ -4,7 +4,7 @@ import {
   consumeEntitlementsForBooking,
   releaseEntitlementsForBooking,
 } from "@/db/money/dive-packages";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
@@ -41,7 +41,8 @@ export async function settlePackageCoverage(
     trip: input.trip,
   });
   if (spent.length === input.trip.plannedDives) {
-    await setBookingPayment(tx, {
+    await setSeatSource(tx, {
+      source: { from: "dive_package" },
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: "paid",
@@ -72,7 +73,8 @@ export async function releasePackageCoverageForBooking(
     .where(and(eq(bookingPayments.shopId, shopId), eq(bookingPayments.bookingId, bookingId)))
     .limit(1);
   if (payment?.provider === "dive_package") {
-    await setBookingPayment(tx, {
+    await setSeatSource(tx, {
+      source: { from: "dive_package" },
       shopId,
       bookingId,
       status: "unpaid",

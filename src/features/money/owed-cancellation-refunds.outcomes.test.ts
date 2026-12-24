@@ -2,16 +2,13 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  getBookingPayment,
-  listBookingPaymentEvents,
-  setBookingPayment,
-} from "@/db/money/payments";
+import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
 import type * as Refunds from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 
 /**
  * **What each refund outcome does to the "owed" mark.** The refund paths are stubbed so every

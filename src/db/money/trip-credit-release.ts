@@ -4,7 +4,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, includingDeleted, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment, setSeatSource } from "./payments";
 import { lockTripCreditPerson } from "./trip-credit-ledger";
 
 /** Shared seat-release primitive. Never grants new value or returns a cash receipt. */
@@ -69,7 +69,8 @@ export async function releaseTripCreditForBooking(
     (debit) => debit.id === payment?.providerRef && debit.currency === payment?.currency,
   );
   if (currentDebit && payment?.provider === "trip_credit") {
-    await setBookingPayment(tx, {
+    await setSeatSource(tx, {
+      source: { from: "trip_credit" },
       shopId,
       bookingId,
       status: "unpaid",
@@ -99,7 +100,8 @@ export async function resetReturnedTripCreditForReopenedBooking(
 ) {
   const payment = await getBookingPayment(tx, shopId, bookingId);
   if (payment?.provider !== "trip_credit_returned") return;
-  await setBookingPayment(tx, {
+  await setSeatSource(tx, {
+    source: { from: "trip_credit" },
     shopId,
     bookingId,
     status: "unpaid",

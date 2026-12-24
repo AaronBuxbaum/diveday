@@ -10,8 +10,9 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { recordCheckoutCollection } from "../collection-ledger";
-import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
+import { getBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function coverReleasedSeat(

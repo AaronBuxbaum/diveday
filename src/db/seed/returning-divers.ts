@@ -172,8 +172,8 @@ export async function seedReturningDivers(
           currency: order.currency,
           provider: "stripe",
           providerRef: order.stripeInvoiceId,
+          receiptSource: { orderId: order.id },
           createdAt: paidAt,
-          updatedAt: paidAt,
         };
       }),
     ),

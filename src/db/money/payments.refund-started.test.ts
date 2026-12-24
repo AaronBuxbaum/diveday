@@ -3,7 +3,8 @@ import { paymentOperationIntents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { setBookingPayment } from "@/test/seat-payment";
+import { getBookingPayment } from "./payments";
 
 const ctx = fileScopedShopContext();
 

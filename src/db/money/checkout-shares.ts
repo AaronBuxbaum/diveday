@@ -75,9 +75,15 @@ export function seatShare(cents: SQL): SQL<number> {
   );
 }
 
-export const checkoutPaidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.providerRef} = ${fareCheckouts.stripeSessionId} and ${bookingPaymentEvents.provider} in ('stripe', 'mixed') and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+export const checkoutPaidThisSeat =
+  sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.providerRef} = ${fareCheckouts.stripeSessionId} and ${bookingPaymentEvents.provider} in ('stripe', 'mixed') and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`.mapWith(
+    asBoolean,
+  );
 
-export const checkoutStillHoldsSeatMoney = sql`${checkoutBookingsOfEitherPurpose.refundedToSeatCents} < floor(${seatAskedCents} * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric / nullif(${fareCheckouts.totalCents}, 0))`;
+export const checkoutStillHoldsSeatMoney =
+  sql`${checkoutBookingsOfEitherPurpose.refundedToSeatCents} < floor(${seatAskedCents} * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric / nullif(${fareCheckouts.totalCents}, 0))`.mapWith(
+    asBoolean,
+  );
 
 export const fareTakenByCheckouts = (landingSessionId?: string | null) =>
   sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and (${checkoutPaidThisSeat} or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;

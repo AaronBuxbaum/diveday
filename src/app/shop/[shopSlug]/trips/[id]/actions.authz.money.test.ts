@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
