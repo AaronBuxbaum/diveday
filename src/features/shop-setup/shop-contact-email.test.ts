@@ -9,6 +9,7 @@ import {
   issueShopContactEmailConfirmation,
   wasShopContactEmailConfirmed,
 } from "./shop-contact-email";
+import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -116,16 +117,7 @@ describe("confirming a shop's contact email", () => {
   // one shop cannot touch another's row.
   it("confirms the shop it was minted for and no other", async () => {
     const { db, shop } = await shopWithAddress("desk@bluemantis.dive");
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Other Reef",
-        slug: "other-reef",
-        timezone: "America/New_York",
-        contactEmail: "desk@bluemantis.dive",
-      })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef", timezone: "America/New_York", contactEmail: "desk@bluemantis.dive" });
     const forOther = await issueShopContactEmailConfirmation(db, {
       shopId: other.id,
       email: "desk@bluemantis.dive",

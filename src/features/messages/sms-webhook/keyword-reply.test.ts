@@ -14,6 +14,7 @@ import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
 import { handleSmsKeyword } from "./keyword-reply";
+import { insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const PHONE = "+13055550707";
@@ -178,17 +179,7 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
 
   describe("from a diver holding two departures", () => {
     async function departure(title: string, startsAt: Date) {
-      const [trip] = await ctx.db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: ctx.shop.id,
-          title,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-          capacity: 8,
-        })
-        .returning();
-      if (!trip) throw new Error("trip missing");
+      const trip = await insertTrip(ctx.db, ctx.shop.id, { title, startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
       return trip;
     }
 

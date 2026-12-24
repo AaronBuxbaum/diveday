@@ -16,6 +16,7 @@ import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { clearDrysuitExperienceSeen, recordDrysuitExperienceSeen } from "./drysuit-experience";
+import { insertCard, insertPerson, insertUserAccount } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const NOTE = "Own DUI shell, three Breakwater shore dives in October";
@@ -34,18 +35,8 @@ async function ownerId() {
 /** A live staff account holding exactly these roles. */
 async function staffWith(name: string, role: "crew" | "captain" | "divemaster" | "instructor") {
   const { db, shop } = ctx;
-  const [row] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: name })
-    .returning();
-  if (!row) throw new Error("staff insert failed");
-  await db.insert(personRoles).values({ personId: row.id, role });
-  await db.insert(userAccounts).values({
-    personId: row.id,
-    email: `${row.id.slice(0, 8)}@example.com`,
-    hashedPassword: "x",
-    status: "active",
-  });
+  const row = await insertPerson(db, shop.id, { fullName: name, roles: [role] });
+  await insertUserAccount(db, row.id, { email: `${row.id.slice(0, 8)}@example.com` });
   return row.id;
 }
 
@@ -155,15 +146,7 @@ describe("drysuit experience seen (issue #2136)", () => {
     expect(await record(wet.id, by)).toEqual({ ok: false, reason: "not_recordable" });
 
     const carded = await dryDiver("Pending Pia");
-    await db.insert(cards).values({
-      kind: "specialty",
-      shopId: shop.id,
-      personId: carded.id,
-      specialty: "drysuit",
-      agency: "padi",
-      identifier: "DRY-1",
-      status: "pending",
-    });
+    await insertCard(db, { shopId: shop.id, personId: carded.id }, { kind: "specialty", specialty: "drysuit", agency: "padi", identifier: "DRY-1", status: "pending" });
     expect(await record(carded.id, by)).toEqual({ ok: false, reason: "not_recordable" });
     // A deleted card is not a card on file: recording is open again.
     await db

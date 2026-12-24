@@ -22,6 +22,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
 import { getMonthlyReport } from "./store";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -31,8 +32,7 @@ type TripStatus = "scheduled" | "cancelled";
 let seq = 0;
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("failed to insert person");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
@@ -72,18 +72,7 @@ async function makeTrip(
   title = "Trip",
   status: TripStatus = "scheduled",
 ): Promise<string> {
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity,
-      ...(status === "cancelled" ? calledOffColumns() : {}),
-    })
-    .returning();
-  if (!row) throw new Error("failed to insert trip");
+  const row = await insertTrip(db, shopId, { title, startsAt, endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000), capacity, ...(status === "cancelled" ? calledOffColumns() : {}) });
   return row.id;
 }
 
@@ -94,11 +83,7 @@ async function makeBooking(
   personId: string,
   status: BookingStatus = "booked",
 ): Promise<string> {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status })
-    .returning();
-  if (!row) throw new Error("failed to insert booking");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status });
   return row.id;
 }
 

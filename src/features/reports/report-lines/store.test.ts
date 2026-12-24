@@ -26,6 +26,7 @@ import { fileScopedEmptyContext } from "@/test/db";
 import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 
 /**
  * The Reports page's line-by-line money, package dives owed and returning
@@ -45,47 +46,23 @@ let seq = 0;
 
 async function freshShop(db: AppDb) {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Lines Shop", slug: `lines-shop-${seq}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [owner] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Owner Person" })
-    .returning();
-  if (!owner) throw new Error("person insert failed");
+  const shop = await insertShop(db, { name: "Lines Shop", slug: `lines-shop-${seq}`, timezone: "UTC" });
+  const owner = await insertPerson(db, shop.id, { fullName: "Owner Person" });
   return { shopId: shop.id, personId: owner.id };
 }
 
 async function person(db: AppDb, shopId: string, name: string) {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("person insert failed");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, courseId: string | null = null) {
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity: 10,
-      courseId,
-    })
-    .returning();
-  if (!row) throw new Error("trip insert failed");
+  const row = await insertTrip(db, shopId, { title: "Two-Tank Reef", startsAt, endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000), capacity: 10, courseId });
   return row.id;
 }
 
 async function book(db: AppDb, shopId: string, tripId: string, personId: string) {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status: "booked" })
-    .returning();
-  if (!row) throw new Error("booking insert failed");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status: "booked" });
   return row.id;
 }
 

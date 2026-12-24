@@ -8,6 +8,7 @@ import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
 import { claimPartySeat, issuePartySeatClaims } from "./store";
+import { insertShop, insertTrip } from "@/test/rows";
 
 /**
  * Two people claiming one party seat at once.
@@ -28,23 +29,9 @@ const HOUR_MS = 60 * 60 * 1000;
 
 async function partySeat(db: AppDb, throughGroup: boolean) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Claims ${suffix}`, slug: `claims-${suffix}`, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, { name: `Claims ${suffix}`, slug: `claims-${suffix}`, timezone: "America/New_York" });
   const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      capacity: 8,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shop.id, { title: "Two-Tank Reef", startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
   const party = await createBookingParty(db, [
     {
       actor: "public",

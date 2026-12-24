@@ -14,6 +14,7 @@ import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { DIVE_SITE_IMPORT_COLUMNS, prepareDiveSiteImport } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
+import { insertPerson, insertShop } from "@/test/rows";
 
 function shapedLandmarks(
   row: ReturnType<typeof prepareDiveSiteImport>["rows"][number] | undefined,
@@ -420,11 +421,7 @@ describe("the dive-site importer", () => {
     vi.stubEnv("MEDIA_PUBLIC_URL_BASE", "https://media.example.com");
     try {
       const { db, shop } = ctx;
-      const [other] = await db
-        .insert(shops)
-        .values({ name: "Other Reef", slug: "other-reef-photos", timezone: "America/New_York" })
-        .returning();
-      if (!other) throw new Error("shop insert failed");
+      const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-photos", timezone: "America/New_York" });
       const [site] = await db
         .select({ id: diveSites.id })
         .from(diveSites)
@@ -622,16 +619,8 @@ describe("the dive-site importer", () => {
  */
 async function bareShopContext(slug: string) {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Reef Divers", slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [staff] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Importer", email: `${slug}@example.com` })
-    .returning();
-  if (!staff) throw new Error("person insert failed");
+  const shop = await insertShop(db, { name: "Bare Reef Divers", slug, timezone: "America/New_York" });
+  const staff = await insertPerson(db, shop.id, { fullName: "Importer", email: `${slug}@example.com` });
   return { db, shop, staffId: staff.id };
 }
 

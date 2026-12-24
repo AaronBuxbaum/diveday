@@ -23,6 +23,7 @@ import {
   previewIntegrationBackfill,
   runIntegrationBackfill,
 } from "./integration-backfill";
+import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const DAY = 86_400_000;
@@ -346,11 +347,7 @@ describe("integration backfill (issue #2606)", () => {
   it("never reads or fans out for another shop's integration", async () => {
     const f = await priced();
     await completedCheckout(f, 2);
-    const [other] = await f.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-backfill", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(f.db, { name: "Other Reef", slug: "other-reef-backfill", timezone: "America/New_York" });
     const theirs = await connect(other.id, "zapier");
 
     // Our shop id with their integration, and their shop id with ours.

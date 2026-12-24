@@ -7,6 +7,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { getIncidentExport, getTripLogPage } from "./incident-export";
+import { insertShop } from "@/test/rows";
 
 it("pairs screen portraits by roster identity while leaving the evidence document unchanged", async () => {
   const { db, shop } = await seededShopContext();
@@ -89,10 +90,7 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
       personId: owner.id,
     }),
   ).toEqual({ allowed: true, doc: null, crewPhotos: [] });
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other", slug: "log-photo-other", timezone: "UTC" })
-    .returning();
+  const other = await insertShop(db, { name: "Other", slug: "log-photo-other", timezone: "UTC" });
   const startsAt = nowDate();
   const tripOther = await createTrip(db, {
     shopId: other.id,

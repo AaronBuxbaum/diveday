@@ -18,6 +18,7 @@ import {
 } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { sendInterestReply } from "./interest-replies";
 import { INTEREST_REPLY_DAILY_CAP } from "./interest-reply";
+import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`). A real shop, so mail is not held
@@ -383,11 +384,7 @@ describe("sendInterestReply", () => {
    */
   it("never reaches another shop's request, in either direction", async () => {
     const { db, shop, id, staff } = await openRequest({ email: "priya@example.com" });
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-2555", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, { name: "Rival Reef", slug: "rival-reef-2555", timezone: "America/New_York" });
     const rivalLead = await addInterest(db, rival.id, {
       interest: "Wreck dive",
       email: "rival-lead@example.com",

@@ -11,6 +11,7 @@ import {
   getMonthDeparturesWithEmptySeats,
   getTripOpenSeatsDebrief,
 } from "./store";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 
 /**
  * The db half of the open-seats debrief; the rules are
@@ -38,14 +39,8 @@ async function departure(
   });
   if (!trip) throw new Error("trip not created");
   for (let seat = 0; seat < input.booked; seat += 1) {
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: `Open Seat Diver ${seat}` })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("person not created");
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId, tripId: trip.id, personId: person.id });
+    const person = await insertPerson(db, shopId, { fullName: `Open Seat Diver ${seat}` });
+    await insertBooking(db, { shopId, tripId: trip.id, personId: person.id });
   }
   return trip;
 }
@@ -92,11 +87,7 @@ describe("comparableDepartures", () => {
 
   it("never reaches into another shop's runs of the same title", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-open-seats", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-open-seats", timezone: "UTC" });
     const short = await departure(db, shop.id, { daysAgo: 1, capacity: 4, booked: 1 });
     await departure(db, other.id, { daysAgo: 7, capacity: 1, booked: 1 });
     expect((await comparableDepartures(db, shop.id, [short])).get(short.id)).toBeNull();
@@ -162,11 +153,7 @@ describe("getMonthDeparturesWithEmptySeats", () => {
       .update(tripsWithDeleted)
       .set({ deletedAt: NOW })
       .where(eq(tripsWithDeleted.id, deleted.id));
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-empty-seats", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop");
+    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-empty-seats", timezone: "UTC" });
     await departure(db, other.id, { daysAgo: 1, capacity: 6, booked: 0 });
     expect(await getMonthDeparturesWithEmptySeats(db, shop.id, window, NOW)).toEqual({
       departures: 0,

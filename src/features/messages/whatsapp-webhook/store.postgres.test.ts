@@ -5,14 +5,12 @@ import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import type { WhatsAppDeliveryEvent } from "./rules";
 import { readWhatsAppDeliveredUsage, recordWhatsAppDeliveredUsage } from "./store";
+import { insertShop } from "@/test/rows";
 
 describePostgres("WhatsApp delivered usage concurrent callbacks", () => {
   it("records one unit when two connections deliver the same provider callback", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Accounting", slug: randomUUID(), timezone: "UTC" })
-      .returning();
+    const shop = await insertShop(pg.db, { name: "Accounting", slug: randomUUID(), timezone: "UTC" });
     const phoneNumberId = randomUUID();
     const now = nowDate();
     await pg.db.insert(shopWhatsappAccounts).values({

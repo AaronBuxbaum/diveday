@@ -35,6 +35,7 @@ import {
   setWeeklyDigestChoice,
   type WeeklyDigestShop,
 } from "./store";
+import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -124,10 +125,7 @@ describe("who gets the Monday email", () => {
 
   it("never writes another shop's account", async () => {
     const { db, owner } = await context();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: "elsewhere-digest", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, { name: "Elsewhere", slug: "elsewhere-digest", timezone: "UTC" });
     expect(
       await setWeeklyDigestChoice(db, {
         shopId: other.id,

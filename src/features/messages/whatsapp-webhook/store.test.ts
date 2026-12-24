@@ -7,6 +7,7 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { parseWhatsAppDeliveryEvents } from "./rules";
 import { readWhatsAppDeliveredUsage, recordWhatsAppDeliveredUsage } from "./store";
+import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 function event(overrides: Record<string, unknown> = {}) {
@@ -66,10 +67,7 @@ describe("delivered WhatsApp accounting", () => {
     await recordWhatsAppDeliveredUsage(db, shop.id, old);
     await db.delete(shopWhatsappAccounts).where(eq(shopWhatsappAccounts.shopId, shop.id));
     advanceClock(10_000);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "New number owner", slug: "new-number-owner", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, { name: "New number owner", slug: "new-number-owner", timezone: "UTC" });
     await account(db, other.id);
     await recordWhatsAppDeliveredUsage(db, other.id, old);
     expect(
@@ -147,10 +145,7 @@ describe("delivered WhatsApp accounting", () => {
   it("rechecks the number and WABA against the shop and scopes readers", async () => {
     const { db, shop } = ctx;
     await account(db, shop.id);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-wa", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, { name: "Other", slug: "other-wa", timezone: "UTC" });
     await recordWhatsAppDeliveredUsage(db, other.id, event());
     await recordWhatsAppDeliveredUsage(db, shop.id, { ...event(), wabaId: "other-waba" });
     expect(await db.select().from(whatsAppDeliveredUsage)).toEqual([]);

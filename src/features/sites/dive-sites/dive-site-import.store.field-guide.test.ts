@@ -20,6 +20,7 @@ import {
 } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedCsv, exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
+import { insertPerson, insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -140,16 +141,8 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
     const [theirs] = await listDiveSites(victim.db, victim.shop.id);
     if (!theirs) throw new Error("expected a seeded dive site");
     const before = await listDiveSiteCreatures(victim.db, victim.shop.id, theirs.id);
-    const [attacker] = await victim.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "import-guides-attacker", timezone: "UTC" })
-      .returning();
-    if (!attacker) throw new Error("shop insert failed");
-    const [staff] = await victim.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: attacker.id, fullName: "Attacker", email: "attacker@example.com" })
-      .returning();
-    if (!staff) throw new Error("person insert failed");
+    const attacker = await insertShop(victim.db, { name: "Other Reef", slug: "import-guides-attacker", timezone: "UTC" });
+    const staff = await insertPerson(victim.db, attacker.id, { fullName: "Attacker", email: "attacker@example.com" });
 
     // The file claims the victim's site id for its own row, then names it again.
     const summary = await commitDiveSiteImport(
@@ -263,16 +256,8 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
 
 async function bareShopContext(slug: string) {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Reef Divers", slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [staff] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Importer", email: `${slug}@example.com` })
-    .returning();
-  if (!staff) throw new Error("person insert failed");
+  const shop = await insertShop(db, { name: "Bare Reef Divers", slug, timezone: "America/New_York" });
+  const staff = await insertPerson(db, shop.id, { fullName: "Importer", email: `${slug}@example.com` });
   return { db, shop, staffId: staff.id };
 }
 

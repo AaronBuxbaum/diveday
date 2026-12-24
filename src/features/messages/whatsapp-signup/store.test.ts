@@ -14,6 +14,7 @@ import { shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { callArgs } from "@/test/mock-calls";
 import { completeWhatsAppSignup } from "./store";
+import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -83,11 +84,7 @@ function signup(
 }
 
 async function siblingShop(db: AppDb, slug: string) {
-  const [sibling] = await db
-    .insert(shops)
-    .values({ name: "Sibling Shop", slug, timezone: "UTC" })
-    .returning();
-  if (!sibling) throw new Error("second shop insert failed");
+  const sibling = await insertShop(db, { name: "Sibling Shop", slug, timezone: "UTC" });
   return sibling;
 }
 

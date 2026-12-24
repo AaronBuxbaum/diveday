@@ -12,6 +12,7 @@ import {
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { shopFirstBooking } from "./first-booking";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -20,11 +21,7 @@ const NOW = new Date("2026-09-01T14:00:00.000Z");
 
 async function freshShop(slug: string, { fresh = false } = {}) {
   const db = fresh ? (await seededShopContext()).db : ctx.db;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Shop ${slug}`, slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("test shop insert failed");
+  const shop = await insertShop(db, { name: `Shop ${slug}`, slug, timezone: "America/New_York" });
   return { db, shopId: shop.id };
 }
 
@@ -48,13 +45,8 @@ async function aSeat(
   fullName: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ) {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("test person insert failed");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId: person.id, status })
-    .returning();
-  if (!booking) throw new Error("test booking insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
+  const booking = await insertBooking(db, { shopId, tripId, personId: person.id }, { status });
   return booking;
 }
 
@@ -181,11 +173,7 @@ describe("shopFirstBooking", () => {
     const { db, shopId } = await freshShop("first-booking-imported");
     const trip = await aDeparture(db, shopId, new Date("2026-09-05T12:30:00.000Z"));
     const booking = await aSeat(db, shopId, trip.id, "Ravi Chandra");
-    const [imported] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Yara Halabi" })
-      .returning();
-    if (!imported) throw new Error("test person insert failed");
+    const imported = await insertPerson(db, shopId, { fullName: "Yara Halabi" });
     await db.insert(priorVisits).values({
       shopId,
       personId: imported.id,

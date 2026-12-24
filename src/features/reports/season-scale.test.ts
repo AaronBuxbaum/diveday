@@ -8,6 +8,7 @@ import { seasonStartInstant } from "@/lib/reports/season";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { seasonScale } from "./season-scale";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -25,11 +26,7 @@ const SEASON = seasonStartInstant(NOW, ZONE, { month: 1, day: 1 });
 
 async function freshShop(slug: string) {
   const db = ctx.db;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Shop ${slug}`, slug, timezone: ZONE })
-    .returning();
-  if (!shop) throw new Error("test shop insert failed");
+  const shop = await insertShop(db, { name: `Shop ${slug}`, slug, timezone: ZONE });
   return { db, shopId: shop.id };
 }
 
@@ -53,13 +50,8 @@ async function aSeat(
   fullName: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ) {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("test person insert failed");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId: person.id, status })
-    .returning();
-  if (!booking) throw new Error("test booking insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
+  const booking = await insertBooking(db, { shopId, tripId, personId: person.id }, { status });
   return booking;
 }
 
@@ -204,11 +196,7 @@ describe("seasonScale", () => {
     // season departure must not take this shop's first boat away, and a
     // neighbour's divers must not count toward this shop's hundred.
     const { db, shopId } = await freshShop("season-tenant-isolation");
-    const [neighbour] = await db
-      .insert(shops)
-      .values({ name: "Neighbour", slug: "season-neighbour", timezone: ZONE })
-      .returning();
-    if (!neighbour) throw new Error("neighbor insert failed");
+    const neighbour = await insertShop(db, { name: "Neighbour", slug: "season-neighbour", timezone: ZONE });
     const theirs = await aDeparture(db, neighbour.id, new Date("2026-06-10T14:00:00.000Z"));
     await aSeat(db, neighbour.id, theirs.id, "Someone Else");
     await aDeparture(db, shopId, new Date("2026-07-21T15:00:00.000Z"));

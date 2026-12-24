@@ -18,6 +18,7 @@ import {
   listSafetyDrills,
   recordSafetyDrill,
 } from "./safety-drills";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -66,11 +67,7 @@ describe("recordSafetyDrill", () => {
   it("refuses somebody who may not see the Safety tab", async () => {
     const { db, shop } = ctx;
     const { today } = await cast();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ada" })
-      .returning();
-    if (!diver) throw new Error("person insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName: "Ada" });
     await expect(
       recordSafetyDrill(db, {
         shopId: shop.id,
@@ -136,11 +133,7 @@ describe("recordSafetyDrill", () => {
     const { db, shop } = ctx;
     const before = await db.select().from(safetyDrills).where(eq(safetyDrills.shopId, shop.id));
     const { ownerId, today } = await cast();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ada" })
-      .returning();
-    if (!diver) throw new Error("person insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName: "Ada" });
     await expect(
       recordSafetyDrill(db, {
         shopId: shop.id,
@@ -189,15 +182,8 @@ describe("lastSafetyDrills and deleteSafetyDrill", () => {
   it("names who deleted a drill, not who logged it", async () => {
     const { db, shop } = ctx;
     const { ownerId, today } = await cast();
-    const [manager] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Mia", email: "mia.drills@shop.example" })
-      .returning();
-    if (!manager) throw new Error("person insert failed");
-    await db.insert(personRoles).values({ personId: manager.id, role: "manager" });
-    await db
-      .insert(userAccounts)
-      .values({ personId: manager.id, email: "mia.drills@shop.example" });
+    const manager = await insertPerson(db, shop.id, { fullName: "Mia", email: "mia.drills@shop.example", roles: ["manager"] });
+    await insertUserAccount(db, manager.id, { email: "mia.drills@shop.example" });
     const drill = await recordSafetyDrill(db, {
       shopId: shop.id,
       recordedByPersonId: ownerId,
@@ -240,11 +226,7 @@ describe("lastSafetyDrills and deleteSafetyDrill", () => {
       participantIds: [],
     });
     if (!made.ok) throw new Error("drill not recorded");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-drills", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, { name: "Other", slug: "other-drills", timezone: "America/New_York" });
     await expect(
       deleteSafetyDrill(db, { shopId: other.id, personId: ownerId, drillId: made.id }),
     ).resolves.toBe(false);

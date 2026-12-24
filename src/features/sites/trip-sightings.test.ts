@@ -20,6 +20,7 @@ import {
   recordTripSighting,
   siteSightings,
 } from "./trip-sightings";
+import { insertShop } from "@/test/rows";
 
 const NOW = new Date("2026-09-10T15:00:00Z");
 
@@ -502,11 +503,7 @@ describe("siteSightings", () => {
 
   it("never lets one shop's reef speak for another's", async () => {
     const { db, shop, owner, site } = await reefFixture();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-sightings", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, { name: "Other Shop", slug: "other-shop-sightings", timezone: "UTC" });
     const trip = await departure(db, shop.id, "Two-tank reef", 2);
     await recordTripSighting(db, {
       shopId: shop.id,

@@ -24,6 +24,7 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { getIncidentExport } from "./incident-export";
+import { insertShop } from "@/test/rows";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
 
@@ -265,11 +266,7 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
 
   it("adversarial: another shop's trip id resolves to null, not to a document", async () => {
     const { db, shop, staff } = await exportContext();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-incident", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, { name: "Rival Reef", slug: "rival-reef-incident", timezone: "America/New_York" });
     const startsAt = new Date(nowDate().getTime() + 30 * 24 * 60 * 60 * 1000);
     const rivalTrip = await createTrip(db, {
       shopId: rival.id,

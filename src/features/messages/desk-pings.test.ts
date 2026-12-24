@@ -14,6 +14,7 @@ import {
   setAfterHoursPingChoice,
   setShopDeskHours,
 } from "./desk-pings";
+import { insertShop } from "@/test/rows";
 
 /**
  * **The desk is pinged when divers write in after hours**: the shop's own hours decide "after", the
@@ -387,11 +388,7 @@ describe("sendTrailingDeskPings", () => {
       origin: ORIGIN,
       provider: recorder().provider,
     });
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Desk", slug: `other-desk-${randomUUID()}`, timezone: ZONE })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, { name: "Other Desk", slug: `other-desk-${randomUUID()}`, timezone: ZONE });
     const soon = new Date(NIGHT.getTime() + 10 * 60_000);
     const filed = await recordInboundMessage(db, {
       shopId: other.id,

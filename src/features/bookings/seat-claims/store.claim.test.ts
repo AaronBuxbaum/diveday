@@ -26,6 +26,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { claimPartySeat, getClaimPageData, issuePartySeatClaims } from "./store";
+import { insertCard } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -319,17 +320,7 @@ describe("claimPartySeat", () => {
       email: "cass@example.com",
     });
     if (!carded) throw new Error("diver setup failed");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: carded.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: carded.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "C-claim-1",
-      status: "verified",
-    });
+    await insertCard(db, { shopId: shop.id, personId: carded.id }, { reviewedAt: nowDate(), reviewedByPersonId: carded.id, kind: "level", agency: "padi", level: "open_water", identifier: "C-claim-1", status: "verified" });
 
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
     const outcome = await claimPartySeat(db, {
@@ -358,17 +349,7 @@ describe("claimPartySeat", () => {
     const { db, shop, open } = await seededContext();
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);
     await demandOf(db, shop.id, open.id, "advanced_open_water");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: lead.personId,
-      kind: "level",
-      shopId: shop.id,
-      personId: lead.personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: "C-claim-oracle",
-      status: "verified",
-    });
+    await insertCard(db, { shopId: shop.id, personId: lead.personId }, { reviewedAt: nowDate(), reviewedByPersonId: lead.personId, kind: "level", agency: "padi", level: "open_water", identifier: "C-claim-oracle", status: "verified" });
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
     // The organizer holds a seat on this trip and an Open Water card.
     const outcome = await claimPartySeat(db, {
@@ -396,17 +377,7 @@ describe("claimPartySeat", () => {
       email: "rita@example.com",
     });
     if (!carded) throw new Error("diver setup failed");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: carded.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: carded.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "C-claim-rider",
-      status: "verified",
-    });
+    await insertCard(db, { shopId: shop.id, personId: carded.id }, { reviewedAt: nowDate(), reviewedByPersonId: carded.id, kind: "level", agency: "padi", level: "open_water", identifier: "C-claim-rider", status: "verified" });
 
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
     const outcome = await claimPartySeat(db, {
@@ -471,17 +442,7 @@ describe("claimPartySeat", () => {
     });
     if (!organizer || !student) throw new Error("diver setup failed");
     for (const person of [organizer, student]) {
-      await db.insert(cards).values({
-        reviewedAt: nowDate(),
-        reviewedByPersonId: person.id,
-        kind: "level",
-        shopId: shop.id,
-        personId: person.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `C-${person.id.slice(0, 8)}`,
-        status: "verified",
-      });
+      await insertCard(db, { shopId: shop.id, personId: person.id }, { reviewedAt: nowDate(), reviewedByPersonId: person.id, kind: "level", agency: "padi", level: "open_water", identifier: `C-${person.id.slice(0, 8)}`, status: "verified" });
     }
     const party = await createBookingParty(db, [
       {

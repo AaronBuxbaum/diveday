@@ -18,6 +18,7 @@ import {
   offerBookingHandoffByEmail,
   readKnownDiver,
 } from "./store";
+import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -124,11 +125,7 @@ describe("booking handoff", () => {
 
   it("answers only for its own shop", async () => {
     const { db, shop, bookingId } = await fixture();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-handoff", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-handoff", timezone: "America/New_York" });
     const issued = await issueBookingHandoff(db, { shopId: shop.id, bookingId, now: NOW });
     if (!issued) throw new Error("expected a handoff");
     expect(

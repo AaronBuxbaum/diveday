@@ -10,6 +10,7 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
+import { insertPerson } from "@/test/rows";
 
 /**
  * **The night-before email says when it's safe to fly**
@@ -92,11 +93,7 @@ describe("sendDueReminders and the fly-safe hours", () => {
 
   it("does not attach the original address to a different person after an in-flight reassignment", async () => {
     const { db, shop, reef, bookingId } = await reminderContext();
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Other Diver", email: "other-diver@example.com" })
-      .returning();
-    if (!other) throw new Error("other person missing");
+    const other = await insertPerson(db, shop.id, { fullName: "Other Diver", email: "other-diver@example.com" });
     const provider: NotificationProvider = {
       async send(value) {
         if (value.kind === "trip_reminder_24h" && value.bookingId === bookingId) {

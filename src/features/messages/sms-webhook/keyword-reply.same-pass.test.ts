@@ -8,6 +8,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { handleSmsKeyword } from "./keyword-reply";
+import { insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 const PHONE = "+13055550909";
@@ -33,17 +34,7 @@ it("does not guess between a weekend's two boats reminded by the same reminder r
     ["Sunday Wreck", 5],
   ] as const) {
     const startsAt = new Date(run.getTime() + daysOut * DAY_MS);
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title,
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-        capacity: 8,
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
+    const trip = await insertTrip(db, shop.id, { title, startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
     const party = await createBookingParty(db, [
       {
         actor: "staff",

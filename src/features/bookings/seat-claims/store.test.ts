@@ -21,6 +21,7 @@ import {
   issuePartySeatClaims,
   partySeatsKeptAfterLeadCancel,
 } from "./store";
+import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -386,11 +387,7 @@ describe("issuePartySeatClaims", () => {
   it("walks nothing for a lead booking id presented against the wrong shop", async () => {
     const { db, shop, open } = await seededContext();
     const { lead } = await bookParty(db, shop.id, open.id);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop setup failed");
+    const other = await insertShop(db, { name: "Other Shop", slug: "other-shop", timezone: "UTC" });
     expect(
       await issuePartySeatClaims(db, { shopId: other.id, leadBookingId: lead.bookingId }),
     ).toEqual([]);
