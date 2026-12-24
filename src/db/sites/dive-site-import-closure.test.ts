@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { diveSites, peopleWithRemoved, shops } from "@/db/schema";
+import { diveSites } from "@/db/schema";
 import {
   DIVE_SITE_IMPORT_COLUMNS,
   prepareDiveSiteImport,
@@ -8,19 +8,19 @@ import {
 import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-import.store";
 import { buildCsv } from "@/lib/records/export";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 
 async function bareContext() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Reef Divers", slug: "import-closure", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [staff] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Importer", email: "import-closure@example.com" })
-    .returning();
-  if (!staff) throw new Error("person insert failed");
+  const shop = await insertShop(db, {
+    name: "Bare Reef Divers",
+    slug: "import-closure",
+    timezone: "America/New_York",
+  });
+  const staff = await insertPerson(db, shop.id, {
+    fullName: "Importer",
+    email: "import-closure@example.com",
+  });
   return { db, shop, staffId: staff.id };
 }
 
