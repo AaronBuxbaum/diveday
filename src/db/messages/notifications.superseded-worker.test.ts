@@ -76,6 +76,21 @@ describe("a retry worker that overran its lease", () => {
     expect(await queueRow()).toMatchObject({ status: "sent", providerMessageId: "late" });
   });
 
+  it("still counts its failure when erasure took the row and nobody else holds it", async () => {
+    const slow: NotificationProvider = {
+      async send() {
+        await ctx.db
+          .delete(notificationSendQueue)
+          .where(eq(notificationSendQueue.shopId, ctx.shop.id));
+        return { status: "failed", retryable: false, errorCode: "rejected" };
+      },
+    };
+
+    await expect(drainNotificationRetries(ctx.db, { provider: slow })).resolves.toMatchObject({
+      failed: 1,
+    });
+  });
+
   it("loses the row at the instant its grace ends", async () => {
     const lockedUntil = new Date(nowMs() - LOCK_GRACE_MS);
     await ctx.db

@@ -73,7 +73,12 @@ export async function settleClaimedRetry(
       ),
     )
     .returning({ id: notificationSendQueue.id });
-  return settled.length > 0;
+  if (settled.length > 0) return true;
+  const erased = !(await db.$count(
+    notificationSendQueue,
+    eq(notificationSendQueue.id, claimed.id),
+  ));
+  return erased;
 }
 
 /**
