@@ -30,7 +30,16 @@ describe("MarketingNav", () => {
     // The session's database read is still out: a cookies() read queued
     // behind it is the one Next refused once the response had closed.
     expect(requestLocale).toHaveBeenCalledTimes(1);
-    answerSession({ user: { shopSlug: "blue-mantis" } });
+    answerSession({
+      user: {
+        personId: "person-1",
+        shopId: "shop-1",
+        shopSlug: "blue-mantis",
+        roles: ["owner"],
+        name: "Test Owner",
+        email: "owner@example.com",
+      },
+    });
     const element = await nav;
     expect(element.props).toMatchObject({ shopSlug: "blue-mantis", locale: "es-ES" });
   });

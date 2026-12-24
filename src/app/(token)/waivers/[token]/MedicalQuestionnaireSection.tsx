@@ -26,11 +26,7 @@ export function MedicalQuestionnaireSection({
 }) {
   return (
     <section id="medical-questionnaire">
-      <QuestionnaireProgress
-        total={primaryQuestionCount}
-        labelTemplateOne={t.raw("waiver.questionsAnsweredOne")}
-        labelTemplateOther={t.raw("waiver.questionsAnsweredOther")}
-      >
+      <QuestionnaireProgress total={primaryQuestionCount}>
         <SectionHeading>{questionnaire.title}</SectionHeading>
         {/* The published form's directions paragraph used to sit here. It
               asked the diver to memorise which question numbers carry an
@@ -47,15 +43,8 @@ export function MedicalQuestionnaireSection({
           questionnaire={questionnaire}
           courtesy={courtesy}
           initialResponses={draftResponses}
-          copy={{
-            yesLabel: t("waiver.answerYes"),
-            noLabel: t("waiver.answerNo"),
-            referralReassurance: t("waiver.yesReassurance"),
-            followUpReassurance: t("waiver.yesOpensFollowUps"),
-            outcomeClear: t("waiver.outcomeClear"),
-            outcomeReferral: t("waiver.outcomeReferral"),
-            outcomeFollowUpsOpen: t("waiver.outcomeFollowUpsOpen"),
-          }}
+          yes={t("waiver.answerYes")}
+          no={t("waiver.answerNo")}
         />
       </QuestionnaireProgress>
     </section>
