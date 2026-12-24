@@ -19,24 +19,16 @@
   },
   "comment-total": {
     "//": "Counted comment lines under each folder of src, under e2e and in the non-test .mjs files of scripts. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
-    "//absorbed": [
-      {
-        "why": "the seven money, roll call and group link fixes (#5564) landed on main before this layer",
-        "files": {
-          "src/db": "29078 -> 29085"
-        }
-      }
-    ],
     "e2e": 9923,
     "scripts": 9220,
     "src": 426,
-    "src/app": 29451,
+    "src/app": 29438,
     "src/components": 8280,
-    "src/db": 29085,
-    "src/features": 21391,
+    "src/db": 28898,
+    "src/features": 21342,
     "src/i18n": 2367,
-    "src/lib": 21180,
-    "src/test": 2913,
+    "src/lib": 21177,
+    "src/test": 2910,
     "src/worker": 561
   },
   "component-state": {
@@ -374,7 +366,7 @@
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 983,
-    "src/db/safety/fly-safe-correction.ts": 985,
+    "src/db/safety/fly-safe-correction.ts": 984,
     "src/db/safety/incident-reports.ts": 1398,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1411,
@@ -602,14 +594,13 @@
     "src/db/export/index.ts#loadShopExportContext": 295,
     "src/db/export/index.ts#loadShopExportCounts": 284,
     "src/db/messages/notifications/dispatch.ts#dispatchQueuedRetry": 245,
-    "src/db/messages/notifications/drain.ts#drainRetry": 164,
     "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 246,
     "src/db/money/checkouts/start.ts#startBookingCheckout": 254,
     "src/db/money/orders/counter.ts#recordCounterOrder": 180,
     "src/db/money/orders/settle.ts#applyOrderUpdate": 186,
     "src/db/money/refunds/external.ts#applyStripeChargeRefund": 162,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 228,
-    "src/db/safety/fly-safe-correction.ts#sendFlySafeCorrections": 265,
+    "src/db/safety/fly-safe-correction.ts#sendFlySafeCorrections": 262,
     "src/db/seed/boat-at-sea.ts#writeTheRecord": 177,
     "src/db/seed/bookings.ts#seedBookings": 250,
     "src/db/seed/booth-shop-certified.ts#seedShopCertified": 228,
@@ -688,7 +679,7 @@
     "src/features/money/pricing-volume.ts#closePricingMonth": 154,
     "src/features/money/trip-credit/store.ts#redeemWithAuthority": 177,
     "src/features/people/diver-status.ts#buildDiverStatus": 152,
-    "src/features/people/identity-repoint.ts#repointInTransaction": 237,
+    "src/features/people/identity-repoint.ts#repointInTransaction": 236,
     "src/features/records/anonymize/erase.ts#anonymizeDiver": 153,
     "src/features/records/import/import-evidence.ts#writeEvidence": 267,
     "src/features/records/import/store.ts#commitContactImport": 289,

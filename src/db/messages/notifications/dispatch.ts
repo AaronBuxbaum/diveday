@@ -6,7 +6,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
-import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
+import { shops, trips, waiverRecords } from "@/db/schema";
 import {
   type Notification,
   type NotificationDelivery,
@@ -26,10 +26,13 @@ import { recordIndependentWaiverDelivery, recordNotificationDelivery } from "./d
 import { rearmLostFlySafePayload } from "./drain-checks";
 import { UNREADABLE_RETRY_MAX_ATTEMPTS } from "./drainable";
 import {
+  type ClaimedRetry,
+  HANDLES_DROPPED,
   logSendAbandoned,
   RETRY_QUEUE_MAX_ATTEMPTS,
   retryDueAt,
   sendAttemptsOf,
+  settleClaimedRetry,
   thrownErrorDetail,
 } from "./queue";
 import { withShopSender } from "./send";
@@ -43,7 +46,7 @@ export async function dispatchQueuedRetry(
     senders,
     now,
   }: {
-    claimed: typeof notificationSendQueue.$inferSelect;
+    claimed: ClaimedRetry;
     notification: Notification;
     provider: NotificationProvider;
     senders: Map<string, NotificationSender | undefined>;
@@ -290,11 +293,11 @@ export async function dispatchQueuedRetry(
 /** Record an independent waiver retry only while its durable subject is live. */
 export async function settleIndependentWaiverRetry(
   db: AppDb,
-  claimed: typeof notificationSendQueue.$inferSelect,
+  claimed: ClaimedRetry,
   notification: Extract<Notification, { kind: "waiver_request" }>,
   delivery: NotificationDelivery,
   trackingRecorded: boolean,
-): Promise<"sent" | "queued" | "failed" | null> {
+): Promise<"sent" | "queued" | "failed" | "superseded" | null> {
   const personId = claimed.recipientPersonId;
   if (!personId) return null;
   return withErasureCoordinatedPersonSend(
@@ -305,99 +308,65 @@ export async function settleIndependentWaiverRetry(
         await recordIndependentWaiverDelivery(tx, notification, delivery, personId);
       }
       if (delivery.status === "sent") {
-        await tx
-          .update(notificationSendQueue)
-          .set({
-            status: "sent",
-            payloadSealed: null,
-            recipientEmail: null,
-            subjectEmail: null,
-            subjectPhone: null,
-            bookingId: null,
-            recipientPersonId: null,
-            recipientTripId: null,
-            lockedUntil: null,
-            providerMessageId: delivery.providerMessageId,
-            httpStatus: null,
-            errorCode: null,
-            lastError: null,
-            updatedAt: nowDate(),
-          })
-          .where(eq(notificationSendQueue.id, claimed.id));
-        return "sent";
+        const settled = await settleClaimedRetry(tx, claimed, {
+          status: "sent",
+          payloadSealed: null,
+          ...HANDLES_DROPPED,
+          providerMessageId: delivery.providerMessageId,
+          httpStatus: null,
+          errorCode: null,
+          lastError: null,
+        });
+        return settled ? "sent" : "superseded";
       }
       if (
         delivery.status === "failed" &&
         delivery.retryable &&
         sendAttemptsOf(claimed) < RETRY_QUEUE_MAX_ATTEMPTS
       ) {
-        await tx
-          .update(notificationSendQueue)
-          .set({
-            status: "queued",
-            lockedUntil: null,
-            nextAttemptAt: retryDueAt(delivery),
-            httpStatus: delivery.httpStatus ?? null,
-            errorCode: delivery.errorCode ?? null,
-            lastError: delivery.detail ?? null,
-            updatedAt: nowDate(),
-          })
-          .where(eq(notificationSendQueue.id, claimed.id));
-        return "queued";
+        const settled = await settleClaimedRetry(tx, claimed, {
+          status: "queued",
+          nextAttemptAt: retryDueAt(delivery),
+          httpStatus: delivery.httpStatus ?? null,
+          errorCode: delivery.errorCode ?? null,
+          lastError: delivery.detail ?? null,
+        });
+        return settled ? "queued" : "superseded";
       }
-      await tx
-        .update(notificationSendQueue)
-        .set({
-          status: "failed",
-          payloadSealed: null,
-          recipientEmail: null,
-          subjectEmail: null,
-          subjectPhone: null,
-          bookingId: null,
-          recipientPersonId: null,
-          recipientTripId: null,
-          lockedUntil: null,
-          httpStatus: delivery.status === "failed" ? (delivery.httpStatus ?? null) : null,
-          errorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
-          lastError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
-          updatedAt: nowDate(),
-        })
-        .where(eq(notificationSendQueue.id, claimed.id));
-      return "failed";
+      const settled = await settleClaimedRetry(tx, claimed, {
+        status: "failed",
+        payloadSealed: null,
+        ...HANDLES_DROPPED,
+        httpStatus: delivery.status === "failed" ? (delivery.httpStatus ?? null) : null,
+        errorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
+        lastError: delivery.status === "failed" ? (delivery.detail ?? null) : null,
+      });
+      return settled ? "failed" : "superseded";
     },
   );
 }
 
 export async function parkUnreadableQueuedPayload(
   db: AppDb,
-  claimed: typeof notificationSendQueue.$inferSelect,
-): Promise<void> {
+  claimed: ClaimedRetry,
+): Promise<boolean> {
   const recoveryAttempts = claimed.recoveryAttempts + 1;
   const parkIsFinal = recoveryAttempts >= UNREADABLE_RETRY_MAX_ATTEMPTS;
   if (parkIsFinal) await rearmLostFlySafePayload(db, claimed.shopId, claimed.idempotencyKey);
-  await db
-    .update(notificationSendQueue)
-    .set({
-      status: "failed",
-      lockedUntil: null,
-      nextAttemptAt: nextDailyTickAtOrAfter(nowDate()),
-      errorCode: "sealed_payload_unreadable",
-      lastError: null,
-      recoveryAttempts,
-      ...(parkIsFinal
-        ? {
-            payloadSealed: null,
-            recipientEmail: null,
-            subjectEmail: null,
-            subjectPhone: null,
-            bookingId: null,
-            recipientPersonId: null,
-            recipientTripId: null,
-          }
-        : {}),
-      updatedAt: nowDate(),
-    })
-    .where(eq(notificationSendQueue.id, claimed.id));
+  const settled = await settleClaimedRetry(db, claimed, {
+    status: "failed",
+    nextAttemptAt: nextDailyTickAtOrAfter(nowDate()),
+    errorCode: "sealed_payload_unreadable",
+    lastError: null,
+    recoveryAttempts,
+    ...(parkIsFinal
+      ? {
+          payloadSealed: null,
+          ...HANDLES_DROPPED,
+        }
+      : {}),
+  });
+  if (!settled) return false;
   if (parkIsFinal) {
     logSendAbandoned({
       reason: "payload_unreadable",
@@ -411,4 +380,5 @@ export async function parkUnreadableQueuedPayload(
       recoveryAttemptsLeft: UNREADABLE_RETRY_MAX_ATTEMPTS - recoveryAttempts,
     });
   }
+  return true;
 }

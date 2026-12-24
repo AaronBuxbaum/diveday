@@ -183,6 +183,7 @@ export const RULE_FILES = {
     "timeLastOrder",
     "statedPick",
     "pagedOffset",
+    "leaseColumn",
     "bookingLinkDoor",
     "db-mocks",
     "migrations",
