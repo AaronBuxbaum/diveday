@@ -181,7 +181,7 @@ it("reads the month and edits nothing: the bookkeeper's settings live in Setting
         amountCents: 90_000,
         currency: "usd",
         status: "paid",
-        arrivalDate: "2026-08-12",
+        arrivalDate: new Date("2026-08-12T12:00:00Z"),
         coveredFrom: null,
         coveredTo: null,
         feeCents: 3_100,
