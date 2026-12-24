@@ -15,7 +15,7 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { setupRequestForRetention } from "@/test/retention-setup-request";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { setBookingPayment } from "@/test/seat-payment";
 import { activityRetentionDays, RETENTION_DAYS } from "./rules";
 import { pruneExpiredRecords } from "./store";

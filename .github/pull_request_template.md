@@ -20,7 +20,7 @@
 
 ## Rules changed
 
-<!-- "none" unless this PR deletes or weakens a test, changes a test's expected answer, lowers a coverage floor, raises a ratchet, or edits a check, the CI workflow, a lint or test setting, or the agent rules. Then one or two plain sentences: what got looser and why that is safe. Aaron reads this, not the diff. CI's "Rules changed" step (scripts/check-referee-edits.mjs) reads it. -->
+<!-- "none" unless this PR deletes or weakens a test, changes a test's expected answer, lowers a coverage floor, adds a `<tag>-ok:` exception, or edits a check, the CI workflow, a lint or test setting, or the agent rules. Then one or two plain sentences: what got looser and why that is safe. Aaron reads this, not the diff. CI's "Rules changed" step (scripts/check-referee-edits.mjs) reads it. -->
 
 ## Reviews launched
 

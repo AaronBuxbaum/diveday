@@ -33,8 +33,6 @@ describe("which comment lines count", () => {
       "// biome-ignore lint/suspicious/noExplicitAny: the vendor type is wrong",
       "// @ts-expect-error the fixture is partial on purpose",
       "// @vitest-environment jsdom",
-      " * @guard comments",
-      "// @rule domain",
       "// 20261119-offline-roll-call-review",
       "// Marks replay in order: H-20260815-no-legacy.",
     ].join("\n");
@@ -45,6 +43,14 @@ describe("which comment lines count", () => {
     const tag = "// effect-ok: over the limit when the rule was set";
     expect(countComments(tag, DECISIONS, "src/app/a/page.tsx")).toBe(0);
     expect(countComments("// effect-ok", DECISIONS, "src/app/a/page.tsx")).toBe(1);
+  });
+
+  it("leaves a check script's own registration lines uncounted, and nothing else like them", () => {
+    const header = "// @guard comments\n// @rule domain\n// @guard-off the runner";
+    expect(countComments(header, DECISIONS, "scripts/check-comments.mjs")).toBe(0);
+    expect(countComments(header, DECISIONS, "src/app/a/page.tsx")).toBe(3);
+    const prose = "// @rule of thumb: this works around the retry bug";
+    expect(countComments(prose, DECISIONS, "scripts/check-comments.mjs")).toBe(1);
   });
 
   it("counts a tag no guard reads in that file", () => {

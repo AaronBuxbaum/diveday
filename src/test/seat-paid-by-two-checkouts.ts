@@ -1,6 +1,6 @@
 import { and, eq, sum } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
 import {
   applyInvoicePaid,
@@ -11,19 +11,13 @@ import {
 import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import {
-  bookings,
-  checkoutBookingsOfEitherPurpose,
-  checkoutsOfEitherPurpose,
-  collectionEntries,
-  orders,
-} from "@/db/schema";
+import { bookings, collectionEntries, fareCheckouts, orders } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
-import type { ShopCurrency } from "@/lib/money/money";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 export const DEPOSIT_CENTS = 3_000;
@@ -77,56 +71,6 @@ const balanceInvoicing: InvoicingProvider = {
     return { status: "sent" };
   },
 };
-
-export async function openSeatCheckout(
-  db: DbExecutor,
-  input: {
-    shopId: string;
-    tripId: string;
-    bookingIds: readonly string[];
-    cents: number;
-    isDeposit: boolean;
-    accountId: string;
-    sessionId: string;
-    paymentIntentId: string;
-    currency?: ShopCurrency;
-    settledAt?: Date;
-  },
-) {
-  const totalCents = input.cents * input.bookingIds.length;
-  const settled = input.settledAt && {
-    status: "completed" as const,
-    completedAt: input.settledAt,
-    settledTotalCents: totalCents,
-  };
-  const [checkout] = await db
-    .insert(checkoutsOfEitherPurpose)
-    .values({
-      ...settled,
-      expiresAt: new Date("2099-01-01T00:00:00Z"),
-      shopId: input.shopId,
-      tripId: input.tripId,
-      currency: input.currency ?? "usd",
-      amountPerDiverCents: input.cents,
-      totalCents,
-      taxCents: 0,
-      isDeposit: input.isDeposit,
-      stripeAccountId: input.accountId,
-      stripeSessionId: input.sessionId,
-      stripePaymentIntentId: input.paymentIntentId,
-    })
-    .returning();
-  if (!checkout) throw new Error("checkout not opened");
-  await db.insert(checkoutBookingsOfEitherPurpose).values(
-    input.bookingIds.map((bookingId) => ({
-      shopId: input.shopId,
-      checkoutId: checkout.id,
-      bookingId,
-      tripCents: input.cents,
-    })),
-  );
-  return checkout;
-}
 
 const intentOf = (name: CheckoutName) => `pi_two_${name}`;
 
@@ -242,7 +186,7 @@ export async function seatPaidByTwoCheckouts(
     },
     seat: (on = db) => getBookingPayment(on, shopId, seated.bookingId),
     refundedOn: async (name, on = db) => {
-      const table = byInvoice(name) ? orders : checkoutsOfEitherPurpose;
+      const table = byInvoice(name) ? orders : fareCheckouts;
       const [row] = await on
         .select({ cents: table.refundedCents })
         .from(table)

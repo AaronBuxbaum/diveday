@@ -15,7 +15,7 @@ import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payment
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { setBookingPayment } from "@/test/seat-payment";
 import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 import { refundOrder } from "./orders";
@@ -569,5 +569,34 @@ describePostgres("booking refunds under real concurrency", () => {
       .where(eq(fareCheckouts.id, charge.id));
     expect(after?.refundedCents).toBe(36_000);
     expect(await seatsWhoseSourcesDisagree(pg.db)).toEqual([]);
+  });
+
+  it("holds the seat before the checkout when it writes a refund down", async () => {
+    const pg = await postgresTestDb();
+    const { shopId, bookingId } = await paidPartyOfTwo(pg.db);
+    let arrived!: () => void;
+    const asked = new Promise<void>((resolve) => {
+      arrived = resolve;
+    });
+    let answer!: () => void;
+    const open = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const checkout = countingCheckout({ arrive: () => arrived(), open });
+    const refund = refundBookingOnShopCancellation(
+      pg.connect(),
+      { shopId, bookingId },
+      checkout.provider,
+    );
+    await asked;
+    const gate = await holdRowLock(pg, bookingRowLock(bookingId));
+    answer();
+    await waitForLockWaiters(pg.db, 1);
+    const free = await pg.db.execute<{ id: string }>(
+      sql`select id from booking_checkouts where shop_id = ${shopId} for update skip locked`,
+    );
+    await gate.release();
+    expect((await refund).status).toBe("refunded");
+    expect(free.rows).toHaveLength(1);
   });
 });

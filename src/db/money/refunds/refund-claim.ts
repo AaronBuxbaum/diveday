@@ -196,7 +196,7 @@ async function checkoutHasUnreconciledReversal(
 }
 
 export async function lockCheckout(tx: AppTransaction, shopId: string, checkoutId: string | null) {
-  if (!checkoutId) return;
+  if (!checkoutId) return; // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
   await tx
     .select({ id: checkoutsOfEitherPurpose.id })
     .from(checkoutsOfEitherPurpose)
