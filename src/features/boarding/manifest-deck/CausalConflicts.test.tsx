@@ -5,12 +5,15 @@ import {
   controls,
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { instance } from "@/test/narrow";
 import { hasRollCallConflict, RollCallConflicts } from "./CausalConflicts";
 import type { OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
 import { offlineTripView } from "./trip-view";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -106,17 +109,21 @@ describe("a saved copy's conflicting marks", () => {
 
   it("words a not-aboard mark as did not board at departure", () => {
     render(<RollCallConflicts view={conflictedView()} controls={controls()} />);
-    expect(panel().getByText("Did not board")).toBeVisible();
+    expect(panel().getByText(staff("manifest.conflicts.ashore"))).toBeVisible();
     expect(panel().queryByText("Not back aboard")).toBeNull();
     expect(panel().getByRole("button", { name: "Confirm did not board" })).toBeVisible();
-    expect(panel().queryByRole("button", { name: "Confirm not back aboard" })).toBeNull();
+    expect(
+      panel().queryByRole("button", { name: staff("manifest.conflicts.confirmMissing") }),
+    ).toBeNull();
   });
 
   it("words a not-aboard mark as not back aboard after a dive", () => {
     render(<RollCallConflicts view={conflictedView("after_dive_1")} controls={controls()} />);
     expect(panel().getByText("Not back aboard")).toBeVisible();
-    expect(panel().queryByText("Did not board")).toBeNull();
-    expect(panel().getByRole("button", { name: "Confirm not back aboard" })).toBeVisible();
+    expect(panel().queryByText(staff("manifest.conflicts.ashore"))).toBeNull();
+    expect(
+      panel().getByRole("button", { name: staff("manifest.conflicts.confirmMissing") }),
+    ).toBeVisible();
     expect(panel().queryByRole("button", { name: "Confirm did not board" })).toBeNull();
   });
 
@@ -165,7 +172,7 @@ describe("an answer inside the deck", () => {
         attention={<RollCallConflicts view={view} controls={ctx} />}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Review reports" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.review") }));
     return ctx;
   }
 
@@ -173,9 +180,9 @@ describe("an answer inside the deck", () => {
     let settle: (value: false) => void = () => {};
     deck(vi.fn(() => new Promise<false>((resolve) => (settle = resolve))));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeDisabled();
     await act(async () => settle(false));
-    expect(screen.getByRole("button", { name: "Find a person" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("manifest.deck.find") })).toBeEnabled();
   });
 
   it("shows a queued answer as saved here, waiting for signal", async () => {
@@ -189,7 +196,7 @@ describe("an answer inside the deck", () => {
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
     expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
-    expect(screen.getByText("On this phone · sends with signal")).toBeVisible();
+    expect(screen.getByText(staff("manifest.deck.pendingReceipt"))).toBeVisible();
   });
 
   it("shows a sent answer's own time and no waiting line", async () => {
@@ -203,7 +210,7 @@ describe("an answer inside the deck", () => {
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
     expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
-    expect(screen.queryByText("On this phone · sends with signal")).toBeNull();
+    expect(screen.queryByText(staff("manifest.deck.pendingReceipt"))).toBeNull();
     expect(document.querySelector('time[datetime="2026-08-01T12:05:00.000Z"]')).toBeTruthy();
   });
 

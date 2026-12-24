@@ -4,11 +4,14 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAFETY_TOAST_MS } from "@/components/Toast";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { SnagAnswer, SnagNoteForm } from "./BoatSnagControls";
 import { DeckCountForm } from "./DeckCountForm";
 import { PreDepartureCheckList } from "./PreDepartureCheckList";
 import { SeenGroup } from "./SeenGroup";
+
+const staff = staffTranslator("en-US");
 
 const REFUSED = "That didn’t save. Try it again.";
 const radio = { id: "radio", label: "Radio check" };
@@ -57,8 +60,12 @@ describe("a manifest save refused twice says so twice", () => {
       <SnagNoteForm items={[radio]} action={async () => ({ ok: false, reason })} />,
       "Save note",
       () => {
-        fireEvent.change(screen.getByLabelText("Which item?"), { target: { value: "radio" } });
-        fireEvent.change(screen.getByLabelText("What’s wrong?"), { target: { value: "Crackles" } });
+        fireEvent.change(screen.getByLabelText(staff("trips.preDepartureCheck.noteItemLabel")), {
+          target: { value: "radio" },
+        });
+        fireEvent.change(screen.getByLabelText(staff("trips.preDepartureCheck.noteLabel")), {
+          target: { value: "Crackles" },
+        });
       },
       reason === "note_invalid" ? "Write what’s wrong, up to 280 characters." : REFUSED,
     );
@@ -81,7 +88,7 @@ describe("a manifest save refused twice says so twice", () => {
       <DeckCountForm action={error} counted={8} max={99} />,
       "Save count",
       () =>
-        fireEvent.change(screen.getByLabelText("Heads counted on deck, crew included"), {
+        fireEvent.change(screen.getByLabelText(staff("manifest.deckCount.label")), {
           target: { value: "8" },
         }),
       "That didn’t save. Check your connection and tap again.",

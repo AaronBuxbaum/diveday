@@ -6,6 +6,8 @@ import { renderStaff } from "@/test/staff-intl";
 import { PrintedStage } from "./PrintedStage";
 import { StageStrip, type StageStripFacts } from "./StageStrip";
 
+const staff = staffTranslator("en-US");
+
 /**
  * **The crew's control on a safety surface** — ADR
  * 20260904-reef-all-the-way-down, decision 2, Budget rule 4.
@@ -108,7 +110,9 @@ describe("StageStrip", () => {
       );
       if (current !== "home") fireEvent.click(screen.getByRole("button", { name: "Home" }));
       if (current !== "home")
-        expect(screen.getByRole("button", { name: "Mark home anyway" })).toBeVisible();
+        expect(
+          screen.getByRole("button", { name: staff("manifest.stage.homeConfirm") }),
+        ).toBeVisible();
       expect(container.querySelectorAll("svg, img, canvas")).toHaveLength(0);
       for (const element of Array.from(container.querySelectorAll("[class]"))) {
         drawn.push(...(element.getAttribute("class") ?? "").split(/\s+/));
@@ -152,7 +156,7 @@ describe("the stage on paper", () => {
         current="boarding"
       />,
     );
-    const region = screen.getByRole("region", { name: "Where the boat is" });
+    const region = screen.getByRole("region", { name: staff("manifest.stage.legend") });
     expect(region).toHaveTextContent("Boarding");
     expect(region).toHaveTextContent("Keiko Tanaka · 7:04 AM");
     expect(region.querySelectorAll("button, form, input")).toHaveLength(0);
@@ -204,10 +208,9 @@ describe("StageStrip on the way home with a roll call open", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "Dive 2 not counted. If it was called off, set the plan to 1 dive.",
     );
-    expect(screen.getByRole("link", { name: "Change the plan" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/trip-1?view=edit#dives",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("manifest.checkpointGap.setPlan") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1?view=edit#dives");
     expect(screen.getByRole("link", { name: "Open roll call" })).toBeInTheDocument();
   });
 
@@ -255,7 +258,7 @@ describe("StageStrip: Home with the last count open", () => {
     renderStaff(<StageStrip action={action} {...confirming} current="heading_in" />);
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Mark home anyway" }));
+      fireEvent.click(screen.getByRole("button", { name: staff("manifest.stage.homeConfirm") }));
     });
     await waitFor(() => expect(said).toEqual(["home"]));
   });

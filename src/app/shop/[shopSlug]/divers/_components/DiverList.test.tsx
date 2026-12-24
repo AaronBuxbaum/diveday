@@ -10,9 +10,12 @@ import type { DiverFilter, DiverSort } from "@/features/people/divers/roster";
 // The list drives the URL as you type, so it reaches for the app router.
 
 import type { ComponentProps } from "react";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo, router } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { DiverList, type RosterRow } from "./DiverList";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/divers"));
 
@@ -129,7 +132,7 @@ describe("DiverList empty state", () => {
    */
   it("offers the full add-a-diver form while the search box is empty", () => {
     renderList();
-    expect(screen.getByText("No divers on file yet")).toBeInTheDocument();
+    expect(screen.getByText(staff("divers.list.noDiversOnFile"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add diver" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/divers?add=1",
@@ -148,23 +151,22 @@ describe("DiverList empty state", () => {
 
   it("offers a bulk import to whoever may run one", () => {
     renderList();
-    expect(screen.getByRole("link", { name: "Import your divers" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/settings/import",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("divers.list.emptyImportAction") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/settings/import");
   });
 
   it("hides the import door from whoever may not — no disabled control, no explanation", () => {
     renderList({ importHref: null });
-    expect(screen.queryByRole("link", { name: "Import your divers" })).toBeNull();
+    expect(screen.queryByRole("link", { name: staff("divers.list.emptyImportAction") })).toBeNull();
     expect(screen.queryByText(/spreadsheet/i)).toBeNull();
   });
 
   it("offers the way back out or to add the typed diver when search narrowed to nothing", () => {
     renderList({ query: "nobody" });
-    expect(screen.getByText("No divers match this view")).toBeInTheDocument();
+    expect(screen.getByText(staff("divers.list.noDiversMatchView"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add diver" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Show all divers" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: staff("divers.list.emptyShowAll") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/divers",
     );
@@ -175,7 +177,9 @@ describe("DiverList empty state", () => {
     const topGap = (element: Element | null) =>
       [...(element?.classList ?? [])].filter((token) => /^m[ty]-/.test(token));
     renderList({ query: "nobody" });
-    const card = screen.getByRole("heading", { name: "No divers match this view" }).parentElement;
+    const card = screen.getByRole("heading", {
+      name: staff("divers.list.noDiversMatchView"),
+    }).parentElement;
     cleanup();
     renderList({ rows: [rosterRow()] });
     const ledger = screen.getByRole("list").closest(".flex-col");
@@ -189,7 +193,9 @@ describe("DiverList empty state", () => {
     expect(container.querySelectorAll("[id^='roster-letter-']")).toHaveLength(0);
     expect(screen.queryByRole("list")).toBeNull();
     // The one heading that should be there, so this cannot pass by rendering nothing at all.
-    expect(screen.getByRole("heading", { name: "No divers on file yet" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: staff("divers.list.noDiversOnFile") }),
+    ).toBeInTheDocument();
   });
 
   /**
@@ -198,7 +204,7 @@ describe("DiverList empty state", () => {
    */
   it("swaps the quick-add for the full form when the search is cleared, without moving either", () => {
     renderList({ query: "nobody" });
-    const search = screen.getByRole("searchbox", { name: "Search divers" });
+    const search = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
     expect(screen.getByRole("button", { name: "Add diver" })).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: "" } });
@@ -219,9 +225,12 @@ describe("DiverList empty state", () => {
    */
   it("leaves no horizontal travel on the search row, in the markup or the stylesheet", () => {
     const { container } = renderList({ query: "" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search divers" }), {
-      target: { value: "Nora" },
-    });
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }),
+      {
+        target: { value: "Nora" },
+      },
+    );
     expect(container.querySelectorAll("[class*='animate-slide']")).toHaveLength(0);
 
     // Comments stripped first: the block left where these rules stood names
@@ -243,7 +252,7 @@ describe("DiverList empty state", () => {
    */
   it("stands the search box level with whichever Add diver door is showing", () => {
     renderList({ query: "" });
-    const search = screen.getByRole("searchbox", { name: "Search divers" });
+    const search = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
     expect(search).toHaveClass("min-h-12");
     expect(search).not.toHaveClass("min-h-11");
     expect(screen.getByRole("link", { name: "Add diver" })).toHaveClass("min-h-12", "text-base");
@@ -254,8 +263,10 @@ describe("DiverList empty state", () => {
 
   it("treats a built-in view chip as narrowing too, not as an empty roster", () => {
     renderList({ filter: "needs_attention" });
-    expect(screen.getByText("No divers match this view")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Show all divers" })).toBeInTheDocument();
+    expect(screen.getByText(staff("divers.list.noDiversMatchView"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: staff("divers.list.emptyShowAll") }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -367,7 +378,7 @@ describe("DiverList ledger", () => {
   /** One match and Enter goes straight to the record — the counter's fast path. */
   it("opens the only match on Enter", () => {
     renderList({ rows: [rosterRow()], total: 1, query: "Mira" });
-    const input = screen.getByRole("searchbox", { name: "Search divers" });
+    const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(router.push).toHaveBeenCalledWith("/shop/blue-mantis/divers/person-2");
   });
@@ -376,19 +387,23 @@ describe("DiverList ledger", () => {
 describe("DiverList roster views", () => {
   it("hides the view chips over a day-one empty roster — controls with nothing to govern", () => {
     renderList();
-    expect(screen.queryByRole("navigation", { name: "Diver views" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: staff("divers.list.viewsAriaLabel") }),
+    ).toBeNull();
     // Narrowed-to-nothing is a different state: the chips are how you widen
     // back out, so the row stays.
     cleanup();
     renderList({ filter: "missing_contact" });
-    expect(screen.getByRole("navigation", { name: "Diver views" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") }),
+    ).toBeInTheDocument();
   });
 
   it("offers the day's three questions over the roster, then the way back to a removal", () => {
     // A view chip is active so the row renders (the roster itself is empty in
     // this fixture; see the day-one test above for the hidden state).
     renderList({ filter: "diving_today" });
-    const views = screen.getByRole("navigation", { name: "Diver views" });
+    const views = screen.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") });
     expect(
       [...views.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
@@ -410,7 +425,7 @@ describe("DiverList roster views", () => {
 
   it("hides the Deleted view from a staffer who may not restore — no chip, no explanation", () => {
     renderList({ filter: "diving_today", canRestore: false });
-    const views = screen.getByRole("navigation", { name: "Diver views" });
+    const views = screen.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") });
     expect([...views.querySelectorAll("a")].map((link) => link.textContent)).toEqual([
       "All divers",
       "Diving today",
@@ -427,11 +442,13 @@ describe("DiverList roster views", () => {
       sort: "last_dived",
       rows: [rosterRow({ personId: "p-1", fullName: "Zed Last", letter: "Z" })],
     });
-    const views = screen.getByRole("navigation", { name: "Diver views" });
+    const views = screen.getByRole("navigation", { name: staff("divers.list.viewsAriaLabel") });
     expect(views.querySelector("a")?.getAttribute("href")).toBe(
       "/shop/blue-mantis/divers?sort=last_dived",
     );
-    expect(screen.getByRole("heading", { name: "Most recent dive first" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: staff("divers.list.lastDivedGroup") }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Z" })).toBeNull();
   });
 });
@@ -498,7 +515,7 @@ describe("DiverList removed view", () => {
     vi.useFakeTimers();
     try {
       renderList({ filter: "diving_today" });
-      const input = screen.getByRole("searchbox", { name: "Search divers" });
+      const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
       fireEvent.change(input, { target: { value: "priya" } });
       fireEvent.click(screen.getByRole("link", { name: "Needs you" }));
       act(() => {
@@ -515,7 +532,7 @@ describe("DiverList removed view", () => {
     vi.useFakeTimers();
     try {
       renderList({ rows: [rosterRow()] });
-      const input = screen.getByRole("searchbox", { name: "Search divers" });
+      const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
 
       // Type a name; the row for it is already rendered, so the staffer can
       // reach it without waiting for the search to commit.
@@ -547,7 +564,7 @@ describe("DiverList removed view", () => {
           </a>
         ),
       });
-      const input = screen.getByRole("searchbox", { name: "Search divers" });
+      const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
       fireEvent.change(input, { target: { value: "Mira" } });
 
       fireEvent.click(screen.getByRole("link", { name: "Next" }));
@@ -573,7 +590,7 @@ describe("DiverList removed view", () => {
         rows: [],
         pager: <a href="/shop/blue-mantis/divers?page=2">Next</a>,
       });
-      const input = screen.getByRole("searchbox", { name: "Search divers" });
+      const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
       fireEvent.change(input, { target: { value: "Mira" } });
       fireEvent.click(screen.getByRole("link", { name: "Next" }));
       act(() => {
@@ -601,7 +618,7 @@ describe("DiverList removed view", () => {
         canRestore: false,
       };
       const view = renderStaff(<DiverList {...props} query="" />);
-      const input = screen.getByRole("searchbox", { name: "Search divers" });
+      const input = screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") });
 
       // The staffer searches; the debounce fires and commits `?q=mateo` to
       // the URL. The server render for it is now in flight.
@@ -617,10 +634,9 @@ describe("DiverList removed view", () => {
       view.rerender(<DiverList {...props} query="mateo" />);
 
       expect(input).toHaveValue("");
-      expect(screen.getByRole("link", { name: "All divers" })).toHaveAttribute(
-        "href",
-        "/shop/blue-mantis/divers",
-      );
+      expect(
+        screen.getByRole("link", { name: staff("divers.list.viewAllDivers") }),
+      ).toHaveAttribute("href", "/shop/blue-mantis/divers");
 
       // Once the pending clear lands, the sync is welcome again.
       act(() => {

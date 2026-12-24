@@ -7,6 +7,8 @@ import { aStationClose } from "@/test/day-spine";
 import type { EveningReading } from "./DaySpine";
 import { EveningReadings, TomorrowFromTonight } from "./TomorrowFromTonight";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 describe("TomorrowFromTonight", () => {
@@ -18,7 +20,7 @@ describe("TomorrowFromTonight", () => {
         t={staffTranslator("en-US")}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Tomorrow from tonight" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: staff("closeout.loadOut.heading") })).toBeTruthy();
     expect(
       screen.getByText(
         "42 tanks to fill (36 air, 6 nitrox) · 29 rental pieces to pick · 2 departures",
@@ -68,7 +70,7 @@ describe("TomorrowFromTonight", () => {
       t: staffTranslator("en-US"),
     };
     const { rerender } = render(<EveningReadings evening={reading(false)} {...props} />);
-    expect(screen.getByRole("heading", { name: "Tomorrow from tonight" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: staff("closeout.loadOut.heading") })).toBeTruthy();
     const takings = () => document.getElementById("day-takings-label");
     expect(takings()).toBeNull();
     rerender(<EveningReadings evening={reading(true)} {...props} />);

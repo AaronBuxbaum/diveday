@@ -319,7 +319,7 @@ describe("where the boat is, on the packet's paper (review dde-b 4)", () => {
     const { container } = render(
       <PrintedStage t={t} recordedLine={recordedLine} current="underway" />,
     );
-    expect(container).toHaveTextContent("Where the boat is");
+    expect(container).toHaveTextContent(t("manifest.stage.legend"));
     expect(container).toHaveTextContent("Underway");
     expect(container).toHaveTextContent("Keiko Tanaka · 9:12 AM");
     // One word: the pressed tap's, never the list of taps.

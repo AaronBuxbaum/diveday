@@ -2,11 +2,14 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { ConditionsLine } from "./ConditionsLine";
 import type { AutomatedForecast } from "./types";
+
+const diver = diverTranslator("en-US");
 
 /**
  * What a diver reads about the day, in one line above the form: never the marine model's raw output
@@ -52,14 +55,14 @@ function renderAutomated(
 describe("ConditionsLine — the automated marine outlook", () => {
   it("reads the sea out instead of measuring it out", () => {
     renderAutomated();
-    expect(screen.getByText("Light chop")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.seaState.light_chop"))).toBeInTheDocument();
     expect(screen.queryByText(/0\.7 m/)).not.toBeInTheDocument();
     expect(screen.queryByText(/7 s period/)).not.toBeInTheDocument();
   });
 
   it("reads the wind out as a diver reading rather than raw numbers", () => {
     renderAutomated(automated({ wind: { speedKnots: 18, gustsKnots: 24, direction: "e" } }));
-    expect(screen.getByText("Breezy")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.windState.breezy"))).toBeInTheDocument();
     expect(screen.queryByText(/18 kt/)).not.toBeInTheDocument();
   });
 
@@ -67,7 +70,7 @@ describe("ConditionsLine — the automated marine outlook", () => {
     renderAutomated(
       automated({ surface: { waveHeightMeters: 0.7, waveDirection: "e", wavePeriodSeconds: 4 } }),
     );
-    expect(screen.getByText("Choppy")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.seaState.choppy"))).toBeInTheDocument();
   });
 
   it("says nothing about visibility, which this source does not have", () => {
@@ -116,7 +119,7 @@ describe("ConditionsLine — the automated marine outlook", () => {
 describe("ConditionsLine — the separators", () => {
   it("keeps each dot with the reading after it, and clips the one that starts a line", () => {
     renderAutomated();
-    const item = screen.getByText("Light chop").parentElement;
+    const item = screen.getByText(diver("trip.seaState.light_chop")).parentElement;
     expect(item).toHaveClass("inline-flex", "gap-x-2");
     const row = item?.parentElement;
     expect(row).toHaveClass("flex", "flex-wrap", "gap-x-2", "-ms-3");

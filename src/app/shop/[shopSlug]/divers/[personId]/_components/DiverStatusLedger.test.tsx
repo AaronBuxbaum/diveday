@@ -43,7 +43,7 @@ describe("an open item", () => {
     expect(
       screen.getByText("A certification record is waiting for verification."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Verify it" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.status.acts.verify") })).toHaveAttribute(
       "href",
       "#card-awaiting",
     );
@@ -90,13 +90,16 @@ describe("an open item", () => {
       orderId: "order-9",
     };
     renderLedger([row]);
-    expect(screen.getByRole("link", { name: "Collect" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.status.acts.collect") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/orders/order-9",
     );
     cleanup();
     renderLedger([{ ...row, orderId: undefined }]);
-    expect(screen.getByRole("link", { name: "Collect" })).toHaveAttribute("href", "#the-story");
+    expect(screen.getByRole("link", { name: t("divers.status.acts.collect") })).toHaveAttribute(
+      "href",
+      "#the-story",
+    );
   });
 
   it("sends a card an ended course should have produced to that session's roster (issue 2058)", () => {
@@ -111,10 +114,9 @@ describe("an open item", () => {
         courseTripId: "aow",
       },
     ]);
-    expect(screen.getByRole("link", { name: "Open the course’s divers" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/aow",
-    );
+    expect(
+      screen.getByRole("link", { name: t("divers.status.acts.openCourseRoster") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/aow");
   });
 
   /**
@@ -132,7 +134,10 @@ describe("an open item", () => {
     };
 
     renderLedger([row]);
-    expect(screen.getByRole("link", { name: "Add one" })).toHaveAttribute("href", "#edit-details");
+    expect(screen.getByRole("link", { name: t("divers.status.acts.editContact") })).toHaveAttribute(
+      "href",
+      "#edit-details",
+    );
   });
 
   /** **On a phone the sentence takes the row's whole width**. */
@@ -171,7 +176,7 @@ describe("an open item", () => {
         action: { labelKey: "divers.status.acts.sendWaiver", target: "send_waiver" },
       },
     ]);
-    const fix = screen.getByRole("link", { name: "Send the waiver" });
+    const fix = screen.getByRole("link", { name: t("divers.status.acts.sendWaiver") });
     expect(fix).toHaveClass("px-0", "min-h-11");
     expect(fix).not.toHaveClass("px-3");
   });
@@ -182,7 +187,7 @@ describe("an open item", () => {
       { kind: "waiver", tone: "danger", sentence: { key: "divers.status.waiverHeld" } },
     ]);
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("A medical answer is with a doctor for sign-off.")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.status.waiverHeld"))).toBeInTheDocument();
   });
 
   it("names the departure a blocker is bound to, in the shop's own zone", () => {
@@ -229,11 +234,11 @@ describe("a level the diver does not hold", () => {
       },
     ]);
     // One fact on the row, the card they hold one tap in.
-    expect(screen.getByText("Not certified for this trip.")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.file.notCertified"))).toBeInTheDocument();
     expect(
       screen.getByText("Advanced Open Water or higher. Their highest verified card is Open Water."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the booking" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.status.acts.openBooking") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/trips/trip-9#booking-booking-9",
     );
@@ -266,7 +271,7 @@ describe("a card blocker about one kind of card", () => {
         verifies: "level",
       },
     ]);
-    expect(screen.getByRole("link", { name: "Verify it" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.status.acts.verify") })).toHaveAttribute(
       "href",
       "#card-awaiting-level",
     );

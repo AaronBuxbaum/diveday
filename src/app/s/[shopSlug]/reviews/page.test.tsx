@@ -31,8 +31,11 @@ const { getShopRatingDistribution, getShopReviewAggregate, listPublishedShopRevi
   await import("@/features/after-the-dive/reviews/store");
 
 import { shopBySlugCached } from "@/features/platform/shops-cached";
+import { diverTranslator } from "@/i18n/messages";
 import { aShop } from "@/test/shop";
 import { default as PublicReviewsPage } from "./page";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -50,7 +53,7 @@ async function renderPage(page: number, pageCount: number) {
       searchParams: Promise.resolve({ page: String(page) }),
     }),
   );
-  return screen.getByRole("navigation", { name: "Review pages" });
+  return screen.getByRole("navigation", { name: diver("reviews.paginationLabel") });
 }
 
 describe("the public reviews archive's pager", () => {
@@ -88,7 +91,7 @@ describe("the public reviews archive's pager", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    expect(screen.queryByRole("navigation", { name: "Review pages" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: diver("reviews.paginationLabel") })).toBeNull();
   });
 });
 

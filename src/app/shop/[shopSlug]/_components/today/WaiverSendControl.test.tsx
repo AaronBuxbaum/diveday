@@ -7,6 +7,8 @@ import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import { staffTranslator } from "@/i18n/staff-messages";
 
+const staff = staffTranslator("en-US");
+
 // The control composes the `"use server"` action module — same treatment as
 // DaySpine.test.tsx. The hold resolves as already due, so a tap releases at
 // once and the outcome each test sets is what the control renders against.
@@ -191,7 +193,7 @@ describe("a booked seat that was not reached", () => {
     expect(status.innerHTML).not.toMatch(/\/ready\/|\/waivers\//);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Send by text" }));
+    await user.click(screen.getByRole("button", { name: staff("shared.waiverSend.sendByText") }));
     const formData = holdSendAction.mock.calls.at(-1)?.[0];
     if (!formData) throw new Error("hold was not asked for");
     expect(formData.get("channel")).toBe("sms");
@@ -215,7 +217,9 @@ describe("a booked seat that was not reached", () => {
     renderControl();
     await tapSend();
     expect(screen.getByRole("status")).toHaveTextContent("No email on file");
-    expect(screen.queryByRole("button", { name: "Send by text" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.waiverSend.sendByText") }),
+    ).toBeNull();
   });
 
   it("offers Sign at the counter on Today for a seat no text can reach (issue 4039)", async () => {
@@ -234,11 +238,12 @@ describe("a booked seat that was not reached", () => {
     };
     renderControl();
     await tapSend();
-    expect(screen.getByRole("link", { name: "Sign at the counter" })).toHaveAttribute(
-      "href",
-      "/shop/blue-reef/trips/trip-1/party/booking-1/waivers",
-    );
-    expect(screen.queryByRole("button", { name: "Send by text" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: staff("trips.partyWaiverQueue.counter") }),
+    ).toHaveAttribute("href", "/shop/blue-reef/trips/trip-1/party/booking-1/waivers");
+    expect(
+      screen.queryByRole("button", { name: staff("shared.waiverSend.sendByText") }),
+    ).toBeNull();
     cleanup();
     // The roster's row already links there, so its notice does not.
     render(
@@ -251,7 +256,9 @@ describe("a booked seat that was not reached", () => {
       />,
     );
     await tapSend();
-    expect(screen.queryByRole("link", { name: "Sign at the counter" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: staff("trips.partyWaiverQueue.counter") }),
+    ).toBeNull();
   });
 
   it("does not offer a text again after a text failed", async () => {
@@ -262,7 +269,9 @@ describe("a booked seat that was not reached", () => {
     };
     renderControl();
     await tapSend();
-    expect(screen.queryByRole("button", { name: "Send by text" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.waiverSend.sendByText") }),
+    ).toBeNull();
   });
 
   it("answers a Copy link tap on a seat with the reason and nothing to copy", async () => {

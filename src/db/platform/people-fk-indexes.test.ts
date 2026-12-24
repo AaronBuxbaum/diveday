@@ -5,28 +5,24 @@ import { unseededTestDb } from "@/test/db";
 import { insertCourse, insertShop } from "@/test/rows";
 
 /**
- * **Deleting a person probes every foreign key that names people**, and a
- * column with no index leading on it is probed by scanning the whole table,
- * every shop's rows. People are hard-deleted in two places: a demo shop's
- * cascade (`deleteDemoShopCascade`, nightly and inside "Try the live demo" at
- * the 200-demo cap) and `discardUnusedBuyer` on a refused public checkout.
- * Erasure anonymizes rather than deletes, so it never reaches this.
+ * **Deleting a person probes every foreign key that names people**, and one with no index
+ * leading on any of its columns is probed by scanning the table, every shop's rows. People are
+ * hard-deleted in two places: a demo shop's cascade (`deleteDemoShopCascade`) and
+ * `discardUnusedBuyer` on a refused public checkout. Erasure anonymizes, so it never gets here.
  *
- * An audit counted 120 of the 134 single-column people foreign
- * keys without a leading index (a `(shop_id, person_id)` composite serves a
- * shop's own reads, not that probe). Indexing all of them taxes every write
- * for a delete that happens to demo data, so the rule is narrower:
- *
- * - {@link MUST_LEAD} are the tables that grow with every shop's activity, and
- *   each keeps an index leading on its person column. Removing one fails here.
- * - {@link UNINDEXED_CEILING} is a ratchet on the rest: a new people foreign
- *   key arrives with its index, or this number goes up in review with a reason.
+ * - Every people foreign key has an index leading on one of its columns. A column that only
+ *   records who did something needs none: it is written once, read with its row, and its index
+ *   would tax every write. Its name says so ({@link SAYS_WHO_DID_IT}).
+ * - {@link MUST_FIND_THE_PERSON} are the tables that grow with every shop's activity, and each keeps an
+ *   index that finds the person: leading on the column, or on the shop and then the column.
  */
-const MUST_LEAD = [
+const SAYS_WHO_DID_IT = /_by_person_id$|[._](?:actor|author)_person_id$/;
+
+const MUST_FIND_THE_PERSON = [
   "activity_events.actor_person_id",
   "activity_events.subject_person_id",
   "bookings.person_id",
-  "certifications.person_id",
+  "cards.person_id",
   "executed_dives.recorded_by_person_id",
   "inbound_messages.person_id",
   "orders.person_id",
@@ -39,51 +35,42 @@ const MUST_LEAD = [
   "waiver_records.person_id",
 ];
 
-// 108 since batch 6: `booking_payments.recorded_by_person_id` and
-// `booking_payment_events.recorded_by_person_id` attribute a staffer's manual
-// Paid mark. Written once per mark, read by nothing that probes by person, so
-// an index would tax every payment write for a demo-data delete.
-// 109: `incident_reports.deleted_by_person_id` names who discarded a draft on
-// the departure log. Set once per discard on a table of a few rows a year, and
-// read by report, never by person.
-// 110: `gear_reservations.fill_recorded_by_person_id` names who
-// recorded a counter tank's fill. Written once per fill and read with the
-// reservation, never probed by person.
-// 111-112: `bookings.training_marked_by_person_id` and
-// `bookings.training_cleared_by_person_id` attribute a staffer's training
-// mark, for the same reason.
-// 113-116 with loop 5: `bookings.referred_in_by_person_id`,
-// `referral_form_by_person_id` and `referral_record_by_person_id` attribute a
-// referral student's marks, and `interests.charter_quoted_by_person_id` the
-// staffer who sent a charter quote. Each is written once per act and read
-// with its row, never probed by person.
-const UNINDEXED_CEILING = 116;
+type PeopleForeignKey = { column: string; person_served: boolean; any_leads: boolean };
 
-async function unindexedPeopleForeignKeys(db: AppDb): Promise<string[]> {
-  const { rows } = await db.execute<{ column: string }>(sql`
-    select c.conrelid::regclass::text || '.' || a.attname as column
+async function peopleForeignKeys(db: AppDb): Promise<PeopleForeignKey[]> {
+  const { rows } = await db.execute<PeopleForeignKey>(sql`
+    select c.conrelid::regclass::text || '.' || a.attname as column,
+           exists (select 1 from pg_index i
+                    where i.indrelid = c.conrelid
+                      and (i.indkey[0] = a.attnum
+                        or (i.indkey[0] = any(c.conkey) and i.indkey[1] = a.attnum))) as person_served,
+           exists (select 1 from pg_index i
+                    where i.indrelid = c.conrelid and i.indkey[0] = any(c.conkey)) as any_leads
       from pg_constraint c
-      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
      where c.contype = 'f'
        and c.confrelid = 'people'::regclass
-       and array_length(c.conkey, 1) = 1
-       and not exists (
-         select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]
-       )
+       and a.attname <> 'shop_id'
      order by 1
   `);
-  return rows.map((row) => row.column);
+  return rows;
 }
 
 describe("foreign keys to people", () => {
-  it("keep an index leading on the person column of every high-volume table", async () => {
-    const unindexed = await unindexedPeopleForeignKeys(await unseededTestDb());
-    expect(MUST_LEAD.filter((column) => unindexed.includes(column))).toEqual([]);
+  it("keep an index that finds the person on every high-volume table", async () => {
+    const keys = await peopleForeignKeys(await unseededTestDb());
+    const served = new Set(keys.filter((key) => key.person_served).map((key) => key.column));
+    expect(MUST_FIND_THE_PERSON.filter((column) => !served.has(column))).toEqual([]);
   });
 
-  it("do not grow the unindexed set past its ceiling", async () => {
-    const unindexed = await unindexedPeopleForeignKeys(await unseededTestDb());
-    expect(unindexed.length).toBeLessThanOrEqual(UNINDEXED_CEILING);
+  it("each have an index to be probed by, unless the column says who did something", async () => {
+    const keys = await peopleForeignKeys(await unseededTestDb());
+    expect(keys.length).toBeGreaterThan(100);
+    const scanned = keys.filter((key) => !key.any_leads && !SAYS_WHO_DID_IT.test(key.column));
+    expect(
+      scanned.map((key) => key.column),
+      "add an index leading on the column, or name it for who did it (`…_by_person_id`)",
+    ).toEqual([]);
   });
 });
 

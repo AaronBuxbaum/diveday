@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { type TripAlternative, TripAlternatives } from "./TripAlternatives";
+
+const diver = diverTranslator("en-US");
 
 /**
  * D01's surface: at most two other departures, each printing the visible fact that put it there.
@@ -63,10 +66,10 @@ describe("TripAlternatives", () => {
       />,
     );
     expect(screen.getByText("Benwood & French")).toBeInTheDocument();
-    expect(screen.getByText("The same site, another day")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.worthALook.sameSite"))).toBeInTheDocument();
     expect(screen.getByText("7 seats")).toBeInTheDocument();
     expect(screen.getByText("Macro Afternoon")).toBeInTheDocument();
-    expect(screen.getByText("The shop rates this site for beginners.")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.worthALook.gentler"))).toBeInTheDocument();
     expect(screen.getByText("4 seats")).toBeInTheDocument();
   });
 
@@ -79,7 +82,7 @@ describe("TripAlternatives", () => {
         locale={DEFAULT_DIVER_LOCALE}
       />,
     );
-    expect(screen.getByText("Also an afternoon boat")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.worthALook.alsoAfternoon"))).toBeInTheDocument();
   });
 
   it("carries the frame through to the departure it offers", () => {
@@ -104,7 +107,7 @@ describe("TripAlternatives", () => {
         locale={DEFAULT_DIVER_LOCALE}
       />,
     );
-    expect(screen.getByText("The same site, earlier that day")).toBeTruthy();
-    expect(screen.queryByText("The same site, another day")).toBeNull();
+    expect(screen.getByText(diver("booking.worthALook.sameSiteEarlier"))).toBeTruthy();
+    expect(screen.queryByText(diver("booking.worthALook.sameSite"))).toBeNull();
   });
 });

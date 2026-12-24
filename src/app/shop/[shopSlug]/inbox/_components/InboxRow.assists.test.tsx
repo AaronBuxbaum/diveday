@@ -65,7 +65,7 @@ describe("a message Claude has read, while the shop's assists are on", () => {
   it("says what it asks and that it is urgent, and keeps the diver's own words", () => {
     renderRow(vi.fn());
     expect(screen.getByText(/Ich muss leider absagen/)).toBeInTheDocument();
-    expect(screen.getByText("Urgent")).toBeInTheDocument();
+    expect(screen.getByText(t("assistsFront.inbox.urgent"))).toBeInTheDocument();
     expect(screen.getByText(/Wants to cancel/)).toBeInTheDocument();
     expect(
       screen.getByText("In German: Unfortunately I have to cancel, my flight is canceled."),
@@ -81,7 +81,7 @@ describe("a message Claude has read, while the shop's assists are on", () => {
     await userEvent.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: "Draft response" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Reply by email" })).toBeVisible();
+    expect(screen.getByRole("link", { name: t("inbox.replyByEmail") })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     expect(menu).toHaveFocus();
     expect(draft).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ describe("a message Claude has read, while the shop's assists are on", () => {
       screen.getByRole("button", { name: "More for the message from Lena Vogel" }),
     );
     expect(screen.queryByRole("button", { name: "Draft response" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Reply by email" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("inbox.replyByEmail") })).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:"),
     );
@@ -111,7 +111,7 @@ describe("the same message while the assists are dark", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "More for the message from Lena Vogel" }),
     );
-    expect(screen.queryByText("Urgent")).toBeNull();
+    expect(screen.queryByText(t("assistsFront.inbox.urgent"))).toBeNull();
     expect(screen.queryByText(/Wants to cancel/)).toBeNull();
     expect(screen.queryByText(/In German/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Draft response/ })).toBeNull();

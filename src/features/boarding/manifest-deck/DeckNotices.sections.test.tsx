@@ -6,9 +6,12 @@ import {
   diver,
   view,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineTripControls } from "./controls";
 import { OfflineDeckDelivery, OfflineDeckReference, OfflineDeckSafety } from "./DeckNotices";
 import type { OfflineTripView } from "./trip-view";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **What the offline Deck says before anyone taps**: the safety lines, the
@@ -166,7 +169,7 @@ describe("OfflineDeckDelivery", () => {
     );
     return container;
   }
-  const caveat = () => screen.getByText("Saved copy · Check who’s on the boat");
+  const caveat = () => screen.getByText(staff("manifest.deck.copyCaveat"));
 
   it("says only the caveat, quietly, on a fresh copy", () => {
     const box = delivery();
@@ -177,7 +180,7 @@ describe("OfflineDeckDelivery", () => {
 
   it("says nobody answered, without a freshness word, on a fresh copy served for want of an answer", () => {
     delivery(() => {}, { servedWithoutAnswer: true });
-    expect(screen.getByText("No answer · device copy")).toBeVisible();
+    expect(screen.getByText(staff("shared.connectivity.unansweredWithCopy"))).toBeVisible();
     expect(screen.queryByText(/Saved on this device/)).toBeNull();
   });
 
@@ -201,7 +204,7 @@ describe("OfflineDeckDelivery", () => {
     delivery((trip) => {
       trip.expired = true;
     });
-    expect(screen.queryByText("Saved copy · Check who’s on the boat")).toBeNull();
+    expect(screen.queryByText(staff("manifest.deck.copyCaveat"))).toBeNull();
     expect(screen.getByText(/has expired and can’t be used to board divers/)).toHaveClass(
       "text-danger",
     );
@@ -211,7 +214,9 @@ describe("OfflineDeckDelivery", () => {
     delivery((trip) => {
       trip.pending = 1;
     });
-    expect(screen.getByText("1 change waiting to send.")).toBeVisible();
+    expect(
+      screen.getByText(staff("trips.offlineManifestManager.reconcilePendingOne")),
+    ).toBeVisible();
   });
 
   it("counts the changes waiting to send, and says it once", () => {
@@ -234,10 +239,9 @@ describe("OfflineDeckDelivery", () => {
 
   it("offers the live manifest once DiveDay answers a copy served without it", () => {
     delivery(() => {}, { servedWithoutAnswer: true, liveOffer: "/shop/blue-mantis/trips/trip-1" });
-    expect(screen.getByRole("link", { name: "Open live manifest" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/trip-1",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("shared.offlineManifest.single.openLiveManifest") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1");
   });
 
   it.each([
@@ -246,7 +250,7 @@ describe("OfflineDeckDelivery", () => {
   ])("offers no live manifest on %s", (_, patch) => {
     delivery(() => {}, patch);
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByText("DiveDay is answering again.")).toBeNull();
+    expect(screen.queryByText(staff("shared.offlineManifest.single.liveAnswering"))).toBeNull();
   });
 
   it("shows the status line, but not the routine saved-here line", () => {

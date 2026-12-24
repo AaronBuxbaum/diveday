@@ -11,6 +11,8 @@ import { renderStaff } from "@/test/staff-intl";
 import type { PasteListState } from "../paste-list-actions";
 import { PasteListPanel, withoutAddBand } from "./PasteListPanel";
 
+const staff = staffTranslator("en-US");
+
 /**
  * **Paste a list** ("Try it Saturday", item 1), the panel: read, preview with
  * a per-row on-file choice, add, and a result that names who was not added.
@@ -78,8 +80,8 @@ describe("PasteListPanel", () => {
           } satisfies PasteListState);
     });
     panel(action);
-    await userEvent.type(screen.getByLabelText("Names, emails, and phone numbers"), "Ana López");
-    await userEvent.click(screen.getByRole("button", { name: "Read the list" }));
+    await userEvent.type(screen.getByLabelText(staff("trips.pasteList.listLabel")), "Ana López");
+    await userEvent.click(screen.getByRole("button", { name: staff("trips.pasteList.read") }));
 
     expect(await screen.findByText("2 people to add")).toBeTruthy();
     // What was left out is shown as it was pasted, so staff can see nobody was lost.
@@ -87,10 +89,8 @@ describe("PasteListPanel", () => {
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("---")).toBeTruthy();
     // Staff are told the list will be contacted before they add it.
-    expect(
-      screen.getByText("Everyone with an email or phone gets their ready link by email or text."),
-    ).toBeTruthy();
-    expect(screen.getByText("Phone left off: it isn’t a number")).toBeTruthy();
+    expect(screen.getByText(staff("trips.pasteList.linksGo"))).toBeTruthy();
+    expect(screen.getByText(staff("trips.pasteList.droppedPhone"))).toBeTruthy();
     const who = instance(
       screen.getByRole("combobox", { name: "Who Ana López is" }),
       HTMLSelectElement,
@@ -116,7 +116,7 @@ describe("PasteListPanel", () => {
     expect(router.replace).toHaveBeenCalledWith("/shop/blue-mantis/trips/t-1?phase=filling", {
       scroll: false,
     });
-    expect(screen.getByRole("button", { name: "Read the list" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: staff("trips.pasteList.read") })).toBeTruthy();
   });
 
   it("fills the box from a chosen CSV file", async () => {
@@ -124,11 +124,14 @@ describe("PasteListPanel", () => {
     const file = new File(["Name,Email\nAna López,ana@example.com"], "trip.csv", {
       type: "text/csv",
     });
-    const input = instance(screen.getByLabelText("Choose a CSV file"), HTMLInputElement);
+    const input = instance(
+      screen.getByLabelText(staff("trips.pasteList.chooseFile")),
+      HTMLInputElement,
+    );
     await userEvent.upload(input, file);
     await waitFor(() =>
       expect(
-        instance(screen.getByLabelText("Names, emails, and phone numbers"), HTMLTextAreaElement)
+        instance(screen.getByLabelText(staff("trips.pasteList.listLabel")), HTMLTextAreaElement)
           .value,
       ).toContain("Ana López"),
     );

@@ -31,7 +31,9 @@ frontmatter pins its model and effort. The three required reviewers report in th
 [review-rubric.md](../../docs/agents/review-rubric.md), saved as the receipt a "launched" line
 needs; a safety-critical surface gets one run
 ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)). `Explore` is not a reviewer:
-it replaces the built-in scout with a read-only one.
+it replaces the built-in scout with a read-only one. `poteto-agent` and
+`comment-sicko` came with pstack and run only inside its skills
+([pstack.md](../../docs/agents/pstack.md)).
 
 ## Canonical source
 

@@ -3,9 +3,12 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { CourseTeachingNoteForm } from "./CourseTeachingNoteForm";
+
+const staff = staffTranslator("en-US");
 
 const undo = vi.hoisted(() => vi.fn());
 vi.mock("@/app/actions/undo", () => ({ undoAction: undo }));
@@ -16,7 +19,9 @@ it("offers an id-based Undo for a deleted note without sending its words back", 
   renderStaff(
     <CourseTeachingNoteForm tripId="departure" note="Private teaching plan" action={action} />,
   );
-  await userEvent.setup().click(screen.getByRole("button", { name: "Delete note" }));
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: staff("trips.coursePulse.delete") }));
   expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
   await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(""));
   await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
 import { PaymentStatusControl } from "./PaymentStatusControl";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -33,7 +36,7 @@ describe("PaymentStatusControl control row", () => {
     expect(select).toHaveClass("min-h-12", "text-base");
     expect(select).not.toHaveClass("min-h-11");
     expect(select).not.toHaveClass("text-sm");
-    const update = screen.getByRole("button", { name: "Update" });
+    const update = screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") });
     expect(update).toHaveClass("min-h-12", "text-base");
     expect(update).not.toHaveClass("text-sm");
   });
@@ -60,7 +63,7 @@ describe("PaymentStatusControl control row", () => {
     );
     const form = container.querySelector("form");
     const select = screen.getByRole("combobox");
-    const update = screen.getByRole("button", { name: "Update" });
+    const update = screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") });
     const group = update.parentElement;
     expect(group).not.toBe(form);
     expect(group?.contains(select)).toBe(true);

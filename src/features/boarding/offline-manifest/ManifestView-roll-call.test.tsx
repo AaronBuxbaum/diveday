@@ -77,6 +77,12 @@ afterEach(() => {
 });
 
 const t = staffTranslator("en-US");
+const BOARD = t("shared.offlineManifest.single.markBoarded");
+const DONT_BOARD = t("shared.offlineManifest.single.markNotBoarded");
+const NOT_BACK = t("shared.offlineManifest.single.markNotBackAboard");
+const DECK_HOME = t("manifest.deck.home");
+const COMPLETE = t("manifest.deck.complete");
+const DIVER_FACTS = t("manifest.diverFactsSummary");
 
 async function selectPerson(name = "Priya Shah") {
   await screen.findByRole("heading", { name: t("manifest.deck.title") });
@@ -138,14 +144,14 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     await openPersonDetails();
 
     // Departure: no Board button for the blocked diver, only Not boarded.
-    expect(screen.queryByRole("button", { name: "Mark boarded" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark not boarded" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: BOARD })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: DONT_BOARD })).toBeInTheDocument();
 
     // Switch to the after-dive-1 checkpoint — a pure headcount now.
     openDeckDetails();
     fireEvent.click(screen.getByRole("button", { name: "After dive 1" }));
     await openPersonDetails();
-    expect(screen.getByRole("button", { name: "Mark boarded" })).toBeVisible();
+    expect(screen.getByRole("button", { name: BOARD })).toBeVisible();
   });
 
   // The circle takes the tap away from a blocked diver at the
@@ -230,7 +236,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
     render(<OfflineManifestView />);
     await openPersonDetails();
-    const boardButton = screen.getByRole("button", { name: "Mark boarded" });
+    const boardButton = screen.getByRole("button", { name: BOARD });
     fireEvent.click(boardButton);
 
     await waitFor(() =>
@@ -261,7 +267,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
     render(<OfflineManifestView />);
     await openPersonDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Mark boarded" }));
+    fireEvent.click(screen.getByRole("button", { name: BOARD }));
 
     expect(
       await deliveryRegion().findByText(t("shared.offlineManifest.single.record.notAllowed")),
@@ -281,15 +287,17 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    expect(screen.queryByRole("button", { name: "Mark boarded" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Mark not boarded" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: BOARD })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: DONT_BOARD })).not.toBeInTheDocument();
     // The distinct expired banner and the per-diver "record on the live
     // manifest" copy — not the generic freshness banner every other stale
     // copy shows.
     expect(
       deliveryRegion().getByText(t("shared.offlineManifest.single.expiredBanner")),
     ).toBeInTheDocument();
-    expect(screen.getByText("Expired — record on the live manifest")).toBeVisible();
+    expect(
+      screen.getByText(t("shared.offlineManifest.single.record.expiredRecordOnLive")),
+    ).toBeVisible();
     const disabledRecord = screen.getByRole("button", { name: "Record Priya Shah aboard" });
     expect(disabledRecord).toBeDisabled();
     fireEvent.click(disabledRecord);
@@ -329,13 +337,13 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
     // After a dive the control is worded for what it means here, and never
     // settles into a green-checked "Not boarded ✓" beside a diver in the water.
-    expect(screen.queryByRole("button", { name: "Mark not boarded" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: DONT_BOARD })).not.toBeInTheDocument();
     const priyaRow = () => {
       const row = priyaElement();
       return within(row);
     };
     openException();
-    fireEvent.click(priyaRow().getByRole("button", { name: "Mark not back aboard" }));
+    fireEvent.click(priyaRow().getByRole("button", { name: NOT_BACK }));
     await waitFor(() => expect(appendOfflineRollCall).toHaveBeenCalled());
 
     // Every diver has a result, but one of them did not come back: the
@@ -345,8 +353,8 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     openException();
     expect(priyaRow().getByRole("button", { name: "Not back aboard" })).toBeVisible();
     expect(screen.queryByText(/Not boarded ☑️/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
-    expect(screen.queryByText(t("manifest.deck.complete"))).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: DECK_HOME }));
+    expect(screen.queryByText(COMPLETE)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
     expect(screen.queryByText(/everyone’s aboard/)).not.toBeInTheDocument();
 
@@ -405,7 +413,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
+    fireEvent.click(screen.getByRole("button", { name: DECK_HOME }));
     expect(screen.getByText(t("manifest.deck.progress", { count: 0, total: 3 }))).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
     expect(screen.getByRole("heading", { level: 2, name: "Priya Shah" })).toBeVisible();
@@ -525,7 +533,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     expect(row).toHaveTextContent("Not here");
     // It refuses nothing: the crew tap boards a body they can see, and the
     // rail takes the released seat back when the event syncs.
-    expect(within(row).getByRole("button", { name: "Mark boarded" })).toBeEnabled();
+    expect(within(row).getByRole("button", { name: BOARD })).toBeEnabled();
   });
 
   /**
@@ -604,7 +612,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const heading = screen.getByRole("heading", { name: "On this phone" });
+    const heading = screen.getByRole("heading", { name: t("manifest.onThisPhone") });
     const disclosure = heading.closest("details");
     expect(disclosure).not.toBeNull();
     expect(instance(disclosure, HTMLDetailsElement).open).toBe(false);
@@ -628,7 +636,7 @@ describe("OfflineManifestView — after a dive, red only once someone is recorde
     for (const name of ["Priya Shah", "Dana Divemaster", "Sal Ortiz"]) {
       await openPersonDetails(name);
       openException();
-      const control = screen.getByRole("button", { name: "Mark not back aboard" });
+      const control = screen.getByRole("button", { name: NOT_BACK });
       expect(control).toBeVisible();
       expect(control.className).not.toMatch(/danger/);
     }
@@ -669,7 +677,7 @@ describe("OfflineManifestView — after a dive, red only once someone is recorde
     // Dana's independent aboard result never borrows another person's alarm.
     await openPersonDetails("Dana Divemaster");
     openException();
-    const quiet = screen.getByRole("button", { name: "Mark not back aboard" });
+    const quiet = screen.getByRole("button", { name: NOT_BACK });
     expect(quiet.className).not.toMatch(/danger/);
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });
@@ -728,8 +736,8 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
     expect(priya.queryByText("Not boarded ☑️")).not.toBeInTheDocument();
     // The whole roster has a result and the crew were counted — and it still
     // does not read complete, because one diver has not come back.
-    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
-    expect(screen.queryByText(t("manifest.deck.complete"))).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: DECK_HOME }));
+    expect(screen.queryByText(COMPLETE)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 
@@ -753,12 +761,12 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
     // result — carrying the undo-bearing aria-label, same reasoning as the
     // boarded control above (an aria-label replaces the accessible name,
     // it does not append to the visible words).
-    const settled = priya.getByRole("button", { name: "Not boarded — tap again to undo" });
+    const settled = priya.getByRole("button", { name: t("manifest.notBoardedCheckAriaLabel") });
     expect(settled).toHaveTextContent("Not boarded");
     expect(settled.querySelector("svg[aria-hidden='true']")).not.toBeNull();
     expect(screen.queryByText("Not back aboard")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.home") }));
-    expect(await screen.findByText(t("manifest.deck.complete"))).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: DECK_HOME }));
+    expect(await screen.findByText(COMPLETE)).toBeVisible();
   });
 });
 
@@ -775,7 +783,7 @@ describe("the row grammar the live manifest already reads", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const summary = screen.getAllByText("Contact & gear")[0];
+    const summary = screen.getAllByText(DIVER_FACTS)[0];
     if (!summary) throw new Error("no facts disclosure");
     const details = summary.closest("details");
     expect(details).not.toBeNull();
@@ -815,13 +823,9 @@ describe("the row grammar the live manifest already reads", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const summary = screen.getAllByText("Contact & gear")[0];
+    const summary = screen.getAllByText(DIVER_FACTS)[0];
     const details = instance(summary?.closest("details"), HTMLElement);
-    expect(
-      within(details).getByText(
-        "Their contact, age, and other details wait until the desk confirms who this is.",
-      ),
-    ).toBeTruthy();
+    expect(within(details).getByText(t("manifest.identityWithheldDetails"))).toBeTruthy();
     expect(within(details).queryByText("Not on file")).toBeNull();
   });
 
@@ -850,13 +854,9 @@ describe("the row grammar the live manifest already reads", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const summary = screen.getAllByText("Contact & gear")[0];
+    const summary = screen.getAllByText(DIVER_FACTS)[0];
     const details = instance(summary?.closest("details"), HTMLElement);
-    expect(
-      within(details).getByText(
-        "Their contact, age, and other details wait until the desk confirms who this is.",
-      ),
-    ).toBeTruthy();
+    expect(within(details).getByText(t("manifest.identityWithheldDetails"))).toBeTruthy();
   });
 
   it("draws the unrecorded exception as the live page does, in its panel", async () => {
@@ -869,7 +869,7 @@ describe("the row grammar the live manifest already reads", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const exception = screen.getAllByRole("button", { name: "Mark not boarded" })[0];
+    const exception = screen.getAllByRole("button", { name: DONT_BOARD })[0];
     if (!exception) throw new Error("no exception control");
     expect(exception.closest("details[data-roll-call-exception]")).not.toBeNull();
     expect(borderUtilities(exception.className)).toContain("border-border-strong");
@@ -888,8 +888,8 @@ describe("the row grammar the live manifest already reads", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    expect(screen.queryByRole("button", { name: "Mark boarded" })).not.toBeInTheDocument();
-    const exception = screen.getAllByRole("button", { name: "Mark not boarded" })[0];
+    expect(screen.queryByRole("button", { name: BOARD })).not.toBeInTheDocument();
+    const exception = screen.getAllByRole("button", { name: DONT_BOARD })[0];
     if (!exception) throw new Error("no exception control");
     expect(borderUtilities(exception.className)).not.toEqual([]);
   });

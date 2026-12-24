@@ -1,0 +1,5 @@
+interface:
+  display_name: "principle-redesign-from-first-principles"
+  short_description: "pstack: principle redesign from first principles"
+policy:
+  allow_implicit_invocation: false

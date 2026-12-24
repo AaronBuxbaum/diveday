@@ -8,9 +8,12 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { envelope, FROZEN_MS, identityResponse, setOnline } from "./view-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/features/boarding/offline", async () => ({
   offlineStoragePersistence: vi.fn().mockResolvedValue(undefined),
@@ -72,8 +75,12 @@ describe("OfflineManifestView note-loss status", () => {
     expect(
       await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.list.freshnessAllCurrent")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.reconcile.listAllCaughtUp")),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/Saved trip .*Diver record 12345678/)).toBeInTheDocument();
 
     rendered.unmount();
@@ -82,8 +89,12 @@ describe("OfflineManifestView note-loss status", () => {
     expect(
       await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.list.freshnessAllCurrent")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.reconcile.listAllCaughtUp")),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps note loss ahead of all-up-to-date copy after a partial sync", async () => {
@@ -126,9 +137,15 @@ describe("OfflineManifestView note-loss status", () => {
     expect(
       await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
-    expect(await screen.findByText("1 change waiting to send.")).toBeInTheDocument();
-    expect(screen.queryByText("Saved copies are recent.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Everything’s sent across these trips.")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("trips.offlineManifestManager.reconcilePendingOne")),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.list.freshnessAllCurrent")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.reconcile.listAllCaughtUp")),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the selected trip's own loss notice after verifying its shop", async () => {
@@ -158,7 +175,9 @@ describe("OfflineManifestView note-loss status", () => {
       await screen.findByText(/Notes typed offline were taken off these marks/),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Synthetic own-shop trip" })).toBeInTheDocument();
-    expect(screen.getByText("Fresh copy · some notes taken off")).toBeInTheDocument();
+    expect(
+      screen.getByText(staff("shared.offlineManifest.freshnessPill.currentOnlineWithNoteLoss")),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Everything’s sent.")).not.toBeInTheDocument();
   });
 });
@@ -186,7 +205,9 @@ describe("OfflineManifestView — reporting offline changes the ceiling threw aw
 
     render(<OfflineManifestView />);
 
-    expect(await screen.findByText("Offline changes were removed")).toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("shared.offlineManifest.discarded.heading")),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Reef Runners · Morning Two-Tank · 2 offline changes lost"),
     ).toBeInTheDocument();
@@ -202,7 +223,9 @@ describe("OfflineManifestView — reporting offline changes the ceiling threw aw
 
     render(<OfflineManifestView />);
 
-    expect(await screen.findByText("Offline changes were removed")).toBeInTheDocument();
+    expect(
+      await screen.findByText(staff("shared.offlineManifest.discarded.heading")),
+    ).toBeInTheDocument();
   });
 
   it("stays put until a human acknowledges it", async () => {
@@ -210,14 +233,16 @@ describe("OfflineManifestView — reporting offline changes the ceiling threw aw
     vi.mocked(readDiscardedOfflineRecords).mockResolvedValue(discarded);
 
     render(<OfflineManifestView />);
-    const notice = await screen.findByText("Offline changes were removed");
+    const notice = await screen.findByText(staff("shared.offlineManifest.discarded.heading"));
     await act(async () => window.dispatchEvent(new Event("online")));
     expect(notice).toBeInTheDocument();
 
     screen.getByRole("button", { name: "Got it" }).click();
 
     await waitFor(() => expect(acknowledgeDiscardedOfflineRecords).toHaveBeenCalled());
-    expect(screen.queryByText("Offline changes were removed")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.discarded.heading")),
+    ).not.toBeInTheDocument();
   });
 
   it("acknowledges only the verified shop's visible notice", async () => {
@@ -260,6 +285,8 @@ describe("OfflineManifestView — reporting offline changes the ceiling threw aw
     render(<OfflineManifestView />);
 
     await screen.findByText("Two-Tank Reef");
-    expect(screen.queryByText("Offline changes were removed")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.discarded.heading")),
+    ).not.toBeInTheDocument();
   });
 });

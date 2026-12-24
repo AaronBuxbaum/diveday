@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MarketingFooterView } from "./MarketingFooterView";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -19,13 +22,13 @@ describe("MarketingFooterView", () => {
     render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={null} />);
 
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
-    expect(screen.queryByRole("link", { name: "Go to shop" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: diver("nav.goToShop") })).not.toBeInTheDocument();
   });
 
   it("sends a signed-in staffer back to their own shop", () => {
     render(<MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug="blue-mantis" />);
 
-    expect(screen.getByRole("link", { name: "Go to shop" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("nav.goToShop") })).toHaveAttribute(
       "href",
       "/shop/blue-mantis",
     );
@@ -38,7 +41,10 @@ describe("MarketingFooterView", () => {
         <MarketingFooterView locale={DEFAULT_DIVER_LOCALE} shopSlug={shopSlug} />,
       );
 
-      expect(screen.getByRole("link", { name: "Product" })).toHaveAttribute("href", "/product");
+      expect(screen.getByRole("link", { name: diver("nav.product") })).toHaveAttribute(
+        "href",
+        "/product",
+      );
       expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing");
       expect(screen.getByRole("link", { name: "Switch" })).toHaveAttribute("href", "/switching");
       expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");

@@ -1,5 +1,5 @@
 interface:
-  display_name: "TDD"
-  short_description: "Test-driven red-green-refactor"
+  display_name: "tdd"
+  short_description: "pstack: tdd"
 policy:
   allow_implicit_invocation: false

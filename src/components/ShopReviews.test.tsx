@@ -93,7 +93,7 @@ describe("the shelf's door", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: "All reviews" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("reviews.allTitle") })).toHaveAttribute(
       "href",
       "/s/blue-mantis/reviews",
     );
@@ -113,7 +113,7 @@ describe("the shelf's door", () => {
         t={t}
       />,
     );
-    const door = screen.getByRole("link", { name: "All reviews" });
+    const door = screen.getByRole("link", { name: t("reviews.allTitle") });
 
     expect(door.className).toBe(buttonClass({ variant: "link", size: "sm", flush: true }));
     expect(door.parentElement).toHaveClass(...tapTargetLineClass.split(" "));

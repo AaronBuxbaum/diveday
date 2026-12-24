@@ -11,6 +11,8 @@ import { aSeatReadiness } from "@/test/seat-readiness";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { blocked, entry, fixtures, ready, renderRoster } from "./roster.test-support";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 /**
@@ -92,7 +94,7 @@ describe("the guests ledger (slice 5d)", () => {
       readiness: new Map([["c", aSeatReadiness()]]),
     });
 
-    const note = screen.getByText("Asked for a word with the divemaster.");
+    const note = screen.getByText(staff("shared.reEntry.deck_word"));
     expect(note).toBeVisible();
     expect(note.className).not.toMatch(/text-(danger|warning)/);
     expect(screen.getByRole("button", { name: "Yara Halabi" })).toHaveAttribute(
@@ -130,7 +132,7 @@ describe("the guests ledger (slice 5d)", () => {
     expect(screen.getByRole("heading", { name: "Didn’t sail · 1" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: /Still to clear|Ready/ })).toBeNull();
     expect(screen.queryByText("Blocked")).toBeNull();
-    expect(screen.queryByText("No certification is on file for this trip.")).toBeNull();
+    expect(screen.queryByText(staff("shared.readiness.blockers.certificationMissing"))).toBeNull();
   });
 
   it("says the sailed diver's next dive under their row (fifth-loop ideas, item 4)", () => {
@@ -239,7 +241,7 @@ describe("the roster's row geometry", () => {
       phase: "ready",
     });
 
-    const blocker = screen.getByText("No certification is on file for this trip.");
+    const blocker = screen.getByText(staff("shared.readiness.blockers.certificationMissing"));
     expect(blocker).toBeVisible();
     expect(blocker.closest("details")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Olga Rust" }));
@@ -308,7 +310,7 @@ describe("the one-line row", () => {
       ]),
     });
 
-    const cert = screen.getByText("No certification is on file for this trip.");
+    const cert = screen.getByText(staff("shared.readiness.blockers.certificationMissing"));
     expect(cert).toBeVisible();
     expect(cert.closest("details")).toBeNull();
     const guardian = screen.getByText(/Signed by a minor alone/);
@@ -340,8 +342,8 @@ describe("the one-line row", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByText("Waiver not signed yet")).toBeVisible();
-    expect(screen.getByText("Not paid yet")).toBeVisible();
+    expect(screen.getByText(staff("trips.roster.reasonWaiverNotSigned"))).toBeVisible();
+    expect(screen.getByText(staff("trips.roster.reasonUnpaid"))).toBeVisible();
   });
 
   it("states no waiver reason for a held seat: that waiver is the matched diver's", () => {
@@ -351,7 +353,7 @@ describe("the one-line row", () => {
       roster: [held],
       readiness: new Map(),
     });
-    expect(screen.queryByText("Waiver not signed yet")).toBeNull();
+    expect(screen.queryByText(staff("trips.roster.reasonWaiverNotSigned"))).toBeNull();
   });
 });
 
@@ -460,7 +462,9 @@ describe("the guest folio workflow", () => {
     expect(container.querySelector("[data-opened-guest]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: blocked.person.fullName }));
     const folio = instance(container.querySelector("li#booking-a"), HTMLElement);
-    expect(within(folio).getByText("No certification is on file for this trip.")).toBeVisible();
+    expect(
+      within(folio).getByText(staff("shared.readiness.blockers.certificationMissing")),
+    ).toBeVisible();
     expect(within(folio).getByRole("link", { name: /Review certifications/ })).toHaveAttribute(
       "href",
       `/shop/blue-mantis/divers/${blocked.person.id}#cards`,
@@ -483,7 +487,7 @@ describe("the guest folio workflow", () => {
  */
 describe("paper passes in Getting ready", () => {
   const open = (name: string) => {
-    const toggle = screen.queryByRole("button", { name: "All guests" });
+    const toggle = screen.queryByRole("button", { name: staff("trips.fixList.allGuests") });
     if (toggle) fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name }));
   };
@@ -492,18 +496,17 @@ describe("paper passes in Getting ready", () => {
     const { container } = renderRoster({ ...fixtures, selectedBookingId: null, phase: "ready" });
     open(ready.person.fullName);
     const folio = instance(container.querySelector(`li#booking-${ready.booking.id}`), HTMLElement);
-    expect(within(folio).getByRole("link", { name: "Print a pass" })).toHaveAttribute(
-      "href",
-      expect.stringContaining(`?pass=${ready.booking.id}`),
-    );
+    expect(
+      within(folio).getByRole("link", { name: staff("print.counter.passDoor") }),
+    ).toHaveAttribute("href", expect.stringContaining(`?pass=${ready.booking.id}`));
     open(blocked.person.fullName);
     const held = instance(container.querySelector(`li#booking-${blocked.booking.id}`), HTMLElement);
-    expect(within(held).queryByRole("link", { name: "Print a pass" })).toBeNull();
+    expect(within(held).queryByRole("link", { name: staff("print.counter.passDoor") })).toBeNull();
   });
 
   it("has no pass door while the boat is filling", () => {
     renderRoster({ ...fixtures, selectedBookingId: null, phase: "filling" });
-    expect(screen.queryByRole("link", { name: "Print a pass" })).toBeNull();
+    expect(screen.queryByRole("link", { name: staff("print.counter.passDoor") })).toBeNull();
   });
 });
 
@@ -522,8 +525,8 @@ describe("a cancelled trip's guests", () => {
       ]),
       selectedBookingId: null,
     });
-    expect(screen.queryByText("Can’t board yet")).toBeNull();
-    expect(screen.queryByText("No certification is on file for this trip.")).toBeNull();
+    expect(screen.queryByText(staff("trips.fixList.groups.cantBoard"))).toBeNull();
+    expect(screen.queryByText(staff("shared.readiness.blockers.certificationMissing"))).toBeNull();
     const booked = instance(screen.getByText("Booked").closest("section"), HTMLElement);
     fireEvent.click(within(booked).getByRole("button", { expanded: false }));
     expect(screen.getByRole("button", { name: "Gus Lin" })).toBeVisible();

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SMS_CONSENT_ONCE_FILLED } from "@/components/SmsConsentNote";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
+import { diverTranslator } from "@/i18n/messages";
 import { RETURNING_DIVER_MEMORY_MS, saveReturningDiver } from "@/lib/bookings/returning-diver";
 import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -15,6 +16,8 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { BookingPartyFields } from "./BookingPartyFields";
+
+const diver = diverTranslator("en-US");
 
 const getTrustedServerTime = vi.fn(async () => nowDate().getTime());
 
@@ -73,12 +76,12 @@ describe("BookingPartyFields", () => {
     fireEvent.click(screen.getByRole("radio", { name: "2 people" }));
     const boxes = screen.getAllByRole("checkbox", { name: /^Under 18/ });
     expect(boxes.map((box) => box.getAttribute("name"))).toEqual(["minor-0", "minor-1"]);
-    expect(screen.queryByText("A parent or guardian signs the waiver too.")).toBeNull();
+    expect(screen.queryByText(diver("party.under18Hint"))).toBeNull();
 
     fireEvent.click(instance(boxes[1], HTMLElement));
     expect(boxes[1]).toBeChecked();
     expect(boxes[0]).not.toBeChecked();
-    expect(screen.getByText("A parent or guardian signs the waiver too.")).toBeInTheDocument();
+    expect(screen.getByText(diver("party.under18Hint"))).toBeInTheDocument();
   });
 
   it("asks 'Under 18' last in each diver's block, after the email box", () => {
@@ -246,9 +249,7 @@ describe("BookingPartyFields — the group captions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Not you?" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "This browser could not confirm that the saved details were removed. They may remain on this device.",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(diver("party.rememberClearUnconfirmed"));
     expect(loadReturningDiver("blue-mantis")).toBeNull();
   });
 });
@@ -402,8 +403,8 @@ it("links a larger group to the trip-prefilled request", () => {
 describe("the booking people stepper", () => {
   it("submits each bounded count and preserves names when the party shrinks and grows", () => {
     renderDiver(<BookingPartyFields maxPartySize={12} countControl="stepper" />);
-    const fewer = screen.getByRole("button", { name: "Fewer people" });
-    const more = screen.getByRole("button", { name: "More people" });
+    const fewer = screen.getByRole("button", { name: diver("party.fewerPeople") });
+    const more = screen.getByRole("button", { name: diver("party.morePeople") });
     expect(fewer).toBeDisabled();
     fireEvent.click(more);
     fireEvent.change(screen.getByRole("textbox", { name: "Diver 2 name" }), {
@@ -420,8 +421,8 @@ describe("the booking people stepper", () => {
 
   it("keeps both controls disabled when one seat remains", () => {
     renderDiver(<BookingPartyFields maxPartySize={1} countControl="stepper" />);
-    expect(screen.getByRole("button", { name: "Fewer people" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "More people" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: diver("party.fewerPeople") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: diver("party.morePeople") })).toBeDisabled();
   });
 });
 
@@ -450,7 +451,7 @@ describe("the age beside Under 18 (issue #4897)", () => {
     const field = screen.getByRole("textbox", { name: /^age/i });
     expect(field).toHaveAttribute("name", "age-0");
     expect(field).not.toBeRequired();
-    expect(screen.getByText("A parent or guardian signs the waiver too.")).toBeInTheDocument();
+    expect(screen.getByText(diver("party.under18Hint"))).toBeInTheDocument();
   });
 
   it("asks nothing more on a course, which states its own rule", () => {
@@ -487,11 +488,7 @@ describe("the age beside Under 18 (issue #4897)", () => {
     renderDiver(<BookingPartyFields maxPartySize={2} junior={wreckBoat} />);
     tickUnder18();
     typeAge("12");
-    expect(
-      screen.getByText(
-        "Some sites on this trip go deeper than this limit. The shop will contact you before the trip about whether this boat suits this diver.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("party.juniorDeeperSites"))).toBeInTheDocument();
   });
 
   it("says the shop will be in touch under the minimum age, and refuses nothing", () => {
