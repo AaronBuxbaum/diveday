@@ -13,7 +13,7 @@ the same check. Receipts are read from every worktree of the clone.
 branch (in its history, not already on `origin/main`): a `PASS`; an `ISSUES` whose every confirmed
 or loosened finding names a `*.review.test.*` (held to failing before the fix below); or an
 `ISSUES` followed by a `PASS` for a later commit. A `BLOCKED` receipt never counts. A posted
-receipt counts only from an owner, member or collaborator of the repository.
+receipt counts only when the repository's owner published it, as agents do from their sessions.
 
 ```text
 Verdict: ISSUES
@@ -43,9 +43,19 @@ Verdict: ISSUES
 The implementer renames each confirmed finding's `*.review.test.ts` into the regression test
 (`foo.review.test.ts` becomes `foo.test.ts` or `foo.<case>.test.ts`, beside it).
 `node scripts/review-proof.mjs` runs that test at the reviewed commit (it must fail) and at HEAD
-(it must pass); CI runs it on every pull request with a posted receipt. When the fix was in the
+(it must pass); the `Reviews` status runs it on every pull request with a posted receipt. When the fix was in the
 test itself, the test passes at both commits: only the same reviewer's later `PASS` receipt on
 this branch clears that finding.
 
 Post the receipts with `node scripts/review-receipt.mjs post --pr <number>` once the pull request
-exists, so CI and Aaron read the same report.
+exists. Each goes to the pull request's **Artifacts tab** (a GitHub preview, switched on per account
+under Feature preview) as `<agent> <commit>`, and `.github/workflows/reviews.yml` sets the
+**`Reviews` status** again. The status is its own check, not part of the CI run, so a late report
+never needs CI run again:
+
+- **yellow**: a review is still owed; post it when it is done.
+- **red**: a review found something no later `PASS` clears, or the description needs a fix. An edit
+  to the description is judged again by itself.
+- **green**: nothing is owed. A lower layer of a stack is green as covered by the top.
+
+With no new receipt, `post` only has the status judged again.

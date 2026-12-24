@@ -2,8 +2,8 @@
 // A review by a receipt agent is a file, not a claim: `.agent-out/reviews/<head>/<agent>.md`, its
 // header naming the agent, the reviewed commit and the verdict, its body the report in the shape
 // docs/agents/review-rubric.md sets. The SubagentStop hook (`save-review-receipt.mjs`) or `save` writes it;
-// `check-pr-body.mjs` accepts a "launched" line only with one; `post` copies it to the pull request
-// so CI and the owner read the same file.
+// `check-pr-body.mjs` accepts a "launched" line only with one; `post` publishes it in
+// the pull request's Artifacts tab and has the `Reviews` status judged again.
 //
 //   node scripts/review-receipt.mjs check <file>...
 //   node scripts/review-receipt.mjs save --agent <name> --head <sha> --report <file>
@@ -29,7 +29,6 @@ export const RECEIPT_AGENTS = {
 };
 
 const SHA = /^[0-9a-f]{40}$/;
-const TRUSTED_AUTHORS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 export const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
 export function reviewTestNamedBy(proof) {
@@ -178,15 +177,13 @@ export function localReceipts(dirs = worktreeReceiptDirs()) {
   return [dirs].flat().flatMap(receiptsUnder);
 }
 
-/** The receipts posted as comments on pull request `pr`. */
+/** The receipts published as artifacts on pull request `pr`, every version, by the repository's owner. */
 export function postedReceipts(pr, read = tracker()) {
+  const [owner] = read.repo.split("/");
   return read
-    .listComments(pr)
-    .filter(
-      (comment) =>
-        comment.body.startsWith(RECEIPT_MARKER) && TRUSTED_AUTHORS.has(comment.authorAssociation),
-    )
-    .map((comment, index) => ({ source: `comment ${index + 1} on #${pr}`, text: comment.body }));
+    .listArtifactVersions(pr)
+    .filter(({ author, body }) => author === owner && body.startsWith(RECEIPT_MARKER))
+    .map(({ name, body }) => ({ source: `${name} on #${pr}`, text: body }));
 }
 
 /** Whether commit `older` is `newer` or one of its ancestors. */
@@ -314,8 +311,13 @@ function main(args) {
         receiptProblems(parseReceipt(receipt.text)).length === 0 &&
         isOnThisBranch(parseReceipt(receipt.text).head),
     );
-    for (const receipt of fresh) tracker().comment(pr, receipt.text);
-    console.log(`review-receipt: posted ${fresh.length} receipt(s) to #${pr}`);
+    for (const { text } of fresh) {
+      const { agent, head } = parseReceipt(text);
+      tracker().putArtifact(pr, `${agent} ${head.slice(0, 12)}`, { body: text, commit_oid: head });
+    }
+    console.log(`review-receipt: published ${fresh.length} receipt(s) on #${pr}`);
+    const run = tracker().dispatchOnMain("reviews.yml", { pr: String(pr) });
+    console.log(`review-receipt: judged again at ${run}`);
     return 0;
   }
   console.error(

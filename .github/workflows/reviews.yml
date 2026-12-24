@@ -1,0 +1,59 @@
+# The `Reviews` status: the reviews a pull request owes, judged apart from CI so a late report never
+# costs a CI run (docs/agents/review-rubric.md). `review-receipt.mjs post` starts it after publishing.
+name: Reviews
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The pull request to judge
+        required: true
+        type: string
+
+concurrency:
+  group: reviews-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+
+jobs:
+  judge:
+    name: Judge the reviews
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ env.PR_NUMBER }}/head
+          fetch-depth: 0
+          persist-credentials: false
+      # Main's copy judges, so a pull request cannot edit the rule that reads it.
+      - name: Take the rules from main
+        run: |
+          if git cat-file -e origin/main:scripts/reviews-status.mjs 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/judge" origin/main > /dev/null
+            echo "JUDGE=$RUNNER_TEMP/judge" >> "$GITHUB_ENV"
+          else
+            echo "JUDGE=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
+      - id: proofs
+        run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --proofs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: ${{ steps.proofs.outputs.needed == 'true' }}
+        uses: ./.github/actions/setup
+      - run: node "$JUDGE/scripts/reviews-status.mjs" --pr "$PR_NUMBER" --post
+        env:
+          GH_TOKEN: ${{ github.token }}

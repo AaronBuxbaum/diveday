@@ -4,7 +4,7 @@
 // commit (it must fail) and at HEAD (it must pass). A finding whose test cannot be found is
 // reported as not checkable, never passed silently.
 //
-//   node scripts/review-proof.mjs [--pr <number>]
+//   node scripts/review-proof.mjs
 
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,6 @@ import {
   localReceipts,
   parseReceipt,
   parseReport,
-  postedReceipts,
   RECEIPT_AGENTS,
   REVIEW_TEST,
   receiptProblems,
@@ -124,28 +123,21 @@ function runAt(sha, test) {
   }
 }
 
-function postedOn(pr) {
-  try {
-    return postedReceipts(pr);
-  } catch (error) {
-    console.warn(`review-proof: could not read receipts on #${pr} — ${error.message}`);
-    return [];
-  }
+export function proveOnThisBranch(receipts) {
+  const seen = new Set();
+  const once = receipts.filter((receipt) => {
+    const key = `${receipt.agent} ${receipt.head}`;
+    return seen.has(key) ? false : seen.add(key);
+  });
+  return proveReceipts(once, { changedSince, run: runAt, isOlder: isAncestor });
 }
 
-function main(args) {
-  const pr = args[0] === "--pr" ? Number(args[1]) : Number.NaN;
-  const found = [...localReceipts(), ...(Number.isInteger(pr) && pr > 0 ? postedOn(pr) : [])];
-  const seen = new Set();
-  const receipts = found
+function main() {
+  const receipts = localReceipts()
     .map((entry) => parseReceipt(entry.text))
     .filter((receipt) => receipt && receiptProblems(receipt).length === 0)
-    .filter((receipt) => isOnThisBranch(receipt.head))
-    .filter((receipt) => {
-      const key = `${receipt.agent} ${receipt.head}`;
-      return seen.has(key) ? false : seen.add(key);
-    });
-  const results = proveReceipts(receipts, { changedSince, run: runAt, isOlder: isAncestor });
+    .filter((receipt) => isOnThisBranch(receipt.head));
+  const results = proveOnThisBranch(receipts);
   for (const result of results) console.log(`${result.ok ? "ok" : "FAIL"} ${result.line}`);
   console.log(
     `review-proof: ${results.filter((r) => r.ok).length} of ${results.length} finding tests proved`,
@@ -154,5 +146,5 @@ function main(args) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exit(main(process.argv.slice(2)));
+  process.exit(main());
 }
