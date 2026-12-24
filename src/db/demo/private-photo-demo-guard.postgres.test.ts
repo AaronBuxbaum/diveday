@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { peopleWithRemoved, privatePersonPhotoUploads, shops } from "@/db/schema";
+import { peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
 import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop } from "@/test/rows";
 import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "./private-photo-demo-guard";
 
 describePostgres("demo cleanup and photo staging", () => {
@@ -11,21 +12,13 @@ describePostgres("demo cleanup and photo staging", () => {
     "%s refuses after an earlier stage commits",
     async (operation) => {
       const pg = await postgresTestDb();
-      const [shop] = await pg.db
-        .insert(shops)
-        .values({
-          name: "Photo demo",
-          slug: `photo-demo-${operation}`,
-          timezone: "UTC",
-          isDemo: true,
-        })
-        .returning();
-      if (!shop) throw new Error("shop missing");
-      const [person] = await pg.db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Photo Diver" })
-        .returning();
-      if (!person) throw new Error("person missing");
+      const shop = await insertShop(pg.db, {
+        name: "Photo demo",
+        slug: `photo-demo-${operation}`,
+        timezone: "UTC",
+        isDemo: true,
+      });
+      const person = await insertPerson(pg.db, shop.id, { fullName: "Photo Diver" });
       let acquired!: () => void;
       let release!: () => void;
       const locked = new Promise<void>((resolve) => {
