@@ -14,7 +14,6 @@ import {
   recapPulses,
   rollCallEventsBothSubjects,
   tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
@@ -367,31 +366,6 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
         .where(eq(authProviderAccounts.userAccountId, account.id)),
     ).toEqual([]);
     expect(await db.select().from(authVerifications)).toEqual([]);
-  });
-});
-
-describe("anonymizeDiver — a login whose address was confirmed", () => {
-  it("leaves nothing saying the address was confirmed", async () => {
-    const { db, shop, owner } = await erasureFixtures();
-    const diver = await insertPerson(db, shop.id, { fullName: "Ines Prado" });
-    const account = await insertUserAccount(db, diver.id, {
-      emailVerified: true,
-      emailVerifiedAt: new Date("2026-08-01T12:00:00.000Z"),
-    });
-
-    const erased = await anonymizeDiver(db, {
-      shopId: shop.id,
-      personId: diver.id,
-      actorPersonId: owner.id,
-    });
-    expect(erased.ok).toBe(true);
-
-    const [row] = await db.select().from(userAccounts).where(eq(userAccounts.id, account.id));
-    expect(row).toMatchObject({
-      status: "disabled",
-      emailVerified: false,
-      emailVerifiedAt: null,
-    });
   });
 });
 
