@@ -9,6 +9,7 @@ const lint = (body, file = FILE) => refusals({ [file]: `${body}\n` }, "inlineScr
 describe("inlineScriptDoor", () => {
   it.each([
     ["an import", IMPORT],
+    ["one spelling the extension", 'import { InlineScript } from "@/components/InlineScript.tsx";'],
     ["a relative one", 'import { InlineScript as S } from "./InlineScript";'],
     ["a re-export", 'export { InlineScript } from "@/components/InlineScript";'],
     ["a dynamic import", 'const door = await import("@/components/InlineScript");'],

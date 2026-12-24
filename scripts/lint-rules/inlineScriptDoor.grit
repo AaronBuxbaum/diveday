@@ -2,11 +2,13 @@
 language js
 
 or {
-  JsImport() as $door where { $door <: r"(?s)import\b[^;]*[\"'][^\"']*/InlineScript[\"'];?" },
-  JsExport() as $door where {
-    $door <: r"(?s)export\b[^;]*from\s*[\"'][^\"']*/InlineScript[\"'];?"
+  JsImport() as $door where {
+    $door <: r"(?s)import\b[^;]*[\"'][^\"']*/InlineScript(?:\.tsx)?[\"'];?"
   },
-  `import($path)` as $door where { $path <: r"[\"'][^\"']*/InlineScript[\"']" }
+  JsExport() as $door where {
+    $door <: r"(?s)export\b[^;]*from\s*[\"'][^\"']*/InlineScript(?:\.tsx)?[\"'];?"
+  },
+  `import($path)` as $door where { $path <: r"[\"'][^\"']*/InlineScript(?:\.tsx)?[\"']" }
 } where {
   register_diagnostic(span=$door, message="inlineScriptDoor: InlineScript writes its text into the page as script, unescaped. Only the root layout, whose scripts this codebase generates, and JsonLd, which escapes its data, render one. Give structured data to <JsonLd>; anything else belongs in a client component.", severity="error")
 }

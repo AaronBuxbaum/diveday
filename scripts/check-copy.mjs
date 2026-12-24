@@ -349,7 +349,7 @@ export const SCANS = [
     id: "domain-strings",
     roots: DOMAIN_ROOTS,
     include: (name) => name.endsWith(".ts") && isProductSource(name),
-    skip: (file) => file.startsWith("src/db/seed/") || founderMailFiles.includes(file),
+    skip: (file) => founderMailFiles.includes(file),
     find: (source) => findDomainStrings(source),
   },
 ];

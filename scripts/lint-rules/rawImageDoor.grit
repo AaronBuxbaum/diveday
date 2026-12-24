@@ -1,0 +1,12 @@
+// @rule surfaces
+language js
+
+or {
+  JsImport() as $door where { $door <: r"(?s)import\b[^;]*[\"'][^\"']*/RawImage(?:\.tsx)?[\"'];?" },
+  JsExport() as $door where {
+    $door <: r"(?s)export\b[^;]*from\s*[\"'][^\"']*/RawImage(?:\.tsx)?[\"'];?"
+  },
+  `import($path)` as $door where { $path <: r"[\"'][^\"']*/RawImage(?:\.tsx)?[\"']" }
+} where {
+  register_diagnostic(span=$door, message="rawImageDoor: RawImage skips next/image, so its picture is never resized. Draw the picture with next/image. A data: or blob: URL, a capability-scoped route, a shop's own logo or an image-renderer card has no such choice, and biome.json names each file that draws one.", severity="error")
+}

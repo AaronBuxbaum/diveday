@@ -1,3 +1,4 @@
+import { DEMO_DIVER_NOTES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { interests } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
@@ -44,7 +45,7 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       alternateDate: dateAt(19),
       dateFlexible: false,
       partySize: 2,
-      message: "Two of us, both AOW, we would love the deeper wreck if the current allows.",
+      message: DEMO_DIVER_NOTES.wreck,
       askedAt: at(-4, 20, 15),
     },
     {
@@ -104,7 +105,7 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       alternateDate: null,
       dateFlexible: true,
       partySize: 2,
-      message: "Neither of us has dived. Happy to take whatever you would put beginners on.",
+      message: DEMO_DIVER_NOTES.beginners,
       askedAt: at(-1, 12, 25),
     },
   ]);

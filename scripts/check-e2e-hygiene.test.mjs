@@ -541,6 +541,14 @@ describe("pre-hydration clicks", () => {
     ];
     const held = early('  const chunk = await holdClientChunk(page, "nav");');
     expect(ruleIds(held.join("\n"))).toEqual([]);
+    const letGo = (...lines) => [
+      ...held.slice(0, 3),
+      "  chunk.release();",
+      ...lines,
+      ...held.slice(3),
+    ];
+    expect(ruleIds(letGo().join("\n"))).toEqual(["pre-hydration-click"]);
+    expect(ruleIds(letGo("  await expect(door).toBeEnabled();").join("\n"))).toEqual([]);
     for (const hold of [
       "  const chunk = null;",
       "  // holdClientChunk(page) is not needed here",

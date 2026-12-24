@@ -83,13 +83,17 @@ export const rules = [
  * The nearest navigation above a click opted out of the fixture's hydration wait with
  * `waitUntil: "commit"`, and nothing between the two waits for React. Every other `page.goto`
  * settles staff hydration itself; `domcontentloaded` is not an opt-out. A test still holding a
- * client chunk of that page as it navigates decides for itself when React arrives.
+ * client chunk of that page decides for itself when React arrives, and waits once it lets go.
  */
 const HOLD = /^\s*const (\w+) = await holdClientChunk\(\s*(\w+)/;
-function holdsAChunk(lines, page) {
-  return lines.some((line, at) => {
+const SETTLED = /^\s*await expect\(/;
+function holdsAChunk(before, after, page) {
+  return before.some((line, at) => {
     const [, chunk, held] = HOLD.exec(line) ?? [];
-    return held === page && !lines.slice(at).some((later) => later.includes(`${chunk}.release(`));
+    const releases = (later) => later.includes(`${chunk}.release(`);
+    if (held !== page || before.slice(at).some(releases)) return false;
+    const released = after.findIndex(releases);
+    return released === -1 || after.slice(released).some((later) => SETTLED.test(later));
   });
 }
 
@@ -107,7 +111,7 @@ function clickBeforeHydration(lines, index) {
     }
     if (!/waitUntil\s*:\s*["'`]commit["'`]/.test(statement)) return false;
     const page = /(\w+)\.(?:goto|reload)\s*\(/.exec(line)?.[1];
-    return !holdsAChunk(lines.slice(body, at), page);
+    return !holdsAChunk(lines.slice(body, at), lines.slice(at, index), page);
   }
   return false;
 }

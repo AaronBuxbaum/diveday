@@ -419,8 +419,7 @@
         "!src/features/platform/test-clock.ts",
         "!src/test/global-setup.ts",
         "!src/test/db-template-profile.ts",
-        "!src/test/setup.ts",
-        "!src/instrumentation.ts"
+        "!src/test/setup.ts"
       ],
       "plugins": ["./scripts/lint-rules/processEnv.grit"]
     },
@@ -572,8 +571,7 @@
         "!src/db/schema/**",
         "!src/db/seed/**",
         "!src/features/records/retention/store.ts",
-        "!**/*.test-support.ts",
-        "!src/features/reports/founder-metrics.ts"
+        "!**/*.test-support.ts"
       ],
       "plugins": ["./scripts/lint-rules/eventScope.grit"]
     },
@@ -610,6 +608,24 @@
         "!src/components/JsonLd.tsx"
       ],
       "plugins": ["./scripts/lint-rules/inlineScriptDoor.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/app/(token)/ready/\\[token\\]/_components/OwnPhotoControl.tsx",
+        "!src/app/s/\\[shopSlug\\]/opengraph-image.tsx",
+        "!src/app/s/\\[shopSlug\\]/trips/\\[id\\]/opengraph-image.tsx",
+        "!src/app/shop/\\[shopSlug\\]/print/_components/SheetCode.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/CourseFormsQr.tsx",
+        "!src/components/ImageFileInput.tsx",
+        "!src/components/ImageUploadTile.tsx",
+        "!src/components/PublicShopChrome.tsx",
+        "!src/components/ShopIdentityMenu.tsx",
+        "!src/components/ShopPageHeader.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/rawImageDoor.grit"]
     },
     {
       "includes": [

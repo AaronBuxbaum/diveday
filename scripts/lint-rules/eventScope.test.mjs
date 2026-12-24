@@ -113,4 +113,12 @@ describe("eventScope", () => {
     const body = `export const q = (db, shopId, tripId) =>\n  Promise.all([\n    db.select().from(seatMarks).where(eq(seatMarks.tripId, tripId)),\n    db.select().from(seatMarks).where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId))),\n  ]);`;
     expect(lint(body)).toHaveLength(1);
   });
+
+  it("leaves the founder's read of every real shop alone, and refuses one in that file by booking only", () => {
+    const file = "src/features/reports/founder-metrics.ts";
+    const read = (where) =>
+      `export const q = (db, id) => db.select().from(seatMarks).where(${where});`;
+    expect(lint(read('and(realShop(), eq(seatMarks.status, "boarded"))'), file)).toEqual([]);
+    expect(lint(read("eq(seatMarks.bookingId, id)"), file)).toHaveLength(1);
+  });
 });

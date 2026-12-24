@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { demoIllustration } from "@/content/demo-illustrations";
+import { DEMO_EMERGENCY_LINES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -73,7 +74,6 @@ export const MINTED_DEMO_BRAND: Partial<typeof shops.$inferInsert> = {
 };
 
 /** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset. */
-// length-ok: over the limit when the rule was set
 export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> {
   const [shop] = await db
     .insert(shops)
@@ -100,11 +100,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       contactPhone: "+1 305 555 0142",
       // Seeded because the offline manifest renders them.
       emergencyReference: {
-        lines: [
-          { label: "Recompression chamber", phone: "+1 305 555 0177" },
-          { label: "Coast Guard (Sector Key West)", phone: "+1 305 555 0188" },
-          { label: "DAN emergency hotline", phone: "+1 919 555 0111" },
-        ],
+        lines: DEMO_EMERGENCY_LINES,
         // Only the fallback now: a departure on a
         // boat prints that boat's own name, call sign and MMSI, seeded below.
         vessel: "Both boats keep VHF 16",

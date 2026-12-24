@@ -158,6 +158,10 @@ Refuses `x / 100`, `x * 100` and `100 * x` under `src` (tests and seeds excluded
 
 Refuses an import, a re-export or a dynamic import of `src/components/InlineScript.tsx` under `src` outside `src/app/layout.tsx` and `src/components/JsonLd.tsx` (component tests excluded). `InlineScript` writes its text into the page as script with no escaping, so its two callers are the root layout, whose scripts this codebase generates, and `JsonLd`, which escapes what it is given. Tests: `scripts/lint-rules/inlineScriptDoor.test.mjs`.
 
+## rawImageDoor
+
+Refuses an import, a re-export or a dynamic import of `src/components/ui/RawImage.tsx` under `src` outside the files `biome.json` names. `RawImage` is a plain `<img>`, never resized, for the pictures `next/image` cannot serve: a `data:` or `blob:` URL, a capability-scoped route, a shop's own logo, a card the image renderer draws. Tests: `scripts/lint-rules/rawImageDoor.test.mjs`.
+
 ## integrationDrain
 
 Refuses an import, a re-export or a member read of `dispatchDueIntegrationDeliveries`, `deliverZapierEvent` or `deliverQuickBooksEvent` under `src` outside `src/features/shop-setup/integrations/` and the hourly `/api/cron/integrations` route (tests excluded). An integration delivery crosses the open internet to a third party, so a write that enqueues one calls `dispatchIntegrationsAfterResponse()` (`dispatch-on-write.ts`), which drains in Next's `after()` once the response has gone; awaited inline it would put a staffer's button behind Zapier's response time (ADR 20260919-integration-delivery-is-write-driven). Mail a person waits on (a sign-in link, a password reset) is not an integration and is not read here. Tests: `scripts/lint-rules/integrationDrain.test.mjs`.
