@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 
 const ctx = fileScopedShopContext();
@@ -14,17 +15,14 @@ const ctx = fileScopedShopContext();
  * to one (`parent_interest_id`), keeping the snapshot a person-less request was
  * made with; the send is the reply to what they asked, which is service mail.
  */
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
-  return { ...actual, sendNotification: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("@/db/messages/notifications");
+/** The outbox: the real send runs, and this provider takes the mail at the end of it. */
+let email = fakeEmail();
+
 const { offerSeats } = await import("./interest-offers");
 const { listDateInterestsInReach } = await import("./interest-dates");
 const { interests } = await import("@/db/schema");
@@ -40,13 +38,12 @@ async function context() {
 }
 
 function mail(): Notification[] {
-  return vi.mocked(sendNotification).mock.calls.map((call) => call[1]);
+  return email.sent;
 }
 
 describe("offerSeats to a date request", () => {
   beforeEach(() => {
-    vi.mocked(sendNotification).mockReset();
-    vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+    email = fakeEmail();
   });
 
   it("copies a person-less request to a departure row with its snapshot, and replies as service mail", async () => {
@@ -58,12 +55,16 @@ describe("offerSeats to a date request", () => {
       email: "eli@example.com",
     });
 
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [requestId],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [requestId],
+      },
+      email.provider,
+    );
 
     expect(outcome.results).toEqual([{ interestId: requestId, delivery: "sent" }]);
     const [child] = await db
@@ -98,12 +99,16 @@ describe("offerSeats to a date request", () => {
       name: "Eli Moss",
     });
     const offer = () =>
-      offerSeats(db, {
-        shopId: shop.id,
-        shopSlug: shop.slug,
-        tripId: trip.id,
-        interestIds: [requestId],
-      });
+      offerSeats(
+        db,
+        {
+          shopId: shop.id,
+          shopSlug: shop.slug,
+          tripId: trip.id,
+          interestIds: [requestId],
+        },
+        email.provider,
+      );
     await offer();
     await offer();
     const children = await db
@@ -121,12 +126,16 @@ describe("offerSeats to a date request", () => {
       email: "far@example.com",
       name: "Far Off",
     });
-    const outcome = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [requestId],
-    });
+    const outcome = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [requestId],
+      },
+      email.provider,
+    );
     expect(outcome.results).toEqual([{ interestId: requestId, delivery: "fallback" }]);
     expect(
       await db.select().from(interests).where(eq(interests.parentInterestId, requestId)),

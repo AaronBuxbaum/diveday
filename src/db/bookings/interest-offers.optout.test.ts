@@ -5,7 +5,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { fakePromotions } from "@/test/fakes";
+import { fakeEmail, fakePromotions } from "@/test/fakes";
 import {
   insertAll,
   insertBooking,
@@ -32,17 +32,14 @@ const ctx = fileScopedShopContext();
  *   not count against a three-seat boat (R2, M2);
  * - the held send rechecks the departure when it fires (dive-domain m3).
  */
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
-  return { ...actual, sendNotification: vi.fn() };
-});
 vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-const { sendNotification } = await import("@/db/messages/notifications");
+/** The outbox: the real send runs, and this provider takes the mail at the end of it. */
+let email = fakeEmail();
+
 const { invitableSeats, offerSeats } = await import("./interest-offers");
 const { associateDateRequestOfferBooking, askAnytime, unsubscribeAnytimeInterestByToken } =
   await import("./interests");
@@ -82,7 +79,7 @@ async function context() {
 }
 
 function offered(): Notification[] {
-  return vi.mocked(sendNotification).mock.calls.map((call) => call[1]);
+  return email.sent;
 }
 
 function tokenOf(mail: Notification | undefined): string {
@@ -106,8 +103,7 @@ async function aDayLater(db: (typeof ctx)["db"], interestId: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(sendNotification).mockReset();
-  vi.mocked(sendNotification).mockResolvedValue({ status: "sent", providerMessageId: "m-1" });
+  email = fakeEmail();
 });
 
 describe("an unsubscribe from the last-minute list", () => {
@@ -123,7 +119,7 @@ describe("an unsubscribe from the last-minute list", () => {
         interestIds: [joined.interestId],
         discount: { percent: 20 },
       },
-      undefined,
+      email.provider,
       fakePromotions(),
     );
     expect(deal.results).toEqual([{ interestId: joined.interestId, delivery: "sent" }]);
@@ -136,14 +132,18 @@ describe("an unsubscribe from the last-minute list", () => {
       .where(and(eq(interests.parentInterestId, joined.interestId), eq(interests.tripId, trip.id)));
     if (!child) throw new Error("setup: departure row missing");
     await aDayLater(db, child.id);
-    vi.mocked(sendNotification).mockClear();
+    email = fakeEmail();
 
-    const later = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [child.id],
-    });
+    const later = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [child.id],
+      },
+      email.provider,
+    );
 
     expect(later.results).toEqual([{ interestId: child.id, delivery: "opted_out" }]);
     expect(offered()).toEqual([]);
@@ -175,7 +175,7 @@ describe("an unsubscribe from the last-minute list", () => {
         interestIds: [joined.interestId],
         discount: { percent: 20 },
       },
-      undefined,
+      email.provider,
       fakePromotions(),
     );
 
@@ -189,14 +189,18 @@ describe("an unsubscribe from the last-minute list", () => {
     });
     await optOutPersonFromCourtesyEmailByToken(db, { token });
     await aDayLater(db, own.id);
-    vi.mocked(sendNotification).mockClear();
+    email = fakeEmail();
 
-    const later = await offerSeats(db, {
-      shopId: shop.id,
-      shopSlug: shop.slug,
-      tripId: trip.id,
-      interestIds: [own.id],
-    });
+    const later = await offerSeats(
+      db,
+      {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        tripId: trip.id,
+        interestIds: [own.id],
+      },
+      email.provider,
+    );
     expect(later.results).toEqual([{ interestId: own.id, delivery: "opted_out" }]);
     expect(offered()).toEqual([]);
   });
@@ -756,7 +760,7 @@ describe("invitableSeats and the deal", () => {
         interestIds: [anytime.id],
         discount: { percent: 15 },
       },
-      undefined,
+      email.provider,
       fakePromotions(),
     );
     expect(deal.deal).toMatchObject({ ok: true });
