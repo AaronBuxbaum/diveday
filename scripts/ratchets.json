@@ -374,7 +374,7 @@
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 983,
-    "src/db/safety/fly-safe-correction.ts": 985,
+    "src/db/safety/fly-safe-correction.ts": 984,
     "src/db/safety/incident-reports.ts": 1398,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1411,
@@ -414,8 +414,7 @@
           "src/app/(token)/ready/[token]/_components/ThreadSections.tsx#ThreadSections": "216 -> 218",
           "src/app/s/[shopSlug]/packages/_components/PackagePurchaseForm.tsx#PackagePurchaseForm": "155 -> 158",
           "src/db/bookings/bookings/identity.ts#splitBookingIdentity": "267 -> 268",
-          "src/features/boarding/ready-page-reads.ts#readyPageReads": "0 -> 151",
-          "src/features/people/identity-repoint.ts#repointInTransaction": "242 -> 243"
+          "src/features/boarding/ready-page-reads.ts#readyPageReads": "0 -> 151"
         }
       },
       {
@@ -604,14 +603,13 @@
     "src/db/export/index.ts#loadShopExportContext": 295,
     "src/db/export/index.ts#loadShopExportCounts": 284,
     "src/db/messages/notifications/dispatch.ts#dispatchQueuedRetry": 245,
-    "src/db/messages/notifications/drain.ts#drainRetry": 164,
     "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 246,
     "src/db/money/checkouts/start.ts#startBookingCheckout": 254,
     "src/db/money/orders/counter.ts#recordCounterOrder": 180,
     "src/db/money/orders/settle.ts#applyOrderUpdate": 186,
     "src/db/money/refunds/external.ts#applyStripeChargeRefund": 162,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 228,
-    "src/db/safety/fly-safe-correction.ts#sendFlySafeCorrections": 265,
+    "src/db/safety/fly-safe-correction.ts#sendFlySafeCorrections": 262,
     "src/db/seed/boat-at-sea.ts#writeTheRecord": 177,
     "src/db/seed/bookings.ts#seedBookings": 250,
     "src/db/seed/booth-shop-certified.ts#seedShopCertified": 228,
@@ -690,7 +688,7 @@
     "src/features/money/pricing-volume.ts#closePricingMonth": 154,
     "src/features/money/trip-credit/store.ts#redeemWithAuthority": 177,
     "src/features/people/diver-status.ts#buildDiverStatus": 152,
-    "src/features/people/identity-repoint.ts#repointInTransaction": 243,
+    "src/features/people/identity-repoint.ts#repointInTransaction": 242,
     "src/features/records/anonymize/erase.ts#anonymizeDiver": 153,
     "src/features/records/import/import-evidence.ts#writeEvidence": 268,
     "src/features/records/import/store.ts#commitContactImport": 289,

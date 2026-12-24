@@ -859,6 +859,10 @@
       "plugins": ["./scripts/lint-rules/pagedOffset.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "!**/*.test.ts", "!src/db/platform/lease.ts"],
+      "plugins": ["./scripts/lint-rules/leaseColumn.grit"]
+    },
+    {
       "includes": [
         "src/app/shop/\\[shopSlug\\]/settings/**/*.tsx",
         "!src/app/shop/\\[shopSlug\\]/settings/**/*.test.tsx"
