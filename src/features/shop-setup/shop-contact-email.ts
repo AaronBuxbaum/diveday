@@ -3,6 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { shopContactEmailConfirmationTokens, shops } from "@/db/schema/index";
 import { CONTACT_EMAIL_CONFIRMATION_TTL_MS } from "@/features/people/contact-email-confirmation";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -29,7 +30,7 @@ export async function issueShopContactEmailConfirmation(
     .insert(shopContactEmailConfirmationTokens)
     .values({
       shopId: input.shopId,
-      email: input.email.trim().toLowerCase(),
+      email: toEmail(input.email),
       tokenHash: hashBearerToken(token),
       expiresAt,
     })

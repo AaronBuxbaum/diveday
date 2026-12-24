@@ -1,5 +1,5 @@
-import { z } from "zod";
-import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { toEmail } from "@/lib/people/email";
+import { emailSchema } from "@/lib/people/person-fields";
 
 /**
  * **The shore contact as a recipient** (H-20261014-stale-roll-call-recipients): the one
@@ -49,9 +49,7 @@ export type ShoreAlertRefusal = "invalid_email" | "consent_missing";
 /** What a save did to the address, for the activity line and the notice. */
 export type ShoreAlertChange = "set" | "changed" | "cleared" | "unchanged";
 
-const shoreEmail = z.email().max(DIVER_EMAIL_MAX);
-
-const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameAddress = (a: string, b: string) => toEmail(a) === toEmail(b);
 
 /** Who a stale roll call reaches ashore: the address, from the moment it is saved with its consent. */
 export function shoreAlertRecipient(contact: {
@@ -86,7 +84,7 @@ export function nextShoreAlertContact(input: {
       change: input.current.email === null ? "unchanged" : "cleared",
     };
   }
-  if (!shoreEmail.safeParse(email).success) return { ok: false, reason: "invalid_email" };
+  if (!emailSchema.safeParse(email).success) return { ok: false, reason: "invalid_email" };
   if (!input.consented) return { ok: false, reason: "consent_missing" };
   const consentFor = input.consentFor.trim();
   if (consentFor.length > 0 && !sameAddress(consentFor, email)) {

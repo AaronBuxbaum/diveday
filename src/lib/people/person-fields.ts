@@ -16,7 +16,8 @@ export const DIVER_PHONE_MAX = 40;
 
 export const diverNameSchema = z.string().trim().min(1).max(DIVER_NAME_MAX);
 export const blankableDiverNameSchema = z.string().trim().max(DIVER_NAME_MAX);
-export const diverEmailSchema = z.email().max(DIVER_EMAIL_MAX);
+/** Forms and messages share it: an address the app stored is one it can send to. 320 is RFC 5321's practical limit. */
+export const emailSchema = z.email().max(DIVER_EMAIL_MAX);
 export const diverPhoneSchema = z.string().trim().max(DIVER_PHONE_MAX);
 
 /**
@@ -25,7 +26,7 @@ export const diverPhoneSchema = z.string().trim().max(DIVER_PHONE_MAX);
  * editor, hand-entered seating). Shared so the two sites can't drift on what
  * "blank" means.
  */
-export const blankableDiverEmailSchema = z.union([z.literal(""), diverEmailSchema]);
+export const blankableDiverEmailSchema = z.union([z.literal(""), emailSchema]);
 
 /**
  * The digits of a phone number and nothing else, the one comparable form.

@@ -26,7 +26,7 @@ import {
   phoneMatches,
   truncateInboundBody,
 } from "@/lib/messages/inbox";
-import { toEmail } from "@/lib/people/email";
+import { toContactAddress, toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
@@ -702,7 +702,7 @@ export async function recordStaffReply(db: DbExecutor, input: RecordStaffReplyIn
       personId: input.personId,
       inboundMessageId: input.inboundMessageId,
       channel: input.channel,
-      toAddress: input.toAddress,
+      toAddress: toContactAddress(input.toAddress),
       body: input.body,
       locale: input.locale,
       sentByPersonId: input.sentByPersonId,
@@ -738,7 +738,7 @@ export async function recordCancelByText(
       shopId: input.shopId,
       personId: input.personId,
       channel: "sms",
-      fromAddress: input.phone,
+      fromAddress: toContactAddress(input.phone),
       body: sanitizeBody(input.word),
       receivedAt: input.receivedAt,
       providerMessageId: `${input.providerMessageId}:${input.bookingId}`,

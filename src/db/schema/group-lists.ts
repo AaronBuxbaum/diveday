@@ -1,7 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
-  check,
   date,
   index,
   pgTable,
@@ -14,6 +13,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { RentableItemKind } from "@/lib/gear/rentals";
 import { appNowTimestamp } from "./columns";
 import { certificationAgency, certificationLevel } from "./core";
+import { emailCheck } from "./email-check";
 
 /**
  * **A group list**: a dive club officer or trip leader's page for one trip on
@@ -33,7 +33,7 @@ export const groupLists = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
     leaderName: text("leader_name").notNull(),
-    /** Lower-cased. Where the leader's link goes, and nowhere else. */
+    /** Where the leader's link goes, and nowhere else. */
     leaderEmail: text("leader_email").notNull(),
     /** The leader's language, for every email this group sends. */
     locale: text("locale").$type<DiverLocale>().notNull(),
@@ -53,6 +53,8 @@ export const groupLists = pgTable(
   (table) => [
     index("group_lists_live_idx").on(table.tripDate).where(sql`${table.deletedAt} is null`),
     index("group_lists_leader_email_idx").on(table.leaderEmail),
+    emailCheck("group_lists_leader_email_canonical", table.leaderEmail),
+    emailCheck("group_lists_boat_email_canonical", table.boatEmail),
   ],
 );
 
@@ -77,7 +79,7 @@ export const groupListDivers = pgTable(
       .notNull()
       .references(() => groupLists.id, { onDelete: "cascade" }),
     fullName: text("full_name").notNull(),
-    /** Lower-cased. A diver is one per address on a list. */
+    /** A diver is one per address on a list. */
     email: text("email").notNull(),
     addedByLeader: boolean("added_by_leader").notNull().default(false),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
@@ -105,7 +107,7 @@ export const groupListDivers = pgTable(
     uniqueIndex("group_list_divers_one_per_email_idx")
       .on(table.groupListId, table.email)
       .where(sql`${table.deletedAt} is null`),
-    check("group_list_divers_email_lower", sql`${table.email} = lower(${table.email})`),
+    emailCheck("group_list_divers_email_canonical", table.email),
   ],
 );
 

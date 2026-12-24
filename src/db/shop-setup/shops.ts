@@ -19,6 +19,7 @@ import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import type { DeskPayment } from "@/lib/money/desk-payment";
+import { toEmailOrNull } from "@/lib/people/email";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { SeasonStart } from "@/lib/reports/season";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
@@ -265,7 +266,7 @@ export async function setShopShoreAlertContact(
       .where(eq(shops.id, shopId))
       .returning();
     // A changed or cleared address withdraws the old one's stop links.
-    if (current?.email && current.email.toLowerCase() !== contact.email?.toLowerCase()) {
+    if (current?.email && toEmailOrNull(current.email) !== toEmailOrNull(contact.email)) {
       await withdrawUnspentCapabilities(tx, { purpose: "shore_alert_stop", shopId });
     }
     return shop ?? null;

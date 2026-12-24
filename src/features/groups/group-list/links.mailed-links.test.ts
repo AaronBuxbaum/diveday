@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { joinAsDiver, nudgeDivers, readDiverAnswers, recordDiverAnswers, startGroupList } from ".";
@@ -46,7 +47,7 @@ async function joinedNudgedAndAnswered(tripInDays: number) {
   const { list } = await startGroupList(db, {
     name: "Reef Rats",
     leaderName: "Maya Chen",
-    leaderEmail: "maya@example.com",
+    leaderEmail: toEmail("maya@example.com"),
     locale: "en-US",
     tripDate: new Date(nowMs() + tripInDays * DAY_MS).toISOString().slice(0, 10),
     timeZone: "America/New_York",
@@ -57,7 +58,7 @@ async function joinedNudgedAndAnswered(tripInDays: number) {
   const joined = await joinAsDiver(db, {
     token: groupJoinToken(list.id),
     fullName: "Ana Ruiz",
-    email: ANA,
+    email: toEmail(ANA),
     locale: "en-US",
   });
   if (!joined?.diverToken) throw new Error("join refused");

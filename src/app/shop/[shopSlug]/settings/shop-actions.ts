@@ -27,6 +27,7 @@ import { reopensOnTooFar } from "@/features/trips/off-season";
 import { toDiverLocale } from "@/i18n/settings";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import { toEmail, toEmailOrNull } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { parseSeasonStart } from "@/lib/reports/season";
@@ -170,7 +171,7 @@ async function sendContactEmailConfirmation(shop: {
       RATE_LIMITS.contactConfirmationByShop,
     ),
     checkRateLimit(
-      rateLimitKey("contact-confirmation", "recipient", shop.contactEmail.toLowerCase()),
+      rateLimitKey("contact-confirmation", "recipient", toEmail(shop.contactEmail)),
       RATE_LIMITS.contactConfirmationByRecipient,
     ),
   ]);
@@ -206,8 +207,7 @@ export const saveContactAction = defineAction({
     const shop = await setShopContact(db, shopId, contact);
     // Only an address that actually changed gets a link from a save: it is unconfirmed by
     // construction (setShopContact cleared the proof), and the link is what confirms it.
-    const changed =
-      (shop?.contactEmail?.toLowerCase() ?? null) !== (before?.contactEmail?.toLowerCase() ?? null);
+    const changed = toEmailOrNull(shop?.contactEmail) !== toEmailOrNull(before?.contactEmail);
     const sent =
       changed && shop?.contactEmail && !shop.contactEmailConfirmedAt
         ? await sendContactEmailConfirmation({ ...shop, contactEmail: shop.contactEmail })

@@ -1,0 +1,483 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "87992d9e-b77f-4a64-86ee-ccb66baa9206",
+  "prevIds": [
+    "39bbbcbb-22ca-46bf-bf83-57d9aa23b0ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_list_divers"
+      ],
+      "writes": [
+        "s|ck|public.group_list_divers.group_list_divers_email_lower",
+        "n|ck|public.group_list_divers.group_list_divers_email_lower",
+        "e|ck|public.group_list_divers.group_list_divers_email_lower",
+        "n|con|public.group_list_divers.group_list_divers_email_lower"
+      ],
+      "reads": [
+        "n|tbl|public.group_list_divers",
+        "n|sch|public",
+        "e|col|public.group_list_divers.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bookings"
+      ],
+      "writes": [
+        "s|ck|public.bookings.bookings_delivery_email_canonical",
+        "n|ck|public.bookings.bookings_delivery_email_canonical",
+        "e|ck|public.bookings.bookings_delivery_email_canonical",
+        "n|con|public.bookings.bookings_delivery_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.bookings",
+        "n|sch|public",
+        "n|col|public.bookings.delivery_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "setup_requests"
+      ],
+      "writes": [
+        "s|ck|public.setup_requests.setup_requests_email_canonical",
+        "n|ck|public.setup_requests.setup_requests_email_canonical",
+        "e|ck|public.setup_requests.setup_requests_email_canonical",
+        "n|con|public.setup_requests.setup_requests_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.setup_requests",
+        "n|sch|public",
+        "n|col|public.setup_requests.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_list_divers"
+      ],
+      "writes": [
+        "s|ck|public.group_list_divers.group_list_divers_email_canonical",
+        "n|ck|public.group_list_divers.group_list_divers_email_canonical",
+        "e|ck|public.group_list_divers.group_list_divers_email_canonical",
+        "n|con|public.group_list_divers.group_list_divers_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.group_list_divers",
+        "n|sch|public",
+        "n|col|public.group_list_divers.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_lists"
+      ],
+      "writes": [
+        "s|ck|public.group_lists.group_lists_leader_email_canonical",
+        "n|ck|public.group_lists.group_lists_leader_email_canonical",
+        "e|ck|public.group_lists.group_lists_leader_email_canonical",
+        "n|con|public.group_lists.group_lists_leader_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.group_lists.leader_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_lists"
+      ],
+      "writes": [
+        "s|ck|public.group_lists.group_lists_boat_email_canonical",
+        "n|ck|public.group_lists.group_lists_boat_email_canonical",
+        "e|ck|public.group_lists.group_lists_boat_email_canonical",
+        "n|con|public.group_lists.group_lists_boat_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.group_lists",
+        "n|sch|public",
+        "n|col|public.group_lists.boat_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "interest_replies"
+      ],
+      "writes": [
+        "s|ck|public.interest_replies.interest_replies_to_address_canonical",
+        "n|ck|public.interest_replies.interest_replies_to_address_canonical",
+        "e|ck|public.interest_replies.interest_replies_to_address_canonical",
+        "n|con|public.interest_replies.interest_replies_to_address_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.interest_replies",
+        "n|sch|public",
+        "n|col|public.interest_replies.to_address"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "interests"
+      ],
+      "writes": [
+        "s|ck|public.interests.interests_email_canonical",
+        "n|ck|public.interests.interests_email_canonical",
+        "e|ck|public.interests.interests_email_canonical",
+        "n|con|public.interests.interests_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public",
+        "n|col|public.interests.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "email_bounces"
+      ],
+      "writes": [
+        "s|ck|public.email_bounces.email_bounces_recipient_canonical",
+        "n|ck|public.email_bounces.email_bounces_recipient_canonical",
+        "e|ck|public.email_bounces.email_bounces_recipient_canonical",
+        "n|con|public.email_bounces.email_bounces_recipient_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.email_bounces",
+        "n|sch|public",
+        "n|col|public.email_bounces.recipient"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "inbound_messages"
+      ],
+      "writes": [
+        "s|ck|public.inbound_messages.inbound_messages_from_address_canonical",
+        "n|ck|public.inbound_messages.inbound_messages_from_address_canonical",
+        "e|ck|public.inbound_messages.inbound_messages_from_address_canonical",
+        "n|con|public.inbound_messages.inbound_messages_from_address_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.inbound_messages",
+        "n|sch|public",
+        "n|col|public.inbound_messages.from_address"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "notification_send_queue"
+      ],
+      "writes": [
+        "s|ck|public.notification_send_queue.notification_send_queue_recipient_email_canonical",
+        "n|ck|public.notification_send_queue.notification_send_queue_recipient_email_canonical",
+        "e|ck|public.notification_send_queue.notification_send_queue_recipient_email_canonical",
+        "n|con|public.notification_send_queue.notification_send_queue_recipient_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.notification_send_queue",
+        "n|sch|public",
+        "n|col|public.notification_send_queue.recipient_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "notification_send_queue"
+      ],
+      "writes": [
+        "s|ck|public.notification_send_queue.notification_send_queue_subject_email_canonical",
+        "n|ck|public.notification_send_queue.notification_send_queue_subject_email_canonical",
+        "e|ck|public.notification_send_queue.notification_send_queue_subject_email_canonical",
+        "n|con|public.notification_send_queue.notification_send_queue_subject_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.notification_send_queue",
+        "n|sch|public",
+        "n|col|public.notification_send_queue.subject_email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shop_contact_email_confirmation_tokens"
+      ],
+      "writes": [
+        "s|ck|public.shop_contact_email_confirmation_tokens.shop_contact_email_confirmation_tokens_email_canonical",
+        "n|ck|public.shop_contact_email_confirmation_tokens.shop_contact_email_confirmation_tokens_email_canonical",
+        "e|ck|public.shop_contact_email_confirmation_tokens.shop_contact_email_confirmation_tokens_email_canonical",
+        "n|con|public.shop_contact_email_confirmation_tokens.shop_contact_email_confirmation_tokens_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.shop_contact_email_confirmation_tokens",
+        "n|sch|public",
+        "n|col|public.shop_contact_email_confirmation_tokens.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_replies"
+      ],
+      "writes": [
+        "s|ck|public.staff_replies.staff_replies_to_address_canonical",
+        "n|ck|public.staff_replies.staff_replies_to_address_canonical",
+        "e|ck|public.staff_replies.staff_replies_to_address_canonical",
+        "n|con|public.staff_replies.staff_replies_to_address_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.staff_replies",
+        "n|sch|public",
+        "n|col|public.staff_replies.to_address"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "waiver_records"
+      ],
+      "writes": [
+        "s|ck|public.waiver_records.waiver_records_guardian_email_canonical",
+        "n|ck|public.waiver_records.waiver_records_guardian_email_canonical",
+        "e|ck|public.waiver_records.waiver_records_guardian_email_canonical",
+        "n|con|public.waiver_records.waiver_records_guardian_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.waiver_records",
+        "n|sch|public",
+        "n|col|public.waiver_records.guardian_email"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "capabilities"
+      ],
+      "writes": [
+        "s|ck|public.capabilities.capabilities_subject_by_purpose"
+      ],
+      "reads": [
+        "n|tbl|public.capabilities",
+        "n|sch|public",
+        "n|col|public.capabilities.purpose",
+        "n|col|public.capabilities.interest_id",
+        "n|col|public.capabilities.person_id",
+        "n|col|public.capabilities.sent_to",
+        "n|col|public.capabilities.user_account_id",
+        "n|col|public.capabilities.setup_request_id",
+        "n|col|public.capabilities.waiver_record_id",
+        "n|col|public.capabilities.group_list_id",
+        "n|col|public.capabilities.group_list_diver_id",
+        "e|col|public.capabilities.purpose",
+        "e|col|public.capabilities.interest_id",
+        "e|col|public.capabilities.person_id",
+        "e|col|public.capabilities.sent_to",
+        "e|col|public.capabilities.user_account_id",
+        "e|col|public.capabilities.setup_request_id",
+        "e|col|public.capabilities.waiver_record_id",
+        "e|col|public.capabilities.group_list_id",
+        "e|col|public.capabilities.group_list_diver_id"
+      ],
+      "sqlHash": "c3ceef8035237bed"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookings",
+        "name": "bookings_delivery_email_canonical",
+        "value": "\"delivery_email\" = lower(btrim(\"delivery_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setup_requests",
+        "name": "setup_requests_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_list_divers",
+        "name": "group_list_divers_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "group_lists_leader_email_canonical",
+        "value": "\"leader_email\" = lower(btrim(\"leader_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_lists",
+        "name": "group_lists_boat_email_canonical",
+        "value": "\"boat_email\" = lower(btrim(\"boat_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interest_replies",
+        "name": "interest_replies_to_address_canonical",
+        "value": "position('@' in \"to_address\") = 0 or \"to_address\" = lower(btrim(\"to_address\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "interests_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_bounces",
+        "name": "email_bounces_recipient_canonical",
+        "value": "\"recipient\" = lower(btrim(\"recipient\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "inbound_messages",
+        "name": "inbound_messages_from_address_canonical",
+        "value": "position('@' in \"from_address\") = 0 or \"from_address\" = lower(btrim(\"from_address\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_send_queue",
+        "name": "notification_send_queue_recipient_email_canonical",
+        "value": "\"recipient_email\" = lower(btrim(\"recipient_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_send_queue",
+        "name": "notification_send_queue_subject_email_canonical",
+        "value": "\"subject_email\" = lower(btrim(\"subject_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shop_contact_email_confirmation_tokens",
+        "name": "shop_contact_email_confirmation_tokens_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_replies",
+        "name": "staff_replies_to_address_canonical",
+        "value": "position('@' in \"to_address\") = 0 or \"to_address\" = lower(btrim(\"to_address\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "waiver_records",
+        "name": "waiver_records_guardian_email_canonical",
+        "value": "\"guardian_email\" = lower(btrim(\"guardian_email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"group_list_divers\",\"group_list_divers_email_lower\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"capabilities\",\"capabilities_subject_by_purpose\"]",
+      "set": {
+        "value": "(\"purpose\"::text in ('interest_unsubscribe') and \"interest_id\" is not null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('courtesy_email_unsubscribe', 'weekly_digest_unsubscribe', 'calendar_assignments', 'calendar_shop_trips', 'diver_sign_in', 'diver_session', 'dock_board') and \"interest_id\" is null and \"person_id\" is not null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shore_alert_stop', 'bookkeeper_stop', 'shore_alert_confirm') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is not null and \"sent_to\" = lower(btrim(\"sent_to\")) and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('email_verification', 'password_reset', 'magic_sign_in', 'demo_sign_in', 'invite') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is not null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('shop_setup') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is not null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('waiver_link', 'release_link') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is not null and \"group_list_id\" is null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_leader', 'group_join', 'group_boat') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is not null and \"group_list_diver_id\" is null) or (\"purpose\"::text in ('group_diver') and \"interest_id\" is null and \"person_id\" is null and \"sent_to\" is null and \"user_account_id\" is null and \"setup_request_id\" is null and \"waiver_record_id\" is null and \"group_list_id\" is null and \"group_list_diver_id\" is not null)"
+      }
+    }
+  ]
+}

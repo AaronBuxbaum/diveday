@@ -34,6 +34,7 @@ import {
   purposesNaming,
   reusablePurposes,
 } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 import { mustExist } from "@/lib/platform/must-exist";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowDate } from "@/lib/time/clock";
@@ -78,7 +79,7 @@ function subjectColumns(purpose: CapabilityPurpose, subjectId: string) {
     case "person":
       return { ...none, personId: subjectId };
     case "shop_address":
-      return { ...none, sentTo: subjectId.trim().toLowerCase() };
+      return { ...none, sentTo: toEmail(subjectId) };
     case "user_account":
       return { ...none, userAccountId: subjectId };
     case "setup_request":

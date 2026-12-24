@@ -35,6 +35,7 @@ import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import { tripDefaultsShape } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { currencyCode } from "./currency";
+import { emailCheck } from "./email-check";
 import { jsonOf, textList } from "./json";
 
 /** Which diver medical questionnaire a shop presents. */
@@ -651,7 +652,7 @@ export const peopleWithRemoved = pgTable(
       "people_cannot_merge_into_self",
       sql`${table.mergedIntoPersonId} is null or ${table.mergedIntoPersonId} <> ${table.id}`,
     ),
-    check("people_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
+    emailCheck("people_email_canonical", table.email),
     uniqueIndex("people_shop_email_unique")
       .on(table.shopId, table.email)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),

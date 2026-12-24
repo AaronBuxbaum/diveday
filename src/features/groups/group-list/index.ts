@@ -10,6 +10,7 @@ import {
 } from "@/features/groups/diver-status";
 import type { DiverLocale } from "@/i18n/settings";
 import { type Notification, notify } from "@/lib/messages/notifications";
+import { type Email, toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -142,8 +143,8 @@ export async function readLeaderPage(db: DbExecutor, token: string) {
 }
 
 /** Lines of "Name, email" or "Name <email>"; a line with no address is skipped. */
-function parseDiverLines(text: string): { fullName: string; email: string }[] {
-  const divers: { fullName: string; email: string }[] = [];
+function parseDiverLines(text: string): { fullName: string; email: Email }[] {
+  const divers: { fullName: string; email: Email }[] = [];
   for (const line of text.split(/\r?\n/)) {
     const email = /[^\s<>,;]+@[^\s<>,;]+\.[^\s<>,;]+/.exec(line)?.[0];
     if (!email) continue;
@@ -152,7 +153,10 @@ function parseDiverLines(text: string): { fullName: string; email: string }[] {
       .replace(/[<>,;]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    divers.push({ fullName: (fullName || email.split("@")[0] || email).slice(0, 120), email });
+    divers.push({
+      fullName: (fullName || email.split("@")[0] || email).slice(0, 120),
+      email: toEmail(email),
+    });
   }
   return divers;
 }
@@ -212,11 +216,11 @@ export async function nudgeDivers(db: DbExecutor, token: string) {
   };
 }
 
-export async function sendListToBoat(db: DbExecutor, token: string, boatEmail: string) {
+export async function sendListToBoat(db: DbExecutor, token: string, boatEmail: Email) {
   const list = await leaderList(db, token);
   if (!list) return null;
   const now = nowDate();
-  if (list.boatEmail && list.boatEmail !== boatEmail.trim().toLowerCase()) {
+  if (list.boatEmail && list.boatEmail !== boatEmail) {
     // A list resent to a corrected address takes it back from the first one.
     await revokeSubjectCapabilities(db, { purpose: "group_boat", subjectId: list.id, now });
   }
@@ -226,7 +230,7 @@ export async function sendListToBoat(db: DbExecutor, token: string, boatEmail: s
   const mail = {
     ...mailBase(list, list.locale),
     event: "boat_list" as const,
-    to: boatEmail.trim().toLowerCase(),
+    to: boatEmail,
     place: list.place,
     divers: divers.length,
     sentAt: now,
@@ -256,7 +260,7 @@ export async function readJoinPage(db: DbExecutor, token: string) {
  */
 export async function joinAsDiver(
   db: DbExecutor,
-  input: { token: string; fullName: string; email: string; locale: DiverLocale },
+  input: { token: string; fullName: string; email: Email; locale: DiverLocale },
 ) {
   const page = await readJoinPage(db, input.token);
   if (!page) return null;
@@ -289,7 +293,7 @@ export async function joinAsDiver(
   const mail = {
     ...mailBase(list, input.locale),
     event: "diver_link" as const,
-    to: input.email.trim().toLowerCase(),
+    to: input.email,
     diverId: joined.diverId,
     diverName: found?.diver.fullName ?? input.fullName,
     sentOn: today(list, nowDate()),

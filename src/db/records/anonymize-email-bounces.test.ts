@@ -281,7 +281,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
         ...bounce,
         shopId: shop.id,
         providerMessageId: `g2-${minor}`,
-        recipient: "SAM.F@example.org",
+        recipient: "sam.f@example.org",
       },
       {
         ...bounce,

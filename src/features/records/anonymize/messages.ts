@@ -204,8 +204,8 @@ export async function scrubPiiBlob(
         and(
           eq(notificationSendQueue.shopId, shopId),
           or(
-            sql`lower(${notificationSendQueue.recipientEmail}) = ${address}`,
-            sql`lower(${notificationSendQueue.subjectEmail}) = ${address}`,
+            eq(notificationSendQueue.recipientEmail, address),
+            eq(notificationSendQueue.subjectEmail, address),
           ),
         ),
       )
@@ -218,9 +218,7 @@ export async function scrubPiiBlob(
     const address = ctx.email;
     const bounces = await tx
       .delete(emailBounces)
-      .where(
-        and(eq(emailBounces.shopId, shopId), sql`lower(${emailBounces.recipient}) = ${address}`),
-      )
+      .where(and(eq(emailBounces.shopId, shopId), eq(emailBounces.recipient, address)))
       .returning({ id: emailBounces.id });
     logFuzzyMatch(ctx, "email_bounce_address", bounces.length);
   }
@@ -229,10 +227,7 @@ export async function scrubPiiBlob(
     const bounces = await tx
       .delete(emailBounces)
       .where(
-        and(
-          eq(emailBounces.shopId, shopId),
-          inArray(sql`lower(${emailBounces.recipient})`, ctx.guardianEmails),
-        ),
+        and(eq(emailBounces.shopId, shopId), inArray(emailBounces.recipient, ctx.guardianEmails)),
       )
       .returning({ id: emailBounces.id });
     logFuzzyMatch(ctx, "email_bounce_guardian_address", bounces.length);

@@ -15,6 +15,7 @@ import { defineAction, land, type NoticeOf } from "@/features/platform/server-ac
 import { issueShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { toDiverLocale } from "@/i18n/settings";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { MAX_EMERGENCY_LINES, normalizeEmergencyReference } from "@/lib/safety/emergency-reference";
 import { nextShoreAlertContact } from "@/lib/safety/shore-alert-contact";
@@ -166,7 +167,7 @@ async function sendShoreAlertConfirmation(shop: {
       RATE_LIMITS.contactConfirmationByShop,
     ),
     checkRateLimit(
-      rateLimitKey("contact-confirmation", "recipient", shop.shoreAlertEmail.toLowerCase()),
+      rateLimitKey("contact-confirmation", "recipient", toEmail(shop.shoreAlertEmail)),
       RATE_LIMITS.contactConfirmationByRecipient,
     ),
   ]);
