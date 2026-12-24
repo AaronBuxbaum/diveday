@@ -25,9 +25,9 @@ describe("createCard and the indexes on cards", () => {
         agency: "padi",
         identifier: "INDEX-1",
       });
-    expect(await whileViolating(db, "cards", CARD_RULES[kind].numberIndex, file)).toBeNull();
+    expect(await whileViolating(db, "cards", CARD_RULES[kind].liveNumberIndex, file)).toBeNull();
     for (const other of KINDS.filter((entry) => entry !== kind)) {
-      const index = CARD_RULES[other].numberIndex;
+      const index = CARD_RULES[other].liveNumberIndex;
       await expect(whileViolating(db, "cards", index, file)).rejects.toMatchObject(
         thrownViolation(index),
       );

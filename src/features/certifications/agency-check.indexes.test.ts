@@ -47,10 +47,10 @@ describe("addAgencyListedCards and the indexes on cards", () => {
       ["nitrox", CARD_RULES.nitrox],
       ["deep", CARD_RULES.specialty],
     ] as const) {
-      expect(await whileViolating(db, "cards", rule.numberIndex, file(kind))).toEqual({
+      expect(await whileViolating(db, "cards", rule.liveNumberIndex, file(kind))).toEqual({
         ok: false,
       });
-      const level = CARD_RULES.level.numberIndex;
+      const level = CARD_RULES.level.liveNumberIndex;
       await expect(whileViolating(db, "cards", level, file(kind))).rejects.toMatchObject(
         thrownViolation(level),
       );

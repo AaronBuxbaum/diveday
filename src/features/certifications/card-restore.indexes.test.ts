@@ -31,12 +31,12 @@ describe("restoreCard and the indexes on cards", () => {
     expect(await deleteCard(db, { ...target, deletedByPersonId: actor.person.id })).toBe(true);
     const restore = () => restoreCard(db, { ...target, restoredByPersonId: actor.person.id });
     for (const other of KINDS.filter((entry) => entry !== kind)) {
-      const index = CARD_RULES[other].numberIndex;
+      const index = CARD_RULES[other].liveNumberIndex;
       await expect(whileViolating(db, "cards", index, restore)).rejects.toMatchObject(
         thrownViolation(index),
       );
     }
-    expect(await whileViolating(db, "cards", CARD_RULES[kind].numberIndex, restore)).toBe(
+    expect(await whileViolating(db, "cards", CARD_RULES[kind].liveNumberIndex, restore)).toBe(
       "conflict",
     );
   });

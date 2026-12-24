@@ -36,7 +36,7 @@ describe("reviewCard and the indexes on cards", () => {
         reviewedByPersonId: reviewer.person.id,
       });
     for (const other of KINDS) {
-      const index = CARD_RULES[other].numberIndex;
+      const index = CARD_RULES[other].liveNumberIndex;
       const answer = whileViolating(db, "cards", index, review);
       if (other === kind && CARD_RULES[kind].refusesTakenNumber) {
         await expect(answer).resolves.toEqual({ ok: false, reason: "duplicate_card" });
