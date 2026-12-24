@@ -1,10 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 import { lockDeparture, lockSeat } from "./seat-locks";
 
@@ -39,11 +40,11 @@ describe("lockSeat", () => {
   it("finds no seat in another shop, and none that does not exist", async () => {
     const { db, shop } = ctx;
     const seat = await seatOn(db, shop.id);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-seat-locks", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-seat-locks",
+      timezone: "UTC",
+    });
     expect(await lockSeat(db, { shopId: other.id, bookingId: seat.bookingId })).toBeNull();
     expect(
       await lockSeat(db, { shopId: shop.id, bookingId: "00000000-0000-4000-8000-000000000000" }),

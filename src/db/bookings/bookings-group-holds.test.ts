@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { startBookingCheckout } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, paymentOperationIntents, peopleWithRemoved, shops } from "@/db/schema";
+import { bookings, paymentOperationIntents, peopleWithRemoved } from "@/db/schema";
 import { createTrip, getTripWithBooked } from "@/db/trips/trips";
 import { claimPartySeat, issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import {
   issueBookingCapability,
@@ -591,11 +592,11 @@ describe("expiring party holds", () => {
 
   it("rejects mixed-shop parties with no partial seats", async () => {
     const { db, shop, trip, until } = await heldParty();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other group shop", slug: "other-group-shop", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop missing");
+    const other = await insertShop(db, {
+      name: "Other group shop",
+      slug: "other-group-shop",
+      timezone: "UTC",
+    });
     const outcome = await createBookingParty(
       db,
       [

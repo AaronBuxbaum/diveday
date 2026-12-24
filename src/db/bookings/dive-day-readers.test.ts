@@ -9,6 +9,7 @@ import { listYourDays } from "@/features/bookings/your-days";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import { createBooking } from "./bookings";
 
 /**
@@ -58,18 +59,11 @@ async function lena(db: AppDb, shopId: string) {
     offsetDays: number,
     extra: Partial<typeof bookings.$inferInsert> = {},
   ) => {
-    const [seat] = await db
-      .insert(bookings)
-      .values({
-        shopId,
-        tripId: await departure(db, shopId, title, offsetDays),
-        personId: own.personId,
-        bookedAs: "diver",
-        status: "booked",
-        ...extra,
-      })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("seat not created");
+    const seat = await insertBooking(
+      db,
+      { shopId, tripId: await departure(db, shopId, title, offsetDays), personId: own.personId },
+      { status: "booked", ...extra },
+    );
     // Seen at the desk that day: a held seat plus the trail's arrival, since
     // checked in is no longer a seat status.
     await markArrived(db, seat.id);

@@ -1,9 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { interests, peopleWithRemoved } from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertTrip } from "@/test/rows";
 import { createBooking } from "./bookings";
 import { askForDeparture } from "./interests";
 
@@ -25,17 +26,12 @@ describePostgres("askForDeparture under real concurrency", () => {
     const pg = await postgresTestDb();
     const shop = await raceShop(pg.db, "Waitlist Reef");
     const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Full Wreck",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-        capacity: 1,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Full Wreck",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+      capacity: 1,
+    });
     const seat = await createBooking(pg.db, {
       actor: "staff",
       shopId: shop.id,

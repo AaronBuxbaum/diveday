@@ -2,13 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordRentalFit } from "@/db/gear/rental-fit";
-import { bookings, peopleWithRemoved, personRoles, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { createTrip, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { cancelBooking, createBooking, createBookingParty, getBookingForTrip } from "./bookings";
 import { bookVisitor, seededContextFor, visitor } from "./bookings.test-support";
 
@@ -377,11 +378,11 @@ describe("createBooking (in-memory PGlite)", () => {
    * distinguishable answer would confirm the trip exists somewhere.
    */
   async function rivalShopWithOpenTrip(db: AppDb) {
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-bookings", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-bookings",
+      timezone: "America/New_York",
+    });
     const startsAt = new Date(nowDate().getTime() + 30 * 24 * 60 * 60 * 1000);
     const trip = await createTrip(db, {
       shopId: rival.id,
@@ -724,11 +725,11 @@ describe("getBookingForTrip (the confirmation panel's read)", () => {
     const { db, shop, open } = await seededContext();
     const booked = await bookVisitor(db, shop.id, open.id);
     if (!booked.ok) throw new Error("setup booking failed");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-booking-for-trip-test", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop setup failed");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-booking-for-trip-test",
+      timezone: "UTC",
+    });
 
     const found = await getBookingForTrip(db, {
       shopId: shop.id,

@@ -2,12 +2,13 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
-import { activityEvents, bookings, cards, tripRequirements, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, bookings, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -44,17 +45,19 @@ async function riderShortOfAdvanced(email: string) {
     .from(bookings)
     .where(eq(bookings.id, rider.bookingId));
   if (!seat) throw new Error("booking missing");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: staff.person.id,
-    kind: "level",
-    shopId: shop.id,
-    personId: seat.personId,
-    agency: "padi",
-    level: "open_water",
-    identifier: `OW-${rider.bookingId.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId: shop.id, personId: seat.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: staff.person.id,
+      kind: "level",
+      agency: "padi",
+      level: "open_water",
+      identifier: `OW-${rider.bookingId.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
   const toDiver = () =>
     setBookingParticipantType(db, {
       shopId: shop.id,

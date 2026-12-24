@@ -2,11 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability } from "@/db/accounts/capabilities";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
-import { capabilities, interests, shops } from "@/db/schema";
+import { capabilities, interests } from "@/db/schema";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertShop } from "@/test/rows";
 import {
   askAnytime,
   issueInterestUnsubscribeToken,
@@ -161,11 +162,11 @@ describe("askAnytime (in-memory PGlite)", () => {
 describe("listOpenAnytimeInterests cross-tenant isolation", () => {
   it("a shop never sees another shop's last-minute-list interests", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-last-minute-list", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-last-minute-list",
+      timezone: "UTC",
+    });
     await askAnytime(db, { shopId: shop.id, ...visitor });
     expect(await listOpenAnytimeInterests(db, otherShop.id)).toEqual([]);
   });
@@ -262,11 +263,11 @@ describe("self-serve unsubscribe token", () => {
 
   it("refuses to store a token whose shopId drifts from its interest's", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-unsubscribe-token", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-unsubscribe-token",
+      timezone: "UTC",
+    });
     const joined = await askAnytime(db, { shopId: shop.id, ...visitor });
     const token = await issueInterestUnsubscribeToken(db, {
       shopId: shop.id,

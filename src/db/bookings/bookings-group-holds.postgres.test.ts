@@ -1,31 +1,27 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { createBooking, createBookingParty, expireGroupHolds } from "./bookings";
 
 describePostgres("group hold expiry under real contention", () => {
   it("releases due holds before concurrent replacement bookings count capacity", async () => {
     const pg = await postgresTestDb();
     const now = nowDate();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Group race", slug: "group-hold-race", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Held departure",
-        capacity: 2,
-        startsAt: new Date(now.getTime() + 72 * 3_600_000),
-        endsAt: new Date(now.getTime() + 76 * 3_600_000),
-      })
-      .returning();
-    if (!trip) throw new Error("departure missing");
+    const shop = await insertShop(pg.db, {
+      name: "Group race",
+      slug: "group-hold-race",
+      timezone: "UTC",
+    });
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Held departure",
+      capacity: 2,
+      startsAt: new Date(now.getTime() + 72 * 3_600_000),
+      endsAt: new Date(now.getTime() + 76 * 3_600_000),
+    });
     const party = await createBookingParty(
       pg.db,
       [

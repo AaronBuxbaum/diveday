@@ -4,6 +4,7 @@ import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertEach, insertPerson } from "@/test/rows";
 import { restoreBooking } from "./bookings";
 
 const ctx = fileScopedShopContext();
@@ -20,18 +21,18 @@ it("Undo on a seat left behind follows the diver through a later merge, as the d
     (row) => row.capacity - row.booked >= 2,
   );
   if (!owner || !trip) throw new Error("fixture needs an owner and an open trip");
-  const [first, second, kept] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-    ])
-    .returning({ id: peopleWithRemoved.id });
-  if (!first || !second || !kept) throw new Error("people insert failed");
-  await db
-    .insert(personRoles)
-    .values([first, second, kept].map(({ id }) => ({ personId: id, role: "diver" as const })));
+  const first = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+  });
+  const second = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+  });
+  const kept = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+  });
   const seatOf = (personId: string) => ({
     bookedAs: "diver" as const,
     shopId: shop.id,
@@ -39,10 +40,9 @@ it("Undo on a seat left behind follows the diver through a later merge, as the d
     personId,
     status: "cancelled" as const,
   });
-  const [leftBehind, moved] = await db
-    .insert(bookings)
-    .values([seatOf(first.id), seatOf(second.id)])
-    .returning({ id: bookings.id });
+  const [leftBehind, moved] = await insertEach([seatOf(first.id), seatOf(second.id)], (row) =>
+    insertBooking(db, row),
+  );
   if (!leftBehind || !moved) throw new Error("seat insert failed");
   for (const [personId, survivorId] of [
     [first.id, second.id],

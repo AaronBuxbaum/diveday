@@ -647,7 +647,10 @@
         "src/db/after-the-dive/**/*.test.ts",
         "src/db/after-the-dive/**/*.test.tsx",
         "src/db/boarding/**/*.test.ts",
-        "src/db/boarding/**/*.test.tsx"
+        "src/db/boarding/**/*.test.tsx",
+        "src/db/bookings/**/*.test.ts",
+        "src/db/bookings/**/*.test.tsx",
+        "!src/db/bookings/bookings-trip-shop.postgres.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

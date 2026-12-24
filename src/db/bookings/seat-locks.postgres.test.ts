@@ -2,11 +2,12 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { bookings, shops } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { causeChain } from "@/test/cause-chain";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 import { lockSeat } from "./seat-locks";
 
@@ -55,11 +56,7 @@ async function waitingStatements(db: AppDb): Promise<string[]> {
 describePostgres("lockSeat on a real server", () => {
   async function fixture() {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Lock Reef", slug: "lock-reef", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(pg.db, { name: "Lock Reef", slug: "lock-reef", timezone: "UTC" });
     return { pg, shopId: shop.id, ...(await seatOn(pg.db, shop.id)) };
   }
 

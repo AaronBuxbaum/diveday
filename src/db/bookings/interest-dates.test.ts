@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { interests, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { getCourseBySlug } from "@/features/training/courses/store";
@@ -9,6 +9,7 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   addInterest,
   interestRow,
@@ -227,11 +228,11 @@ describe("askForDate", () => {
 
     it("never links across shops", async () => {
       const { db, shop, course } = await dateContext();
-      const [rival] = await db
-        .insert(shops)
-        .values({ name: "Rival Reef", slug: "rival-reef-date-capture", timezone: "UTC" })
-        .returning();
-      if (!rival) throw new Error("rival shop insert failed");
+      const rival = await insertShop(db, {
+        name: "Rival Reef",
+        slug: "rival-reef-date-capture",
+        timezone: "UTC",
+      });
       await createDiver(db, { shopId: rival.id, fullName: "Rival Rae", email: "rae@example.com" });
       const record = await askForDate(db, {
         shopId: shop.id,
@@ -322,11 +323,11 @@ describe("listOpenDateInterests", () => {
 
   it("never reads another shop's interests, nor an interest of another scope", async () => {
     const { db, shop } = await emptyDateShop();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-date-interests", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-date-interests",
+      timezone: "UTC",
+    });
     await addInterest(db, rival.id, { interest: "theirs", preferredDate: "2026-09-12" });
     await addInterest(db, shop.id, { interest: "ours", preferredDate: "2026-09-12" });
 
@@ -399,11 +400,11 @@ describe("listOpenDateInterests", () => {
         .update(peopleWithRemoved)
         .set({ deletedAt: nowDate() })
         .where(eq(peopleWithRemoved.id, removed.id));
-      const [rival] = await db
-        .insert(shops)
-        .values({ name: "Rival Reef", slug: "rival-reef-interest-links", timezone: "UTC" })
-        .returning();
-      if (!rival) throw new Error("rival shop insert failed");
+      const rival = await insertShop(db, {
+        name: "Rival Reef",
+        slug: "rival-reef-interest-links",
+        timezone: "UTC",
+      });
       await createDiver(db, { shopId: rival.id, fullName: "Rival Gil", email: "gone@example.com" });
       expect((await listOpenDateInterests(db, shop.id)).rows[0]?.personId).toBeNull();
     });
@@ -771,11 +772,11 @@ describe("listDateInterestsInReach", () => {
       outcome: "done",
       now: nowDate(),
     });
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-reach", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-reach",
+      timezone: "UTC",
+    });
     await addInterest(db, rival.id, { interest: "theirs", preferredDate: day });
 
     expect(await listDateInterestsInReach(db, shop.id, { tripId: trip.id })).toEqual([]);

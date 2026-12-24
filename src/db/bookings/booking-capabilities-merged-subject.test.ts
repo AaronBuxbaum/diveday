@@ -5,6 +5,7 @@ import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 import { createBooking } from "./bookings";
 
@@ -27,11 +28,7 @@ it("refuses an existing link when its booking remains on a merged-away subject",
     .from(bookings)
     .where(eq(bookings.id, created.bookingId));
   if (!booking) throw new Error("expected booking subject");
-  const [survivor] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Merged Subject Survivor" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!survivor) throw new Error("expected survivor");
+  const survivor = await insertPerson(db, shop.id, { fullName: "Merged Subject Survivor" });
   const issued = await issueBookingCapability(db, {
     shopId: shop.id,
     bookingId: created.bookingId,

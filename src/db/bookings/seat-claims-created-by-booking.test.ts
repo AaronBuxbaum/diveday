@@ -7,6 +7,7 @@ import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issuePartySeatClaims, openMinorSeatWaiver } from "@/features/bookings/seat-claims/store";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 
 /**
@@ -70,9 +71,7 @@ async function ownerId(db: AppDb, shopId: string): Promise<string> {
 
 /** A record the contact importer made: a name and nothing else. */
 async function importedRecord(db: AppDb, shopId: string, fullName: string): Promise<string> {
-  const [imported] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!imported) throw new Error("imported person insert failed");
-  await db.insert(personRoles).values({ personId: imported.id, role: "diver" });
+  const imported = await insertPerson(db, shopId, { fullName });
   return imported.id;
 }
 

@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   activityEvents,
   bookings,
-  cards,
   interests,
   peopleWithRemoved,
-  personRoles,
   tripRequirements,
   tripsWithDeleted as tripsTable,
 } from "@/db/schema";
@@ -16,6 +14,7 @@ import { listBookableDivers } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertCard, insertPerson } from "@/test/rows";
 import { createBooking } from "./bookings";
 import { deliverSeatOffer, offerDepartureToDiver } from "./interest-offers";
 import { ensureDepartureInterest, listDepartureInterests } from "./interests";
@@ -403,12 +402,10 @@ describe("seat offers", () => {
       db: Awaited<ReturnType<typeof invitationContext>>["db"],
       shopId: string,
     ) {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId, fullName: "Offer Olive", email: "offer.olive@example.com" })
-        .returning({ id: peopleWithRemoved.id });
-      if (!person) throw new Error("person insert failed");
-      await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+      const person = await insertPerson(db, shopId, {
+        fullName: "Offer Olive",
+        email: "offer.olive@example.com",
+      });
       return person.id;
     }
 
@@ -470,17 +467,19 @@ describe("seat offers", () => {
       const personId = await freshDiver(ctx.db, ctx.shop.id);
       // An Open Water card on file, so admission judges them (a diver the shop
       // knows nothing about is admitted blind, H-20260724-certification-levels-agency-rules) and finds them short.
-      await ctx.db.insert(cards).values({
-        reviewedAt: nowDate(),
-        reviewedByPersonId: personId,
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId,
-        agency: "padi",
-        level: "open_water",
-        identifier: "OW-OFFER-1",
-        status: "verified",
-      });
+      await insertCard(
+        ctx.db,
+        { shopId: ctx.shop.id, personId },
+        {
+          reviewedAt: nowDate(),
+          reviewedByPersonId: personId,
+          kind: "level",
+          agency: "padi",
+          level: "open_water",
+          identifier: "OW-OFFER-1",
+          status: "verified",
+        },
+      );
       await ctx.db
         .insert(tripRequirements)
         .values({

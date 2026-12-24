@@ -10,6 +10,7 @@ import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { setDiveOneSite } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
 import { createBooking, createBookingParty } from "./bookings";
@@ -33,7 +34,8 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
     personId: string,
     overrides: Partial<typeof cards.$inferInsert> = {},
   ) {
-    await db.insert(cards).values(
+    await insertCard(
+      db,
       wholeCard({
         kind: "level",
         shopId,
