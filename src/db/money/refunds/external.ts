@@ -477,7 +477,7 @@ async function applyStripeChargeRefund(
       amountCents: remaining,
       currency: onlySeat.currency,
       manualHeldCents,
-      method: manualHeldCents > 0 ? onlySeat.method : null,
+      method: manualHeldCents ? onlySeat.method : null,
       provider: providerOfMoneyHeld(onlySeat, manualHeldCents),
       providerRef: onlySeat.providerRef,
       operation: "stripe_dashboard_refund",
