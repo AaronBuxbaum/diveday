@@ -404,7 +404,7 @@ describe("the doctor's form a diver sends", () => {
         physicianName: "Dr. Imani Reyes",
         now: later,
       }),
-    ).toEqual({ ok: false, reason: "diver_form_not_opened" });
+    ).toEqual({ ok: false, reason: "diver_form_gone" });
     expect((await recordFor(db, token)).medicalClearedAt).toBeNull();
   });
 

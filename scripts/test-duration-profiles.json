@@ -2309,7 +2309,7 @@
         "src/db/waivers/waiver-records.test.ts": 2042,
         "src/db/waivers/waiver-seal-acknowledgements.test.ts": 7763,
         "src/db/waivers/waiver-seal-checks.test.ts": 6289,
-        "src/db/waivers/waiver-signed-elsewhere.test.ts": 3873,
+        "src/db/waivers/waivers-completion.signed-elsewhere.test.ts": 3873,
         "src/db/waivers/waiver-signed-via.test.ts": 4593,
         "src/db/waivers/waiver-signing.test.ts": 935,
         "src/db/waivers/waivers-audit.test.ts": 8117,

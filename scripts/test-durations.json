@@ -2270,7 +2270,7 @@
   "src/db/waivers/waiver-records.test.ts": 2962,
   "src/db/waivers/waiver-seal-acknowledgements.test.ts": 5589,
   "src/db/waivers/waiver-seal-checks.test.ts": 8327,
-  "src/db/waivers/waiver-signed-elsewhere.test.ts": 3167,
+  "src/db/waivers/waivers-completion.signed-elsewhere.test.ts": 3167,
   "src/db/waivers/waiver-signed-via.test.ts": 4925,
   "src/db/waivers/waiver-signing.test.ts": 880,
   "src/db/waivers/waivers-audit.test.ts": 10225,

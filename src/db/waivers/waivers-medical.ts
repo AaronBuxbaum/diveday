@@ -30,7 +30,7 @@ import {
 } from "@/db/waivers/waiver-records";
 import { can } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
-import { mustExist } from "@/lib/platform/must-exist";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -213,20 +213,28 @@ export async function recordMedicalEvaluation(
     }
 
     // The answered row is locked first, so a concurrent diver form is used, deleted, or refused (`waiver_records_diver_medical_form_held`).
-    const [locked] = await tx
-      .select({
-        form: waiverRecords.diverMedicalFormUrl,
-      })
-      .from(waiverRecords)
-      .where(eq(waiverRecords.id, open.id))
-      .for("update");
-    const openForm = locked?.form ?? null;
+    const locked = firstRow(
+      await tx
+        .select({
+          form: waiverRecords.diverMedicalFormUrl,
+          clearedAt: waiverRecords.medicalClearedAt,
+          declinedAt: waiverRecords.medicalClearanceDeclinedAt,
+        })
+        .from(waiverRecords)
+        .where(eq(waiverRecords.id, open.id))
+        .for("update"),
+      "the unanswered medical hold",
+    );
+    const openForm = locked.form;
     const usedForm = diverFormRecordId
       ? diverFormToUse(held, open.id, openForm, diverFormRecordId)
       : null;
     const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
     if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
-    if (diverFormRecordId && !usedForm) return { ok: false, reason: "diver_form_not_opened" };
+    const answeredFirst = locked.clearedAt !== null || locked.declinedAt !== null;
+    if (diverFormRecordId && !usedForm && !answeredFirst) {
+      return { ok: false, reason: "diver_form_gone" };
+    }
     // A diver's file becomes evidence only when the staffer read it: typed the
     // physician from it, and opened it since it arrived.
     if (usedForm) {
