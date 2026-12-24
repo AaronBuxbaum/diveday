@@ -199,6 +199,7 @@ describe("manual mapping without an assist", () => {
     );
     const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(input, "Guest,Mailbox\nLocal Diver,local@example.com");
+    // unit-words-ok: the column of the CSV typed above
     await userEvent.selectOptions(await screen.findByLabelText("Guest"), "full_name");
     await userEvent.selectOptions(screen.getByLabelText("Mailbox"), "email");
     expect(screen.getByText("Local Diver")).toBeInTheDocument();
@@ -208,6 +209,7 @@ describe("manual mapping without an assist", () => {
     );
     expect(screen.getByText(t("settings.import.wizard.manualEvidenceNotice"))).toBeInTheDocument();
     await chooseFile(input, CSV, "corrected.csv");
+    // unit-words-ok: the column of the CSV typed above
     await waitFor(() => expect(screen.queryByLabelText("Guest")).not.toBeInTheDocument());
     expect(document.querySelector('input[name="manual"]')).toBeNull();
     expect(screen.getByText("Jane Diver")).toBeInTheDocument();

@@ -3,10 +3,13 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -67,7 +70,7 @@ it("offers reconciliation on the full offline screen for an aboard/ashore depart
       reconcile={async () => {}}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review reports" }));
+  fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.review") }));
   const details = screen.getByText("More", { selector: "summary" }).closest("details");
   const summary = screen
     .getAllByText(ctx.t("manifest.conflicts.heading", { name: diver.fullName }))
