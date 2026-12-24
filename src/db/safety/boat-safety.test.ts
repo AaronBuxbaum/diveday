@@ -7,11 +7,11 @@ import {
   recordGearService,
   setGearItemStatus,
 } from "@/db/gear/gear";
-import { shops, tripsWithDeleted } from "@/db/schema";
 import { createBoat, deleteBoat, getBoatById } from "@/features/crew-and-boats/boats/store";
 import { editBoat } from "@/features/crew-and-boats/boats/store.test-support";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
+import { insertShop, insertTrip } from "@/test/rows";
 import {
   departureBoatSafety,
   departureBoatSafetyFor,
@@ -64,11 +64,11 @@ async function clock(
 }
 
 async function otherShop(db: AppDb) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef-boat-safety", timezone: "America/New_York" })
-    .returning();
-  if (!other) throw new Error("other shop insert failed");
+  const other = await insertShop(db, {
+    name: "Other Reef",
+    slug: "other-reef-boat-safety",
+    timezone: "America/New_York",
+  });
   return other;
 }
 
@@ -557,18 +557,13 @@ describe("departureBoatSafetyFor", () => {
   const NOW = new Date("2026-10-09T13:30:00Z");
 
   async function departure(db: AppDb, shopId: string, boatId: string, startsAt: string) {
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId,
-        boatId,
-        title: `Hull check ${startsAt}`,
-        startsAt: new Date(startsAt),
-        endsAt: new Date(new Date(startsAt).getTime() + 4 * 3_600_000),
-        capacity: 10,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert failed");
+    const trip = await insertTrip(db, shopId, {
+      boatId,
+      title: `Hull check ${startsAt}`,
+      startsAt: new Date(startsAt),
+      endsAt: new Date(new Date(startsAt).getTime() + 4 * 3_600_000),
+      capacity: 10,
+    });
     return trip;
   }
 
@@ -655,18 +650,13 @@ describe("departureBoatSafetyFor", () => {
 
 describe("the kit record the printed packet reads (fourth review, item 17)", () => {
   async function departureOn(db: AppDb, shopId: string, boatId: string | null) {
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId,
-        title: "Two-Tank Reef",
-        startsAt: new Date("2026-10-17T12:00:00Z"),
-        endsAt: new Date("2026-10-17T16:00:00Z"),
-        capacity: 10,
-        boatId,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert failed");
+    const trip = await insertTrip(db, shopId, {
+      title: "Two-Tank Reef",
+      startsAt: new Date("2026-10-17T12:00:00Z"),
+      endsAt: new Date("2026-10-17T16:00:00Z"),
+      capacity: 10,
+      boatId,
+    });
     return trip;
   }
 
