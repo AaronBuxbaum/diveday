@@ -8,13 +8,6 @@ import { judgeTags } from "./exception-tags.mjs";
 import { repoFiles } from "./source-tree.mjs";
 
 /**
- * A unit test under src/app, src/components or src/features finds words by message key,
- * never by retyping the English one en-US bundle key holds.
- *
- * A string the file also writes outside a locator (a prop, a fixture, a mock) is the test's
- * own data and passes. A test whose subject is the wording itself says so with
- * `unit-words-ok: <why>`.
- *
  * @guard unit-words
  * @rule i18n
  */
@@ -36,8 +29,7 @@ export const TESTING_LIBRARY = {
   options: new Map(QUERIES.map((query) => [`${query}ByRole`, [1, ["name", "description"]]])),
 };
 
-/** Not copy a test may borrow: sample values, and keys no screen reads. */
-const isNotCopy = (file, { key }) =>
+const isSampleOrUnreadCopy = (file, { key }) =>
   UNREACHED_OK.includes(key) ||
   /\.example[A-Z]/.test(key) ||
   (key.startsWith("fallback.") && !/Fallbacks?\.test\.tsx$/.test(file));
@@ -47,8 +39,7 @@ const TEST_TITLES = new Set(["describe", "it", "test"]);
 const rootName = (node) =>
   node?.name ?? (node ? rootName(node.object ?? node.callee ?? node.tag) : undefined);
 
-/** Every string the file writes that is neither looked for nor asserted: what it passes in. */
-export function ownStrings(file, source) {
+export function stringsTheTestPassesIn(file, source) {
   const looked = new Set(
     findLocatorLiterals(file, source, TESTING_LIBRARY).map((literal) => literal.start),
   );
@@ -84,10 +75,10 @@ export function ownStrings(file, source) {
 export function findRetypedWords(file, source, keys) {
   const retyped = findLocatorLiterals(file, source, TESTING_LIBRARY).filter(({ text, method }) => {
     const held = keys.get(text);
-    return held?.length === 1 && keyFits(held[0], method) && !isNotCopy(file, held[0]);
+    return held?.length === 1 && keyFits(held[0], method) && !isSampleOrUnreadCopy(file, held[0]);
   });
   if (retyped.length === 0) return [];
-  const own = ownStrings(file, source);
+  const own = stringsTheTestPassesIn(file, source);
   return retyped
     .filter(({ text }) => !own.has(text))
     .map((literal) => ({ ...literal, ...keys.get(literal.text)[0] }));
