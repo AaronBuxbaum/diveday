@@ -5,7 +5,7 @@ import { cardSummaryClass, SectionCard } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { loadShopExportCounts } from "@/db/export";
+import { loadShopExportCounts } from "@/db/export/counts";
 import { requestLocale } from "@/i18n/request";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";

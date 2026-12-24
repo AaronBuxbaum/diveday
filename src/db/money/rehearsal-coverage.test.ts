@@ -7,7 +7,8 @@ import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { notificationHeldForRehearsal } from "@/db/demo/rehearsal-holds";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { loadShopExportBundleInput, loadShopExportCounts } from "@/db/export";
+import { loadShopExportBundleInput } from "@/db/export";
+import { loadShopExportCounts } from "@/db/export/counts";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   bookings,
@@ -252,7 +253,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "the shop's bundle and a diver's bundle leave it out",
   },
   {
-    file: "src/db/export/index.ts",
+    file: "src/db/export/counts.ts",
     holds: "exportCountScope(db, shopId, specification(file), table)",
     why: "the settings page's counts apply the SQL rehearsal scope",
   },

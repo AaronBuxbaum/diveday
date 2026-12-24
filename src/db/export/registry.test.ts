@@ -43,12 +43,11 @@ function columnKeyOf(identifier: string, property: string): string | null {
   return column ? `${getTableName(table)}.${column.name}` : null;
 }
 
-/** The diver loader's body, comments and strings stripped. */
+/** The diver loader and the helpers it is made of, comments and strings stripped. */
 function loaderBody(): string {
-  const source = stripCommentsAndStrings(readFileSync("src/db/export/index.ts", "utf8"));
-  const start = source.search(/^async function loadDiverExportContext\(/m);
-  expect(start).toBeGreaterThan(0);
-  return source.slice(start, source.indexOf("\n}\n", start));
+  const source = stripCommentsAndStrings(readFileSync("src/db/export/diver-context.ts", "utf8"));
+  expect(source).toMatch(/^export async function loadDiverExportContext\(/m);
+  return source;
 }
 
 /**

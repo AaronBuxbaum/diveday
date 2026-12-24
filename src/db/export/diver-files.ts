@@ -1,6 +1,6 @@
 import { privatePersonPhotoId } from "@/lib/people/person-photo";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { DiverExportContext } from ".";
+import type { DiverExportContext } from "./diver-context";
 import { BUDDY_PAIRS_CSV, ROLL_CALL_EVENTS_CSV } from "./shared-boarding-files";
 import {
   BOOKING_ARRIVAL_EVENTS_CSV,

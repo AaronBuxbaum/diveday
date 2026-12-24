@@ -446,7 +446,9 @@
         "!src/db/bookings/bookings/fare-checkouts.ts",
         "!src/db/day/shop-activity.ts",
         "!src/db/demo/rehearsal-holds.ts",
-        "!src/db/export/index.ts",
+        "!src/db/export/counts.ts",
+        "!src/db/export/shop-context.ts",
+        "!src/db/export/diver-context.ts",
         "!src/db/export/tables.ts",
         "!src/db/money/checkout-shares.ts",
         "!src/db/money/checkouts/reads.ts",
@@ -1202,7 +1204,6 @@
         "!src/db/seed/desk-handoff.ts",
         "!src/db/seed/desk-trail.ts",
         "!src/db/seed/diver-trail.ts",
-        "!src/db/export/index.ts",
         "!src/db/export/tables.ts",
         "!src/db/boarding/manifests/roll-call-gates.ts",
         "!src/db/day/shop-activity.ts",
@@ -1262,7 +1263,8 @@
         "src/lib/**/*.ts",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!src/db/export/index.ts"
+        "!src/db/export/shop-context.ts",
+        "!src/db/export/diver-context.ts"
       ],
       "plugins": [
         "./scripts/lint-rules/timeIdOrder.grit",
