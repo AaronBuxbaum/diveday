@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
 import { dayLoadOutLine } from "@/i18n/load-out-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DayLoadOut } from "@/lib/day/closeout-kinds";
+import type { DayLoadOutReading } from "@/lib/day/closeout-kinds";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { EveningReading } from "./DaySpine";
 import { DayTakings } from "./DayTakings";
@@ -24,7 +24,7 @@ export function TomorrowFromTonight({
   shopSlug,
   t,
 }: {
-  loadOut: DayLoadOut;
+  loadOut: DayLoadOutReading;
   shopSlug: string;
   t: StaffTranslator;
 }) {
@@ -33,7 +33,9 @@ export function TomorrowFromTonight({
       <GroupLabel as="h2" id="tomorrow-from-tonight-label">
         {t("closeout.loadOut.heading")}
       </GroupLabel>
-      <p className="mt-2 tabular-nums">{dayLoadOutLine(t, loadOut)}</p>
+      <p className="mt-2 tabular-nums">
+        {loadOut === "unread" ? t("closeout.loadOut.unread") : dayLoadOutLine(t, loadOut)}
+      </p>
       <Link
         href={`${shopPath(shopSlug, "print")}?day=tomorrow`}
         target="_blank"

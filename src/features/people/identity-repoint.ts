@@ -6,11 +6,11 @@ import { movableSameNameSeats } from "@/db/bookings/bookings";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { flySafeCorrectionLease, leaseCleared } from "@/db/platform/lease";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
-  gearReservations,
   includingDeleted,
   includingRemoved,
   lostItems,
@@ -418,8 +418,7 @@ async function repointInTransaction(
       flySafeRecipientUnknown: sql`${bookings.flySafeHoursTold} is not null or ${bookings.flySafeRecipientUnknown}`,
       flySafeCorrectedAt: null,
       flySafeCorrectionId: null,
-      flySafeCorrectionLeaseId: null,
-      flySafeCorrectionLeaseUntil: null,
+      ...leaseCleared(flySafeCorrectionLease),
     })
     .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
   await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
@@ -454,12 +453,6 @@ async function repointInTransaction(
       eq(notificationSendQueue.status, "queued"),
     ),
   );
-  await tx
-    .update(gearReservations)
-    .set({ personId: input.toPersonId })
-    .where(
-      and(eq(gearReservations.shopId, input.shopId), inArray(gearReservations.bookingId, seatIds)),
-    );
   // A found item copies its owner from the seat; it follows the seat.
   await tx
     .update(lostItems)

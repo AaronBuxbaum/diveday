@@ -1,11 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  deleteCertification,
-  deleteSpecialtyCertification,
-} from "@/db/boarding/readiness";
+import { createCard, deleteCard } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
@@ -34,7 +29,8 @@ async function liveCardIds(db: AppDb, shopId: string, kind: "level" | "specialty
 describe("restoreCard", () => {
   it("restores an archived level card, but refuses once its number is re-used", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -43,7 +39,8 @@ describe("restoreCard", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
@@ -64,13 +61,15 @@ describe("restoreCard", () => {
     // Archive it again, then re-capture the same number as a fresh card. Restoring
     // the old one now would collide on the partial unique index, so it's refused.
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
       }),
     ).toBe(true);
-    const recaptured = await createCertification(db, {
+    const recaptured = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -99,7 +98,8 @@ describe("restoreCard", () => {
 
   it("restores an archived level card even when the live conflict differs only by case", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -108,13 +108,15 @@ describe("restoreCard", () => {
     });
     if (!card) throw new Error("expected certification to insert");
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
       }),
     ).toBe(true);
-    const recaptured = await createCertification(db, {
+    const recaptured = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -136,7 +138,8 @@ describe("restoreCard", () => {
 
   it("restores an archived specialty card", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -145,7 +148,8 @@ describe("restoreCard", () => {
     });
     if (!card) throw new Error("expected specialty to insert");
     expect(
-      await deleteSpecialtyCertification(db, {
+      await deleteCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
@@ -192,7 +196,8 @@ describe("restoreCard", () => {
       { personId: source.id, role: "diver" },
       { personId: survivor.id, role: "diver" },
     ]);
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: source.id,
       agency: "padi",
@@ -202,7 +207,8 @@ describe("restoreCard", () => {
     if (!card) throw new Error("expected certification to insert");
     // Deleted by hand, so the merge sees no live card to warn about.
     expect(
-      await deleteCertification(db, {
+      await deleteCard(db, {
+        kind: "level",
         shopId: shop.id,
         certificationId: card.id,
         deletedByPersonId: staffId,
@@ -230,7 +236,8 @@ describe("restoreCard", () => {
 
   it("never restores another shop's card, and a non-uuid id is not found", async () => {
     const { db, shop, rosterEntry, staffId } = await readinessContext();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "padi",
@@ -238,7 +245,8 @@ describe("restoreCard", () => {
       identifier: "PADI-CROSS-SHOP-1",
     });
     if (!card) throw new Error("expected certification to insert");
-    await deleteCertification(db, {
+    await deleteCard(db, {
+      kind: "level",
       shopId: shop.id,
       certificationId: card.id,
       deletedByPersonId: staffId,

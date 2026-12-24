@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueShopCertification } from "@/db/boarding/readiness";
+import { issueShopCard } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import { courses, tripsWithDeleted } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips/trips";
@@ -55,7 +55,8 @@ describe("the certification date typed into PADI", () => {
       .set({ startsAt: new Date(finished.getTime() - 3_600_000), endsAt: finished })
       .where(eq(tripsWithDeleted.id, session.id));
     const personId = seat.personId;
-    const card = await issueShopCertification(db, {
+    const card = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: session.id,

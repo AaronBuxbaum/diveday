@@ -1,10 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
-import { reviewCertification } from "@/db/boarding/readiness";
+import { reviewCard, unreviewCard } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved, personRoles } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { nowDate } from "@/lib/time/clock";
@@ -196,8 +195,9 @@ describe("agencyCheckAction", () => {
 
     it("is not certified at a level the page was not judged for", async () => {
       const { db, shop, owner, claim } = await claimed({ agency: "naui" });
-      const review = (matchedClaim?: Parameters<typeof reviewCertification>[1]["matchedClaim"]) =>
-        reviewCertification(db, {
+      const review = (matchedClaim?: Parameters<typeof reviewCard>[1]["matchedClaim"]) =>
+        reviewCard(db, {
+          kind: "level",
           shopId: shop.id,
           certificationId: claim.id,
           status: "verified",
@@ -504,7 +504,8 @@ describe("addAgencyListedCardsAction", () => {
 
     // The staffer's one tap certifies it and keeps the agency's words.
     const nitroxId = text(nitrox[0]?.id);
-    const confirmed = await reviewNitroxCertification(db, {
+    const confirmed = await reviewCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       certificationId: nitroxId,
       status: "verified",
@@ -623,7 +624,8 @@ describe("addAgencyListedCardsAction", () => {
       expect(row.listedFromCertificationId).toBe(card.id);
     }
     const nitroxId = text(before.nitrox[0]?.id);
-    await reviewNitroxCertification(db, {
+    await reviewCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       certificationId: nitroxId,
       status: "verified",
@@ -717,14 +719,16 @@ describe("addAgencyListedCardsAction", () => {
 
     const nitroxId = text(nitrox[0]?.id);
     expect(
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         certificationId: nitroxId,
         status: "verified",
         reviewedByPersonId: owner,
       }),
     ).toEqual({ ok: false, reason: "card_sighting_required" });
-    const sighted = await reviewNitroxCertification(db, {
+    const sighted = await reviewCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       certificationId: nitroxId,
       status: "verified",
@@ -734,7 +738,8 @@ describe("addAgencyListedCardsAction", () => {
     expect(sighted.ok && sighted.certification.identifier).toBe("SDI-5005");
     // A number that may be a sighting is not taken back by a status flip.
     expect(
-      await unreviewNitroxCertification(db, {
+      await unreviewCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         certificationId: nitroxId,
         reviewedAt: new Date(),

@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { tripsWithDeleted } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips";
+import * as tripPrep from "@/features/trips/trip-prep";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -27,9 +28,16 @@ describe("readDayLoadOut (in-memory PGlite)", () => {
       total += (await getTripPrep(db, shop, departure.id, now))?.checklist.tanks.total ?? 0;
     }
     const loadOut = await readDayLoadOut(db, shop, first.startsAt);
-    expect(loadOut?.departures).toBe(departures.length);
-    expect(loadOut?.tanks.total).toBe(total);
+    if (!loadOut || loadOut === "unread") throw new Error("load-out missing");
+    expect(loadOut.departures).toBe(departures.length);
+    expect(loadOut.tanks.total).toBe(total);
     expect(await readDayLoadOut(db, shop, new Date("2001-01-01T12:00:00Z"))).toBeNull();
+  });
+
+  it("says a failed read is unread, never a day with no boats", async () => {
+    const { db, shop } = ctx;
+    vi.spyOn(tripPrep, "listPrepChecklists").mockRejectedValueOnce(new Error("boom"));
+    expect(await readDayLoadOut(db, shop, new Date(nowMs()))).toBe("unread");
   });
 
   it("is not read while a boat today is still out", async () => {

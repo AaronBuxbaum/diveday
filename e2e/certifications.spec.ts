@@ -492,7 +492,7 @@ test("a diver types their card in from the readiness page, and staff verify it t
   await expect(card).toContainText(selfDeclaredLabelCopy);
 
   // And the confirm is **not** the one-tap promote a staff-captured card gets.
-  // A diver-typed row wears `self_declared_at`, so `reviewCertification` refuses
+  // A diver-typed row wears `self_declared_at`, so `reviewCard` refuses
   // without the agency and number read off the card in the staffer's hand —
   // otherwise a number invented on a phone would land `verified`, the state
   // readiness reads (`security-reviewer`, 2026-08-20).

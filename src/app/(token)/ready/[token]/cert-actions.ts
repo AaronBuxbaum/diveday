@@ -1,9 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
+import { createCard } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { createNitroxCertification } from "@/db/gear/nitrox";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { defineTokenAction, go } from "@/features/platform/token-action";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -14,8 +13,8 @@ import { readyWriteDoor } from "./ready-doors";
 /**
  * The diver's own certification card, typed in from their phone.
  *
- * Capture, never clearance. `createCertification` stores every card `pending`,
- * and only a staff review (`reviewCertification`) makes one count toward
+ * Capture, never clearance. `createCard` stores every card `pending`,
+ * and only a staff review (`reviewCard`) makes one count toward
  * readiness — so nothing a diver types here can clear their own cert gate, and
  * the boarding decision stays exactly where it was. What it changes is that a
  * diver told "we still need your certification card" now has somewhere to put
@@ -41,7 +40,8 @@ export const saveCertificationFromReady = defineTokenAction({
     const parsed = certificationSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-    const created = await createCertification(ctx.db, {
+    const created = await createCard(ctx.db, {
+      kind: "level",
       // The person and shop come from the verified capability, never from the
       // form: a bearer of this token can only ever file a card against its own
       // booking's diver.
@@ -50,15 +50,11 @@ export const saveCertificationFromReady = defineTokenAction({
       agency: parsed.data.agency,
       level: parsed.data.level,
       identifier: parsed.data.identifier,
-      // **Stamped as the diver's own word, because that is what it is.** Without
-      // it the row is byte-for-byte a staff transcription of a card somebody
-      // held, and `reviewCertification`'s one-tap promote — which asks for a
-      // sighting only from an unsighted self-declaration — would launder a
-      // number typed on a phone into `verified`, the state readiness and the
-      // fill gate both read.
+      // **Stamped as the diver's own word**: without it `reviewCard` would take
+      // one tap to certify a number typed on a phone.
       selfDeclaredAt: nowDate(),
     });
-    // `createCertification` returns null when a live card already holds this
+    // `createCard` returns null when a live card already holds this
     // shop/agency/number — most often the diver's own card, already on file and
     // possibly already verified. Say so rather than reporting a failure: there is
     // nothing for them to fix, and re-typing it would only be refused again.
@@ -101,7 +97,7 @@ export const showCertificationAtCheckInFromReady = defineTokenAction({
  *
  * `selfDeclaredAt` is what makes this form safe to offer at all: without it a
  * specialty card a diver typed is byte-for-byte a staff transcription, and
- * `reviewSpecialtyCertification`'s ordinary one-tap confirm would promote an
+ * `reviewCard`'s ordinary one-tap confirm would promote an
  * invented number to `verified` — the state that clears a depth gate past 18 m.
  * With it, that tap asks the staffer for the card in their hand.
  */
@@ -118,7 +114,8 @@ export const saveSpecialtyFromReady = defineTokenAction({
     const parsed = specialtySchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-    const created = await createSpecialtyCertification(ctx.db, {
+    const created = await createCard(ctx.db, {
+      kind: "specialty",
       // Shop and person come from the verified capability, never the form.
       shopId: ctx.data.shop.id,
       personId: ctx.personId,
@@ -152,7 +149,8 @@ export const saveNitroxCertificationFromReady = defineTokenAction({
     const parsed = nitroxCertSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-    const created = await createNitroxCertification(ctx.db, {
+    const created = await createCard(ctx.db, {
+      kind: "nitrox",
       shopId: ctx.data.shop.id,
       personId: ctx.personId,
       agency: parsed.data.agency,

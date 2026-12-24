@@ -29,6 +29,13 @@ describe("TomorrowFromTonight", () => {
     );
   });
 
+  it("says the load-out couldn't be loaded, and still prints tomorrow", () => {
+    const t = staffTranslator("en-US");
+    render(<TomorrowFromTonight loadOut="unread" shopSlug="blue-mantis" t={t} />);
+    expect(screen.getByText(t("closeout.loadOut.unread"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("closeout.loadOut.print") })).toBeTruthy();
+  });
+
   it("says tomorrow before the day is closing, and keeps the takings for when it is", () => {
     const loadOut = { departures: 1, tanks: { total: 8, air: 8, nitrox: 0 }, rentalPieces: 3 };
     const reading = (closing: boolean): EveningReading => ({

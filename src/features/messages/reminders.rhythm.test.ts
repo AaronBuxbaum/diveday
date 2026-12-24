@@ -1,11 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  createCertification,
-  deleteCertification,
-  getBookingReadiness,
-  reviewCertification,
-} from "@/db/boarding/readiness";
+import { createCard, deleteCard, getBookingReadiness, reviewCard } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
 import {
   courses,
@@ -71,7 +66,8 @@ describe("sendDueReminders and the reminder rhythm", () => {
     });
     if (!signed.ok) throw new Error(`waiver signing failed: ${signed.reason}`);
 
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -79,7 +75,8 @@ describe("sendDueReminders and the reminder rhythm", () => {
       identifier: "PADI-OW-RHYTHM-1",
     });
     if (!card) throw new Error("certification not created");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -146,7 +143,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
     // The card comes off the record an hour later, inside the week-wide bucket. The
     // suppressed pass wrote nothing, so the cadence is un-sent and the next pass sends it.
     const off = { shopId: ctx.shop.id, certificationId: card.id, deletedByPersonId: card.personId };
-    await deleteCertification(ctx.db, off);
+    await deleteCard(ctx.db, { ...off, kind: "level" });
     await pass(ctx.db, new Date(ctx.inWeekBucket.getTime() + 60 * 60 * 1000), email);
 
     expect(emailsFor(email, ctx.bookingId)).toHaveLength(1);

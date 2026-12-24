@@ -150,9 +150,15 @@ export async function ShopDayPrintPageBody({
           date: formatDateWithYear(dayAt, locale, shop.timezone),
         })}
       </p>
-      {loadOut ? <p className="mt-1 tabular-nums">{dayLoadOutLine(t, loadOut)}</p> : null}
-      {loadOut && loadOut.tanks.nitrox > 0 ? (
-        <p className="mt-1 text-sm text-muted">{t("tripPrep.nitroxCountNote")}</p>
+      {loadOut === "unread" ? (
+        <p className="mt-1">{t("closeout.loadOut.unread")}</p>
+      ) : loadOut ? (
+        <>
+          <p className="mt-1 tabular-nums">{dayLoadOutLine(t, loadOut)}</p>
+          {loadOut.tanks.nitrox > 0 ? (
+            <p className="mt-1 text-sm text-muted">{t("tripPrep.nitroxCountNote")}</p>
+          ) : null}
+        </>
       ) : null}
     </header>
   );

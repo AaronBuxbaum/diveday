@@ -1,7 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createCertification } from "@/db/boarding/readiness";
-import { createNitroxCertification } from "@/db/gear/nitrox";
+import { createCard } from "@/db/boarding/readiness";
 import { cards } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -23,7 +22,8 @@ describe("listCertificationSummaries", () => {
    */
   it("says whether a nitrox card is verified, apart from whether it is a claim", async () => {
     const { db, shop, person } = await joiner();
-    await createNitroxCertification(db, {
+    await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
@@ -53,7 +53,8 @@ describe("listCertificationSummaries", () => {
       level: "open_water",
       nitrox: true,
     });
-    const carded = await createCertification(db, {
+    const carded = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: other.person.id,
       agency: "padi",
@@ -92,7 +93,8 @@ describe("listCertificationSummaries", () => {
    */
   it("names the highest verified level apart from a pending card a staffer typed", async () => {
     const { db, shop, person } = await joiner();
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: person.id,
       agency: "padi",
@@ -114,7 +116,8 @@ describe("listCertificationSummaries", () => {
       identifier: "AOW-12",
       status: "verified",
     });
-    await createCertification(db, {
+    await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: person.id,
       agency: "naui",

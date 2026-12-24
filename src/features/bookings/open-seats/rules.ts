@@ -1,6 +1,6 @@
 import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { hasSailed } from "@/lib/trips/trips";
+import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
 
 /**
  * What the shop knows about seats that never sold (ADR 20260904-reef-all-the-way-down).
@@ -31,9 +31,7 @@ export function unsoldSeats(
   input: Pick<OpenSeatsInput, "capacity" | "booked" | "startsAt">,
   now: Date = nowDate(),
 ): number {
-  const open = input.capacity - input.booked;
-  if (open <= 0) return 0;
-  return hasSailed(input.startsAt, now) ? open : 0;
+  return hasSailed(input.startsAt, now) ? spotsRemaining(input) : 0;
 }
 
 export type DepartureWithEmptySeats = {

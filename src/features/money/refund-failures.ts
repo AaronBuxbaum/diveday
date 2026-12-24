@@ -11,6 +11,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   heldOnOtherSources,
   paidAlongsidePointer,
+  providerOfMoneyHeld,
   sourcesThatPaidSeat,
 } from "@/db/money/seat-checkouts";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
@@ -378,10 +379,10 @@ async function reverseOnCheckout(
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
       const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
-      const gaveBackEverything = seat?.status === "refunded";
+      const gaveBackEverything =
+        seat?.status === "refunded" && (seat.provider === "mixed" || seat.provider === "stripe");
       if (
         seat &&
-        (seat.provider === "mixed" || seat.provider === "stripe") &&
         (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
         !(await hasUndrawnSettlementHold(tx, current.shopId, { checkoutId: current.id }))
       ) {
@@ -392,7 +393,7 @@ async function reverseOnCheckout(
           manualHeldCents: seat.manualHeldCents,
           method: seat.method,
           currency: seat.currency,
-          provider: seat.manualHeldCents > 0 ? "mixed" : "stripe",
+          provider: providerOfMoneyHeld(seat, seat.manualHeldCents),
           providerRef: gaveBackEverything ? current.stripeSessionId : seat.providerRef,
           operation: "refund_failed",
         });

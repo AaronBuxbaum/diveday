@@ -1,18 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import { reviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, courses, tripAssignments } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  issueShopCertification,
-  issueShopNitroxCertification,
-  issueShopSpecialtyCertification,
-  reviewSpecialtyCertification,
-} from "./readiness";
+import { issueShopCard, reviewCard } from "./readiness";
 
 const ctx = fileScopedShopContext();
 
@@ -21,7 +15,7 @@ const ctx = fileScopedShopContext();
  * level card (`cards`, kind = level) this shop's own booking gate reads — a per-student tap
  * on a course session's own roster, never automatic.
  */
-describe("issueShopCertification (issue #717)", () => {
+describe("issueShopCard (issue #717)", () => {
   async function courseSessionWithBooking() {
     const { db, shop } = ctx;
     const [course] = await db
@@ -72,7 +66,8 @@ describe("issueShopCertification (issue #717)", () => {
   it("certifies a booked diver, verified immediately with no card number", async () => {
     const { db, shop, trip, instructorId, personId } = await courseSessionWithBooking();
 
-    const certification = await issueShopCertification(db, {
+    const certification = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -102,7 +97,8 @@ describe("issueShopCertification (issue #717)", () => {
       .set({ agency: typed })
       .where(eq(courses.id, trip.courseId ?? ""));
 
-    const certification = await issueShopCertification(db, {
+    const certification = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -119,7 +115,8 @@ describe("issueShopCertification (issue #717)", () => {
     const someoneElse = staff.find((entry) => entry.person.id !== instructorId);
     if (!someoneElse) throw new Error("seeded fixture needs a second person");
 
-    const certification = await issueShopCertification(db, {
+    const certification = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: someoneElse.person.id,
       tripId: trip.id,
@@ -157,7 +154,8 @@ describe("issueShopCertification (issue #717)", () => {
     const [seat] = party.bookings;
     if (!seat) throw new Error("booking party returned no seat");
 
-    const certification = await issueShopCertification(db, {
+    const certification = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: seat.personId,
       tripId: funDive.id,
@@ -171,7 +169,8 @@ describe("issueShopCertification (issue #717)", () => {
   it("refuses when the issuer isn't a live staff member of this shop", async () => {
     const { db, shop, trip, personId } = await courseSessionWithBooking();
 
-    const certification = await issueShopCertification(db, {
+    const certification = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -184,7 +183,8 @@ describe("issueShopCertification (issue #717)", () => {
 
   it("refuses a repeat tap at a level the diver already holds, verified", async () => {
     const { db, shop, trip, instructorId, personId } = await courseSessionWithBooking();
-    const first = await issueShopCertification(db, {
+    const first = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -193,7 +193,8 @@ describe("issueShopCertification (issue #717)", () => {
     });
     expect(first).not.toBeNull();
 
-    const second = await issueShopCertification(db, {
+    const second = await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -211,7 +212,8 @@ describe("issueShopCertification (issue #717)", () => {
 
   it("clears the shop's own booking gate for the diver's next-level course", async () => {
     const { db, shop, trip, instructorId, personId } = await courseSessionWithBooking();
-    await issueShopCertification(db, {
+    await issueShopCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -246,7 +248,7 @@ describe("issueShopCertification (issue #717)", () => {
  * its gate until a staffer confirms it by hand, and a wrong nitrox fill is the
  * highest-consequence failure in this app.
  */
-describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue #975)", () => {
+describe("issueShopCard / issueShopCard (issue #975)", () => {
   async function courseSessionWithBooking(title: string) {
     const { db, shop } = ctx;
     const [course] = await db
@@ -290,7 +292,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     const { db, shop, trip, instructorId, personId } =
       await courseSessionWithBooking("Deep session");
 
-    const card = await issueShopSpecialtyCertification(db, {
+    const card = await issueShopCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -315,7 +318,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     const { db, shop, trip, instructorId, personId } =
       await courseSessionWithBooking("Nitrox session");
 
-    const card = await issueShopNitroxCertification(db, {
+    const card = await issueShopCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -333,14 +337,16 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     // self-declaration's confirm does.
     const { db, shop, trip, instructorId, personId } =
       await courseSessionWithBooking("Wreck session");
-    const specialty = await issueShopSpecialtyCertification(db, {
+    const specialty = await issueShopCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       tripId: trip.id,
       specialty: "wreck",
       issuedByPersonId: instructorId,
     });
-    const nitrox = await issueShopNitroxCertification(db, {
+    const nitrox = await issueShopCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -349,7 +355,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     if (!specialty || !nitrox) throw new Error("expected both cards to be issued");
 
     expect(
-      await reviewSpecialtyCertification(db, {
+      await reviewCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         certificationId: specialty.id,
         status: "verified",
@@ -357,7 +364,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
       }),
     ).toEqual({ ok: false, reason: "card_sighting_required" });
     expect(
-      await reviewNitroxCertification(db, {
+      await reviewCard(db, {
+        kind: "nitrox",
         shopId: shop.id,
         certificationId: nitrox.id,
         status: "verified",
@@ -369,7 +377,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
   it("verifies once a staffer reads the card, writing the number they saw", async () => {
     const { db, shop, trip, instructorId, personId } =
       await courseSessionWithBooking("Night session");
-    const card = await issueShopSpecialtyCertification(db, {
+    const card = await issueShopCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -378,7 +387,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     });
     if (!card) throw new Error("expected a card");
 
-    const reviewed = await reviewSpecialtyCertification(db, {
+    const reviewed = await reviewCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -403,7 +413,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     // giving a staffer two identical things to confirm.
     const { db, shop, trip, instructorId, personId } =
       await courseSessionWithBooking("Drysuit session");
-    const first = await issueShopSpecialtyCertification(db, {
+    const first = await issueShopCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       tripId: trip.id,
@@ -412,7 +423,8 @@ describe("issueShopSpecialtyCertification / issueShopNitroxCertification (issue 
     });
     expect(first).not.toBeNull();
     expect(
-      await issueShopSpecialtyCertification(db, {
+      await issueShopCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         personId,
         tripId: trip.id,
