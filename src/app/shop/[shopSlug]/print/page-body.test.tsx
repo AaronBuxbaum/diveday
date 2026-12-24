@@ -36,6 +36,7 @@ async function renderDay(loadOut: Awaited<ReturnType<typeof getDayPrintPage>>["l
     },
     params: { shopSlug: "blue-mantis" },
     searchParams: {},
+    // cast-ok: a page reads only these few fields of its surface
   } as never;
   render(await ShopDayPrintPageBody(props));
 }
