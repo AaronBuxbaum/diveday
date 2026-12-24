@@ -8,7 +8,7 @@ import {
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
-import { setBookingPayment } from "@/db/money/payments";
+import { setSeatSource } from "@/db/money/payments";
 import {
   seatHeldFromCheckout,
   seatsHeldFromCheckouts,
@@ -363,7 +363,8 @@ async function takeFromSeat(
   const takenCents = Math.min(heldCents, refund.amountCents);
   const keptCents =
     manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
-  await setBookingPayment(tx, {
+  await setSeatSource(tx, {
+    source: { from: { checkoutId: checkout.id }, gaveBack: takenCents },
     shopId,
     bookingId,
     // The shape a one-seat dashboard refund writes: a partial leaves what the

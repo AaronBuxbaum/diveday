@@ -9,13 +9,14 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakeCheckout, fakePromotions } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   startBookingCheckout,
 } from "./checkouts";
 import { checkoutContextFor, REEF_PRICE_CENTS, startInput } from "./checkouts.test-support";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 import { createShopPromoCode } from "./shop-promos";
 
 /**

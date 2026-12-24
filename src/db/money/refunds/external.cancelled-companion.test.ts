@@ -15,9 +15,10 @@ import {
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
 import { unseededTestDb } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { recordCheckoutCollection } from "../collection-ledger";
 import { markReconciliationHoldHandled } from "../payment-operations";
-import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
+import { getBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function partyWithCancelledCompanions(cancelled = 1) {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   markCheckoutPaidBySessionId,
   markCheckoutPaymentFailedBySessionId,
@@ -12,7 +13,7 @@ import {
   startBookingCheckout,
 } from "./checkouts";
 import { checkoutContextFor, retrieved, startInput } from "./checkouts.test-support";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 
 const ctx = fileScopedShopContext();
 const checkoutContext = checkoutContextFor(ctx);

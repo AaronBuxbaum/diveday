@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "52ca54c4-b968-4d22-8c74-b96a88fab6bb",
+  "prevIds": [
+    "1da388eb-e6f7-4ffa-8971-385d541a79db"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "interests",
+        "deal_offered_at"
+      ],
+      "writes": [
+        "s|col|public.interests.deal_offered_at",
+        "n|col|public.interests.deal_offered_at",
+        "e|col|public.interests.deal_offered_at"
+      ],
+      "reads": [
+        "n|tbl|public.interests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "interests",
+        "name": "deal_offered_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

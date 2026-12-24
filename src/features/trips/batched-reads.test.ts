@@ -9,7 +9,6 @@ import {
   recordCheckoutPaymentIntent,
   startBookingCheckout,
 } from "@/db/money/checkouts";
-import { setBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
@@ -35,6 +34,7 @@ import { chartersRelyingOnCourseSeats } from "@/features/training/course-depende
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fakeCheckout } from "@/test/fakes";
 import { countingShopContext, expectQueryCountInvariant } from "@/test/query-count";
+import { setBookingPayment } from "@/test/seat-payment";
 import { createRecoveryActivity } from "./recovery-activities";
 import { classroomFixture } from "./recovery-activities/fixture.test-support";
 

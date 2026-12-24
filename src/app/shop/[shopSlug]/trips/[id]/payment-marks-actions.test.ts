@@ -2,11 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { addPartySeat } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { activityEvents, collectionEntries, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,

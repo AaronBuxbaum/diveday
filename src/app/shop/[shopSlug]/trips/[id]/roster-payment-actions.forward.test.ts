@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  getBookingPayment,
-  listBookingPaymentEvents,
-  setBookingPayment,
-} from "@/db/money/payments";
+import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
 import type { PaymentStatus } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,

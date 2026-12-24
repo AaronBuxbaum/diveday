@@ -50,6 +50,7 @@ export * from "./recovery-activities";
 export * from "./retention";
 export * from "./reviews";
 export * from "./safety-drills";
+export * from "./seat-source";
 export * from "./stripe-webhook-events";
 export * from "./trip-credit";
 export * from "./trip-help-requests";

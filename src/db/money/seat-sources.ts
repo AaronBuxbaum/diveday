@@ -1,0 +1,49 @@
+import { and, desc, eq, or } from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import { bookingPaymentEvents } from "@/db/schema";
+import {
+  lineWithoutReceipt,
+  namesReceipt,
+  type ReceiptSource,
+  receiptColumns,
+  receiptHeldCents,
+  type SeatSourceChange,
+  type SeatSourceLine,
+} from "@/lib/money/seat-source";
+
+type Seat = { shopId: string; bookingId: string };
+
+async function heldFromReceipt(db: DbExecutor, seat: Seat, from: ReceiptSource): Promise<number> {
+  const [newest] = await db
+    .select({ heldCents: bookingPaymentEvents.sourceHeldCents })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, seat.shopId),
+        eq(bookingPaymentEvents.bookingId, seat.bookingId),
+        or(
+          eq(bookingPaymentEvents.sourceKind, "decision"),
+          "checkoutId" in from
+            ? eq(bookingPaymentEvents.checkoutId, from.checkoutId)
+            : eq(bookingPaymentEvents.orderId, from.orderId),
+        ),
+      ),
+    )
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
+    .limit(1);
+  return newest?.heldCents ?? 0;
+}
+
+export async function seatSourceLine(
+  db: DbExecutor,
+  seat: Seat & { status: string; amountCents: number | null; manualHeldCents: number },
+  change: SeatSourceChange,
+): Promise<{ line: SeatSourceLine; moved: boolean }> {
+  if (!namesReceipt(change)) return { line: lineWithoutReceipt(change.from, seat), moved: false };
+  const before = await heldFromReceipt(db, seat, change.from);
+  const sourceHeldCents = receiptHeldCents(change, before);
+  return {
+    line: { ...receiptColumns(change.from), sourceHeldCents },
+    moved: sourceHeldCents !== before,
+  };
+}

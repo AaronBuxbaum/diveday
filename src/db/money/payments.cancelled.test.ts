@@ -6,8 +6,9 @@ import { paymentOperationIntents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { SETTLEMENT_ON_CANCELLED_SEAT } from "./payment-operations";
-import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
+import { getBookingPayment } from "./payments";
 
 const ctx = fileScopedShopContext();
 
@@ -32,7 +33,7 @@ async function cancelledSeat() {
 
 function settleCheckout(seat: Awaited<ReturnType<typeof unpaidSeat>>) {
   return seat.db.transaction((tx) =>
-    setBookingPaymentIfNotFinal(tx, {
+    settleReceipt(tx, {
       shopId: seat.shopId,
       bookingId: seat.bookingId,
       status: "paid",
@@ -116,7 +117,7 @@ describe("setBookingPayment on a cancelled seat", () => {
       const before = await getBookingPayment(db, shopId, bookingId);
       const settle = () =>
         db.transaction((tx) =>
-          setBookingPaymentIfNotFinal(tx, {
+          settleReceipt(tx, {
             shopId,
             bookingId,
             status: "paid",
@@ -173,7 +174,7 @@ describe("setBookingPayment on a cancelled seat", () => {
   it("raises no hold for counter money settled on a cancelled seat", async () => {
     const { db, shopId, bookingId } = await cancelledSeat();
     await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId,
         bookingId,
         status: "paid",

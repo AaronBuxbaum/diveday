@@ -18,6 +18,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -124,6 +125,7 @@ async function matchParkedTo(bookingId: string) {
 const heldBySam = async () => (await getBookingPayment(ctx.db, ctx.shop.id, sam))?.amountCents;
 
 it("takes a parked full deposit refund off a seat once when its balance settled first", async () => {
+  sourcesDisagreeBecause("a parked refund is taken off early");
   await depositSettles();
   expect(await dashboardRefund(2 * DEPOSIT)).toBe("checkout_unattributed");
   await samPaysTheRest();
@@ -135,6 +137,7 @@ it("takes a parked full deposit refund off a seat once when its balance settled 
 });
 
 it("still sends the balance back when that seat is then cancelled", async () => {
+  sourcesDisagreeBecause("a parked refund is taken off early");
   await depositSettles();
   await dashboardRefund(2 * DEPOSIT);
   await samPaysTheRest();

@@ -313,6 +313,7 @@ export const INTERESTS_CSV = sharedFile<ShopRow<"interestRows">>({
     { header: "offered_at", in: "both", value: (row) => row.offeredAt },
     { header: "emailed_at", in: "both", value: (row) => row.emailedAt },
     { header: "promo_id", in: "shop", value: (row) => row.promoId },
+    { header: "deal_offered_at", in: "both", value: (row) => row.dealOfferedAt },
     // When the shop closed the interest, and how: `booked` when a seat answered it,
     // `done` when staff marked it, `unsubscribed` when the diver left the list.
     // The shop's bookkeeping, not the diver's, as `handled_as` was on main
@@ -365,6 +366,10 @@ export const BOOKING_PAYMENT_EVENTS_CSV = sharedFile<ShopRow<"paymentEventRows">
     { header: "provider", in: "both", value: (row) => row.provider },
     { header: "provider_ref", in: "shop", value: (row) => row.providerRef },
     { header: "operation", in: "both", value: (row) => row.operation },
+    { header: "source_kind", in: "both", value: (row) => row.sourceKind },
+    { header: "checkout_id", in: "both", value: (row) => row.checkoutId },
+    { header: "order_id", in: "both", value: (row) => row.orderId },
+    { header: "source_held_cents", in: "both", value: (row) => row.sourceHeldCents },
     { header: "method", in: "both", value: (row) => row.method },
     { header: "note", in: "shop", value: (row) => row.note },
     { header: "occurred_at", in: "both", value: (row) => row.occurredAt },

@@ -7,12 +7,12 @@ import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
-import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
+import { isTurnedAwaySeat, standingResultMeansSailed } from "@/lib/boarding/manifests";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { seatRefusal } from "@/lib/bookings/participant-types";
 import { log } from "@/lib/platform/log";
-import { nowDate } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   type RecordRollCallOutcome,
   scheduledOrCountingHeads,
@@ -148,7 +148,6 @@ async function lockSeatForMark(
     if (!booking) return { ok: false, reason: "booking_unavailable" };
     const replayed = await tap.witnessedReplay(
       (stored) =>
-        stored.witnessBound &&
         stored.offlineMeetingGeneration === booking.offlineMeetingGeneration &&
         stored.offlineAssignmentGeneration === booking.offlineAssignmentGeneration,
     );
@@ -171,7 +170,6 @@ async function lockSeatForMark(
     const capturesCard = boardsLiveAtDeparture(input) && booking.identityUnconfirmedAt === null;
     let capturedAt: Date | null = null;
     return {
-      ok: true,
       subject: { subjectKind: "seat", bookingId: booking.id },
       witness: capture.witness,
       liveRecountVerified: capture.liveRecountVerified,
@@ -198,8 +196,8 @@ async function lockSeatForMark(
           ok: true,
           evidence: {
             offlineSnapshotSavedAt: source === "offline" ? input.offlineSnapshotSavedAt : null,
-            readinessStatus: gate.snapshot?.status ?? null,
-            readinessBlockers: gate.snapshot?.blockers ?? null,
+            readinessStatus: gate.snapshot?.status,
+            readinessBlockers: gate.snapshot?.blockers,
             // Offline sync observes today, not the cards the device saw at the tap.
             certificationSnapshot: capturesCard
               ? boardingCertificationSnapshot(input.shopId, booking.personId)
@@ -208,7 +206,7 @@ async function lockSeatForMark(
             certificationSnapshotCapturedAt: capturedAt,
           },
           releasedSeat:
-            booking.status === "no_show"
+            booking.status === "no_show" && standingResultMeansSailed(checkpoint, input.status)
               ? { bookingId: booking.id, personId: booking.personId }
               : null,
         };
@@ -217,9 +215,8 @@ async function lockSeatForMark(
         if (!capturedAt) return null;
         // The statement can wait before it completes. A clock adjustment must not
         // make completion precede the start or reject an otherwise valid count.
-        const finishedAt = nowDate();
         return {
-          certificationSnapshotCapturedAt: finishedAt < capturedAt ? capturedAt : finishedAt,
+          certificationSnapshotCapturedAt: new Date(Math.max(capturedAt.getTime(), nowMs())),
         };
       },
     };

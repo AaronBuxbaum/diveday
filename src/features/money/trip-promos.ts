@@ -59,10 +59,7 @@ export async function listTripLastMinutePromos(
 
 export type TripLastMinutePromoRecipientItem = {
   promoId: string;
-  personId: string;
   fullName: string;
-  email: string;
-  createdAt: Date;
 };
 
 /** The departure rows the offer wrote when it went out (`interests.promo_id`). */
@@ -71,13 +68,10 @@ export async function listTripLastMinutePromoRecipients(
   shopId: string,
   tripId: string,
 ): Promise<TripLastMinutePromoRecipientItem[]> {
-  const rows = await db
+  return db
     .select({
-      promoId: interests.promoId,
-      personId: interests.personId,
+      promoId: deals.id,
       fullName: peopleWithRemoved.fullName,
-      email: peopleWithRemoved.email,
-      offeredAt: interests.offeredAt,
     })
     .from(interests)
     .innerJoin(deals, eq(deals.id, interests.promoId))
@@ -91,24 +85,11 @@ export async function listTripLastMinutePromoRecipients(
         eq(interests.scope, "departure"),
         eq(deals.tripId, tripId),
         // Who the deal went to, not who was merely stamped with it: an offer
-        // whose mail never left carries no `offered_at`.
-        isNotNull(interests.offeredAt),
+        // whose mail never left carries no `deal_offered_at`.
+        isNotNull(interests.dealOfferedAt),
       ),
     )
-    .orderBy(asc(interests.offeredAt), asc(peopleWithRemoved.fullName));
-  return rows.flatMap((row) =>
-    row.promoId && row.personId && row.email && row.offeredAt
-      ? [
-          {
-            promoId: row.promoId,
-            personId: row.personId,
-            fullName: row.fullName,
-            email: row.email,
-            createdAt: row.offeredAt,
-          },
-        ]
-      : [],
-  );
+    .orderBy(asc(interests.dealOfferedAt), asc(peopleWithRemoved.fullName));
 }
 
 export type OutstandingLastMinutePromo = TripLastMinutePromo & {

@@ -10,8 +10,9 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { recordCheckoutCollection } from "../collection-ledger";
-import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
+import { getBookingPayment, setBookingPaymentIfNotFinal } from "../payments";
 import { recordStripeChargeRefund } from "./external";
 
 async function coverReleasedSeat(
@@ -124,7 +125,7 @@ async function fixture(seatsCovered: 1 | 2 = 1, paid: "before" | "after_cancel" 
       .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     return row?.refundedCents;
   };
-  return { db, shop, booking, refund, refundedCents };
+  return { db, shop, booking, checkout, refund, refundedCents };
 }
 
 describe("a dashboard refund of money that landed on a canceled seat", () => {
@@ -202,6 +203,45 @@ describe("a dashboard refund of a single-seat checkout", () => {
       status: "partly_refunded",
       amountCents: 6_000,
     });
+  });
+
+  it("waits two days for a checkout still pending here, then leaves it for a person", async () => {
+    const f = await fixture();
+    await f.db
+      .update(checkoutsOfEitherPurpose)
+      .set({ status: "pending", completedAt: null })
+      .where(eq(checkoutsOfEitherPurpose.shopId, f.shop.id));
+    const occurredAt = new Date("2026-07-21T14:00:00Z");
+    const input = {
+      stripeAccountId: "acct_dash",
+      paymentIntentId: "pi_dash",
+      chargeId: "ch_pending",
+      amountRefundedCents: 4_000,
+      occurredAt,
+    };
+    const hours = (n: number) => new Date(occurredAt.getTime() + n * 60 * 60 * 1000);
+    const parked = () =>
+      f.db
+        .select({
+          checkoutId: paymentOperationIntents.checkoutId,
+          orderId: paymentOperationIntents.orderId,
+          note: paymentOperationIntents.errorMessage,
+        })
+        .from(paymentOperationIntents)
+        .where(eq(paymentOperationIntents.stripeObjectId, "ch_pending"));
+
+    expect(await recordStripeChargeRefund(f.db, { ...input, now: hours(47) })).toEqual({
+      status: "deferred",
+    });
+    expect(await parked()).toEqual([]);
+
+    expect(await recordStripeChargeRefund(f.db, { ...input, now: hours(48) })).toEqual({
+      status: "parked",
+    });
+    expect(await parked()).toEqual([
+      { checkoutId: f.checkout.id, orderId: null, note: "unrecorded_refund:4000" },
+    ]);
+    expect(await f.refundedCents()).toBe(0);
   });
 
   it("answers not_found for a charge DiveDay never raised", async () => {

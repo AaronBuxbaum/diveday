@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentEntries } from "@/db/money/payments";
+import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   boats,
@@ -152,6 +152,21 @@ function countedAboardAt(checkpoint: RollCallCheckpoint) {
     checkpoint,
     readinessStatus: checkpoint === "departure" ? ("ready" as const) : null,
   };
+}
+
+async function insertSeatPayments(db: DbExecutor, payments: readonly PaymentEntrySeed[]) {
+  if (payments.length === 0) return;
+  const invoiceIds = payments.flatMap(({ providerRef }) => providerRef ?? []);
+  const paidOrders = await db
+    .select({ id: orders.id, stripeInvoiceId: orders.stripeInvoiceId })
+    .from(orders)
+    .where(inArray(orders.stripeInvoiceId, invoiceIds));
+  const orderIdByInvoice = new Map(paidOrders.map((order) => [order.stripeInvoiceId, order.id]));
+  const entries = payments.map((payment) => {
+    const orderId = orderIdByInvoice.get(payment.providerRef ?? "");
+    return { ...payment, receiptSource: orderId ? { orderId } : undefined };
+  });
+  await db.insert(bookingPaymentEvents).values(paymentEntries(entries));
 }
 
 /**
@@ -317,7 +332,6 @@ export async function seedHistory(
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null);
-  if (payments.length > 0) await db.insert(bookingPaymentEvents).values(paymentEntries(payments));
 
   // Signed releases for the divers who boarded, on paper at the desk (`withinDeskHours`).
   const signedName = await signingNames(db, shopId);
@@ -439,6 +453,7 @@ export async function seedHistory(
       }),
     );
   }
+  await insertSeatPayments(db, payments);
 
   await recordSeedTips(db, demoTipRows(shopId, plans, bookingRows));
 

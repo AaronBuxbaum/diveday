@@ -20,7 +20,7 @@ import {
 } from "@/db/money/dive-packages";
 import { applyInvoicePaid, createOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, type OrderLineItemKind, orders, shops } from "@/db/schema";
@@ -36,6 +36,8 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { getMonthlyReport } from "./store";
 
@@ -650,6 +652,7 @@ describe("a seat given everything back whose refund then failed", () => {
   });
 
   it("brings in a desk invoice that never reached the partly refunded seat", async () => {
+    sourcesDisagreeBecause("a desk invoice misses the seat");
     const order = await invoice({ trip_fee: BALANCE }, 0);
     await payInvoiceOnline(order);
     await refundInDashboard(order.id, 1_000);

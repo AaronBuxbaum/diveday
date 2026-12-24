@@ -150,6 +150,8 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       amountCents: 18000,
       currency: "usd",
       operation: "manual_mark",
+      sourceKind: "hand",
+      sourceHeldCents: 18000,
       note: "Kwame paid cash at the counter",
       occurredAt: new Date("2026-03-01T12:00:00.000Z"),
     });
