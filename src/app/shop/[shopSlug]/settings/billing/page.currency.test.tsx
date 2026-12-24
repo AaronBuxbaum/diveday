@@ -7,6 +7,7 @@ import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { drawnInPlace } from "@/test/element-of";
 import { findElements } from "@/test/jsx-inspect";
 import { seedCollectionBilling } from "@/test/shop-facts/collection-billing";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -38,10 +39,13 @@ async function rendered() {
   if (!shop) throw new Error("demo shop missing");
   const personId = await seededStaffPersonId(ctx.db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(personId, { claims: { roles: ["owner", "manager"] } });
-  const tree = await BillingSettingsPage({
-    params: Promise.resolve({ shopSlug: "blue-mantis" }),
-    searchParams: Promise.resolve({}),
-  });
+  const tree = drawnInPlace(
+    await BillingSettingsPage({
+      params: Promise.resolve({ shopSlug: "blue-mantis" }),
+      searchParams: Promise.resolve({}),
+    }),
+    new Set(["PercentFees", "ManageBilling"]),
+  );
   const [card] = findElements<{ description?: unknown }>(tree, SectionCard);
   return {
     shop,

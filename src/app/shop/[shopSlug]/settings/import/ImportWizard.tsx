@@ -10,7 +10,12 @@ import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
-import { type ImportAssist, MANUAL_MAPPABLE_FIELDS } from "@/lib/records/import";
+import {
+  type ImportAssist,
+  MANUAL_MAPPABLE_FIELDS,
+  type ManualImportMapping,
+  type PreparedImport,
+} from "@/lib/records/import";
 import { importRecoveryCsv, manualImportColumns } from "@/lib/records/import-manual-mapping";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -29,7 +34,6 @@ export function ImportWizard(props: ComponentProps<typeof ImportWizardVisit>) {
   return <ImportWizardVisit key={useRouter().bfcacheId} {...props} />;
 }
 
-// length-ok: over the limit when the rule was set
 function ImportWizardVisit({
   diversHref,
   intro,
@@ -56,6 +60,229 @@ function ImportWizardVisit({
   const [state, formAction] = useActionState<ImportActionState, FormData>(importContactsAction, {
     status: "idle",
   });
+  const hydrated = useHydrated();
+  const draft = useImportDraft(assist, timeZone);
+  const { revision, file, read, prepared, manual, matches } = draft;
+
+  const showResult = state.status === "done" && state.requestId === String(revision);
+  const columns =
+    read && (!read.prepared.fatal || read.prepared.fatal.code === "no_name_column")
+      ? manualImportColumns(read.csv)
+      : [];
+  const recovery =
+    read && !read.prepared.fatal
+      ? importRecoveryCsv(
+          read.csv,
+          read.prepared,
+          matches?.status === "ready"
+            ? matches.rows.filter((row) => row.outcome === "conflict").map((row) => row.rowNumber)
+            : [],
+        )
+      : null;
+  const hasManual = prepared?.mapping.some((entry) => entry.manual) ?? false;
+  const previewRows = prepared?.rows.slice(0, PREVIEW_LIMIT) ?? [];
+  const hiddenRows = (prepared?.rows.length ?? 0) - previewRows.length;
+
+  return (
+    <SectionCard padding="lg" title={t("settings.import.wizard.heading")} description={intro}>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
+          {file.at !== "none"
+            ? t("settings.import.wizard.chooseDifferentFile")
+            : t("settings.import.wizard.chooseFile")}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            data-hydrated={hydrated ? "true" : "false"}
+            className="sr-only"
+            onChange={(event) => draft.onFile(event.target.files?.[0])}
+          />
+        </label>
+        {file.at !== "none" ? <span className="text-sm text-muted">{file.name}</span> : null}
+      </div>
+
+      <FormStatus tone="danger" className="mt-3">
+        {file.at === "unreadable"
+          ? t("settings.import.wizard.fileReadFailed")
+          : prepared?.fatal
+            ? t(ERROR_KEYS[prepared.fatal.code], prepared.fatal.params ?? {})
+            : undefined}
+      </FormStatus>
+
+      {columns.length > 0 ? (
+        <ManualColumns
+          columns={columns}
+          manual={manual}
+          mapping={prepared?.mapping ?? []}
+          match={draft.match}
+        />
+      ) : null}
+      {hasManual ? (
+        <p className="mt-3 text-sm text-warning">
+          {t("settings.import.wizard.manualEvidenceNotice")}
+        </p>
+      ) : null}
+      {recovery ? (
+        <a
+          className={buttonClass({ variant: "ghost", className: "mt-3" })}
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(recovery)}`}
+          download="diveday-import-corrections.csv"
+        >
+          {t("settings.import.wizard.recoveryDownload")}
+        </a>
+      ) : null}
+
+      {draft.canMap ? (
+        <MapWithClaude
+          mapping={draft.mapping}
+          mapColumns={draft.mapColumns}
+          foundNothing={read?.assist.at === "nothing"}
+        />
+      ) : null}
+
+      {prepared && !prepared.fatal && !showResult ? (
+        <CheckMatches
+          checking={draft.checkingMatches}
+          check={draft.checkMatches}
+          failed={matches?.status === "error"}
+        />
+      ) : null}
+
+      {read && !read.prepared.fatal ? (
+        <ImportPreview
+          prepared={read.prepared}
+          outcomes={matches?.status === "ready" ? matches.rows : undefined}
+          previewRows={previewRows}
+          hiddenRows={hiddenRows}
+          sourceSystem={sourceSystem ?? t("settings.import.wizard.oldSystem")}
+          showResult={showResult}
+          formAction={formAction}
+          csvText={read.csv}
+          manual={manual}
+          requestId={String(revision)}
+          state={state}
+          assistJson={
+            assist && read.assist.at === "mapped" ? JSON.stringify(read.assist.answer) : undefined
+          }
+          locale={locale}
+        />
+      ) : null}
+
+      {showResult && state.status === "done" ? (
+        <ImportResult state={state} locale={locale} diversHref={diversHref} />
+      ) : null}
+    </SectionCard>
+  );
+}
+
+function ManualColumns({
+  columns,
+  manual,
+  mapping,
+  match,
+}: {
+  columns: readonly string[];
+  manual: ManualImportMapping;
+  mapping: PreparedImport["mapping"];
+  match: (header: string, field: ManualField | null) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <ChoiceFieldset className="mt-4" legend={t("settings.import.wizard.manualMapping")}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {columns.map((header) => (
+          <Field key={header} label={header}>
+            <select
+              className={controlClass}
+              value={manual[header] ?? ""}
+              onChange={(event) =>
+                match(
+                  header,
+                  MANUAL_MAPPABLE_FIELDS.find((field) => field === event.target.value) ?? null,
+                )
+              }
+            >
+              <option value="">{t("settings.import.wizard.ignoreColumn")}</option>
+              {MANUAL_MAPPABLE_FIELDS.filter(
+                (field) =>
+                  !mapping.some((entry) => entry.field === field && entry.header !== header),
+              ).map((field) => (
+                <option key={field} value={field}>
+                  {t(`settings.import.wizard.fieldLabels.${field}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ))}
+      </div>
+    </ChoiceFieldset>
+  );
+}
+
+function MapWithClaude({
+  mapping,
+  mapColumns,
+  foundNothing,
+}: {
+  mapping: boolean;
+  mapColumns: () => void;
+  foundNothing: boolean;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="mt-4 grid gap-1">
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={mapColumns}
+          disabled={mapping}
+          aria-busy={mapping || undefined}
+          className={buttonClass({ variant: "ghost", size: "sm", busy: mapping })}
+        >
+          {mapping ? t("assistsFront.import.mapping") : t("assistsFront.import.map")}
+        </button>
+        {foundNothing ? (
+          <span className="text-sm text-muted">{t("assistsFront.import.mapNothing")}</span>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted">{t("assistsFront.import.mapHint")}</p>
+    </div>
+  );
+}
+
+function CheckMatches({
+  checking,
+  check,
+  failed,
+}: {
+  checking: boolean;
+  check: () => void;
+  failed: boolean;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="mt-4 space-y-2">
+      <button
+        type="button"
+        disabled={checking}
+        onClick={check}
+        className={buttonClass({ variant: "secondary", busy: checking })}
+      >
+        {checking
+          ? t("settings.import.wizard.checkingMatches")
+          : t("settings.import.wizard.checkMatches")}
+      </button>
+      <p className="text-xs text-muted">{t("settings.import.wizard.matchesStale")}</p>
+      <FormStatus tone="danger">
+        {failed ? t("settings.import.wizard.matchFailed") : undefined}
+      </FormStatus>
+    </div>
+  );
+}
+
+type ManualField = (typeof MANUAL_MAPPABLE_FIELDS)[number];
+
+function useImportDraft(assist: ImportWizardAssist | undefined, timeZone: string) {
   const [{ revision, file }, change] = useReducer(importDraftReducer, NO_IMPORT);
   const read = file.at === "read" ? file : null;
   const prepared = read?.prepared ?? null;
@@ -63,7 +290,6 @@ function ImportWizardVisit({
   const matches = read?.matches ?? null;
   const [checkingMatches, startCheckingMatches] = useTransition();
   const [mapping, startMapping] = useTransition();
-  const hydrated = useHydrated();
   // The preview's today; the commit re-reads it on the server.
   const today = () => calendarDateInTimezone(nowDate(), timeZone);
 
@@ -112,164 +338,22 @@ function ImportWizardVisit({
     });
   }
 
-  const showResult = state.status === "done" && state.requestId === String(revision);
-  const columns =
-    read && (!read.prepared.fatal || read.prepared.fatal.code === "no_name_column")
-      ? manualImportColumns(read.csv)
-      : [];
-  const recovery =
-    read && !read.prepared.fatal
-      ? importRecoveryCsv(
-          read.csv,
-          read.prepared,
-          matches?.status === "ready"
-            ? matches.rows.filter((row) => row.outcome === "conflict").map((row) => row.rowNumber)
-            : [],
-        )
-      : null;
-  const hasManual = prepared?.mapping.some((entry) => entry.manual) ?? false;
-  const previewRows = prepared?.rows.slice(0, PREVIEW_LIMIT) ?? [];
-  const hiddenRows = (prepared?.rows.length ?? 0) - previewRows.length;
+  const match = (header: string, field: ManualField | null) =>
+    change({ type: "columnMatched", header, field, today: today() });
 
-  return (
-    <SectionCard padding="lg" title={t("settings.import.wizard.heading")} description={intro}>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
-          {file.at !== "none"
-            ? t("settings.import.wizard.chooseDifferentFile")
-            : t("settings.import.wizard.chooseFile")}
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            data-hydrated={hydrated ? "true" : "false"}
-            className="sr-only"
-            onChange={(event) => onFile(event.target.files?.[0])}
-          />
-        </label>
-        {file.at !== "none" ? <span className="text-sm text-muted">{file.name}</span> : null}
-      </div>
-
-      <FormStatus tone="danger" className="mt-3">
-        {file.at === "unreadable"
-          ? t("settings.import.wizard.fileReadFailed")
-          : prepared?.fatal
-            ? t(ERROR_KEYS[prepared.fatal.code], prepared.fatal.params ?? {})
-            : undefined}
-      </FormStatus>
-
-      {columns.length > 0 ? (
-        <ChoiceFieldset className="mt-4" legend={t("settings.import.wizard.manualMapping")}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {columns.map((header) => (
-              <Field key={header} label={header}>
-                <select
-                  className={controlClass}
-                  value={manual[header] ?? ""}
-                  onChange={(event) =>
-                    change({
-                      type: "columnMatched",
-                      header,
-                      field:
-                        MANUAL_MAPPABLE_FIELDS.find((field) => field === event.target.value) ??
-                        null,
-                      today: today(),
-                    })
-                  }
-                >
-                  <option value="">{t("settings.import.wizard.ignoreColumn")}</option>
-                  {MANUAL_MAPPABLE_FIELDS.filter(
-                    (field) =>
-                      !prepared?.mapping.some(
-                        (entry) => entry.field === field && entry.header !== header,
-                      ),
-                  ).map((field) => (
-                    <option key={field} value={field}>
-                      {t(`settings.import.wizard.fieldLabels.${field}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ))}
-          </div>
-        </ChoiceFieldset>
-      ) : null}
-      {hasManual ? (
-        <p className="mt-3 text-sm text-warning">
-          {t("settings.import.wizard.manualEvidenceNotice")}
-        </p>
-      ) : null}
-      {recovery ? (
-        <a
-          className={buttonClass({ variant: "ghost", className: "mt-3" })}
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent(recovery)}`}
-          download="diveday-import-corrections.csv"
-        >
-          {t("settings.import.wizard.recoveryDownload")}
-        </a>
-      ) : null}
-
-      {canMap ? (
-        <div className="mt-4 grid gap-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={mapColumns}
-              disabled={mapping}
-              aria-busy={mapping || undefined}
-              className={buttonClass({ variant: "ghost", size: "sm", busy: mapping })}
-            >
-              {mapping ? t("assistsFront.import.mapping") : t("assistsFront.import.map")}
-            </button>
-            {read?.assist.at === "nothing" ? (
-              <span className="text-sm text-muted">{t("assistsFront.import.mapNothing")}</span>
-            ) : null}
-          </div>
-          <p className="text-xs text-muted">{t("assistsFront.import.mapHint")}</p>
-        </div>
-      ) : null}
-
-      {prepared && !prepared.fatal && !showResult ? (
-        <div className="mt-4 space-y-2">
-          <button
-            type="button"
-            disabled={checkingMatches}
-            onClick={checkMatches}
-            className={buttonClass({ variant: "secondary", busy: checkingMatches })}
-          >
-            {checkingMatches
-              ? t("settings.import.wizard.checkingMatches")
-              : t("settings.import.wizard.checkMatches")}
-          </button>
-          <p className="text-xs text-muted">{t("settings.import.wizard.matchesStale")}</p>
-          <FormStatus tone="danger">
-            {matches?.status === "error" ? t("settings.import.wizard.matchFailed") : undefined}
-          </FormStatus>
-        </div>
-      ) : null}
-
-      {read && !read.prepared.fatal ? (
-        <ImportPreview
-          prepared={read.prepared}
-          outcomes={matches?.status === "ready" ? matches.rows : undefined}
-          previewRows={previewRows}
-          hiddenRows={hiddenRows}
-          sourceSystem={sourceSystem ?? t("settings.import.wizard.oldSystem")}
-          showResult={showResult}
-          formAction={formAction}
-          csvText={read.csv}
-          manual={manual}
-          requestId={String(revision)}
-          state={state}
-          assistJson={
-            assist && read.assist.at === "mapped" ? JSON.stringify(read.assist.answer) : undefined
-          }
-          locale={locale}
-        />
-      ) : null}
-
-      {showResult && state.status === "done" ? (
-        <ImportResult state={state} locale={locale} diversHref={diversHref} />
-      ) : null}
-    </SectionCard>
-  );
+  return {
+    revision,
+    file,
+    read,
+    prepared,
+    manual,
+    matches,
+    checkingMatches,
+    mapping,
+    canMap,
+    onFile,
+    mapColumns,
+    checkMatches,
+    match,
+  };
 }

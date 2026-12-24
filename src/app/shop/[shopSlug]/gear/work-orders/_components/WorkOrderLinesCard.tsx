@@ -19,7 +19,6 @@ import { WorkOrderAddLine } from "./WorkOrderAddLine";
 import { WorkOrderLineMenu } from "./WorkOrderLineMenu";
 
 /** **Parts and labor estimates** recorded while the gear is on the bench. */
-// length-ok: over the limit when the rule was set
 export function WorkOrderLinesCard({
   workOrderId,
   scope,
@@ -44,7 +43,6 @@ export function WorkOrderLinesCard({
   locale: string;
   t: StaffTranslator;
 }) {
-  const money = (cents: number) => formatMoneyCents(cents, currency, locale);
   return (
     <SectionCard
       title={t("workOrders.detail.linesHeading")}
@@ -55,7 +53,7 @@ export function WorkOrderLinesCard({
           tabIndex={-1}
           className="scroll-mt-24 rounded-lg font-medium tabular-nums focus-visible:focus-ring"
         >
-          {t("workOrders.detail.total")}: {money(totalCents)}
+          {t("workOrders.detail.total")}: {formatMoneyCents(totalCents, currency, locale)}
         </span>
       }
     >
@@ -63,155 +61,206 @@ export function WorkOrderLinesCard({
         <p className="text-muted text-sm">{t("workOrders.detail.linesEmpty")}</p>
       ) : (
         // Match the card title edge at each width while keeping row menus unclipped.
-        <table
-          className="-mx-4 w-[calc(100%+2rem)] text-base sm:-mx-5 sm:w-[calc(100%+2.5rem)]"
-          style={{ tableLayout: "fixed" }}
-        >
-          <THead>
-            <Th hideBelow="sm" width="6rem">
-              {t("workOrders.form.kind")}
-            </Th>
-            <Th>{t("workOrders.form.description")}</Th>
-            <Th numeric hideBelow="sm" width="6rem">
-              {t("workOrders.form.quantity")}
-            </Th>
-            <Th numeric hideBelow="sm" width="8rem">
-              {t("workOrders.form.unitAmount")}
-            </Th>
-            <Th numeric width="8rem">
-              {t("workOrders.detail.lineTotal")}
-            </Th>
-            {readOnly ? null : (
-              <Th className="w-16">
-                <span className="sr-only">{t("workOrders.detail.lineActions")}</span>
-              </Th>
-            )}
-          </THead>
-          <TBody>
-            {lines.map((line) => (
-              <Tr key={line.id}>
-                <Td hideBelow="sm">{workOrderLineKindLabel(t, line.kind)}</Td>
-                <Td className="break-words">
-                  {line.description}
-                  <span className="mt-1 block text-muted text-xs tabular-nums sm:hidden">
-                    {t("workOrders.detail.lineFold", {
-                      kind: workOrderLineKindLabel(t, line.kind),
-                      quantity: workOrderQuantityInput(line.quantityHundredths),
-                      price: money(line.unitAmountCents),
-                    })}
-                  </span>
-                </Td>
-                <Td numeric hideBelow="sm">
-                  {workOrderQuantityInput(line.quantityHundredths)}
-                </Td>
-                <Td numeric hideBelow="sm">
-                  {money(line.unitAmountCents)}
-                </Td>
-                <Td numeric>{money(workOrderLineTotalCents(line))}</Td>
-                {readOnly ? null : (
-                  <Td clip={false} align="middle" className="py-1">
-                    <div className="flex justify-end">
-                      <WorkOrderLineMenu
-                        workOrderId={workOrderId}
-                        scope={`${scope}.${line.id}`}
-                        notice={editFeedback?.lineId === line.id ? editFeedback.notice : undefined}
-                        refusal={
-                          editFeedback?.lineId === line.id && editFeedback.notice !== "line-saved"
-                            ? {
-                                field: LINE_EDIT_REFUSAL_FIELDS[editFeedback.notice],
-                                message: t(LINE_ADD_REFUSAL_KEYS[editFeedback.notice]),
-                              }
-                            : undefined
-                        }
-                        line={{
-                          id: line.id,
-                          kind: line.kind,
-                          description: line.description,
-                          quantity: workOrderQuantityInput(line.quantityHundredths),
-                          unitAmount: String(minorToMajor(line.unitAmountCents, currency)),
-                        }}
-                        label={t("workOrders.detail.lineMenu", { description: line.description })}
-                        maxDescription={WORK_ORDER_TEXT_LIMITS.lineDescription}
-                      />
-                    </div>
-                  </Td>
-                )}
-              </Tr>
-            ))}
-          </TBody>
-        </table>
+        <LinesTable
+          workOrderId={workOrderId}
+          scope={scope}
+          editFeedback={editFeedback}
+          lines={lines}
+          readOnly={readOnly}
+          currency={currency}
+          locale={locale}
+          t={t}
+        />
       )}
 
       {readOnly ? null : (
         <div>
-          <WorkOrderAddLine
+          <AddLineForm
             key={workOrderId}
+            workOrderId={workOrderId}
             scope={scope}
             notice={notice}
-            label={t("workOrders.detail.addPartOrLabor")}
-          >
-            <input type="hidden" name="workOrderId" value={workOrderId} />
-            <Field label={t("workOrders.form.kind")} htmlFor="new-line-kind">
-              <select id="new-line-kind" name="kind" className={controlClass}>
-                <option value="part">{workOrderLineKindLabel(t, "part")}</option>
-                <option value="labor">{workOrderLineKindLabel(t, "labor")}</option>
-              </select>
-            </Field>
-            <Field
-              label={t("workOrders.form.description")}
-              htmlFor="new-line-description"
-              required
-              error={notice === "empty-description" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
-            >
-              <input
-                id="new-line-description"
-                name="description"
-                required
-                maxLength={WORK_ORDER_TEXT_LIMITS.lineDescription}
-                placeholder={t("workOrders.form.descriptionPlaceholder")}
-                className={controlClass}
-              />
-            </Field>
-            <Field
-              label={t("workOrders.form.quantity")}
-              htmlFor="new-line-quantity"
-              required
-              error={notice === "invalid-quantity" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
-            >
-              <input
-                id="new-line-quantity"
-                name="quantity"
-                required
-                inputMode="decimal"
-                defaultValue="1"
-                className={`${controlClass} tabular-nums`}
-              />
-            </Field>
-            <Field
-              label={t("workOrders.form.unitAmount")}
-              htmlFor="new-line-amount"
-              required
-              error={notice === "invalid-amount" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
-            >
-              <input
-                id="new-line-amount"
-                name="unitAmount"
-                required
-                inputMode="decimal"
-                className={`${controlClass} tabular-nums`}
-              />
-            </Field>
-            <FieldActions>
-              <SubmitButton
-                pendingLabel={t("words.busy.adding")}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("workOrders.detail.addLine")}
-              </SubmitButton>
-            </FieldActions>
-          </WorkOrderAddLine>
+            t={t}
+          />
         </div>
       )}
     </SectionCard>
+  );
+}
+
+function AddLineForm({
+  workOrderId,
+  scope,
+  notice,
+  t,
+}: {
+  workOrderId: string;
+  scope: string;
+  notice: string | undefined;
+  t: StaffTranslator;
+}) {
+  return (
+    <WorkOrderAddLine scope={scope} notice={notice} label={t("workOrders.detail.addPartOrLabor")}>
+      <input type="hidden" name="workOrderId" value={workOrderId} />
+      <Field label={t("workOrders.form.kind")} htmlFor="new-line-kind">
+        <select id="new-line-kind" name="kind" className={controlClass}>
+          <option value="part">{workOrderLineKindLabel(t, "part")}</option>
+          <option value="labor">{workOrderLineKindLabel(t, "labor")}</option>
+        </select>
+      </Field>
+      <Field
+        label={t("workOrders.form.description")}
+        htmlFor="new-line-description"
+        required
+        error={notice === "empty-description" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
+      >
+        <input
+          id="new-line-description"
+          name="description"
+          required
+          maxLength={WORK_ORDER_TEXT_LIMITS.lineDescription}
+          placeholder={t("workOrders.form.descriptionPlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("workOrders.form.quantity")}
+        htmlFor="new-line-quantity"
+        required
+        error={notice === "invalid-quantity" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
+      >
+        <input
+          id="new-line-quantity"
+          name="quantity"
+          required
+          inputMode="decimal"
+          defaultValue="1"
+          className={`${controlClass} tabular-nums`}
+        />
+      </Field>
+      <Field
+        label={t("workOrders.form.unitAmount")}
+        htmlFor="new-line-amount"
+        required
+        error={notice === "invalid-amount" ? t(LINE_ADD_REFUSAL_KEYS[notice]) : undefined}
+      >
+        <input
+          id="new-line-amount"
+          name="unitAmount"
+          required
+          inputMode="decimal"
+          className={`${controlClass} tabular-nums`}
+        />
+      </Field>
+      <FieldActions>
+        <SubmitButton
+          pendingLabel={t("words.busy.adding")}
+          className={buttonClass({ variant: "secondary" })}
+        >
+          {t("workOrders.detail.addLine")}
+        </SubmitButton>
+      </FieldActions>
+    </WorkOrderAddLine>
+  );
+}
+
+function LinesTable({
+  workOrderId,
+  scope,
+  editFeedback,
+  lines,
+  readOnly,
+  currency,
+  locale,
+  t,
+}: {
+  workOrderId: string;
+  scope: string;
+  editFeedback: LineEditFeedback | undefined;
+  lines: WorkOrderLine[];
+  readOnly: boolean;
+  currency: ShopCurrency;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  const money = (cents: number) => formatMoneyCents(cents, currency, locale);
+  return (
+    <table
+      className="-mx-4 w-[calc(100%+2rem)] text-base sm:-mx-5 sm:w-[calc(100%+2.5rem)]"
+      style={{ tableLayout: "fixed" }}
+    >
+      <THead>
+        <Th hideBelow="sm" width="6rem">
+          {t("workOrders.form.kind")}
+        </Th>
+        <Th>{t("workOrders.form.description")}</Th>
+        <Th numeric hideBelow="sm" width="6rem">
+          {t("workOrders.form.quantity")}
+        </Th>
+        <Th numeric hideBelow="sm" width="8rem">
+          {t("workOrders.form.unitAmount")}
+        </Th>
+        <Th numeric width="8rem">
+          {t("workOrders.detail.lineTotal")}
+        </Th>
+        {readOnly ? null : (
+          <Th className="w-16">
+            <span className="sr-only">{t("workOrders.detail.lineActions")}</span>
+          </Th>
+        )}
+      </THead>
+      <TBody>
+        {lines.map((line) => (
+          <Tr key={line.id}>
+            <Td hideBelow="sm">{workOrderLineKindLabel(t, line.kind)}</Td>
+            <Td className="break-words">
+              {line.description}
+              <span className="mt-1 block text-muted text-xs tabular-nums sm:hidden">
+                {t("workOrders.detail.lineFold", {
+                  kind: workOrderLineKindLabel(t, line.kind),
+                  quantity: workOrderQuantityInput(line.quantityHundredths),
+                  price: money(line.unitAmountCents),
+                })}
+              </span>
+            </Td>
+            <Td numeric hideBelow="sm">
+              {workOrderQuantityInput(line.quantityHundredths)}
+            </Td>
+            <Td numeric hideBelow="sm">
+              {money(line.unitAmountCents)}
+            </Td>
+            <Td numeric>{money(workOrderLineTotalCents(line))}</Td>
+            {readOnly ? null : (
+              <Td clip={false} align="middle" className="py-1">
+                <div className="flex justify-end">
+                  <WorkOrderLineMenu
+                    workOrderId={workOrderId}
+                    scope={`${scope}.${line.id}`}
+                    notice={editFeedback?.lineId === line.id ? editFeedback.notice : undefined}
+                    refusal={
+                      editFeedback?.lineId === line.id && editFeedback.notice !== "line-saved"
+                        ? {
+                            field: LINE_EDIT_REFUSAL_FIELDS[editFeedback.notice],
+                            message: t(LINE_ADD_REFUSAL_KEYS[editFeedback.notice]),
+                          }
+                        : undefined
+                    }
+                    line={{
+                      id: line.id,
+                      kind: line.kind,
+                      description: line.description,
+                      quantity: workOrderQuantityInput(line.quantityHundredths),
+                      unitAmount: String(minorToMajor(line.unitAmountCents, currency)),
+                    }}
+                    label={t("workOrders.detail.lineMenu", { description: line.description })}
+                    maxDescription={WORK_ORDER_TEXT_LIMITS.lineDescription}
+                  />
+                </div>
+              </Td>
+            )}
+          </Tr>
+        ))}
+      </TBody>
+    </table>
   );
 }
