@@ -263,9 +263,7 @@ export async function startBookingCheckout(
         isDeposit: charge.isDeposit,
         ...tax,
         passThroughCents,
-        appliedDiscountPercent,
-        appliedDiscountCents,
-        promoResolved: input.promotionCode !== undefined,
+        promo: input.promotionCode ? { appliedDiscountPercent, appliedDiscountCents } : undefined,
       })
     ) {
       return { ok: true, checkout: existing, reused: true };

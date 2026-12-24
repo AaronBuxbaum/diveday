@@ -17,11 +17,13 @@ import {
   enqueueCheckoutIntegrationEvent,
   enqueueTipIntegrationEvent,
 } from "@/db/shop-setup/integration-events";
+import { centsOrZero } from "@/lib/money/cents";
 import type { ShopCurrency } from "@/lib/money/money";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { recordCheckoutStripeCustomer } from "./reads";
 
@@ -299,12 +301,13 @@ export async function markCheckoutPaidBySessionId(
 
     const shares = seatAsks(checkout, linked);
     const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
-    const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
+    const taxAllocation = allocateSettledTotal(shares, centsOrZero(updated.taxCents));
     // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
     for (const [bookingId, shareCents] of allocation) {
-      await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
+      const taxShareCents = mustExist(taxAllocation.get(bookingId), "the seat's share of the tax");
+      await recordSeatTax(tx, checkout.id, bookingId, taxShareCents);
       const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
-      const wholeShareWentBack = shareCents > 0 && amountCents === 0; // mutation-ok: > 1 differs only for a one-cent share, which no fare produces
+      const wholeShareWentBack = amountCents === 0 && amountCents !== shareCents;
       if (wholeShareWentBack) continue;
       await setBookingPaymentIfNotFinal(tx, {
         shopId: checkout.shopId,

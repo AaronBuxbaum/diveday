@@ -2,6 +2,7 @@
  * The Stripe webhook's per-event handlers. The route (`src/app/api/webhooks/stripe/route.ts`)
  * verifies, claims and dispatches; each handler here applies one event's object.
  */
+
 import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
 import {
@@ -20,10 +21,12 @@ import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { tellOwnersPaymentsRestricted } from "@/features/money/stripe-restricted";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
+import { centsOrZero } from "@/lib/money/cents";
 import { invoicePaymentIntentId } from "@/lib/money/payments/invoicing";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fromStripeAmount, fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
 import type { LogContext } from "@/lib/platform/log";
+import { orNull } from "@/lib/platform/must-exist";
 import { refundFailureReasonOf } from "./refund-failure-reason";
 import {
   type checkoutSessionObjectSchema,
@@ -52,10 +55,10 @@ const refundObjectSchema = z.object({
   id: z.string().min(1),
   amount: z.number().int().nonnegative(),
   currency: z.string().min(1),
-  status: z.string().nullable().optional(),
+  status: z.string().catch(""),
   // Narrowed to Stripe's documented codes: the row is kept through an erasure
   // on the promise that it holds no free text.
-  failure_reason: z.unknown().optional().transform(refundFailureReasonOf),
+  failure_reason: z.unknown(),
   payment_intent: z
     .union([z.string().min(1), z.object({ id: z.string().min(1) })])
     .nullable()
@@ -74,8 +77,9 @@ export async function handleInvoicePaid(
   if (!invoice.success) return { outcome: "malformed_payload" };
   const outcome = await applyInvoicePaid(db, {
     stripeInvoiceId: invoice.data.id,
-    amountPaidCents:
-      fromStripeAmountOrNull(invoice.data.amount_paid ?? 0, invoice.data.currency) ?? 0, // mutation-ok: both fallbacks are 0, so ?? and || agree
+    amountPaidCents: centsOrZero(
+      fromStripeAmountOrNull(centsOrZero(invoice.data.amount_paid), invoice.data.currency),
+    ),
     expectedAccountId: event.account,
     taxCents: invoiceTaxCents(invoice.data),
     paidOutOfBand: invoice.data.paid_out_of_band,
@@ -137,8 +141,8 @@ export async function handleRefundUpdated(
         id: refund.data.id,
         amountCents: fromStripeAmount(refund.data.amount, refund.data.currency),
         currency: refund.data.currency,
-        status: refund.data.status ?? "", // mutation-ok: on "" and on a missing status ?? and || both give ""
-        failureReason: refund.data.failure_reason ?? null, // mutation-ok: the transform yields a code or null, never another falsy value
+        status: refund.data.status,
+        failureReason: refundFailureReasonOf(refund.data.failure_reason),
       },
       occurredAt,
     },
@@ -253,7 +257,7 @@ export async function applyDisputeEvent(
 }
 
 function invoiceTaxCents(invoice: z.infer<typeof invoiceObjectSchema>): number | null {
-  const amounts = invoice.total_tax_amounts ?? invoice.total_taxes; // mutation-ok: a tax list is an array, never falsy
+  const amounts = [invoice.total_tax_amounts, invoice.total_taxes].find(Boolean);
   return amounts
     ? fromStripeAmountOrNull(
         amounts.reduce((total, entry) => total + entry.amount, 0),
@@ -318,7 +322,7 @@ export async function settleCheckoutPaid(
   // A tip never reports as a first completion; the purpose is checked here as well.
   if (checkout && checkout.purpose === "fare" && settlement.firstCompletion) {
     await sendPartyPaymentReceipt(db, checkout, {
-      currency: session.currency ?? null, // mutation-ok: the schema refuses a currency under three letters, so ?? and || agree
+      currency: orNull(session.currency),
       overCeiling: settlement.reportedOverCeiling,
     });
   }

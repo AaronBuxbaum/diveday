@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
+import { mustExist } from "@/lib/platform/must-exist";
 
 /**
  * The most this checkout can have captured, for the branch where Stripe
@@ -106,7 +107,7 @@ async function seatSharesOfCheckouts(
   shopId: string,
   pairs: readonly SeatOnCheckout[],
 ): Promise<(SeatShare | null)[]> {
-  if (pairs.length === 0) return []; // mutation-ok: no pairs ask for no rows; this only saves the read
+  if (pairs.length === 0) return [];
   const rows = await db
     .select({
       checkout: getViewSelectedFields(fareCheckouts),
@@ -134,8 +135,7 @@ async function seatSharesOfCheckouts(
     const { checkout, refundedToSeatCents } = seat;
     const capturedCents = capturedTotalCents(checkout);
     const allocated = allocateSettledTotal(seatAsks(checkout, seats), capturedCents);
-    // mutation-ok: the seat is one of `seats`, so it always has an allocation
-    const share = allocated.get(bookingId) ?? 0;
+    const share = mustExist(allocated.get(bookingId), "this seat's share of its own checkout");
     return {
       notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
       leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),

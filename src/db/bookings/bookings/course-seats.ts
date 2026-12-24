@@ -39,6 +39,7 @@ import {
 } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { countInWaterCrew, groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
+import { orNull } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -78,7 +79,8 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
 export async function tripCourseCrewCounts(tx: DbExecutor, trip: ShopTrip): Promise<CourseCrew> {
   const { shopId, tripId } = trip;
   const crews = await tripCourseCrewCountsFor(tx, shopId, [tripId]);
-  return crews.get(tripId) ?? NO_COURSE_SESSION.crew; // mutation-ok: a crew is an object, so ?? and || agree
+  const [crew = NO_COURSE_SESSION.crew] = crews.values();
+  return crew;
 }
 
 export async function tripCourseCrewCountsFor(
@@ -292,8 +294,8 @@ export async function tripAdmissionsFor(
     ...new Set(seats.filter(({ trip }) => !trip.courseId).map(({ trip }) => trip.id)),
   ]);
   const gateOf = ({ id }: { id: string }) => ({
-    requirement: requirements.own.get(id) ?? null, // mutation-ok: a requirement is a row, never falsy
-    siteRequirement: requirements.site.get(id) ?? null, // mutation-ok: a requirement is a row, never falsy
+    requirement: orNull(requirements.own.get(id)),
+    siteRequirement: orNull(requirements.site.get(id)),
   });
   const gated = seats.filter(({ trip }) => {
     const { requirement, siteRequirement } = gateOf(trip);
@@ -324,12 +326,13 @@ export async function tripAdmissionsFor(
     return decideTripAdmission({
       ...gateOf(trip),
       evidence: {
-        ...(cardsOf.get(personId) ?? NO_EVIDENCE), // mutation-ok: evidence is an object, never falsy
+        ...NO_EVIDENCE,
+        ...cardsOf.get(personId),
         levelsInTraining: inTrainingBefore(trainingOf.get(personId) ?? [], trip, now).map(
           (course) => course.level,
         ),
         trainingDives: divesOf.get(seat) ?? [],
-        trainingDiveReach: reaches.get(trip.id) ?? "site", // mutation-ok: a reach is a named word, never empty
+        trainingDiveReach: reaches.get(trip.id),
       },
       courseSession: trip.courseId !== null,
       participantType: "diver",

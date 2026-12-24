@@ -25,14 +25,14 @@ export type DepositBalance = {
   deskCollects: boolean;
 };
 
-/** What a part-paid seat still owes, or null where its fare is not known for certain (ADR 20260721-deposit-cancellation-policy). */
+/** What a part-paid seat still owes, or undefined where its fare is not known for certain (ADR 20260721-deposit-cancellation-policy). */
 export async function depositBalanceOf(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
-): Promise<DepositBalance | null> {
+): Promise<DepositBalance | undefined> {
   const balances = await depositBalancesFor(db, shopId, [bookingId]);
-  return balances.get(bookingId) ?? null; // mutation-ok: a balance is an object, so ?? and || agree
+  return balances.get(bookingId);
 }
 
 export async function depositBalancesFor(
@@ -40,7 +40,7 @@ export async function depositBalancesFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, DepositBalance>> {
-  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  if (bookingIds.length === 0) return new Map();
   const seats = await db
     .select({
       bookingId: bookings.id,
@@ -118,9 +118,6 @@ export async function startBalanceCheckout(
       isDeposit: false,
       ...tax,
       passThroughCents: 0,
-      appliedDiscountPercent: null,
-      appliedDiscountCents: null,
-      promoResolved: false, // mutation-ok: no balance page carries a promotion to compare
     })
   ) {
     return { ok: true, checkout: existing, reused: true };
