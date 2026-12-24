@@ -245,7 +245,101 @@ async function stampIntent(
     .where(and(eq(inboundMessages.shopId, shopId), eq(inboundMessages.id, messageId)));
 }
 
-// length-ok: over the limit when the rule was set
+type CodeReply = {
+  input: HandleReplyKeywordInput;
+  personId: string;
+  message: NonNullable<Awaited<ReturnType<typeof getInboundMessage>>>;
+  code: string;
+  now: Date;
+  answer: KeywordAnswerer;
+};
+
+/** A texted confirmation code: cancels the seat it names, once. */
+async function confirmCancellationByCode(
+  db: AppDb,
+  { input, personId, message, code, now, answer }: CodeReply,
+): Promise<ReplyKeywordOutcome> {
+  if (!(await cancelPending(db, input.shopId, message, now))) return "not_a_keyword";
+
+  const candidates = await cancellableBookings(db, input.shopId, personId, now);
+  const sentTo = {
+    shopId: input.shopId,
+    personId,
+    channel: message.channel,
+    toAddress: message.fromAddress,
+  };
+  const matched = candidates.find((booking) =>
+    confirmationCodeMatches(code, { ...sentTo, ...booking }, now.getTime()),
+  );
+  if (!matched) {
+    await answer({ code: "codeMismatch" }, false);
+    return "code_mismatch";
+  }
+
+  // A lead's unclaimed seats go with them, as on `/ready`.
+  const cancelled = await selfCancelBooking(db, {
+    shopId: input.shopId,
+    bookingId: matched.bookingId,
+    now,
+    withUnclaimedParty: true,
+  });
+  if (!cancelled.ok) {
+    // Never distinguished to the diver: the shop is who says what now.
+    await answer({ code: "cancelRefused" }, false);
+    return "cancel_refused";
+  }
+  await stampIntent(db, input.shopId, message.id, "confirm");
+  await trackEvent({ name: "booking_cancelled", source: "diver" });
+
+  // H-20260724-payment-deposit-cancellation-refund
+  // Caught: the seat is already released and the diver is owed a confirmation.
+  let refund: CancellationRefundSeen = { status: "not_attempted" };
+  try {
+    refund = await refundCancelledSeat(db, {
+      shopId: input.shopId,
+      bookingId: matched.bookingId,
+      by: "diver",
+    });
+    if (
+      refund.status !== "no_policy" &&
+      refund.status !== "unpaid" &&
+      refund.status !== "credit_returned"
+    ) {
+      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
+    }
+  } catch {
+    log("reply_keyword.refund_failed", "error", {
+      shopId: input.shopId,
+      bookingId: matched.bookingId,
+    });
+  }
+
+  await answer(
+    { code: "cancelled", departure: matched, refunded: refund.status === "refunded" },
+    true,
+  );
+  // To the address on record, as from `/ready`. Never throws.
+  await sendBookingCancelledNotice(
+    db,
+    {
+      shopId: input.shopId,
+      bookingId: matched.bookingId,
+      cancelledBy: "diver",
+      // `selfCancelBooking` only ever cancels a booked seat.
+      from: "booked",
+      refund,
+      party: partyCounts(cancelled.party),
+    },
+    { provider: input.provider, now },
+  );
+  await settleReleasedPartySeats(
+    db,
+    { shopId: input.shopId, leadBookingId: matched.bookingId, party: cancelled.party },
+    { provider: input.provider, now },
+  );
+  return "cancelled";
+}
+
 export async function handleInboundReplyKeyword(
   db: AppDb,
   input: HandleReplyKeywordInput,
@@ -339,85 +433,14 @@ export async function handleInboundReplyKeyword(
         });
   }
 
-  if (!(await cancelPending(db, input.shopId, message, now))) return "not_a_keyword";
-
-  const candidates = await cancellableBookings(db, input.shopId, personId, now);
-  const sentTo = {
-    shopId: input.shopId,
+  return confirmCancellationByCode(db, {
+    input,
     personId,
-    channel: message.channel,
-    toAddress: message.fromAddress,
-  };
-  const matched = candidates.find((booking) =>
-    confirmationCodeMatches(parsed.code, { ...sentTo, ...booking }, now.getTime()),
-  );
-  if (!matched) {
-    await answer({ code: "codeMismatch" }, false);
-    return "code_mismatch";
-  }
-
-  // A lead's unclaimed seats go with them, as on `/ready`.
-  const cancelled = await selfCancelBooking(db, {
-    shopId: input.shopId,
-    bookingId: matched.bookingId,
+    message,
+    code: parsed.code,
     now,
-    withUnclaimedParty: true,
+    answer,
   });
-  if (!cancelled.ok) {
-    // Never distinguished to the diver: the shop is who says what now.
-    await answer({ code: "cancelRefused" }, false);
-    return "cancel_refused";
-  }
-  await stampIntent(db, input.shopId, message.id, "confirm");
-  await trackEvent({ name: "booking_cancelled", source: "diver" });
-
-  // H-20260724-payment-deposit-cancellation-refund
-  // Caught: the seat is already released and the diver is owed a confirmation.
-  let refund: CancellationRefundSeen = { status: "not_attempted" };
-  try {
-    refund = await refundCancelledSeat(db, {
-      shopId: input.shopId,
-      bookingId: matched.bookingId,
-      by: "diver",
-    });
-    if (
-      refund.status !== "no_policy" &&
-      refund.status !== "unpaid" &&
-      refund.status !== "credit_returned"
-    ) {
-      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
-    }
-  } catch {
-    log("reply_keyword.refund_failed", "error", {
-      shopId: input.shopId,
-      bookingId: matched.bookingId,
-    });
-  }
-
-  await answer(
-    { code: "cancelled", departure: matched, refunded: refund.status === "refunded" },
-    true,
-  );
-  // To the address on record, as from `/ready`. Never throws.
-  await sendBookingCancelledNotice(
-    db,
-    {
-      shopId: input.shopId,
-      bookingId: matched.bookingId,
-      cancelledBy: "diver",
-      // `selfCancelBooking` only ever cancels a booked seat.
-      from: "booked",
-      refund,
-      party: partyCounts(cancelled.party),
-    },
-    { provider: input.provider, now },
-  );
-  await settleReleasedPartySeats(
-    db,
-    { shopId: input.shopId, leadBookingId: matched.bookingId, party: cancelled.party },
-    { provider: input.provider, now },
-  );
-  return "cancelled";
 }
 
 /** Sends one keyword answer; `marksAnswered` takes the message off the worklist. */

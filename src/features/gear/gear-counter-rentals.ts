@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
 import { type CertificationReviewRefusal, createCard, reviewCard } from "@/db/boarding/readiness";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import {
   type GearReservationActionOutcome,
   type GearSetReturnOutcome,
@@ -368,6 +368,60 @@ class CounterRentalRefused extends Error {
   }
 }
 
+/** The checks that must hold inside the writing transaction; answers the renter's person id. */
+async function assertCounterRentable(
+  tx: AppTransaction,
+  input: { shopId: string; personId: string },
+  unitIds: string[],
+  fillShape: Parameters<typeof counterTankFillRefusal>[0],
+): Promise<string> {
+  const [person] = await tx
+    .select({ id: people.id })
+    .from(people)
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .limit(1);
+  if (!person) throw new CounterRentalRefused({ ok: false, reason: "person_not_found" });
+
+  // **EANx needs a nitrox card that authorizes a fill**, read in the same
+  // transaction that writes the fill, through the one predicate every
+  // nitrox fill gate shares (`authorizesNitroxFill`). Wrong gas is the
+  // highest-consequence mistake a counter can make.
+  if (fillShape.some((fill) => isEnrichedFill(fill.o2Percent))) {
+    const [card] = await tx
+      .select({ id: cards.id })
+      .from(cards)
+      .where(
+        and(
+          eq(cards.shopId, input.shopId),
+          eq(cards.kind, "nitrox"),
+          eq(cards.personId, person.id),
+          authorizesNitroxFill,
+        ),
+      )
+      .limit(1);
+    const fillRefusal = counterTankFillRefusal(fillShape, Boolean(card));
+    if (fillRefusal) throw new CounterRentalRefused({ ok: false, reason: fillRefusal });
+  }
+
+  const units = await tx
+    .select({ id: gearItems.id, label: gearItems.label, status: gearItems.status })
+    .from(gearItems)
+    .where(
+      and(
+        eq(gearItems.shopId, input.shopId),
+        inArray(gearItems.id, unitIds),
+        isNull(gearItems.deletedAt),
+      ),
+    );
+  if (units.length !== unitIds.length) {
+    throw new CounterRentalRefused({ ok: false, reason: "unit_not_found" });
+  }
+  if (units.some((unit) => unit.status !== "in_service")) {
+    throw new CounterRentalRefused({ ok: false, reason: "unit_out_of_service" });
+  }
+  return person.id;
+}
+
 /**
  * Lend these units to this person for an inclusive window of shop-local dates.
  *
@@ -387,7 +441,6 @@ class CounterRentalRefused extends Error {
  * person, a deleted unit or another shop's row reads as not found. A unit
  * pulled for service is refused, as the trip writer refuses it.
  */
-// length-ok: over the limit when the rule was set
 export async function createCounterRental(
   db: AppDb,
   input: {
@@ -496,50 +549,7 @@ export async function createCounterRental(
         );
       }
 
-      const [person] = await tx
-        .select({ id: people.id })
-        .from(people)
-        .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
-        .limit(1);
-      if (!person) throw new CounterRentalRefused({ ok: false, reason: "person_not_found" });
-
-      // **EANx needs a nitrox card that authorizes a fill**, read in the same
-      // transaction that writes the fill, through the one predicate every
-      // nitrox fill gate shares (`authorizesNitroxFill`). Wrong gas is the
-      // highest-consequence mistake a counter can make.
-      if (fillShape.some((fill) => isEnrichedFill(fill.o2Percent))) {
-        const [card] = await tx
-          .select({ id: cards.id })
-          .from(cards)
-          .where(
-            and(
-              eq(cards.shopId, input.shopId),
-              eq(cards.kind, "nitrox"),
-              eq(cards.personId, person.id),
-              authorizesNitroxFill,
-            ),
-          )
-          .limit(1);
-        const fillRefusal = counterTankFillRefusal(fillShape, Boolean(card));
-        if (fillRefusal) throw new CounterRentalRefused({ ok: false, reason: fillRefusal });
-      }
-
-      const units = await tx
-        .select({ id: gearItems.id, label: gearItems.label, status: gearItems.status })
-        .from(gearItems)
-        .where(
-          and(
-            eq(gearItems.shopId, input.shopId),
-            inArray(gearItems.id, unitIds),
-            isNull(gearItems.deletedAt),
-          ),
-        );
-      if (units.length !== unitIds.length) {
-        throw new CounterRentalRefused({ ok: false, reason: "unit_not_found" });
-      }
-      if (units.some((unit) => unit.status !== "in_service")) {
-        throw new CounterRentalRefused({ ok: false, reason: "unit_out_of_service" });
-      }
+      const personId = await assertCounterRentable(tx, input, unitIds, fillShape);
 
       // One statement per unit, so a refusal can say which unit lost. The
       // first 23P01 aborts the transaction, which is the all-or-nothing.
@@ -551,7 +561,7 @@ export async function createCounterRental(
           .values({
             shopId: input.shopId,
             gearItemId: unitId,
-            personId: person.id,
+            personId,
             reservedFrom,
             reservedUntil,
             // The rental's identity is this transaction's stamp (see
