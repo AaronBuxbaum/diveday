@@ -38,8 +38,7 @@ import {
 } from "@/features/after-the-dive/recap";
 import { listRollCallGaps, oneRowPerHalf } from "@/features/boarding/roll-call-gaps";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import { settleWithLimit } from "@/features/platform/settle-with-limit";
-import { getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
+import { listPrepChecklists, type TripPrepShop } from "@/features/trips/trip-prep";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { type CrewRollCallSubject, isRecordedAshore } from "@/lib/boarding/manifests";
 import {
@@ -48,6 +47,7 @@ import {
   rollCallCheckpoints,
 } from "@/lib/boarding/roll-call";
 import type { DayLoadOut } from "@/lib/day/closeout-kinds";
+import { log } from "@/lib/platform/log";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, shopDaysBounds } from "@/lib/time/zoned";
@@ -438,7 +438,7 @@ export async function getDayCloseout(
   if (!loadOutShop || !loadOutDue(state.departures, now)) return state;
   return {
     ...state,
-    tomorrow: await readDayLoadOut(db, loadOutShop, tomorrowNoon(now, timeZone), now),
+    tomorrow: await readDayLoadOut(db, loadOutShop, tomorrowNoon(now, timeZone)),
   };
 }
 
@@ -658,31 +658,30 @@ export async function shopHasSailedBefore(
   return Boolean(row);
 }
 
-const LOAD_OUTS_IN_FLIGHT = 3;
-
 /**
- * One day's tanks and rental pieces, each departure through its own `getTripPrep`, so the sum and the tiles
- * agree. An unreadable departure drops out; `departures` says how many counted.
+ * One day's tanks and rental pieces, each departure through the Gear tab's own checklist, so the sum and the tiles
+ * agree. Null when it cannot be read: the day around it still stands.
  */
 export async function readDayLoadOut(
   db: AppDb,
   shop: TripPrepShop,
   /** `tomorrowNoon` for tomorrow. */
   at: Date,
-  now: Date,
 ): Promise<DayLoadOut | null> {
   const departures = await listShopDayDepartures(db, shop.id, shop.timezone, at);
   if (departures.length === 0) return null;
-  const preps = await settleWithLimit(departures, LOAD_OUTS_IN_FLIGHT, (departure) =>
-    getTripPrep(db, shop, departure.id, now),
-  );
-  return dayLoadOut(
-    preps.flatMap((settled) =>
-      settled.status === "fulfilled" && settled.value
-        ? [{ tanks: settled.value.checklist.tanks, lines: settled.value.checklist.lines }]
-        : [],
-    ),
-  );
+  const checklists = await listPrepChecklists(
+    db,
+    shop,
+    departures.map((departure) => departure.id),
+  ).catch((error): Awaited<ReturnType<typeof listPrepChecklists>> => {
+    log("day.load_out_unread", "error", {
+      shopId: shop.id,
+      errorCode: error instanceof Error ? error.name : "unknown_error",
+    });
+    return new Map();
+  });
+  return dayLoadOut([...checklists.values()]);
 }
 
 /**

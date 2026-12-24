@@ -1,7 +1,11 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { E2E_DB_SNAPSHOT_DATABASE, E2E_DB_SNAPSHOT_PLAN } from "@/db/platform/e2e-snapshot";
 import {
   boats,
   bookings,
@@ -310,6 +314,41 @@ describe("the e2e demo reset's snapshot", () => {
     await db.execute(sql`drop table ${sql.raw(plan?.inserts[0]?.shadow ?? "missing")}`);
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("snapshot");
+  }, 120_000);
+
+  it("replays a plan the build saved, and re-seeds when it is for another shop or instant", async () => {
+    const { db, shop } = await seededShopContext({ history: true });
+    const build = (await freshModules()).snapshot;
+    expect((await build.resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
+    const plan = build.capturedDemoResetPlan(db);
+    const serialized = build.serializeDemoResetPlan(plan ?? expect.fail("no plan captured"));
+    const saved = record(JSON.parse(serialized));
+    expect(build.parseDemoResetPlan(saved)).toEqual(plan);
+    expect(() => build.parseDemoResetPlan({ ...saved, settles: {} })).toThrow();
+
+    const dir = mkdtempSync(path.join(tmpdir(), "diveday-reset-plan-"));
+    try {
+      writeFileSync(path.join(dir, E2E_DB_SNAPSHOT_DATABASE), "");
+      writeFileSync(path.join(dir, E2E_DB_SNAPSHOT_PLAN), serialized);
+      vi.stubEnv("DIVEDAY_E2E", "1");
+      vi.stubEnv("PGLITE_DATA_DIR", "memory");
+      vi.stubEnv("DATABASE_URL", "");
+      vi.stubEnv("DIVEDAY_E2E_DB_SNAPSHOT", dir);
+      const server = (await freshModules()).snapshot;
+      expect((await server.resetDemoFromSnapshot(db, shop.id)).mode).toBe("snapshot");
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const otherShop = (await freshModules()).snapshot;
+    otherShop.adoptDemoResetPlan(db, { ...saved, shopId: randomUUID() });
+    expect((await otherShop.resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
+
+    const otherInstant = (await freshModules()).snapshot;
+    otherInstant.adoptDemoResetPlan(db, { ...saved, clockMs: Number(saved.clockMs) - 1 });
+    expect((await otherInstant.resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
+    expect((await otherInstant.resetDemoFromSnapshot(db, shop.id)).mode).toBe("snapshot");
   }, 120_000);
 
   it("does what each foreign key's trigger would have, and refuses where it would have", async () => {

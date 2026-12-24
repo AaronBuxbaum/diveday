@@ -115,13 +115,16 @@ describe("readPlannedFlySafe", () => {
 
   /** H-20261022-reminder-fly-safe-in: the night-before reminder's hours. */
   describe("readReminderFlySafeHours", () => {
-    const hoursFor = (trip: Awaited<ReturnType<typeof departure>>, personId: string) =>
-      readReminderFlySafeHours(ctx.db, {
-        shop: { id: ctx.shop.id },
-        person: { id: personId },
-        participantType: "diver",
-        detail: { shop: { timezone: ctx.shop.timezone }, trip },
-      });
+    const hoursFor = async (
+      trip: Awaited<ReturnType<typeof departure>>,
+      personId: string,
+      participantType: "diver" | "snorkeler" = "diver",
+    ) => {
+      const [hours] = await readReminderFlySafeHours(ctx.db, ctx.shop, [
+        { personId, participantType, trip },
+      ]);
+      return hours;
+    };
 
     it("says the hours on the diver's last boat, the repetitive wait for a two-tank plan", async () => {
       const one = await departure("One tank", base);
@@ -156,14 +159,7 @@ describe("readPlannedFlySafe", () => {
     it("says nothing to a snorkeler", async () => {
       const trip = await departure("One tank", base);
       const booking = await seat(trip.id);
-      expect(
-        await readReminderFlySafeHours(ctx.db, {
-          shop: { id: ctx.shop.id },
-          person: { id: booking.personId },
-          participantType: "snorkeler",
-          detail: { shop: { timezone: ctx.shop.timezone }, trip },
-        }),
-      ).toBeNull();
+      expect(await hoursFor(trip, booking.personId, "snorkeler")).toBeNull();
     });
   });
 });

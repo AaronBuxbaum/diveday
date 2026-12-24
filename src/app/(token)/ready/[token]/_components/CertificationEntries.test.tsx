@@ -295,11 +295,11 @@ it("offers a number-free check-in answer while retaining the numbered card form"
 });
 
 it("keeps number entry optional when an unsighted card is with the shop", () => {
-  const waiting = {
+  const waiting: DiverChecklistItem = {
     ...item([]),
     code: "certification_self_declared",
     state: "waiting",
-  } as DiverChecklistItem;
+  };
   const { container } = render(
     <CertificationEntries token="tok" item={waiting} offerNitrox={false} notYet={null} t={t} />,
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { aLiveReadyPage } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { YourDays } from "./YourDays";
 
 /**
@@ -14,7 +14,7 @@ import { YourDays } from "./YourDays";
  */
 
 /** A database that fails the test if the card reads anything at all. */
-const untouchable = new Proxy({} as AppDb, {
+const untouchable = new Proxy(EMPTY_DB, {
   get() {
     throw new Error("YourDays read the database on a link it must not open");
   },

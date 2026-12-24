@@ -3,16 +3,9 @@ import { fileURLToPath } from "node:url";
 import { e2eBuildEnv } from "./e2e-build-env.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-/** Next's required build owns the full app check; the worker and the stricter product programs run here. */
-export function typecheckCI(run = runBounded, buildChecksApp = false) {
-  const commands = buildChecksApp
-    ? [
-        ["exec", "next", "typegen"],
-        ["exec", "tsc", "--noEmit", "-p", "src/worker"],
-        ["typecheck:product"],
-      ]
-    : [["exec", "next", "typegen"], ["typecheck"]];
-  for (const args of commands) {
+/** CI's one type check: the app with freshly generated route types, the worker and the stricter product programs. */
+export function typecheckCI(run = runBounded) {
+  for (const args of [["exec", "next", "typegen"], ["typecheck"]]) {
     const result = run("pnpm", args, {
       stdio: "inherit",
       timeoutMs: SUBPROCESS_TIMEOUTS.build,
@@ -24,5 +17,5 @@ export function typecheckCI(run = runBounded, buildChecksApp = false) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = typecheckCI(runBounded, process.argv.includes("--build-checks-app"));
+  process.exitCode = typecheckCI();
 }

@@ -18,7 +18,8 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createBooking, moveBooking, setBookingParticipantType } from "./bookings";
-import { departureOpenToDiver, invitableSeats } from "./interest-offers";
+import { invitableSeats } from "./interest-offers";
+import { departureOpenToDiver } from "./open-departures";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();

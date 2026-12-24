@@ -1321,7 +1321,7 @@ export async function lockCourseFormSeatRows(
     .where(and(inArray(tripsWithDeleted.id, tripIds), eq(tripsWithDeleted.shopId, shopId)))
     .orderBy(tripsWithDeleted.id)
     .for("no key update");
-  if (tripRows.length !== tripIds.length) return null;
+  if (tripRows.length !== tripIds.length) return null; // mutation-ok: bookings_trip_shop_fk keeps both departures there
   const [seat] = await lockSeatRows(
     tx
       .select({

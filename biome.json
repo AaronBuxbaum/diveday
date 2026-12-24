@@ -617,18 +617,6 @@
       "plugins": ["./scripts/lint-rules/orderStatusWrite.grit"]
     },
     {
-      "includes": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "!**/*.d.ts",
-        "!**/*.test.*",
-        "!**/*.test-support.*",
-        "!**/*-test-fixtures.*",
-        "!src/test/**"
-      ],
-      "plugins": ["./scripts/lint-rules/unknownCast.grit"]
-    },
-    {
       "includes": ["src/**/*.ts", "src/**/*.tsx"],
       "plugins": ["./scripts/lint-rules/rawSqlType.grit"]
     },

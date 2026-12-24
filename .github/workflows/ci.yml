@@ -125,15 +125,38 @@ jobs:
           # release, which is the destructive-DDL gate silently not running.
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      # Predicted once here, where the full history already is, and compared with what each
+      # Playwright shard really ran; it never skips a gate test.
+      - name: Snapshot test-impact prediction
+        continue-on-error: true
+        env:
+          IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: node scripts/impact-shadow-cli.mjs plan --base "$IMPACT_BASE" --out e2e-durations/impact-plan.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: impact-plan
+          path: e2e-durations/impact-plan.json
+          if-no-files-found: ignore
+          retention-days: 7
       # The three checks run whatever the one before answered (`!cancelled()`),
       # so a lint error does not hide a type error or a guard behind it.
+      # The custom rules are nine tenths of a full lint and each reads one file, so a pull request
+      # runs them over what it changed (scripts/lint-ci.mjs); main runs them over everything.
       - name: Lint
-        run: pnpm lint
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node scripts/lint-ci.mjs --base "${STACK_BASE_SHA:-origin/$BASE_REF}"
+          else
+            pnpm lint
+          fi
       - name: Typecheck
         if: ${{ !cancelled() }}
-        # Match the build's condition exactly. Only a required build can own
-        # the application checker; skipped/unknown builds keep the full gate here.
-        run: node scripts/typecheck-ci.mjs ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.browser != 'false' && '--build-checks-app' || '' }}
+        # The only full type check CI runs: the e2e build skips its own so the browser jobs start sooner.
+        run: node scripts/typecheck-ci.mjs
       # The failing guards go to the job summary by name, and every guard's
       # result to the `check-repo-results` artifact, so a catch rate per guard
       # can be read across runs (scripts/repo-check-report.mjs).
@@ -304,11 +327,17 @@ jobs:
         with:
           path: node_modules/.cache/diveday
           key: ${{ runner.os }}-${{ runner.arch }}-pglite-template-${{ hashFiles('drizzle/**', 'src/**', 'config/**', 'pnpm-lock.yaml', 'package.json', '!**/*.test.*', '!**/*.spec.*', '!**/*.snap') }}
-      # Not `pnpm test -- ...`: pnpm/npm insert a literal `--` before forwarded
-      # args when the target script is itself a bare command (`vitest run`),
-      # so the underlying CLI sees `vitest run -- --reporter=dot --shard=…`
-      # and drops everything after that `--` as unparsed — every shard then
-      # silently runs the full suite instead of its 1/4 slice.
+      # Vitest's transformed modules, keyed by content inside, so an older entry is a miss and
+      # never a wrong answer. Main's shard 1 saves a fresh copy and restores none, or the entry
+      # would carry every superseded transform forward.
+      - if: ${{ github.event_name == 'pull_request' || matrix.shard != 1 }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vitest-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-vitest-transforms-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-vitest-transforms-
+      # Not `pnpm test -- ...`: the literal `--` pnpm forwards makes vitest drop every flag after
+      # it, and each shard silently runs the full suite.
       #
       # The third reporter annotates each failed test file, so `pnpm verify --push` on the layer
       # above can re-run exactly what is red here (src/test/failed-files-reporter.ts).
@@ -354,6 +383,11 @@ jobs:
         with:
           path: node_modules/.cache/diveday
           key: ${{ steps.pglite-template.outputs.cache-primary-key }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ success() && matrix.shard == 1 && github.event_name == 'push' }}
+        with:
+          path: node_modules/.vitest-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-vitest-transforms-${{ github.sha }}
 
   # Branch coverage on the safety-critical files may not drop (test review 2026-10-14, decision 6;
   # ADR 20261015-coverage-and-mutation-testing). No second test run: the six shards above
@@ -443,42 +477,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      # No `.next/cache` cache step here, deliberately. There used to be one,
-      # keyed on `hashFiles('src/**')` with no restore-keys fallback, because a
-      # prefix match had once handed a branch a sibling branch's Turbopack
-      # cache and produced a compiled query against a column that did not
-      # exist in this branch's schema. An exact key over the whole source tree
-      # misses on essentially every push — `src/**` is what a push changes —
-      # so the step restored nothing and then spent five seconds uploading a
-      # fresh cache entry on every build, into the repository's 10 GB cache
-      # quota, evicting the pnpm store and browser caches that every other job
-      # does hit. A cold Turbopack compile measures ~70s either way (2026-08-31
-      # and 2026-09-01 main runs, both misses). Nothing to restore, nothing to
-      # save.
-      # This is the only `next build` CI runs. Its output serves perf:budget below,
-      # the sharded `playwright` job, and the `visual` job — all three used to pay
-      # for their own separate `next build`, which cost several redundant minutes
-      # of compute per run for builds that differed only in Sentry upload config
-      # (see next.config.ts's isE2EBuild) and a build-time PGlite dir name, neither
-      # of which affects the client bundle perf:budget measures or the app code the
-      # e2e/visual suites exercise. Real production builds (the ones that actually
-      # deploy) run separately through Vercel via scripts/vercel-build.mjs, with
-      # SENTRY_AUTH_TOKEN configured there — that is what uploads source maps and
-      # configures the release, not this job, so no Sentry token is needed here.
+      # No `.next/cache` cache step, deliberately: a prefix match once handed a branch a sibling's
+      # Turbopack cache and compiled a query against a column its schema did not have, and an exact
+      # key over `src/**` misses on every push. next.config.ts does not even write one here.
+      # The only `next build` CI runs: perf:budget below, the Playwright shards and the visual job
+      # all use it. It checks no types (the safeguards job does) and uploads no source maps;
+      # production builds run on Vercel through scripts/vercel-build.mjs.
       - run: pnpm e2e:build
       # perf:budget reads the build manifest produced immediately above.
       - run: pnpm perf:budget
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: next-build
-          # `.next/cache` is Turbopack's incremental build cache (651 of the
-          # 776 MB a local build leaves behind; `.next/trace` is the build's own
-          # timing trace). `next start` reads neither: the fifteen jobs that
-          # download this artifact run a server, never a build, and a missing
-          # cache directory is simply recreated for the image optimizer. Proven
-          # 2026-10-24 by serving `/` and `/s/<slug>` from a build with both
-          # moved aside: 788 MB became 139 MB. Shipping them cost ~23 s to upload
-          # on the critical path and ~13 s per download (test-speed review, A13).
+          # `next start` reads neither the build cache nor the build's timing trace.
           path: |
             .next/
             !.next/cache/**
@@ -502,8 +513,6 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
       # Read-only here: main's visual shard 1 saves the one copy (see the visual job).
       - name: Restore verified PDF archives
@@ -511,12 +520,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/diveday-poppler-archives
           key: ubuntu24-amd64-poppler-${{ hashFiles('scripts/ci-pdf-tools.mjs', 'scripts/ci-pdf-tools.lock.json') }}
-      # Measure predictions against the full shard, never use them to skip gate tests.
-      - name: Snapshot test-impact prediction
-        continue-on-error: true
-        env:
-          IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: node scripts/impact-shadow-cli.mjs plan --base "$IMPACT_BASE" --out e2e-durations/impact-plan.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
@@ -537,13 +540,8 @@ jobs:
       # an empty list or a build without a route manifest.
       - run: pnpm build:sw:assets
       - uses: ./.github/actions/playwright-shell
-      # `--shard` is deliberately absent. Playwright's own sharding cuts the
-      # sorted test list into four equal-*count* contiguous groups, and the
-      # tests are nothing like equal cost: a spec minting a private shop pays
-      # the mint and a sign-in per test. Because the groups are contiguous, the
-      # expensive specs cluster into one shard and the run waits for it — on
-      # the green main run of 2026-08-31 the four took 4:09, 4:58, 4:38 and
-      # 7:39 with 124 or 125 tests each.
+      # `--shard` is deliberately absent: Playwright cuts equal-count contiguous groups, which put
+      # the expensive specs in one shard (4:09 to 7:39 across four, 2026-08-31).
       #
       # `scripts/e2e-shard.mjs` deals the spec files by cost instead, heaviest
       # onto the emptiest bin, and prints this shard's list. A spec's cost is
@@ -619,13 +617,8 @@ jobs:
           if [ -d test-results ]; then cp -R test-results e2e-durations/retry-attempt-results; fi
           cp e2e-durations/first-attempt.json e2e-durations/results.json
           exit "$rerun"
-        # Six shards at two workers each (2026-11-01). Twelve at one worker
-        # (after unrelated timeouts on #3162 and #3163) cost ~77 runner-minutes
-        # a run; a since-deleted trial workflow ran six at two workers 30
-        # shard-runs: 29 green (the one red never recurred), 374-633 s a
-        # run, ~60 runner-minutes and six fewer jobs against the concurrent-job
-        # cap. The price is a slowest shard of ~10 minutes against ~7. If
-        # functional timeouts return, look at this setting before the specs.
+        # Six shards at two workers each (2026-11-01): 29 of 30 trial runs green at ~60 runner-minutes,
+        # against ~77 for twelve at one. If functional timeouts return, look here before the specs.
       - name: Exercise the isolated offline review protocol
         if: matrix.shard == 1
         env:
@@ -654,6 +647,12 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: impact-plan
+          path: e2e-durations
       - name: Compare test-impact prediction with full shard
         if: always()
         continue-on-error: true

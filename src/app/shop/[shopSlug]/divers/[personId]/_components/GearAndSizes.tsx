@@ -68,51 +68,13 @@ function gearDoorSummary(t: StaffTranslator, state: string, statusText: string) 
   return state === "not_recorded" ? t("divers.file.noneOnFile") : statusText;
 }
 
-export function GearAndSizes({
-  diver,
-  shopSlug,
-  personId,
-  rentalItems,
-  canOverride,
-  locale,
-  t,
-  status,
-  counterRentals = [],
-  rentGearHref,
-  canAssist = false,
-}: {
-  diver: DiverProfile;
-  shopSlug: string;
-  personId: string;
-  rentalItems: string[];
-  /** Instructor/divemaster/manager may rewrite the diver's stated fit (H-20260724-initial-gear-policy-sizing). */
-  canOverride: boolean;
-  locale: string;
-  t: StaffTranslator;
-  /** This group's own outcome, beside the form that earned it. */
-  status?: DiverNotice;
-  /** Units this person has from the counter now, one entry per ticket. */
-  counterRentals?: CounterRentalTicket[];
-  /** The rent-out form for this person, when the shop has a fleet to lend. */
-  rentGearHref?: string;
-  /** Claude can read the diver's gear note into the size boxes (`gear-text`). */
-  canAssist?: boolean;
-}) {
-  const profile = diver.rentalFit;
-  const mayEdit = canOverride || !profile;
-  const offered = offeredRentableItems(rentalItems);
-  const offers = new Set(offered.map((item) => item.kind));
-  // The same catalog the size list below is built from: the summary at the top
-  // of this group must not read a piece the shop dropped as one to hand over
-  // while the form under it offers no size for it.
-  const line = rentalFitLine(profile ?? null, rentalItems);
-  const statusText =
-    line.state === "needs_staff_fit"
-      ? t("shared.rentalFit.needsStaffFit")
-      : rentalFitLineText(t, locale, line);
-  const list = cachedListFormat(locale, { style: "long", type: "unit" });
-  // Only sizes the shop can actually hand over.
-  const sizes: RentalFitSize[] = [
+/** Only sizes the shop can actually hand over. */
+function sizeBoxes(
+  t: StaffTranslator,
+  profile: DiverProfile["rentalFit"],
+  offers: ReadonlySet<string>,
+): RentalFitSize[] {
+  return [
     offers.has("bcd") && {
       name: "bcdSize",
       label: t("divers.rentalFit.bcdSizeLabel"),
@@ -180,6 +142,50 @@ export function GearAndSizes({
       requires: ["weights"],
     },
   ].filter((size) => size !== false);
+}
+
+export function GearAndSizes({
+  diver,
+  shopSlug,
+  personId,
+  rentalItems,
+  canOverride,
+  locale,
+  t,
+  status,
+  counterRentals = [],
+  rentGearHref,
+  canAssist = false,
+}: {
+  diver: DiverProfile;
+  shopSlug: string;
+  personId: string;
+  rentalItems: string[];
+  /** Instructor/divemaster/manager may rewrite the diver's stated fit (H-20260724-initial-gear-policy-sizing). */
+  canOverride: boolean;
+  locale: string;
+  t: StaffTranslator;
+  /** This group's own outcome, beside the form that earned it. */
+  status?: DiverNotice;
+  /** Units this person has from the counter now, one entry per ticket. */
+  counterRentals?: CounterRentalTicket[];
+  /** The rent-out form for this person, when the shop has a fleet to lend. */
+  rentGearHref?: string;
+  /** Claude can read the diver's gear note into the size boxes (`gear-text`). */
+  canAssist?: boolean;
+}) {
+  const profile = diver.rentalFit;
+  const mayEdit = canOverride || !profile;
+  const offered = offeredRentableItems(rentalItems);
+  // The same catalog the size list below is built from: the summary at the top
+  // of this group must not read a piece the shop dropped as one to hand over
+  // while the form under it offers no size for it.
+  const line = rentalFitLine(profile ?? null, rentalItems);
+  const statusText =
+    line.state === "needs_staff_fit"
+      ? t("shared.rentalFit.needsStaffFit")
+      : rentalFitLineText(t, locale, line);
+  const list = cachedListFormat(locale, { style: "long", type: "unit" });
 
   // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the
   // wetsuit and drysuit leave the ticks.
@@ -217,23 +223,13 @@ export function GearAndSizes({
         {/* What this person has from the counter right now (ADR 20260815-minimal-gear-register): units that
             leave the building are the first thing a record should say. */}
         {counterRentals.length > 0 ? (
-          <FactRow label={t("counterRentals.diver.rented")}>
-            <ul className="flex flex-col gap-1">
-              {counterRentals.map((rental) => (
-                <li key={rental.ticketId}>
-                  <Link
-                    href={shopPath(shopSlug, "gear", "rentals", rental.ticketId)}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    {t("counterRentals.diver.rentalLine", {
-                      units: list.format(rental.units.map((unit) => unit.label)),
-                      date: formatCalendarDate(rental.reservedUntil, locale),
-                    })}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </FactRow>
+          <CounterRentalsFact
+            rentals={counterRentals}
+            shopSlug={shopSlug}
+            locale={locale}
+            list={list}
+            t={t}
+          />
         ) : null}
         {line.state === "needs_staff_fit" ? null : (
           <FactRow label={t("divers.file.rentsFromUs")}>
@@ -287,7 +283,7 @@ export function GearAndSizes({
                   }))}
                 /* The shop's catalog decides which sizes exist at all; the
                    ticks above decide which of them are asked for. */
-                sizes={sizes}
+                sizes={sizeBoxes(t, profile, new Set(offered.map((item) => item.kind)))}
                 optional={t("divers.rentalFit.optionalHint")}
               />
               <FieldActions>
@@ -329,75 +325,13 @@ export function GearAndSizes({
             the opposite — open work the crew has to act on — so it states
             itself, its note and its one way out. */}
         {profile ? (
-          flagged ? (
-            <form
-              action={setNeedsStaffFitAction.bind(null, personId)}
-              className="px-5 py-4 sm:px-6"
-            >
-              <p className="font-medium text-warning-strong">
-                {t("divers.rentalFit.flaggedHeading")}
-              </p>
-              <p className="mt-1 text-sm text-muted">{t("divers.rentalFit.flaggedBody")}</p>
-              {profile.needsStaffFitNote ? (
-                <p className="mt-2 text-sm font-medium">{profile.needsStaffFitNote}</p>
-              ) : null}
-              {canOverride ? (
-                <SubmitButton
-                  pendingLabel={t("divers.rentalFit.clearing")}
-                  className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
-                >
-                  {t("divers.rentalFit.fitResolved")}
-                </SubmitButton>
-              ) : (
-                <p className="mt-3 text-sm text-muted">
-                  {t("divers.rentalFit.clearingRestricted")}
-                </p>
-              )}
-              <DiverFormStatus status={flagOutcome ? status : undefined} className="mt-3" />
-            </form>
-          ) : (
-            <details className="group px-5 py-3 sm:px-6" open={flagOutcome || undefined}>
-              <summary
-                className={buttonClass({
-                  variant: "link",
-                  size: "sm",
-                  flush: true,
-                  className: FIT_SUMMARY_CLASS,
-                })}
-              >
-                {t("divers.rentalFit.cantFillHeading")}
-                <DisclosureCaret direction="down" className="group-open:rotate-180" />
-              </summary>
-              <FieldGrid
-                as="form"
-                action={setNeedsStaffFitAction.bind(null, personId)}
-                columns={1}
-                className="mt-3"
-              >
-                <Field
-                  label={t("divers.rentalFit.whatsShortLabel")}
-                  hint={t("divers.rentalFit.optionalHint")}
-                >
-                  <input
-                    name="needsStaffFitNote"
-                    maxLength={200}
-                    placeholder={t("divers.rentalFit.whatsShortPlaceholder")}
-                    className={controlClass}
-                  />
-                </Field>
-                <FieldActions>
-                  <input type="hidden" name="needed" value="on" />
-                  <SubmitButton
-                    pendingLabel={t("divers.rentalFit.flagging")}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {t("divers.rentalFit.flagForStaffFit")}
-                  </SubmitButton>
-                  <DiverFormStatus status={flagOutcome ? status : undefined} />
-                </FieldActions>
-              </FieldGrid>
-            </details>
-          )
+          <CantFillFlag
+            profile={profile}
+            personId={personId}
+            canOverride={canOverride}
+            status={flagOutcome ? status : undefined}
+            t={t}
+          />
         ) : null}
         {rentGearHref ? (
           <div className="px-5 py-3 sm:px-6">
@@ -411,5 +345,119 @@ export function GearAndSizes({
         ) : null}
       </InsetGroup>
     </DiverFileGroupDisclosure>
+  );
+}
+
+function CounterRentalsFact({
+  rentals,
+  shopSlug,
+  locale,
+  list,
+  t,
+}: {
+  rentals: CounterRentalTicket[];
+  shopSlug: string;
+  locale: string;
+  list: Intl.ListFormat;
+  t: StaffTranslator;
+}) {
+  return (
+    <FactRow label={t("counterRentals.diver.rented")}>
+      <ul className="flex flex-col gap-1">
+        {rentals.map((rental) => (
+          <li key={rental.ticketId}>
+            <Link
+              href={shopPath(shopSlug, "gear", "rentals", rental.ticketId)}
+              className="font-medium text-primary hover:underline"
+            >
+              {t("counterRentals.diver.rentalLine", {
+                units: list.format(rental.units.map((unit) => unit.label)),
+                date: formatCalendarDate(rental.reservedUntil, locale),
+              })}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </FactRow>
+  );
+}
+
+function CantFillFlag({
+  profile,
+  personId,
+  canOverride,
+  status,
+  t,
+}: {
+  profile: NonNullable<DiverProfile["rentalFit"]>;
+  personId: string;
+  canOverride: boolean;
+  status: DiverNotice | undefined;
+  t: StaffTranslator;
+}) {
+  if (profile.needsStaffFitAt) {
+    return (
+      <form action={setNeedsStaffFitAction.bind(null, personId)} className="px-5 py-4 sm:px-6">
+        <p className="font-medium text-warning-strong">{t("divers.rentalFit.flaggedHeading")}</p>
+        <p className="mt-1 text-sm text-muted">{t("divers.rentalFit.flaggedBody")}</p>
+        {profile.needsStaffFitNote ? (
+          <p className="mt-2 text-sm font-medium">{profile.needsStaffFitNote}</p>
+        ) : null}
+        {canOverride ? (
+          <SubmitButton
+            pendingLabel={t("divers.rentalFit.clearing")}
+            className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
+          >
+            {t("divers.rentalFit.fitResolved")}
+          </SubmitButton>
+        ) : (
+          <p className="mt-3 text-sm text-muted">{t("divers.rentalFit.clearingRestricted")}</p>
+        )}
+        <DiverFormStatus status={status} className="mt-3" />
+      </form>
+    );
+  }
+  return (
+    <details className="group px-5 py-3 sm:px-6" open={status ? true : undefined}>
+      <summary
+        className={buttonClass({
+          variant: "link",
+          size: "sm",
+          flush: true,
+          className: FIT_SUMMARY_CLASS,
+        })}
+      >
+        {t("divers.rentalFit.cantFillHeading")}
+        <DisclosureCaret direction="down" className="group-open:rotate-180" />
+      </summary>
+      <FieldGrid
+        as="form"
+        action={setNeedsStaffFitAction.bind(null, personId)}
+        columns={1}
+        className="mt-3"
+      >
+        <Field
+          label={t("divers.rentalFit.whatsShortLabel")}
+          hint={t("divers.rentalFit.optionalHint")}
+        >
+          <input
+            name="needsStaffFitNote"
+            maxLength={200}
+            placeholder={t("divers.rentalFit.whatsShortPlaceholder")}
+            className={controlClass}
+          />
+        </Field>
+        <FieldActions>
+          <input type="hidden" name="needed" value="on" />
+          <SubmitButton
+            pendingLabel={t("divers.rentalFit.flagging")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("divers.rentalFit.flagForStaffFit")}
+          </SubmitButton>
+          <DiverFormStatus status={status} />
+        </FieldActions>
+      </FieldGrid>
+    </details>
   );
 }

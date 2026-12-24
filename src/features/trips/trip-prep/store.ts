@@ -1,18 +1,26 @@
+import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   countGearItemsByKind,
   gearItemKindsById,
   latestServiceClocks,
   listAvailableGearUnits,
+  listGearAssignmentsOnTrips,
   listTripGearAssignments,
   openServiceConcerns,
   type TripGearAssignment,
 } from "@/db/gear/gear";
 import { listTripUnitsToCheckIn } from "@/db/gear/gear-returns";
-import { listTripPrepDivers } from "@/db/gear/rental-fit";
+import { listTripPrepDivers, listTripPrepDiversByTrip } from "@/db/gear/rental-fit";
 import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
+import { trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
-import { getTripCrewAssignments, getTripWithBooked, listStaff } from "@/db/trips/trips";
+import {
+  getTripCrewAssignments,
+  getTripCrewAssignmentsByTrip,
+  getTripWithBooked,
+  listStaff,
+} from "@/db/trips/trips";
 import { getBoatById } from "@/features/crew-and-boats/boats";
 import { counterRentalsHeldDuring } from "@/features/gear/gear-counter-rentals";
 import { proposalKey, proposeRentalUnits } from "@/features/gear/gear-proposals";
@@ -109,6 +117,75 @@ export type TripPrep = {
   lunch?: LunchSummary | null;
 };
 
+function prepChecklist(
+  shop: Pick<TripPrepShop, "rentalItems">,
+  departure: {
+    plannedDives: number;
+    divers: Awaited<ReturnType<typeof listTripPrepDivers>>;
+    staff: Awaited<ReturnType<typeof listStaff>>;
+    crew: Awaited<ReturnType<typeof getTripCrewAssignments>>;
+    heldGearKinds: (bookingId: string) => TripGearAssignment["kind"][];
+  },
+) {
+  const { divers, staff, crew, heldGearKinds } = departure;
+  // Only the crew who actually dive the trip need their own tank — a captain
+  // or deckhand assigned for the boat stays dry and is not part of the plan.
+  // The job rostered on *this* trip decides it, so a divemaster driving the
+  // boat today gets no tank; with no job rostered, the standing
+  // roles do (`divesOnTrip`, src/lib/crew-and-boats/crew-roles.ts).
+  const tripRoleByPerson = new Map(crew.map((entry) => [entry.personId, entry.tripRole]));
+  const divingCrew = staff
+    .filter(
+      (entry) =>
+        tripRoleByPerson.has(entry.person.id) &&
+        divesOnTrip({
+          tripRole: tripRoleByPerson.get(entry.person.id),
+          shopRoles: entry.roles,
+        }),
+    )
+    .map((entry) => entry.person.fullName);
+
+  return buildDivePrepChecklist({
+    divers: divers.map((diver) => ({ ...diver, heldGearKinds: heldGearKinds(diver.bookingId) })),
+    plannedDives: departure.plannedDives,
+    divingCrew,
+    // The shop's own catalog, so "this diver is missing a size" is only ever
+    // said about gear this shop still hands over (src/lib/gear/rentals.ts).
+    offeredKinds: shop.rentalItems,
+  });
+}
+
+export async function listPrepChecklists(
+  db: AppDb,
+  shop: Pick<TripPrepShop, "id" | "rentalItems">,
+  tripIds: string[],
+): Promise<Map<string, TripPrep["checklist"]>> {
+  const [departures, diversByTrip, staff, crewByTrip, assignmentsByBooking] = await Promise.all([
+    db
+      .select({ id: trips.id, plannedDives: trips.plannedDives })
+      .from(trips)
+      .where(and(eq(trips.shopId, shop.id), inArray(trips.id, tripIds))),
+    listTripPrepDiversByTrip(db, shop.id, tripIds),
+    listStaff(db, shop.id),
+    getTripCrewAssignmentsByTrip(db, shop.id, tripIds),
+    listGearAssignmentsOnTrips(db, shop.id, tripIds),
+  ]);
+  const heldGearKinds = (bookingId: string) =>
+    (assignmentsByBooking.get(bookingId) ?? []).map((assignment) => assignment.kind);
+  return new Map(
+    departures.map(({ id, plannedDives }) => [
+      id,
+      prepChecklist(shop, {
+        plannedDives,
+        divers: diversByTrip.get(id) ?? [],
+        staff,
+        crew: crewByTrip.get(id) ?? [],
+        heldGearKinds,
+      }),
+    ]),
+  );
+}
+
 export async function getTripPrep(
   db: AppDb,
   shop: TripPrepShop,
@@ -135,36 +212,18 @@ export async function getTripPrep(
     }),
   ]);
 
-  // Only the crew who actually dive the trip need their own tank — a captain
-  // or deckhand assigned for the boat stays dry and is not part of the plan.
-  // The job rostered on *this* trip decides it, so a divemaster driving the
-  // boat today gets no tank; with no job rostered, the standing
-  // roles do (`divesOnTrip`, src/lib/crew-and-boats/crew-roles.ts).
-  const tripRoleByPerson = new Map(crew.map((entry) => [entry.personId, entry.tripRole]));
-  const divingCrew = staff
-    .filter(
-      (entry) =>
-        tripRoleByPerson.has(entry.person.id) &&
-        divesOnTrip({
-          tripRole: tripRoleByPerson.get(entry.person.id),
-          shopRoles: entry.roles,
-        }),
-    )
-    .map((entry) => entry.person.fullName);
-
   // The register kinds each booking holds a live reservation for: a piece it
   // already holds is not marked as one the shop no longer rents.
   // The rule is the domain's (`rentalFitLine`); this only hands it the facts.
   const heldGearKinds = (bookingId: string) =>
     (assignmentsByBooking.get(bookingId) ?? []).map((assignment) => assignment.kind);
 
-  const checklist = buildDivePrepChecklist({
-    divers: divers.map((diver) => ({ ...diver, heldGearKinds: heldGearKinds(diver.bookingId) })),
+  const checklist = prepChecklist(shop, {
     plannedDives: trip.plannedDives,
-    divingCrew,
-    // The shop's own catalog, so "this diver is missing a size" is only ever
-    // said about gear this shop still hands over (src/lib/gear/rentals.ts).
-    offeredKinds: shop.rentalItems,
+    divers,
+    staff,
+    crew,
+    heldGearKinds,
   });
 
   // Listed whether or not the shop still offers hotel pickups (the Features

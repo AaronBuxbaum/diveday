@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { instances } from "@/test/narrow";
 import { TipAmountPicker } from "./TipAmountPicker";
 
 afterEach(() => {
@@ -42,7 +43,7 @@ describe("TipAmountPicker currency (task 60)", () => {
     const custom = screen.getByLabelText("Other tip amount");
     await user.type(custom, "42");
     expect(custom).toHaveValue(42);
-    const presetInputs = screen.getAllByRole("radio") as HTMLInputElement[];
+    const presetInputs = instances(screen.getAllByRole("radio"), HTMLInputElement);
     for (const input of presetInputs) expect(input.checked).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { fileScopedShopContext } from "@/test/db";
 import ReadyTokenLayout from "./layout";
@@ -30,8 +31,8 @@ export function readyPage(token: string, search: Search = {}): Promise<unknown> 
   });
 }
 
-export function readyLayout(children: unknown): unknown {
-  return ReadyTokenLayout({ children: children as never });
+export function readyLayout(children: ReactNode): unknown {
+  return ReadyTokenLayout({ children });
 }
 
 export {

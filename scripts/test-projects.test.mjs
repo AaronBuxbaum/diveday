@@ -53,19 +53,11 @@ describe("classifyTestFile", () => {
     }
   });
 
-  it("preserves the registered database project's isolation after relocation", () => {
+  it("shares a worker for a relocated database file on the same terms as any other", () => {
     const source = `import { seededShopContext } from "${FIXTURE}";`;
     const moved = "src/features/bookings/availability/store.test.ts";
-    for (const file of [
-      moved,
-      `${ROOT}/${moved}`,
-      `C:\\work\\diveday\\${moved.replaceAll("/", "\\")}`,
-    ]) {
-      expect(classifyTestFile(file, source), file).toBe("db");
-    }
-    // The explicit relocation contract does not opt other database files out of the trial.
-    expect(classifyTestFile("src/features/unregistered/store.test.ts", source)).toBe("dbShared");
-    expect(classifyTestFile("src/db/availability.test.ts", source)).toBe("dbShared");
+    expect(classifyTestFile(moved, source)).toBe("dbShared");
+    expect(classifyTestFile(moved, `${source}\nvi.useFakeTimers();`)).toBe("db");
   });
 
   it("keeps a database file that touches process-wide state in the isolated db project", () => {

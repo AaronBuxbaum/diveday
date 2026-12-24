@@ -25,7 +25,7 @@ let seat: string;
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  seat = ctx.bookingIds[0] as string;
+  seat = ctx.bookingIds[0];
   const started = await startBookingCheckout(
     ctx.db,
     startInput(ctx.shop.id, ctx.reef.id, ctx.bookingIds),

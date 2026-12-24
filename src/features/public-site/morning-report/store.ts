@@ -1,14 +1,11 @@
-import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, diveSites, executedDives, trips } from "@/db/schema";
-import {
-  livePublicTripForShop,
-  notRehearsal,
-  pagedUpcomingTripsWithCounts,
-} from "@/db/trips/trips";
+import { notRehearsal, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { observedWords } from "@/features/sites/site-history";
-import { shiftInstantByCalendarDays, shopDayBounds } from "@/lib/time/zoned";
-import { type MorningReportDay, morningReportDays } from "./rules";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { shiftInstantByCalendarDays, shopDayBounds, shopDaysBounds } from "@/lib/time/zoned";
+import { type MorningReportDay, type MorningReportDive, morningReportDays } from "./rules";
 
 /** How many of the shop's own days the page reaches back, today included. */
 const MORNING_REPORT_DAYS = 7;
@@ -21,6 +18,84 @@ const MORNING_REPORT_DAYS = 7;
 type NextOpenDeparture = { id: string; title: string; startsAt: Date; seatsLeft: number };
 
 export type MorningReport = { days: MorningReportDay[]; next: NextOpenDeparture | null };
+
+const CREW_RECORDS_READ = 60;
+
+function crewRecords(db: AppDb, shopIds: readonly string[], window: { from: Date; now: Date }) {
+  const at =
+    sql`coalesce(${executedDives.exitedAt}, ${executedDives.enteredAt}, ${trips.startsAt})`.mapWith(
+      trips.startsAt,
+    );
+  return db
+    .select({
+      shopId: executedDives.shopId,
+      tripId: executedDives.tripId,
+      diveNumber: executedDives.diveNumber,
+      at,
+      siteName: diveSites.name,
+      boatName: boats.name,
+      conditions: executedDives.observedConditions,
+      species: executedDives.observedSpeciesEntries,
+    })
+    .from(executedDives)
+    .innerJoin(
+      trips,
+      and(eq(trips.id, executedDives.tripId), eq(trips.shopId, executedDives.shopId)),
+    )
+    .leftJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
+    .leftJoin(boats, eq(boats.id, trips.boatId))
+    .where(
+      and(
+        inArray(executedDives.shopId, [...shopIds]),
+        isNull(executedDives.deletedAt),
+        eq(trips.isPrivate, false),
+        notRehearsal(trips),
+        gte(at, window.from),
+        lte(at, window.now),
+      ),
+    )
+    .orderBy(desc(at), asc(executedDives.diveNumber), asc(executedDives.id))
+    .$dynamic();
+}
+
+function reportDive(row: Awaited<ReturnType<typeof crewRecords>>[number]): MorningReportDive {
+  return {
+    tripId: row.tripId,
+    diveNumber: row.diveNumber,
+    at: row.at,
+    siteName: row.siteName,
+    boatName: row.boatName,
+    visibility: observedWords(row.conditions?.visibility),
+    current: observedWords(row.conditions?.current),
+    species: row.species ?? [],
+  };
+}
+
+export async function readCrewReportsOn(
+  db: AppDb,
+  shops: readonly { id: string; timezone: string }[],
+  input: { date: CalendarDate; now: Date },
+): Promise<Map<string, MorningReportDive[]>> {
+  if (shops.length === 0) return new Map();
+  const starts = shops.map((shop) =>
+    shopDaysBounds(input.date, input.date, shop.timezone).from.getTime(),
+  );
+  const rows = await crewRecords(
+    db,
+    shops.map((shop) => shop.id),
+    { from: new Date(Math.min(...starts)), now: input.now },
+  );
+  const byShop = Map.groupBy(rows, (row) => row.shopId);
+  return new Map(
+    shops.map((shop) => {
+      const newest = (byShop.get(shop.id) ?? []).slice(0, CREW_RECORDS_READ);
+      const day = morningReportDays(newest.map(reportDive), shop.timezone).find(
+        ({ date }) => date === input.date,
+      );
+      return [shop.id, day?.dives ?? []];
+    }),
+  );
+}
 
 /**
  * The week's crew records for one shop, and its next open departure. Only
@@ -36,37 +111,8 @@ export async function readMorningReport(
     -(MORNING_REPORT_DAYS - 1),
     input.timeZone,
   );
-  const at =
-    sql`coalesce(${executedDives.exitedAt}, ${executedDives.enteredAt}, ${trips.startsAt})`.mapWith(
-      trips.startsAt,
-    );
   const [rows, upcoming] = await Promise.all([
-    db
-      .select({
-        tripId: executedDives.tripId,
-        diveNumber: executedDives.diveNumber,
-        at,
-        siteName: diveSites.name,
-        boatName: boats.name,
-        conditions: executedDives.observedConditions,
-        species: executedDives.observedSpeciesEntries,
-      })
-      .from(executedDives)
-      .innerJoin(trips, eq(trips.id, executedDives.tripId))
-      .leftJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
-      .leftJoin(boats, eq(boats.id, trips.boatId))
-      .where(
-        and(
-          eq(executedDives.shopId, input.shopId),
-          isNull(executedDives.deletedAt),
-          livePublicTripForShop(trips, input.shopId),
-          notRehearsal(trips),
-          gte(at, from),
-          lte(at, input.now),
-        ),
-      )
-      .orderBy(desc(at))
-      .limit(60),
+    crewRecords(db, [input.shopId], { from, now: input.now }).limit(CREW_RECORDS_READ),
     pagedUpcomingTripsWithCounts(db, input.shopId, {
       limit: 1,
       hasSpace: true,
@@ -79,19 +125,7 @@ export async function readMorningReport(
   ]);
   const [next] = upcoming.trips;
   return {
-    days: morningReportDays(
-      rows.map((row) => ({
-        tripId: row.tripId,
-        diveNumber: row.diveNumber,
-        at: row.at,
-        siteName: row.siteName,
-        boatName: row.boatName,
-        visibility: observedWords(row.conditions?.visibility),
-        current: observedWords(row.conditions?.current),
-        species: row.species ?? [],
-      })),
-      input.timeZone,
-    ),
+    days: morningReportDays(rows.map(reportDive), input.timeZone),
     next: next
       ? {
           id: next.id,

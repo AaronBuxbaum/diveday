@@ -1,4 +1,7 @@
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
+import { keysOf } from "@/lib/platform/typed-record";
+import { anElement, callComponent, elementOf, onlyDrawn } from "@/test/element-of";
+import { instance, text } from "@/test/narrow";
 import "@/test/harness";
 import Link from "next/link";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,8 +20,8 @@ import { setTripStatus } from "@/db/trips/trips";
 import type { LiveReadyPage, ReadyPageData } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
-import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { aCourseFormsReading } from "@/test/course-forms";
 import { fileScopedShopContext } from "@/test/db";
 import { aCancelledReadyPage, liveSeat } from "@/test/ready-page";
 import { AddSeat } from "./_components/AddSeat";
@@ -216,14 +219,14 @@ function releasedCardTitles(node: unknown): string[] {
       typeof element.type === "function" &&
       elementsOf(element.props.children, PartyClaimPanel).length === 1,
   );
-  return cards.flatMap((card) => titlesIn((card.type as (props: object) => unknown)(card.props)));
+  return cards.flatMap((card) => titlesIn(callComponent(card)));
 }
 
 async function refusal(page: Promise<unknown>): Promise<string> {
   try {
     await drawn(page);
   } catch (error) {
-    return (error as Error).message;
+    return instance(error, Error).message;
   }
   throw new Error("the page rendered instead of leaving");
 }
@@ -246,7 +249,7 @@ function readyDataWith(patch: ((data: LiveReadyPage) => ReadyPageData) | null) {
 describe("the confirmation paints before the thread", () => {
   it("declines the fast path wherever a terminal card could apply", async () => {
     const { token } = await seatBeforeTheDive();
-    const live = (await readyPage(token, { booked: "1" })) as Element;
+    const live = anElement(await readyPage(token, { booked: "1" }));
     expect(live.type).toBe(ReadyBookedShell);
 
     const boatHome = new Date(nowDate().getTime() - HOUR_MS);
@@ -257,7 +260,7 @@ describe("the confirmation paints before the thread", () => {
     ];
     for (const patch of patches) {
       bookedCardWith(patch);
-      const declined = (await readyPage(token, { booked: "1" })) as Element;
+      const declined = anElement(await readyPage(token, { booked: "1" }));
       expect(declined.type).toBe(DiverReadinessPage);
       expect(declined.props.underBookedHeader).toBe(false);
     }
@@ -355,7 +358,7 @@ describe("after the dive", () => {
       expect(cards).toHaveLength(1);
       const [card] = cards;
       if (!card) throw new Error("no cancelled card");
-      expect((card.props.data as ReadyPageData).detail.trip.id).toBe(seat.tripId);
+      expect(elementOf(card, TripCancelledCard).props.data.detail.trip.id).toBe(seat.tripId);
       for (const other of [AfterState, UnavailableReadyLink, ReadyThreadPage, ThreadSpine]) {
         expect(elementsOf(page, other)).toHaveLength(0);
       }
@@ -393,14 +396,13 @@ describe("a held seat's greeting", () => {
     const { token, bookingId } = await seatBeforeTheDive();
     const matched = await personNameOf(bookingId);
     await holdSeat(bookingId, "Walk Up Guest");
-    const shell = (await readyPage(token, { booked: "1" })) as Element;
-    expect(shell.type).toBe(ReadyBookedShell);
-    expect((shell.props.card as BookedCard).greetingName).toBe("Walk Up Guest");
+    const shell = elementOf(await readyPage(token, { booked: "1" }), ReadyBookedShell);
+    expect(shell.props.card.greetingName).toBe("Walk Up Guest");
     const page = await drawn(shell, new Set([ReadyBookedShell, ReadyBookedPage]));
     const words = wordsIn(page).join("\n");
     expect(words).toContain("Walk");
     expect(words).not.toContain(matched);
-    expect(words).not.toContain(matched.split(" ")[0] as string);
+    expect(words).not.toContain(text(matched.split(" ")[0]));
 
     const layout = everyElement(readyLayout(null));
     expect(layout.filter((element) => element.type === RetryReturningDiverMemory)).toHaveLength(1);
@@ -453,10 +455,8 @@ describe("a seat the desk released", () => {
   });
 });
 
-function spineSteps(page: unknown): ThreadSpineStep[] {
-  const spines = elementsOf(page, ThreadSpine);
-  expect(spines).toHaveLength(1);
-  return spines[0]?.props.steps as ThreadSpineStep[];
+function spineSteps(page: unknown): readonly ThreadSpineStep[] {
+  return onlyDrawn(page, ThreadSpine).props.steps;
 }
 
 function spineStep(page: unknown, id: ThreadSpineStep["id"]): ThreadSpineStep {
@@ -465,9 +465,10 @@ function spineStep(page: unknown, id: ThreadSpineStep["id"]): ThreadSpineStep {
   return step;
 }
 
-function signStep(page: unknown, token: string): Element {
-  const body = spineStep(page, "sign").body as Element;
-  expect(body.type).toBe(SignStepActions);
+type SignStep = ReturnType<typeof elementOf<Parameters<typeof SignStepActions>[0]>>;
+
+function signStep(page: unknown, token: string): SignStep {
+  const body = elementOf(spineStep(page, "sign").body, SignStepActions);
   expect(body.props.token).toBe(token);
   return body;
 }
@@ -476,8 +477,8 @@ function ofType(elements: Element[], type: unknown): Element[] {
   return elements.filter((element) => element.type === type);
 }
 
-function signControls(step: Element): Element[] {
-  return everyElement(SignStepActions(step.props as Parameters<typeof SignStepActions>[0]));
+function signControls(step: SignStep): Element[] {
+  return everyElement(SignStepActions(step.props));
 }
 
 function blockedOn(codes: readonly ReadinessBlockerCode[], patch: Partial<LiveReadyPage> = {}) {
@@ -515,7 +516,7 @@ function functionsIn(value: unknown, seen = new Set<unknown>()): unknown[] {
   const proto = Object.getPrototypeOf(value);
   const walked =
     "type" in value && "props" in value
-      ? [(value as Element).props]
+      ? [value.props]
       : Array.isArray(value) || proto === Object.prototype || proto === null
         ? Object.values(value)
         : [];
@@ -527,9 +528,8 @@ describe("anything changed", () => {
     const { token, bookingId } = await seatBeforeTheDive();
     await carryFitFromBefore(bookingId);
     const page = await drawn(readyPage(token));
-    const panel = spineStep(page, "changes").body as Element;
-    expect(panel.type).toBe(ChangedFacts);
-    const actions = panel.props.actions as Record<string, (form: FormData) => Promise<void>>;
+    const panel = elementOf(spineStep(page, "changes").body, ChangedFacts);
+    const actions = panel.props.actions;
     expect(Object.keys(actions).sort()).toEqual(["confirm", "saveContact", "saveTanks"]);
     const doors = functionsIn(panel.props).filter((door) => door !== panel.props.t);
     expect(new Set(doors)).toEqual(new Set(Object.values(actions)));
@@ -554,9 +554,9 @@ describe("the sign step's actions", () => {
     for (const code of waiverCodes) {
       blockedOn([code]);
       const step = signStep(await drawn(readyPage(token)), token);
-      const item = step.props.item as DiverChecklistItem;
-      expect(item.code).toBe(code);
-      expect(item.state).toBe("action");
+      const item = step.props.item;
+      expect(item?.code).toBe(code);
+      expect(item?.state).toBe("action");
       const controls = signControls(step);
       expect(ofType(controls, "form")).toHaveLength(1);
       expect(ofType(controls, SubmitButton).map((button) => button.props.children)).toEqual([
@@ -564,14 +564,14 @@ describe("the sign step's actions", () => {
       ]);
     }
 
-    const signCodes = (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[]).filter(
+    const signCodes = keysOf(READINESS_BLOCKERS).filter(
       (code) => READINESS_BLOCKERS[code].category === "waiver",
     );
     const offered: ReadinessBlockerCode[] = [];
     for (const code of signCodes) {
       blockedOn([code]);
       const step = signStep(await drawn(readyPage(token)), token);
-      if ((step.props.item as DiverChecklistItem).state !== "action") continue;
+      if (step.props.item?.state !== "action") continue;
       offered.push(code);
       expect(signControls(step).filter((element) => element.type !== "div")).not.toEqual([]);
     }
@@ -596,11 +596,8 @@ describe("the sign step's actions", () => {
     const { token, bookingId } = await seatBeforeTheDive();
     for (const owed of [true, false]) {
       blockedOn([], { asksCourseForms: true });
-      vi.mocked(courseForms.getCourseFormsForBooking).mockImplementationOnce(
-        async () =>
-          ({ outstanding: owed ? [{}] : [] }) as unknown as Awaited<
-            ReturnType<typeof courseForms.getCourseFormsForBooking>
-          >,
+      vi.mocked(courseForms.getCourseFormsForBooking).mockImplementationOnce(async () =>
+        aCourseFormsReading(ctx.shop.id, bookingId, owed),
       );
       const step = signStep(await drawn(readyPage(token)), token);
       expect(courseForms.getCourseFormsForBooking).toHaveBeenCalledWith(
@@ -624,20 +621,17 @@ describe("adding a seat from the diver's page", () => {
       const page = await drawn(readyPage(token), new Set([ThreadSections]));
       const bodies = spineSteps(page).map((step) => step.body);
       expect(elementsOf([page, bodies], AddSeat)).toHaveLength(0);
-      const sections = elementsOf(page, PartySection);
-      expect(sections).toHaveLength(1);
-      const [section] = sections;
-      if (!section) throw new Error("no party section");
+      const section = onlyDrawn(page, PartySection);
       const action = section.props.addSeatAction;
-      const party = everyElement(PartySection(section.props as Parameters<typeof PartySection>[0]));
+      const party = everyElement(PartySection(section.props));
       if (!canAddSeat) {
         expect(action).toBeNull();
         expect(ofType(party, AddSeat)).toHaveLength(0);
         continue;
       }
-      expect(action).toBeTypeOf("function");
+      if (!action) throw new Error("the party section was handed no add-seat action");
       const form = new FormData();
-      await (action as (form: FormData) => Promise<void>)(form);
+      await action(form);
       expect(bookingActions.addSeatFromReady).toHaveBeenCalledTimes(1);
       expect(bookingActions.addSeatFromReady).toHaveBeenCalledWith(token, form);
       expect(ofType(party, AddSeat).map((seat) => seat.props.action)).toEqual([action]);

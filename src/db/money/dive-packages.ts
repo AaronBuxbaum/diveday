@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { allOf } from "@/db/platform/conditions";
 import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import {
   divePackageEntitlements,
@@ -193,10 +194,10 @@ const BACKED_PACKAGE_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
  * joined on the entitlement's `order_id`.
  */
 export function packageOrderStillBacks(): SQL {
-  return and(
+  return allOf(
     inArray(orders.status, [...BACKED_PACKAGE_ORDER_STATUSES]),
     sql`not exists (select 1 from ${paymentDisputes} where ${paymentDisputes.orderId} = ${orders.id} and ${paymentDisputes.shopId} = ${orders.shopId} and ${paymentDisputes.status} = 'lost')`,
-  ) as SQL;
+  );
 }
 
 /**
@@ -435,7 +436,6 @@ export async function consumeEntitlementsForBooking(
     personId: string;
     bookingId: string;
     trip: { courseId: string | null; plannedDives: number };
-    atMost?: number;
     now?: Date;
   },
 ) {
@@ -452,8 +452,7 @@ export async function consumeEntitlementsForBooking(
     );
   const countToConsume = Math.max(
     0,
-    Math.min(Math.trunc(input.trip.plannedDives), input.atMost ?? Number.POSITIVE_INFINITY) -
-      Number(already?.total ?? 0),
+    Math.trunc(input.trip.plannedDives) - Number(already?.total ?? 0),
   );
   for (let index = 0; index < countToConsume; index += 1) {
     const held = await listSpendableEntitlements(tx, input.shopId, input.personId);

@@ -81,7 +81,7 @@ export async function ShopDayPrintPageBody({
   const now = nowDate();
   // Any instant inside the day to print: now, or noon on the shop's next day.
   const dayAt = tomorrow ? tomorrowNoon(now, shop.timezone) : now;
-  const { departures, loadOut } = await getDayPrintPage(db, shop, dayAt, now);
+  const { departures, loadOut } = await getDayPrintPage(db, shop, dayAt);
   // **A few boats at a time, and `settled` rather than `all`.**
   //
   // The ceiling first, because it is the newer half. Each packet

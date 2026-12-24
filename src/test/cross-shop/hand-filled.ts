@@ -1,5 +1,6 @@
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
@@ -64,6 +65,16 @@ function blowoutSeat(perspective: Perspective): unknown[] {
   ];
 }
 
+const YEAR_BACK_IN_DAYS = 365;
+
+function daysAcrossAYear({ shop, values }: Perspective): unknown[] {
+  const seats = Array.from({ length: YEAR_BACK_IN_DAYS }, (_, day) => ({
+    personId: values.personId,
+    startsAt: new Date(nowMs() - day * DAY_MS),
+  }));
+  return [shop.id, seats, values.timeZone];
+}
+
 function paperCourseForm(perspective: Perspective): unknown[] {
   const { values } = perspective;
   return [
@@ -88,6 +99,64 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["after-the-dive/executed-dives.ts:diveDaysBeforeEach", daysAcrossAYear],
+  [
+    "bookings/bookings/course-seats.ts:tripAdmissionsFor",
+    (p) => [p.shop.id, p.values.seatsBelowLevel],
+  ],
+  [
+    "training/training-mark-resolve.ts:markableTrainingDivesFor",
+    (p) => [p.shop.id, p.values.studentsNearFunDives],
+  ],
+  ["gear/gear-availability.ts:listTripGearAssignments", (p) => [p.shop.id, p.values.gearTripId]],
+  [
+    "gear/gear-availability.ts:listGearAssignmentsOnTrips",
+    (p) => [p.shop.id, [p.values.gearTripId]],
+  ],
+  [
+    "bookings/open-departures.ts:departuresOpenToDivers",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripIds: [p.values.tripId],
+        personIds: [p.values.targetOwnerId],
+        now: new Date(0),
+      },
+    ],
+  ],
+  [
+    "bookings/open-departures.ts:departureOpenToDiver",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripId: p.values.tripId,
+        personId: p.values.targetOwnerId,
+        now: new Date(0),
+      },
+    ],
+  ],
+  [
+    "trips/trip-definition-edit.ts:hullRefusal",
+    (p) => [
+      p.shop.id,
+      { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
+      { capacity: 10_000 },
+    ],
+  ],
+  [
+    "trips/trip-definition-edit.ts:recordBoatSwap",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripId: p.values.tripId,
+        before: { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
+        toBoatId: null,
+        toBoatName: null,
+        actorPersonId: p.values.actorPersonId,
+        changedAt: p.values.now,
+      },
+    ],
+  ],
   [
     "bookings/held-party.ts:partFromEarlierParty",
     (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],

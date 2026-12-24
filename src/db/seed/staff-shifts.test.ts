@@ -2,7 +2,7 @@ import { and, eq, getViewSelectedFields, gte, inArray, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripAssignments, trips, tripsWithDeleted } from "@/db/schema";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing/store";
-import { seededShopContext } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
 import { withDemoCrewEvidence } from "./crew-evidence";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
@@ -17,9 +17,12 @@ import { seedStaffRoster } from "./staff-roster";
  * 8:00, so the trip's crew section warned "Not on a shift" over the demo's
  * own captain.
  */
+const ctx = fileScopedShopContext();
+const historyCtx = fileScopedShopContext({ history: true });
+
 describe("seeded staff shifts", () => {
   it("cover every crew member of the dawn boat", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [dawn] = await db
       .select()
       .from(tripsWithDeleted)
@@ -43,7 +46,7 @@ describe("seeded staff shifts", () => {
 });
 
 it("gives every assigned meeting full shift coverage and no seeded day-off conflict", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { staffShifts, tripScheduleDays, crewAvailabilityBlocks } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const crew = await db
@@ -91,7 +94,7 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
 });
 
 it("keeps the instructor's away-day scenario on the third day without a shift", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { at } = await import("./clock");
@@ -127,7 +130,7 @@ it("keeps the instructor's away-day scenario on the third day without a shift", 
 });
 
 it("has a distinctive dawn shift this week that is absent next week", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { staffShifts } = await import("@/db/schema");
   const { at } = await import("./clock");
   const shifts = await db
@@ -152,7 +155,7 @@ it("has a distinctive dawn shift this week that is absent next week", async () =
 });
 
 it("leaves early-morning room to add a separate fixture shift on each target week", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { peopleWithRemoved } = await import("@/db/schema");
   const { at } = await import("./clock");
   const { createStaffShift } = await import("@/features/crew-and-boats/staffing/store");
@@ -176,7 +179,7 @@ it("leaves early-morning room to add a separate fixture shift on each target wee
 });
 
 it("seeds known fictional credential evidence on live crew boardings, not offline ones", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { crewMarks } = await import("@/db/schema");
   const rows = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id));
   const boarded = rows.filter(
@@ -195,7 +198,7 @@ it("seeds known fictional credential evidence on live crew boardings, not offlin
 });
 
 it("adds fictional credentials only to explicitly authored live departure fixtures", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { crewMarks } = await import("@/db/schema");
   const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew missing");
@@ -226,7 +229,7 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
 });
 
 it("does not rewrite pre-existing live boarding evidence when seeding the staff rota", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { crewMarks, rollCallEventsBothSubjects } = await import("@/db/schema");
   const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew evidence missing");
@@ -257,7 +260,7 @@ it("does not rewrite pre-existing live boarding evidence when seeding the staff 
 });
 
 it("preserves staff-entered shifts across a demo schedule reset", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { staffShifts } = await import("@/db/schema");
   const [existing] = await db
     .select()
@@ -276,7 +279,7 @@ it("preserves staff-entered shifts across a demo schedule reset", async () => {
 });
 
 it("does not assign a weekly boat outside the shifts retained at reset", async () => {
-  const { db, shop } = await seededShopContext({ history: true });
+  const { db, shop } = historyCtx;
   const { staffShifts, tripSeries } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
   const [existing] = await db
@@ -308,7 +311,7 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
 });
 
 it("respects retained shifts and active days off when seeding fictional history", async () => {
-  const { db, shop } = await seededShopContext({ history: true });
+  const { db, shop } = historyCtx;
   const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { DAY_MS, nowDate } = await import("@/lib/time/clock");
@@ -365,7 +368,7 @@ it("respects retained shifts and active days off when seeding fictional history"
 });
 
 it("does not oversell a reset weekly boat when a standing guide has been deleted", async () => {
-  const { db, shop } = await seededShopContext({ history: true });
+  const { db, shop } = historyCtx;
   const { peopleWithRemoved, tripSeries, tripSeriesCrew } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
   const { nowDate } = await import("@/lib/time/clock");
@@ -404,7 +407,7 @@ it("does not oversell a reset weekly boat when a standing guide has been deleted
 });
 
 it("shows known credential history for the demo's completed crew sailings", async () => {
-  const { db, shop } = await seededShopContext();
+  const { db, shop } = ctx;
   const { getSafetyMonth } = await import("@/features/safety/safety-report/store");
   const { nowDate } = await import("@/lib/time/clock");
   const now = nowDate();

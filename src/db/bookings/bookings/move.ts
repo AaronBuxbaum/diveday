@@ -355,7 +355,7 @@ async function moveBookingIn(
   await releaseUnclaimedGearReservations(tx, { shopId, bookingId: booking.id });
   // A package dive spent on the old departure is given back and the new one
   // settles it again, under the new trip's own rules.
-  const givenBack = await releasePackageCoverageForBooking(tx, shopId, booking.id);
+  await releasePackageCoverageForBooking(tx, shopId, booking.id);
   // A reminder already sent for the old departure is the record the diver was
   // told it, not the new one's: stamp it superseded so the next reminder run
   // sends the 7-day and 24-hour reminders for the departure they now sail
@@ -448,7 +448,6 @@ async function moveBookingIn(
     identityUnconfirmed,
     trip: target,
     participantType: booking.participantType,
-    divesGivenBack: givenBack.length,
   });
 
   const payment = await getBookingPayment(tx, shopId, booking.id);

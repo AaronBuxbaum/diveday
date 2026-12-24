@@ -1,7 +1,7 @@
 import { and, asc, eq, gt } from "drizzle-orm";
-import { diveDaysBefore } from "@/db/after-the-dive/executed-dives";
+import { diveDaysBeforeEach } from "@/db/after-the-dive/executed-dives";
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { inLongList, queryAll } from "@/db/platform/query-helpers";
 import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { diveDay } from "@/db/trips/dive-days";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -16,7 +16,7 @@ import {
  * **When a diver may fly home, read before the boat sails**. The rule is
  * `plannedFlySafeFrom`'s; this gathers the two facts
  * about a person it needs: a dive day with this shop in the lookback window
- * (the same reader the recap asks, `diveDaysBefore`, which counts a booked
+ * (the same reader the recap asks, `diveDaysBeforeEach`, which counts a booked
  * earlier day as well as a sailed one), and this person's next seat with the
  * shop after this departure.
  *
@@ -47,11 +47,28 @@ export async function readPlannedFlySafe(
   db: DbExecutor,
   input: PlannedFlySafeQuery,
 ): Promise<PlannedFlySafe | null> {
-  return (await gatherPlannedFlySafe(db, input))?.plan ?? null;
+  const [gathered] = await gatherPlannedFlySafe(
+    db,
+    { id: input.shop.id, timezone: input.detail.shop.timezone },
+    [
+      {
+        personId: input.person.id,
+        participantType: input.participantType,
+        trip: input.detail.trip,
+      },
+    ],
+  );
+  return gathered?.plan ?? null;
 }
 
+type FlySafeSeat = {
+  personId: string;
+  participantType: ParticipantType;
+  trip: { id: string; startsAt: Date };
+};
+
 /**
- * **The night-before reminder's fly-safe hours**
+ * **The night-before reminder's fly-safe hours**, one answer per seat in the order asked
  * (H-20261022-reminder-fly-safe-in: the rule in hours, never a clock time). The
  * same plan `/ready` reads, said only when this departure is the diver's
  * last seat with the shop: a diver with any later boat reads it on that
@@ -60,46 +77,57 @@ export async function readPlannedFlySafe(
  */
 export async function readReminderFlySafeHours(
   db: DbExecutor,
-  input: PlannedFlySafeQuery,
-): Promise<number | null> {
-  const gathered = await gatherPlannedFlySafe(db, input);
-  if (!gathered?.plan || gathered.nextDiveStartsAt) return null;
-  return gathered.plan.hours;
+  shop: { id: string; timezone: string },
+  seats: readonly FlySafeSeat[],
+): Promise<(number | null)[]> {
+  const gathered = await gatherPlannedFlySafe(db, shop, seats);
+  return gathered.map((seat) => (seat?.plan && !seat.nextDiveStartsAt ? seat.plan.hours : null));
 }
 
 async function gatherPlannedFlySafe(
   db: DbExecutor,
-  input: PlannedFlySafeQuery,
-): Promise<{ plan: PlannedFlySafe | null; nextDiveStartsAt: Date | null } | null> {
-  const shopId = input.shop.id;
-  const personId = input.person.id;
-  const trip = input.detail.trip;
-  if (input.participantType !== "diver") return null;
+  shop: { id: string; timezone: string },
+  seats: readonly FlySafeSeat[],
+): Promise<({ plan: PlannedFlySafe | null; nextDiveStartsAt: Date | null } | null)[]> {
+  const divers = seats.filter((seat) => seat.participantType === "diver");
+  if (divers.length === 0) return seats.map(() => null);
+  const earliest = new Date(Math.min(...divers.map((seat) => seat.trip.startsAt.getTime())));
 
-  const [tripRows, recent, next] = await queryAll(db, [
+  const [tripRows, recent, later] = await queryAll(db, [
     () =>
       db
         .select({
+          id: trips.id,
           endsAt: trips.endsAt,
           plannedDives: trips.plannedDives,
           exceedsNoDecoLimits: trips.exceedsNoDecoLimits,
         })
         .from(trips)
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId)))
-        .limit(1),
-    () => diveDaysBefore(db, shopId, [personId], trip.startsAt, input.detail.shop.timezone),
+        .where(
+          and(
+            inLongList(trips.id, [...new Set(divers.map((seat) => seat.trip.id))]),
+            eq(trips.shopId, shop.id),
+          ),
+        ),
+    () =>
+      diveDaysBeforeEach(
+        db,
+        shop.id,
+        divers.map((seat) => ({ personId: seat.personId, startsAt: seat.trip.startsAt })),
+        shop.timezone,
+      ),
     () =>
       db
-        .select({ startsAt: tripsWithDeleted.startsAt })
+        .select({ personId: bookings.personId, startsAt: tripsWithDeleted.startsAt })
         .from(bookings)
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
-            eq(bookings.shopId, shopId),
-            eq(tripsWithDeleted.shopId, shopId),
-            eq(bookings.personId, personId),
+            eq(bookings.shopId, shop.id),
+            eq(tripsWithDeleted.shopId, shop.id),
+            inLongList(bookings.personId, [...new Set(divers.map((seat) => seat.personId))]),
             eq(bookings.participantType, "diver"),
-            gt(tripsWithDeleted.startsAt, trip.startsAt),
+            gt(tripsWithDeleted.startsAt, earliest),
             // The one dive-day rule (`src/db/trips/dive-days.ts`): a live seat, not
             // cancelled or a no-show, on a live departure still scheduled.
             diveDay(tripsWithDeleted),
@@ -109,21 +137,29 @@ async function gatherPlannedFlySafe(
           asc(tripsWithDeleted.startsAt),
           asc(tripsWithDeleted.title),
           asc(tripsWithDeleted.id),
-        )
-        .limit(1),
+        ),
   ]);
-  const row = tripRows[0];
-  if (!row) return null;
+  const tripById = new Map(tripRows.map((row) => [row.id, row]));
+  const laterByPerson = Map.groupBy(later, (row) => row.personId);
+  const recentBySeat = new Map(divers.map((seat, index) => [seat, recent[index]]));
 
-  const nextDiveStartsAt = next[0]?.startsAt ?? null;
-  const plan = plannedFlySafeFrom({
-    plannedDives: row.plannedDives,
-    endsAt: row.endsAt,
-    divedRecently: recent.dived.has(personId),
-    exceedsNoDecoLimits: row.exceedsNoDecoLimits,
-    decompressionRecently: recent.decompression.has(personId),
-    nextDiveStartsAt,
-    hours: DEFAULT_FLY_SAFE_HOURS,
+  return seats.map((seat) => {
+    const row = tripById.get(seat.trip.id);
+    const before = recentBySeat.get(seat);
+    if (!row || !before) return null;
+    const next = laterByPerson
+      .get(seat.personId)
+      ?.find((dive) => dive.startsAt.getTime() > seat.trip.startsAt.getTime());
+    const nextDiveStartsAt = next?.startsAt ?? null;
+    const plan = plannedFlySafeFrom({
+      plannedDives: row.plannedDives,
+      endsAt: row.endsAt,
+      divedRecently: before.dived,
+      exceedsNoDecoLimits: row.exceedsNoDecoLimits,
+      decompressionRecently: before.decompression,
+      nextDiveStartsAt,
+      hours: DEFAULT_FLY_SAFE_HOURS,
+    });
+    return { plan, nextDiveStartsAt };
   });
-  return { plan, nextDiveStartsAt };
 }
