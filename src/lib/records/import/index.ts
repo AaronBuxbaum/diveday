@@ -82,6 +82,9 @@
  * | `cards.ts` | agencies, levels, specialties and card cells |
  * | `cells.ts` | free text, sizes and echoed cells |
  * | `mapping.ts` | mapping headers to fields, by hand or assisted |
+ * | `row-cards.ts` | the cards one row claims |
+ * | `row-history.ts` | one row's prior waiver, visit and payment |
+ * | `row.ts` | one row, prepared |
  * | `contacts.ts` | `prepareContactImport` |
  */
 
