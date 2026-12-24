@@ -230,8 +230,10 @@ function retractionSuperseded(
   standing: NewestArrival | undefined,
   retractsClientEventId: string | undefined,
 ): boolean {
-  if (!retractsClientEventId) return false;
-  return standing?.clientEventId?.toLowerCase() !== retractsClientEventId.toLowerCase();
+  return (
+    retractsClientEventId !== undefined &&
+    standing?.clientEventId?.toLowerCase() !== retractsClientEventId.toLowerCase()
+  );
 }
 
 /**
@@ -316,13 +318,20 @@ function queuedTapRefusal(
     now: Date;
   },
 ): "snapshot_invalid" | "newer_event_exists" | null {
+  const { occurredAt: tappedAt = tap.now } = input;
   const outOfBounds = offlineEventOutOfBounds({
     clientEventId: input.clientEventId,
     offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
-    occurredAt: input.occurredAt ?? tap.now,
+    occurredAt: tappedAt,
   });
   if (outOfBounds || offlineTapAboutAnotherSeatOrDay(tap.booking, input)) return "snapshot_invalid";
   return tap.standing && tap.standing.occurredAt > tap.occurredAt ? "newer_event_exists" : null;
+}
+
+function queuedTapEvidence(source: "live" | "offline", input: ArrivalOfflineInput) {
+  if (source === "live") return {};
+  const { clientEventId, offlineSnapshotSavedAt } = input;
+  return { clientEventId, offlineSnapshotSavedAt };
 }
 
 /** Record a counter check-in atomically. Check-in is not boarding: the manifest gates readiness itself. */
@@ -389,8 +398,7 @@ export async function checkInBooking(
       recordedByPersonId: recordedBy,
       status: "arrived",
       source,
-      clientEventId: source === "offline" ? input.clientEventId : null,
-      offlineSnapshotSavedAt: source === "offline" ? input.offlineSnapshotSavedAt : null,
+      ...queuedTapEvidence(source, input),
       occurredAt,
     });
     // Inside this transaction, so a check-in whose handoff line failed to write cannot commit.
@@ -471,8 +479,7 @@ export async function undoCheckInBooking(
       recordedByPersonId: recordedBy,
       status: "cleared",
       source,
-      clientEventId: source === "offline" ? input.clientEventId : null,
-      offlineSnapshotSavedAt: source === "offline" ? input.offlineSnapshotSavedAt : null,
+      ...queuedTapEvidence(source, input),
       occurredAt,
     });
     await recordActivityRow(tx, {

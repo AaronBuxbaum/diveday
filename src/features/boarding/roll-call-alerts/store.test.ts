@@ -11,12 +11,13 @@ import { sendStaleRollCallAlerts } from "./store";
 
 // The push half of the send path, made to throw on demand: the email half
 // reports a provider failure as a status, so a throw there is the database's.
-const pushFault = vi.hoisted(() => ({ throws: false }));
+const pushFault = vi.hoisted(() => ({ throws: false, asked: 0 }));
 vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
     ...actual,
     pushTripAlert: async (...args: Parameters<typeof actual.pushTripAlert>) => {
+      pushFault.asked += 1;
       if (pushFault.throws) throw new Error("push exploded");
       return actual.pushTripAlert(...args);
     },
@@ -24,6 +25,7 @@ vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
 });
 afterEach(() => {
   pushFault.throws = false;
+  pushFault.asked = 0;
   vi.unstubAllEnvs();
 });
 
@@ -538,6 +540,7 @@ describe("sendStaleRollCallAlerts", () => {
         await sendStaleRollCallAlerts(db, { now: NOW, origin: ORIGIN, provider: failingShore }),
       ).toMatchObject({ alerted: 1, shoreEmails: 0 });
       expect(await claims(trip.id)).toEqual({ owners: NOW, shore: null });
+      expect(pushFault.asked).toBe(1);
 
       const retry = recorder();
       const later = new Date(NOW.getTime() + HOUR);
@@ -548,6 +551,7 @@ describe("sendStaleRollCallAlerts", () => {
         "roll_call_stale_shore",
       ]);
       expect(await claims(trip.id)).toEqual({ owners: NOW, shore: later });
+      expect(pushFault.asked).toBe(1);
     });
 
     it("gives both claims back when nobody was reached", async () => {

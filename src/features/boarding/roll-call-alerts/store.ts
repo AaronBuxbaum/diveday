@@ -187,7 +187,6 @@ async function alertDeparture(
   const ownersClaim = await claimAlert(db, "owners", shopId, tripId, now, gap.endsAt);
   const shoreClaim =
     shore !== null && (await claimAlert(db, "shore", shopId, tripId, now, gap.endsAt));
-  if (!ownersClaim && !shoreClaim) return;
   const checkpoint = `after_dive_${gap.diveNumber}`;
   const rollCallUrl = `${origin}${shopPath(shop.slug, "trips", tripId, "manifest")}?checkpoint=${checkpoint}`;
   // Clipped so a long title shortens the subject rather than failing every send.
@@ -353,8 +352,10 @@ export async function sendStaleRollCallAlerts(
           isStaleRollCallReason(row.reason) &&
           !row.stale,
       );
-      const newestDay = Math.max(0, ...dueRows.map((row) => row.dayNumber));
-      const gap = alertingGap(dueRows.filter((row) => row.dayNumber === newestDay));
+      const newestDayRows = dueRows.filter((row) =>
+        dueRows.every((other) => other.dayNumber <= row.dayNumber),
+      );
+      const gap = alertingGap(newestDayRows);
       if (gap) open.set(tripId, gap);
     }
     if (open.size === 0) continue;
@@ -374,6 +375,6 @@ export async function sendStaleRollCallAlerts(
   }
   // Ids and counts only.
   log("roll_call_alert.pass", "info", summary);
-  if (failures.length > 0) throw failures[0];
+  if (failures.length !== 0) throw failures[0];
   return summary;
 }

@@ -44,5 +44,5 @@ export function counterTally(seats: readonly CounterSeat[]): {
 }
 
 export function readinessOrBlocked(readiness: ReadinessResult | undefined): ReadinessResult {
-  return readiness ?? unavailableReadiness();
+  return readiness === undefined ? unavailableReadiness() : readiness;
 }

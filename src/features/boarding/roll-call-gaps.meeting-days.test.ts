@@ -65,7 +65,7 @@ async function course(divers = 2) {
     checkpoint: "departure" | "after_dive_1" | "after_dive_2",
     status: "boarded" | "not_boarded" | "cleared",
     occurredAt: string,
-    captured: { meetingDay: number; observesPrevious?: boolean },
+    captured: { meetingDay?: number; observesPrevious?: boolean },
     retractsEventId?: string,
   ) => {
     const [row] = await seedRollCallEvidence(
@@ -627,6 +627,34 @@ describe("a weekend course that numbers its dives across the run", () => {
     expect(second).toMatchObject([
       { reason: "after_dive_uncounted", diveNumber: 1, uncounted: 1, total: 2 },
       { reason: "departure_uncounted", uncounted: 1, total: 2 },
+    ]);
+  });
+});
+
+describe("a mark kept without its meeting day", () => {
+  const UNKNOWN_DAY = {};
+
+  it("keeps a diver reported not back missing, on the days begun and no other", async () => {
+    const c = await course();
+    const [lost = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE);
+    await c.say(lost, "after_dive_1", "not_boarded", "2026-08-01T15:00:00.000Z", UNKNOWN_DAY);
+    expect(await c.gaps("2026-08-10T12:00:00.000Z")).toMatchObject([
+      { reason: "missing_diver", dayNumber: 1, diveNumber: 1, uncounted: 1, total: 2 },
+    ]);
+  });
+
+  it("asks after the diver it says boarded, and nobody whose boarding it takes back or never knew", async () => {
+    const c = await course(4);
+    const [counted = "", boarded = "", undone = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE, [counted]);
+    const dock = "2026-08-01T12:45:00.000Z";
+    await c.say(boarded, "departure", "boarded", dock, UNKNOWN_DAY);
+    await c.say(undone, "departure", "cleared", dock, UNKNOWN_DAY);
+    expect(
+      (await c.gaps("2026-08-01T19:00:00.000Z")).filter((gap) => gap.diveNumber > 0),
+    ).toMatchObject([
+      { reason: "after_dive_uncounted", dayNumber: 1, diveNumber: 1, uncounted: 1, total: 2 },
     ]);
   });
 });

@@ -481,20 +481,18 @@ export function oneRowPerHalf<G extends Pick<OpenRollCall, "tripId" | "reason" |
       : reason === "missing_crew" || reason === "crew_uncounted"
         ? "crew"
         : "dock";
-  const kept = new Map<string, G>();
-  for (const gap of gaps) {
-    const key = `${gap.tripId}\u0000${half(gap.reason)}`;
-    const current = kept.get(key);
-    const missing = (row: G) => row.reason === "missing_diver" || row.reason === "missing_crew";
-    if (
-      !current ||
-      (missing(gap) && !missing(current)) ||
-      (missing(gap) === missing(current) && gap.dayNumber > current.dayNumber)
-    ) {
-      kept.set(key, gap);
-    }
-  }
-  return gaps.filter((gap) => [...kept.values()].includes(gap));
+  const missing = (row: G) => row.reason === "missing_diver" || row.reason === "missing_crew";
+  const outranks = (row: G, other: G) =>
+    missing(row) === missing(other) ? row.dayNumber > other.dayNumber : missing(row);
+  return gaps.filter(
+    (gap) =>
+      !gaps.some(
+        (other) =>
+          other.tripId === gap.tripId &&
+          half(other.reason) === half(gap.reason) &&
+          outranks(other, gap),
+      ),
+  );
 }
 
 /** What one after-dive checkpoint's count came to, for divers or for crew. */
@@ -502,7 +500,7 @@ type DiveTally = {
   dive: number;
   checkpoint: string;
   population: number;
-  recorded: number;
+  recorded: boolean;
   unaccounted: number;
   notBackAboard: number;
 };
@@ -524,7 +522,7 @@ function countAfterDives(
     dive,
     checkpoint,
     population: 0,
-    recorded: 0,
+    recorded: false,
     unaccounted: 0,
     notBackAboard: 0,
   }));
@@ -542,7 +540,7 @@ function countAfterDives(
       const state = states[dive];
       const protectedMissing = half.isProtected(subject, checkpoint);
       tally.population += 1;
-      if (state !== undefined || protectedMissing) tally.recorded += 1;
+      if (state !== undefined || protectedMissing) tally.recorded = true;
       // The latest checkpoint speaks: "not back" after dive 1 is settled by "back aboard" after a later dive.
       const stillMissing = state === "not_boarded" && (protectedMissing || !backLater(dive));
       if (stillMissing) missing = true;
@@ -592,7 +590,7 @@ function dayGaps(input: {
   const divers = countAfterDives(input.divers, checkpoints, { missingIsNotAlsoAwaited: false });
   const crew = countAfterDives(input.crew, checkpoints, { missingIsNotAlsoAwaited: true });
 
-  const started = [...divers.dives, ...crew.dives].filter((tally) => tally.recorded > 0);
+  const started = [...divers.dives, ...crew.dives].filter((tally) => tally.recorded);
   const startedDives = new Set(started.map((tally) => tally.dive));
   const latestMarkedDive = Math.max(0, ...startedDives);
   const latestMarked = started.find((tally) => tally.dive === latestMarkedDive);
@@ -625,8 +623,7 @@ function dayGaps(input: {
     const at =
       missing ??
       count.dives.find(
-        (tally) =>
-          tally.unaccounted > 0 && (home || tally.recorded > 0) && !input.notMade(tally.dive),
+        (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
       );
     if (!at) return undefined;
     const notCountedAfterDive = new Map<string, number>();

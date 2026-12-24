@@ -118,6 +118,26 @@ describe("listRollCallGaps", () => {
     ]);
   });
 
+  it("dates the count from its latest dive, though an earlier dive was filled in after it", async () => {
+    const { bookingIds, trip, say, gaps } = await boat({ endedHoursAgo: 3 });
+    const [early = "", late = ""] = bookingIds;
+    await say(early, "after_dive_2", "boarded");
+    await say(late, "after_dive_1", "boarded");
+    const [gap] = await gaps();
+    expect(gap).toMatchObject({
+      diveNumber: 1,
+      latestMarkedDive: 2,
+      latestMarkAt: new Date(trip.startsAt.getTime() + HOUR + 60_000),
+    });
+    // Back aboard after dive 2, so dive 1 is a gap in the paperwork and not a person to look for.
+    expect([...(gap?.notCountedAfterDive ?? [])].sort()).toEqual(
+      [
+        [bookingIds[2], 1],
+        [late, 2],
+      ].sort(),
+    );
+  });
+
   it("raises nothing once everyone is counted back after every dive", async () => {
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
     for (const id of bookingIds) await say(id, "after_dive_1", "boarded");
