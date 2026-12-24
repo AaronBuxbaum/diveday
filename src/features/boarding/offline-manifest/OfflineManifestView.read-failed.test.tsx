@@ -2,8 +2,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOfflineManifest } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/offline-manifest", { trip: "trip-1" }));
 
@@ -44,11 +47,15 @@ describe("OfflineManifestView — a saved copy that cannot be opened", () => {
     render(<OfflineManifestView />);
 
     expect(
-      await screen.findByRole("heading", { name: "Couldn’t open this phone’s saved copy" }),
+      await screen.findByRole("heading", {
+        name: staff("shared.offlineManifest.single.readFailedHeading"),
+      }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Nothing saved on this phone yet")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Reload this page once. If it still won’t open, use the printed manifest."),
+      screen.queryByText(staff("shared.offlineManifest.single.emptyHeading")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(staff("shared.offlineManifest.single.readFailedHint")),
     ).toBeInTheDocument();
     // The error line is kept, not hidden.
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -62,8 +69,12 @@ describe("OfflineManifestView — a saved copy that cannot be opened", () => {
     render(<OfflineManifestView />);
 
     expect(
-      await screen.findByRole("heading", { name: "Nothing saved on this phone yet" }),
+      await screen.findByRole("heading", {
+        name: staff("shared.offlineManifest.single.emptyHeading"),
+      }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Couldn’t open this phone’s saved copy")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(staff("shared.offlineManifest.single.readFailedHeading")),
+    ).not.toBeInTheDocument();
   });
 });

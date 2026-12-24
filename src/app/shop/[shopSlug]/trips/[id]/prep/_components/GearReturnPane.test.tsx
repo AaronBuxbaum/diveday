@@ -3,9 +3,12 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { GearReturnPane } from "./GearReturnPane";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -41,7 +44,7 @@ describe("GearReturnPane's bench offer", () => {
 
   it("offers one unticked box per unit once the concern is open", () => {
     renderPane(BENCH);
-    fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }));
     expect(screen.getByRole("group", { name: "Pull for service" })).toBeTruthy();
     const reg = instance(screen.getByRole("checkbox", { name: "Reg #4" }), HTMLInputElement);
     const bcd = instance(screen.getByRole("checkbox", { name: "BCD #9" }), HTMLInputElement);
@@ -53,7 +56,7 @@ describe("GearReturnPane's bench offer", () => {
 
   it("posts only the ticked unit", () => {
     renderPane(BENCH);
-    fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Reg #4" }));
     const form = screen.getByRole("checkbox", { name: "Reg #4" }).closest("form");
     if (!form) throw new Error("pane has no form");
@@ -62,7 +65,7 @@ describe("GearReturnPane's bench offer", () => {
 
   it("asks nothing extra where no bench is offered", () => {
     renderPane();
-    fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }));
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });
@@ -74,10 +77,10 @@ describe("GearReturnPane's bench offer", () => {
 describe("GearReturnPane's open concern", () => {
   it("hides the fast answers while the concern is open", () => {
     renderPane(BENCH);
-    expect(screen.getByRole("button", { name: "All good" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
-    expect(screen.queryByRole("button", { name: "All good" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Fit adjusted" })).toBeNull();
+    expect(screen.getByRole("button", { name: staff("gear.prep.returnAllGood") })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }));
+    expect(screen.queryByRole("button", { name: staff("gear.prep.returnAllGood") })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("gear.prep.returnFitAdjusted") })).toBeNull();
     // The only submit left is the concern itself.
     const submits = screen
       .getAllByRole("button")
@@ -87,14 +90,16 @@ describe("GearReturnPane's open concern", () => {
 
   it("brings the fast answers back on Cancel, with the note and ticks gone", () => {
     renderPane(BENCH);
-    fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
-    expect(document.activeElement).toBe(screen.getByLabelText("What to tell the technician"));
+    fireEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }));
+    expect(document.activeElement).toBe(screen.getByLabelText(staff("gear.prep.returnNoteLabel")));
     fireEvent.click(screen.getByRole("checkbox", { name: "Reg #4" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("button", { name: "All good" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: staff("gear.prep.returnAllGood") })).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByLabelText("What to tell the technician")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Service concern" }));
+    expect(screen.queryByLabelText(staff("gear.prep.returnNoteLabel"))).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }),
+    );
   });
 });
 
@@ -119,7 +124,7 @@ describe("GearReturnPane's answers", () => {
 
   it("posts all_good from All good", async () => {
     const action = renderWithSpy();
-    await userEvent.click(screen.getByRole("button", { name: "All good" }));
+    await userEvent.click(screen.getByRole("button", { name: staff("gear.prep.returnAllGood") }));
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
     expect(posted(action)?.get("outcome")).toBe("all_good");
     expect(posted(action)?.get("bookingId")).toBe("b1");
@@ -127,17 +132,23 @@ describe("GearReturnPane's answers", () => {
 
   it("posts fit_adjusted from Fit adjusted", async () => {
     const action = renderWithSpy();
-    await userEvent.click(screen.getByRole("button", { name: "Fit adjusted" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: staff("gear.prep.returnFitAdjusted") }),
+    );
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
     expect(posted(action)?.get("outcome")).toBe("fit_adjusted");
   });
 
   it("posts service_concern, with its note and ticks, from the open concern", async () => {
     const action = renderWithSpy();
-    await userEvent.click(screen.getByRole("button", { name: "Service concern" }));
-    await userEvent.type(screen.getByLabelText("What to tell the technician"), "Torn strap");
+    await userEvent.click(
+      screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }),
+    );
+    await userEvent.type(screen.getByLabelText(staff("gear.prep.returnNoteLabel")), "Torn strap");
     await userEvent.click(screen.getByRole("checkbox", { name: "Reg #4" }));
-    await userEvent.click(screen.getByRole("button", { name: "Service concern" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }),
+    );
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
     expect(posted(action)?.get("outcome")).toBe("service_concern");
     expect(posted(action)?.get("note")).toBe("Torn strap");

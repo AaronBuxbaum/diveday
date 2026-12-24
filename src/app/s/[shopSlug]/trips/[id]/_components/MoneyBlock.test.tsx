@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { renderDiver } from "@/test/intl";
 import { MoneyBlock, type MoneyBlockContext } from "./MoneyBlock";
+
+const diver = diverTranslator("en-US");
 
 /**
  * The block's whole job is a rule, not a layout: **one figure at or above
@@ -81,7 +84,7 @@ describe("MoneyBlock — the lines that do not render", () => {
   it("hides the course-fee and e-learning lines on an ordinary charter", () => {
     renderDiver(<MoneyBlock context={props({ partySize: 2 })} />);
     expect(screen.queryByText("Course fee")).not.toBeInTheDocument();
-    expect(screen.queryByText("Online course materials")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("booking.money.eLearning"))).not.toBeInTheDocument();
     // …and states the fare instead, which the two of them would otherwise
     // double.
     expect(screen.getByText("$95 × 2 divers")).toBeInTheDocument();
@@ -114,7 +117,7 @@ describe("MoneyBlock — the lines that do not render", () => {
       <MoneyBlock context={props({ courseFeeCents: 40_000, eLearningFeeCents: 9_000 })} />,
     );
     expect(screen.getByText("Course fee")).toBeInTheDocument();
-    expect(screen.getByText("Online course materials")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.money.eLearning"))).toBeInTheDocument();
     expect(screen.queryByText(/× 1 diver/)).not.toBeInTheDocument();
   });
 
@@ -122,9 +125,7 @@ describe("MoneyBlock — the lines that do not render", () => {
     renderDiver(
       <MoneyBlock context={props({ courseFeeCents: 40_000, eLearningFeeCents: 9_000 })} />,
     );
-    expect(
-      screen.getByText("The agency’s online theory. Finish it before day 1."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.money.eLearningNote"))).toBeInTheDocument();
   });
 
   it("hides the e-learning line for a course that does not sell one", () => {
@@ -132,7 +133,7 @@ describe("MoneyBlock — the lines that do not render", () => {
       <MoneyBlock context={props({ courseFeeCents: 40_000, eLearningFeeCents: null })} />,
     );
     expect(screen.getByText("Course fee")).toBeInTheDocument();
-    expect(screen.queryByText("Online course materials")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("booking.money.eLearning"))).not.toBeInTheDocument();
   });
 
   it("hides the third-party fee line when the shop charges none", () => {
@@ -147,13 +148,13 @@ describe("MoneyBlock — the lines that do not render", () => {
     cleanup();
     renderDiver(<MoneyBlock context={props({ taxLine: "checkout" })} />);
     expect(screen.getByText("Tax")).toBeInTheDocument();
-    expect(screen.getByText("added at checkout")).toBeInTheDocument();
+    expect(screen.getByText(diver("booking.money.taxAtCheckout"))).toBeInTheDocument();
   });
 
   it("names the tax the price already holds, and never says it is added", () => {
     renderDiver(<MoneyBlock context={props({ taxLine: "vat" })} />);
     expect(screen.getByText("Includes VAT.")).toBeInTheDocument();
-    expect(screen.queryByText("added at checkout")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("booking.money.taxAtCheckout"))).not.toBeInTheDocument();
   });
 });
 
@@ -220,7 +221,7 @@ describe("MoneyBlock — the deposit split", () => {
 describe("MoneyBlock — how the desk takes money (ideas item 21)", () => {
   it("says it under a figure due at the shop, as a definition of it", () => {
     renderDiver(<MoneyBlock context={props({ dueNow: "at_shop", deskPayment: "card" })} />);
-    const line = screen.getByText("Pay by card when you arrive.");
+    const line = screen.getByText(diver("booking.money.deskPayment.card"));
     expect(line.tagName).toBe("DD");
     // A `<dl>`'s groups may hold only `<dt>`/`<dd>` (axe `definition-list`).
     for (const group of document.querySelectorAll("dl > div")) {
@@ -246,7 +247,7 @@ describe("MoneyBlock — how the desk takes money (ideas item 21)", () => {
 
   it("says nothing when the diver pays now", () => {
     renderDiver(<MoneyBlock context={props({ dueNow: "checkout", deskPayment: "card" })} />);
-    expect(screen.queryByText("Pay by card when you arrive.")).toBeNull();
+    expect(screen.queryByText(diver("booking.money.deskPayment.card"))).toBeNull();
   });
 });
 
@@ -258,9 +259,9 @@ describe("the running booking summary", () => {
         summary={{ people: 2, when: "Nov 18, 11:30 AM EST" }}
       />,
     );
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent(
-      "2 people, Nov 18, 11:30 AM EST, $235 due at the shop",
-    );
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("2 people, Nov 18, 11:30 AM EST, $235 due at the shop");
     cleanup();
     renderDiver(
       <MoneyBlock
@@ -268,9 +269,9 @@ describe("the running booking summary", () => {
         summary={{ people: 3, when: "Nov 18, 11:30 AM EST" }}
       />,
     );
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent(
-      "3 people, Nov 18, 11:30 AM EST, $330 due at the shop",
-    );
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("3 people, Nov 18, 11:30 AM EST, $330 due at the shop");
   });
 
   it("names only the deposit due now while retaining the balance", () => {
@@ -284,9 +285,9 @@ describe("the running booking summary", () => {
         summary={{ people: 2, when: "Nov 18, 11:30 AM EST" }}
       />,
     );
-    expect(screen.getByRole("status", { name: "Booking summary" })).toHaveTextContent(
-      "$40 due now",
-    );
+    expect(
+      screen.getByRole("status", { name: diver("booking.money.summaryLabel") }),
+    ).toHaveTextContent("$40 due now");
     expect(screen.getByText(/\$150.*at the dock/)).toBeInTheDocument();
   });
 });

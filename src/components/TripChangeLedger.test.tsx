@@ -2,7 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripChangeEvent } from "@/db/trips/trip-change-events";
+import { diverTranslator } from "@/i18n/messages";
 import { TripChangeLedger } from "./TripChangeLedger";
+
+const diver = diverTranslator("en-US");
 
 /**
  * **What changed**: only the facts that moved,
@@ -118,7 +121,7 @@ describe("TripChangeLedger", () => {
         revealArrivalDetails={false}
       />,
     );
-    expect(screen.getByText("Meeting point updated")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.changeMeetingPointUpdated"))).toBeInTheDocument();
     expect(screen.queryByText(/Slip 4/)).not.toBeInTheDocument();
   });
 
@@ -135,7 +138,7 @@ describe("TripChangeLedger", () => {
         timeZone={timeZone}
       />,
     );
-    expect(screen.getByText("Arrival guidance updated")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.changeArrivalGuidance"))).toBeInTheDocument();
     expect(screen.queryByText(/Meeting point/)).not.toBeInTheDocument();
   });
 
@@ -179,7 +182,7 @@ describe("TripChangeLedger", () => {
       />,
     );
     expect(screen.getByText(/Slip 4, the east dock/)).toBeInTheDocument();
-    expect(screen.getByText("Arrival photo updated")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.changeArrivalPhoto"))).toBeInTheDocument();
   });
 
   it("says a cleared conditions note is gone", () => {
@@ -195,7 +198,7 @@ describe("TripChangeLedger", () => {
         timeZone={timeZone}
       />,
     );
-    expect(screen.getByText("Conditions: no note from the crew")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.changeConditionsCleared"))).toBeInTheDocument();
   });
 
   it("renders nothing when nothing has changed", () => {
@@ -279,7 +282,7 @@ describe("TripChangeLedger", () => {
           timeZone={timeZone}
         />,
       );
-      expect(screen.getByText("Sites: none planned yet")).toBeInTheDocument();
+      expect(screen.getByText(diver("trip.changeSitesCleared"))).toBeInTheDocument();
       cleanup();
       const { container } = render(
         <TripChangeLedger

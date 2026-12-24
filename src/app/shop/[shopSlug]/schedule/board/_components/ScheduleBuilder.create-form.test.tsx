@@ -19,6 +19,8 @@ import {
   words,
 } from "./schedule-builder-test-fixtures";
 
+const staff = staffTranslator("en-US");
+
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
 
@@ -66,13 +68,13 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     const { container } = renderBuilder();
 
     // Collapsed: the questions the board is for are live, the rest inert.
-    expect(screen.getByLabelText("What is it")).toBeEnabled();
+    expect(screen.getByLabelText(staff("schedule.builder.whatIsIt"))).toBeEnabled();
     expect(screen.getByLabelText(words("schedule.builder.seats"))).toBeEnabled();
-    expect(screen.getByLabelText("Dives")).toBeEnabled();
+    expect(screen.getByLabelText(staff("schedule.builder.dives"))).toBeEnabled();
     expect(screen.getByLabelText(/^Description/)).toBeDisabled();
-    expect(screen.getByLabelText("How many days")).toBeDisabled();
+    expect(screen.getByLabelText(staff("schedule.builder.daysLabel"))).toBeDisabled();
     expect(screen.getByLabelText(/Deposit per diver/)).toBeDisabled();
-    expect(screen.getByLabelText("How often")).toBeDisabled();
+    expect(screen.getByLabelText(staff("schedule.builder.howOftenLabel"))).toBeDisabled();
 
     const more = screen.getByRole("button", { name: /More options/ });
     expect(more).toHaveAttribute("aria-expanded", "false");
@@ -80,15 +82,17 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
 
     // Expanded: everything /trips/new used to ask, on the same form.
     expect(screen.getByLabelText(/^Description/)).toBeEnabled();
-    expect(screen.getByLabelText("How many days")).toBeEnabled();
+    expect(screen.getByLabelText(staff("schedule.builder.daysLabel"))).toBeEnabled();
     expect(screen.getByLabelText(/Deposit per diver/)).toBeEnabled();
     expect(screen.getByLabelText(/Free cancellation until/)).toBeEnabled();
-    expect(screen.getByLabelText("How often")).toBeEnabled();
-    expect(screen.getByLabelText("Number of dives")).toBeEnabled();
+    expect(screen.getByLabelText(staff("schedule.builder.howOftenLabel"))).toBeEnabled();
+    expect(screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel"))).toBeEnabled();
     // …and the quick dive box has handed over rather than vanished.
-    expect(screen.getByLabelText("Dives")).toBeDisabled();
+    expect(screen.getByLabelText(staff("schedule.builder.dives"))).toBeDisabled();
     // Still one submit — expanding deepens the form, it never forks it.
-    expect(screen.getAllByRole("button", { name: "Put it on the board" })).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: staff("schedule.builder.putOnBoard") }),
+    ).toHaveLength(1);
     expect(submittedKeys(container)).toContain("dayCount");
   });
 
@@ -170,8 +174,8 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     const { container } = renderBuilder();
     await screen.findByRole("option", { name: "Molasses Reef" });
 
-    await userEvent.clear(screen.getByLabelText("Dives"));
-    await userEvent.type(screen.getByLabelText("Dives"), "3");
+    await userEvent.clear(screen.getByLabelText(staff("schedule.builder.dives")));
+    await userEvent.type(screen.getByLabelText(staff("schedule.builder.dives")), "3");
     const quickSite = container.querySelector('[name="diveSiteId"]');
     if (!quickSite) throw new Error("the quick dive-site select is missing");
     await userEvent.selectOptions(quickSite, "site-1");
@@ -179,7 +183,9 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
 
     // Three dives asked for, three dive cards — not the default two.
-    expect(screen.getByLabelText("Number of dives")).toHaveValue("3");
+    expect(screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel"))).toHaveValue(
+      "3",
+    );
     expect(container.querySelectorAll('[name^="dive-"][name$="-siteId"]')).toHaveLength(3);
     // …and the site chosen in the quick row is dive one's, not thrown away.
     expect(container.querySelector('[name="dive-1-siteId"]')).toHaveValue("site-1");
@@ -191,19 +197,22 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
 
     await userEvent.type(screen.getByLabelText(/^Description/), "Bring a light");
-    await userEvent.clear(screen.getByLabelText("How many days"));
-    await userEvent.type(screen.getByLabelText("How many days"), "3");
+    await userEvent.clear(screen.getByLabelText(staff("schedule.builder.daysLabel")));
+    await userEvent.type(screen.getByLabelText(staff("schedule.builder.daysLabel")), "3");
     await userEvent.type(screen.getByLabelText(/Deposit per diver/), "40");
-    await userEvent.selectOptions(screen.getByLabelText("How often"), "2");
+    await userEvent.selectOptions(
+      screen.getByLabelText(staff("schedule.builder.howOftenLabel")),
+      "2",
+    );
     await userEvent.type(screen.getAllByLabelText(/^Name/)[0], "Morning reef");
 
     await userEvent.click(screen.getByRole("button", { name: /Fewer options/ }));
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
 
     expect(screen.getByLabelText(/^Description/)).toHaveValue("Bring a light");
-    expect(screen.getByLabelText("How many days")).toHaveValue(3);
+    expect(screen.getByLabelText(staff("schedule.builder.daysLabel"))).toHaveValue(3);
     expect(screen.getByLabelText(/Deposit per diver/)).toHaveValue(40);
-    expect(screen.getByLabelText("How often")).toHaveValue("2");
+    expect(screen.getByLabelText(staff("schedule.builder.howOftenLabel"))).toHaveValue("2");
     expect(screen.getAllByLabelText(/^Name/)[0]).toHaveValue("Morning reef");
   });
 
@@ -215,7 +224,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
 
     const frame = (element: Element | null) => element?.getAttribute("class");
     const pay = screen.getByRole("group", { name: "Pay at booking" });
-    const repeat = screen.getByRole("group", { name: "Repeat" });
+    const repeat = screen.getByRole("group", { name: staff("schedule.builder.repeatLegend") });
     const divePlan = screen.getByRole("heading", { name: "Dive plan" }).closest("section");
 
     expect(frame(pay)).toContain("rounded-lg");
@@ -226,12 +235,15 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
   it("mirrors the dive plan's count back to the quick box on the way down", async () => {
     renderBuilder();
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
-    await userEvent.selectOptions(screen.getByLabelText("Number of dives"), "4");
+    await userEvent.selectOptions(
+      screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel")),
+      "4",
+    );
     await userEvent.click(screen.getByRole("button", { name: /Fewer options/ }));
 
     // Collapsed, the quick box is what submits — it must agree with what the
     // staff member last chose, not with the default it was mounted at.
-    expect(screen.getByLabelText("Dives")).toHaveValue(4);
+    expect(screen.getByLabelText(staff("schedule.builder.dives"))).toHaveValue(4);
   });
 
   it("keeps a five-dive course plan in sync across quick, expanded and ordinary modes", async () => {
@@ -244,12 +256,12 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
       },
     });
     const course = await screen.findByLabelText(/^Course/);
-    const quick = screen.getByLabelText("Dives");
+    const quick = screen.getByLabelText(staff("schedule.builder.dives"));
     expect(quick).toHaveAttribute("max", "5");
     await userEvent.clear(quick);
     await userEvent.type(quick, "5");
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
-    const detailed = screen.getByLabelText("Number of dives");
+    const detailed = screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel"));
     expect(detailed).toHaveValue("5");
     const fifth = container.querySelector<HTMLInputElement>('input[name="dive-5-title"]');
     if (!fifth) throw new Error("fifth dive control missing");
@@ -291,7 +303,7 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
     // No click needed — the link was the click.
     const course = await screen.findByLabelText(/^Course/);
     expect(course).toHaveValue("course-1");
-    expect(screen.getByLabelText("What is it")).toHaveAttribute(
+    expect(screen.getByLabelText(staff("schedule.builder.whatIsIt"))).toHaveAttribute(
       "placeholder",
       "Open Water Diver — Session 1",
     );
@@ -313,8 +325,12 @@ describe("ScheduleBuilder add panel: one form, two depths (ADR 20260806-one-trip
 
   it("opens at full depth for a link that meant the whole form", async () => {
     renderBuilder({ openAdd: "expanded" });
-    expect(await screen.findByLabelText("How often")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fewer options" })).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(staff("schedule.builder.howOftenLabel")),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("schedule.builder.fewerOptions") }),
+    ).toBeInTheDocument();
   });
 
   it("tells a captain whose job scheduling is, rather than showing an empty board", () => {

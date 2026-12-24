@@ -5,6 +5,8 @@ import { departuresWithEmptySeats } from "@/features/bookings/open-seats/rules";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { EmptySeats } from "./EmptySeats";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const NOW = new Date("2026-08-20T12:00:00Z");
@@ -42,7 +44,7 @@ describe("EmptySeats", () => {
 
   it("counts the month and links each departure to its own page", () => {
     show("en-US", summary);
-    const section = screen.getByRole("region", { name: "Departures that left with empty seats" });
+    const section = screen.getByRole("region", { name: staff("reports.emptySeats.heading") });
     expect(within(section).getByText("2 departures left with 9 seats unsold")).toBeTruthy();
     const night = within(section).getByRole("link", { name: /Night Dive/ });
     expect(night.getAttribute("href")).toBe("/shop/blue-mantis/trips/t2");

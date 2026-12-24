@@ -368,7 +368,7 @@ export async function loadCopyKeys(root = process.cwd()) {
   });
 }
 
-function* literalsIn(node) {
+export function* literalsIn(node) {
   if (!node) return;
   if (node.type === "Literal" && typeof node.value === "string") {
     yield { node, text: node.value };
@@ -385,13 +385,17 @@ function* literalsIn(node) {
   }
 }
 
-function* locatorArguments(call) {
-  const method = call.callee?.property?.name;
-  if (TEXT_CALLS.has(method)) {
+const PLAYWRIGHT = { text: TEXT_CALLS, options: OPTION_CALLS };
+
+const calledName = (call) => call.callee?.property?.name ?? call.callee?.name;
+
+function* locatorArguments(call, calls) {
+  const method = calledName(call);
+  if (calls.text.has(method)) {
     yield call.arguments[0];
     return;
   }
-  const options = OPTION_CALLS.get(method);
+  const options = calls.options.get(method);
   if (!options) return;
   const [index, names] = options;
   for (const property of call.arguments[index]?.properties ?? []) {
@@ -399,7 +403,7 @@ function* locatorArguments(call) {
   }
 }
 
-export function findLocatorLiterals(file, source) {
+export function findLocatorLiterals(file, source, calls = PLAYWRIGHT) {
   const found = [];
   const visit = (node) => {
     if (Array.isArray(node)) {
@@ -408,10 +412,10 @@ export function findLocatorLiterals(file, source) {
     }
     if (!node || typeof node.type !== "string") return;
     if (node.type === "CallExpression") {
-      for (const argument of locatorArguments(node)) {
+      for (const argument of locatorArguments(node, calls)) {
         for (const { node: literal, text } of literalsIn(argument)) {
           const line = source.slice(0, literal.start).split("\n").length;
-          const method = node.callee.property.name;
+          const method = calledName(node);
           found.push({ start: literal.start, end: literal.end, line, text, method });
         }
       }
@@ -425,7 +429,7 @@ export function findLocatorLiterals(file, source) {
 }
 
 export const keyFits = ({ key }, method) =>
-  method === "getByPlaceholder" || !/placeholder/i.test(key);
+  method.includes("ByPlaceholder") || !/placeholder/i.test(key);
 
 export function findCopyLiterals(file, source, keys) {
   const lines = source.split("\n");

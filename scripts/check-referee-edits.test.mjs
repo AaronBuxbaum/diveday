@@ -160,6 +160,9 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/mutation/policy.json")?.kind).toBe("policy");
     expect(ruleFileKind("scripts/mutation/run.mjs")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/ci-merge-verdict.mjs")?.kind).toBe("verdict");
+    for (const judge of ["reviews-status", "review-receipt", "review-proof"]) {
+      expect(ruleFileKind(`scripts/${judge}.mjs`)?.kind).toBe("verdict");
+    }
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
     expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");

@@ -20,7 +20,7 @@
 
 ## Rules changed
 
-<!-- "none" unless this PR deletes or weakens a test, changes a test's expected answer, lowers a coverage floor, adds a `<tag>-ok:` exception, or edits a check, the CI workflow, a lint or test setting, or the agent rules. Then one or two plain sentences: what got looser and why that is safe. Aaron reads this, not the diff. CI's "Rules changed" step (scripts/check-referee-edits.mjs) reads it. -->
+<!-- "none" unless this PR deletes or weakens a test, changes a test's expected answer, lowers a coverage floor, adds a `<tag>-ok:` exception, or edits a check, the CI workflow, a lint or test setting, or the agent rules. Then one or two plain sentences: what got looser and why that is safe. Aaron reads this, not the diff. The `Reviews` status (scripts/check-referee-edits.mjs) reads it. -->
 
 ## Reviews launched
 
@@ -29,7 +29,7 @@
      A diff touching manifests, roll call, readiness, cert gating, medical, waivers, nitrox,
      erasure or src/db/bookings/bookings/ needs one dive-domain-expert run framed as a dock operator (the line names its framing in parentheses right after the agent name, and a "not needed because" line is accepted only alone). Auth,
      tokens, personal data, waivers, src/lib/money/payments/, src/app/api/webhooks/ or export/import
-     must name security-reviewer. CI's "Pull request body names its reviews" step
+     must name security-reviewer. The `Reviews` status
      (scripts/check-pr-body.mjs) reads these lines. -->
 
 - `dive-domain-expert` (dock operator):
@@ -38,7 +38,7 @@
 
 ## Seen filled in
 
-<!-- A PR that changes the departure log, manifest, readiness, waiver or medical screens names the filled state it was seen in (the seeded dawn boat's log with its boat-safety snapshot, a signed waiver, a flagged medical) and the capture, or writes "no filled state because <reason>". "none" alone fails. CI's "Pull request body names its reviews" step reads it. -->
+<!-- A PR that changes the departure log, manifest, readiness, waiver or medical screens names the filled state it was seen in (the seeded dawn boat's log with its boat-safety snapshot, a signed waiver, a flagged medical) and the capture, or writes "no filled state because <reason>". "none" alone fails. The `Reviews` status reads it. -->
 
 ## Visual diffs
 

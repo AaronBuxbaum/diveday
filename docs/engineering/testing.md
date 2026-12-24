@@ -31,6 +31,9 @@ is the shape Next's own docs say Vitest does not support
 `*-actions.ts` modules, which a test imports and calls against a real database; the page's own
 flow belongs in `e2e/` ([ADR 20260720](../architecture/decisions/20260720-vitest-plugin-rsc-evaluation.md)). MSW is for the rare client component that fetches one of our own routes.
 
+**Expected values come from outside the code**: a known literal, a worked example or the spec. A test
+that recomputes the answer the way the code does can never disagree with it.
+
 **Mock the framework edge, never `@/db/*`.** A unit test may replace `next/*` (headers,
 navigation, cache), the session, and provider HTTP (Stripe, email, SMS: `src/test/fakes.ts`);
 the first four come from [the test harness](#the-test-harness), not a hand-written `vi.mock`. The
@@ -1058,6 +1061,12 @@ rerun on a green base.
 
 ## Conventions
 
+- **A unit test reads copy by key too.** Under `src/app`, `src/components` and `src/features`, a
+  Testing Library query for words that one en-US bundle key holds is refused by
+  `pnpm check:repo unit-words`, which prints the key. Words the file also passes in (a prop, a
+  fixture) are the test's own data, and keys no screen reads and sample values are not copy; a test
+  about the wording tags the line `unit-words-ok: <why>`. The safety sentences themselves are held in
+  `src/i18n/safety-words.test.ts`. `src/app/(token)` is not covered yet.
 - **A spec never quotes a sentence.** A locator or text-assertion literal that one en-US
   bundle key holds is refused by `pnpm check:repo e2e-hygiene`, which prints the key. Find the element
   by role and name, reading the words from their bundle by key (`diverTranslator("en-US")`,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A `PreToolUse` hook on the GitHub MCP's `create_pull_request` and `update_pull_request` that
 // runs `scripts/check-pr-body.mjs` over the body before it reaches GitHub, and refuses a body
-// CI's "Pull request body names its reviews" step would refuse.
+// The `Reviews` status would refuse.
 //
 // Four of the safeguard failures between 2026-10-09 and 2026-10-12 (#2369, #2371, #2375) were
 // the body, not the code: a "Reviews:" paragraph where the template has a "## Reviews launched"
@@ -72,7 +72,7 @@ async function main() {
     );
     if (result.status !== 1) return;
     refusal =
-      `CI's "Pull request body names its reviews" step would refuse this body:\n${result.stderr.trim()}\n` +
+      `The "Reviews" status would refuse this body:\n${result.stderr.trim()}\n` +
       "Fix the body and send it again; the template is .github/pull_request_template.md.";
   } finally {
     rmSync(dir, { recursive: true, force: true });

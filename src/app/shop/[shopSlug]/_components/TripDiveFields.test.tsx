@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { TripDiveFields } from "./TripDiveFields";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -80,7 +83,7 @@ describe("five-dive course plans", () => {
       </form>
     );
     const { container, rerender } = renderStaff(view(4));
-    const select = screen.getByLabelText("Number of dives");
+    const select = screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel"));
     expect(screen.queryByRole("option", { name: "5 dives" })).toBeNull();
     rerender(view(5));
     fireEvent.change(select, { target: { value: "5" } });
@@ -99,7 +102,9 @@ describe("five-dive course plans", () => {
 
   it("opens an existing five-dive course without truncating its plan", () => {
     renderStaff(<TripDiveFields diveSites={[]} frameClassName="" maxDives={5} initialCount={5} />);
-    expect(screen.getByLabelText("Number of dives")).toHaveValue("5");
+    expect(screen.getByLabelText(staff("shared.tripDiveFields.numberOfDivesLabel"))).toHaveValue(
+      "5",
+    );
     expect(screen.getByRole("group", { name: "Dive 5" })).toBeVisible();
   });
 });

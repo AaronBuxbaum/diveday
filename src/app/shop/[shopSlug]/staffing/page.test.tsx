@@ -8,7 +8,10 @@ import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { navigateTo } from "@/test/client-navigation";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
+
+const staffText = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/staffing"));
 
@@ -139,14 +142,16 @@ describe("staffing page roster snapshot", () => {
   it("offers ordinary crew everyone or themselves, with no other people to pick", async () => {
     awayRead.mockResolvedValue({ blocks: [], canManageStaffAccounts: false });
     await renderPage("me");
-    const picker = screen.getByRole("combobox", { name: "View a person" });
+    const picker = screen.getByRole("combobox", { name: staffText("staffing.filter.person") });
     expect(picker).toHaveValue("me");
     expect(within(picker).getAllByRole("option")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Show schedule" })).toBeNull();
   });
   it("offers managers the current shop roster for viewing another person", async () => {
     await renderPage(OTHER_ID);
-    expect(screen.getByRole("combobox", { name: "View a person" })).toHaveValue(OTHER_ID);
+    expect(screen.getByRole("combobox", { name: staffText("staffing.filter.person") })).toHaveValue(
+      OTHER_ID,
+    );
   });
 
   it("uses the staffing view roster for every day's person selector, with public profile settings elsewhere", async () => {
@@ -165,7 +170,7 @@ describe("staffing page roster snapshot", () => {
       { value: VIEWER_ID, text: "Zoe Zed" },
     ]);
 
-    expect(screen.queryByText("On public pages")).toBeNull();
+    expect(screen.queryByText(staffText("staffing.crewConsent.rowLabel"))).toBeNull();
     expect(staffingView).toHaveBeenCalledOnce();
     expect(duplicateStaffRead).not.toHaveBeenCalled();
   });

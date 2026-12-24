@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { ActivityToolbar } from "./ActivityToolbar";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/settings/activity"));
 
@@ -39,6 +42,8 @@ describe("the activity log's toolbar", () => {
   it("keeps the selects' captions for the screen reader: each select states its own value", () => {
     renderToolbar();
     expect(screen.getByText("Who", { selector: "label" })).toHaveClass("sr-only");
-    expect(screen.getByText("What", { selector: "label" })).toHaveClass("sr-only");
+    expect(screen.getByText(staff("activity.log.kindLabel"), { selector: "label" })).toHaveClass(
+      "sr-only",
+    );
   });
 });

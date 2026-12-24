@@ -1,5 +1,9 @@
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { plainSeatCreditFare } from "./options";
+import { shops } from "@/db/schema";
+import { fileScopedShopContext } from "@/test/db";
+import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
+import { plainSeatCreditFare, tripCreditBookingOptions } from "./options";
 
 /**
  * ADR 20261125-diver-sign-in: the booking form offers "Use my trip credit"
@@ -53,5 +57,24 @@ describe("plainSeatCreditFare", () => {
 
   it("reads the clock when no time is given", () => {
     expect(plainSeatCreditFare({ ...trip, startsAt: new Date(0) }, shop)).toBeNull();
+  });
+});
+
+describe("tripCreditBookingOptions", () => {
+  const ctx = fileScopedShopContext();
+
+  it.each([
+    ["offers the seat at a shop that never saved a pass-through fee", sql`default`, 1],
+    ["offers the seat at a shop that cleared its fee", null, 1],
+    ["offers nothing at a shop that adds a fee", { name: "Park fee", amountCents: 500 }, 0],
+  ])("%s", async (_name, passThroughFee, offered) => {
+    const f = await tripCreditTestFixture(ctx.db, ctx.shop);
+    await f.db.update(shops).set({ passThroughFee }).where(eq(shops.id, f.shop.id));
+    const options = await tripCreditBookingOptions(f.db, {
+      shopId: f.shop.id,
+      personId: f.diver.id,
+      bookingId: f.booking.id,
+    });
+    expect(options).toHaveLength(offered);
   });
 });

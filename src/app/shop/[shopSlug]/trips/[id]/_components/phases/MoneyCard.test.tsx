@@ -48,6 +48,6 @@ it("says only what was collected on a cancelled trip", () => {
   );
   const card = screen.getByRole("region", { name: "Money" });
   expect(card).toHaveTextContent("Collected$642.00");
-  expect(card).not.toHaveTextContent("Owed");
+  expect(card).not.toHaveTextContent(t("trips.clock.wrapped.owed"));
   expect(card).not.toHaveTextContent("Rentals");
 });

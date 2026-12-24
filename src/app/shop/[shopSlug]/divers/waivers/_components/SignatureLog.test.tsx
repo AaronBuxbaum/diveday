@@ -70,7 +70,7 @@ describe("integrity", () => {
   it("says nothing at all when the seal verifies", () => {
     renderLog([entry({ id: "a" })]);
     expect(screen.queryByText("Changed after signing")).toBeNull();
-    expect(screen.queryByText("Can’t be checked for changes")).toBeNull();
+    expect(screen.queryByText(t("waiversStaff.signatures.integrityUnsealed"))).toBeNull();
     // …and the row is still there to say nothing about.
     expect(screen.getByText("Grace Mensah")).toBeInTheDocument();
   });
@@ -81,7 +81,7 @@ describe("integrity", () => {
       entry({ id: "b", integrity: "unsealed", personName: "Priya Sharma" }),
     ]);
     expect(screen.getByText("Changed after signing")).toBeInTheDocument();
-    expect(screen.getByText("Can’t be checked for changes")).toBeInTheDocument();
+    expect(screen.getByText(t("waiversStaff.signatures.integrityUnsealed"))).toBeInTheDocument();
   });
 });
 
@@ -304,7 +304,7 @@ describe("the evidence block", () => {
     ]);
     const row = rowFor(container, "a");
     expect(within(row).queryByRole("link", { name: "Open the departure" })).toBeNull();
-    expect(within(row).getByText("Imported record")).toBeInTheDocument();
+    expect(within(row).getByText(t("waiversStaff.signatures.noTrip"))).toBeInTheDocument();
   });
 });
 
@@ -356,7 +356,9 @@ describe("a readable departure in the summary", () => {
     ]);
     const summary = summaryOf(container, "a");
     const badges = within(summary).getByText("Waiting on physician").parentElement;
-    expect(within(summary).getByText("Can’t be checked for changes").parentElement).toBe(badges);
+    expect(
+      within(summary).getByText(t("waiversStaff.signatures.integrityUnsealed")).parentElement,
+    ).toBe(badges);
     expect(badges?.parentElement).toBe(summary);
     // Phones keep a separate badge line; wider rows use the space beside the name.
     expect(badges).toHaveClass("order-last", "basis-full", "sm:order-none", "sm:basis-auto");

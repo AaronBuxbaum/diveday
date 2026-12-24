@@ -2,10 +2,13 @@
 
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import type { AssignGearUnitResult } from "../actions";
 import { RentalUnitPicker } from "./RentalUnitPicker";
+
+const staff = staffTranslator("en-US");
 
 type Assign = (input: {
   tripId: string;
@@ -148,7 +151,7 @@ describe("RentalUnitPicker, a life-support unit that needs care", () => {
     const select = renderPicker(assign);
     fireEvent.change(select, { target: { value: "unit-2" } });
 
-    const confirm = await screen.findByRole("button", { name: "Assign anyway" });
+    const confirm = await screen.findByRole("button", { name: staff("gear.prep.assignAnyway") });
     expect(screen.getByRole("alert").textContent).toBe(
       "That unit’s service is overdue or flagged.",
     );
@@ -164,6 +167,6 @@ describe("RentalUnitPicker, a life-support unit that needs care", () => {
       }),
     );
     await waitFor(() => expect(select.value).toBe("unit-2"));
-    expect(screen.queryByRole("button", { name: "Assign anyway" })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("gear.prep.assignAnyway") })).toBeNull();
   });
 });
