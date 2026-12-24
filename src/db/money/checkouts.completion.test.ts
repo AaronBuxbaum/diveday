@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { askAnytime } from "@/db/bookings/interests";
 import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";

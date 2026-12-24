@@ -313,6 +313,9 @@ const SENDERS: Record<string, string> = {
   "src/features/after-the-dive/recap/recap-send.store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/waivers/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
+  "src/db/waivers/waiver-delivery.ts":
+    "sends only on the channel `waiver-issue.ts` chose, which for a rehearsal is hand-over",
+  "src/db/waivers/waiver-person-send.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/bookings/seat-confirmation-text.ts":
     "holds the text itself, before any send, for a rehearsal departure, a demo shop or a number a party's lead typed",
   "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",
