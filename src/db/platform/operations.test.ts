@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -10,6 +10,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   addDiverNote,
   addInternalNote,
@@ -368,15 +369,11 @@ describe("staff-only operational context", () => {
       noteId: note.id,
       actorPersonId: actor.person.id,
     });
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Elsewhere",
-        slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!other) throw new Error("expected a second shop");
+    const other = await insertShop(db, {
+      name: "Elsewhere",
+      slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
 
     const attempts = [
       { shopId: other.id, tripId: trip.id },

@@ -2,8 +2,9 @@ import { asc, desc, type SQL, sql } from "drizzle-orm";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { cards, peopleWithRemoved, shops, waiverRecords } from "@/db/schema";
+import { cards, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertEach, insertPerson, insertShop } from "@/test/rows";
 import {
   freshEachTurn,
   inLongList,
@@ -173,15 +174,11 @@ describe("queryBatches", () => {
 describe("inLongList", () => {
   it("matches uuid and text columns, an empty list matches nothing, and a list past the parameter limit runs", async () => {
     const db = await unseededTestDb();
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Reef", slug: "long-list", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
-    const people = await db
-      .insert(peopleWithRemoved)
-      .values(["Ada", 'Bo "B, {x}\\ Li', "Cy"].map((fullName) => ({ shopId: shop.id, fullName })))
-      .returning();
+    const shop = await insertShop(db, { name: "Reef", slug: "long-list", timezone: "UTC" });
+    const people = await insertEach(
+      ["Ada", 'Bo "B, {x}\\ Li', "Cy"].map((fullName) => ({ shopId: shop.id, fullName })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const [ada, bo] = people;
     if (!ada || !bo) throw new Error("people insert failed");
     const named = async (where: SQL) =>

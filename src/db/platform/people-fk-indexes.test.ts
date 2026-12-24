@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, shops } from "@/db/schema";
+import { courses } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 
 /**
  * **Deleting a person probes every foreign key that names people**, and a
@@ -92,11 +93,11 @@ describe("course prices", () => {
     "refuse a negative %s, as trip prices do",
     async (column) => {
       const db = await unseededTestDb();
-      const [shop] = await db
-        .insert(shops)
-        .values({ name: "Price Reef", slug: "price-reef", timezone: "UTC" })
-        .returning();
-      if (!shop) throw new Error("shop insert failed");
+      const shop = await insertShop(db, {
+        name: "Price Reef",
+        slug: "price-reef",
+        timezone: "UTC",
+      });
       const course = {
         shopId: shop.id,
         title: `Open Water ${column}`,

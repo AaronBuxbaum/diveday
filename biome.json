@@ -633,7 +633,9 @@
         "src/db/gear/**/*.test.ts",
         "src/db/gear/**/*.test.tsx",
         "src/db/day/**/*.test.ts",
-        "src/db/day/**/*.test.tsx"
+        "src/db/day/**/*.test.tsx",
+        "src/db/platform/**/*.test.ts",
+        "src/db/platform/**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },
