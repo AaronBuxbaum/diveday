@@ -613,6 +613,22 @@ describe("a weekend course that numbers its dives across the run", () => {
     }
     expect(await c.gaps("2026-08-15T19:00:00.000Z")).toEqual([]);
   });
+
+  it("asks about a diver day one never counted when day two numbers its dives on", async () => {
+    const c = await course();
+    const [counted = "", never = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE, [counted]);
+    for (const id of [counted, never])
+      await c.say(id, "after_dive_2", "boarded", "2026-08-15T16:00:00.000Z", {
+        meetingDay: 1,
+        observesPrevious: true,
+      });
+    const second = (await c.gaps("2026-08-15T19:00:00.000Z")).filter((gap) => gap.dayNumber === 2);
+    expect(second).toMatchObject([
+      { reason: "after_dive_uncounted", diveNumber: 1, uncounted: 1, total: 2 },
+      { reason: "departure_uncounted", uncounted: 1, total: 2 },
+    ]);
+  });
 });
 
 describe("oneRowPerHalf, for a reader drawn once per departure", () => {

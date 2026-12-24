@@ -1,4 +1,5 @@
 import { type CounterSeat, isNoShowAtCounter, isSettledAtCounter } from "@/lib/boarding/check-in";
+import { type ReadinessResult, unavailableReadiness } from "@/lib/boarding/readiness";
 
 export function isBlockedAtCounter(seat: CounterSeat): boolean {
   return seat.readiness.status !== "ready";
@@ -40,4 +41,8 @@ export function counterTally(seats: readonly CounterSeat[]): {
     notHere,
     turnedAway,
   };
+}
+
+export function readinessOrBlocked(readiness: ReadinessResult | undefined): ReadinessResult {
+  return readiness ?? unavailableReadiness();
 }

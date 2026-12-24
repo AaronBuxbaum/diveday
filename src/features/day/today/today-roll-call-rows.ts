@@ -19,13 +19,21 @@ import { at } from "./today-shared";
 
 type ClockTrip = { id: string; title: string; startsAt: Date; boatId: string | null };
 
+/** Title then boat then id, as the spine orders stations; id alone moved the row each seed. */
+function inClockOrder<T extends ClockTrip>(trips: readonly T[], ctx: TodayRowsContext): T[] {
+  return [...trips].sort(
+    departureClockOrder<ClockTrip>(
+      (trip) => trip.id,
+      (trip) => (trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null),
+    ),
+  );
+}
+
 /** Who is not accounted for: blocked divers aboard, open roll calls, crew on two boats. Pushed first because they lead. */
 // length-ok: over the limit when the rule was set
 export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { rollCallGaps, crewClashState, boatsOut } = ctx.wave;
-  const boatNameOf = (trip: ClockTrip) =>
-    trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
   // Only the boarded ones: an ashore blocker on a boat that has gone is noise.
   for (const trip of boatsOut.out) {
     const label = `${trip.title} · ${at(trip.startsAt, timeZone, locale)}`;
@@ -54,7 +62,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
   for (const gap of rollCallGaps) {
     const checkpoint = gap.diveNumber >= 1 ? `after_dive_${gap.diveNumber}` : "departure";
     // A course raises one row per meeting day; a one-day trip's id is unchanged.
-    const day = (gap.dayNumber ?? 1) > 1 ? `:day${gap.dayNumber}` : "";
+    const day = gap.dayNumber > 1 ? `:day${gap.dayNumber}` : "";
     actions.push({
       id: `roll-call:${gap.tripId}:${gap.reason}:${checkpoint}${day}`,
       kind: ROLL_CALL_GAPS[gap.reason].todayKind,
@@ -70,20 +78,18 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
       aboutDeparture: true,
       // Who has been alerted, and when (H-20261014-stale-roll-call-recipients).
       detail: [
-        gap.dayNumber === undefined
-          ? rollCallGapDetailText(t, gap)
-          : t("today.detail.rollCallMeetingDay", {
-              day: gap.dayNumber,
-              date: formatDateTimeTz(gap.endsAt, locale, timeZone),
-              detail: rollCallGapDetailText(t, gap),
-            }),
+        t("today.detail.rollCallMeetingDay", {
+          day: gap.dayNumber,
+          date: formatDateTimeTz(gap.endsAt, locale, timeZone),
+          detail: rollCallGapDetailText(t, gap),
+        }),
         rollCallAlertedText(t, gap, locale, timeZone),
       ]
         .filter(Boolean)
         .join(" "),
       meetingDayNumber: gap.dayNumber,
       detailWithoutMeetingDay:
-        (gap.dayNumber ?? 1) > 1
+        gap.dayNumber > 1
           ? undefined
           : [rollCallGapDetailText(t, gap), rollCallAlertedText(t, gap, locale, timeZone)]
               .filter(Boolean)
@@ -134,11 +140,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     standings.set(trip.id, { ahead, out });
   }
   // Said once, on the earlier departure, naming the other (`sayEachClashOnce`). The later drops it only when the earlier is saying it.
-  const startOrder = new Map(
-    [...crewClashState.departures]
-      .sort(departureClockOrder<ClockTrip>((trip) => trip.id, boatNameOf))
-      .map((trip, index) => [trip.id, index]),
-  );
+  const startOrder = inClockOrder(crewClashState.departures, ctx).map((trip) => trip.id);
   const sayAheadOnce = (tripId: string, ahead: readonly ClashLeg[]): ClashLeg[] =>
     ahead.filter(({ clash }) => {
       const partner = standings.get(clash.otherTripId);
@@ -146,7 +148,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
         (leg) => leg.clash.personId === clash.personId && leg.clash.otherTripId === tripId,
       );
       if (!partnerSaysIt) return true;
-      return (startOrder.get(tripId) ?? 0) < (startOrder.get(clash.otherTripId) ?? 0);
+      return startOrder.indexOf(tripId) < startOrder.indexOf(clash.otherTripId);
     });
   for (const trip of crewClashState.departures) {
     const standing = standings.get(trip.id);
@@ -202,20 +204,15 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
 export function pushBoatClashRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { departures, boatClashes } = ctx.wave.crewClashState;
-  const boatNameOf = (trip: ClockTrip) =>
-    trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
-  // Title then id, as the spine orders stations; id alone moved the row each seed.
-  const ordered = [...departures].sort(
-    departureClockOrder<ClockTrip>((trip) => trip.id, boatNameOf),
-  );
-  const position = new Map(ordered.map((trip, index) => [trip.id, index]));
+  const ordered = inClockOrder(departures, ctx);
+  const position = ordered.map((trip) => trip.id);
   for (const trip of ordered) {
     const standing: BoatClash[] = (boatClashes.get(trip.id) ?? []).filter((clash) => {
       const partnerSaysIt =
-        position.has(clash.otherTripId) &&
+        position.includes(clash.otherTripId) &&
         boatClashes.get(clash.otherTripId)?.some((other) => other.otherTripId === trip.id);
       if (!partnerSaysIt) return true;
-      return (position.get(trip.id) ?? 0) < (position.get(clash.otherTripId) ?? 0);
+      return position.indexOf(trip.id) < position.indexOf(clash.otherTripId);
     });
     if (standing.length === 0) continue;
     const when = at(trip.startsAt, timeZone, locale);

@@ -1,9 +1,10 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
@@ -23,6 +24,7 @@ vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
 });
 afterEach(() => {
   pushFault.throws = false;
+  vi.unstubAllEnvs();
 });
 
 import {
@@ -301,6 +303,60 @@ describe("sendStaleRollCallAlerts", () => {
     expect(row?.alertedAt).toBeNull();
   });
 
+  it("sends nothing while the site has no public address to link to", async () => {
+    const { db } = await departure(2 * HOUR);
+    const { sent, provider } = recorder();
+    expect(await sendStaleRollCallAlerts(db, { now: NOW, origin: null, provider })).toEqual({
+      checked: 0,
+      alerted: 0,
+      emails: 0,
+      shoreEmails: 0,
+      pushes: 0,
+      released: 0,
+    });
+    expect(sent).toEqual([]);
+  });
+
+  it("links to the site's own address and reads the clock when neither is passed", async () => {
+    vi.stubEnv("APP_HOST", "https://www.dive.day");
+    const { db, trip } = await departure(NOW.getTime() - nowMs() + 2 * HOUR);
+    const { sent, provider } = recorder();
+    await sendStaleRollCallAlerts(db, { provider });
+    expect(sent.find((n) => "tripId" in n && n.tripId === trip.id)).toMatchObject({
+      alertedAt: nowDate(),
+      rollCallUrl: expect.stringContaining("https://www.dive.day/shop/"),
+    });
+  });
+
+  it("leaves a departure deleted while the pass was sending unclaimed and unsent", async () => {
+    const first = await departure(2 * HOUR, { title: "First boat" });
+    const second = await departure(2 * HOUR, { title: "Second boat" });
+    const { sent, provider } = recorder();
+    const deleting: NotificationProvider = {
+      async send(notification, ...rest) {
+        await ctx.db
+          .update(tripsWithDeleted)
+          .set({ deletedAt: NOW })
+          .where(eq(tripsWithDeleted.shopId, ctx.shop.id));
+        return provider.send(notification, ...rest);
+      },
+    };
+    expect(
+      await sendStaleRollCallAlerts(ctx.db, { now: NOW, origin: ORIGIN, provider: deleting }),
+    ).toMatchObject({ checked: 2, alerted: 1 });
+    expect(new Set(sent.map((n) => "tripId" in n && n.tripId)).size).toBe(1);
+    const claimed = await ctx.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          inArray(tripsWithDeleted.id, [first.trip.id, second.trip.id]),
+          isNotNull(tripsWithDeleted.rollCallAlertedAt),
+        ),
+      );
+    expect(claimed).toHaveLength(1);
+  });
+
   describe("the shore contact (H-20261014-stale-roll-call-recipients)", () => {
     const SHORE = "shore@example.com";
     async function consentedShore(confirmed = true) {
@@ -373,6 +429,17 @@ describe("sendStaleRollCallAlerts", () => {
         provider: again.provider,
       });
       expect(again.sent).toEqual([]);
+    });
+
+    it("gives the shore contact the shop's phone, or none when it has none", async () => {
+      await consentedShore();
+      for (const contactPhone of ["+1 305 555 0100", " ", null]) {
+        await ctx.db.update(shops).set({ contactPhone }).where(eq(shops.id, ctx.shop.id));
+        const { db } = await departure(2 * HOUR, { title: `Phone ${contactPhone}` });
+        const { sent, provider } = recorder();
+        await sendStaleRollCallAlerts(db, { now: NOW, origin: ORIGIN, provider });
+        expect(toShore(sent)).toMatchObject([{ shopPhone: contactPhone?.trim() || null }]);
+      }
     });
 
     it("sends nothing ashore when the shop has no shore contact", async () => {

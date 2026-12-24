@@ -148,7 +148,142 @@ function alertingGap(gaps: readonly OpenRollCall[]): AlertingGap | null {
   };
 }
 
-// length-ok: over the limit when the rule was set
+async function readAlertingShop(db: AppDb, shopId: string) {
+  const rows = await db
+    .select({
+      id: shops.id,
+      slug: shops.slug,
+      name: shops.name,
+      contactPhone: shops.contactPhone,
+      defaultLocale: shops.defaultLocale,
+      timezone: shops.timezone,
+      shoreAlertEmail: shops.shoreAlertEmail,
+      shoreAlertConsentAt: shops.shoreAlertConsentAt,
+    })
+    .from(shops)
+    .where(eq(shops.id, shopId));
+  const owners = await ownerLogins(db, shopId);
+  return rows.map(({ shoreAlertEmail, shoreAlertConsentAt, ...shop }) => ({
+    ...shop,
+    owners,
+    shore: shoreAlertRecipient({ email: shoreAlertEmail, consentAt: shoreAlertConsentAt }),
+  }));
+}
+
+async function alertDeparture(
+  db: AppDb,
+  due: {
+    shop: Awaited<ReturnType<typeof readAlertingShop>>[number];
+    tripId: string;
+    gap: AlertingGap;
+  },
+  send: { now: Date; origin: string; provider: NotificationProvider | undefined },
+  pass: { summary: StaleRollCallSummary; failures: unknown[] },
+): Promise<void> {
+  const { shop, tripId, gap } = due;
+  const { id: shopId, owners, shore } = shop;
+  const { now, origin, provider } = send;
+  const { summary, failures } = pass;
+  const ownersClaim = await claimAlert(db, "owners", shopId, tripId, now, gap.endsAt);
+  const shoreClaim =
+    shore !== null && (await claimAlert(db, "shore", shopId, tripId, now, gap.endsAt));
+  if (!ownersClaim && !shoreClaim) return;
+  const checkpoint = `after_dive_${gap.diveNumber}`;
+  const rollCallUrl = `${origin}${shopPath(shop.slug, "trips", tripId, "manifest")}?checkpoint=${checkpoint}`;
+  // Clipped so a long title shortens the subject rather than failing every send.
+  const tripTitle = notificationTripTitle(gap.title);
+  const counts = { notBackAboard: gap.notBackAboard, awaiting: gap.awaiting };
+  let ownersReached = 0;
+  let shoreReached = false;
+  const ownerCopies = new Set<string>();
+  try {
+    if (ownersClaim) {
+      for (const owner of owners) {
+        const delivery = await sendNotification(
+          db,
+          {
+            kind: "roll_call_stale",
+            shopId,
+            personId: owner.personId,
+            tripId,
+            to: owner.email,
+            locale: recipientLocale(owner.locale, shop.defaultLocale),
+            recipientName: owner.fullName,
+            shopName: shop.name,
+            tripTitle,
+            diveNumber: gap.diveNumber,
+            ...counts,
+            rollCallUrl,
+            endsAt: gap.endsAt,
+            timezone: shop.timezone,
+            alertedAt: now,
+          },
+          provider,
+        );
+        if (delivery.status === "sent") {
+          ownersReached += 1;
+          summary.emails += 1;
+          ownerCopies.add(owner.email);
+        }
+      }
+    }
+    if (shoreClaim) {
+      if (ownerCopies.has(shore.toLowerCase())) {
+        // An owner who is also the shore contact gets one copy.
+        shoreReached = true;
+      } else {
+        const token = await issueShoreAlertStopToken(db, { shopId, email: shore });
+        const delivery = await sendNotification(
+          db,
+          {
+            kind: "roll_call_stale_shore",
+            shopId,
+            tripId,
+            to: shore,
+            locale: recipientLocale(null, shop.defaultLocale),
+            shopName: shop.name,
+            shopPhone: shop.contactPhone?.trim() || null,
+            tripTitle,
+            diveNumber: gap.diveNumber,
+            ...counts,
+            endsAt: gap.endsAt,
+            timezone: shop.timezone,
+            alertedAt: now,
+            stopUrl: `${origin}/unsubscribe/${token}`,
+          },
+          provider,
+        );
+        if (delivery.status === "sent") {
+          shoreReached = true;
+          summary.emails += 1;
+          summary.shoreEmails += 1;
+        }
+      }
+    }
+    if (ownersClaim) {
+      const pushes = await pushTripAlert(db, shopId, tripId, {
+        url: `${shopPath(shop.slug, "trips", tripId, "manifest")}?checkpoint=${checkpoint}`,
+        words: (locale) =>
+          staleRollCallPush(locale, { title: tripTitle, dive: gap.diveNumber, ...counts }),
+      });
+      ownersReached += pushes;
+      summary.pushes += pushes;
+    }
+  } catch (error) {
+    // The next departure still gets its pass; the throw is rethrown at the end.
+    failures.push(error);
+  } finally {
+    if (ownersClaim && ownersReached === 0) {
+      await releaseAlert(db, "owners", shopId, tripId, now, ownersClaim.replaced);
+      summary.released += 1;
+    }
+    if (shoreClaim && !shoreReached) {
+      await releaseAlert(db, "shore", shopId, tripId, now, shoreClaim.replaced);
+    }
+  }
+  if (ownersReached > 0 || shoreReached) summary.alerted += 1;
+}
+
 export async function sendStaleRollCallAlerts(
   db: AppDb,
   input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
@@ -164,7 +299,7 @@ export async function sendStaleRollCallAlerts(
   };
   const origin = input.origin === undefined ? publicAppUrl() : input.origin;
   if (!origin) return summary;
-  let failure: unknown;
+  const failures: unknown[] = [];
   const dueFrom = new Date(now.getTime() - STALE_ROLL_CALL_LOOKBACK_MS);
   const dueTo = new Date(now.getTime() - STALE_ROLL_CALL_AFTER_MS);
   // A course's earlier meeting day is due on its own.
@@ -218,144 +353,27 @@ export async function sendStaleRollCallAlerts(
           isStaleRollCallReason(row.reason) &&
           !row.stale,
       );
-      const newestDay = Math.max(0, ...dueRows.map((row) => row.dayNumber ?? 1));
-      const gap = alertingGap(dueRows.filter((row) => (row.dayNumber ?? 1) === newestDay));
+      const newestDay = Math.max(0, ...dueRows.map((row) => row.dayNumber));
+      const gap = alertingGap(dueRows.filter((row) => row.dayNumber === newestDay));
       if (gap) open.set(tripId, gap);
     }
     if (open.size === 0) continue;
-    const [shop] = await freshEachTurn(
-      db
-        .select({
-          slug: shops.slug,
-          name: shops.name,
-          contactPhone: shops.contactPhone,
-          defaultLocale: shops.defaultLocale,
-          timezone: shops.timezone,
-          shoreAlertEmail: shops.shoreAlertEmail,
-          shoreAlertConsentAt: shops.shoreAlertConsentAt,
-        })
-        .from(shops)
-        .where(eq(shops.id, shopId))
-        .limit(1), // mutation-ok: an id names one row
-    );
-    if (!shop) continue;
-    const owners = await ownerLogins(db, shopId);
-    const shore = shoreAlertRecipient({
-      email: shop.shoreAlertEmail,
-      consentAt: shop.shoreAlertConsentAt,
-    });
-    for (const [tripId, gap] of open) {
-      const ownersClaim = await claimAlert(db, "owners", shopId, tripId, now, gap.endsAt);
-      const shoreClaim =
-        shore !== null && (await claimAlert(db, "shore", shopId, tripId, now, gap.endsAt));
-      const ownersClaimed = ownersClaim !== false;
-      const shoreClaimed = shoreClaim !== false;
-      if (!ownersClaimed && !shoreClaimed) continue;
-      const checkpoint = `after_dive_${gap.diveNumber}`;
-      const rollCallUrl = `${origin}${shopPath(shop.slug, "trips", tripId, "manifest")}?checkpoint=${checkpoint}`;
-      // Clipped so a long title shortens the subject rather than failing every send.
-      const tripTitle = notificationTripTitle(gap.title);
-      const counts = { notBackAboard: gap.notBackAboard, awaiting: gap.awaiting };
-      let ownersReached = 0;
-      let shoreReached = false;
-      const ownerCopies = new Set<string>();
-      try {
-        if (ownersClaimed) {
-          for (const owner of owners) {
-            const delivery = await sendNotification(
-              db,
-              {
-                kind: "roll_call_stale",
-                shopId,
-                personId: owner.personId,
-                tripId,
-                to: owner.email,
-                locale: recipientLocale(owner.locale, shop.defaultLocale),
-                recipientName: owner.fullName,
-                shopName: shop.name,
-                tripTitle,
-                diveNumber: gap.diveNumber,
-                ...counts,
-                rollCallUrl,
-                endsAt: gap.endsAt,
-                timezone: shop.timezone,
-                alertedAt: now,
-              },
-              input.provider,
-            );
-            if (delivery.status === "sent") {
-              ownersReached += 1;
-              summary.emails += 1;
-              ownerCopies.add(owner.email);
-            }
-          }
-        }
-        if (shoreClaimed && shore) {
-          if (ownerCopies.has(shore.toLowerCase())) {
-            // An owner who is also the shore contact gets one copy.
-            shoreReached = true;
-          } else {
-            const token = await issueShoreAlertStopToken(db, { shopId, email: shore });
-            const delivery = await sendNotification(
-              db,
-              {
-                kind: "roll_call_stale_shore",
-                shopId,
-                tripId,
-                to: shore,
-                locale: recipientLocale(null, shop.defaultLocale),
-                shopName: shop.name,
-                shopPhone: shop.contactPhone?.trim() || null,
-                tripTitle,
-                diveNumber: gap.diveNumber,
-                ...counts,
-                endsAt: gap.endsAt,
-                timezone: shop.timezone,
-                alertedAt: now,
-                stopUrl: `${origin}/unsubscribe/${token}`,
-              },
-              input.provider,
-            );
-            if (delivery.status === "sent") {
-              shoreReached = true;
-              summary.emails += 1;
-              summary.shoreEmails += 1;
-            }
-          }
-        }
-        if (ownersClaimed) {
-          const pushes = await pushTripAlert(db, shopId, tripId, {
-            url: `${shopPath(shop.slug, "trips", tripId, "manifest")}?checkpoint=${checkpoint}`,
-            words: (locale) =>
-              staleRollCallPush(locale, { title: tripTitle, dive: gap.diveNumber, ...counts }),
-          });
-          ownersReached += pushes;
-          summary.pushes += pushes;
-        }
-      } catch (error) {
-        // The next departure still gets its pass; the throw is rethrown at the end.
-        failure ??= error;
-      } finally {
-        if (ownersClaimed && ownersReached === 0) {
-          await releaseAlert(
-            db,
-            "owners",
-            shopId,
-            tripId,
-            now,
-            ownersClaim ? ownersClaim.replaced : null,
-          );
-          summary.released += 1;
-        }
-        if (shoreClaim && !shoreReached) {
-          await releaseAlert(db, "shore", shopId, tripId, now, shoreClaim.replaced);
-        }
+    const alertingShops = await freshEachTurn(readAlertingShop(db, shopId));
+    for (const shop of alertingShops)
+      for (const [tripId, gap] of open) {
+        await alertDeparture(
+          db,
+          { shop, tripId, gap },
+          { now, origin, provider: input.provider },
+          {
+            summary,
+            failures,
+          },
+        );
       }
-      if (ownersReached > 0 || shoreReached) summary.alerted += 1;
-    }
   }
   // Ids and counts only.
   log("roll_call_alert.pass", "info", summary);
-  if (failure !== undefined) throw failure;
+  if (failures.length > 0) throw failures[0];
   return summary;
 }
