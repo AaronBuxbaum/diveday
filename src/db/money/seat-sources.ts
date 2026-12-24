@@ -56,7 +56,6 @@ async function seatCentsWith(db: DbExecutor, seat: Seat, line: SeatSourceLine): 
   return seatHeldCents([line, ...newestFirst]);
 }
 
-/** `seatCents` is the seat's sources added up, for a receipt that states what it holds. */
 export async function seatSourceLine(
   db: DbExecutor,
   seat: Seat & { status: string; amountCents: number | null; manualHeldCents: number },

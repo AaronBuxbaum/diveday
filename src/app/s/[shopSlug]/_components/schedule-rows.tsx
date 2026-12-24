@@ -119,10 +119,7 @@ export function weekLedgerRows({
     const capacityText = departed
       ? t("booking.sailedHeading")
       : !isEmbed && seats.tone !== "full" && spotsRemaining(trip) < partySize
-        ? t("schedule.filters.partySeats", {
-            count: spotsRemaining(trip),
-            party: partySize,
-          })
+        ? t("schedule.filters.partySeats", { count: spotsRemaining(trip), party: partySize })
         : seats.text;
     return {
       id: trip.id,

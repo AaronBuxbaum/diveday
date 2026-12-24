@@ -23,7 +23,6 @@ type Send = (
 type Boat = { shopId: string; tripId: string; ownerId: string; crewId: string; bookingId: string };
 export type Scene = { inside: AppDb; boat: Boat; send: Send; kind: Kind };
 
-/** One departure under way, with a diver seated and a captain rostered, for each test. */
 export function rollCallScenes(ctx: ReturnType<typeof fileScopedShopContext>) {
   const boat: Boat = { shopId: "", tripId: "", ownerId: "", crewId: "", bookingId: "" };
   beforeEach(async () => {
@@ -106,14 +105,12 @@ export function rollCallScenes(ctx: ReturnType<typeof fileScopedShopContext>) {
       .set({ requiresWaiver: true })
       .where(eq(tripRequirements.tripId, boat.tripId));
 
-  /** The desk released a seat this scene's subject holds. */
   const releaseSeat = ({ inside, kind }: Scene) =>
     inside
       .update(bookings)
       .set({ status: "no_show", ...(kind === "crew" ? { personId: boat.crewId } : {}) })
       .where(eq(bookings.id, boat.bookingId));
 
-  /** A tap made on a real saved copy of this departure. */
   async function witnessed({ inside, kind }: Scene) {
     const [saved] = (
       await buildOfflineManifestCopies(inside, ctx.shop, boat.ownerId, [boat.tripId])

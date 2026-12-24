@@ -592,11 +592,11 @@
     "src/db/export/index.ts#loadShopExportContext": 295,
     "src/db/export/index.ts#loadShopExportCounts": 284,
     "src/db/messages/notifications/dispatch.ts#dispatchQueuedRetry": 245,
-    "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 239,
+    "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 233,
     "src/db/money/checkouts/start.ts#startBookingCheckout": 254,
     "src/db/money/orders/counter.ts#recordCounterOrder": 180,
     "src/db/money/orders/settle.ts#applyOrderUpdate": 172,
-    "src/db/money/refunds/external.ts#applyStripeChargeRefund": 159,
+    "src/db/money/refunds/external.ts#applyStripeChargeRefund": 157,
     "src/db/people/diver-merge.ts#mergeDiverRecords": 228,
     "src/db/safety/fly-safe-correction.ts#sendFlySafeCorrections": 262,
     "src/db/seed/boat-at-sea.ts#writeTheRecord": 177,
@@ -769,16 +769,10 @@
         "files": {
           "src/app/(token)": "21245 -> 21304"
         }
-      },
-      {
-        "why": "the demo's test-card rule: only trips that require payment ask for a card, and the packages page names the card (#4338)",
-        "files": {
-          "src/app/s": "19225 -> 19240"
-        }
       }
     ],
     "src/app/(token)": 21378,
-    "src/app/s": 19240
+    "src/app/s": 19238
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

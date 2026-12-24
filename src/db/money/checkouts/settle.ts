@@ -294,16 +294,7 @@ export async function markCheckoutPaidBySessionId(
     await recordCheckoutCollection(tx, updated.shopId, updated.id);
     firstCompletion = checkout.status === "pending";
 
-    const linked = await tx
-      .select({
-        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-        tripCents: checkoutBookingsOfEitherPurpose.tripCents,
-        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-        passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
-        refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
-      })
-      .from(checkoutBookingsOfEitherPurpose)
-      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
+    const linked = await linkedSeats(tx, checkout.id);
 
     const shares = seatAsks(checkout, linked);
     const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
@@ -359,6 +350,19 @@ async function recordSeatTax(
         eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
       ),
     );
+}
+
+function linkedSeats(tx: AppTransaction, checkoutId: string) {
+  return tx
+    .select({
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
+      refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId));
 }
 
 function shareLeftAfterRefund(

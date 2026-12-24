@@ -4,8 +4,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import "@/test/fake-next-server";
+import { shopClock } from "@/features/day/shop-clock";
 import { getDayPrintPage } from "@/features/day/today";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { signInAtFakeGate, signOutAtFakeGate } from "@/test/fake-session";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import { ShopDayPrintPageBody } from "./page-body";
 
 vi.mock("@/features/day/today", () => ({
@@ -22,23 +26,24 @@ vi.mock("../trips/[id]/_components/packet/TripPacket", () => ({
   TripPacket: () => null,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  signOutAtFakeGate();
+});
 
 const t = staffTranslator("en-US");
 
 async function renderDay(loadOut: Awaited<ReturnType<typeof getDayPrintPage>>["loadOut"]) {
   vi.mocked(getDayPrintPage).mockResolvedValue({ departures: [], loadOut });
-  // cast-ok: a page reads only these few fields of its surface
-  const props = {
-    surface: {
-      db: {},
-      shop: { slug: "blue-mantis", name: "Blue Mantis", timezone: "America/New_York" },
-      session: { user: { name: "Sam" } },
-    },
-    params: { shopSlug: "blue-mantis" },
-    searchParams: {},
-  } as never;
-  render(await ShopDayPrintPageBody(props));
+  const shop = aShop();
+  const session = signInAtFakeGate("owner");
+  render(
+    await ShopDayPrintPageBody({
+      surface: { db: EMPTY_DB, shop, session, clock: shopClock(shop) },
+      params: { shopSlug: shop.slug },
+      searchParams: {},
+    }),
+  );
 }
 
 describe("ShopDayPrintPageBody load-out", () => {
