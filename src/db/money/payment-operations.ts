@@ -99,6 +99,26 @@ export async function hasUndrawnSettlementHold(
   return rows.length > 0;
 }
 
+export async function waitsForTheDesk(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        holdOnSource(source),
+        eq(paymentOperationIntents.status, "started"),
+        inArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function markReconciliationHoldHandled(
   db: AppDb,
   input: { shopId: string; holdId: string; actorPersonId: string },

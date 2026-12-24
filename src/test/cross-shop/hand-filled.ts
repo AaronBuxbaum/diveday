@@ -223,6 +223,26 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
+    "money/seat-fare.ts:heldForExtrasAlone",
+    (p) => [{ shopId: p.shop.id, bookingId: p.values.gearOnlyBookingId }],
+  ],
+  [
+    "platform/operations.ts:staffRemovedSeat",
+    (p) => [{ shopId: p.shop.id, bookingId: p.values.emptiedBookingId }],
+  ],
+  [
+    "money/seat-give-back.ts:takeRefundOffSeat",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.emptiedBookingId,
+        from: { checkoutId: p.values.emptiedCheckoutId },
+        cents: 1,
+        operation: "stripe_dashboard_refund",
+      },
+    ],
+  ],
+  [
     "money/seat-fare.ts:seatFareCovered",
     (p) => [{ shopId: p.shop.id, bookingId: p.values.depositBookingId, seat: null }],
   ],
@@ -275,15 +295,6 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
       [{ bookingId: p.values.checkoutBookingId }, { bookingId: p.values.depositBookingId }],
       [],
-    ],
-  ],
-  [
-    "money/seat-checkouts.ts:stripeHeldAfterRefund",
-    (p) => [
-      p.shop.id,
-      { bookingId: p.values.checkoutBookingId, amountCents: 100_000, manualHeldCents: 0 },
-      "00000000-0000-4000-8000-000000000000",
-      100_000,
     ],
   ],
   [

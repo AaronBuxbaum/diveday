@@ -1,3 +1,5 @@
+import type { PaymentStatusValue } from "@/lib/money/payment-source";
+
 export const SEAT_SOURCE_KINDS = [
   "checkout",
   "order",
@@ -74,7 +76,38 @@ export function heldBySeatSource(newestFirst: readonly SeatSourceEntry[]): Map<s
 }
 
 export function seatHeldCents(newestFirst: readonly SeatSourceEntry[]): number {
+  return totalCents(heldBySeatSource(newestFirst));
+}
+
+export function totalCents(held: ReadonlyMap<string, number>): number {
   let cents = 0;
-  for (const held of heldBySeatSource(newestFirst).values()) cents += held;
+  for (const each of held.values()) cents += each;
   return cents;
+}
+
+export function receiptId(from: ReceiptSource): string {
+  return "checkoutId" in from ? from.checkoutId : from.orderId;
+}
+
+type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
+
+export function statusAfterFailedRefund(
+  newestFirst: readonly SeatEntry[],
+  back: { from: ReceiptSource; tookBack: number },
+): PaymentStatusValue {
+  const [current] = newestFirst;
+  if (current?.status === "paid" || current?.status === "deposit_paid") return current.status;
+  const decidedAt = newestFirst.findIndex((entry) => entry.sourceKind === "decision");
+  const sinceDecision = decidedAt === -1 ? newestFirst : newestFirst.slice(0, decidedAt);
+  const held = heldBySeatSource(newestFirst);
+  const returnedTo = receiptId(back.from);
+  held.set(returnedTo, (held.get(returnedTo) ?? 0) + back.tookBack);
+  const somethingStillReturned = sinceDecision.some(
+    ({ checkoutId, orderId, sourceHeldCents }) =>
+      (sourceHeldCents ?? 0) > (held.get(checkoutId ?? orderId ?? "hand") ?? 0),
+  );
+  const receipt = sinceDecision.find(
+    ({ status }) => status === "paid" || status === "deposit_paid",
+  );
+  return receipt && !somethingStillReturned ? receipt.status : "partly_refunded";
 }

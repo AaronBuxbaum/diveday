@@ -1,13 +1,16 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import type { PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents } from "@/db/schema";
 import {
+  heldBySeatSource,
   lineWithoutReceipt,
   namesReceipt,
   type ReceiptSource,
   receiptColumns,
   receiptHeldCents,
   type SeatSourceChange,
+  type SeatSourceEntry,
   type SeatSourceLine,
   seatHeldCents,
 } from "@/lib/money/seat-source";
@@ -42,18 +45,48 @@ const lineColumns = {
   sourceHeldCents: bookingPaymentEvents.sourceHeldCents,
 };
 
-async function seatCentsWith(db: DbExecutor, seat: Seat, line: SeatSourceLine): Promise<number> {
+type SeatEntry = SeatSourceEntry & { bookingId: string; status: PaymentStatus };
+
+async function entriesBySeat(
+  db: DbExecutor,
+  shopId: string,
+  bookingIds: readonly string[],
+): Promise<Map<string, SeatEntry[]>> {
   const newestFirst = await db
-    .select(lineColumns)
+    .select({
+      ...lineColumns,
+      bookingId: bookingPaymentEvents.bookingId,
+      status: bookingPaymentEvents.status,
+    })
     .from(bookingPaymentEvents)
     .where(
       and(
-        eq(bookingPaymentEvents.shopId, seat.shopId),
-        eq(bookingPaymentEvents.bookingId, seat.bookingId),
+        eq(bookingPaymentEvents.shopId, shopId),
+        inArray(bookingPaymentEvents.bookingId, [...bookingIds]),
       ),
     )
     .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
-  return seatHeldCents([line, ...newestFirst]);
+  return Map.groupBy(newestFirst, (entry) => entry.bookingId);
+}
+
+export async function seatEntriesNewestFirst(
+  db: DbExecutor,
+  { shopId, bookingId }: Seat,
+): Promise<SeatEntry[]> {
+  return (await entriesBySeat(db, shopId, [bookingId])).get(bookingId) ?? [];
+}
+
+export async function heldOnSeats(
+  db: DbExecutor,
+  shopId: string,
+  bookingIds: readonly string[],
+): Promise<Map<string, Map<string, number>>> {
+  const entries = await entriesBySeat(db, shopId, bookingIds);
+  return new Map([...entries].map(([bookingId, newest]) => [bookingId, heldBySeatSource(newest)]));
+}
+
+export async function heldOnSeat(db: DbExecutor, seat: Seat): Promise<Map<string, number>> {
+  return heldBySeatSource(await seatEntriesNewestFirst(db, seat));
 }
 
 export async function seatSourceLine(
@@ -69,6 +102,6 @@ export async function seatSourceLine(
   return {
     line,
     moved: sourceHeldCents !== before,
-    seatCents: "holds" in change ? await seatCentsWith(db, seat, line) : null,
+    seatCents: seatHeldCents([line, ...(await seatEntriesNewestFirst(db, seat))]),
   };
 }

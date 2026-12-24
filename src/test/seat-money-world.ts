@@ -1,6 +1,11 @@
 import { and, eq, inArray, sum } from "drizzle-orm";
 import { vi } from "vitest";
-import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
+import {
+  cancelBooking,
+  createBooking,
+  createBookingParty,
+  restoreBooking,
+} from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
 import {
@@ -94,6 +99,11 @@ export type MoneyBooks = {
 
 export type MoneyWorld = Awaited<ReturnType<typeof openMoneyWorld>>;
 
+const diver = (name: SeatName) => ({
+  fullName: `${name} money`,
+  email: `${name}.money@example.com`,
+});
+
 const intentOf = (name: ChargeName) => `pi_seat_money_${name}`;
 const sessionOf = (name: ChargeName) => (name === "invoice" ? INVOICE : `cs_seat_money_${name}`);
 const chargeNamed = (ref: string | null) => CHARGES.find((name) => sessionOf(name) === ref) ?? null;
@@ -148,8 +158,7 @@ export async function openMoneyWorld(
       actor: "staff" as const,
       shopId,
       tripId,
-      fullName: `${name} money`,
-      email: `${name}.money@example.com`,
+      ...diver(name),
     })),
   );
   if (!party.ok) throw new Error(party.reason);
@@ -309,6 +318,11 @@ export async function openMoneyWorld(
       advanceClock();
       const outcome = await restoreBooking(on, shopId, seatIds[seat]);
       if (outcome !== "restored") throw new Error(`seat not put back: ${outcome}`);
+    },
+    rebook: async (on: AppDb, seat: SeatName) => {
+      advanceClock();
+      const again = await createBooking(on, { actor: "staff", shopId, tripId, ...diver(seat) });
+      if (!again.ok || again.bookingId !== seatIds[seat]) throw new Error("seat not booked again");
     },
     returnAfterCancel: async (on: AppDb, seat: SeatName) => {
       advanceClock();

@@ -5,6 +5,7 @@ import {
   createBooking,
   createBookingParty,
   moveBooking,
+  restoreBooking,
 } from "@/db/bookings/bookings";
 import {
   markCheckoutPaidBySessionId,
@@ -23,7 +24,13 @@ import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, type OrderLineItemKind, orders, shops } from "@/db/schema";
+import {
+  bookings,
+  type OrderLineItemKind,
+  orders,
+  paymentOperationIntents,
+  shops,
+} from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { markOwedCancellationReturned } from "@/features/money/owed-cancellation-refunds";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
@@ -37,7 +44,6 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { setBookingPayment } from "@/test/seat-payment";
-import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { getMonthlyReport } from "./store";
 
@@ -389,7 +395,7 @@ const diverOfSeat = async () => {
   return booking.personId;
 };
 
-async function buyPackage() {
+async function buyPackage(divesAfter = DIVES) {
   const personId = await diverOfSeat();
   const pkg = await createDivePackage(ctx.db, {
     shopId: ctx.shop.id,
@@ -423,7 +429,7 @@ async function buyPackage() {
     stripeInvoiceId: invoiceIdOf(created.order),
     amountPaidCents: created.order.totalCents,
   });
-  expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(DIVES);
+  expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(divesAfter);
 }
 
 async function anotherAugustDay() {
@@ -651,13 +657,117 @@ describe("a seat given everything back whose refund then failed", () => {
     expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: FARE });
   });
 
-  it("brings in a desk invoice that never reached the partly refunded seat", async () => {
-    sourcesDisagreeBecause("a desk invoice misses the seat");
+  it("puts back only what the refund took, not a desk invoice the seat never got", async () => {
     const order = await invoice({ trip_fee: BALANCE }, 0);
     await payInvoiceOnline(order);
     await refundInDashboard(order.id, 1_000);
     await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
     await refundFails(order.id, 1_000);
-    expect(await held()).toBe(BALANCE + GEAR);
+    expect(await held()).toBe(BALANCE);
+  });
+});
+
+describe("a dive package beside money the seat already holds", () => {
+  const divesSpent = () => countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat);
+  const payment = () => getBookingPayment(ctx.db, ctx.shop.id, seat);
+  const cancelAndPutBack = async () => {
+    await cancelSeat();
+    expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
+    advanceClock();
+  };
+
+  it("spends no dive on a fare paid in cash, however the seat is put back", async () => {
+    await buyPackage();
+    await cancelAndPutBack();
+    expect(await divesSpent()).toBeGreaterThan(0);
+    await cancelAndPutBack();
+    await payCash();
+    const dives = await countSpendableDives(ctx.db, ctx.shop.id, await diverOfSeat());
+    await buyPackage(dives + DIVES);
+    for (const putBack of [cancelAndPutBack, () => cancelSeat().then(rebookSeat)]) {
+      await putBack();
+      expect(await payment()).toMatchObject({ status: "paid", amountCents: FARE, provider: null });
+      expect(await divesSpent()).toBe(0);
+    }
+    expect(await august()).toEqual(CASH_ALONE);
+  });
+
+  it("spends no dive on a waived fare", async () => {
+    await buyPackage();
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "waived",
+      currency: "usd",
+    });
+    await cancelAndPutBack();
+    expect(await payment()).toMatchObject({ status: "waived" });
+    expect(await divesSpent()).toBe(0);
+  });
+
+  it("pays the fare beside money for gear alone, which stays, until the seat is given up", async () => {
+    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
+    expect(await payment()).toMatchObject({ status: "deposit_paid", amountCents: GEAR });
+    await buyPackage();
+    await cancelAndPutBack();
+    expect(await payment()).toMatchObject({ status: "paid", amountCents: GEAR });
+    expect(await divesSpent()).toBeGreaterThan(0);
+    expect(await august()).toEqual({ revenueCents: GEAR, taxCents: 0, passThroughCents: 0 });
+
+    await cancelSeat();
+    expect(await payment()).toMatchObject({ status: "deposit_paid", amountCents: GEAR });
+    expect(await divesSpent()).toBe(0);
+  });
+});
+
+describe("a seat handed back in cash, booked again and paid online", () => {
+  it("reads paid and is counted, with nothing for staff to place", async () => {
+    await payDeposit();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payDeposit();
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "deposit_paid",
+      provider: "stripe",
+    });
+    expect(await august()).toEqual(DEPOSIT_ALONE);
+    await payBalanceOnline();
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({ status: "paid" });
+    expect(await august()).toEqual(WHOLE_FARE);
+    expect(
+      await ctx.db
+        .select()
+        .from(paymentOperationIntents)
+        .where(eq(paymentOperationIntents.status, "started")),
+    ).toEqual([]);
+  });
+
+  it("still asks for the rest when an invoice handed back had covered it", async () => {
+    await payInvoiceOnline(await invoice({ trip_fee: BALANCE }, 0));
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payDeposit();
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "deposit_paid",
+      amountCents: DEPOSIT_CHARGED,
+    });
+    await payInvoiceOnline(await invoice({ trip_fee: BALANCE }, 0));
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "paid",
+      amountCents: DEPOSIT_CHARGED + BALANCE,
+    });
+  });
+
+  it("still waits for staff when the seat was never booked again", async () => {
+    await payDeposit();
+    await cancelSeat();
+    await handBackByHand();
+    await payInvoiceOnline(await invoice({ trip_fee: BALANCE }, 0));
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "refunded",
+      amountCents: 0,
+    });
   });
 });

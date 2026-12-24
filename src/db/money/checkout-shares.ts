@@ -85,8 +85,12 @@ export const checkoutStillHoldsSeatMoney =
     asBoolean,
   );
 
+export function handedBackSince(paidBy: SQL): SQL {
+  return sql`exists (select 1 from booking_payment_events returned where returned.shop_id = ${bookings.shopId} and returned.booking_id = ${bookings.id} and returned.source_kind = 'decision' and returned.status = 'refunded' and exists (select 1 from booking_payment_events before where before.shop_id = returned.shop_id and before.booking_id = returned.booking_id and before.seq < returned.seq and ${paidBy} in (before.checkout_id, before.order_id)) and not exists (select 1 from booking_payment_events later where later.shop_id = returned.shop_id and later.booking_id = returned.booking_id and later.seq > returned.seq and ${paidBy} in (later.checkout_id, later.order_id)))`;
+}
+
 export const fareTakenByCheckouts = (landingSessionId?: string | null) =>
-  sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and (${checkoutPaidThisSeat} or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;
+  sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and ((${checkoutPaidThisSeat} and not ${handedBackSince(sql`${fareCheckouts.id}`)}) or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;
 
 const seatShareNotAllReturned = sql`(${checkoutBookingsOfEitherPurpose.refundedToSeatCents} = 0 or ${checkoutBookingsOfEitherPurpose.refundedToSeatCents} + 1 < ${seatShare(checkoutChargedCents)})`;
 

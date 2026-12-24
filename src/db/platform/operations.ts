@@ -1,5 +1,17 @@
 // file-length-ok: over the limit when the rule was set
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+} from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
 import { inLongList } from "@/db/platform/query-helpers";
@@ -898,6 +910,32 @@ export async function recordSeatChange(
     subjectPersonId: seat.personId,
     entry: movedOut ? { code, diver, turnedAway: "yes" } : { code, diver },
   });
+}
+
+export async function staffRemovedSeat(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [removed] = await db
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, activityEvents.bookingId), eq(bookings.shopId, activityEvents.shopId)),
+    )
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.bookingId, bookingId),
+        eq(activityEvents.code, "booking_removed"),
+        or(
+          isNull(bookings.seatReopenedAt),
+          gte(activityEvents.occurredAt, bookings.seatReopenedAt),
+        ),
+      ),
+    )
+    .limit(1);
+  return removed !== undefined;
 }
 
 /** A system-written line: no actor, `system_reason` instead; null for another shop's departure. */

@@ -51,6 +51,10 @@ describe("what a checkout still holds for a seat", () => {
     expect(await held(crypto.randomUUID())).toBe(0);
   });
 
+  it("answers nothing when asked about no seat", async () => {
+    expect(await sharesNotReturnedToSeats(ctx.db, ctx.shop.id, [])).toEqual([]);
+  });
+
   it("is never more than the charge has left after refunds", async () => {
     await refunded(checkout.totalCents - 500);
     expect(await held()).toBe(500);

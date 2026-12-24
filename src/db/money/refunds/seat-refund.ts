@@ -1,3 +1,4 @@
+import { and, eq, inArray } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { heldForSeatByCheckout } from "@/db/money/checkout-shares";
@@ -8,9 +9,12 @@ import {
   resolvePaymentOperation,
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
-import { sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
+import { heldOnSeat } from "@/db/money/seat-sources";
 import type { BookingPayment, PaymentEventOperation } from "@/db/schema";
+import { fareCheckouts } from "@/db/schema";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { isUuid } from "@/lib/platform/uuid";
 import {
   type BookingRefundDecision,
   claimBookingRefund,
@@ -38,34 +42,34 @@ export async function nextSourceToRefund(
   payment: BookingPayment & { providerRef: string; amountCents: number },
 ): Promise<SeatRefundSource | null> {
   const { shopId, bookingId, providerRef, amountCents } = payment;
-  const paidBy = await sourcesThatPaidSeat(tx, shopId, bookingId);
-  if (paidBy.checkouts.length + paidBy.invoiceIds.length < 2) {
-    const paying = paidBy.checkouts.find((checkout) => checkout.stripeSessionId === providerRef);
+  const held = [...(await heldOnSeat(tx, { shopId, bookingId }))].filter(([, cents]) => cents > 0);
+  const sessions = await sessionsOfCheckouts(
+    tx,
+    shopId,
+    held.map(([source]) => source),
+  );
+  const holding: (StillHeld & { checkoutId: string })[] = [];
+  for (const [checkoutId, onSeatCents] of held) {
+    const stripeSessionId = sessions.get(checkoutId);
+    if (!stripeSessionId) continue;
+    const onChargeCents = await heldForSeatByCheckout(tx, { shopId, bookingId, checkoutId });
+    holding.push({
+      checkoutId,
+      providerRef: stripeSessionId,
+      amountCents: Math.min(onSeatCents, onChargeCents),
+    });
+  }
+  if (held.length < 2) {
     return {
       refundCents: amountCents,
-      providerRef,
-      checkoutId: paying?.id ?? null, // mutation-ok: an id is never empty, so ?? and || agree
+      providerRef: holding[0]?.providerRef ?? providerRef,
+      checkoutId: holding[0]?.checkoutId ?? null, // mutation-ok: an id is never empty, so ?? and || agree
       stillHeld: null,
     };
   }
-  const holding: (StillHeld & { checkoutId: string })[] = [];
-  for (const checkout of paidBy.checkouts) {
-    const heldCents = await heldForSeatByCheckout(tx, {
-      shopId,
-      bookingId,
-      checkoutId: checkout.id,
-    });
-    if (heldCents) {
-      holding.push({
-        amountCents: heldCents,
-        providerRef: checkout.stripeSessionId,
-        checkoutId: checkout.id,
-      });
-    }
-  }
-  if (holding.reduce((sum, source) => sum + source.amountCents, 0) !== amountCents) return null;
+  const addsUp = holding.reduce((sum, source) => sum + source.amountCents, 0) === amountCents;
   const next = holding.find((source) => source.providerRef === providerRef) ?? holding[0]; // mutation-ok: a found source is an object, so ?? and || agree
-  if (!next) return null; // mutation-ok: what is held added up to the seat, so there is a source
+  if (!next || !addsUp) return null;
   const other = holding.find((source) => source !== next);
   return {
     refundCents: next.amountCents,
@@ -75,6 +79,16 @@ export async function nextSourceToRefund(
       ? { amountCents: amountCents - next.amountCents, providerRef: other.providerRef }
       : null,
   };
+}
+
+async function sessionsOfCheckouts(tx: AppTransaction, shopId: string, sources: string[]) {
+  const checkouts = await tx
+    .select({ id: fareCheckouts.id, stripeSessionId: fareCheckouts.stripeSessionId })
+    .from(fareCheckouts)
+    .where(
+      and(eq(fareCheckouts.shopId, shopId), inArray(fareCheckouts.id, sources.filter(isUuid))),
+    );
+  return new Map(checkouts.map((checkout) => [checkout.id, checkout.stripeSessionId]));
 }
 
 export type SeatRefundResult =
@@ -136,20 +150,25 @@ export async function refundSeat<Outcome extends { status: string }>(
       await lockCheckout(tx, input.shopId, plan.checkoutId); // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
-      await setSeatSource(tx, {
-        source: plan.checkoutId
-          ? { from: { checkoutId: plan.checkoutId }, gaveBack: plan.refundCents }
-          : { from: "decision" },
-        shopId: input.shopId,
-        bookingId: input.bookingId,
-        status: plan.stillHeld ? "partly_refunded" : "refunded",
-        amountCents: plan.stillHeld?.amountCents ?? 0, // mutation-ok: a refunded seat is stored as 0 whatever is passed
-        currency: plan.currency,
-        provider: "stripe",
-        providerRef: plan.stillHeld?.providerRef ?? result.refundId ?? plan.providerRef,
-        note: entry.note,
-        operation: entry.operation,
-      });
+      const seat = { shopId: input.shopId, bookingId: input.bookingId, ...entry };
+      const providerRef = plan.stillHeld?.providerRef ?? result.refundId ?? plan.providerRef;
+      if (plan.checkoutId) {
+        await takeRefundOffSeat(tx, {
+          ...seat,
+          from: { checkoutId: plan.checkoutId },
+          cents: plan.refundCents,
+          pointsAt: { provider: "stripe", providerRef },
+        });
+      } else {
+        await setSeatSource(tx, {
+          ...seat,
+          source: { from: "decision" },
+          status: "refunded",
+          currency: plan.currency,
+          provider: "stripe",
+          providerRef,
+        });
+      }
       // After the seat, never before it: the seat-then-checkout order.
       await countCheckoutRefund(tx, plan, input.bookingId);
     });

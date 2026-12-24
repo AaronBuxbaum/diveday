@@ -184,8 +184,11 @@ it("takes a deposit off a seat once when its refund failed and was sent again", 
     occurredAt: nowDate(),
   });
   advanceClock();
-  await dashboardRefund(DEPOSIT);
-  await matchParkedTo(sam);
+  const heldByPat = (await getBookingPayment(ctx.db, ctx.shop.id, pat))?.amountCents;
 
+  expect(await dashboardRefund(DEPOSIT)).toBe("checkout_refunded");
+
+  expect(await listUnattributedRefunds(ctx.db, ctx.shop.id)).toEqual([]);
   expect(await heldBySam()).toBe(BALANCE);
+  expect((await getBookingPayment(ctx.db, ctx.shop.id, pat))?.amountCents).toBe(heldByPat);
 });
