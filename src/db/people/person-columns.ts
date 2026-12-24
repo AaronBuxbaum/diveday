@@ -19,8 +19,7 @@
 import { getColumns, getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
-import { TABLE_FACTS } from "@/db/schema/facts";
-import type { PersonRowsOf } from "@/db/schema/facts/table-facts";
+import { type PersonRow, TABLE_FACTS } from "@/db/schema/facts";
 
 type PersonColumnKind = "subject" | "actor" | "crew" | "login";
 type PersonColumnMerge = "move" | "refuse" | "leave" | "delete";
@@ -52,11 +51,9 @@ export type PersonColumn = {
   exportWhy?: string;
 };
 
-type Row = PersonRowsOf<typeof schema, typeof TABLE_FACTS>;
-
 type StatedFate = Omit<PersonColumn, "table" | "column">;
 
-function personRows(): Row[];
+function personRows(): PersonRow[];
 function personRows(): PersonColumn[] {
   const exported = new Map<string, unknown>(Object.entries(schema));
   return Object.entries(TABLE_FACTS).flatMap(([identifier, facts]) => {
@@ -83,10 +80,13 @@ const rows = personRows();
 /** The registry, in the order the merge and the erasure walk it. */
 export const PERSON_COLUMNS: readonly PersonColumn[] = rows;
 
-export type MovedPersonTable = Extract<Row, { merge: "move" }>["table"];
-export type RefusedPersonTable = Extract<Row, { merge: "refuse"; withoutShop?: never }>["table"];
-export type RefusedPersonOnlyTable = Extract<Row, { withoutShop: true }>["table"];
-export type SingletonPersonTable = Extract<Row, { singleton: true }>["table"];
+export type MovedPersonTable = Extract<PersonRow, { merge: "move" }>["table"];
+export type RefusedPersonTable = Extract<
+  PersonRow,
+  { merge: "refuse"; withoutShop?: never }
+>["table"];
+export type RefusedPersonOnlyTable = Extract<PersonRow, { withoutShop: true }>["table"];
+export type SingletonPersonTable = Extract<PersonRow, { singleton: true }>["table"];
 
 /** The tables whose bare `person_id` the merge repoints, in order. */
 export function movedPersonTables(): MovedPersonTable[] {
