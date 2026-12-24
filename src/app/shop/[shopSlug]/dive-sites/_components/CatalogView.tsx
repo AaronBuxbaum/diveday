@@ -41,7 +41,6 @@ const MAP_WORDS = [
  * DiveDay's published site catalog, folded in from its own former route (ADR
  * 20260806-dive-site-catalog-is-a-view).
  */
-// length-ok: over the limit when the rule was set
 export async function CatalogView({
   shopSlug,
   shop,
@@ -86,29 +85,7 @@ export async function CatalogView({
   const locationIsProvided = !!(shop.addressStreet && shop.addressLocality);
 
   if (!locationIsProvided) {
-    return (
-      <StaffPage width="full">
-        <ShopPageHeader title={t("diveSites.catalog.title")} />
-        <SiteLibraryViews
-          shopSlug={shopSlug}
-          current="catalog"
-          carry={{ q: query, difficulty: filters.difficulty, need: filters.need }}
-          t={t}
-        />
-        <EmptyState
-          title={t("diveSites.catalog.locationRequiredTitle")}
-          body={t("diveSites.catalog.locationRequiredDescription")}
-          action={
-            <Link
-              href={`${shopPath(shopSlug, "settings")}?section=address`}
-              className={buttonClass()}
-            >
-              {t("diveSites.catalog.goToSettings")}
-            </Link>
-          }
-        />
-      </StaffPage>
-    );
+    return <CatalogNeedsAddress shopSlug={shopSlug} query={query} filters={filters} t={t} />;
   }
 
   const catalog = await listGlobalDiveSiteTemplates(db, {
@@ -181,51 +158,18 @@ export async function CatalogView({
             diverT={diverT}
           />
           {catalog.templates.length === 0 ? (
-            <EmptyState
-              title={t("diveSites.list.noMatchHeading")}
-              body={t("diveSites.list.noMatchFilteredBody")}
-              action={
-                narrowed || query ? (
-                  <Link
-                    href={siteListHref(back, { view: "catalog" })}
-                    scroll={false}
-                    className={buttonClass({ variant: "secondary" })}
-                  >
-                    {t("diveSites.list.clearFilters")}
-                  </Link>
-                ) : null
-              }
-              className="mt-4"
+            <CatalogNoMatch
+              clearHref={narrowed || query ? siteListHref(back, { view: "catalog" }) : null}
+              t={t}
             />
           ) : null}
-          <ul className="space-y-1">
-            {catalog.templates.map(({ template, version }) => (
-              <LedgerRow
-                key={template.id}
-                id={`template-row-${template.id}`}
-                href={hrefFor({
-                  page: requestedPage > 1 ? requestedPage : undefined,
-                  template: template.slug,
-                })}
-                linkLabel={version.briefing.name}
-                stacked
-                pad="lg"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">{version.briefing.name}</p>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {joinFacts([
-                      version.briefing.locationName,
-                      t("diveSites.catalog.templateVersion", { version: version.version }),
-                    ])}
-                  </p>
-                  {version.briefing.description ? (
-                    <p className="mt-1 text-sm text-muted">{version.briefing.description}</p>
-                  ) : null}
-                </div>
-              </LedgerRow>
-            ))}
-          </ul>
+          <CatalogRows
+            templates={catalog.templates}
+            hrefFor={(template) =>
+              hrefFor({ page: requestedPage > 1 ? requestedPage : undefined, template })
+            }
+            t={t}
+          />
           <Pager
             page={catalog.page}
             pageCount={catalog.pageCount}
@@ -236,5 +180,96 @@ export async function CatalogView({
         </CatalogMapLayout>
       </StaffIntlProvider>
     </StaffPage>
+  );
+}
+
+function CatalogNeedsAddress({
+  shopSlug,
+  query,
+  filters,
+  t,
+}: {
+  shopSlug: string;
+  query: string;
+  filters: SiteListFilters;
+  t: StaffTranslator;
+}) {
+  return (
+    <StaffPage width="full">
+      <ShopPageHeader title={t("diveSites.catalog.title")} />
+      <SiteLibraryViews
+        shopSlug={shopSlug}
+        current="catalog"
+        carry={{ q: query, difficulty: filters.difficulty, need: filters.need }}
+        t={t}
+      />
+      <EmptyState
+        title={t("diveSites.catalog.locationRequiredTitle")}
+        body={t("diveSites.catalog.locationRequiredDescription")}
+        action={
+          <Link
+            href={`${shopPath(shopSlug, "settings")}?section=address`}
+            className={buttonClass()}
+          >
+            {t("diveSites.catalog.goToSettings")}
+          </Link>
+        }
+      />
+    </StaffPage>
+  );
+}
+
+function CatalogRows({
+  templates,
+  hrefFor,
+  t,
+}: {
+  templates: Awaited<ReturnType<typeof listGlobalDiveSiteTemplates>>["templates"];
+  hrefFor: (template: string) => string;
+  t: StaffTranslator;
+}) {
+  return (
+    <ul className="space-y-1">
+      {templates.map(({ template, version }) => (
+        <LedgerRow
+          key={template.id}
+          id={`template-row-${template.id}`}
+          href={hrefFor(template.slug)}
+          linkLabel={version.briefing.name}
+          stacked
+          pad="lg"
+        >
+          <div className="min-w-0">
+            <p className="font-medium">{version.briefing.name}</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {joinFacts([
+                version.briefing.locationName,
+                t("diveSites.catalog.templateVersion", { version: version.version }),
+              ])}
+            </p>
+            {version.briefing.description ? (
+              <p className="mt-1 text-sm text-muted">{version.briefing.description}</p>
+            ) : null}
+          </div>
+        </LedgerRow>
+      ))}
+    </ul>
+  );
+}
+
+function CatalogNoMatch({ clearHref, t }: { clearHref: string | null; t: StaffTranslator }) {
+  return (
+    <EmptyState
+      title={t("diveSites.list.noMatchHeading")}
+      body={t("diveSites.list.noMatchFilteredBody")}
+      action={
+        clearHref ? (
+          <Link href={clearHref} scroll={false} className={buttonClass({ variant: "secondary" })}>
+            {t("diveSites.list.clearFilters")}
+          </Link>
+        ) : null
+      }
+      className="mt-4"
+    />
   );
 }
