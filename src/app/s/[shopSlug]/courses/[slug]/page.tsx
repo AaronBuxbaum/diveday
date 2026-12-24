@@ -129,14 +129,7 @@ export default async function CoursePage({
   // Every `{depth18}` in the shop's own prose becomes "18 meters" or "60 feet" here, once, before
   // anything reads a field — a component that reached past this for `stored.overview` would be
   // publishing the raw marker.
-  const openWater =
-    locale === "es-ES"
-      ? withLocalizedOpenWaterTemplateCopy(stored, {
-          certificationFees: t("course.templateCopy.openWaterCertificationFees"),
-          elearningQuestion: t("course.templateCopy.openWaterElearningQuestion"),
-          elearningAnswer: t("course.templateCopy.openWaterElearningAnswer"),
-        })
-      : stored;
+  const openWater = locale === "es-ES" ? withLocalizedOpenWaterTemplateCopy(stored, t) : stored;
   const resolved = resolveCourseContentDepths(
     withLocalizedTemplateCopy(openWater, locale),
     courseDepthFormat(t, shop.depthUnit),

@@ -1,4 +1,6 @@
 import { type CalendarEvent, calendarDocument } from "@/features/trips/trip-calendar";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { FeedScope } from "./feed-store";
 import { FEED_REFRESH_MINUTES } from "./feed-token";
 
 /**
@@ -27,20 +29,25 @@ export type FeedTrip = {
 };
 
 /**
- * The words in the document. Passed in rather than imported so this module
- * stays framework-free and so the feed speaks the shop's locale — a Cozumel
- * shop's captain should not get an English "Crew" line in their calendar.
+ * The words in the document. Built from a translator the caller passes, so this module stays
+ * framework-free and the feed speaks the shop's locale: a Cozumel shop's captain should not get an
+ * English "Crew" line in their calendar.
  */
-export type FeedLabels = {
-  // copy-type-ok: there when the rule was set
-  calendarName: string;
-  // copy-type-ok: there when the rule was set
-  crew: string;
-  // copy-type-ok: there when the rule was set
-  course: string;
-  // copy-type-ok: there when the rule was set
-  day: (dayNumber: number) => string;
-};
+export function feedLabels(
+  t: StaffTranslator,
+  { shop, scope }: { shop: string; scope: FeedScope },
+) {
+  return {
+    calendarName: t(scope === "shop_trips" ? "feed.shopTripsName" : "feed.assignmentsName", {
+      shop,
+    }),
+    crew: t("feed.crew"),
+    course: t("feed.course"),
+    day: (dayNumber: number) => t("feed.day", { number: dayNumber }),
+  };
+}
+
+export type FeedLabels = ReturnType<typeof feedLabels>;
 
 /**
  * A UID must be stable for the life of the event and unique across the
