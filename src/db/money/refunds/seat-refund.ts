@@ -44,7 +44,7 @@ export async function nextSourceToRefund(
     return {
       refundCents: amountCents,
       providerRef,
-      checkoutId: paying?.id ?? null,
+      checkoutId: paying?.id ?? null, // mutation-ok: an id is never empty, so ?? and || agree
       stillHeld: null,
     };
   }
@@ -132,8 +132,8 @@ export async function refundSeat<Outcome extends { status: string }>(
     // local payment-row update below that could still fail (CR-005).
     if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
     await db.transaction(async (tx) => {
-      await lockSeatsInOrder(tx, [input.bookingId]);
-      await lockCheckout(tx, input.shopId, plan.checkoutId);
+      await lockSeatsInOrder(tx, [input.bookingId]); // mutation-ok: a row lock, tested on real Postgres by "holds the seat before the checkout"
+      await lockCheckout(tx, input.shopId, plan.checkoutId); // mutation-ok: a row lock, tested on real Postgres by "writes both seats of one charge"
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
       await setSeatSource(tx, {

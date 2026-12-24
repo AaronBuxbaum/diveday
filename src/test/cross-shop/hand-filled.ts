@@ -293,6 +293,19 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       ],
     ],
   ],
+  [
+    "money/payments.ts:setSeatSource",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        bookingId: p.values.depositBookingId,
+        status: "paid",
+        amountCents: 100,
+        currency: "usd",
+        source: { from: "hand" },
+      },
+    ],
+  ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
   [

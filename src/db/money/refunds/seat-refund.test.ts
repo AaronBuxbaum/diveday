@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "@/db/money/refunds";
-import { checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
+import { bookingPaymentEvents, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import type { RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
@@ -51,7 +51,43 @@ const shopCancels = (two: SeatPaidTwice, provider: ReturnType<typeof fakeCheckou
     provider,
   );
 
+async function newestSource(bookingId: string) {
+  const [entry] = await ctx.db
+    .select({
+      sourceKind: bookingPaymentEvents.sourceKind,
+      checkoutId: bookingPaymentEvents.checkoutId,
+      sourceHeldCents: bookingPaymentEvents.sourceHeldCents,
+    })
+    .from(bookingPaymentEvents)
+    .where(eq(bookingPaymentEvents.bookingId, bookingId))
+    .orderBy(desc(bookingPaymentEvents.seq))
+    .limit(1);
+  return entry;
+}
+
 describe("giving back a seat one charge, or an invoice, paid", () => {
+  it("records the refund against the checkout that paid", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+    await two.pay("deposit");
+    expect((await shopCancels(two, stripeHolding(two).provider)).status).toBe("refunded");
+    expect(await newestSource(two.bookingId)).toEqual({
+      sourceKind: "checkout",
+      checkoutId: two.checkoutIds.deposit,
+      sourceHeldCents: 0,
+    });
+  });
+
+  it("starts the seat's sources again when no checkout paid what went back", async () => {
+    const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id, "invoice");
+    await two.pay("balance");
+    expect((await shopCancels(two, stripeHolding(two).provider)).status).toBe("refunded");
+    expect(await newestSource(two.bookingId)).toEqual({
+      sourceKind: "decision",
+      checkoutId: null,
+      sourceHeldCents: 0,
+    });
+  });
+
   it("returns a lone deposit in one refund", async () => {
     const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
     await two.pay("deposit");
