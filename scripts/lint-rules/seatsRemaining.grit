@@ -1,0 +1,6 @@
+language js
+
+JsBinaryExpression() as $count where {
+  $count <: r"(?s)[A-Za-z0-9_?.]*\.capacity\s*-\s*[A-Za-z0-9_?.]*\.booked",
+  register_diagnostic(span=$count, message="seatsRemaining: ask spotsRemaining(trip) from @/lib/trips/trips for the seats left on a departure. It clamps at zero, so an overbooked boat never reads as a negative count.", severity="error")
+}

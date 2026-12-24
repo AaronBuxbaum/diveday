@@ -96,7 +96,7 @@ export function worthALookList(
       diveSiteId: candidate.diveSite?.id ?? null,
       difficultyLevel: candidate.diveSite?.difficultyLevel ?? null,
       startsAt: candidate.startsAt,
-      seatsOpen: Math.max(candidate.capacity - candidate.booked, 0),
+      seatsOpen: spotsRemaining(candidate),
       requirement: candidate.requirement,
     })),
     timeZone: where.timeZone,

@@ -10,6 +10,7 @@ import type {
   CloseoutDepartureStatus,
   CloseoutPlanChange,
   DayLoadOut,
+  DayLoadOutReading,
   OpenCount,
 } from "@/lib/day/closeout-kinds";
 import { shopDayOf } from "@/lib/day/shop-day";
@@ -182,7 +183,7 @@ export type DayCloseoutState = {
    * Tomorrow's tanks and rental pieces (`dayLoadOut`), read only once every
    * departure today has settled; absent or null otherwise.
    */
-  tomorrow?: DayLoadOut | null;
+  tomorrow?: DayLoadOutReading | null;
 };
 
 /**
@@ -447,7 +448,7 @@ export type EveningClose = {
    */
   allHome: boolean;
   /** Tomorrow's tanks and rental pieces, said once `loadOutDue`; null before then or with no departure tomorrow. */
-  tomorrow: DayLoadOut | null;
+  tomorrow: DayLoadOutReading | null;
 };
 
 /** Join the day's departures to the clock. `departures` covers the whole shop day, so a dawn boat still has a station at night, unlike the forward-looking morning reader. */
@@ -455,7 +456,7 @@ export function assembleEveningClose(
   departures: readonly CloseoutDeparture[],
   now: Date = nowDate(),
   /** `DayCloseoutState.tomorrow`; said once `loadOutDue`. */
-  tomorrow: DayLoadOut | null = null,
+  tomorrow: DayLoadOutReading | null = null,
   carryover?: StationClose,
 ): EveningClose {
   const stations: StationClose[] = departures

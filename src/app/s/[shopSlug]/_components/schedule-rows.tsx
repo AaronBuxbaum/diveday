@@ -23,6 +23,7 @@ import {
   resolveCourseDepths,
   resolveImageAlt,
 } from "@/lib/training/courses";
+import { spotsRemaining } from "@/lib/trips/trips";
 import type { listedDepartureSummaries } from "./schedule-reads";
 import { scheduleRowFact } from "./schedule-row-facts";
 import {
@@ -117,9 +118,9 @@ export function weekLedgerRows({
     // only beside a real seat count it does not fit.
     const capacityText = departed
       ? t("booking.sailedHeading")
-      : !isEmbed && seats.tone !== "full" && trip.capacity - trip.booked < partySize
+      : !isEmbed && seats.tone !== "full" && spotsRemaining(trip) < partySize
         ? t("schedule.filters.partySeats", {
-            count: trip.capacity - trip.booked,
+            count: spotsRemaining(trip),
             party: partySize,
           })
         : seats.text;
@@ -170,7 +171,7 @@ export function weekLedgerRows({
       // Marked, never removed, unless the reader asked for the shorter list
       // — and the word is what gives the dimming a name.
       aboveLevel: aboveStatedLevel.has(trip.id) ? t("schedule.filters.aboveLevelChip") : null,
-      insufficientSeats: !isEmbed && trip.capacity - trip.booked < partySize,
+      insufficientSeats: !isEmbed && spotsRemaining(trip) < partySize,
       capacityText,
       departed,
       capacityTone: departed ? "full" : seats.tone,

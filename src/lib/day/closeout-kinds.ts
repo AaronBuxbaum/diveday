@@ -57,3 +57,5 @@ export type DayLoadOut = {
   tanks: { total: number; air: number; nitrox: number };
   rentalPieces: number;
 };
+
+export type DayLoadOutReading = DayLoadOut | "unread";

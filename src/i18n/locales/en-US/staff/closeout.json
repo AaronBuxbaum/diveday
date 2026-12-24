@@ -89,6 +89,7 @@
     "tanksAir": "{total, plural, one {# tank} other {# tanks}} to fill",
     "pieces": "{count, plural, one {# rental piece} other {# rental pieces}} to pick",
     "departures": "{count, plural, one {# departure} other {# departures}}",
-    "print": "Print tomorrow"
+    "print": "Print tomorrow",
+    "unread": "Tanks and rental pieces couldn’t be loaded."
   }
 }
