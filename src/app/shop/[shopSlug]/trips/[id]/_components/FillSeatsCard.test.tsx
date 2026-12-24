@@ -236,7 +236,9 @@ describe("the wait-list rows", () => {
       "Asked for this day",
     ]);
     expect(screen.getByText("Rescue, not checked")).toHaveClass("text-warning-strong");
-    expect(screen.getByText(/^Offered/)).toBeVisible();
+    expect(
+      screen.getByText(t("trips.whoWantsIn.offeredAgo", { time: t("trips.whoWantsIn.justNow") })),
+    ).toBeVisible();
     const more = container.querySelector("details.group\\/more");
     expect(more).toHaveTextContent(t("trips.whoWantsIn.showMore", { count: 1 }));
     expect(more).toHaveTextContent("Lena Fox");

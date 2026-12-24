@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatShortDate } from "@/lib/time/format";
 import { aRentalFit } from "@/test/diver-profile";
 import type { ReadinessRow } from "@/test/readiness-row";
 import { aRefusedRelease, aSeatReadiness, aSignedRelease } from "@/test/seat-readiness";
@@ -122,6 +123,7 @@ describe("rosterSeat's money and course facts", () => {
 
   it("dates each ticked outline step, with who ticked it when known", () => {
     const at = new Date("2026-08-05T15:00:00Z");
+    const day = formatShortDate(at, "en-US", "America/New_York");
     const seat = seatFacts(asha, {
       readiness,
       given: {
@@ -140,8 +142,8 @@ describe("rosterSeat's money and course facts", () => {
       },
     });
     expect(seat.courseProgress).toEqual([
-      { title: "Pool one", doneLine: "Aug 5 · Ana" },
-      { title: "Pool two", doneLine: "Aug 5" },
+      { title: "Pool one", doneLine: `${day} · Ana` },
+      { title: "Pool two", doneLine: day },
       { title: "Open water", doneLine: null },
     ]);
   });

@@ -149,21 +149,19 @@ describe("withoutAddBand", () => {
 
 describe("the panel's other answers", () => {
   const read = async () => {
-    await userEvent.type(screen.getByLabelText("Names, emails, and phone numbers"), "Ana López");
-    await userEvent.click(screen.getByRole("button", { name: "Read the list" }));
+    await userEvent.type(screen.getByLabelText(staff("trips.pasteList.listLabel")), "Ana López");
+    await userEvent.click(screen.getByRole("button", { name: staff("trips.pasteList.read") }));
   };
 
   it("keeps the form and says why a list was refused", async () => {
     panel(vi.fn(async (): Promise<PasteListState> => ({ step: "refused", reason: "empty" })));
     await read();
     expect(await screen.findByTestId("paste-list-form")).toBeVisible();
-    expect(
-      await screen.findByText(staffTranslator("en-US")("trips.pasteList.refused.empty")),
-    ).toBeTruthy();
+    expect(await screen.findByText(staff("trips.pasteList.refused.empty"))).toBeTruthy();
   });
 
   it("says who is held and who was sent nothing", async () => {
-    const seated = { ok: true, reached: [], held: false } as const;
+    const seated = { ok: true as const, reached: [], held: false };
     panel(
       vi.fn(
         async (): Promise<PasteListState> => ({
@@ -176,10 +174,9 @@ describe("the panel's other answers", () => {
       ),
     );
     await read();
-    const t = staffTranslator("en-US");
     const result = await screen.findByTestId("paste-list-result");
-    expect(result).toHaveTextContent(`Ana López · ${t("trips.pasteList.held")}`);
-    expect(result).toHaveTextContent(`Ben Ortiz · ${t("trips.pasteList.nothingSent")}`);
+    expect(result).toHaveTextContent(`Ana López · ${staff("trips.pasteList.held")}`);
+    expect(result).toHaveTextContent(`Ben Ortiz · ${staff("trips.pasteList.nothingSent")}`);
     expect(screen.queryByTestId("paste-list-refused")).toBeNull();
   });
 });

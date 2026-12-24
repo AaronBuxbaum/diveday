@@ -296,7 +296,7 @@ describe("submitting the payment mark", () => {
       target: { value: "paid" },
     });
     fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
-    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") }));
 
     expect(await screen.findByText(/Payment: Paid/)).toHaveTextContent(
       "Payment: Paid · Refund-eligible until Friday",

@@ -7,7 +7,12 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { aRentalFit } from "@/test/diver-profile";
 import { instance } from "@/test/narrow";
 import { aSeatReadiness, aSignedRelease } from "@/test/seat-readiness";
-import { entry, type RosterFixtureOptions, renderRoster } from "./roster.test-support";
+import {
+  entry,
+  openGuestMenu,
+  type RosterFixtureOptions,
+  renderRoster,
+} from "./roster.test-support";
 
 afterEach(cleanup);
 
@@ -35,7 +40,8 @@ const helpRequest = (over: Partial<TodayHelpRequest> = {}): TodayHelpRequest => 
   tripTitle: "Two-tank reef",
   startsAt: at,
   createdAt: at,
-  updatedAt: at,
+  acknowledgedAt: null,
+  handledAt: null,
   ...over,
 });
 
@@ -160,10 +166,11 @@ describe("the one fix beside each guest", () => {
 describe("the opened guest's facts on file", () => {
   it("says the card, how the release was signed, who co-signed and the last dive", () => {
     const minor = entry("a", "Asha Osei", { dateOfBirth: "2014-01-01" });
-    Object.assign(minor.booking, { lastDivedBand: "within_6_months" });
+    Object.assign(minor.booking, { lastDivedBand: "this_season" });
     const waiver = aSignedRelease({
       completedAt: at,
       signatureMethod: "in_person_attested",
+      guardianSignedAt: at,
       guardianName: "Efua Osei",
       guardianRelationship: "parent",
     });
@@ -195,6 +202,6 @@ describe("the opened guest's facts on file", () => {
     expect(container.querySelector('[data-guest-sheet="notHere"]')).toHaveTextContent(
       "Release it?",
     );
-    expect(container.querySelector("[data-more-menu-panel]")).toHaveTextContent("Not here");
+    expect(openGuestMenu()).toHaveTextContent("Not here");
   });
 });

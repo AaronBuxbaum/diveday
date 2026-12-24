@@ -221,15 +221,17 @@ describe("a course seat's lines, worded by the row", () => {
       actions: { referralStudentAction: () => {}, markCardProcessedAction: () => {} },
     });
     const referral = screen.getByTestId("referral-student");
-    expect(referral).toHaveTextContent(t("trips.roster.referralLine", { date: "Aug 5" }));
+    expect(referral).toHaveTextContent(t("trips.roster.referralLine", { date: "Wed, Aug 5" }));
     expect(referral).toHaveTextContent(t("trips.roster.referralPaperForm"));
     expect(referral).toHaveTextContent(t("trips.roster.referralPaperRecord"));
-    expect(referral).toHaveTextContent(t("trips.roster.referralCollectedLine", { date: "Aug 5" }));
+    expect(referral).toHaveTextContent(
+      t("trips.roster.referralCollectedLine", { date: "Wed, Aug 5" }),
+    );
     expect(
       screen.getByText(
         t("trips.roster.processedLine", {
           agency: t("trips.roster.processedAgencyUnnamed"),
-          date: "Aug 5",
+          date: "Wed, Aug 5",
         }),
       ),
     ).toBeInTheDocument();

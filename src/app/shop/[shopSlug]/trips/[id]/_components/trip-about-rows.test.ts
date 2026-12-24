@@ -298,12 +298,9 @@ describe("what a departure row says about its own trip", () => {
       await given({
         liveBoatClashes: [
           {
-            boatId: "boat-1",
             boatName: "Mantis",
             otherTripId: "other-trip",
             otherTitle: "Night dive",
-            otherStartsAt: new Date("2026-08-28T22:00:00Z"),
-            otherEndsAt: new Date("2026-08-29T01:00:00Z"),
           },
         ],
       }),
