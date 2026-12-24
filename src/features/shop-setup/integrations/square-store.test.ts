@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import { toEmail } from "@/lib/people/email";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { insertShop, insertUserAccount } from "@/test/rows";
@@ -281,7 +282,7 @@ it("scopes real foreign orders and staff before HTTP and reserves a merchant pay
   const otherStaff = await createPerson(db, {
     shopId: otherShop.id,
     fullName: "Other owner",
-    email: "square-other@example.test",
+    email: toEmail("square-other@example.test"),
     phone: null,
     origin: "seed",
     roles: ["owner"],

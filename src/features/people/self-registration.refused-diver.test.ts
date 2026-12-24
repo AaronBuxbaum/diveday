@@ -1,6 +1,7 @@
 import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import "@/test/fake-analytics";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { peopleWithRemoved, shops, waiverRecords } from "@/db/schema";
@@ -90,7 +91,7 @@ describe("a refused diver re-registering on the shop's public sign-up form", () 
     const { personId } = await registerDiverAtShop(db, {
       shopId: shop.id,
       fullName: person.fullName,
-      email: person.email.trim().toLowerCase(),
+      email: toEmail(person.email),
     });
     expect(personId).toBe(person.id);
     sesSend.mockClear();

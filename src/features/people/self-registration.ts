@@ -9,6 +9,7 @@ import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
 import type { RentalFitSizeText } from "@/lib/gear/rental-fit-text";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import type { CourtesyProviders } from "@/lib/messages/notifications";
+import type { Email } from "@/lib/people/email";
 import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/people/self-registration";
 import { nowDate } from "@/lib/time/clock";
 
@@ -46,8 +47,7 @@ export type SelfRegistrationInput = {
   shopId: string;
   fullName: string;
   /**
-   * Already trimmed and lower-cased by the caller, like every
-   * `findOrCreatePerson` caller. **Null for a phone-only walk-in**, who is
+   * **Null for a phone-only walk-in**, who is
    * therefore never matched: an email is what makes a returning diver the
    * *same* diver — sign-once, the cert history and the fit all hang off one
    * person row — and inventing a synthetic address to match on would put a
@@ -58,7 +58,7 @@ export type SelfRegistrationInput = {
    * outcome, and it leaks nothing either: a visitor cannot tell it from the
    * matched case, because both end on the same page.
    */
-  email: string | null;
+  email: Email | null;
   phone?: string;
   certification?: {
     agency: SelfDeclaredAgency;

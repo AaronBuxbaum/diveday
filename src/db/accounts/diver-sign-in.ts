@@ -2,6 +2,7 @@ import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { capabilities, people, peopleWithRemoved } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { toEmailOrNull } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { mintCapability, openCapability, spendCapability } from "./capabilities";
 
@@ -53,7 +54,7 @@ export async function issueDiverSignIn(
   db: DbExecutor,
   input: { shopId: string; email: string; now?: Date },
 ) {
-  const email = input.email.trim().toLowerCase();
+  const email = toEmailOrNull(input.email);
   if (!email) return null;
   const [person] = await db
     .select({
@@ -66,7 +67,7 @@ export async function issueDiverSignIn(
     .where(
       and(
         eq(people.shopId, input.shopId),
-        sql`lower(${people.email}) = ${email}`,
+        eq(people.email, email),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),

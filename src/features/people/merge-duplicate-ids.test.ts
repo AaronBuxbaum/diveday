@@ -50,8 +50,8 @@ describe("the roster's possible-duplicate badges", () => {
     const [mary, , ines] = await divers([
       { fullName: "Mary-Ann O’Brien", dateOfBirth: "1979-11-02" },
       { fullName: "mary ann o'brien", dateOfBirth: "1979-11-02" },
-      { fullName: "Ines Calloway", email: " Ines@Example.org " },
-      { fullName: "I. Calloway", email: "ines@example.org" },
+      { fullName: "Ines Calloway", phone: "+1 305 555 0123" },
+      { fullName: "I. Calloway", phone: "+1 (305) 555-0123" },
       { fullName: "Kai Loa", phone: "+1 305 555 0199" },
     ]);
     expect(await listDiverMergeDuplicateIds(ctx.db, ctx.shop.id, [mary, ines])).toEqual(

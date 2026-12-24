@@ -39,7 +39,7 @@ describe("anonymizeDiver — bounce records", () => {
 
     const diver = await insertPerson(db, shop.id, {
       fullName: "Erased Diver",
-      email: "Erased.Diver@example.org",
+      email: "erased.diver@example.org",
     });
 
     const bounce = {

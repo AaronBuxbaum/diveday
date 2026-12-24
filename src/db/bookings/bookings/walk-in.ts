@@ -2,12 +2,13 @@ import type { DbExecutor } from "@/db/client";
 import { type CreatePersonInput, createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import type { peopleWithRemoved } from "@/db/schema";
+import type { Email } from "@/lib/people/email";
 import type { BookingRequest } from "./types";
 
 /** A walk-in's person row, written after the gates; `deliveryEmail` stays on the seat. */
 export type PendingWalkIn = {
   fullName: string;
-  email: string | null;
+  email: Email | null;
   phone?: string;
   deliveryEmail?: string;
 };

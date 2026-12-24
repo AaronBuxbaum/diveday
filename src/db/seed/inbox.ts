@@ -44,7 +44,7 @@ export async function seedInbox(
       shopId,
       personId: lena.id,
       channel: "email",
-      fromAddress: lena.email.toLowerCase(),
+      fromAddress: lena.email,
       subject: "Re: You're booked",
       body: "Do you rent 5mm suits in a women's medium? The water was colder than I expected last time.",
       receivedAt: hoursFromNow(-48),
@@ -59,7 +59,7 @@ export async function seedInbox(
     personId: lena.id,
     inboundMessageId: lenaMessage?.id ?? null,
     channel: "email",
-    toAddress: lena.email.toLowerCase(),
+    toAddress: lena.email,
     body: "We have women's medium 3mm suits available. You're welcome to bring a thicker suit if you prefer.",
     locale: "en-US",
     sentByPersonId: repliedByPersonId,
@@ -73,7 +73,7 @@ export async function seedInbox(
       shopId,
       personId: priya.id,
       channel: "email",
-      fromAddress: priya.email.toLowerCase(),
+      fromAddress: priya.email,
       // About the seat she holds, today's reef boat (fourth UX review, item
       // 32): the row names that boat, and its "⋯" offers the move. No hour:
       // the boat sails at whatever hour keeps it on today's board.

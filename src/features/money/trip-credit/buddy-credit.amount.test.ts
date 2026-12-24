@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { bookingReferrals, shops, tripCreditEntries } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { refusedBy } from "@/test/other-shop";
@@ -17,7 +18,7 @@ async function referralBackYesterday() {
   const friend = await createPerson(db, {
     shopId: shop.id,
     fullName: "Brought Friend",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });

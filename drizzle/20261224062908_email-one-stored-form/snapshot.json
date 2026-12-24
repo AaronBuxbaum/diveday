@@ -1,0 +1,118 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9a141da2-f620-44a2-8a9e-f8591a6d2653",
+  "prevIds": [
+    "c0b41321-449f-45ef-94b9-af38909152c7",
+    "52ca54c4-b968-4d22-8c74-b96a88fab6bb",
+    "ab9c5187-7a95-4b16-ae22-bf7e5206bc65"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_shop_email_unique"
+      ],
+      "writes": [
+        "s|idx|public.people_shop_email_unique",
+        "n|idx|public.people_shop_email_unique",
+        "e|idx|public.people_shop_email_unique",
+        "n|rel|public.people_shop_email_unique"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.shop_id",
+        "n|col|public.people.email"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "043b2089832a3e94"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "people"
+      ],
+      "writes": [
+        "s|ck|public.people.people_email_canonical",
+        "n|ck|public.people.people_email_canonical",
+        "e|ck|public.people.people_email_canonical",
+        "n|con|public.people.people_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.email"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_accounts"
+      ],
+      "writes": [
+        "s|ck|public.user_accounts.user_accounts_email_canonical",
+        "n|ck|public.user_accounts.user_accounts_email_canonical",
+        "e|ck|public.user_accounts.user_accounts_email_canonical",
+        "n|con|public.user_accounts.user_accounts_email_canonical"
+      ],
+      "reads": [
+        "n|tbl|public.user_accounts",
+        "n|sch|public",
+        "n|col|public.user_accounts.email"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_accounts",
+        "name": "user_accounts_email_canonical",
+        "value": "\"email\" = lower(btrim(\"email\"))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"people_shop_email_unique\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

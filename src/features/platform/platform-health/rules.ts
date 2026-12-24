@@ -1,3 +1,4 @@
+import { toEmail } from "@/lib/people/email";
 import { SCHEDULED_JOBS } from "@/lib/platform/deployment-config";
 
 export const PLATFORM_SIGNALS = [
@@ -141,5 +142,5 @@ export function isPlatformOwner(
   owner: string | null,
 ): boolean {
   if (!owner || !account?.emailVerified) return false;
-  return account.email.trim().toLowerCase() === owner.trim().toLowerCase();
+  return toEmail(account.email) === toEmail(owner);
 }

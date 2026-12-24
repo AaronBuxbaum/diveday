@@ -1,3 +1,4 @@
+import { type Email, toEmailOrNull } from "@/lib/people/email";
 import {
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
@@ -31,7 +32,7 @@ export type PastedPerson = {
   /** From 1, header included. */
   row: number;
   fullName: string;
-  email?: string;
+  email?: Email;
   phone?: string;
   dropped: PastedContactDrop[];
 };
@@ -204,7 +205,7 @@ export function readPastedList(text: string): PasteListRead {
       return;
     }
     const dropped: PastedContactDrop[] = [];
-    const emailCell = columns.email === undefined ? "" : (row[columns.email] ?? "").toLowerCase();
+    const emailCell = toEmailOrNull(columns.email === undefined ? "" : row[columns.email]);
     const email =
       emailCell && diverEmailSchema.safeParse(emailCell).success ? emailCell : undefined;
     if (emailCell && !email) dropped.push("email");

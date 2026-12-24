@@ -14,7 +14,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { asBoolean, asText } from "@/db/platform/sql-values";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   courses,
@@ -166,18 +166,14 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
   // One read for the page. Oldest first, so the first id kept per address is
   // the record the shop has used longest.
   const matches = await db
-    .select({ id: people.id, email: sql`lower(${people.email})`.mapWith(asText) })
+    .select({ id: people.id, email: people.email })
     .from(people)
     .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.anonymizedAt),
-        inArray(sql`lower(${people.email})`, emails),
-      ),
+      and(eq(people.shopId, shopId), isNull(people.anonymizedAt), inArray(people.email, emails)),
     )
     .orderBy(asc(people.createdAt), asc(people.fullName), asc(people.id));
   const byEmail = new Map<string, string>();
-  for (const match of matches) if (!byEmail.has(match.email)) byEmail.set(match.email, match.id);
+  for (const { email, id } of matches) if (email && !byEmail.has(email)) byEmail.set(email, id);
   return rows.map((row) => {
     if (row.personId) return row;
     const email = normalizeEmailAddress(row.email);

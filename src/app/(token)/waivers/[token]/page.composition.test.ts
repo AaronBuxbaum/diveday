@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import "@/test/fake-next-server";
 import { setRequestFirstHandLocale, setRequestLocale } from "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
@@ -92,7 +93,7 @@ async function openLink() {
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "Jordan Waiver",
-    email: `jordan-waiver.${crypto.randomUUID().slice(0, 6)}@example.test`,
+    email: toEmail(`jordan-waiver.${crypto.randomUUID().slice(0, 6)}@example.test`),
     phone: null,
     origin: "waitlist",
   });

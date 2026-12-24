@@ -8,6 +8,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest, openWaiverInThread } from "@/db/waivers/waivers-requests";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
@@ -102,7 +103,7 @@ describe("a seat signed clean before a standing refusal", () => {
     const otherOwner = await createPerson(s.db, {
       shopId: other.id,
       fullName: "Other Owner",
-      email: `${randomUUID()}@example.com`,
+      email: toEmail(`${randomUUID()}@example.com`),
       phone: null,
       origin: "counter",
       roles: ["owner"],

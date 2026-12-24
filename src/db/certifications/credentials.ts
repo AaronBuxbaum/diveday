@@ -6,6 +6,7 @@ import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { demoBypassAccepted } from "@/lib/demo/demo-bypass";
+import { toEmail } from "@/lib/people/email";
 
 export type VerifiedUser = {
   id: string;
@@ -75,7 +76,7 @@ export async function verifyCredentials(
   const [found] = await db
     .select()
     .from(userAccounts)
-    .where(eq(userAccounts.email, email.toLowerCase()))
+    .where(eq(userAccounts.email, toEmail(email)))
     .limit(1);
   const account = found?.status === "active" ? found : undefined;
 

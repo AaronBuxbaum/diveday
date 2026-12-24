@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
@@ -72,7 +73,7 @@ async function openLink() {
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "Jordan Waiver",
-    email: "jordan-waiver@example.test",
+    email: toEmail("jordan-waiver@example.test"),
     phone: null,
     origin: "waitlist",
   });

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
@@ -11,6 +11,7 @@ import {
   shops,
 } from "@/db/schema";
 import { type DiverLocale, isDiverLocale } from "@/i18n/settings";
+import type { Email } from "@/lib/people/email";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { log } from "@/lib/platform/log";
 import { storedPhone } from "./person-phone";
@@ -29,7 +30,7 @@ type NewPersonFields = Partial<
 export type CreatePersonInput = {
   shopId: string;
   fullName: string;
-  email: string | null;
+  email: Email | null;
   /** Already in stored form: the caller ran it through `storedPhone`. */
   phone: string | null;
   /** The door this person came through; written once and never changed. */
@@ -78,8 +79,7 @@ export async function createPerson(
 export type FindOrCreatePersonInput = {
   shopId: string;
   fullName: string;
-  /** Caller must have already trimmed and lower-cased this. */
-  email: string;
+  email: Email;
   /**
    * As the person typed it. Normalised here, not by the caller — see
    * `storedPhone` (src/db/people/person-phone.ts) for why the column may not hold a
@@ -422,19 +422,17 @@ export async function survivingPersonNames(
 }
 
 /**
- * The shop's live person at this address, or null. Case-insensitive on both
- * sides to mirror the `lower(email)` unique index (`people_shop_email_unique`),
- * so a caller need not normalise first. The one copy: `inviteStaffMember`
- * (staff-accounts.ts) reads through it too.
+ * The shop's live person at this address, or null. The one copy:
+ * `inviteStaffMember` (staff-accounts.ts) reads through it too.
  */
-export async function selectActivePersonByEmail(tx: DbExecutor, shopId: string, email: string) {
+export async function selectActivePersonByEmail(tx: DbExecutor, shopId: string, email: Email) {
   const [row] = await tx
     .select()
     .from(peopleWithRemoved)
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
-        sql`lower(${peopleWithRemoved.email}) = lower(${email})`,
+        eq(peopleWithRemoved.email, email),
         isNull(peopleWithRemoved.deletedAt),
       ),
     )

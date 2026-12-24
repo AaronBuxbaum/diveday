@@ -11,6 +11,7 @@ import {
   capabilityExpiry,
   personPurposesThatMerge,
 } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 import { ADDRESS, capabilitySubjects, subjectFor } from "@/test/capability-subjects";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
@@ -271,8 +272,14 @@ describe("a purpose that supersedes per shop", () => {
       timezone: "UTC",
     });
     const ownerIn = async (shopId: string, email: string) =>
-      (await findOrCreatePerson(db, { shopId, fullName: "Dock Owner", email, origin: "counter" }))
-        .person.id;
+      (
+        await findOrCreatePerson(db, {
+          shopId,
+          fullName: "Dock Owner",
+          email: toEmail(email),
+          origin: "counter",
+        })
+      ).person.id;
     const purpose = "dock_board" as const;
     const elsewhere = await issueCapability(db, {
       purpose,
@@ -824,7 +831,7 @@ describe("the e2e fleet's links", () => {
     const { person } = await findOrCreatePerson(db, {
       shopId: shop.id,
       fullName: "Dock Owner",
-      email: "dock-owner-capability@example.com",
+      email: toEmail("dock-owner-capability@example.com"),
       origin: "counter",
     });
     vi.stubEnv("DATABASE_URL", "");

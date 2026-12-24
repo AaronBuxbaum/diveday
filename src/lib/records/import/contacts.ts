@@ -1,5 +1,6 @@
 import type { SizedRentalKind } from "@/lib/gear/rentals";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import { toEmailOrNull } from "@/lib/people/email";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 import { trimmedOrNull } from "@/lib/platform/text";
 import { partitionImportRows } from "@/lib/records/import-identity";
@@ -654,9 +655,8 @@ export function prepareContactImport(
     const last = trimmedOrNull(at(cells, "last_name"));
     const fullName = full ?? [first, last].filter(Boolean).join(" ").trim();
 
-    let email = trimmedOrNull(at(cells, "email"));
+    let email = toEmailOrNull(at(cells, "email"));
     if (email) {
-      email = email.toLowerCase();
       if (!EMAIL_SHAPE.test(email)) {
         issues.push({
           level: "warning",

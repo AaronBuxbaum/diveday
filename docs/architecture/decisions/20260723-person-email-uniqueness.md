@@ -120,3 +120,9 @@ notice short of staff spotting a duplicate on the roster.
   specifically so a losing race rolls back only its own insert rather than aborting the caller's
   whole enclosing transaction — verified by reading `drizzle-orm`'s session implementation, not by
   a test that can exercise real concurrent connections.
+- **Amended 2026-12-24 (an address has one stored form):** `people.email` and `user_accounts.email`
+  hold the trimmed, lower-cased address and a CHECK on each column refuses anything else
+  (`people_email_canonical`, `user_accounts_email_canonical`). The unique index is therefore on the
+  plain columns, `(shop_id, email)`, and readers compare with `=`. `createPerson` and
+  `findOrCreatePerson` take the `Email` type (`src/lib/people/email.ts`), so an address nobody
+  normalised does not compile.

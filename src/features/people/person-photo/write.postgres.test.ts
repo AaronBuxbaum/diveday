@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
@@ -137,7 +138,7 @@ describePostgres("private photo lifecycle races", () => {
 
   it("serializes with the account-then-person locks of real sign-in", async () => {
     const f = await fixture();
-    const issued = await issueMagicSignIn(f.pg.db, "owner@example.org");
+    const issued = await issueMagicSignIn(f.pg.db, toEmail("owner@example.org"));
     if (!issued) throw new Error("sign-in link missing");
     let release!: () => void;
     let entered!: () => void;

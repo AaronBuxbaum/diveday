@@ -3,6 +3,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import { router } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
@@ -28,7 +29,7 @@ const PREVIEW: PasteListState = {
     {
       row: 1,
       fullName: "Ana López",
-      email: "ana@example.com",
+      email: toEmail("ana@example.com"),
       dropped: [],
       candidates: [
         {

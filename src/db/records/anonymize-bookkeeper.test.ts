@@ -42,7 +42,7 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
     if (!owner) throw new Error("expected the seeded owner");
     const diver = await insertPerson(db, shop.id, {
       fullName: "Bea Books",
-      email: "Bea@Example.com",
+      email: "bea@example.com",
     });
     const now = new Date("2026-10-15T12:00:00Z");
     await setBookkeeper(db, {

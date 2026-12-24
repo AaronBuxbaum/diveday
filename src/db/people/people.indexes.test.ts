@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
+import { toEmail } from "@/lib/people/email";
 import { seededShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 import { thrownViolation, whileViolating, withRacingWriter } from "@/test/unique-violation";
@@ -9,7 +10,7 @@ const OTHER = "people_shop_id_id_unique";
 const input = (shopId: string) => ({
   shopId,
   fullName: "Nora Quinn",
-  email: "nora.race@example.com",
+  email: toEmail("nora.race@example.com"),
   origin: "counter" as const,
 });
 

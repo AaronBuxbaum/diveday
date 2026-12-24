@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { shops, userAccounts } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { previewComputerFiles } from "./store";
 export const file = (id = "one", depth = "20") => ({
   name: "private.csv",
@@ -17,7 +18,7 @@ export async function computerFixture(db: AppDb) {
   const actor = await createPerson(db, {
     shopId: shop.id,
     fullName: "Staff",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "seed",
     roles: ["owner"],

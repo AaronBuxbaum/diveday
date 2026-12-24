@@ -1,5 +1,6 @@
 import type { DiveSpecialty } from "@/db/schema";
 import type { SizedRentalKind } from "@/lib/gear/rentals";
+import type { Email } from "@/lib/people/email";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ImportAgency, ImportField, ImportLevel } from "./fields";
 
@@ -202,7 +203,7 @@ export type PreparedRow = {
   /** 1-based row number in the file body (header is not counted). */
   rowNumber: number;
   fullName: string;
-  email: string | null;
+  email: Email | null;
   phone: string | null;
   /** Only ever a real, plausible calendar date — an unusable one is dropped with a warning. */
   dateOfBirth: string | null;

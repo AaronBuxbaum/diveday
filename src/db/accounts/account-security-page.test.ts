@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -32,7 +33,7 @@ describe("getAccountSecurityPage", () => {
     const person = await createPerson(ctx.db, {
       shopId: ctx.shop.id,
       fullName: "Nora No Account",
-      email: "no-account@demo.invalid",
+      email: toEmail("no-account@demo.invalid"),
       phone: null,
       origin: "waitlist",
     });

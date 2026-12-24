@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { registerDiverAtShop } from "@/features/people/self-registration";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { commitContactImport } from "@/test/words-wiring";
@@ -84,7 +86,7 @@ describe("people.phone is E.164 on write", () => {
       origin: "counter",
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email,
+      email: toEmail(email),
       phone: bare,
     });
     expect(created).toBe(true);
@@ -131,7 +133,7 @@ describe("people.phone is E.164 on write", () => {
     const withEmail = await registerDiverAtShop(db, {
       shopId: shop.id,
       fullName: "Ines Oyelaran",
-      email: `ines-${randomUUID()}@example.com`,
+      email: toEmail(`ines-${randomUUID()}@example.com`),
       phone: "(305) 555 0142",
     });
     const [matched] = await db

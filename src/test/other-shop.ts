@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { bookings, shops, tripsWithDeleted } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 export async function otherShop(db: AppDb) {
@@ -15,7 +16,7 @@ export async function otherShop(db: AppDb) {
   const person = await createPerson(db, {
     shopId: shop.id,
     fullName: "Other Diver",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
     roles: ["diver", "divemaster"],

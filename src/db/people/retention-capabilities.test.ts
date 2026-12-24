@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { capabilities } from "@/db/schema";
 import { RETENTION_DAYS } from "@/features/records/retention/rules";
 import { pruneExpiredRecords } from "@/features/records/retention/store";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { findOrCreatePerson } from "./people";
 
@@ -22,7 +23,7 @@ describe("the capabilities retention arm", () => {
     const { person } = await findOrCreatePerson(db, {
       shopId: shop.id,
       fullName: "Nora Quinn",
-      email: "nora-retention-capability@example.com",
+      email: toEmail("nora-retention-capability@example.com"),
       origin: "counter",
     });
     const old = new Date(NOW.getTime() - (RETENTION_DAYS.capabilities + 1) * DAY_MS);

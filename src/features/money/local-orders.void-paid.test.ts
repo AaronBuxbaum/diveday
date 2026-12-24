@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { orders } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createLocalOrder, recordLocalOrderReceipt, voidLocalOrder } from "./local-orders";
@@ -15,7 +16,7 @@ it("refuses to void a local invoice whose cash was already recorded", async () =
   const payer = await createPerson(db, {
     shopId: shop.id,
     fullName: "Cash paying diver",
-    email: "cash-paying@example.com",
+    email: toEmail("cash-paying@example.com"),
     phone: null,
     origin: "counter",
   });

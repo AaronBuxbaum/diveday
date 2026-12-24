@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { activityEvents, orders } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createLocalOrder, voidLocalOrder } from "./local-orders";
@@ -15,7 +16,7 @@ it("leaves a staff-only line on the payer's record when an order is voided", asy
   const payer = await createPerson(db, {
     shopId: shop.id,
     fullName: "Voided order diver",
-    email: "voided-order@example.com",
+    email: toEmail("voided-order@example.com"),
     phone: null,
     origin: "counter",
   });

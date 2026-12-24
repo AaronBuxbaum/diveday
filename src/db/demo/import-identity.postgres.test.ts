@@ -10,6 +10,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
+import { toEmail } from "@/lib/people/email";
 import { prepareContactImport } from "@/lib/records/import";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { commitContactImport } from "@/test/words-wiring";
@@ -43,7 +44,7 @@ describePostgres("import identity under concurrent creation", () => {
         const person = await createPerson(tx, {
           shopId: account.shopId,
           fullName: "Father Senior",
-          email,
+          email: toEmail(email),
           phone: null,
           origin: "import",
         });
@@ -124,7 +125,7 @@ describePostgres("import identity under concurrent creation", () => {
       const person = await createPerson(pg.db, {
         shopId: account.shopId,
         fullName: "Original Diver",
-        email,
+        email: toEmail(email),
         phone: null,
         origin: "import",
       });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
@@ -52,7 +53,7 @@ async function diverWithCredit(db: AppDb, name: string, cents: number, actorPers
   const person = await createPerson(db, {
     shopId: ctx.shop.id,
     fullName: name,
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });

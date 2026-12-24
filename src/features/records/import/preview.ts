@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, priorVisits } from "@/db/schema";
 import type { PreparedImport } from "@/lib/records/import";
@@ -21,20 +21,16 @@ export async function previewContactImportMatches(
 ): Promise<ImportMatchRow[]> {
   const emails = [
     ...new Set(
-      prepared.rows.flatMap((row) =>
-        row.action !== "skip" && row.email ? [row.email.toLowerCase()] : [],
-      ),
+      prepared.rows.flatMap((row) => (row.action !== "skip" && row.email ? [row.email] : [])),
     ),
   ];
   const existing = emails.length
     ? await db
         .select({ id: people.id, email: people.email, fullName: people.fullName })
         .from(people)
-        .where(and(eq(people.shopId, shopId), inArray(sql`lower(${people.email})`, emails)))
+        .where(and(eq(people.shopId, shopId), inArray(people.email, emails)))
     : [];
-  const matches = new Set(
-    existing.flatMap((person) => (person.email ? [person.email.toLowerCase()] : [])),
-  );
+  const matches = new Set(existing.flatMap((person) => (person.email ? [person.email] : [])));
   const conflicts = importIdentityConflicts(prepared.rows, existing);
   const personIds = existing.map((person) => person.id);
   const visits = personIds.length
@@ -47,15 +43,13 @@ export async function previewContactImportMatches(
   return prepared.rows.map((row) => {
     const refused =
       row.action === "skip" ||
-      Boolean(row.email && conflicts.has(row.email.toLowerCase())) ||
+      Boolean(row.email && conflicts.has(row.email)) ||
       row.issues.some((issue) => issue.code === "manual_identity_conflict");
     let visitOutcome: VisitImportOutcome | undefined;
     if (row.visit) {
-      const person = existing.find(
-        (candidatePerson) => candidatePerson.email?.toLowerCase() === row.email?.toLowerCase(),
-      );
+      const person = existing.find((candidatePerson) => candidatePerson.email === row.email);
       // Match the commit identity, never a name alone.
-      const identity = row.email?.toLowerCase() ?? `row:${row.rowNumber}`;
+      const identity = row.email ?? `row:${row.rowNumber}`;
       const key = JSON.stringify([identity, row.visit.dedupeKey]);
       visitOutcome = refused
         ? "skip"
@@ -72,14 +66,14 @@ export async function previewContactImportMatches(
       ...(visitOutcome ? { visitOutcome } : {}),
       rowNumber: row.rowNumber,
       outcome:
-        (row.email && conflicts.has(row.email.toLowerCase())) ||
+        (row.email && conflicts.has(row.email)) ||
         row.issues.some((issue) => issue.code === "manual_identity_conflict")
           ? "conflict"
           : row.action === "skip"
             ? "skip"
             : row.action === "merge"
               ? "merge"
-              : row.email && matches.has(row.email.toLowerCase())
+              : row.email && matches.has(row.email)
                 ? "update"
                 : "create",
     };

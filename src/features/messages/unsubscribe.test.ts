@@ -10,6 +10,7 @@ import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper
 import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { toEmail } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { resolveUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 
@@ -29,7 +30,7 @@ async function fixture() {
   const { person } = await findOrCreatePerson(db, {
     shopId: shop.id,
     fullName: "Nora Quinn",
-    email: "nora-unsub@example.com",
+    email: toEmail("nora-unsub@example.com"),
     origin: "counter",
   });
   const joined = await askAnytime(db, {

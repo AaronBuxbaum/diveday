@@ -23,6 +23,7 @@ import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import { toEmail } from "@/lib/people/email";
 import { isSpokenLanguageTag } from "@/lib/people/spoken-languages";
 import { nowDate } from "@/lib/time/clock";
 
@@ -335,7 +336,7 @@ export async function inviteStaffMember(
   db: AppDb,
   input: { shopId: string; fullName: string; email: string; roles: Role[] },
 ): Promise<InviteStaffResult> {
-  const email = input.email.toLowerCase();
+  const email = toEmail(input.email);
 
   // The reserved demo namespace is not an address a real teammate can be
   // invited at. ADR 20260803-demo-bypass-containment's third condition rests on
