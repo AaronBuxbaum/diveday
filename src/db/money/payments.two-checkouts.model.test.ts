@@ -297,12 +297,11 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
           "a failed refund is lost once something else pays the seat": 3,
           "a repeated payment message lands a waiting payment twice": 2,
           "a return by hand is dropped while a payment waits": 7,
-          "a waiting invoice is counted on the seat too": 2,
           "a waiting invoice's refund rewrites the seat": 10,
           "a waiting payment is still listed whole after its refund": 30,
           "a waiting payment's failed refund is lost": 2,
         },
-        "states": 438,
+        "states": 440,
         "steps": 800,
       }
     `);
@@ -404,12 +403,6 @@ const SEAT_FAULTS: readonly {
     order: ["cash 2000 from ana", "cancel ana", "pay invoice", "refund invoice rest"],
     wrong: ["shop holds 2000, app says 0"],
     sourcesSay: 2_000,
-  },
-  {
-    fault: "a waiting invoice is counted on the seat too",
-    order: ["cancel ana", "pay invoice", "restore ana", "pay deposit"],
-    wrong: ["shop holds 10000, app says 17000"],
-    sourcesSay: 10_000,
   },
   {
     fault: "a repeated payment message lands a waiting payment twice",

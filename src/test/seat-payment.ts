@@ -9,9 +9,9 @@ import { bookingPaymentEvents, bookings, fareCheckouts, orders } from "@/db/sche
 import type { ShopCurrency } from "@/lib/money/money";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { ReceiptSource } from "@/lib/money/seat-source";
+import { heldBySeatSource } from "@/lib/money/seat-source";
 import { nowDate } from "@/lib/time/clock";
 import { openSeatCheckout } from "@/test/seat-checkout";
-import { heldBySource } from "@/test/seat-source-held";
 
 type Receipt = {
   shopId: string;
@@ -82,7 +82,7 @@ async function openReceipt(db: DbExecutor, receipt: Receipt): Promise<ReceiptSou
 }
 
 async function heldNow(db: DbExecutor, shopId: string, bookingId: string) {
-  return heldBySource(
+  return heldBySeatSource(
     await db
       .select()
       .from(bookingPaymentEvents)

@@ -24,8 +24,9 @@ history instead of a delivery log.
 
 **What each payment still holds.** `source_kind` with `checkout_id` or `order_id` names the payment an
 entry is about, and `source_held_cents` is what that payment alone holds for the seat after it. The
-newest entry of each payment written since the newest `decision` add up to the seat. Nothing reads
-them yet (ADR 20260803-booking-payment-events, amendment 2026-12-23).
+newest entry of each payment written since the newest `decision` add up to the seat. `setSeatSource`
+reads them to write the seat's total whenever a receipt states what it holds (ADR
+20260803-booking-payment-events, amendment 2026-12-23).
 
 **Refusals are not here.** `setBookingPaymentIfNotFinal` swallowing a lesser
 status over a refunded/waived row (or over a cancelled booking) appends
