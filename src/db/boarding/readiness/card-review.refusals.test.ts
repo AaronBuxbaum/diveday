@@ -5,6 +5,7 @@ import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { reverseCardReview, reviewCard } from "./card-review";
+import { CARD_RULES, type CardKind } from "./card-rules";
 
 const between = vi.hoisted(() => ({ readAndWrite: () => {} }));
 
@@ -57,39 +58,53 @@ describe("a card review's refusals", () => {
     expect(outcome).toEqual({ ok: false, reason: "duplicate_card" });
   });
 
-  it("does not undo a level review an agency check landed on after the Undo read it", async () => {
-    const { db, shop, reviewerId, onFile } = await diverAndReviewer("rhea-race@example.com");
-    const reviewedAt = nowDate();
-    const [card] = await db
-      .insert(cards)
-      .values({
-        ...onFile,
-        kind: "level",
-        level: "open_water",
-        identifier: "RHEA-L",
-        status: "verified",
-        reviewedAt,
-        reviewedByPersonId: reviewerId,
-      })
-      .returning();
-    if (!card) throw new Error("card insert failed");
-    let landed: Promise<unknown> = Promise.resolve();
-    between.readAndWrite = () => {
-      landed = db
-        .update(cards)
-        .set({ agencyCheckedAt: reviewedAt })
-        .where(eq(cards.id, card.id))
-        .execute();
-    };
+  const subjects = {
+    level: { level: "open_water" },
+    specialty: { specialty: "wreck" },
+    nitrox: {},
+  } as const;
+  const undone = { level: "stale", specialty: "ok", nitrox: "ok" };
 
-    const outcome = await reverseCardReview(db, {
-      kind: "level",
-      shopId: shop.id,
-      certificationId: card.id,
-      reviewedAt,
-    });
-    await landed;
-
-    expect(outcome).toEqual({ ok: false, reason: "stale" });
+  it("names what an Undo does to each kind the rules name", () => {
+    expect(Object.keys(undone)).toEqual(Object.keys(CARD_RULES));
   });
+
+  it.each<CardKind>(["level", "specialty", "nitrox"])(
+    "answers an agency check landing on a %s review after its Undo read it",
+    async (kind) => {
+      const { db, shop, reviewerId, onFile } = await diverAndReviewer(`rhea-${kind}@example.com`);
+      const reviewedAt = nowDate();
+      const [card] = await db
+        .insert(cards)
+        .values({
+          ...onFile,
+          ...subjects[kind],
+          kind,
+          identifier: `RHEA-${kind}`,
+          status: "verified",
+          reviewedAt,
+          reviewedByPersonId: reviewerId,
+        })
+        .returning();
+      if (!card) throw new Error("card insert failed");
+      let landed: Promise<unknown> = Promise.resolve();
+      between.readAndWrite = () => {
+        landed = db
+          .update(cards)
+          .set({ agencyCheckedAt: reviewedAt })
+          .where(eq(cards.id, card.id))
+          .execute();
+      };
+
+      const outcome = await reverseCardReview(db, {
+        kind,
+        shopId: shop.id,
+        certificationId: card.id,
+        reviewedAt,
+      });
+      await landed;
+
+      expect(outcome.ok ? "ok" : outcome.reason).toBe(undone[kind]);
+    },
+  );
 });
