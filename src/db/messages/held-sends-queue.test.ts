@@ -1,11 +1,7 @@
-import { and, eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  notificationSendQueue,
-  peopleWithRemoved,
-  personRoles,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { departureNotes, notificationSendQueue, peopleWithRemoved, personRoles } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 import {
@@ -20,33 +16,18 @@ import { drainNotificationRetries } from "./notifications";
 /**
  * **Held sends on the one send queue**: the adversarial half.
  * A held send may write to many divers, so the two failures this file hunts
- * are a send that leaves twice and a send that never leaves. The executor is
- * replaced by a counter, so "twice" is a number, not a guess.
+ * are a send that leaves twice and a send that never leaves. A departure note
+ * writes one row each time it is sent, so "twice" is a number, not a guess.
  */
-const sendDepartureNote = vi.hoisted(() => vi.fn());
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/trips/departure-notes", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/trips/departure-notes")>()),
-  sendDepartureNote,
-}));
-
 const ctx = fileScopedShopContext();
 const now = new Date("2026-08-27T10:14:00Z");
 const afterHold = new Date(now.getTime() + 60_000);
 
-beforeEach(() => {
-  sendDepartureNote.mockReset();
-  sendDepartureNote.mockResolvedValue({ ok: true, noteId: "n", recipients: 3, delivered: 3 });
-});
 afterEach(() => vi.unstubAllEnvs());
 
 async function hold() {
   const { db, shop } = ctx;
-  const [trip] = await db
-    .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
-    .where(eq(tripsWithDeleted.shopId, shop.id))
-    .limit(1);
+  const [trip] = await upcomingTripsWithCounts(db, shop.id);
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
@@ -61,6 +42,10 @@ async function hold() {
     payload: { kind: "departure_note", tripId: trip.id, body: "Bring a jacket" },
   });
   return { db, shop, held, owner };
+}
+
+async function notesSent(): Promise<number> {
+  return ctx.db.$count(departureNotes, eq(departureNotes.body, "Bring a jacket"));
 }
 
 async function queueRow(id: string) {
@@ -80,7 +65,7 @@ describe("a held send leaves exactly once", () => {
     const sweep = await drainNotificationRetries(db, { now: afterHold, scope: "held" });
     expect(sweep.held).toEqual({ sent: 0, failed: 0 });
     if (claim.status === "claimed") await executeHeldSend(db, claim.row);
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(1);
   });
 
   it("the drain's sweep first, then a late client release: still once", async () => {
@@ -90,14 +75,14 @@ describe("a held send leaves exactly once", () => {
     expect(await claimHeldSend(db, shop.id, held.id, afterHold, { early: true })).toEqual({
       status: "gone",
     });
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(1);
   });
 
   it("two sweeps of the same due row send it once", async () => {
     const { db } = await hold();
     await drainNotificationRetries(db, { now: afterHold, scope: "held" });
     await drainNotificationRetries(db, { now: new Date(afterHold.getTime() + 3_600_000) });
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(1);
   });
 
   it("a send that died mid-way is settled interrupted, never sent again", async () => {
@@ -111,7 +96,7 @@ describe("a held send leaves exactly once", () => {
     const pass = await drainNotificationRetries(db, { now: later });
     expect(pass.held).toEqual({ sent: 0, failed: 0 });
     await drainNotificationRetries(db, { now: new Date(later.getTime() + 3_600_000) });
-    expect(sendDepartureNote).not.toHaveBeenCalled();
+    expect(await notesSent()).toBe(0);
     const row = await queueRow(held.id);
     expect(row).toMatchObject({
       status: "failed",
@@ -126,7 +111,7 @@ describe("a held send leaves exactly once", () => {
     const claim = await claimHeldSend(db, shop.id, held.id, now, { early: true });
     expect(await undoHeldSend(db, shop.id, held.id, now)).toBe(false);
     if (claim.status === "claimed") await executeHeldSend(db, claim.row);
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(1);
     expect((await queueRow(held.id))?.status).toBe("sent");
   });
 
@@ -134,7 +119,7 @@ describe("a held send leaves exactly once", () => {
     const { db, shop, held } = await hold();
     expect(await undoHeldSend(db, shop.id, held.id, now)).toBe(true);
     await drainNotificationRetries(db, { now: afterHold });
-    expect(sendDepartureNote).not.toHaveBeenCalled();
+    expect(await notesSent()).toBe(0);
     expect(await queueRow(held.id)).toBeUndefined();
   });
 
@@ -155,7 +140,7 @@ describe("a held send is never dropped", () => {
     vi.stubEnv("SECRET_ENCRYPTION_KEY", "");
     const pass = await drainNotificationRetries(db, { now: afterHold });
     expect(pass.held).toEqual({ sent: 1, failed: 0 });
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(1);
     expect((await queueRow(held.id))?.status).toBe("sent");
   });
 
@@ -167,7 +152,9 @@ describe("a held send is never dropped", () => {
 
   it("a failing send settles failed with no ids left, and is not retried", async () => {
     const { db, held } = await hold();
-    sendDepartureNote.mockRejectedValue(new Error("provider down"));
+    await db.execute(
+      sql`alter table ${departureNotes} add constraint outage check (false) not valid`,
+    );
     const pass = await drainNotificationRetries(db, { now: afterHold, scope: "held" });
     expect(pass.held).toEqual({ sent: 0, failed: 1 });
     expect(await queueRow(held.id)).toMatchObject({
@@ -176,8 +163,10 @@ describe("a held send is never dropped", () => {
       intent: null,
       actorPersonId: null,
     });
+    // The database is back, and the next day's pass still leaves it alone.
+    await db.execute(sql`alter table ${departureNotes} drop constraint outage`);
     await drainNotificationRetries(db, { now: new Date(afterHold.getTime() + 86_400_000) });
-    expect(sendDepartureNote).toHaveBeenCalledTimes(1);
+    expect(await notesSent()).toBe(0);
   });
 
   it("a sent row keeps no ids for the prune to wait on", async () => {
