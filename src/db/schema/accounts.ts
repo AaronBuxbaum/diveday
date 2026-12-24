@@ -4,7 +4,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -14,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 import { userAccounts } from "./user-accounts";
 
 /** Pending password proof, never a session; hard deleted. */
@@ -62,7 +62,7 @@ export const accountSessions = pgTable(
       .notNull()
       .references(() => shops.id),
     shopSlug: text("shop_slug").notNull(),
-    roles: jsonb("roles").notNull().$type<string[]>(),
+    roles: jsonOf("roles", textList).notNull(),
     /** `people.full_name` at sign-in. */
     name: text("name").notNull(),
     /** Passive reads never extend it. */
@@ -87,7 +87,7 @@ export const accountSecurity = pgTable("account_security", {
     .references(() => userAccounts.id, { onDelete: "cascade" }),
   totpSecretSealed: text("totp_secret_sealed"),
   totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
-  recoveryCodeHashes: jsonb("recovery_code_hashes").$type<string[]>().notNull().default([]),
+  recoveryCodeHashes: jsonOf("recovery_code_hashes", textList).notNull().default([]),
   /**
    * The key fingerprints for the TOTP seal and the recovery hashes, which can differ after a
    * rotation (docs/engineering/infrastructure-runbook.md). Null: issued before the column.

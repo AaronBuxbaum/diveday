@@ -4,7 +4,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -12,9 +11,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -255,8 +256,7 @@ export const recapPulses = pgTable(
     tripId: uuid("trip_id").notNull(),
     personId: uuid("person_id").notNull(),
     /** The jsonb-array shape `trip_requirements.required_specialties` uses. */
-    categories: jsonb("categories")
-      .$type<(typeof recapPulseCategory.enumValues)[number][]>()
+    categories: jsonOf("categories", z.array(z.enum(recapPulseCategory.enumValues)))
       .notNull()
       .default([]),
     /** Optional, bounded at `MAX_RECAP_PULSE_NOTE_LENGTH`. */

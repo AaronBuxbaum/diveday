@@ -1,5 +1,7 @@
-import { boolean, jsonb } from "drizzle-orm/pg-core";
-import { certificationLevel, type diveSpecialty } from "./core";
+import { boolean } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { certificationLevel, diveSpecialty } from "./core";
+import { jsonOf } from "./json";
 
 /**
  * The three columns a stored `Requirement` (src/lib/waivers/requirement.ts) is kept in.
@@ -21,8 +23,7 @@ import { certificationLevel, type diveSpecialty } from "./core";
 export function requirementColumns() {
   return {
     minimumCertificationLevel: certificationLevel("minimum_certification_level"),
-    requiredSpecialties: jsonb("required_specialties")
-      .$type<(typeof diveSpecialty.enumValues)[number][]>()
+    requiredSpecialties: jsonOf("required_specialties", z.array(z.enum(diveSpecialty.enumValues)))
       .notNull()
       .default([]),
     requiresNitrox: boolean("requires_nitrox").notNull().default(false),

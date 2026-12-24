@@ -31,6 +31,7 @@ import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /** Append-only original statements. Ordinary withdrawal names one target;
@@ -88,12 +89,12 @@ export const rollCallEventsBothSubjects = pgTable(
       physicalPresenceOnly?: boolean;
     }>(),
     /** Stable evidence IDs actually observed when the crew tapped; null proves no basis. */
-    observedEvidenceIds: jsonb("observed_evidence_ids").$type<string[]>(),
+    observedEvidenceIds: jsonOf("observed_evidence_ids", textList),
     reconcilesEvidence: boolean("reconciles_evidence").notNull().default(false),
     /** Effective day scope; -1 is unknown. Raw selected day stays in captureContext. */
     meetingDay: integer("meeting_day"),
     /** Materialized frontier for the subject/checkpoint/day, never the global sequence. */
-    causalFrontier: jsonb("causal_frontier").$type<string[]>().notNull(),
+    causalFrontier: jsonOf("causal_frontier", textList).notNull(),
     evidenceConflict: boolean("evidence_conflict").notNull().default(false),
     evidenceOrderingUnknown: boolean("evidence_ordering_unknown").notNull().default(false),
 
@@ -561,7 +562,7 @@ export const buddyTeamEvents = pgTable(
     pairId: uuid("pair_id").notNull(),
     action: buddyTeamEventAction("action").notNull(),
     /** As they stood at this moment, in display order. */
-    memberNames: jsonb("member_names").$type<string[]>().notNull().default([]),
+    memberNames: jsonOf("member_names", textList).notNull().default([]),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     /**
      * The recorder attested everyone is 18 or over where nothing on file said so.
@@ -658,7 +659,7 @@ export const tripBlowoutDivers = pgTable(
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
     /** WhatsApp, else SMS. */
     textedAt: timestamp("texted_at", { withTimezone: true }),
-    offeredTripIds: jsonb("offered_trip_ids").$type<string[]>().notNull().default([]),
+    offeredTripIds: jsonOf("offered_trip_ids", textList).notNull().default([]),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

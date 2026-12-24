@@ -21,6 +21,7 @@ import { STRIPE_SUBSCRIPTION_STATUSES } from "@/lib/money/billing/standing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
+import { jsonOf, textList } from "./json";
 
 /** Stripe's subscription statuses, as stored. */
 export const stripeSubscriptionStatus = pgEnum(
@@ -125,7 +126,7 @@ export const pricingVolumeStatements = pgTable(
       .$type<Array<{ entryId: number; amountCents: number }>>()
       .notNull()
       .default([]),
-    heldCheckouts: jsonb("held_checkouts").$type<string[]>().notNull().default([]),
+    heldCheckouts: jsonOf("held_checkouts", textList).notNull().default([]),
     /** Fee before crediting refunds of an earlier statement. */
     grossFeeCents: integer("gross_fee_cents").notNull().default(0),
     /** Original-rate fee credits received here, including any carry. */
