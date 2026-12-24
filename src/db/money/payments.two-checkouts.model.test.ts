@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
