@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, peopleWithRemoved, personRoles, tripAssignments } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { readTrainingPlan, setTrainingPlanAssignment } from "@/features/training/training-plans";
 import { fileScopedShopContext } from "@/test/db";
+import { insertEach, insertPerson, insertTripAssignment } from "@/test/rows";
 import { charterContext, markSeat } from "@/test/training-mark-context";
 import { changeTripCrewOutcome, setTripCrew } from "./trips-crew";
 
@@ -10,28 +11,20 @@ const ctx = fileScopedShopContext();
 
 async function planned() {
   const f = await charterContext(ctx);
-  const [helper] = await f.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: f.shop.id, fullName: "Plan helper" })
-    .returning();
-  if (!helper) throw new Error("helper missing");
-  await f.db.insert(personRoles).values({ personId: helper.id, role: "divemaster" });
-  await f.db.insert(tripAssignments).values([
-    {
-      shopId: f.shop.id,
-      tripId: f.charter.id,
-      personId: f.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: f.owner,
-    },
-    {
-      shopId: f.shop.id,
-      tripId: f.charter.id,
-      personId: helper.id,
-      tripRole: "divemaster",
-      assignedByPersonId: f.owner,
-    },
-  ]);
+  const helper = await insertPerson(f.db, f.shop.id, {
+    fullName: "Plan helper",
+    roles: ["divemaster"],
+  });
+  await insertTripAssignment(
+    f.db,
+    { shopId: f.shop.id, tripId: f.charter.id, personId: f.instructor },
+    { tripRole: "instructor", assignedByPersonId: f.owner },
+  );
+  await insertTripAssignment(
+    f.db,
+    { shopId: f.shop.id, tripId: f.charter.id, personId: helper.id },
+    { tripRole: "divemaster", assignedByPersonId: f.owner },
+  );
   expect((await markSeat(f)).ok).toBe(true);
   expect(
     (
@@ -104,13 +97,11 @@ it("clears plans when an instructor leaves and does not revive them on return", 
 
 it("clears a student's plan when their instructor leaves the course session", async () => {
   const f = await planned();
-  const [backup] = await f.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: f.shop.id, fullName: "Second instructor" })
-    .returning();
-  if (!backup) throw new Error("backup missing");
-  await f.db.insert(personRoles).values({ personId: backup.id, role: "instructor" });
-  await f.db.insert(tripAssignments).values(
+  const backup = await insertPerson(f.db, f.shop.id, {
+    fullName: "Second instructor",
+    roles: ["instructor"],
+  });
+  await insertEach(
     [f.instructor, backup.id].map((personId) => ({
       shopId: f.shop.id,
       tripId: f.course.tripId,
@@ -118,6 +109,7 @@ it("clears a student's plan when their instructor leaves the course session", as
       tripRole: "instructor" as const,
       assignedByPersonId: f.owner,
     })),
+    (row) => insertTripAssignment(f.db, row),
   );
   expect(
     (

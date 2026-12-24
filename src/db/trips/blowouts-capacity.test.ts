@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertPerson } from "@/test/rows";
 import { callTripBlowout } from "./blowouts";
 import { createTrip } from "./trips";
 import { changeTripCrew } from "./trips-crew";
@@ -75,12 +76,10 @@ describe("trip blowout alternatives with assigned crew", () => {
       },
     ]);
     expect(candidateBooking.ok).toBe(true);
-    const [crew] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Assigned candidate crew" })
-      .returning();
-    if (!crew) throw new Error("crew insert returned no row");
-    await db.insert(personRoles).values({ personId: crew.id, role: "captain" });
+    const crew = await insertPerson(db, shop.id, {
+      fullName: "Assigned candidate crew",
+      roles: ["captain"],
+    });
     expect(
       await changeTripCrew(db, shop.id, candidate.id, {
         operation: "assign",

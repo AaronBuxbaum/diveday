@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { boats, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { offsetUpcomingTripsWithCounts } from "./trips";
 
 const ctx = fileScopedShopContext();
@@ -13,18 +14,16 @@ const START = new Date("2031-01-01T12:00:00Z");
 
 async function departures(count: number) {
   const { db, shop } = ctx;
-  return db
-    .insert(tripsWithDeleted)
-    .values(
-      Array.from({ length: count }, (_, index) => ({
-        shopId: shop.id,
-        title: `Picker departure ${String(index + 1).padStart(3, "0")}`,
-        startsAt: new Date(START.getTime() + index * 3_600_000),
-        endsAt: new Date(START.getTime() + (index + 1) * 3_600_000),
-        capacity: 2,
-      })),
-    )
-    .returning();
+  return insertEach(
+    Array.from({ length: count }, (_, index) => ({
+      shopId: shop.id,
+      title: `Picker departure ${String(index + 1).padStart(3, "0")}`,
+      startsAt: new Date(START.getTime() + index * 3_600_000),
+      endsAt: new Date(START.getTime() + (index + 1) * 3_600_000),
+      capacity: 2,
+    })),
+    (row) => insertTrip(db, row.shopId, row),
+  );
 }
 
 async function selectedPerson() {
@@ -52,13 +51,14 @@ describe("the diver record's bounded departure picker", () => {
     const { db, shop } = ctx;
     const personId = await selectedPerson();
     const created = await departures(51);
-    await db.insert(bookings).values(
+    await insertEach(
       created.slice(0, 50).map((trip) => ({
         shopId: shop.id,
         tripId: trip.id,
         personId,
         bookedAs: "diver" as const,
       })),
+      (row) => insertBooking(db, row),
     );
     for (const trip of created.slice(0, 25)) {
       await db
@@ -77,13 +77,14 @@ describe("the diver record's bounded departure picker", () => {
     const { db, shop } = ctx;
     const personId = await selectedPerson();
     const created = await departures(3);
-    await db.insert(bookings).values(
+    await insertEach(
       created.map((trip) => ({
         shopId: shop.id,
         tripId: trip.id,
         personId,
         bookedAs: "diver" as const,
       })),
+      (row) => insertBooking(db, row),
     );
     const empty = await pageFor(personId);
     expect(empty.trips).toEqual([]);
@@ -96,10 +97,16 @@ describe("the diver record's bounded departure picker", () => {
     const personId = await selectedPerson();
     const [cancelled, absent] = await departures(2);
     if (!cancelled || !absent) throw new Error("departures missing");
-    await db.insert(bookings).values([
-      { shopId: shop.id, tripId: cancelled.id, personId, bookedAs: "diver", status: "cancelled" },
-      { shopId: shop.id, tripId: absent.id, personId, bookedAs: "diver", status: "no_show" },
-    ]);
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: cancelled.id, personId },
+      { status: "cancelled" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: absent.id, personId },
+      { status: "no_show" },
+    );
     expect((await pageFor(personId)).trips.map((trip) => trip.id)).toEqual([
       cancelled.id,
       absent.id,
@@ -129,20 +136,18 @@ describe("the diver record's bounded departure picker", () => {
   it("preserves the record's departure grace at its existing inclusive boundary in both rows and count", async () => {
     const { db, shop } = ctx;
     const personId = await selectedPerson();
-    const created = await db
-      .insert(tripsWithDeleted)
-      .values(
-        [-DEPARTURE_BUFFER_MS - 1, -DEPARTURE_BUFFER_MS, -DEPARTURE_BUFFER_MS + 1, 0].map(
-          (offset) => ({
-            shopId: shop.id,
-            title: `Grace ${offset}`,
-            startsAt: new Date(START.getTime() + offset),
-            endsAt: new Date(START.getTime() + DEPARTURE_BUFFER_MS),
-            capacity: 2,
-          }),
-        ),
-      )
-      .returning();
+    const created = await insertEach(
+      [-DEPARTURE_BUFFER_MS - 1, -DEPARTURE_BUFFER_MS, -DEPARTURE_BUFFER_MS + 1, 0].map(
+        (offset) => ({
+          shopId: shop.id,
+          title: `Grace ${offset}`,
+          startsAt: new Date(START.getTime() + offset),
+          endsAt: new Date(START.getTime() + DEPARTURE_BUFFER_MS),
+          capacity: 2,
+        }),
+      ),
+      (row) => insertTrip(db, row.shopId, row),
+    );
     const result = await offsetUpcomingTripsWithCounts(db, shop.id, {
       hasSpace: true,
       excludeBookedForPersonId: personId,
@@ -173,9 +178,7 @@ describe("the diver record's bounded departure picker", () => {
       .update(tripsWithDeleted)
       .set({ boatId: boat.id })
       .where(eq(tripsWithDeleted.id, full.id));
-    await db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: full.id, personId, bookedAs: "diver" });
+    await insertBooking(db, { shopId: shop.id, tripId: full.id, personId });
     await db
       .update(tripsWithDeleted)
       .set(calledOffColumns())
@@ -189,38 +192,28 @@ describe("the diver record's bounded departure picker", () => {
 
   it("cannot reveal another shop's departures when given that shop's diver identity", async () => {
     const { db, shop } = ctx;
-    const [foreignShop] = await db
-      .insert(shops)
-      .values({ name: "Other picker shop", slug: "other-picker-shop", timezone: "UTC" })
-      .returning();
-    if (!foreignShop) throw new Error("foreign shop missing");
-    const [foreignPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: foreignShop.id,
-        fullName: "Other diver",
-        email: "other-picker@example.test",
-      })
-      .returning();
+    const foreignShop = await insertShop(db, {
+      name: "Other picker shop",
+      slug: "other-picker-shop",
+      timezone: "UTC",
+    });
+    const foreignPerson = await insertPerson(db, foreignShop.id, {
+      fullName: "Other diver",
+      email: "other-picker@example.test",
+    });
     if (!foreignShop || !foreignPerson) throw new Error("foreign fixture missing");
     const [ownTrip] = await departures(1);
     if (!ownTrip) throw new Error("own departure missing");
-    const [foreignTrip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: foreignShop.id,
-        title: "Foreign departure",
-        startsAt: START,
-        endsAt: new Date(START.getTime() + 3_600_000),
-        capacity: 2,
-      })
-      .returning();
-    if (!foreignTrip) throw new Error("foreign departure missing");
-    await db.insert(bookings).values({
+    const foreignTrip = await insertTrip(db, foreignShop.id, {
+      title: "Foreign departure",
+      startsAt: START,
+      endsAt: new Date(START.getTime() + 3_600_000),
+      capacity: 2,
+    });
+    await insertBooking(db, {
       shopId: foreignShop.id,
       tripId: foreignTrip.id,
       personId: foreignPerson.id,
-      bookedAs: "diver",
     });
     const own = await pageFor(foreignPerson.id);
     expect(own.trips.map((trip) => trip.id)).toEqual([ownTrip.id]);

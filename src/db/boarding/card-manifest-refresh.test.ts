@@ -4,6 +4,7 @@ import { cards, peopleWithRemoved } from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -29,32 +30,30 @@ beforeEach(() => {
 
 async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
   const { db, shop } = ctx;
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: `Refresh ${kind}`, email: `refresh-${kind}@example.com` })
-    .returning();
+  const diver = await insertPerson(db, shop.id, {
+    fullName: `Refresh ${kind}`,
+    email: `refresh-${kind}@example.com`,
+  });
   const [staff] = await db
     .select({ id: peopleWithRemoved.id })
     .from(peopleWithRemoved)
     .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!diver || !staff) throw new Error("fixture failed");
-  const [card] = await db
-    .insert(cards)
-    .values({
+  const card = await insertCard(
+    db,
+    { shopId: shop.id, personId: diver.id },
+    {
       reviewedAt: nowDate(),
       reviewedByPersonId: diver.id,
       kind,
-      shopId: shop.id,
-      personId: diver.id,
       agency: "padi",
       ...(kind === "level" ? { level: "open_water" as const } : {}),
       ...(kind === "specialty" ? { specialty: "deep" as const } : {}),
       identifier: `REFRESH-${kind}`,
       status: "verified",
-    })
-    .returning({ id: cards.id });
-  if (!card) throw new Error("card failed");
+    },
+  );
   return { db, shop, diver, staffId: staff.id, cardId: card.id };
 }
 

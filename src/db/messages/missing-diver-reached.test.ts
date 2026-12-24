@@ -6,9 +6,10 @@ import {
 } from "@/db/boarding/missing-diver-alerts";
 import type { AppDb } from "@/db/client";
 import { markMissingDiverFound, raiseMissingDiverAlert } from "@/db/safety/incident-reports";
-import { incidentReports, personRoles, userAccounts } from "@/db/schema";
+import { incidentReports, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
   alertRecipientsOf,
@@ -79,7 +80,7 @@ const to = (sent: readonly Notification[], kind: string) =>
 /** The fixture's seat missing, with the divemaster made a second owner. */
 async function twoOwners() {
   const { db, f, input } = await missingSeat(ctx.db, ctx.shop.id);
-  await db.insert(personRoles).values({ personId: f.crew.id, role: "owner" });
+  await insertRoles(db, f.crew.id, "owner");
   return {
     db,
     f,
@@ -163,7 +164,7 @@ describe("Found sends the all-clear to exactly the reached set (#2828)", () => {
     const { db, f, input } = await missingSeat(ctx.db, ctx.shop.id);
     const ownerEmail = await emailOf(db, f.owner.id);
     const reportId = await raise(db, input, f.crew.id, recorder().provider);
-    await db.insert(personRoles).values({ personId: f.crew.id, role: "owner" });
+    await insertRoles(db, f.crew.id, "owner");
     await mark(db, {
       shopId: ctx.shop.id,
       f,

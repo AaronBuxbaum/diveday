@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { rollCallEventsBothSubjects as rollCallEventsTable, tripAssignments } from "@/db/schema";
+import { rollCallEventsBothSubjects as rollCallEventsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { aTodayAction } from "@/test/day-spine";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTripAssignment } from "@/test/rows";
+import { insertEach, insertTripAssignment } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -409,11 +409,10 @@ describe("unclosed roll call (DOM-H3)", () => {
       const staff = (await listStaff(db, input.shopId)).slice(0, input.count);
       if (staff.length < input.count) throw new Error("seed has too few staff for this fixture");
       const personIds = staff.map((entry) => entry.person.id);
-      await db
-        .insert(tripAssignments)
-        .values(
-          personIds.map((personId) => ({ shopId: input.shopId, tripId: input.tripId, personId })),
-        );
+      await insertEach(
+        personIds.map((personId) => ({ shopId: input.shopId, tripId: input.tripId, personId })),
+        (row) => insertTripAssignment(db, row),
+      );
       await seedRollCallEvidence(
         db,
         personIds.map((personId) => ({

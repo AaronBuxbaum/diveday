@@ -2,13 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
-import { bookings, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { firstHandLocale } from "@/i18n/negotiate";
 import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   createPerson,
   findOrCreatePerson,
@@ -24,11 +25,10 @@ const ctx = fileScopedShopContext();
 describe("selectActivePersonByEmail", () => {
   it("matches an address whatever the case it was typed in", async () => {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines.duarte@example.com" })
-      .returning();
-    if (!person) throw new Error("failed to insert person");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Ines Duarte",
+      email: "ines.duarte@example.com",
+    });
 
     for (const email of [
       "ines.duarte@example.com",
@@ -41,15 +41,17 @@ describe("selectActivePersonByEmail", () => {
 
   it("finds nobody for a deleted person or for another shop's", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Third Shop", slug: "third-shop-people-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("other shop insert failed");
-    await db.insert(peopleWithRemoved).values([
-      { shopId: shop.id, fullName: "Gone", email: "gone@example.com", deletedAt: nowDate() },
-      { shopId: otherShop.id, fullName: "Elsewhere", email: "elsewhere@example.com" },
-    ]);
+    const otherShop = await insertShop(db, {
+      name: "Third Shop",
+      slug: "third-shop-people-test",
+      timezone: "UTC",
+    });
+    await insertPerson(db, shop.id, {
+      fullName: "Gone",
+      email: "gone@example.com",
+      deletedAt: nowDate(),
+    });
+    await insertPerson(db, otherShop.id, { fullName: "Elsewhere", email: "elsewhere@example.com" });
 
     expect(await selectActivePersonByEmail(db, shop.id, toEmail("Gone@example.com"))).toBeNull();
     expect(
@@ -142,11 +144,11 @@ describe("createPerson (issue #2726)", () => {
     // A row inserted around the door (a seed, a fixture) reads as `seed`, so a
     // production row that says so is the bypass the guard exists to stop.
     const { db, shop } = ctx;
-    const [row] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Around The Door" })
-      .returning();
-    expect(row?.origin).toBe("seed");
+    const row = await insertPerson(db, shop.id, {
+      fullName: "Around The Door",
+      origin: undefined,
+    });
+    expect(row.origin).toBe("seed");
   });
 });
 
@@ -245,11 +247,11 @@ describe("findOrCreatePerson (CR-008)", () => {
 
   it("scopes to the shop: the same email at a different shop is a different person", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Second Shop", slug: "second-shop-people-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Second Shop",
+      slug: "second-shop-people-test",
+      timezone: "UTC",
+    });
 
     const here = await findOrCreatePerson(db, {
       origin: "counter",
@@ -270,15 +272,11 @@ describe("findOrCreatePerson (CR-008)", () => {
 describe("people_shop_email_unique (CR-008)", () => {
   it("the database itself rejects a second active person with the same email", async () => {
     const { db, shop } = ctx;
-    await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Nora Quinn", email: "nora@example.com" });
+    await insertPerson(db, shop.id, { fullName: "Nora Quinn", email: "nora@example.com" });
 
     let caught: unknown;
     try {
-      await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Nora Q.", email: "nora@example.com" });
+      await insertPerson(db, shop.id, { fullName: "Nora Q.", email: "nora@example.com" });
     } catch (error) {
       caught = error;
     }
@@ -288,11 +286,10 @@ describe("people_shop_email_unique (CR-008)", () => {
 
   it("frees the email once the holder is soft-deleted, so a genuinely new person can take it", async () => {
     const { db, shop } = ctx;
-    const [original] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Nora Quinn", email: "nora@example.com" })
-      .returning();
-    if (!original) throw new Error("insert failed");
+    const original = await insertPerson(db, shop.id, {
+      fullName: "Nora Quinn",
+      email: "nora@example.com",
+    });
     await db
       .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
@@ -307,9 +304,7 @@ describe("people_shop_email_unique (CR-008)", () => {
 
   it("does not constrain people with no email on file", async () => {
     const { db, shop } = ctx;
-    await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Walk-up One", email: null });
+    await insertPerson(db, shop.id, { fullName: "Walk-up One", email: null });
     await expect(
       db
         .insert(peopleWithRemoved)
@@ -503,11 +498,11 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
   it("refuses to write across shops even when handed a real person id", async () => {
     const { db, shop } = ctx;
     const person = await newPerson(db, shop.id);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: "elsewhere-locale-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Elsewhere",
+      slug: "elsewhere-locale-test",
+      timezone: "UTC",
+    });
     await recordDiverOwnLocale(db, {
       shopId: otherShop.id,
       personId: person.id,

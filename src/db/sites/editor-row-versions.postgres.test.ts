@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { diveSites, shops } from "@/db/schema";
+import { diveSites } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { createDiveSite, editDiveSiteForForm, SITE_EDIT_CONFLICT } from "./dive-sites";
 
 /**
@@ -43,15 +44,11 @@ import { createDiveSite, editDiveSiteForForm, SITE_EDIT_CONFLICT } from "./dive-
 /** A shop of its own, so a parallel suite's rows cannot be mistaken for ours. */
 async function scratchShop(db: AppDb) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `Row Version Divers ${suffix}`,
-      slug: `row-version-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Row Version Divers ${suffix}`,
+    slug: `row-version-${suffix}`,
+    timezone: "America/New_York",
+  });
   return shop;
 }
 

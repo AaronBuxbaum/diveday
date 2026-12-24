@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, courseElearningCodes, tripsWithDeleted } from "@/db/schema/index";
+import { courseElearningCodes, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import {
   cancelUnusedCourseCodes,
   courseCodeCounts,
@@ -39,11 +40,7 @@ async function courseContext() {
   if (!firstStudent || !diver || !staff) throw new Error("the seeded rosters are thin");
   // A second student on the same session: the fun-dive diver, seated on the course too.
   const { id: _seat, ...seatFields } = firstStudent.booking;
-  const [secondSeat] = await db
-    .insert(bookings)
-    .values({ ...seatFields, personId: diver.person.id })
-    .returning({ id: bookings.id });
-  if (!secondSeat) throw new Error("could not seat a second student");
+  const secondSeat = await insertBooking(db, { ...seatFields, personId: diver.person.id });
   // Each test starts with an empty stock.
   await db.delete(courseElearningCodes).where(eq(courseElearningCodes.shopId, shop.id));
   return {

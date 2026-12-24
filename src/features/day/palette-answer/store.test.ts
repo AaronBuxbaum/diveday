@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -10,7 +10,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { shopDaysBounds } from "@/lib/time/zoned";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertShop } from "@/test/rows";
+import { insertBooking, insertEach, insertPerson, insertShop } from "@/test/rows";
 import { paletteAnswerFacts } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -110,16 +110,14 @@ describe("paletteAnswerFacts", () => {
       .set({ deletedAt: now })
       .where(eq(tripsWithDeleted.id, deleted.id));
 
-    const peopleRows = await db
-      .insert(peopleWithRemoved)
-      .values(
-        Array.from({ length: 5 }, (_, index) => ({
-          shopId: shop.id,
-          fullName: `Palette diver ${index}`,
-          email: `palette-diver-${index}@example.test`,
-        })),
-      )
-      .returning({ id: peopleWithRemoved.id });
+    const peopleRows = await insertEach(
+      Array.from({ length: 5 }, (_, index) => ({
+        shopId: shop.id,
+        fullName: `Palette diver ${index}`,
+        email: `palette-diver-${index}@example.test`,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     if (peopleRows.length !== 5) throw new Error("five palette fixture people not created");
     const [diver, snorkeler, rider, cancelledDiver, noShowDiver] = peopleRows;
     if (!diver || !snorkeler || !rider || !cancelledDiver || !noShowDiver) {
@@ -159,12 +157,11 @@ describe("paletteAnswerFacts", () => {
     if (!snorkelerSeat) throw new Error("snorkeler seat not created");
     await markArrived(db, snorkelerSeat.id);
 
-    const otherShops = await db
-      .insert(shops)
-      .values({ name: "Palette other shop", slug: "palette-answer-other", timezone: timeZone })
-      .returning();
-    const [otherShop] = otherShops;
-    if (!otherShop) throw new Error("other palette fixture shop not created");
+    const otherShop = await insertShop(db, {
+      name: "Palette other shop",
+      slug: "palette-answer-other",
+      timezone: timeZone,
+    });
     await createTrip(db, {
       shopId: otherShop.id,
       title: "Other tenant same day",

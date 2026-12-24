@@ -4,13 +4,11 @@ import * as schema from "@/db/schema";
 import {
   activityEvents,
   bookings,
-  cards,
   courses,
   interests,
   internalNotes,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
@@ -21,6 +19,7 @@ import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertBooking, insertCard, insertEach, insertPerson, insertShop } from "@/test/rows";
 import { EXPECTED_FILES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { wholeCards } from "@/test/whole-card";
 import { loadShopExportBundleInput } from ".";
@@ -151,11 +150,11 @@ describe("full-shop export dataset", () => {
     const { db, shop } = ctx;
     const now = new Date("2026-07-23T12:00:00.000Z");
 
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lapsed Card Lee", email: "lee@example.com" })
-      .returning();
-    await db.insert(cards).values(
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Lapsed Card Lee",
+      email: "lee@example.com",
+    });
+    await insertEach(
       wholeCards([
         {
           kind: "level",
@@ -176,20 +175,23 @@ describe("full-shop export dataset", () => {
           status: "verified",
         },
       ]),
+      (row) => insertCard(db, row),
     );
-    const [onlyPending] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Only Expired Erin", email: "erin@example.com" })
-      .returning();
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: onlyPending.id,
-      agency: "ssi",
-      level: "advanced_open_water",
-      identifier: "PENDING-AOW-1",
-      status: "pending",
+    const onlyPending = await insertPerson(db, shop.id, {
+      fullName: "Only Expired Erin",
+      email: "erin@example.com",
     });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: onlyPending.id },
+      {
+        kind: "level",
+        agency: "ssi",
+        level: "advanced_open_water",
+        identifier: "PENDING-AOW-1",
+        status: "pending",
+      },
+    );
 
     const input = await loadShopExportBundleInput(db, shop.id, now);
     if (!input) throw new Error("shop failed to load");
@@ -225,73 +227,61 @@ describe("full-shop export dataset", () => {
   it("tells an uncertified diver from an unasked one in contacts.csv", async () => {
     const { db, shop } = ctx;
     const declaredAt = new Date("2026-07-20T09:00:00.000Z");
-    const [stated] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Discover Scuba Dee",
-        email: "dee@example.com",
-        noCertificationDeclaredAt: declaredAt,
-      })
-      .returning();
-    const [unasked] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Never Asked Nina", email: "nina@example.com" })
-      .returning();
+    const stated = await insertPerson(db, shop.id, {
+      fullName: "Discover Scuba Dee",
+      email: "dee@example.com",
+      noCertificationDeclaredAt: declaredAt,
+    });
+    const unasked = await insertPerson(db, shop.id, {
+      fullName: "Never Asked Nina",
+      email: "nina@example.com",
+    });
     // The same answer, refuted by a card the shop actually holds: the reader
     // ignores the stamp there, and so must the flat file — handing a
     // destination both a card and "there is no card" leaves it to arbitrate.
-    const [carded] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Carded Cass",
-        email: "cass@example.com",
-        noCertificationDeclaredAt: declaredAt,
-      })
-      .returning();
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: carded.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: carded.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "CASS-OW-1",
-      status: "verified",
+    const carded = await insertPerson(db, shop.id, {
+      fullName: "Carded Cass",
+      email: "cass@example.com",
+      noCertificationDeclaredAt: declaredAt,
     });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: carded.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: carded.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "CASS-OW-1",
+        status: "verified",
+      },
+    );
     // And the same answer a staffer has since said was never given.
-    const [cleared] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Corrected Cleo",
-        email: "cleo@example.com",
-        noCertificationDeclaredAt: declaredAt,
-        noCertificationClearedAt: new Date("2026-07-21T09:00:00.000Z"),
-      })
-      .returning();
-
-    const [changedMind] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Changed Mind Cam",
-        email: "cam@example.com",
-        noCertificationDeclaredAt: declaredAt,
-      })
-      .returning();
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: changedMind.id,
-      agency: "other",
-      level: "open_water",
-      identifier: null,
-      status: "pending",
-      selfDeclaredAt: new Date("2026-07-22T09:00:00.000Z"),
+    const cleared = await insertPerson(db, shop.id, {
+      fullName: "Corrected Cleo",
+      email: "cleo@example.com",
+      noCertificationDeclaredAt: declaredAt,
+      noCertificationClearedAt: new Date("2026-07-21T09:00:00.000Z"),
     });
+
+    const changedMind = await insertPerson(db, shop.id, {
+      fullName: "Changed Mind Cam",
+      email: "cam@example.com",
+      noCertificationDeclaredAt: declaredAt,
+    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: changedMind.id },
+      {
+        kind: "level",
+        agency: "other",
+        level: "open_water",
+        identifier: null,
+        status: "pending",
+        selfDeclaredAt: new Date("2026-07-22T09:00:00.000Z"),
+      },
+    );
 
     const input = await loadShopExportBundleInput(db, shop.id);
     if (!input) throw new Error("shop failed to load");
@@ -374,10 +364,10 @@ describe("full-shop export dataset", () => {
 
   it("round-trips an imported waiver's provenance through waiver_records.csv, contacts.csv, and the photo bundle (ADR 20260724-import-waiver-acceptance)", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Imported Ida", email: "ida.import@example.com" })
-      .returning();
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Imported Ida",
+      email: "ida.import@example.com",
+    });
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("no template");
     const docUrl = "https://diveday-media.s3.us-east-1.amazonaws.com/import-waivers/ida-waiver.jpg";
@@ -432,10 +422,10 @@ describe("full-shop export dataset", () => {
 
   it("excludes a live medical_review hold from contacts.csv's waiver_accepted signal", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Held Holly", email: "holly.import@example.com" })
-      .returning();
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Held Holly",
+      email: "holly.import@example.com",
+    });
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("no template");
     await db.insert(waiverRecords).values({
@@ -564,15 +554,11 @@ describe("full-shop export dataset", () => {
       .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Erasable Esme",
-        email: "esme@example.com",
-        phone: "+1 305 555 0424",
-      })
-      .returning();
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Erasable Esme",
+      email: "esme@example.com",
+      phone: "+1 305 555 0424",
+    });
     if (!diver || !owner) throw new Error("fixture insert failed");
 
     const [course] = await db
@@ -639,14 +625,12 @@ describe("full-shop export dataset", () => {
 
   it("never leaks another shop's rows into the bundle", async () => {
     const { db, shop } = ctx;
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef", timezone: "America/New_York" })
-      .returning();
-    const [rivalDiver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Rival Rae" })
-      .returning();
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef",
+      timezone: "America/New_York",
+    });
+    const rivalDiver = await insertPerson(db, rival.id, { fullName: "Rival Rae" });
 
     const input = await loadShopExportBundleInput(db, shop.id);
     if (!input) throw new Error("shop failed to load");
@@ -678,10 +662,11 @@ describe("full-shop export dataset", () => {
    */
   it("orders bookings.csv on the diver's name when seats share an instant, not on a random uuid", async () => {
     const { db } = ctx;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Tie Break Divers", slug: "tie-break", timezone: "America/New_York" })
-      .returning();
+    const shop = await insertShop(db, {
+      name: "Tie Break Divers",
+      slug: "tie-break",
+      timezone: "America/New_York",
+    });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Two-Tank Reef",
@@ -692,14 +677,12 @@ describe("full-shop export dataset", () => {
     });
     if (!trip) throw new Error("test trip insert failed");
     const diver = async (fullName: string) => {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName })
-        .returning();
-      const [booking] = await db
-        .insert(bookings)
-        .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-        .returning();
+      const person = await insertPerson(db, shop.id, { fullName });
+      const booking = await insertBooking(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: person.id,
+      });
       return booking;
     };
     const zulu = await diver("Zulu Mbeki");
@@ -737,10 +720,11 @@ describe("full-shop export dataset", () => {
    */
   it("orders buddy_teams.csv by team, then the members' names, never by a random pair id", async () => {
     const { db } = ctx;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Buddy Order Divers", slug: "buddy-order", timezone: "America/New_York" })
-      .returning();
+    const shop = await insertShop(db, {
+      name: "Buddy Order Divers",
+      slug: "buddy-order",
+      timezone: "America/New_York",
+    });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Two-Tank Reef",
@@ -750,19 +734,14 @@ describe("full-shop export dataset", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("test trip insert failed");
-    const [staffer] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Rita Moreno" })
-      .returning();
+    const staffer = await insertPerson(db, shop.id, { fullName: "Rita Moreno" });
     const seat = async (fullName: string) => {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName })
-        .returning();
-      const [booking] = await db
-        .insert(bookings)
-        .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-        .returning();
+      const person = await insertPerson(db, shop.id, { fullName });
+      const booking = await insertBooking(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: person.id,
+      });
       return booking.id;
     };
 

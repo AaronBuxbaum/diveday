@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { consumeAccountToken, issueAccountToken } from "./account-tokens";
 import { setAccountPassword } from "./user-accounts";
 
@@ -34,24 +35,18 @@ async function account(db: AppDb, status: "active" | "invited" = "active") {
 
 async function accountWithPerson(db: AppDb, status: "active" | "invited" = "active") {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Tokens ${suffix}`, slug: `tokens-${suffix}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Tokens ${suffix}`,
+    slug: `tokens-${suffix}`,
+    timezone: "UTC",
+  });
   const email = `tokens-${suffix}@example.com`;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Token Holder", email })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  // An invite is only minted for someone who holds a staff role.
-  await db.insert(personRoles).values({ personId: person.id, role: "instructor" });
-  const [row] = await db
-    .insert(userAccounts)
-    .values({ personId: person.id, email, hashedPassword: "x", status })
-    .returning();
-  if (!row) throw new Error("account insert returned no row");
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Token Holder",
+    email,
+    roles: ["instructor"],
+  });
+  const row = await insertUserAccount(db, person.id, { email, status });
   return { userAccountId: row.id, personId: person.id, shopId: shop.id };
 }
 

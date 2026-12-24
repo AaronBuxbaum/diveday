@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { peopleWithRemoved, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { customerDefs } from "./cast";
 import { DEMO_DIVER_PORTRAITS, seedDiverPortraits } from "./diver-portraits";
 
@@ -47,10 +48,12 @@ it("never writes to another shop or replaces a selected photo", async () => {
     .update(peopleWithRemoved)
     .set({ staffPhotoPath: null })
     .where(eq(peopleWithRemoved.id, priya.id));
-  const [otherShop] = await db
-    .insert(shops)
-    .values({ name: "Other demo", slug: "other-portrait-demo", timezone: "UTC", isDemo: true })
-    .returning();
+  const otherShop = await insertShop(db, {
+    name: "Other demo",
+    slug: "other-portrait-demo",
+    timezone: "UTC",
+    isDemo: true,
+  });
   await seedDiverPortraits(db, otherShop.id, [priya]);
   expect(
     (await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, priya.id)))[0]

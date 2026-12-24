@@ -21,6 +21,7 @@ import { classifyAll, functionKey, type Verdict } from "@/test/cross-shop/plan";
 import { type CallOutcome, leaked, sweepCall } from "@/test/cross-shop/sweep";
 import { fileScopedShopContext } from "@/test/db";
 import { record, text } from "@/test/narrow";
+import { insertTrip } from "@/test/rows";
 
 /**
  * **The cross-shop sweep** (ADR 20261122-cross-shop-sweep).
@@ -91,17 +92,12 @@ const CANARIES: Record<string, Callable> = {
       .where(eq(tripsWithDeleted.id, ownTrip.parse(input).tripId));
   },
   leakyLink: async (db, shopId, siteId) => {
-    const [own] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: text(shopId),
-        title: "Planted by shop B",
-        startsAt: new Date("2031-03-01T13:00:00Z"),
-        endsAt: new Date("2031-03-01T17:00:00Z"),
-        capacity: 4,
-      })
-      .returning({ id: tripsWithDeleted.id });
-    if (!own) throw new Error("canary trip insert returned no row");
+    const own = await insertTrip(db, text(shopId), {
+      title: "Planted by shop B",
+      startsAt: new Date("2031-03-01T13:00:00Z"),
+      endsAt: new Date("2031-03-01T17:00:00Z"),
+      capacity: 4,
+    });
     await db.insert(tripDives).values({ tripId: own.id, diveNumber: 1, diveSiteId: text(siteId) });
   },
   safeRead: (db, input) => {

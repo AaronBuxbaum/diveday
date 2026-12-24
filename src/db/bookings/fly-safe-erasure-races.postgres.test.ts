@@ -22,6 +22,7 @@ import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson } from "@/test/rows";
 import { createBookingParty } from "./bookings";
 
 function barrier() {
@@ -156,11 +157,10 @@ describePostgres("flying guidance erasure races", () => {
         identityBookedAs: "Race Diver",
       })
       .where(eq(bookings.id, bookingId));
-    const [replacement] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Race Diver", email: "other-race@example.com" })
-      .returning();
-    if (!replacement) throw new Error("replacement missing");
+    const replacement = await insertPerson(pg.db, shop.id, {
+      fullName: "Race Diver",
+      email: "other-race@example.com",
+    });
     const entered = barrier();
     const release = barrier();
     const provider: NotificationProvider = {
@@ -209,11 +209,7 @@ describePostgres("flying guidance erasure races", () => {
     });
     const [task] = await listShopFlySafeFollowUps(pg.db, { shopId: shop.id, now });
     if (!task) throw new Error("task missing");
-    const [actor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff Race" })
-      .returning();
-    if (!actor) throw new Error("actor missing");
+    const actor = await insertPerson(pg.db, shop.id, { fullName: "Staff Race" });
     const entered = barrier();
     const release = barrier();
     const erase = pg.connect().transaction(async (tx) => {
@@ -255,11 +251,7 @@ describePostgres("flying guidance erasure races", () => {
     });
     const [task] = await listShopFlySafeFollowUps(pg.db, { shopId: shop.id, now });
     if (!task) throw new Error("task missing");
-    const [actor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff Race" })
-      .returning();
-    if (!actor) throw new Error("actor missing");
+    const actor = await insertPerson(pg.db, shop.id, { fullName: "Staff Race" });
     const held = barrier();
     const unlock = barrier();
     const blocker = pg.connect().transaction(async (tx) => {

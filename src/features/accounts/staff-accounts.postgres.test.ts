@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { peopleWithRemoved, personRoles } from "@/db/schema/index";
+import { personRoles } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
-import { insertShop } from "@/test/rows";
+import { insertEach, insertPerson, insertRoles, insertShop } from "@/test/rows";
 import { setStaffRoles } from "./staff-accounts";
 
 /**
@@ -22,23 +22,20 @@ describePostgres("setStaffRoles under real concurrency", () => {
       slug: `roles-${suffix}`,
       timezone: "UTC",
     });
-    const staff = await pg.db
-      .insert(peopleWithRemoved)
-      .values(
-        roles.map((_, index) => ({
-          shopId: shop.id,
-          fullName: `Staff ${index}`,
-          email: `staff-${index}-${suffix}@example.com`,
-        })),
-      )
-      .returning();
-    await pg.db
-      .insert(personRoles)
-      .values(
-        staff.flatMap((person, index) =>
-          (roles[index] ?? []).map((role) => ({ personId: person.id, role })),
-        ),
-      );
+    const staff = await insertEach(
+      roles.map((_, index) => ({
+        shopId: shop.id,
+        fullName: `Staff ${index}`,
+        email: `staff-${index}-${suffix}@example.com`,
+      })),
+      (row) => insertPerson(pg.db, row.shopId, row),
+    );
+    await insertEach(
+      staff.flatMap((person, index) =>
+        (roles[index] ?? []).map((role) => ({ personId: person.id, role })),
+      ),
+      (row) => insertRoles(pg.db, row.personId, row.role),
+    );
     return { db: pg.db, shop, staff };
   }
 

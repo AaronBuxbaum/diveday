@@ -1,32 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
+import { staffShifts, tripAssignments } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { changeTripCrewOutcome } from "@/db/trips/trips-crew";
 import { nowDate } from "@/lib/time/clock";
 import { appDb } from "@/test/app-db";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop } from "@/test/rows";
 
 async function fixture() {
   const pg = await postgresTestDb();
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({
-      name: "Shift race",
-      slug: `shift-race-${suffix}`,
-      timezone: "UTC",
-      crewScheduleEnabled: true,
-    })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Crew" })
-    .returning();
-  if (!person) throw new Error("person missing");
-  await pg.db.insert(personRoles).values({ personId: person.id, role: "divemaster" });
+  const shop = await insertShop(pg.db, {
+    name: "Shift race",
+    slug: `shift-race-${suffix}`,
+    timezone: "UTC",
+    crewScheduleEnabled: true,
+  });
+  const person = await insertPerson(pg.db, shop.id, { fullName: "Crew", roles: ["divemaster"] });
   const startsAt = new Date(nowDate().getTime() + 86_400_000);
   const endsAt = new Date(startsAt.getTime() + 4 * 3_600_000);
   const trip = await createTrip(pg.db, {

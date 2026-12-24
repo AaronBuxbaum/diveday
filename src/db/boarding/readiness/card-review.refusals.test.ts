@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertEach, insertPerson } from "@/test/rows";
 import { reverseCardReview, reviewCard } from "./card-review";
 import { CARD_RULES, type CardKind } from "./card-rules";
 
@@ -25,10 +26,7 @@ const ctx = fileScopedShopContext();
 async function diverAndReviewer(email: string) {
   const { db, shop } = ctx;
   const [reviewer] = await listStaff(db, shop.id);
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Rhea Refused", email })
-    .returning();
+  const diver = await insertPerson(db, shop.id, { fullName: "Rhea Refused", email });
   if (!reviewer || !diver) throw new Error("fixture missing");
   const onFile = { shopId: shop.id, personId: diver.id, agency: "padi" } as const;
   return { db, shop, reviewerId: reviewer.person.id, onFile };
@@ -37,13 +35,13 @@ async function diverAndReviewer(email: string) {
 describe("a card review's refusals", () => {
   it("answers a sighted number already on another card as a refusal", async () => {
     const { db, shop, reviewerId, onFile } = await diverAndReviewer("rhea-taken@example.com");
-    const [, claim] = await db
-      .insert(cards)
-      .values([
-        { ...onFile, kind: "nitrox", identifier: "RHEA-TAKEN" },
-        { ...onFile, kind: "nitrox", identifier: null, selfDeclaredAt: nowDate() },
-      ])
-      .returning();
+    const [, claim] = await insertEach(
+      [
+        { ...onFile, kind: "nitrox" as const, identifier: "RHEA-TAKEN" },
+        { ...onFile, kind: "nitrox" as const, identifier: null, selfDeclaredAt: nowDate() },
+      ],
+      (row) => insertCard(db, row),
+    );
     if (!claim) throw new Error("card insert failed");
 
     const outcome = await reviewCard(db, {
@@ -74,19 +72,15 @@ describe("a card review's refusals", () => {
     async (kind) => {
       const { db, shop, reviewerId, onFile } = await diverAndReviewer(`rhea-${kind}@example.com`);
       const reviewedAt = nowDate();
-      const [card] = await db
-        .insert(cards)
-        .values({
-          ...onFile,
-          ...subjects[kind],
-          kind,
-          identifier: `RHEA-${kind}`,
-          status: "verified",
-          reviewedAt,
-          reviewedByPersonId: reviewerId,
-        })
-        .returning();
-      if (!card) throw new Error("card insert failed");
+      const card = await insertCard(db, {
+        ...onFile,
+        ...subjects[kind],
+        kind,
+        identifier: `RHEA-${kind}`,
+        status: "verified",
+        reviewedAt,
+        reviewedByPersonId: reviewerId,
+      });
       let landed: Promise<unknown> = Promise.resolve();
       between.readAndWrite = () => {
         landed = db

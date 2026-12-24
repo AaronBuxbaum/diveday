@@ -45,6 +45,7 @@ import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications/kinds-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertCard, insertEach, insertPerson } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { deleteDiveSite } from "./dive-sites";
 
@@ -610,15 +611,15 @@ describe("the recap highlight", () => {
 
 describe("the same-person read", () => {
   it("sends only a pair's live, verified cards", async () => {
-    const [a, b] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rosa.a@example.test" },
-        { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rq.b@example.test" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!a || !b) throw new Error("people were not inserted");
-    await ctx.db.insert(cards).values(
+    const a = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Rosa Quintero Assist",
+      email: "rosa.a@example.test",
+    });
+    const b = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Rosa Quintero Assist",
+      email: "rq.b@example.test",
+    });
+    await insertEach(
       wholeCards([
         // A card removed as wrong, and a claim nobody checked: neither is a level held.
         {
@@ -649,6 +650,7 @@ describe("the same-person read", () => {
           status: "verified",
         },
       ]),
+      (row) => insertCard(ctx.db, row),
     );
     const pair = await readUnsurePair(ctx.db, {
       shopId: ctx.shop.id,

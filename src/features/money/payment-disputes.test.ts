@@ -5,7 +5,7 @@ import { orders, paymentDisputes, peopleWithRemoved } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   type DisputeEvent,
   listLostDisputes,
@@ -40,11 +40,11 @@ async function paidOrder(
   const personId =
     person?.id ??
     (
-      await db
-        .insert(peopleWithRemoved)
-        .values({ shopId, fullName: "Odette Other", email: "odette.other@example.com" })
-        .returning({ id: peopleWithRemoved.id })
-    )[0]?.id;
+      await insertPerson(db, shopId, {
+        fullName: "Odette Other",
+        email: "odette.other@example.com",
+      })
+    ).id;
   if (!personId) throw new Error("person missing");
   const [order] = await db
     .insert(orders)

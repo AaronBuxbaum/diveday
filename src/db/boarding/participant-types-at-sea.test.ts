@@ -6,7 +6,6 @@ import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   bookings,
-  cards,
   tripRequirements,
   tripsWithDeleted,
   waiverRecords,
@@ -18,6 +17,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { catchUpKind } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { recordRollCall } from "./manifests";
 import { listTripReadiness } from "./readiness";
 
@@ -142,17 +142,19 @@ async function openWaterCard(db: AppDb, shopId: string, bookingId: string) {
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: row.personId,
-    kind: "level",
-    shopId,
-    personId: row.personId,
-    agency: "padi",
-    level: "open_water",
-    identifier: `OW-${bookingId.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId, personId: row.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: row.personId,
+      kind: "level",
+      agency: "padi",
+      level: "open_water",
+      identifier: `OW-${bookingId.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
 }
 
 /** Waiver and payment off, so a seat's readiness is its card alone. */
@@ -170,17 +172,19 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: row.personId,
-    kind: "level",
-    shopId,
-    personId: row.personId,
-    agency: "padi",
-    level,
-    identifier: `AOW-${bookingId.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId, personId: row.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: row.personId,
+      kind: "level",
+      agency: "padi",
+      level,
+      identifier: `AOW-${bookingId.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
 }
 
 /**

@@ -2,10 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { createPerson } from "@/db/people/people";
-import { bookings, courses, tripAssignments } from "@/db/schema";
+import { bookings, courses } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { issueShopCard } from "./readiness/shop-issued";
 
 const context = fileScopedShopContext();
@@ -31,9 +32,11 @@ it("refuses a diver who is not booked on the session while issuing only pending 
     plannedDives: 2,
   });
   if (!trip) throw new Error("course trip refused");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
+  await insertTripAssignment(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: instructor.person.id,
+  });
   const party = await createBookingParty(db, [
     {
       actor: "staff",

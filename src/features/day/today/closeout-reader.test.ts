@@ -513,11 +513,7 @@ describe("day close-out (in-memory PGlite)", () => {
       db: Awaited<ReturnType<typeof boatThatSailedShort>>["db"],
       values: { shopId: string; tripId: string; personId: string; status: "booked" },
     ) => {
-      const [booking] = await db
-        .insert(bookingsTable)
-        .values({ bookedAs: "diver", ...values })
-        .returning();
-      if (!booking) throw new Error("fixture booking insert returned no row");
+      const booking = await insertBooking(db, { bookedAs: "diver", ...values });
       return booking;
     };
 

@@ -8,6 +8,7 @@ import { undoAgencyCheck } from "@/features/certifications/agency-check";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { subscribeManifestEvents } from "./manifest-events";
 import { createCard, reviewCard, unreviewCard } from "./readiness";
@@ -78,9 +79,7 @@ async function scene() {
     .set({ status: "cancelled" })
     .where(and(eq(bookings.personId, personId), eq(bookings.tripId, cancelledBoat.id)));
   // Inserted rather than booked: `createBookingParty` refuses a boat that has left.
-  await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: sailed.id, personId });
+  await insertBooking(db, { shopId: shop.id, tripId: sailed.id, personId });
   return { db, shop, personId, first, second, elsewhere, cancelledBoat, sailed };
 }
 

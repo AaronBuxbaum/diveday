@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
+import { insertPerson, insertRoles } from "@/test/rows";
 import { thrownViolation, whileViolating } from "@/test/unique-violation";
 import { MERGE_COLLISION_INDEXES, mergeDiverRecords } from "./diver-merge";
 import { movedPersonTables } from "./person-columns";
@@ -27,18 +27,15 @@ describe("mergeDiverRecords and unique collisions", () => {
   it("words a collision on one of them, and throws any other", async () => {
     const { db, shop } = await seededShopContext();
     const [actor] = (await listStaff(db, shop.id)).filter((entry) => entry.roles.includes("owner"));
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Maya Rivera" },
-        { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-      ])
-      .returning();
+    const source = await insertPerson(db, shop.id, { fullName: "Maya Rivera", roles: [] });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Maya Rivera",
+      email: "maya@example.com",
+      roles: [],
+    });
     if (!actor || !source || !survivor) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
     const merge = () =>
       mergeDiverRecords({
         db,

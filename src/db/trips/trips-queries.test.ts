@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { bookings, courses, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, courses, tripsWithDeleted } from "@/db/schema";
 import { createDiveSite } from "@/db/sites/dive-sites";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertShop, insertTrip } from "@/test/rows";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import {
   countShopTrips,
@@ -82,11 +83,11 @@ describe("countShopTrips", () => {
     const { db, shop } = ctx;
 
     // A brand-new shop next door: zero, untouched by the seeded shop's board.
-    const [fresh] = await db
-      .insert(shops)
-      .values({ name: "Fresh Count", slug: "fresh-count", timezone: "America/New_York" })
-      .returning();
-    if (!fresh) throw new Error("shop not created");
+    const fresh = await insertShop(db, {
+      name: "Fresh Count",
+      slug: "fresh-count",
+      timezone: "America/New_York",
+    });
     expect(await countShopTrips(db, fresh.id)).toBe(0);
 
     const first = await createTrip(db, {
@@ -212,11 +213,11 @@ describe("tripDiveSiteSummaries", () => {
       dives: [{ diveSiteId: benwood.id }, {}],
     });
     if (!trip) throw new Error("trip not created");
-    const [neighbour] = await db
-      .insert(shops)
-      .values({ name: "Next Door", slug: "next-door-sites", timezone: "America/New_York" })
-      .returning();
-    if (!neighbour) throw new Error("shop not created");
+    const neighbour = await insertShop(db, {
+      name: "Next Door",
+      slug: "next-door-sites",
+      timezone: "America/New_York",
+    });
 
     expect((await tripDiveSiteSummaries(db, neighbour.id, [trip.id])).size).toBe(0);
     expect((await tripDiveSiteSummaries(db, shop.id, [])).size).toBe(0);
@@ -259,17 +260,12 @@ describe("tripDiveSiteSummaries — a departure with no dive rows", () => {
    */
   it("is absent from the map", async () => {
     const { db, shop } = ctx;
-    const [bare] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Row-only trip",
-        startsAt: new Date("2030-08-15T12:00:00Z"),
-        endsAt: new Date("2030-08-15T16:00:00Z"),
-        capacity: 4,
-      })
-      .returning();
-    if (!bare) throw new Error("trip not created");
+    const bare = await insertTrip(db, shop.id, {
+      title: "Row-only trip",
+      startsAt: new Date("2030-08-15T12:00:00Z"),
+      endsAt: new Date("2030-08-15T16:00:00Z"),
+      capacity: 4,
+    });
 
     expect((await tripDiveSiteSummaries(db, shop.id, [bare.id])).has(bare.id)).toBe(false);
   });
@@ -754,7 +750,7 @@ describe("nextSessionStartByCourse scope", () => {
     const [seat] = await db.select().from(bookings).where(eq(bookings.shopId, shop.id)).limit(1);
     if (!seat) throw new Error("the seeded shop has no bookings");
     const { id: _id, createdAt: _createdAt, partyLeadBookingId: _lead, ...copy } = seat;
-    await db.insert(bookings).values({ ...copy, tripId, status: "booked" });
+    await insertBooking(db, { ...copy, tripId, status: "booked" });
   }
 
   /**

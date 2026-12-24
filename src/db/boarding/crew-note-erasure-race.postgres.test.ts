@@ -2,21 +2,25 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
-  bookings,
   peopleWithRemoved,
-  personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
   rollCallEventsBothSubjects,
   shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertBooking,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import {
   recordCrewRollCall,
   recordRollCall,
@@ -27,65 +31,41 @@ import { recordPreDepartureCheck } from "./pre-departure-check";
 async function fixture() {
   const pg = await postgresTestDb();
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({
-      name: `Crew note erasure ${suffix}`,
-      slug: `crew-note-erasure-${suffix}`,
-      timezone: "UTC",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
-  const [owner, diver] = await pg.db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Owner Person" },
-      { shopId: shop.id, fullName: "Maya Rivera", email: `maya-${suffix}@example.test` },
-    ])
-    .returning();
-  if (!owner || !diver) throw new Error("people insert returned no rows");
-  await pg.db.insert(personRoles).values([
-    { personId: owner.id, role: "owner" },
-    { personId: diver.id, role: "diver" },
-  ]);
-  await pg.db.insert(userAccounts).values({
-    personId: owner.id,
+  const shop = await insertShop(pg.db, {
+    name: `Crew note erasure ${suffix}`,
+    slug: `crew-note-erasure-${suffix}`,
+    timezone: "UTC",
+  });
+  const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner Person", roles: [] });
+  const diver = await insertPerson(pg.db, shop.id, {
+    fullName: "Maya Rivera",
+    email: `maya-${suffix}@example.test`,
+    roles: [],
+  });
+  await insertRoles(pg.db, owner.id, "owner");
+  await insertRoles(pg.db, diver.id, "diver");
+  await insertUserAccount(pg.db, owner.id, {
     email: `owner-${suffix}@example.test`,
     hashedPassword: "unused",
-    status: "active",
   });
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Crew note erasure race",
-      startsAt: new Date("2031-05-12T13:00:00Z"),
-      endsAt: new Date("2031-05-12T17:00:00Z"),
-      capacity: 6,
-      plannedDives: 1,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Crew note erasure race",
+    startsAt: new Date("2031-05-12T13:00:00Z"),
+    endsAt: new Date("2031-05-12T17:00:00Z"),
+    capacity: 6,
+    plannedDives: 1,
+  });
   const [checklistItem] = await pg.db
     .insert(preDepartureChecklistItems)
     .values({ shopId: shop.id, label: "Oxygen aboard" })
     .returning();
   if (!checklistItem) throw new Error("checklist item insert returned no row");
-  await pg.db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: owner.id });
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: diver.id,
-      status: "booked",
-      bookedAs: "diver",
-      participantType: "diver",
-    })
-    .returning();
-  if (!booking) throw new Error("booking insert returned no row");
+  await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: owner.id });
+  const booking = await insertBooking(
+    pg.db,
+    { shopId: shop.id, tripId: trip.id, personId: diver.id },
+    { status: "booked" },
+  );
 
   const writeNote = (note: string) =>
     recordCrewRollCall(pg.connect(), {

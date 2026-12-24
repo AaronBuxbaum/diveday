@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activityEvents, capabilities, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { activityEvents, capabilities, waiverRecords } from "@/db/schema";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import {
   clearAnswers,
   issueCounterLink,
@@ -63,11 +64,10 @@ async function lateAnswerLines(db: typeof fileCtx.db, personId: string) {
 /** A release with no seat, a texted release link and a claimed counter link to it. */
 async function twoDoors(db: typeof fileCtx.db, shopId: string) {
   vi.stubEnv("APP_HOST", "https://diveday.example");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Two Door Diver", email: "two.doors@dive.day" })
-    .returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(db, shopId, {
+    fullName: "Two Door Diver",
+    email: "two.doors@dive.day",
+  });
   const mailed = await issueWaiverRequest(db, { shopId, personId: person.id, now });
   if (!mailed.ok || mailed.key.kind !== "release") throw new Error("release link refused");
   const copied = await issueAndDeliverPersonWaiver(db, shopId, person.id, {

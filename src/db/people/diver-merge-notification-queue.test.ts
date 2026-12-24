@@ -8,6 +8,7 @@ import {
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 const ctx = fileScopedShopContext();
@@ -21,23 +22,24 @@ describe("diver merge and subject-bound notification retries", () => {
       .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-        { shopId: shop.id, fullName: "Maya Rivera", email: "survivor-merge@example.com" },
-      ])
-      .returning();
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Maya Rivera",
+      phone: "+1 (305) 555-0142",
+      roles: [],
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Maya Rivera",
+      email: "survivor-merge@example.com",
+      roles: [],
+    });
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
       .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!owner || !source || !survivor || !trip) throw new Error("merge fixture missing");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
     const at = nowDate();
     const [sourceRetry] = await db
       .insert(notificationSendQueue)

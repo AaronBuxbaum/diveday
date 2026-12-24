@@ -2,18 +2,18 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  courses,
-  peopleWithRemoved,
-  personRoles,
-  staffShifts,
-  tripAssignments,
-} from "@/db/schema/index";
+import { courses, peopleWithRemoved, staffShifts, tripAssignments } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertTripAssignment } from "@/test/rows";
+import {
+  insertBooking,
+  insertEach,
+  insertPerson,
+  insertRoles,
+  insertTripAssignment,
+} from "@/test/rows";
 import { createStaffShift, getStaffingView, tripMeetings } from "./store";
 import { seatDiver } from "./store.fixtures";
 
@@ -434,23 +434,19 @@ describe("staffing view", () => {
    */
   it("orders crew who share a name by id, and each person's roles most senior first", async () => {
     const { db, shop } = ctx;
-    const inserted = await db
-      .insert(peopleWithRemoved)
-      .values(
-        [0, 1, 2, 3].map((n) => ({
-          shopId: shop.id,
-          fullName: "Zz Namesake",
-          email: `staffing-namesake-${n}@example.com`,
-        })),
-      )
-      .returning({ id: peopleWithRemoved.id });
+    const inserted = await insertEach(
+      [0, 1, 2, 3].map((n) => ({
+        shopId: shop.id,
+        fullName: "Zz Namesake",
+        email: `staffing-namesake-${n}@example.com`,
+      })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
     const ids = inserted.map((row) => row.id);
     const againstIdOrder = [...ids].sort().reverse();
     for (const personId of againstIdOrder) {
-      await db.insert(personRoles).values([
-        { personId, role: "divemaster" },
-        { personId, role: "instructor" },
-      ]);
+      await insertRoles(db, personId, "divemaster");
+      await insertRoles(db, personId, "instructor");
     }
 
     const view = await getStaffingView(db, shop.id, new Date(nowMs()), new Date(nowMs() + DAY_MS));
@@ -532,13 +528,14 @@ describe("staffing view", () => {
       // subject here. These states arrive anyway — a data import, or a crew
       // member who has since lost their instructor role.
       if (crew.length > 0)
-        await db.insert(tripAssignments).values(
+        await insertEach(
           crew.map((entry) => ({
             shopId: shopId,
             tripId: trip.id,
             personId: entry.personId,
             tripRole: entry.tripRole,
           })),
+          (row) => insertTripAssignment(db, row),
         );
       const readWeek = async () =>
         getStaffingView(

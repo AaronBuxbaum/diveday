@@ -2,15 +2,7 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  boats,
-  bookings,
-  courses,
-  diveSites,
-  peopleWithRemoved,
-  trips,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { boats, bookings, courses, diveSites, trips, tripsWithDeleted } from "@/db/schema";
 import { listUpcomingDeparturesForSite } from "@/db/sites/dive-sites";
 import {
   applyDetailsToFutureSeries,
@@ -37,6 +29,7 @@ import {
 } from "@/features/people/next-dive";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { cancelBooking, createBooking, createBookingParty, restoreBooking } from "./bookings";
 import { askForDeparture } from "./interests";
 
@@ -490,11 +483,7 @@ describe("every reader counts seats against the certificate", () => {
       .where(and(eq(bookings.shopId, shop.id), eq(bookings.tripId, trip.id)))
       .limit(1);
     if (!booked) throw new Error("booked passenger missing");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Recap candidate" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("recap candidate missing");
+    const diver = await insertPerson(db, shop.id, { fullName: "Recap candidate" });
     const input = {
       shopId: shop.id,
       justDivedTripId: "00000000-0000-0000-0000-0000000000ff",

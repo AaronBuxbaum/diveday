@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { expect, it } from "vitest";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import {
   claimWhatsAppNumber,
   connectShopWhatsAppAccount,
@@ -25,11 +25,11 @@ import {
 const key = randomBytes(32);
 
 async function shop(db: AppDb, slug: string) {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: slug, slug: `${slug}-${randomBytes(4).toString("hex")}`, timezone: "UTC" })
-    .returning();
-  if (!row) throw new Error("shop insert returned no row");
+  const row = await insertShop(db, {
+    name: slug,
+    slug: `${slug}-${randomBytes(4).toString("hex")}`,
+    timezone: "UTC",
+  });
   return row.id;
 }
 

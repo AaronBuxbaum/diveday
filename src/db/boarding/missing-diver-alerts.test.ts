@@ -11,7 +11,6 @@ import {
 import {
   incidentReports,
   peopleWithRemoved,
-  personRoles,
   shops,
   tripsWithDeleted,
   userAccounts,
@@ -24,6 +23,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
+import { insertRoles } from "@/test/rows";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
   alertLeasesOf,
@@ -266,7 +266,7 @@ describe("filing a report of a missing diver", () => {
       (member) => !member.roles.includes("owner"),
     )?.person;
     if (!second) throw new Error("expected a second staff member");
-    await db.insert(personRoles).values({ personId: second.id, role: "owner" });
+    await insertRoles(db, second.id, "owner");
     const [account] = await db
       .select({ email: userAccounts.email })
       .from(userAccounts)
@@ -426,7 +426,7 @@ describe("filing a report of a missing diver", () => {
       (member) => !member.roles.includes("owner"),
     )?.person;
     if (!successor) throw new Error("expected a second staff member");
-    await db.insert(personRoles).values({ personId: successor.id, role: "owner" });
+    await insertRoles(db, successor.id, "owner");
     const emailOf = async (personId: string) => {
       const [account] = await db
         .select({ email: userAccounts.email })
@@ -479,7 +479,7 @@ describe("texting the owners about a missing diver", () => {
       (member) => !member.roles.includes("owner"),
     )?.person;
     if (!second) throw new Error("expected a second staff member");
-    await db.insert(personRoles).values({ personId: second.id, role: "owner" });
+    await insertRoles(db, second.id, "owner");
     return second;
   }
 

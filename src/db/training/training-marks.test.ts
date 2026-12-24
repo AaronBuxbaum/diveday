@@ -9,10 +9,10 @@ import {
   courseFormRecords,
   courses,
   peopleWithRemoved,
-  tripAssignments,
   tripsWithDeleted,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertTrip, insertTripAssignment } from "@/test/rows";
 import {
   charterContext as charterContextFor,
   HOUR,
@@ -177,27 +177,17 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
 
     it("on a seat that is not on a course session, or from a seat that is", async () => {
       const ctx = await charterContext();
-      const [second] = await ctx.db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: ctx.shop.id,
-          title: "Night dive",
-          startsAt: ctx.charter.startsAt,
-          endsAt: ctx.charter.endsAt,
-          capacity: 6,
-        })
-        .returning();
-      if (!second) throw new Error("second charter insert failed");
-      const [other] = await ctx.db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          shopId: ctx.shop.id,
-          tripId: second.id,
-          personId: ctx.course.personId,
-        })
-        .returning();
-      if (!other) throw new Error("second charter seat insert failed");
+      const second = await insertTrip(ctx.db, ctx.shop.id, {
+        title: "Night dive",
+        startsAt: ctx.charter.startsAt,
+        endsAt: ctx.charter.endsAt,
+        capacity: 6,
+      });
+      const other = await insertBooking(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId: second.id,
+        personId: ctx.course.personId,
+      });
       expect(await mark(ctx, { enrollmentBookingId: other.id })).toEqual({
         ok: false,
         reason: "not_a_course_session",
@@ -299,13 +289,11 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     it("with forms owed, takes the enrollment's rostered instructor and stamps who cleared it", async () => {
       const ctx = await charterContext();
       await mark(ctx);
-      await ctx.db.insert(tripAssignments).values({
-        shopId: ctx.shop.id,
-        tripId: ctx.course.tripId,
-        personId: ctx.instructor,
-        tripRole: "instructor",
-        assignedByPersonId: ctx.owner,
-      });
+      await insertTripAssignment(
+        ctx.db,
+        { shopId: ctx.shop.id, tripId: ctx.course.tripId, personId: ctx.instructor },
+        { tripRole: "instructor", assignedByPersonId: ctx.owner },
+      );
       expect(
         await clearTrainingDive(ctx.db, {
           shopId: ctx.shop.id,

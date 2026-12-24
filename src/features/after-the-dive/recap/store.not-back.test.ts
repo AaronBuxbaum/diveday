@@ -16,6 +16,7 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { ensureTripAssignment } from "@/test/rows";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import { hasSentTripRecap, unpauseTripRecapAutoSend } from "./recap-send.store";
 import { getRecapPageData, getRecapPageState, isRecapOpen } from "./store";
@@ -245,10 +246,7 @@ describe("a departure with somebody not back aboard", () => {
 
   it("waits for a crew member on the roster marked not back aboard", async () => {
     const { db, reef, missing, boatmate, staffId, recordCrew, afterTrip } = await missingContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: reef.id, personId: staffId })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: ctx.shop.id, tripId: reef.id, personId: staffId });
     await recordCrew(staffId, "boarded", "departure");
     await recordCrew(staffId, "not_boarded", "after_dive_1");
     expect(await getRecapPageData(db, missing, undefined, afterTrip)).toBeNull();
@@ -356,10 +354,7 @@ describe("a departure with somebody not back aboard", () => {
 
     it("when a crew member is marked not back aboard", async () => {
       const { db, shop, reef, staffId } = await missingContext();
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: reef.id, personId: staffId })
-        .onConflictDoNothing();
+      await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staffId });
       const said = await recordCrewRollCall(db, {
         shopId: shop.id,
         tripId: reef.id,

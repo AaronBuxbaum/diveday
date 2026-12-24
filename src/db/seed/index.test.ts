@@ -44,6 +44,7 @@ import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/prov
 import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
 import { fileScopedShopContext, seededTestDb, unseededTestDb } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
+import { insertUserAccount } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { waiverTemplateHistory } from "@/test/waiver-history";
 import { createDemoShop, resetDemoSchedule, seedIfEmpty } from ".";
@@ -623,16 +624,7 @@ describe("resetDemoSchedule", () => {
         ),
       );
     if (!logan) throw new Error("expected booked diver row");
-    const [loganAccount] = await db
-      .insert(userAccounts)
-      .values({
-        personId: logan.id,
-        email: "logan@example.com",
-        hashedPassword: "x",
-        status: "active",
-      })
-      .returning({ id: userAccounts.id });
-    if (!loganAccount) throw new Error("expected diver account row");
+    const loganAccount = await insertUserAccount(db, logan.id, { email: "logan@example.com" });
     await db.insert(accountSessions).values({
       userAccountId: loganAccount.id,
       personId: logan.id,

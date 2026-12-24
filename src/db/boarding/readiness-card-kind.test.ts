@@ -8,6 +8,7 @@ import { restoreCard } from "@/features/certifications/card-restore";
 import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { deleteCard } from "./readiness/card-delete";
 import { reverseCardReview, reviewCard } from "./readiness/card-review";
@@ -33,7 +34,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     return { db, shopId: shop.id, personId: entry.person.id };
   }
 
-  async function insertCard(
+  async function fileCard(
     db: AppDb,
     values: { shopId: string; personId: string } & (
       | { kind: "nitrox"; status: "pending" | "verified" }
@@ -42,20 +43,17 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     ),
   ) {
     const identifier = `KIND-${values.kind}-${values.status}-${crypto.randomUUID().slice(0, 8)}`;
-    const [row] = await db
-      .insert(cards)
-      .values(
-        wholeCard({
-          ...values,
-          agency: "padi",
-          identifier,
-          ...(values.kind === "level" ? { level: "rescue" as const } : {}),
-          ...(values.kind === "specialty" ? { specialty: "deep" as const } : {}),
-          ...(values.status === "verified" ? { reviewedAt: nowDate() } : {}),
-        }),
-      )
-      .returning();
-    if (!row) throw new Error("card did not insert");
+    const row = await insertCard(
+      db,
+      wholeCard({
+        ...values,
+        agency: "padi",
+        identifier,
+        ...(values.kind === "level" ? { level: "rescue" as const } : {}),
+        ...(values.kind === "specialty" ? { specialty: "deep" as const } : {}),
+        ...(values.status === "verified" ? { reviewedAt: nowDate() } : {}),
+      }),
+    );
     return row;
   }
 
@@ -70,7 +68,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
 
   it("a level review cannot verify a pending nitrox card", async () => {
     const { db, shopId, personId } = await person();
-    const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "pending" });
+    const nitrox = await fileCard(db, { shopId, personId, kind: "nitrox", status: "pending" });
 
     const outcome = await reviewCard(db, {
       kind: "level",
@@ -86,7 +84,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
 
   it("a specialty review cannot verify a pending level card", async () => {
     const { db, shopId, personId } = await person();
-    const level = await insertCard(db, { shopId, personId, kind: "level", status: "pending" });
+    const level = await fileCard(db, { shopId, personId, kind: "level", status: "pending" });
 
     const outcome = await reviewCard(db, {
       kind: "specialty",
@@ -102,7 +100,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
 
   it("an Undo of a level review cannot take back a verified nitrox card's", async () => {
     const { db, shopId, personId } = await person();
-    const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "verified" });
+    const nitrox = await fileCard(db, { shopId, personId, kind: "nitrox", status: "verified" });
     const reviewedAt = nitrox.reviewedAt ?? new Date(0);
 
     expect(
@@ -126,7 +124,7 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
 
   it("a level or specialty delete cannot remove a verified nitrox card", async () => {
     const { db, shopId, personId } = await person();
-    const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "verified" });
+    const nitrox = await fileCard(db, { shopId, personId, kind: "nitrox", status: "verified" });
 
     const by = { shopId, certificationId: nitrox.id, deletedByPersonId: personId };
     expect(await deleteCard(db, { ...by, kind: "level" })).toBe(false);
@@ -136,8 +134,8 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
 
   it("a specialty restore cannot bring back a deleted level card, nor a level restore a specialty", async () => {
     const { db, shopId, personId } = await person();
-    const level = await insertCard(db, { shopId, personId, kind: "level", status: "verified" });
-    const specialty = await insertCard(db, {
+    const level = await fileCard(db, { shopId, personId, kind: "level", status: "verified" });
+    const specialty = await fileCard(db, {
       shopId,
       personId,
       kind: "specialty",

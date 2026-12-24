@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, courses, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import { createTrip, upcomingSessionsByCourse } from "./trips";
 
 const ctx = fileScopedShopContext();
@@ -36,7 +37,7 @@ describe("upcomingSessionsByCourse", () => {
           .limit(1);
         if (!booking) throw new Error("seed booking missing");
         const { id: _id, createdAt: _createdAt, partyLeadBookingId: _lead, ...copy } = booking;
-        await db.insert(bookings).values({ ...copy, tripId: trip.id, status: "booked" });
+        await insertBooking(db, { ...copy, tripId: trip.id, status: "booked" });
       }
       if (n >= 3 && n <= 5) expected.push({ id: trip.id, startsAt, seatsLeft: 4 });
     }

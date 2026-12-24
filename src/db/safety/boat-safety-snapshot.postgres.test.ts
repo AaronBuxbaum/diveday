@@ -1,41 +1,32 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { shops, tripsWithDeleted } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips-record";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "./boat-safety";
 
 describePostgres("boat snapshot capture against a hull swap", () => {
   it("cannot read the old hull while a swap waits to replace its snapshot", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: `Boat race ${suffix}`,
-        slug: `boat-race-${suffix}`,
-        timezone: "UTC",
-      })
-      .returning();
-    if (!shop) throw new Error("shop missing");
+    const shop = await insertShop(pg.db, {
+      name: `Boat race ${suffix}`,
+      slug: `boat-race-${suffix}`,
+      timezone: "UTC",
+    });
     const first = await createBoat(pg.db, { shopId: shop.id, name: "First Hull", capacity: 12 });
     const next = await createBoat(pg.db, { shopId: shop.id, name: "Next Hull", capacity: 12 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        boatId: first.id,
-        title: "Swap race",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 10,
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
+    const trip = await insertTrip(pg.db, shop.id, {
+      boatId: first.id,
+      title: "Swap race",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 10,
+    });
     expect(await captureDepartureBoatSafety(pg.db, shop.id, trip.id)).toBe("captured");
 
     // Hold only the snapshot. The swap owns the trip and waits here; a

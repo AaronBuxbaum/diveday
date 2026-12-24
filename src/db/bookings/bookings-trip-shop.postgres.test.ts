@@ -2,11 +2,12 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { causeChain } from "@/test/cause-chain";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { createBooking } from "./bookings";
 
 /**
@@ -29,32 +30,22 @@ const FK = "bookings_trip_shop_fk";
 /** A shop with one departure tomorrow and one diver on its books. */
 async function shopWithTrip(db: AppDb, label: string) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: `${label} Divers ${suffix}`,
-      slug: `${label.toLowerCase()}-${suffix}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `${label} Divers ${suffix}`,
+    slug: `${label.toLowerCase()}-${suffix}`,
+    timezone: "America/New_York",
+  });
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: `${label} Reef`,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      capacity: 6,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: `${label} Diver`, email: `${suffix}@example.com` })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: `${label} Reef`,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity: 6,
+  });
+  const person = await insertPerson(db, shop.id, {
+    fullName: `${label} Diver`,
+    email: `${suffix}@example.com`,
+  });
   return { shopId: shop.id, tripId: trip.id, personId: person.id };
 }
 
@@ -187,9 +178,7 @@ describePostgres("bookings_trip_shop_fk: a seat stays in its trip's shop", () =>
     const pg = await postgresTestDb();
     const a = await shopWithTrip(pg.db, "Alpha");
 
-    await pg.db
-      .insert(bookings)
-      .values({ shopId: a.shopId, tripId: a.tripId, personId: a.personId, bookedAs: "diver" });
+    await insertBooking(pg.db, { shopId: a.shopId, tripId: a.tripId, personId: a.personId });
 
     expect(await bookedOn(pg.db, a.shopId, a.tripId)).toBe(1);
   });

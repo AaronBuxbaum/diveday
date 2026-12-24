@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { shops } from "@/db/schema";
 import { openSecret } from "@/lib/platform/secret-box";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   claimWhatsAppNumber,
   connectShopWhatsAppAccount,
@@ -39,11 +39,7 @@ function connectInput(shopId: string, overrides: Record<string, unknown> = {}) {
 
 /** A second tenant in the same database — the whole point of every WABA test below. */
 async function siblingShop(db: AppDb, slug: string) {
-  const [sibling] = await db
-    .insert(shops)
-    .values({ name: "Sibling Shop", slug, timezone: "UTC" })
-    .returning();
-  if (!sibling) throw new Error("second shop insert failed");
+  const sibling = await insertShop(db, { name: "Sibling Shop", slug, timezone: "UTC" });
   return sibling;
 }
 

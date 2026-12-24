@@ -12,6 +12,7 @@ import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { clearAnswers, draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
@@ -31,30 +32,23 @@ async function fixture() {
     title: "Release",
     body: "I understand the risks of diving.",
   });
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Alex Lagoon" })
-    .returning();
+  const person = await insertPerson(pg.db, shop.id, { fullName: "Alex Lagoon" });
   const now = nowDate();
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Reef",
-      startsAt: new Date(now.getTime() + 3600000),
-      endsAt: new Date(now.getTime() + 7200000),
-      capacity: 4,
-    })
-    .returning();
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Reef",
+    startsAt: new Date(now.getTime() + 3600000),
+    endsAt: new Date(now.getTime() + 7200000),
+    capacity: 4,
+  });
   if (!person || !trip) throw new Error("fixture missing");
   await pg.db
     .insert(tripRequirements)
     .values({ shopId: shop.id, tripId: trip.id, requiresWaiver: true });
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking missing");
+  const booking = await insertBooking(pg.db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const issued = await issueWaiverRequest(pg.db, { shopId: shop.id, bookingId: booking.id });
   if (!issued.ok) throw new Error("waiver missing");
   return { pg, shop, person, trip, booking, issued };

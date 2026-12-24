@@ -22,7 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
@@ -515,7 +515,7 @@ describe("repointHeldBooking", () => {
     if (!other || !seat) throw new Error("setup failed");
     const { id: _id, ...copy } = seat;
     await db.execute(sql`set local session_replication_role = replica`);
-    await db.insert(bookings).values({
+    await insertBooking(db, {
       ...copy,
       shopId: other.id,
       personId: second,

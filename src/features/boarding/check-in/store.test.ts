@@ -19,7 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { insertRoles } from "@/test/rows";
+import { insertBooking, insertRoles } from "@/test/rows";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 import { HOUR } from "./store.test-support";
 
@@ -93,7 +93,7 @@ describe("counter check-in", () => {
     // alone (src/test/db.ts, "When NOT to use this").
     const { db, shop, reef, booking } = await context(await seededShopContext());
     await expect(
-      db.insert(bookings).values({
+      insertBooking(db, {
         bookedAs: "diver",
         shopId: shop.id,
         tripId: reef.id,

@@ -1,52 +1,37 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookingCapabilities,
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingCapabilities } from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { issueBookingCapability, issueReturningDiverReceipt } from "./booking-capabilities";
 
 describePostgres("returning-diver receipt lock bounds", () => {
   it("refuses a held person-row lock instead of waiting on the committed booking", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Receipt lock ${suffix}`, slug: `receipt-lock-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Receipt lock ${suffix}`,
+      slug: `receipt-lock-${suffix}`,
+      timezone: "UTC",
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Receipt lock test",
-        startsAt: new Date(now.getTime() + 48 * HOUR_MS),
-        endsAt: new Date(now.getTime() + 52 * HOUR_MS),
-        capacity: 2,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Receipt Lock Diver",
-        email: `receipt-${suffix}@example.com`,
-      })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-      .returning();
-    if (!booking) throw new Error("booking insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Receipt lock test",
+      startsAt: new Date(now.getTime() + 48 * HOUR_MS),
+      endsAt: new Date(now.getTime() + 52 * HOUR_MS),
+      capacity: 2,
+    });
+    const person = await insertPerson(pg.db, shop.id, {
+      fullName: "Receipt Lock Diver",
+      email: `receipt-${suffix}@example.com`,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     const redirect = await issueBookingCapability(pg.db, {
       shopId: shop.id,
       bookingId: booking.id,

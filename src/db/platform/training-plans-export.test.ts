@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { loadDiverExportBundleInput } from "@/db/export";
 import { bookings, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { charterContext } from "@/test/training-mark-context";
 
 const ctx = fileScopedShopContext();
@@ -41,11 +42,7 @@ it("includes the student's plan and staff names without exporting another diver'
   expect(row[table.header.indexOf("training_plan_by_name")]).toBe(owner.fullName);
   expect(row[table.header.indexOf("training_plan_at")]).toEqual(at);
   expect(table.header).not.toContain("training_plan_instructor_person_id");
-  const [other] = await f.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: f.shop.id, fullName: "Private other diver" })
-    .returning();
-  if (!other) throw new Error("other missing");
+  const other = await insertPerson(f.db, f.shop.id, { fullName: "Private other diver" });
   await f.db
     .update(bookings)
     .set({ trainingPlanInstructorPersonId: other.id })

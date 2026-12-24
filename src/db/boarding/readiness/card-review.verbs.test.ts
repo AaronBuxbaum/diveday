@@ -1,11 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { cards, courses, tripAssignments } from "@/db/schema";
+import { cards, courses } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertTripAssignment } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { CARD_RULES } from "./card-rules";
 import { cardVerbs, KINDS, type Kind } from "./card-verbs.test-support";
@@ -45,9 +46,11 @@ async function cast() {
     plannedDives: 2,
   });
   if (!trip) throw new Error("failed to create course trip");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
+  await insertTripAssignment(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: instructor.person.id,
+  });
   const party = await createBookingParty(db, [
     {
       actor: "staff",
@@ -82,23 +85,20 @@ function kindShape(kind: Kind): CardValues {
 
 async function fileCard(c: Cast, kind: Kind, values: CardValues = {}) {
   const reviewed = values.reviewedAt || (values.status === "verified" && !values.importedAt);
-  const [row] = await c.db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind,
-        shopId: c.shopId,
-        personId: c.personId,
-        agency: "padi",
-        identifier: "ON-FILE-1",
-        ...kindShape(kind),
-        ...(reviewed ? { reviewedByPersonId: c.colleagueId } : {}),
-        ...(values.issuedByShopAt ? { issuedByPersonId: c.colleagueId } : {}),
-        ...values,
-      }),
-    )
-    .returning();
-  if (!row) throw new Error("card did not insert");
+  const row = await insertCard(
+    c.db,
+    wholeCard({
+      kind,
+      shopId: c.shopId,
+      personId: c.personId,
+      agency: "padi",
+      identifier: "ON-FILE-1",
+      ...kindShape(kind),
+      ...(reviewed ? { reviewedByPersonId: c.colleagueId } : {}),
+      ...(values.issuedByShopAt ? { issuedByPersonId: c.colleagueId } : {}),
+      ...values,
+    }),
+  );
   return row;
 }
 

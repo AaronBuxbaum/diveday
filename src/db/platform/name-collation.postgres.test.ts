@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { courses, diveSites, gearItems, peopleWithRemoved, shops } from "@/db/schema";
+import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertEach, insertPerson, insertShop } from "@/test/rows";
 
 /**
  * **The committed `people.full_name` collation, against a real server.**
@@ -36,19 +37,16 @@ describePostgres("people.full_name on a real Postgres server", () => {
     const db = pg.db;
 
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await db
-      .insert(shops)
-      .values({
-        name: `Collation Divers ${suffix}`,
-        slug: `collation-${suffix}`,
-        timezone: "America/New_York",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(db, {
+      name: `Collation Divers ${suffix}`,
+      slug: `collation-${suffix}`,
+      timezone: "America/New_York",
+    });
 
-    await db
-      .insert(peopleWithRemoved)
-      .values(NAMES.map((fullName) => ({ shopId: shop.id, fullName })));
+    await insertEach(
+      NAMES.map((fullName) => ({ shopId: shop.id, fullName })),
+      (row) => insertPerson(db, row.shopId, row),
+    );
 
     const rows = await db
       .select({ fullName: peopleWithRemoved.fullName })
@@ -63,15 +61,11 @@ describePostgres("people.full_name on a real Postgres server", () => {
     const db = pg.db;
 
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await db
-      .insert(shops)
-      .values({
-        name: `Collation Lists ${suffix}`,
-        slug: `collation-lists-${suffix}`,
-        timezone: "America/New_York",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(db, {
+      name: `Collation Lists ${suffix}`,
+      slug: `collation-lists-${suffix}`,
+      timezone: "America/New_York",
+    });
 
     await db
       .insert(diveSites)

@@ -2,8 +2,6 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripAdmissionFor } from "@/db/bookings/bookings";
 import {
-  bookings,
-  cards,
   courses,
   diveSites,
   interests,
@@ -16,7 +14,7 @@ import {
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson, insertTrip } from "@/test/rows";
+import { insertBooking, insertCard, insertEach, insertPerson, insertTrip } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {
@@ -126,7 +124,7 @@ async function fixture() {
     status: "booked" | "cancelled" | "no_show" = "booked",
     participantType: "diver" | "snorkeler" | "rider" = "diver",
   ) =>
-    db.insert(bookings).values({
+    insertBooking(db, {
       bookedAs: participantType,
       participantType,
       shopId: shop.id,
@@ -135,7 +133,7 @@ async function fixture() {
       status,
     });
   const card = (personId: string, level: "open_water" | "advanced_open_water") =>
-    db.insert(cards).values({
+    insertCard(db, {
       reviewedAt: nowDate(),
       reviewedByPersonId: personId,
       kind: "level",
@@ -586,7 +584,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const verified = await diver("Nitrox Verified");
     const pending = await diver("Nitrox Pending");
     const none = await diver("Nitrox None");
-    await db.insert(cards).values(
+    await insertEach(
       wholeCards([
         {
           kind: "nitrox",
@@ -605,6 +603,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
           identifier: "EAN-P",
         },
       ]),
+      (row) => insertCard(db, row),
     );
     await db.insert(tripRequirements).values({
       shopId: shop.id,

@@ -5,6 +5,7 @@ import { proposalKey } from "@/features/gear/gear-proposals";
 import { getTripPrep, screenGearPicks } from "@/features/trips/trip-prep/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 const fileCtx = fileScopedShopContext();
@@ -62,16 +63,18 @@ describe("regulator proposals read the approved nitrox, not the request", () => 
 
   it("proposes the designated regulator once the card is verified", async () => {
     const { db, shop, tripId, bookingId, personId, designatedId } = await setUp();
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: personId,
-      kind: "nitrox",
-      shopId: shop.id,
-      personId,
-      agency: "padi",
-      identifier: "EAN-A1",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
+        kind: "nitrox",
+        agency: "padi",
+        identifier: "EAN-A1",
+        status: "verified",
+      },
+    );
     const prep = await getTripPrep(db, shop, tripId);
     expect(prep?.proposals.get(proposalKey(bookingId, "regulator"))?.id).toBe(designatedId);
   });

@@ -2,10 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { causeChain } from "@/test/cause-chain";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertEach, insertPerson } from "@/test/rows";
 import { wholeCard, wholeCards } from "@/test/whole-card";
 import { readCertificationEvidence } from "./certification-evidence";
 
@@ -19,15 +20,10 @@ import { readCertificationEvidence } from "./certification-evidence";
 const ctx = fileScopedShopContext();
 
 async function diver(name = "Ledger Diver") {
-  const [row] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: ctx.shop.id,
-      fullName: name,
-      email: `${randomUUID()}@example.com`,
-    })
-    .returning({ id: peopleWithRemoved.id });
-  if (!row) throw new Error("person insert failed");
+  const row = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: name,
+    email: `${randomUUID()}@example.com`,
+  });
   return row.id;
 }
 
@@ -125,17 +121,11 @@ describe("what the database refuses", () => {
 
   it("a level card marked as listed by another card's agency check", async () => {
     const personId = await diver();
-    const [level] = await ctx.db
-      .insert(cards)
-      .values({
-        shopId: ctx.shop.id,
-        personId,
-        kind: "level",
-        agency: "padi",
-        level: "open_water",
-        identifier: "LIST-1",
-      })
-      .returning({ id: cards.id });
+    const level = await insertCard(
+      ctx.db,
+      { shopId: ctx.shop.id, personId },
+      { kind: "level", agency: "padi", level: "open_water", identifier: "LIST-1" },
+    );
     expect(
       await refusal(() =>
         ctx.db.insert(cards).values({
@@ -225,7 +215,7 @@ describe("one card number, more than one kind", () => {
       agency: "raid" as const,
       identifier: "RAID-77",
     };
-    await ctx.db.insert(cards).values({ ...base, kind: "level", level: "open_water" });
+    await insertCard(ctx.db, { ...base, kind: "level", level: "open_water" });
     expect(
       await refusal(() => ctx.db.insert(cards).values({ ...base, kind: "nitrox" })),
     ).toBeNull();
@@ -239,7 +229,7 @@ describe("one card number, more than one kind", () => {
       agency: "padi" as const,
       identifier: "P-55",
     };
-    await ctx.db.insert(cards).values({ ...base, kind: "specialty", specialty: "deep" });
+    await insertCard(ctx.db, { ...base, kind: "specialty", specialty: "deep" });
     expect(
       await refusal(() =>
         ctx.db.insert(cards).values({ ...base, kind: "specialty", specialty: "wreck" }),
@@ -267,7 +257,7 @@ describe("one card number, more than one kind", () => {
       agency: "ssi" as const,
       identifier: "S-12",
     };
-    await ctx.db.insert(cards).values({ ...base, kind: "level", level: "open_water" });
+    await insertCard(ctx.db, { ...base, kind: "level", level: "open_water" });
     expect(
       await refusal(() =>
         ctx.db.insert(cards).values(
@@ -280,7 +270,7 @@ describe("one card number, more than one kind", () => {
         ),
       ),
     ).toBe("23505");
-    await ctx.db.insert(cards).values({ ...base, kind: "nitrox" });
+    await insertCard(ctx.db, { ...base, kind: "nitrox" });
     expect(await refusal(() => ctx.db.insert(cards).values({ ...base, kind: "nitrox" }))).toBe(
       "23505",
     );
@@ -295,7 +285,7 @@ describe("the evidence a gate reads", () => {
       personId,
       status: "verified" as const,
     };
-    await ctx.db.insert(cards).values(
+    await insertEach(
       wholeCards([
         { ...verified, kind: "nitrox", agency: "padi", identifier: "N-1" },
         {
@@ -306,6 +296,7 @@ describe("the evidence a gate reads", () => {
           identifier: "D-1",
         },
       ]),
+      (row) => insertCard(ctx.db, row),
     );
     const evidence = await readCertificationEvidence(ctx.db, ctx.shop.id, personId);
     // A verified nitrox card and a verified Deep card say nothing about the

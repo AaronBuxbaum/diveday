@@ -1,18 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  tripReviews,
-} from "@/db/schema/index";
+import { bookings, peopleWithRemoved, personRoles, tripReviews } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
+import { ensureTripAssignment, insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 import { readCrewThanks, ruleCrewThanks } from "./crew-thanks";
 import { crewThanksChoice } from "./crew-thanks-choice";
 import { readReviewsAwaitingModeration } from "./reviews/moderation";
@@ -69,10 +63,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
       )
       .limit(1);
     if (!person) throw new Error("seeded crew missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId, personId: person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId, personId: person.id });
     return person.id;
   }
 

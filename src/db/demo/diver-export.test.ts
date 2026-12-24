@@ -7,12 +7,10 @@ import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
 import { addDiverNote } from "@/db/platform/operations";
 import {
-  bookings,
   orderLineItems,
   orders,
   peopleWithRemoved,
   recapPulses,
-  shops,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -20,6 +18,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -122,11 +121,11 @@ describe("one diver's own record export (issue #726)", () => {
     const owner = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
 
     // A real person id, but asked for under a shop it does not belong to.
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "A Different Shop", slug: "a-different-shop", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert returned no row");
+    const otherShop = await insertShop(db, {
+      name: "A Different Shop",
+      slug: "a-different-shop",
+      timezone: "America/New_York",
+    });
 
     expect(
       await loadDiverExportBundleInput(db, shop.id, "00000000-0000-0000-0000-000000000000"),
@@ -372,22 +371,13 @@ describe("one diver's own record export (issue #726)", () => {
       (left, right) => left.startsAt.getTime() - right.startsAt.getTime(),
     );
     if (!earlier || !later) throw new Error("demo shop needs two departures");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Twice Aboard" })
-      .returning();
+    const diver = await insertPerson(db, shop.id, { fullName: "Twice Aboard" });
     const seat = async (tripId: string, id: string) => {
-      await db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          id,
-          shopId: shop.id,
-          tripId,
-          personId: diver.id,
-          createdAt: new Date("2026-07-21T13:30:00.000Z"),
-        })
-        .returning();
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId, personId: diver.id },
+        { id, createdAt: new Date("2026-07-21T13:30:00.000Z") },
+      );
     };
     await seat(earlier.id, "00000000-0000-4000-8000-000000000002");
     await seat(later.id, "00000000-0000-4000-8000-000000000001");
@@ -405,18 +395,12 @@ describe("one diver's own record export (issue #726)", () => {
     const tripRows = await upcomingTripsWithCounts(db, shop.id, new Date(0));
     const trip = tripRows[0];
     if (!trip) throw new Error("demo shop needs a departure");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Galley Answer" })
-      .returning();
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: diver.id,
-      dietaryNote: "Vegetarian",
-      hotelPickupLocation: "Reef Hotel lobby",
-    });
+    const diver = await insertPerson(db, shop.id, { fullName: "Galley Answer" });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: diver.id },
+      { dietaryNote: "Vegetarian", hotelPickupLocation: "Reef Hotel lobby" },
+    );
 
     const input = await loadDiverExportBundleInput(db, shop.id, diver.id);
     if (!input) throw new Error("export failed to load");

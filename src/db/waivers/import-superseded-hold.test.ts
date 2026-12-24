@@ -7,8 +7,6 @@ import {
   activityEvents,
   bookings,
   people,
-  peopleWithRemoved,
-  personRoles,
   tripsWithDeleted,
   userAccounts,
   waiverRecords,
@@ -18,6 +16,7 @@ import { nowDate } from "@/lib/time/clock";
 import { effectiveWaiverForBooking, waiverStanding } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { commitContactImport } from "@/test/words-wiring";
 import { refileWaiverRecords } from "./waiver-refile";
 import { listSignedWaiversByPerson } from "./waivers";
@@ -86,11 +85,7 @@ describe("a superseded hold (issue #3780)", () => {
     personId: string,
     bookedAs: "diver" | "rider" = "diver",
   ) {
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs, shopId, tripId, personId })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, { shopId, tripId, personId }, { bookedAs });
     return booking.id;
   }
 
@@ -231,11 +226,10 @@ describe("a superseded hold (issue #3780)", () => {
       "claimed.seat@example.com",
       "Claimed Cleo",
     );
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Seat Holder", email: "seat.holder@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!other) throw new Error("fixture insert failed");
+    const other = await insertPerson(db, shop.id, {
+      fullName: "Seat Holder",
+      email: "seat.holder@example.com",
+    });
     const bookingId = await seatFor(db, shop.id, tripId, other.id);
     await db.insert(waiverRecords).values(
       heldRecord({
@@ -352,12 +346,7 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
       .from(waiverTemplates)
       .where(eq(waiverTemplates.shopId, shop.id));
     if (!template) throw new Error("no template");
-    const [rhea] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Rhea Held", email: `rhea.${email}` })
-      .returning();
-    if (!rhea) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: rhea.id, role: "diver" });
+    const rhea = await insertPerson(db, shop.id, { fullName: "Rhea Held", email: `rhea.${email}` });
     return { db, shop, importer, template, rhea, duplicateEmail: `dup.${email}` };
   }
 
@@ -557,20 +546,16 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
     // Both divers sit on one departure and the duplicate's seat is over: it
     // stays on the merged-away record, so the retired refusal given on it is
     // not on a seat the survivor owns.
-    const [keptSeat] = await f.db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: f.shop.id, tripId: trip.id, personId: f.rhea.id })
-      .returning({ id: bookings.id });
-    const [leftSeat] = await f.db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: f.shop.id,
-        tripId: trip.id,
-        personId: duplicate.id,
-        status: "cancelled",
-      })
-      .returning({ id: bookings.id });
+    const keptSeat = await insertBooking(f.db, {
+      shopId: f.shop.id,
+      tripId: trip.id,
+      personId: f.rhea.id,
+    });
+    const leftSeat = await insertBooking(
+      f.db,
+      { shopId: f.shop.id, tripId: trip.id, personId: duplicate.id },
+      { status: "cancelled" },
+    );
     if (!keptSeat || !leftSeat) throw new Error("fixture insert failed");
     await f.db
       .insert(waiverRecords)

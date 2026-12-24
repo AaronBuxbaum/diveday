@@ -38,7 +38,7 @@ import { markArrived } from "@/test/arrivals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertCard, insertPerson, insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { wholeCard } from "@/test/whole-card";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
@@ -758,21 +758,18 @@ describe("getReadyPageData — the nitrox card behind the planning line", () => 
       .from(bookings)
       .where(eq(bookings.id, bookingId));
     if (!booking) throw new Error("booking missing");
-    const [card] = await db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "nitrox",
-          shopId: shop.id,
-          personId: booking.personId,
-          agency: "ssi",
-          identifier: "N-4471",
-          status: "verified",
-          ...values,
-        }),
-      )
-      .returning();
-    if (!card) throw new Error("card missing");
+    const card = await insertCard(
+      db,
+      wholeCard({
+        kind: "nitrox",
+        shopId: shop.id,
+        personId: booking.personId,
+        agency: "ssi",
+        identifier: "N-4471",
+        status: "verified",
+        ...values,
+      }),
+    );
     return { db, bookingId, cardId: card.id };
   }
 

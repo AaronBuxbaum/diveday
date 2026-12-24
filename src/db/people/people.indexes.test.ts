@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved } from "@/db/schema";
 import { toEmail } from "@/lib/people/email";
 import { seededShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { thrownViolation, whileViolating, withRacingWriter } from "@/test/unique-violation";
 import { findOrCreatePerson } from "./people";
 
@@ -16,7 +16,7 @@ const input = (shopId: string) => ({
 
 async function winner(db: AppDb, shopId: string) {
   const { fullName, email } = input(shopId);
-  await db.insert(peopleWithRemoved).values({ shopId, fullName, email });
+  await insertPerson(db, shopId, { fullName, email });
 }
 
 describe("findOrCreatePerson and the indexes on people", () => {

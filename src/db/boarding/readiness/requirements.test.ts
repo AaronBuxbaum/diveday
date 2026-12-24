@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { shops, tripRequirements, trips } from "@/db/schema/index";
+import { tripRequirements, trips } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   getTripRequirements,
   getTripSiteRequirement,
@@ -41,11 +42,11 @@ describe("tripRequirementsFor", () => {
       expect(together.site.has(tripId)).toBe(siteGate !== null);
     }
 
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-requirements", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-requirements",
+      timezone: "UTC",
+    });
     const theirs = await tripRequirementsFor(db, other.id, tripIds);
     expect([theirs.own.size, theirs.site.size]).toEqual([0, 0]);
   });

@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { ensureTripAssignment } from "@/test/rows";
 import {
   clearAnswers,
   manifestContext,
@@ -414,10 +415,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   it("keeps independent same-transaction crew statements conflicted", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
     const occurredAt = new Date("2026-07-20T14:00:00.000Z");
     await db.transaction(async (tx) => {
       await seedRollCallEvidence(tx, [

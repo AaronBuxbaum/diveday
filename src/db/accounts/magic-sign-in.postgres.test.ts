@@ -1,10 +1,10 @@
 import { Client } from "pg";
 import { expect, it } from "vitest";
 import { z } from "zod";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
 import { mintDemoLink } from "../../../scripts/demo-link";
 import { startShopBrowser } from "../../../scripts/shop-browser";
 import { issueMagicSignIn, startMagicSignIn } from "./magic-sign-in";
@@ -13,30 +13,19 @@ describePostgres("magic sign-in contention", () => {
   it("spends one token once across concurrent sessions", async () => {
     const pg = await postgresTestDb();
     {
-      const [shop] = await pg.db
-        .insert(shops)
-        .values({
-          name: "Magic contention",
-          slug: "magic-contention",
-          timezone: "UTC",
-          isDemo: false,
-        })
-        .returning();
-      const [person] = await pg.db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Magic owner" })
-        .returning();
-      const [account] = await pg.db
-        .insert(userAccounts)
-        .values({
-          personId: person.id,
-          email: "magic@example.com",
-          status: "active",
-          emailVerified: true,
-          emailVerifiedAt: nowDate(),
-        })
-        .returning();
-      await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
+      const shop = await insertShop(pg.db, {
+        name: "Magic contention",
+        slug: "magic-contention",
+        timezone: "UTC",
+        isDemo: false,
+      });
+      const person = await insertPerson(pg.db, shop.id, { fullName: "Magic owner", roles: [] });
+      const account = await insertUserAccount(pg.db, person.id, {
+        email: "magic@example.com",
+        emailVerified: true,
+        emailVerifiedAt: nowDate(),
+      });
+      await insertRoles(pg.db, person.id, "owner");
       const issued = await issueMagicSignIn(pg.db, toEmail(account.email));
       if (!issued) throw new Error("expected eligible account");
       const statuses = await Promise.all(
@@ -56,19 +45,17 @@ describePostgres("magic sign-in contention", () => {
 describePostgres("operator demo handoff integration", () => {
   it("mints through the authenticated browser, supersedes and consumes only once", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Operator sample", slug: "operator-sample", timezone: "UTC", isDemo: true })
-      .returning();
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Sample owner" })
-      .returning();
-    const [account] = await pg.db
-      .insert(userAccounts)
-      .values({ personId: person.id, email: "owner@sample.demo.invalid", status: "active" })
-      .returning();
-    await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
+    const shop = await insertShop(pg.db, {
+      name: "Operator sample",
+      slug: "operator-sample",
+      timezone: "UTC",
+      isDemo: true,
+    });
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Sample owner", roles: [] });
+    const account = await insertUserAccount(pg.db, person.id, {
+      email: "owner@sample.demo.invalid",
+    });
+    await insertRoles(pg.db, person.id, "owner");
     const browser = await startShopBrowser(pg.url);
     try {
       const launch = new URL(browser.url);
@@ -113,25 +100,19 @@ describePostgres("operator demo handoff integration", () => {
 describePostgres("magic sign-in and staff writer lock order", () => {
   it("completes while a shop-first staff writer locks the same person", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Staff race", slug: "staff-race", timezone: "UTC", isDemo: false })
-      .returning();
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff owner" })
-      .returning();
-    const [account] = await pg.db
-      .insert(userAccounts)
-      .values({
-        personId: person.id,
-        email: "staff-race@example.com",
-        status: "active",
-        emailVerified: true,
-        emailVerifiedAt: nowDate(),
-      })
-      .returning();
-    await pg.db.insert(personRoles).values({ personId: person.id, role: "owner" });
+    const shop = await insertShop(pg.db, {
+      name: "Staff race",
+      slug: "staff-race",
+      timezone: "UTC",
+      isDemo: false,
+    });
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Staff owner", roles: [] });
+    const account = await insertUserAccount(pg.db, person.id, {
+      email: "staff-race@example.com",
+      emailVerified: true,
+      emailVerifiedAt: nowDate(),
+    });
+    await insertRoles(pg.db, person.id, "owner");
     const issued = await issueMagicSignIn(pg.db, toEmail(account.email));
     if (!issued) throw new Error("no eligible account");
     const writer = new Client({ connectionString: pg.url, statement_timeout: 5000 });

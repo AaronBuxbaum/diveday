@@ -26,8 +26,7 @@ describe("Today crew portraits", () => {
       .set({ staffPhotoPath: "/second.webp" })
       .where(eq(peopleWithRemoved.id, second.id));
     const extraRole = first.roles.includes("manager") ? "owner" : "manager";
-    if (!first.roles.includes(extraRole))
-      await db.insert(personRoles).values({ personId: first.id, role: extraRole });
+    if (!first.roles.includes(extraRole)) await insertRoles(db, first.id, extraRole);
     const after = await read();
     expect(after?.crew.filter((member) => member.id === first.id)).toHaveLength(1);
     expect(after?.crew.find((member) => member.id === first.id)?.staffPhotoPath).toBe(

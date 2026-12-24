@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { issueShopCard, studentOnSeat } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
-import { bookings, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, courses, shops, tripsWithDeleted } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
@@ -12,6 +12,7 @@ import { getTripOverview } from "@/features/trips/trip-overview";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { createBooking, moveBooking, setBookingParticipantType } from "./bookings";
 import { invitableSeats } from "./interest-offers";
 import { departureOpenToDiver } from "./open-departures";
@@ -330,11 +331,10 @@ describe("the ratio beside priced passengers", () => {
 
   it("keeps the class's free place open to a diver from a link", async () => {
     const { db, shop, trip } = await classWithRiders();
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Walk In", email: "ratio-walk-in@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Walk In",
+      email: "ratio-walk-in@example.com",
+    });
     expect(
       await departureOpenToDiver(db, { shopId: shop.id, tripId: trip.id, personId: person.id }),
     ).toBe(true);

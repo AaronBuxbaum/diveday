@@ -2,16 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import {
-  incidentReportPeople,
-  incidentReports,
-  tripAssignments,
-  tripScheduleDays,
-} from "@/db/schema";
+import { incidentReportPeople, incidentReports, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   complete,
   draftsBy,
@@ -154,9 +150,7 @@ describe("a missing diver report from the manifest", () => {
     // an owner gets the report itself.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
     await mark(db, f, "after_dive_1", "not_boarded", MARKED_AT);
     const base = { shopId: shop.id, tripId: f.trip.id, subject: seatOf(f) };
     const first = await startMissingDiverReport(db, { ...base, actorPersonId: f.crew.id });
@@ -206,9 +200,7 @@ describe("a missing diver report from the manifest", () => {
     // learns who filed it.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
     await mark(db, f, "after_dive_1", "not_boarded", MARKED_AT);
     const base = { shopId: shop.id, tripId: f.trip.id, subject: seatOf(f) };
     const first = await startMissingDiverReport(db, { ...base, actorPersonId: f.crew.id });
@@ -439,9 +431,7 @@ describe("a missing diver report from the manifest", () => {
     // claim about the same kind of body.
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: f.trip.id, personId: f.ashore.id });
     const subject = { kind: "crew" as const, personId: f.ashore.id };
     const input = { shopId: shop.id, tripId: f.trip.id, subject, actorPersonId: f.crew.id };
     expect(await startMissingDiverReport(db, input)).toEqual({ ok: false, reason: "not_missing" });
@@ -562,9 +552,11 @@ describe("a missing diver report from the manifest", () => {
 
     it("reads a crew member carried missing from day one the same way", async () => {
       const { db, f } = await course();
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: ctx.shop.id, tripId: f.trip.id, personId: f.ashore.id });
+      await insertTripAssignment(db, {
+        shopId: ctx.shop.id,
+        tripId: f.trip.id,
+        personId: f.ashore.id,
+      });
       const crewMark = async (
         meetingDay: number,
         status: "boarded" | "not_boarded" | "cleared",
@@ -632,9 +624,11 @@ describe("a missing diver report from the manifest", () => {
 
       it("reads a crew member the same way: day two's tap after dive 1 leaves them missing", async () => {
         const { db, f } = await course();
-        await db
-          .insert(tripAssignments)
-          .values({ shopId: ctx.shop.id, tripId: f.trip.id, personId: f.ashore.id });
+        await insertTripAssignment(db, {
+          shopId: ctx.shop.id,
+          tripId: f.trip.id,
+          personId: f.ashore.id,
+        });
         const crewMark = async (
           meetingDay: number,
           status: "boarded" | "not_boarded",

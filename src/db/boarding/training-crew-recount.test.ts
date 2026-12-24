@@ -4,6 +4,7 @@ import { tripAssignments, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { trustedCrewOfTrips } from "@/db/training/training-mark-resolve";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { charterContext } from "@/test/training-mark-context";
 import { crewSubject } from "./roll-call-subject";
 
@@ -16,13 +17,11 @@ it("does not count an instructor with an unresolved missing mark from an earlier
     .where(
       and(eq(tripAssignments.tripId, ctx.charter.id), eq(tripAssignments.personId, ctx.instructor)),
     );
-  await ctx.db.insert(tripAssignments).values({
-    shopId: ctx.shop.id,
-    tripId: ctx.charter.id,
-    personId: ctx.instructor,
-    tripRole: "instructor",
-    assignedByPersonId: ctx.owner,
-  });
+  await insertTripAssignment(
+    ctx.db,
+    { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: ctx.instructor },
+    { tripRole: "instructor", assignedByPersonId: ctx.owner },
+  );
   await ctx.db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, ctx.charter.id));
   const now = ctx.now.getTime();
   await ctx.db.insert(tripScheduleDays).values([

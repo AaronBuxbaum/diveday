@@ -25,6 +25,7 @@ import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertBooking, insertCard, insertTrip, insertTripAssignment } from "@/test/rows";
 import {
   type CharterContext,
   charterContext as charterContextFor,
@@ -87,17 +88,19 @@ async function continuingEdCharter(): Promise<CharterContext> {
     .update(courses)
     .set({ minimumCertificationLevel: "open_water", certifiesLevel: "advanced_open_water" })
     .where(eq(courses.id, ctx.course.courseId));
-  await ctx.db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: ctx.course.personId,
-    kind: "level",
-    shopId: ctx.shop.id,
-    personId: ctx.course.personId,
-    agency: "padi",
-    level: "open_water",
-    identifier: "OW-2731",
-    status: "verified",
-  });
+  await insertCard(
+    ctx.db,
+    { shopId: ctx.shop.id, personId: ctx.course.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: ctx.course.personId,
+      kind: "level",
+      agency: "padi",
+      level: "open_water",
+      identifier: "OW-2731",
+      status: "verified",
+    },
+  );
   return ctx;
 }
 
@@ -113,9 +116,11 @@ async function roster(
   await ctx.db
     .delete(tripAssignments)
     .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, personId)));
-  await ctx.db
-    .insert(tripAssignments)
-    .values({ shopId: ctx.shop.id, tripId, personId, tripRole, assignedByPersonId });
+  await insertTripAssignment(
+    ctx.db,
+    { shopId: ctx.shop.id, tripId, personId },
+    { tripRole, assignedByPersonId },
+  );
 }
 
 /** The session's instructor, rostered as its instructor on both the session and the charter. */
@@ -556,44 +561,34 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       })
       .returning();
     if (!deep) throw new Error("course missing");
-    const [session] = await ctx.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: ctx.shop.id,
-        title: "Deep session",
-        courseId: deep.id,
-        startsAt: ctx.course.startsAt,
-        endsAt: ctx.course.endsAt,
-        capacity: 8,
-      })
-      .returning();
-    if (!session) throw new Error("session missing");
+    const session = await insertTrip(ctx.db, ctx.shop.id, {
+      title: "Deep session",
+      courseId: deep.id,
+      startsAt: ctx.course.startsAt,
+      endsAt: ctx.course.endsAt,
+      capacity: 8,
+    });
     const diver = await createDiver(ctx.db, {
       shopId: ctx.shop.id,
       fullName: "Deep student",
       email: "deep-mixed-2829@example.com",
     });
     if (!diver) throw new Error("diver missing");
-    const [enrollment] = await ctx.db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: ctx.shop.id,
-        tripId: session.id,
-        personId: diver.id,
-      })
-      .returning();
-    if (!enrollment) throw new Error("enrollment missing");
-    await roster(ctx, session.id, ctx.instructor, "instructor");
-    await ctx.db.insert(bookings).values({
-      bookedAs: "diver",
+    const enrollment = await insertBooking(ctx.db, {
       shopId: ctx.shop.id,
-      tripId: ctx.charter.id,
+      tripId: session.id,
       personId: diver.id,
-      trainingEnrollmentBookingId: enrollment.id,
-      trainingMarkedAt: ctx.now,
-      trainingMarkedByPersonId: ctx.owner,
     });
+    await roster(ctx, session.id, ctx.instructor, "instructor");
+    await insertBooking(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: diver.id },
+      {
+        trainingEnrollmentBookingId: enrollment.id,
+        trainingMarkedAt: ctx.now,
+        trainingMarkedByPersonId: ctx.owner,
+      },
+    );
 
     expect(await rosterWarning(ctx)).toBe(false);
     expect(await levelCodes(ctx)).toContain("certification_missing");
@@ -633,18 +628,15 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
     }
     const marks = [];
     for (const personId of others) {
-      const [row] = await ctx.db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          shopId: ctx.shop.id,
-          tripId: ctx.charter.id,
-          personId,
+      const row = await insertBooking(
+        ctx.db,
+        { shopId: ctx.shop.id, tripId: ctx.charter.id, personId },
+        {
           trainingEnrollmentBookingId: ctx.course.bookingId,
           trainingMarkedAt: new Date(ctx.now.getTime() - 60_000),
           trainingMarkedByPersonId: ctx.owner,
-        })
-        .returning({ id: bookings.id });
+        },
+      );
       if (row) marks.push(row.id);
     }
     expect(marks).toHaveLength(8);
@@ -670,25 +662,20 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
         email: `mixed-ow-${i}-3043@example.com`,
       });
       if (!diver) throw new Error("mixed OW diver missing");
-      const [enrollment] = await ctx.db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          shopId: ctx.shop.id,
-          tripId: ctx.course.tripId,
-          personId: diver.id,
-        })
-        .returning({ id: bookings.id });
-      if (!enrollment) throw new Error("mixed OW enrollment missing");
-      await ctx.db.insert(bookings).values({
-        bookedAs: "diver",
+      const enrollment = await insertBooking(ctx.db, {
         shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
+        tripId: ctx.course.tripId,
         personId: diver.id,
-        trainingEnrollmentBookingId: enrollment.id,
-        trainingMarkedAt: new Date(ctx.now.getTime() + (i + 1) * 1_000),
-        trainingMarkedByPersonId: ctx.owner,
       });
+      await insertBooking(
+        ctx.db,
+        { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: diver.id },
+        {
+          trainingEnrollmentBookingId: enrollment.id,
+          trainingMarkedAt: new Date(ctx.now.getTime() + (i + 1) * 1_000),
+          trainingMarkedByPersonId: ctx.owner,
+        },
+      );
     }
 
     const dsdDiver = await createDiver(ctx.db, {
@@ -716,55 +703,38 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       })
       .returning({ id: courses.id });
     if (!dsdCourse) throw new Error("DSD course missing");
-    const [dsdSession] = await ctx.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: ctx.shop.id,
-        title: "Mixed DSD Session",
-        courseId: dsdCourse.id,
-        startsAt: ctx.course.startsAt,
-        endsAt: ctx.course.endsAt,
-        capacity: 10,
-      })
-      .returning({ id: tripsWithDeleted.id });
-    if (!dsdSession) throw new Error("DSD session missing");
+    const dsdSession = await insertTrip(ctx.db, ctx.shop.id, {
+      title: "Mixed DSD Session",
+      courseId: dsdCourse.id,
+      startsAt: ctx.course.startsAt,
+      endsAt: ctx.course.endsAt,
+      capacity: 10,
+    });
     await roster(ctx, dsdSession.id, ctx.instructor, "instructor");
 
-    const [dsdEnrollment] = await ctx.db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: ctx.shop.id,
-        tripId: dsdSession.id,
-        personId: dsdDiver.id,
-      })
-      .returning({ id: bookings.id });
-    const [dsdSeat] = await ctx.db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: ctx.shop.id,
-        tripId: ctx.charter.id,
-        personId: dsdDiver.id,
+    const dsdEnrollment = await insertBooking(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: dsdSession.id,
+      personId: dsdDiver.id,
+    });
+    const dsdSeat = await insertBooking(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId: ctx.charter.id, personId: dsdDiver.id },
+      {
         trainingEnrollmentBookingId: dsdEnrollment?.id,
         trainingMarkedAt: new Date(ctx.now.getTime() + 60_000),
         trainingMarkedByPersonId: ctx.owner,
-      })
-      .returning({ id: bookings.id });
+      },
+    );
     if (!dsdEnrollment || !dsdSeat) throw new Error("DSD marks missing");
 
     // A candidate's same PADI Open Water session is valid, but DSD + the
     // existing OW mark already use this instructor's conservative 2:1 room.
-    const [candidateEnrollment] = await ctx.db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: ctx.shop.id,
-        tripId: ctx.course.tripId,
-        personId: candidate.id,
-      })
-      .returning({ id: bookings.id });
-    if (!candidateEnrollment) throw new Error("candidate enrollment missing");
+    const _candidateEnrollment = await insertBooking(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: ctx.course.tripId,
+      personId: candidate.id,
+    });
     const departureMarks = await ctx.db
       .select({ id: bookings.id, enrollmentId: bookings.trainingEnrollmentBookingId })
       .from(bookings)
@@ -816,17 +786,19 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       diveNumber: 1,
       diveSiteId: site.id,
     });
-    await ctx.db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: candidate.id,
-      kind: "level",
-      shopId: ctx.shop.id,
-      personId: candidate.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "OW-MIXED-3043",
-      status: "verified",
-    });
+    await insertCard(
+      ctx.db,
+      { shopId: ctx.shop.id, personId: candidate.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: candidate.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "OW-MIXED-3043",
+        status: "verified",
+      },
+    );
     const outcome = await createBooking(ctx.db, {
       actor: "staff",
       shopId: ctx.shop.id,
@@ -874,17 +846,19 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
         email: "odile-2731@example.com",
       });
       if (!stranger) throw new Error("diver setup failed");
-      await ctx.db.insert(cards).values({
-        reviewedAt: nowDate(),
-        reviewedByPersonId: stranger.id,
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId: stranger.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: "OW-ODILE",
-        status: "verified",
-      });
+      await insertCard(
+        ctx.db,
+        { shopId: ctx.shop.id, personId: stranger.id },
+        {
+          reviewedAt: nowDate(),
+          reviewedByPersonId: stranger.id,
+          kind: "level",
+          agency: "padi",
+          level: "open_water",
+          identifier: "OW-ODILE",
+          status: "verified",
+        },
+      );
       expect(
         await createBooking(ctx.db, {
           actor: "staff",

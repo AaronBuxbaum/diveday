@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
-  bookings,
   dateRequestOfferBookings,
   interests,
   peopleWithRemoved,
@@ -11,6 +10,7 @@ import {
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 
 const ctx = fileScopedShopContext({ history: true });
 
@@ -29,18 +29,12 @@ it("keeps the id-only offer booking link after erasure scrubs its date request",
     .limit(1);
   if (!owner || !trip) throw new Error("setup: owner or trip missing");
 
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Diver to erase", email: "erase-offer@example.com" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!diver) throw new Error("setup: diver missing");
-  await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+  const diver = await insertPerson(db, shop.id, {
+    fullName: "Diver to erase",
+    email: "erase-offer@example.com",
+  });
 
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: diver.id, bookedAs: "diver" })
-    .returning({ id: bookings.id });
-  if (!booking) throw new Error("setup: booking missing");
+  const booking = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
 
   const [request] = await db
     .insert(interests)

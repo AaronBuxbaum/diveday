@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CARD_RULES } from "@/db/boarding/readiness/card-rules";
-import { cards } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { insertPerson } from "@/test/rows";
+import { insertCard, insertPerson } from "@/test/rows";
 import { thrownViolation, whileViolating } from "@/test/unique-violation";
 import { wholeCard } from "@/test/whole-card";
 import { addAgencyListedCards } from "./agency-check";
@@ -15,24 +14,21 @@ describe("addAgencyListedCards and the indexes on cards", () => {
     const [staff] = await listStaff(db, shop.id);
     const diver = await insertPerson(db, shop.id, { fullName: "Lena Ortiz" });
     if (!staff || !diver) throw new Error("fixture insert failed");
-    const [checked] = await db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: diver.id,
-          agency: "naui",
-          level: "advanced_open_water",
-          identifier: "N-INDEX-1",
-          status: "verified",
-          reviewedAt: nowDate(),
-          reviewedByPersonId: staff.person.id,
-          agencyCheckedAt: nowDate(),
-        }),
-      )
-      .returning();
-    if (!checked) throw new Error("card did not insert");
+    const checked = await insertCard(
+      db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: diver.id,
+        agency: "naui",
+        level: "advanced_open_water",
+        identifier: "N-INDEX-1",
+        status: "verified",
+        reviewedAt: nowDate(),
+        reviewedByPersonId: staff.person.id,
+        agencyCheckedAt: nowDate(),
+      }),
+    );
     const file = (kind: "nitrox" | "deep") => () =>
       addAgencyListedCards(db, {
         shopId: shop.id,

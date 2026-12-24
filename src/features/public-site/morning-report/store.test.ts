@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { courses, executedDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertEach, insertTrip } from "@/test/rows";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { readMorningReport } from "./store";
 
@@ -75,13 +76,14 @@ describe("readMorningReport", () => {
       plannedDives: 2,
       priceCents: 13000,
     });
-    await ctx.db
-      .insert(tripsWithDeleted)
-      .values([
+    await insertEach(
+      [
         { ...departure("Held two-tank", 1), conditionsHold: true },
         { ...departure("Open Water session", 2), courseId: course.id },
         departure("Fun two-tank", 3),
-      ]);
+      ],
+      (row) => insertTrip(ctx.db, row.shopId, row),
+    );
     const found = await report();
     expect(found.next?.title).toBe("Fun two-tank");
   });

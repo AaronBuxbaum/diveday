@@ -1,18 +1,11 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  cards,
-  courses,
-  diveSites,
-  peopleWithRemoved,
-  tripDives,
-  tripRequirements,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { courses, diveSites, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { tripAdmissionFor, tripAdmissionsFor } from "./bookings";
 
@@ -40,12 +33,9 @@ async function departure(title: string, demands: CertificationLevel | null): Pro
 
 async function diver(fullName: string, level: CertificationLevel) {
   const { db, shop } = ctx;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("person insert failed");
-  await db.insert(cards).values(
+  const person = await insertPerson(db, shop.id, { fullName });
+  await insertCard(
+    db,
     wholeCard({
       kind: "level",
       shopId: shop.id,

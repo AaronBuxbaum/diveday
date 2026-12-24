@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, shops, waiverRecords, waiverTemplates } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -361,19 +362,16 @@ describe("recheckWaiverSeals", () => {
 
   it("keeps another shop's broken seal out of this shop's view, and in its own", async () => {
     const { db, shop } = await waiverContext();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-2562", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-2562",
+      timezone: "America/New_York",
+    });
     const [template] = await db
       .insert(waiverTemplates)
       .values({ shopId: rival.id, title: "Rival Release", body: "Rival body.", version: 1 })
       .returning();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Rival Rae" })
-      .returning();
+    const diver = await insertPerson(db, rival.id, { fullName: "Rival Rae" });
     if (!template || !diver) throw new Error("rival fixtures missing");
     const [record] = await db
       .insert(waiverRecords)

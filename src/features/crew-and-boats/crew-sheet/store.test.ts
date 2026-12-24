@@ -2,18 +2,14 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  cards,
-  courses,
-  personRoles,
-  tripAssignments,
-  tripScheduleDays,
-} from "@/db/schema/index";
+import { type bookings, type cards, courses, tripScheduleDays } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import {
   insertBooking,
+  insertCard,
+  insertEach,
   insertPerson,
+  insertRoles,
   insertShop,
   insertTrip,
   insertTripAssignment,
@@ -374,7 +370,7 @@ describe("crewSheetForMonth", () => {
     const lead = await crewMember(db, shop.id, "Ana Reyes");
     const helper = await crewMember(db, shop.id, "Ben Okafor");
     const unspecified = await crewMember(db, shop.id, "Cleo Diaz");
-    await db.insert(personRoles).values([{ personId: unspecified.id, role: "instructor" }]);
+    await insertRoles(db, unspecified.id, "instructor");
     const [course] = await db
       .insert(courses)
       .values({ shopId: shop.id, title: "Open Water", slug: "open-water" })
@@ -395,13 +391,14 @@ describe("crewSheetForMonth", () => {
       hours: 3,
     });
     const roster = [first, second, charter].map((trip) => ({ shopId: shop.id, tripId: trip.id }));
-    await db
-      .insert(tripAssignments)
-      .values([
+    await insertEach(
+      [
         ...roster.map((row) => ({ ...row, personId: lead.id, tripRole: "instructor" as const })),
         ...roster.map((row) => ({ ...row, personId: helper.id, tripRole: "divemaster" as const })),
         ...roster.map((row) => ({ ...row, personId: unspecified.id })),
-      ]);
+      ],
+      (row) => insertTripAssignment(db, row),
+    );
     const students = await Promise.all(
       ["One", "Two", "Absent", "Cancelled", "Snorkeler", "Charter diver"].map((name) =>
         crewMember(db, shop.id, name),
@@ -418,9 +415,8 @@ describe("crewSheetForMonth", () => {
       personId: students[index]?.id ?? "",
       ...extra,
     });
-    await db
-      .insert(bookings)
-      .values([
+    await insertEach(
+      [
         seat(first.id, 0),
         seat(second.id, 0),
         seat(first.id, 1),
@@ -428,7 +424,9 @@ describe("crewSheetForMonth", () => {
         seat(first.id, 3, { status: "cancelled" }),
         seat(first.id, 4, { bookedAs: "snorkeler", participantType: "snorkeler" }),
         seat(charter.id, 5),
-      ]);
+      ],
+      (row) => insertBooking(db, row),
+    );
 
     const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows).toMatchObject([
@@ -457,16 +455,19 @@ describe("crewSheetForMonth", () => {
       issuedByShopAt: new Date("2026-08-01T06:00:00Z"),
       ...extra,
     });
-    await db.insert(cards).values([
-      card({}),
-      card({ level: "advanced_open_water" }),
-      card({ level: "rescue", issuedByShopAt: new Date("2026-08-01T07:00:00Z") }),
-      card({
-        personId: retracted.id,
-        deletedAt: new Date("2026-07-20T00:00:00Z"),
-        deletionKind: "system",
-      }),
-    ]);
+    await insertEach(
+      [
+        card({}),
+        card({ level: "advanced_open_water" }),
+        card({ level: "rescue", issuedByShopAt: new Date("2026-08-01T07:00:00Z") }),
+        card({
+          personId: retracted.id,
+          deletedAt: new Date("2026-07-20T00:00:00Z"),
+          deletionKind: "system",
+        }),
+      ],
+      (row) => insertCard(db, row),
+    );
 
     const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows).toMatchObject([{ personName: "Ana Reyes", departures: 0, studentsCertified: 1 }]);
@@ -501,12 +502,13 @@ describe("crewSheetForMonth", () => {
       hours: 4,
       isRehearsal: true,
     });
-    await db.insert(tripAssignments).values(
+    await insertEach(
       [course, nextWeek, practice].map((trip) => ({
         shopId: shop.id,
         tripId: trip.id,
         personId: ana.id,
       })),
+      (row) => insertTripAssignment(db, row),
     );
 
     const midCourse = new Date("2026-07-10T22:00:00Z");

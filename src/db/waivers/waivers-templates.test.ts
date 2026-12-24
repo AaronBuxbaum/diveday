@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  bookings,
   peopleWithRemoved,
   shops,
   tripsWithDeleted,
@@ -17,6 +16,7 @@ import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -642,11 +642,7 @@ describe("saving the waiver template", () => {
     const window = operationalWindow(now);
 
     const sign = async (name: string, startsAt: Date) => {
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: name })
-        .returning();
-      if (!person) throw new Error("person insert failed");
+      const person = await insertPerson(db, shop.id, { fullName: name });
       const trip = await createTrip(db, {
         shopId: shop.id,
         title: `${name}'s charter`,
@@ -656,17 +652,11 @@ describe("saving the waiver template", () => {
         plannedDives: 2,
       });
       if (!trip) throw new Error("trip insert failed");
-      const [booking] = await db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          shopId: shop.id,
-          tripId: trip.id,
-          personId: person.id,
-          status: "booked",
-        })
-        .returning();
-      if (!booking) throw new Error("booking insert failed");
+      const booking = await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: person.id },
+        { status: "booked" },
+      );
       const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
       if (!issued.ok) throw new Error("expected a waiver link");
       await completeWaiver(db, issued.key, {
@@ -701,11 +691,7 @@ describe("saving the waiver template", () => {
     const window = operationalWindow(now);
     const startsAt = new Date(window.to.getTime() - 60 * 60 * 1000);
 
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Blown Out" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, { fullName: "Blown Out" });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Blown out charter",
@@ -715,17 +701,11 @@ describe("saving the waiver template", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("trip insert failed");
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!booking) throw new Error("booking insert failed");
+    const booking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: person.id },
+      { status: "booked" },
+    );
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {

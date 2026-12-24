@@ -9,6 +9,7 @@ import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/recor
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { schemaTableNameOf, schemaTablesByName } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
 import {
@@ -208,18 +209,13 @@ describe("the registry's erase fates", () => {
     if (!erased || !other) throw new Error("expected two seeded divers holding seats");
     // A record merged into the erased diver, still holding a note a writer
     // left on it after the merge: the erasure takes it with the survivor's.
-    const [shell] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Merged Away Diver",
-        mergedIntoPersonId: erased.personId,
-        mergedAt: nowDate(),
-        mergedByPersonId: owner.id,
-        deletedAt: nowDate(),
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!shell) throw new Error("fixture insert failed");
+    const shell = await insertPerson(db, shop.id, {
+      fullName: "Merged Away Diver",
+      mergedIntoPersonId: erased.personId,
+      mergedAt: nowDate(),
+      mergedByPersonId: owner.id,
+      deletedAt: nowDate(),
+    });
     await db.insert(schema.internalNotes).values({
       shopId: shop.id,
       personId: shell.id,

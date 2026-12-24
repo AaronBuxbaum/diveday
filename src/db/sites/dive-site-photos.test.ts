@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
-import { diveSites, shops } from "@/db/schema";
+import { diveSites } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   diveSitePhotosNoOtherSiteHolds,
   diveSitePhotoUrlsHeldByShop,
@@ -15,14 +16,16 @@ const MEDIA = "https://media.example.com";
 
 async function twoShops() {
   const db = await unseededTestDb();
-  const [mine, theirs] = await db
-    .insert(shops)
-    .values([
-      { name: "Mine", slug: "mine-photos", timezone: "America/New_York" },
-      { name: "Theirs", slug: "theirs-photos", timezone: "America/New_York" },
-    ])
-    .returning();
-  if (!mine || !theirs) throw new Error("shop insert failed");
+  const mine = await insertShop(db, {
+    name: "Mine",
+    slug: "mine-photos",
+    timezone: "America/New_York",
+  });
+  const theirs = await insertShop(db, {
+    name: "Theirs",
+    slug: "theirs-photos",
+    timezone: "America/New_York",
+  });
   return { db, mine, theirs };
 }
 

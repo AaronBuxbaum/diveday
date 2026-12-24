@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, cards } from "@/db/schema/index";
@@ -6,6 +7,7 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { readBoatWork } from "./store";
 
@@ -43,7 +45,8 @@ async function ungated(seat: Seat) {
 }
 
 function card(seat: Seat, overrides: Partial<typeof cards.$inferInsert> = {}) {
-  return seat.db.insert(cards).values(
+  return insertCard(
+    seat.db,
     wholeCard({
       reviewedByPersonId: seat.entry.person.id,
       kind: "nitrox",

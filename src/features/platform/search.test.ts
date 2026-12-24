@@ -12,7 +12,7 @@ import {
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { text } from "@/test/narrow";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { resolveRecentRecords, searchShop } from "./search";
 
 const ctx = fileScopedShopContext();
@@ -254,9 +254,8 @@ describe("searchShop", () => {
     "distinguishes same-day departures with shop-local times and zone in %s",
     async (locale) => {
       const { db, shop } = ctx;
-      const departures = await db
-        .insert(tripsWithDeleted)
-        .values([
+      const departures = await insertEach(
+        [
           {
             shopId: shop.id,
             title: "Twin twilight charter",
@@ -271,8 +270,9 @@ describe("searchShop", () => {
             endsAt: new Date("2026-08-23T03:30:00Z"),
             capacity: 8,
           },
-        ])
-        .returning();
+        ],
+        (row) => insertTrip(db, row.shopId, row),
+      );
       const results = await searchShop(db, {
         shopId: shop.id,
         rawQuery: "Twin twilight charter",
@@ -311,18 +311,16 @@ describe("searchShop", () => {
     const now = new Date("2026-08-22T16:00:00.000Z");
     // Hours from `now`, deliberately unsorted so nothing passes by insertion order.
     const offsetHours = [720, -3, 168, 2, -720, 24, -48, 336, -120, 72, -240, -480];
-    const inserted = await db
-      .insert(tripsWithDeleted)
-      .values(
-        offsetHours.map((hours) => ({
-          shopId: shop.id,
-          title: `Nearness Charter ${hours}h`,
-          startsAt: new Date(now.getTime() + hours * HOUR_MS),
-          endsAt: new Date(now.getTime() + (hours + 3) * HOUR_MS),
-          capacity: 8,
-        })),
-      )
-      .returning();
+    const inserted = await insertEach(
+      offsetHours.map((hours) => ({
+        shopId: shop.id,
+        title: `Nearness Charter ${hours}h`,
+        startsAt: new Date(now.getTime() + hours * HOUR_MS),
+        endsAt: new Date(now.getTime() + (hours + 3) * HOUR_MS),
+        capacity: 8,
+      })),
+      (row) => insertTrip(db, row.shopId, row),
+    );
     expect(inserted).toHaveLength(12);
     const titleById = new Map(inserted.map((trip) => [trip.id, trip.title]));
 

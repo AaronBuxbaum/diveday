@@ -21,11 +21,11 @@ import {
   personRoles,
   staffCredentials,
   tripReviews,
-  userAccounts,
   waiverRecords,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { instance } from "@/test/narrow";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { schemaTableOf } from "@/test/schema-tables";
 import { stripCommentsAndStrings } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { loadDiverExportBundleInput } from ".";
@@ -332,12 +332,7 @@ describe("what a diver's bundle names (#3880)", () => {
       .orderBy(bookings.id)
       .limit(1);
     if (!seat) throw new Error("expected a seeded diver with a seat, a card and a waiver");
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ana Leakcheck Ruiz" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!other) throw new Error("other diver insert failed");
-    await db.insert(personRoles).values({ personId: other.id, role: "diver" });
+    const other = await insertPerson(db, shop.id, { fullName: "Ana Leakcheck Ruiz" });
     return { db, shop, personId: seat.personId, otherId: other.id };
   }
 
@@ -360,13 +355,8 @@ describe("what a diver's bundle names (#3880)", () => {
    */
   it("still names a removed staffer on the diver's own release", async () => {
     const { db, shop, personId } = await seatedDiver();
-    const [leaver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Sam Seasonal Leaver" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!leaver) throw new Error("leaver insert failed");
-    await db.insert(userAccounts).values({
-      personId: leaver.id,
+    const leaver = await insertPerson(db, shop.id, { fullName: "Sam Seasonal Leaver" });
+    await insertUserAccount(db, leaver.id, {
       email: `leaver-${leaver.id}@example.com`,
       status: "disabled",
     });

@@ -5,6 +5,7 @@ import { seededShopContext } from "@/test/db";
 import {
   insertBooking,
   insertCard,
+  insertEach,
   insertPerson,
   insertShop,
   insertStaff,
@@ -41,6 +42,26 @@ describe("row builders", () => {
     );
 
     expect(booking.participantType).toBe("snorkeler");
+  });
+
+  it("make a row per item in order, taking a whole row as the card it describes", async () => {
+    const { db } = await seededShopContext();
+    const shop = await insertShop(db);
+    const person = await insertPerson(db, shop.id);
+    const holder = { shopId: shop.id, personId: person.id };
+
+    const rows = await insertEach(
+      [
+        { ...holder, kind: "specialty" as const },
+        { ...holder, kind: "nitrox" as const },
+      ],
+      (row) => insertCard(db, row),
+    );
+
+    expect(rows).toMatchObject([
+      { kind: "specialty", specialty: "deep", level: null },
+      { kind: "nitrox", specialty: null, level: null },
+    ]);
   });
 
   it.each(["level", "specialty", "nitrox"] as const)("file a %s card", async (kind) => {

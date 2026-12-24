@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDepartureInterestForTrip, listDepartureInterests } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { bookings, interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { getTripRoster, listTripDiverContacts } from "./trips-manifest";
 
 const OTHER_SHOP = "00000000-0000-0000-0000-000000000000";
@@ -28,20 +29,11 @@ async function makeDiver(
   opts: { deleted?: boolean; name?: string } = {},
 ) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: opts.name ?? `Diver ${seq}`,
-      email: `diver.${seq}@bluemantis.dive`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning({
-      id: peopleWithRemoved.id,
-      fullName: peopleWithRemoved.fullName,
-      email: peopleWithRemoved.email,
-    });
-  if (!person) throw new Error("failed to insert diver");
+  const person = await insertPerson(db, shopId, {
+    fullName: opts.name ?? `Diver ${seq}`,
+    email: `diver.${seq}@bluemantis.dive`,
+    deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
+  });
   return person;
 }
 
@@ -81,11 +73,11 @@ describe("getTripRoster", () => {
       [noShow, "no_show", false],
       [cancelled, "cancelled", false],
     ] as const) {
-      const [seat] = await db
-        .insert(bookings)
-        .values({ bookedAs: "diver", shopId: shop.id, tripId: trip, personId: person.id, status })
-        .returning({ id: bookings.id });
-      if (!seat) throw new Error("failed to insert seat");
+      const seat = await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip, personId: person.id },
+        { status },
+      );
       if (arrived) await markArrived(db, seat.id);
     }
 
@@ -137,14 +129,11 @@ describe("getTripRoster", () => {
 
     for (const bookingId of [HIGH_BOOKING_ID, LOW_BOOKING_ID]) {
       const person = await makeDiver(db, shop.id, { name: "John Smith" });
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        id: bookingId,
-        shopId: shop.id,
-        tripId: trip,
-        personId: person.id,
-        createdAt: seatedAt,
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip, personId: person.id },
+        { id: bookingId, createdAt: seatedAt },
+      );
     }
 
     // Filtered to this test's own pair: the departure carries seeded bookings
@@ -175,14 +164,11 @@ describe("getTripRoster", () => {
       ] as const) {
         const person = await makeDiver(db, shop.id, { name });
         ours.add(person.id);
-        await db.insert(bookings).values({
-          bookedAs: "diver",
-          id: bookingId,
-          shopId: shop.id,
-          tripId,
-          personId: person.id,
-          createdAt: seatedAt,
-        });
+        await insertBooking(
+          db,
+          { shopId: shop.id, tripId, personId: person.id },
+          { id: bookingId, createdAt: seatedAt },
+        );
       }
     };
 
@@ -212,20 +198,16 @@ describe("getTripRoster", () => {
     const [trip] = await twoTrips(db, shop.id);
     const early = await makeDiver(db, shop.id, { name: "Zoe Adler" });
     const late = await makeDiver(db, shop.id, { name: "Ángel Ferrer" });
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: early.id,
-      createdAt: new Date("2026-03-02T10:00:00.000Z"),
-    });
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip,
-      personId: late.id,
-      createdAt: new Date("2026-07-21T09:00:00.000Z"),
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: early.id },
+      { createdAt: new Date("2026-03-02T10:00:00.000Z") },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: late.id },
+      { createdAt: new Date("2026-07-21T09:00:00.000Z") },
+    );
 
     const ours = new Set([early.id, late.id]);
     const roster = (await getTripRoster(db, shop.id, trip)).filter((row) =>
@@ -254,13 +236,11 @@ describe("getTripRoster", () => {
       const person = await makeDiver(db, shop.id, { name });
       ours.add(person.id);
       ids.set(name, person.id);
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip,
-        personId: person.id,
-        createdAt: seatedAt,
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip, personId: person.id },
+        { createdAt: seatedAt },
+      );
     }
 
     const namesOnBoard = async () =>
@@ -285,9 +265,7 @@ describe("getTripRoster", () => {
     const { db, shop } = ctx;
     const [trip] = await twoTrips(db, shop.id);
     const diver = await makeDiver(db, shop.id);
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip, personId: diver.id });
+    await insertBooking(db, { shopId: shop.id, tripId: trip, personId: diver.id });
     expect(await getTripRoster(db, OTHER_SHOP, trip)).toEqual([]);
   });
 });
@@ -304,20 +282,13 @@ describe("listTripDiverContacts", () => {
       .where(eq(peopleWithRemoved.id, holder.id));
     const cancelled = await makeDiver(db, shop.id);
     const deleted = await makeDiver(db, shop.id, { deleted: true });
-    const [held] = await db
-      .insert(bookings)
-      .values([
-        { bookedAs: "diver", shopId: shop.id, tripId: trip, personId: holder.id },
-        {
-          bookedAs: "diver",
-          shopId: shop.id,
-          tripId: trip,
-          personId: cancelled.id,
-          status: "cancelled",
-        },
-        { bookedAs: "diver", shopId: shop.id, tripId: trip, personId: deleted.id },
-      ])
-      .returning({ id: bookings.id });
+    const held = await insertBooking(db, { shopId: shop.id, tripId: trip, personId: holder.id });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip, personId: cancelled.id },
+      { status: "cancelled" },
+    );
+    await insertBooking(db, { shopId: shop.id, tripId: trip, personId: deleted.id });
 
     const contacts = await listTripDiverContacts(db, shop.id, trip);
     // The seat comes with the contact: a conditions-hold retry is keyed and

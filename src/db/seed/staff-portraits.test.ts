@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { insertPerson } from "@/test/rows";
 import { staffDefs } from "./cast";
 
 const DEMO_STAFF_PORTRAITS = z
@@ -114,10 +115,7 @@ it("addresses seeded IDs across renames without assigning a namesake's portrait"
     .update(peopleWithRemoved)
     .set({ fullName: "Renamed staff member", staffPhotoPath: null })
     .where(eq(peopleWithRemoved.id, castPerson.id));
-  const [namesake] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: castPerson.fullName })
-    .returning();
+  const namesake = await insertPerson(db, shop.id, { fullName: castPerson.fullName });
   await seedStaffPortraits(db, shop.id, [{ id: castPerson.id, local: "dana" }]);
   const [renamed] = await db
     .select()

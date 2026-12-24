@@ -2,16 +2,15 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  peopleWithRemoved,
-  shops,
   tripAssignments,
   tripDives,
   tripScheduleDays,
   trips,
-  tripsWithDeleted,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop, insertTrip, insertTripAssignment } from "@/test/rows";
 import { copyWeekFromYearBefore, departuresWeekBefore } from "./trips";
 
 /**
@@ -26,8 +25,7 @@ const WEEK = "2026-03-09";
 const BEFORE_EVERYTHING = new Date("2026-01-01T00:00:00Z");
 
 async function shopRow(db: AppDb, slug: string): Promise<string> {
-  const [row] = await db.insert(shops).values({ name: slug, slug, timezone: TZ }).returning();
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: slug, slug, timezone: TZ });
   return row.id;
 }
 
@@ -38,18 +36,13 @@ async function trip(
   values: Partial<typeof tripsWithDeleted.$inferInsert> = {},
 ): Promise<string> {
   const start = new Date(startsAt);
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Trip",
-      startsAt: start,
-      endsAt: new Date(start.getTime() + 3 * 3_600_000),
-      capacity: 10,
-      ...values,
-    })
-    .returning();
-  if (!row) throw new Error("trip insert failed");
+  const row = await insertTrip(db, shopId, {
+    title: "Trip",
+    startsAt: start,
+    endsAt: new Date(start.getTime() + 3 * 3_600_000),
+    capacity: 10,
+    ...values,
+  });
   // Every departure meets at least once and plans a dive, as the builder writes it.
   await db.insert(tripDives).values({ tripId: row.id, diveNumber: 1 });
   await db
@@ -84,14 +77,8 @@ describe("copyWeekFromYearBefore", () => {
     await trip(db, shopId, "2025-03-13T12:00:00Z", { title: "Off", ...calledOffColumns() });
     // Nor the week after's boat.
     await trip(db, shopId, "2025-03-17T12:00:00Z", { title: "Next week" });
-    const [captain] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Sal Captain" })
-      .returning();
-    if (!captain) throw new Error("person insert failed");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shopId, tripId: tuesday, personId: captain.id });
+    const captain = await insertPerson(db, shopId, { fullName: "Sal Captain" });
+    await insertTripAssignment(db, { shopId: shopId, tripId: tuesday, personId: captain.id });
 
     expect(await departuresWeekBefore(db, shopId, WEEK, TZ)).toHaveLength(2);
     const outcome = await copyWeekFromYearBefore(db, shopId, WEEK, TZ, BEFORE_EVERYTHING);

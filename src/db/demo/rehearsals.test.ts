@@ -11,13 +11,13 @@ import {
   incidentReports,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { REHEARSAL_HELD_DELIVERY } from "./rehearsal-holds";
 import {
   clearFinishedRehearsals,
@@ -69,11 +69,11 @@ async function rehearsal(db: AppDb, shopId: string, isRehearsal = true) {
 }
 
 async function otherShop(db: AppDb) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef-rehearsals", timezone: "UTC" })
-    .returning();
-  if (!other) throw new Error("other shop insert failed");
+  const other = await insertShop(db, {
+    name: "Other Reef",
+    slug: "other-reef-rehearsals",
+    timezone: "UTC",
+  });
   return other;
 }
 

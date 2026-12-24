@@ -10,6 +10,7 @@ import { compareMarkOrder } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { instance, record } from "@/test/narrow";
+import { ensureTripAssignment } from "@/test/rows";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { CLIENT_EVENT_CONFLICT } from "./offline-replay";
 import { isNewerMark, newestMarkFirst, oldestMarkFirst } from "./roll-call-order";
@@ -40,10 +41,7 @@ async function reefWithCrew(db: AppDb, shopId: string) {
   if (!seat) throw new Error("demo reef trip has nobody on it");
   const [staff] = await listStaff(db, shopId);
   if (!staff) throw new Error("demo staff missing");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shopId, tripId: reef.id, personId: staff.person.id })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shopId, tripId: reef.id, personId: staff.person.id });
   return { tripId: reef.id, bookingId: seat.booking.id, staffId: staff.person.id };
 }
 

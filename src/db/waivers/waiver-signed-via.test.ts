@@ -5,6 +5,7 @@ import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import {
   clearAnswers,
   issueCounterLink,
@@ -57,11 +58,10 @@ describe("the door a release was signed through", () => {
   it("records a release link mailed to the contact on file, sealed", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop } = await waiverContext();
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Mailed Diver", email: "mailed@dive.day" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Mailed Diver",
+      email: "mailed@dive.day",
+    });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, personId: person.id, now });
     if (!issued.ok) throw new Error("release link refused");
     expect(issued.key.kind).toBe("release");
@@ -137,11 +137,10 @@ describe("the door a release was signed through", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("owner missing");
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Erased Diver", email: "erased@dive.day" })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Erased Diver",
+      email: "erased@dive.day",
+    });
     const copied = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
       channel: "link",
       actorPersonId: owner.personId,

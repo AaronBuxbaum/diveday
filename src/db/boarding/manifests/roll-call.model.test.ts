@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { tripAssignments, tripRequirements, tripsWithDeleted } from "@/db/schema";
+import { tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
@@ -13,6 +13,7 @@ import { manifestPhysicalCounts, rollCallRowState } from "@/lib/boarding/manifes
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
+import { insertTripAssignment } from "@/test/rows";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -252,7 +253,7 @@ async function openTheBoat(boardedFirst: readonly Subject[]) {
     .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * 60 * MINUTE) })
     .where(eq(tripsWithDeleted.id, trip.id));
   const crewId = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
-  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: crewId });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: crewId });
   const world: World = {
     shopId: shop.id,
     tripId: trip.id,

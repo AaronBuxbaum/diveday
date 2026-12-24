@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, shops } from "@/db/schema";
 import {
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
@@ -8,6 +7,7 @@ import { commitDiveSiteImport } from "@/features/sites/dive-sites/dive-site-impo
 import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
+import { insertPerson, insertShop } from "@/test/rows";
 import { commitContactImport } from "@/test/words-wiring";
 import { loadShopExportBundleInput } from ".";
 
@@ -202,16 +202,15 @@ function survivingRows(bundle: Bundle, file: keyof typeof READ_BACK): string[] {
 
 async function emptyShop() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Round Trip Reef", slug: "round-trip-reef", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [importer] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Round Trip Importer", email: "importer@example.com" })
-    .returning();
-  if (!importer) throw new Error("person insert failed");
+  const shop = await insertShop(db, {
+    name: "Round Trip Reef",
+    slug: "round-trip-reef",
+    timezone: "America/New_York",
+  });
+  const importer = await insertPerson(db, shop.id, {
+    fullName: "Round Trip Importer",
+    email: "importer@example.com",
+  });
   return { db, shop, importerId: importer.id };
 }
 

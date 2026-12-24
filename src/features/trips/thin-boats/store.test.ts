@@ -1,17 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  bookings,
-  courses,
-  diveSites,
-  peopleWithRemoved,
-  shops,
-  tripDives,
-  type tripsWithDeleted,
-} from "@/db/schema/index";
+import { courses, diveSites, shops, tripDives, type tripsWithDeleted } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTrip } from "@/test/rows";
+import { insertBooking, insertEach, insertPerson, insertTrip } from "@/test/rows";
 import { listThinBoats } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -43,20 +35,21 @@ describe("listThinBoats", () => {
     const half = await insert("Half full boat", 9);
     const charter = await insert("Private charter", 10, { isPrivate: true });
     const beyond = await insert("Past the horizon", 20);
-    const divers = await db
-      .insert(peopleWithRemoved)
-      .values([
+    const divers = await insertEach(
+      [
         { shopId: shop.id, fullName: "Thin One", email: "thin.one@thin-boats.example" },
         { shopId: shop.id, fullName: "Thin Two", email: "thin.two@thin-boats.example" },
-      ])
-      .returning();
-    await db.insert(bookings).values(
+      ],
+      (row) => insertPerson(db, row.shopId, row),
+    );
+    await insertEach(
       divers.map((diver) => ({
         bookedAs: "diver" as const,
         shopId: shop.id,
         tripId: half.id,
         personId: diver.id,
       })),
+      (row) => insertBooking(db, row),
     );
 
     const { shown } = await listThinBoats(db, shop.id, now, 1000);

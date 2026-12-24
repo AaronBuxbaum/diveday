@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { cancelBooking, createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, tripAssignments } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
@@ -15,6 +15,7 @@ import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { instance, record } from "@/test/narrow";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { ensureTripAssignment, insertBooking } from "@/test/rows";
 import { departureRollCallForBooking, recordCrewRollCall, recordRollCall } from "./manifests";
 import { getBookingReadiness } from "./readiness";
 
@@ -112,21 +113,12 @@ async function crewMemberWithASeat(db: AppDb) {
   const seated = new Set((await getTripRoster(db, shop.id, reef.id)).map((s) => s.person.id));
   const crew = (await listStaff(db, shop.id)).find((s) => !seated.has(s.person.id));
   if (!crew) throw new Error("every demo staffer already holds a seat on the reef trip");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: reef.id, personId: crew.person.id })
-    .onConflictDoNothing();
-  const [seat] = await db
-    .insert(bookings)
-    .values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: reef.id,
-      personId: crew.person.id,
-      status: "booked",
-    })
-    .returning({ id: bookings.id });
-  if (!seat) throw new Error("expected the crew member's own seat");
+  await ensureTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: crew.person.id });
+  const seat = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: reef.id, personId: crew.person.id },
+    { status: "booked" },
+  );
   return {
     shopId: shop.id,
     tripId: reef.id,

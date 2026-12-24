@@ -8,14 +8,13 @@ import {
   departureBoatSafetySnapshots,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  shops,
-  tripAssignments,
   tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip, insertTripAssignment } from "@/test/rows";
 import {
   captureDepartureBoatSafety,
   departureBoatSafetySnapshot,
@@ -35,18 +34,13 @@ const STARTS = new Date("2026-10-09T13:00:00Z");
 const LONG_AFTER = new Date("2026-10-10T12:00:00Z");
 
 async function departure(db: AppDb, shopId: string, boatId: string | null, startsAt = STARTS) {
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      boatId,
-      title: `Snapshot ${startsAt.toISOString()}`,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      capacity: 10,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shopId, {
+    boatId,
+    title: `Snapshot ${startsAt.toISOString()}`,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+    capacity: 10,
+  });
   return trip;
 }
 
@@ -227,11 +221,11 @@ describe("captureDepartureBoatSafety", () => {
 
     const boat = await paperedBoat(db, shop.id);
     const trip = await departure(db, shop.id, boat.id);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-snapshot", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-snapshot",
+      timezone: "UTC",
+    });
     expect(await captureDepartureBoatSafety(db, other.id, trip.id, BEFORE)).toBe("no_boat");
     expect(await departureBoatSafetySnapshot(db, other.id, trip.id)).toBeNull();
   });
@@ -243,9 +237,7 @@ describe("captureDepartureBoatSafety", () => {
     const trip = await departure(db, shop.id, boat.id, new Date(nowMs() + 3 * 3_600_000));
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staff.person.id });
 
     const afterDive = await recordCrewRollCall(db, {
       shopId: shop.id,
@@ -280,9 +272,7 @@ describe("captureDepartureBoatSafety", () => {
     const trip = await departure(db, shop.id, boat.id, startsAt);
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staff.person.id });
     const tappedAt = new Date(startsAt.getTime() - 10 * 60_000);
 
     const synced = await recordCrewRollCall(db, {
