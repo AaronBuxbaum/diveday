@@ -137,7 +137,6 @@ export function parseFit(bytes: Uint8Array): ParsedComputerDive[] {
     {
       sourceFormat: "fit",
       sourceId: null,
-      // A file may declare either field with the wrong type, and the SDK passes that through.
       device:
         [file.productName, file.garminProduct].find((name) => typeof name === "string") ?? null,
       deviceId: file.serialNumber === undefined ? null : String(file.serialNumber),
