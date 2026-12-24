@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: a hand-written read by the diver's id that skips `diverOwnRows` skips the check it makes at run time, so only the loader's source shows it.
 import { readFileSync } from "node:fs";
 import { and, eq, getTableColumns, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

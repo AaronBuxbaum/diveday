@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: the searched columns are every `ilike(...)` in the source, so a new unindexed arm fails here; the indexes are read from a real migrated database.
 import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";

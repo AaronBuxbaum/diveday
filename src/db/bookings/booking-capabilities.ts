@@ -28,7 +28,7 @@ import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 /**
  * Booking links (ADR 20261104-derived-booking-link-tokens): one live row per booking, purpose and audience;
  * the token `c<v>.<id>.<tag>` is an HMAC over it, so issuing is get-or-create and revoking the row retires it.
- * Every lookup goes through `rowMatchingToken` (`booking-capability-door.test.ts` enforces it).
+ * Every lookup goes through `rowMatchingToken` (the `bookingLinkDoor` lint rule enforces it).
  */
 
 export type CapabilityPurpose = Exclude<

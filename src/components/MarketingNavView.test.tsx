@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MarketingNavView } from "./MarketingNavView";
 
-// harness-mock-ok: there when the rule was set
+// harness-mock-ok: the nav is drawn where URL data is unavailable, and `@/test/client-navigation` always answers a path; only a throwing hook shows the nav never asks.
 vi.mock("next/navigation", () => ({
   usePathname: () => {
     throw new Error("URL data is unavailable in the static navigation fallback");
