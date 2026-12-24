@@ -14,8 +14,7 @@
 //
 // A receipt of the review answers on its own: the line under "Reviews launched" is then a courtesy.
 //
-// CI runs it in the `Reviews` job on every pull request event, with the body read live (so an
-// edit counts on the next run) or from the event payload, and the diff against the base:
+// `reviews-status.mjs` runs these checks for the `Reviews` status; by hand:
 //
 //   node scripts/check-pr-body.mjs --body-file <path> --base <sha> [--head <branch>] [--pr <n>]
 //   node scripts/check-pr-body.mjs --body-file <path> --files <list-file>   (local, a file per line)
@@ -23,7 +22,7 @@
 // With no `--base` and no `--files` it diffs against `origin/main`, which is what a session
 // drafting a body wants.
 //
-// @guard-off reads a pull request's body, so CI's safeguards job runs it
+// @guard-off reads a pull request's body, so the `Reviews` status runs it
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -431,7 +430,7 @@ export function changedFilesArgs(base) {
   return ["diff", "--name-only", "--no-renames", `${base ?? "origin/main"}...HEAD`];
 }
 
-function changedFiles({ base, filesFile }) {
+export function changedFiles({ base, filesFile }) {
   if (filesFile) {
     return readFileSync(filesFile, "utf8")
       .split("\n")
@@ -459,7 +458,7 @@ function currentBranch() {
 }
 
 /** Issues claimed by `head`, or null (with a warning) when GitHub cannot answer. */
-function claimedIssues(head) {
+export function claimedIssues(head) {
   try {
     const issues = tracker().listIssues({ label: IN_PROGRESS_LABEL, comments: true });
     return issuesClaimedBy(issues, head);

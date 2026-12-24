@@ -1,6 +1,6 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { floorFiles, readFloors } from "./floors.mjs";
 import { classifyScope, scopeFiles } from "./scope.mjs";
 import {
   buildTestIndex,
@@ -103,9 +103,12 @@ describe("test selection", () => {
   });
 });
 
-describe("floors.json", () => {
+describe("weekly-files.json", () => {
   it("names only files in scope", () => {
-    for (const file of floorFiles(readFloors(ROOT)))
-      expect(classifyScope(file), file).not.toBeNull();
+    const weekly = JSON.parse(
+      readFileSync(path.join(ROOT, "scripts/mutation/weekly-files.json"), "utf8"),
+    );
+    expect(weekly.length).toBeGreaterThan(0);
+    for (const file of weekly) expect(classifyScope(file), file).not.toBeNull();
   });
 });

@@ -1,0 +1,5 @@
+interface:
+  display_name: "benchmark-checklist"
+  short_description: "pstack: benchmark checklist"
+policy:
+  allow_implicit_invocation: false

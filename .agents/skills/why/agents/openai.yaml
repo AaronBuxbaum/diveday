@@ -1,0 +1,5 @@
+interface:
+  display_name: "why"
+  short_description: "pstack: why"
+policy:
+  allow_implicit_invocation: false

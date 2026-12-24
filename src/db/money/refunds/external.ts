@@ -1,14 +1,18 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import { countRefundToSeat, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
+import {
+  capturedTotalCents,
+  countRefundToSeat,
+  shareNotReturnedToSeat,
+} from "@/db/money/checkout-shares";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
+import { giveBackEmptiedCheckout } from "@/db/money/parked-refunds";
 import {
   awaitingStripeReconciliation,
   cancelledSeatHoldsWithMoney,
   drawDownCancelledSeatHold,
-  finishRefundedSettlementHolds,
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
@@ -39,7 +43,7 @@ import { enqueueCheckoutRefundEvent } from "./refund-claim";
  *
  * - `order_refunded` / `checkout_refunded` — recorded; the order (and its
  *   `order.refunded` integration event) or the seat now say what Stripe says.
- * - `checkout_unattributed` — recorded against a party checkout's running
+ * - `checkout_unattributed` — a partial refund recorded against a party checkout's running
  *   total, but no single seat on it can be named as the one refunded, so no
  *   seat's payment row was guessed at. Held as an unattributed amount on the
  *   Orders index until staff pick the seat (`src/features/money/unattributed-refunds.ts`); never
@@ -150,8 +154,8 @@ async function ownRefundInFlight(
  * An order moves through the very `applyOrderUpdate` every DiveDay refund uses,
  * so its booking's payment row, Reports and the integrations' `order.refunded`
  * move with it. A checkout moves its own running total, and its seat's payment
- * row when exactly one captured seat is on it; a party checkout's refund names
- * no seat, so none is guessed at.
+ * row when exactly one captured seat is on it; a party checkout's partial refund
+ * names no seat, so none is guessed at, and its whole refund takes every seat's share.
  *
  * Money is never moved from here — this only writes down what Stripe already
  * did. Tenant-safe by construction: the target is found by the event's own
@@ -285,6 +289,18 @@ async function seatsHoldingMoneyFrom(
   return holding;
 }
 
+async function wholeRefundSettled(
+  tx: AppTransaction,
+  checkout: BookingCheckout,
+  reversedTotal: number,
+  holding: BookingPayment[],
+  cancelledSeatHolds: { id: string; amountCents: number }[],
+): Promise<boolean> {
+  const asked = checkout.settledTotalCents ?? checkout.totalCents; // mutation-ok: ?? and || agree, since no paid checkout settles at 0
+  if (reversedTotal < Math.min(asked, capturedTotalCents(checkout))) return false; // mutation-ok: a paid checkout states its settled total, so both sides agree, and false reads like undefined
+  return giveBackEmptiedCheckout(tx, checkout.shopId, checkout, holding, cancelledSeatHolds);
+}
+
 // length-ok: over the limit when the rule was set
 async function applyStripeChargeRefund(
   db: DbExecutor,
@@ -383,16 +399,15 @@ async function applyStripeChargeRefund(
       { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
       delta,
     );
-    if (current.refundedCents + delta >= captured)
-      await finishRefundedSettlementHolds(tx, current.shopId, { checkoutId: current.id }, captured);
 
-    // The seats this session still holds money for. Read under the checkout's
-    // lock; each seat's own write below takes that seat's lock as well.
+    // The seats this session still holds money for, read under the seats' and the checkout's locks.
     const holding = await seatsHoldingMoneyFrom(tx, current, coveredIds);
     const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
-    const [seat, ...others] = holding;
+    const [onlySeat, ...others] = holding;
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !seat;
+    if (await wholeRefundSettled(tx, current, reversedTotal, holding, cancelledSeatHolds))
+      return { status: "checkout_refunded" };
+    const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !onlySeat;
     if (
       onlyHold &&
       otherHolds.length === 0 &&
@@ -406,7 +421,7 @@ async function applyStripeChargeRefund(
       (total, hold) => total + hold.amountCents,
       0,
     );
-    if (!seat && delta >= heldOnCancelledSeats) {
+    if (!onlySeat && delta >= heldOnCancelledSeats) {
       for (const hold of cancelledSeatHolds)
         await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
       // No seat of this checkout holds money from it any more: every seat was
@@ -419,7 +434,7 @@ async function applyStripeChargeRefund(
       });
       return { status: "checkout_unattributed" };
     }
-    if (!seat || others.length > 0 || cancelledSeatHolds.length > 0) {
+    if (!onlySeat || others.length > 0 || cancelledSeatHolds.length > 0) {
       // Counted on the checkout, matched to no seat — and parked, so that a
       // human matches it and no seat of this charge is reversed on top of it
       // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
@@ -441,34 +456,31 @@ async function applyStripeChargeRefund(
       return { status: "checkout_unattributed" };
     }
 
-    const manualHeldCents = seat.provider === "mixed" ? seat.manualHeldCents : 0;
+    const manualHeldCents = onlySeat.provider === "mixed" ? onlySeat.manualHeldCents : 0; // mutation-ok: a seat this refund reaches holds Stripe money, so only a mixed one carries hand money
     const stripeRemaining = await stripeHeldAfterRefund(
       tx,
       current.shopId,
-      { ...seat, manualHeldCents },
+      { ...onlySeat, manualHeldCents },
       current.id,
       delta,
     );
-    const paidSeat = {
-      shopId: current.shopId,
-      bookingId: seat.bookingId,
-      checkoutId: current.id,
-    };
+    const { shopId, bookingId } = onlySeat;
+    const paidSeat = { shopId, bookingId, checkoutId: current.id };
     const shareCents = await shareNotReturnedToSeat(tx, paidSeat);
     const remaining = stripeRemaining + manualHeldCents;
     await setSeatSource(tx, {
       source: { from: { checkoutId: current.id }, gaveBack: delta },
       shopId: current.shopId,
-      bookingId: seat.bookingId,
+      bookingId: onlySeat.bookingId,
       // The same shape an order refund writes: a partial leaves what the shop
       // still holds and stays `partly_refunded`, which still clears boarding.
       status: remaining > 0 ? "partly_refunded" : "refunded",
       amountCents: remaining,
-      currency: seat.currency,
+      currency: onlySeat.currency,
       manualHeldCents,
-      method: manualHeldCents > 0 ? seat.method : null,
-      provider: providerOfMoneyHeld(seat, manualHeldCents),
-      providerRef: seat.providerRef,
+      method: manualHeldCents ? onlySeat.method : null, // mutation-ok: a seat with no hand money records no method, so both arms agree there
+      provider: providerOfMoneyHeld(onlySeat, manualHeldCents),
+      providerRef: onlySeat.providerRef,
       operation: "stripe_dashboard_refund",
     });
     await countRefundToSeat(tx, paidSeat, Math.min(delta, shareCents));

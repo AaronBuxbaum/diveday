@@ -44,7 +44,6 @@ function changedFiles(root, base) {
 
 const BASE_SOURCES = new Map();
 
-/** Every changed file's text at the base, read in one `git cat-file --batch` and kept per base. */
 function baseSources(root, base, changes) {
   const key = `${root}\0${base}`;
   const known = BASE_SOURCES.get(key);
@@ -110,33 +109,45 @@ export function compareCounts(changes, { noun, fix }) {
   return violations;
 }
 
+export function changedSources({ held, root = process.cwd() }) {
+  const base = mergeBase(root);
+  if (base === null) return null;
+  const changed = changedFiles(root, base);
+  const atBase = baseSources(root, base, changed);
+  const files = changed.map(({ status, from, to }) => {
+    const before = status !== "A" && held(from) ? (atBase.get(from) ?? "") : "";
+    let after = "";
+    if (status !== "D" && held(to)) {
+      try {
+        after = readFileSync(path.join(root, to), "utf8");
+      } catch {
+        after = "";
+      }
+    }
+    return { file: status === "D" ? from : to, from, before, after, added: status === "A" };
+  });
+  return { base, files };
+}
+
 /**
  * Run one such guard and return its exit code.
  *
  * @param {{ guard: string, noun: string, fix: string, rule: string, held: (file: string) => boolean, count: (source: string, file: string) => number, root?: string }} options
  */
 export function diffCounts({ guard, noun, fix, rule, held, count, root = process.cwd() }) {
-  const base = mergeBase(root);
-  if (base === null) {
+  const diff = changedSources({ held, root });
+  if (diff === null) {
     console.log(`${guard}: no merge base with the trunk to diff against, nothing compared`);
     return 0;
   }
-  const changes = [];
-  const changed = changedFiles(root, base);
-  const atBase = baseSources(root, base, changed);
-  for (const { status, from, to } of changed) {
-    const before = status !== "A" && held(from) ? count(atBase.get(from) ?? "", from) : 0;
-    let after = 0;
-    if (status !== "D" && held(to)) {
-      try {
-        after = count(readFileSync(path.join(root, to), "utf8"), to);
-      } catch {
-        after = 0;
-      }
-    }
-    if (before === 0 && after === 0) continue;
-    changes.push({ file: status === "D" ? from : to, before, after, added: status === "A" });
-  }
+  const changes = diff.files
+    .map(({ file, from, before, after, added }) => ({
+      file,
+      before: count(before, from),
+      after: count(after, file),
+      added,
+    }))
+    .filter(({ before, after }) => before > 0 || after > 0);
   const violations = compareCounts(changes, { noun, fix });
   if (violations.length > 0) {
     console.error(`${guard} violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
@@ -146,6 +157,6 @@ export function diffCounts({ guard, noun, fix, rule, held, count, root = process
   const removed =
     changes.reduce((sum, change) => sum + change.before, 0) -
     changes.reduce((sum, change) => sum + change.after, 0);
-  console.log(`${guard}: ok, no ${noun} added (${removed} removed) since ${base.slice(0, 9)}`);
+  console.log(`${guard}: ok, no ${noun} added (${removed} removed) since ${diff.base.slice(0, 9)}`);
   return 0;
 }

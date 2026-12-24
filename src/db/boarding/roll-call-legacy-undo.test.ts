@@ -228,3 +228,8 @@ for (const role of ["diver", "crew"] as const) {
     expect(maxRecordedDiveNumber(await f.history())).toBe(0);
   });
 }
+
+it("answers for no departures with no marks", async () => {
+  const { db, shop } = await manifestContext();
+  expect(await recordedRollCallRows(db, shop.id, [])).toEqual([]);
+});
