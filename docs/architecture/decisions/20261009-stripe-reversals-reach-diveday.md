@@ -43,6 +43,10 @@ the `order.refunded` the shop's books needed. A dispute was invisible until the 
   matched, no DiveDay refund runs against any seat of that checkout (`needs_reconciliation`): the
   money may already be that seat's. When no seat of the checkout still holds money from it, the
   refund is counted on the checkout and not held: there is no seat to offer. `src/features/money/unattributed-refunds.ts`.
+  *Amended 2026-12-24:* when the checkout has given everything back, each seat's share is known to be
+  gone. The next refund of another payment on one of its seats first takes that share off the seat
+  and out of the held amount (`src/db/money/parked-refunds.ts`), so a seat the shop holds nothing for
+  does not clear to board. Nothing is guessed while any of the checkout is left.
 - **Stripe is asked only what it can answer.** The lookup runs with a key of the event's own mode,
   and a 4xx from it is read as "not DiveDay's" (logged, 200); only the network, a 429 or a 5xx is
   retried. A tip's PaymentIntent is recorded as its session completes, so a tip's refund or dispute

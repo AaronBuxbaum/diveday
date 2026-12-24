@@ -263,8 +263,11 @@ export async function openMoneyWorld(
     },
     takeCash: (on: AppDb, seat: SeatName, status: "paid" | "deposit_paid", cents: number) =>
       markByHand(on, seat, { status, amount: minorToMajorText(cents, "usd"), method: "cash" }),
-    markWithNoMoney: (on: AppDb, seat: SeatName, status: "paid" | "deposit_paid" | "waived") =>
-      markByHand(on, seat, { status, amount: "" }),
+    markWithNoMoney: (
+      on: AppDb,
+      seat: SeatName,
+      status: "paid" | "deposit_paid" | "waived" | "unpaid",
+    ) => markByHand(on, seat, { status, amount: "" }),
     handBack: (on: AppDb, seat: SeatName, cents: number) =>
       markByHand(on, seat, { status: "refunded", refundAmount: minorToMajorText(cents, "usd") }),
     chargeRefunded,

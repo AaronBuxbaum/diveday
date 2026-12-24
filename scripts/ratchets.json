@@ -605,7 +605,7 @@
     "src/db/export/index.ts#loadShopExportCounts": 284,
     "src/db/messages/notifications/dispatch.ts#dispatchQueuedRetry": 245,
     "src/db/messages/notifications/drain.ts#drainRetry": 164,
-    "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 246,
+    "src/db/money/checkouts/settle.ts#markCheckoutPaidBySessionId": 239,
     "src/db/money/checkouts/start.ts#startBookingCheckout": 254,
     "src/db/money/orders/counter.ts#recordCounterOrder": 180,
     "src/db/money/orders/settle.ts#applyOrderUpdate": 172,

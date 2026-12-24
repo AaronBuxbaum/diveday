@@ -2,18 +2,13 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { countRefundToSeat } from "@/db/money/checkout-shares";
+import { spendParkedRefund, takeParkedRefundOffSeat } from "@/db/money/parked-refunds";
 import {
   cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
-import { setSeatSource } from "@/db/money/payments";
-import {
-  seatHeldFromCheckout,
-  seatsHeldFromCheckouts,
-  stripeHeldAfterRefund,
-} from "@/db/money/seat-checkouts";
+import { seatsHeldFromCheckouts } from "@/db/money/seat-checkouts";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
@@ -27,7 +22,6 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
-import { nowDate } from "@/lib/time/clock";
 
 /**
  * A dashboard refund names an amount, never a seat, so on a party checkout it waits here for staff
@@ -266,18 +260,10 @@ export async function attributeUnattributedRefund(
     const takenCents =
       "holdId" in target
         ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
-        : await takeFromSeat(tx, shopId, bookingId, checkout, refund);
+        : await takeParkedRefundOffSeat(tx, { shopId, bookingId }, checkout, refund);
     if (takenCents === null) return { status: "nothing_held" };
 
-    const remainingCents = refund.amountCents - takenCents;
-    await tx
-      .update(paymentOperationIntents)
-      .set(
-        remainingCents > 0
-          ? { amountCents: remainingCents }
-          : { amountCents: 0, status: "succeeded", resolvedAt: nowDate() },
-      )
-      .where(eq(paymentOperationIntents.id, intent.id));
+    const remainingCents = await spendParkedRefund(tx, refund, takenCents);
 
     await recordShopActivityWithin(tx, {
       shopId,
@@ -345,39 +331,5 @@ async function takeFromCancelledSeatHold(
     { id: holdId, amountCents: hold.amountCents },
     takenCents,
   );
-  return takenCents;
-}
-
-async function takeFromSeat(
-  tx: AppTransaction,
-  shopId: string,
-  bookingId: string,
-  checkout: { id: string; stripeSessionId: string },
-  refund: HeldRefund,
-): Promise<number | null> {
-  const held = await seatHeldFromCheckout(tx, shopId, bookingId, checkout);
-  if (!held || held.heldCents === 0) return null;
-
-  const { seat: payment, heldCents } = held;
-  const { manualHeldCents } = payment;
-  const takenCents = Math.min(heldCents, refund.amountCents);
-  const keptCents =
-    manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
-  await setSeatSource(tx, {
-    source: { from: { checkoutId: checkout.id }, gaveBack: takenCents },
-    shopId,
-    bookingId,
-    // The shape a one-seat dashboard refund writes: a partial leaves what the
-    // shop still holds and stays `partly_refunded`.
-    status: keptCents > 0 ? "partly_refunded" : "refunded",
-    amountCents: keptCents,
-    manualHeldCents,
-    method: payment.method,
-    currency: payment.currency,
-    provider: payment.provider,
-    providerRef: payment.providerRef,
-    operation: "stripe_dashboard_refund",
-  });
-  await countRefundToSeat(tx, { shopId, bookingId, checkoutId: checkout.id }, takenCents);
   return takenCents;
 }

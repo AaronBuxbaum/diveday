@@ -300,6 +300,7 @@ export async function markCheckoutPaidBySessionId(
         tripCents: checkoutBookingsOfEitherPurpose.tripCents,
         gearCents: checkoutBookingsOfEitherPurpose.gearCents,
         passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
+        refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
       })
       .from(checkoutBookingsOfEitherPurpose)
       .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
@@ -307,26 +308,15 @@ export async function markCheckoutPaidBySessionId(
     const shares = seatAsks(checkout, linked);
     const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
     const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-    // A seat cancelled after the session opened: `setBookingPaymentIfNotFinal` re-checks under its lock
-    // (ADR 20260821-the-diver-may-release-their-own-seat).
-    for (const [bookingId, amountCents] of allocation) {
-      await tx
-        .update(checkoutBookingsOfEitherPurpose)
-        .set({ taxCents: taxAllocation.get(bookingId) ?? 0 })
-        .where(
-          and(
-            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
-            eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
-          ),
-        );
+    // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
+    for (const [bookingId, shareCents] of allocation) {
+      await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
       await setBookingPaymentIfNotFinal(tx, {
         shopId: checkout.shopId,
         bookingId,
-        // A deposit checkout clears the readiness gate as deposit_paid; the
-        // balance is collected later (staff order or a full checkout).
+        // `deposit_paid` clears the readiness gate; the balance is collected later.
         status: checkout.isDeposit ? "deposit_paid" : "paid",
-        // This diver's share of what the session captured, which a refund may later reverse.
-        amountCents,
+        amountCents: shareLeftAfterRefund(linked, bookingId, shareCents),
         currency: checkout.currency,
         provider: "stripe",
         providerRef: checkout.stripeSessionId,
@@ -349,6 +339,32 @@ export async function markCheckoutPaidBySessionId(
     outcome.reportedOverCeiling = reportedOverCeiling;
   }
   return result;
+}
+
+async function recordSeatTax(
+  tx: AppTransaction,
+  checkoutId: string,
+  bookingId: string,
+  taxCents: number,
+): Promise<void> {
+  await tx
+    .update(checkoutBookingsOfEitherPurpose)
+    .set({ taxCents })
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
+      ),
+    );
+}
+
+function shareLeftAfterRefund(
+  linked: readonly { bookingId: string; refundedToSeatCents: number }[],
+  bookingId: string,
+  shareCents: number,
+): number {
+  const refundedCents = linked.find((row) => row.bookingId === bookingId)?.refundedToSeatCents ?? 0; // mutation-ok: every allocated seat is linked, so ?? and || agree
+  return Math.max(0, shareCents - refundedCents);
 }
 
 /**

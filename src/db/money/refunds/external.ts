@@ -4,6 +4,7 @@ import type { AppTransaction, DbExecutor } from "@/db/client";
 import { countRefundToSeat, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
+import { matchRefundsThatEmptiedCheckouts } from "@/db/money/parked-refunds";
 import {
   awaitingStripeReconciliation,
   cancelledSeatHoldsWithMoney,
@@ -11,7 +12,7 @@ import {
   finishRefundedSettlementHolds,
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
-import { setSeatSource } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   providerOfMoneyHeld,
   seatHeldFromCheckout,
@@ -285,6 +286,12 @@ async function seatsHoldingMoneyFrom(
   return holding;
 }
 
+async function seatLessEmptiedCheckouts(tx: AppTransaction, holding: BookingPayment) {
+  await matchRefundsThatEmptiedCheckouts(tx, holding);
+  const seat = (await getBookingPayment(tx, holding.shopId, holding.bookingId)) ?? holding; // mutation-ok: the seat was just read holding money, so it has a payment
+  return { seat, manualHeldCents: seat.provider === "mixed" ? seat.manualHeldCents : 0 };
+}
+
 async function applyStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,
@@ -385,13 +392,12 @@ async function applyStripeChargeRefund(
     if (current.refundedCents + delta >= captured)
       await finishRefundedSettlementHolds(tx, current.shopId, { checkoutId: current.id }, captured);
 
-    // The seats this session still holds money for. Read under the checkout's
-    // lock; each seat's own write below takes that seat's lock as well.
+    // The seats this session still holds money for, read under the seats' and the checkout's locks.
     const holding = await seatsHoldingMoneyFrom(tx, current, coveredIds);
     const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
-    const [seat, ...others] = holding;
+    const [onlySeat, ...others] = holding;
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !seat;
+    const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !onlySeat;
     if (
       onlyHold &&
       otherHolds.length === 0 &&
@@ -405,7 +411,7 @@ async function applyStripeChargeRefund(
       (total, hold) => total + hold.amountCents,
       0,
     );
-    if (!seat && delta >= heldOnCancelledSeats) {
+    if (!onlySeat && delta >= heldOnCancelledSeats) {
       for (const hold of cancelledSeatHolds)
         await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
       // No seat of this checkout holds money from it any more: every seat was
@@ -418,7 +424,7 @@ async function applyStripeChargeRefund(
       });
       return { status: "checkout_unattributed" };
     }
-    if (!seat || others.length > 0 || cancelledSeatHolds.length > 0) {
+    if (!onlySeat || others.length > 0 || cancelledSeatHolds.length > 0) {
       // Counted on the checkout, matched to no seat — and parked, so that a
       // human matches it and no seat of this charge is reversed on top of it
       // meanwhile ({@link checkoutHasUnreconciledReversal}). Inside this
@@ -440,7 +446,7 @@ async function applyStripeChargeRefund(
       return { status: "checkout_unattributed" };
     }
 
-    const manualHeldCents = seat.provider === "mixed" ? seat.manualHeldCents : 0;
+    const { seat, manualHeldCents } = await seatLessEmptiedCheckouts(tx, onlySeat);
     const stripeRemaining = await stripeHeldAfterRefund(
       tx,
       current.shopId,
