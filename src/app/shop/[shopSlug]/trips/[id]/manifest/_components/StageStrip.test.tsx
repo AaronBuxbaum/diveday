@@ -1,24 +1,23 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { PrintedStage } from "./PrintedStage";
-import { StageStrip, type StageStripCopy } from "./StageStrip";
+import { StageStrip, type StageStripFacts } from "./StageStrip";
 
 /**
  * **The crew's control on a safety surface** — ADR
  * 20260904-reef-all-the-way-down, decision 2, Budget rule 4.
  */
-const copy: StageStripCopy = {
-  legend: "Where the boat is",
-  errorRefusal: "That didn’t save. Check your connection and tap again.",
-  taps: [
-    { stage: "boarding", label: "Boarding", shortLabel: "Board" },
-    { stage: "underway", label: "Underway", shortLabel: "Out" },
-    { stage: "surface", label: "Surface", shortLabel: "Surface" },
-    { stage: "heading_in", label: "Heading in", shortLabel: "Inbound" },
-    { stage: "home", label: "Home", shortLabel: "Home" },
-  ],
-};
+const TAPS = [
+  { stage: "boarding", label: "Boarding", shortLabel: "Board" },
+  { stage: "underway", label: "Underway", shortLabel: "Out" },
+  { stage: "surface", label: "Surface", shortLabel: "Surface" },
+  { stage: "heading_in", label: "Heading in", shortLabel: "Inbound" },
+  { stage: "home", label: "Home", shortLabel: "Home" },
+] as const;
+const REFUSAL = "That didn’t save. Check your connection and tap again.";
 
 const noop = async () => ({ ok: true, rollCallOpen: false }) as const;
 
@@ -26,19 +25,15 @@ afterEach(cleanup);
 
 describe("StageStrip", () => {
   it("offers the five words the crew taps", () => {
-    render(<StageStrip action={noop} copy={copy} current={null} />);
-    for (const tap of copy.taps) {
+    renderStaff(<StageStrip action={noop} current={null} />);
+    for (const tap of TAPS) {
       expect(screen.getByRole("button", { name: tap.label })).toBeInTheDocument();
     }
   });
 
   it("presses exactly the word the crew last said", () => {
-    render(
-      <StageStrip
-        action={noop}
-        copy={{ ...copy, recordedLine: "Keiko Tanaka · 7:04 AM" }}
-        current="underway"
-      />,
+    renderStaff(
+      <StageStrip action={noop} recordedLine="Keiko Tanaka · 7:04 AM" current="underway" />,
     );
     expect(screen.getByRole("button", { name: "Underway" })).toHaveAttribute(
       "aria-pressed",
@@ -51,8 +46,8 @@ describe("StageStrip", () => {
   });
 
   it("says nothing about a stage nobody set, and never says Unknown", () => {
-    const { container } = render(<StageStrip action={noop} copy={copy} current={null} />);
-    for (const tap of copy.taps) {
+    const { container } = renderStaff(<StageStrip action={noop} current={null} />);
+    for (const tap of TAPS) {
       expect(screen.getByRole("button", { name: tap.label })).toHaveAttribute(
         "aria-pressed",
         "false",
@@ -66,12 +61,12 @@ describe("StageStrip", () => {
     // and the 3 + 2 grid that followed still took two rows (visual review
     // 2026-10-24, B06). jsdom has no layout, so this pins one row of equal
     // columns, the boat's one segment style, and the short word below `sm`.
-    render(<StageStrip action={noop} copy={copy} current="surface" />);
+    renderStaff(<StageStrip action={noop} current="surface" />);
     const row = screen.getByRole("button", { name: "Home" }).closest("form")?.parentElement;
     expect(row).toHaveClass("grid", "grid-flow-col", "overflow-x-auto");
     expect(row).not.toHaveClass("flex-wrap");
     expect(row).not.toHaveClass("grid-cols-3");
-    for (const tap of copy.taps) {
+    for (const tap of TAPS) {
       const button = screen.getByRole("button", { name: tap.label });
       expect(button).toHaveClass("w-full", "min-h-14", "touch-manipulation");
       expect(button.querySelector(".sm\\:hidden")).toHaveTextContent(tap.shortLabel);
@@ -81,8 +76,8 @@ describe("StageStrip", () => {
   });
 
   it("shows that Out and Surface can repeat without locking any stage", () => {
-    render(<StageStrip action={noop} copy={copy} current="surface" />);
-    const forms = copy.taps.map((tap) =>
+    renderStaff(<StageStrip action={noop} current="surface" />);
+    const forms = TAPS.map((tap) =>
       screen.getByRole("button", { name: tap.label }).closest("form"),
     );
     expect(
@@ -90,33 +85,30 @@ describe("StageStrip", () => {
         (form) => form?.querySelector('[aria-hidden="true"]:last-child')?.textContent ?? "",
       ),
     ).toEqual(["→", "↔", "→", "→", ""]);
-    for (const tap of copy.taps) {
+    for (const tap of TAPS) {
       expect(screen.getByRole("button", { name: tap.label })).toBeEnabled();
     }
   });
 
   it("carries no drawing, no coral and no motion", () => {
-    const every: StageStripCopy = {
-      ...copy,
+    const every: StageStripFacts = {
       recordedLine: "Keiko Tanaka · 7:04 AM",
       earlyLine: "Saved early; shows from Saturday.",
-      homeNotCounted: "Home with 2 not counted",
+      homeNotCounted: 2,
       rollCallOpen: {
         line: "2 people not marked after dive 2.",
-        openLabel: "Open roll call",
         href: "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2",
-        plan: { label: "Change the plan", href: "/shop/blue-mantis/trips/trip-1?view=edit#dives" },
+        planHref: "/shop/blue-mantis/trips/trip-1?view=edit#dives",
       },
-      homeConfirm: { question: "2 not counted.", confirmLabel: "Mark home", backLabel: "Not yet" },
     };
     const drawn: string[] = [];
-    for (const current of [null, ...copy.taps.map((tap) => tap.stage)]) {
-      const { container, unmount } = render(
-        <StageStrip action={noop} copy={every} current={current} />,
+    for (const current of [null, ...TAPS.map((tap) => tap.stage)]) {
+      const { container, unmount } = renderStaff(
+        <StageStrip action={noop} {...every} current={current} />,
       );
       if (current !== "home") fireEvent.click(screen.getByRole("button", { name: "Home" }));
       if (current !== "home")
-        expect(screen.getByRole("button", { name: "Mark home" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Mark home anyway" })).toBeVisible();
       expect(container.querySelectorAll("svg, img, canvas")).toHaveLength(0);
       for (const element of Array.from(container.querySelectorAll("[class]"))) {
         drawn.push(...(element.getAttribute("class") ?? "").split(/\s+/));
@@ -132,12 +124,12 @@ describe("StageStrip", () => {
 
   it("says a refused tap in a toast that arrives still", async () => {
     const refuse = async () => ({ ok: false, reason: "error" }) as const;
-    render(<StageStrip action={refuse} copy={copy} current="boarding" />);
+    renderStaff(<StageStrip action={refuse} current="boarding" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Underway" }));
     });
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(copy.errorRefusal);
+    expect(alert).toHaveTextContent(REFUSAL);
     expect(alert.className).not.toMatch(/animate-|rise-in|toast-dismiss/);
   });
 });
@@ -153,9 +145,10 @@ describe("StageStrip", () => {
  */
 describe("the stage on paper", () => {
   it("prints the current stage as a word, with who said it", () => {
-    render(
+    renderStaff(
       <PrintedStage
-        copy={{ ...copy, recordedLine: "Keiko Tanaka · 7:04 AM" }}
+        t={staffTranslator("en-US")}
+        recordedLine="Keiko Tanaka · 7:04 AM"
         current="boarding"
       />,
     );
@@ -166,7 +159,7 @@ describe("the stage on paper", () => {
   });
 
   it("prints nothing, not even the heading, when nobody has said where the boat is", () => {
-    const { container } = render(<PrintedStage copy={copy} current={null} />);
+    const { container } = renderStaff(<PrintedStage t={staffTranslator("en-US")} current={null} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -178,40 +171,32 @@ describe("the stage on paper", () => {
  */
 describe("StageStrip on the way home with a roll call open", () => {
   const open = {
-    ...copy,
     rollCallOpen: {
       line: "2 people not marked after dive 2.",
-      openLabel: "Open roll call",
       href: "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2",
     },
   };
 
   it("says who is unmarked and links straight to that roll call", () => {
-    render(<StageStrip action={noop} copy={open} current="heading_in" />);
+    renderStaff(<StageStrip action={noop} {...open} current="heading_in" />);
     expect(screen.getByRole("status").textContent).toBe("2 people not marked after dive 2.");
     expect(screen.getByRole("link", { name: "Open roll call" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2",
     );
-    for (const tap of copy.taps) {
+    for (const tap of TAPS) {
       expect(screen.getByRole("button", { name: tap.label })).toBeEnabled();
     }
   });
 
   it("offers the plan beside the roll call when the last dive was never counted", () => {
-    render(
+    renderStaff(
       <StageStrip
         action={noop}
-        copy={{
-          ...open,
-          rollCallOpen: {
-            ...open.rollCallOpen,
-            line: "Dive 2 not counted. If it was called off, set the plan to 1 dive.",
-            plan: {
-              label: "Change the plan",
-              href: "/shop/blue-mantis/trips/trip-1?view=edit#dives",
-            },
-          },
+        rollCallOpen={{
+          ...open.rollCallOpen,
+          line: "Dive 2 not counted. If it was called off, set the plan to 1 dive.",
+          planHref: "/shop/blue-mantis/trips/trip-1?view=edit#dives",
         }}
         current="home"
       />,
@@ -227,7 +212,7 @@ describe("StageStrip on the way home with a roll call open", () => {
   });
 
   it("holds the line until the boat's word says the diving is over", () => {
-    render(<StageStrip action={noop} copy={open} current="surface" />);
+    renderStaff(<StageStrip action={noop} {...open} current="surface" />);
     expect(screen.queryByText(/not marked/)).toBeNull();
   });
 });
@@ -238,12 +223,10 @@ describe("StageStrip on the way home with a roll call open", () => {
  * all the same, and "Not yet" leaves the boat's word where it was.
  */
 describe("StageStrip: Home with the last count open", () => {
-  const confirming: StageStripCopy = {
-    ...copy,
-    homeConfirm: {
-      question: "2 people not marked after dive 1. Mark the boat home anyway?",
-      confirmLabel: "Mark home anyway",
-      backLabel: "Not yet",
+  const confirming: StageStripFacts = {
+    rollCallOpen: {
+      line: "2 people not marked after dive 1.",
+      href: "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_1",
     },
   };
 
@@ -258,7 +241,7 @@ describe("StageStrip: Home with the last count open", () => {
 
   it("asks before Home, naming the count, and records nothing on the first tap", async () => {
     const { said, action } = recording();
-    render(<StageStrip action={action} copy={confirming} current="heading_in" />);
+    renderStaff(<StageStrip action={action} {...confirming} current="heading_in" />);
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "2 people not marked after dive 1. Mark the boat home anyway?",
@@ -269,7 +252,7 @@ describe("StageStrip: Home with the last count open", () => {
 
   it("records Home when the crew confirms: the crew's word stays final", async () => {
     const { said, action } = recording();
-    render(<StageStrip action={action} copy={confirming} current="heading_in" />);
+    renderStaff(<StageStrip action={action} {...confirming} current="heading_in" />);
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Mark home anyway" }));
@@ -279,7 +262,7 @@ describe("StageStrip: Home with the last count open", () => {
 
   it("records nothing when the crew says not yet", async () => {
     const { said, action } = recording();
-    render(<StageStrip action={action} copy={confirming} current="heading_in" />);
+    renderStaff(<StageStrip action={action} {...confirming} current="heading_in" />);
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -289,7 +272,7 @@ describe("StageStrip: Home with the last count open", () => {
 
   it("taps Home straight through when everyone is counted", async () => {
     const { said, action } = recording();
-    render(<StageStrip action={action} copy={copy} current="heading_in" />);
+    renderStaff(<StageStrip action={action} current="heading_in" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Home" }));
     });
@@ -297,13 +280,7 @@ describe("StageStrip: Home with the last count open", () => {
   });
 
   it("says what the Home tap recorded beside the pressed word", () => {
-    render(
-      <StageStrip
-        action={noop}
-        copy={{ ...copy, homeNotCounted: "Home with 2 not counted" }}
-        current="home"
-      />,
-    );
-    expect(screen.getByText("Home with 2 not counted")).toBeInTheDocument();
+    renderStaff(<StageStrip action={noop} homeNotCounted={2} current="home" />);
+    expect(screen.getByText("Home was said with 2 people not counted")).toBeInTheDocument();
   });
 });

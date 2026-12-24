@@ -1,41 +1,23 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   CLEAR_CONFIRM_MIN_GAP_MS,
   CLEAR_CONFIRM_TIMEOUT_MS,
 } from "@/lib/boarding/pre-departure-check";
 import { mustExist } from "@/lib/platform/must-exist";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import type { PreDepartureCheckResult } from "../actions";
-import {
-  type PreDepartureCheckAction,
-  PreDepartureCheckList,
-  type PreDepartureCheckListCopy,
-} from "./PreDepartureCheckList";
+import { type PreDepartureCheckAction, PreDepartureCheckList } from "./PreDepartureCheckList";
+import { PrintedPreDepartureChecks } from "./PrintedPreDepartureChecks";
 
 afterEach(cleanup);
 
-const copy: PreDepartureCheckListCopy = {
-  heading: "Before you leave the dock",
-  summary: "Before you leave the dock — 1 of 2 checked",
-  errorRefusal: "That check did not save.",
-  checkedLabel: "Checked",
-  uncheckedLabel: "Not checked",
-  confirmClear: "Tap again to clear",
-  snagsHeading: "Open on this boat",
-  snagFixed: "Fixed",
-  snagStillThere: "Still there",
-  snagSaving: "Saving…",
-  noteProblem: "Note a problem",
-  noteItemLabel: "Which item?",
-  noteItemPlaceholder: "Pick an item",
-  noteLabel: "What’s wrong?",
-  noteSave: "Save note",
-  noteRefused: "Write what’s wrong, up to 280 characters.",
-};
+const SUMMARY = "Before you leave the dock: 1 of 2 checked";
 
 const items = [
   {
@@ -64,14 +46,8 @@ const items = [
  */
 describe("the printed pre-departure list", () => {
   function printedRows() {
-    const { container } = render(
-      <PreDepartureCheckList
-        action={async () => null}
-        items={items}
-        copy={copy}
-        atDeparture
-        paper
-      />,
+    const { container } = renderStaff(
+      <PrintedPreDepartureChecks items={items} t={staffTranslator("en-US")} />,
     );
     return Array.from(container.querySelectorAll("li"));
   }
@@ -106,11 +82,16 @@ describe("the printed pre-departure list", () => {
  */
 describe("the checklist's summary line", () => {
   it("balances its heading's lines", () => {
-    const { container } = render(
-      <PreDepartureCheckList action={async () => null} items={items} copy={copy} atDeparture />,
+    const { container } = renderStaff(
+      <PreDepartureCheckList
+        action={async () => null}
+        items={items}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     const heading = container.querySelector("summary h2");
-    expect(heading?.textContent).toBe(copy.summary);
+    expect(heading?.textContent).toBe(SUMMARY);
     expect(heading).toHaveClass("text-balance");
   });
 });
@@ -132,36 +113,56 @@ describe("the boat check's disclosure", () => {
   }
 
   it("stands open at the dock while an item is unchecked", () => {
-    const { container } = render(
-      <PreDepartureCheckList action={async () => null} items={items} copy={copy} atDeparture />,
+    const { container } = renderStaff(
+      <PreDepartureCheckList
+        action={async () => null}
+        items={items}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     expect(details(container).open).toBe(true);
   });
 
   it("folds to its line once every item is checked", () => {
-    const { container } = render(
-      <PreDepartureCheckList action={async () => null} items={checked} copy={copy} atDeparture />,
+    const { container } = renderStaff(
+      <PreDepartureCheckList
+        action={async () => null}
+        items={checked}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     expect(details(container).open).toBe(false);
   });
 
   it("folds the moment the last item is checked", () => {
-    const { container, rerender } = render(
-      <PreDepartureCheckList action={async () => null} items={items} copy={copy} atDeparture />,
+    const { container, rerender } = renderStaff(
+      <PreDepartureCheckList
+        action={async () => null}
+        items={items}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     expect(details(container).open).toBe(true);
     rerender(
-      <PreDepartureCheckList action={async () => null} items={checked} copy={copy} atDeparture />,
+      <PreDepartureCheckList
+        action={async () => null}
+        items={checked}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     expect(details(container).open).toBe(false);
   });
 
   it("stays a line after a dive, finished or not", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <PreDepartureCheckList
         action={async () => null}
         items={items}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture={false}
       />,
     );
@@ -178,8 +179,13 @@ describe("the boat check's disclosure", () => {
  */
 describe("the pre-departure check's label", () => {
   it("reads at the dock-test size while its caption stays small", () => {
-    const { getAllByRole, getByText } = render(
-      <PreDepartureCheckList action={async () => null} items={items} copy={copy} atDeparture />,
+    const { getAllByRole, getByText } = renderStaff(
+      <PreDepartureCheckList
+        action={async () => null}
+        items={items}
+        summary={SUMMARY}
+        atDeparture
+      />,
     );
     const oxygen = getAllByRole("button", { pressed: true })[0];
     expect(oxygen).toHaveClass("text-base");
@@ -206,7 +212,9 @@ describe("clearing a checked item", () => {
 
   function setup() {
     const action = vi.fn<PreDepartureCheckAction>(async () => ({ ok: true }));
-    render(<PreDepartureCheckList action={action} items={items} copy={copy} atDeparture />);
+    renderStaff(
+      <PreDepartureCheckList action={action} items={items} summary={SUMMARY} atDeparture />,
+    );
     const oxygen = () => screen.getByRole("button", { name: /Emergency oxygen kit aboard/ });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     return { action, oxygen, user };
@@ -304,7 +312,9 @@ describe("clearing a checked item", () => {
           settleAction = resolve;
         }),
     );
-    render(<PreDepartureCheckList action={action} items={items} copy={copy} atDeparture />);
+    renderStaff(
+      <PreDepartureCheckList action={action} items={items} summary={SUMMARY} atDeparture />,
+    );
     const oxygen = screen.getByRole("button", { name: /Emergency oxygen kit aboard/ });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
@@ -336,11 +346,11 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
   const snagActions = { note: vi.fn(async () => null), answer: vi.fn(async () => null) };
 
   it("stands an earlier crew's snag above the list, with Fixed and Still there", () => {
-    render(
+    renderStaff(
       <PreDepartureCheckList
         action={vi.fn()}
         items={items}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture={false}
         carried={carried}
         snagActions={snagActions}
@@ -353,15 +363,8 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
     expect(screen.getByRole("button", { name: "Still there" })).toBeInTheDocument();
     // The sheet the boat carries says it too.
     cleanup();
-    render(
-      <PreDepartureCheckList
-        action={vi.fn()}
-        items={items}
-        copy={copy}
-        atDeparture={false}
-        carried={carried}
-        paper
-      />,
+    renderStaff(
+      <PrintedPreDepartureChecks items={items} carried={carried} t={staffTranslator("en-US")} />,
     );
     expect(screen.getByText(carried[0]?.printLine ?? "")).toBeInTheDocument();
   });
@@ -369,11 +372,11 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
   it("offers Note a problem once for the list, with an item picker, only where a snag can be written", () => {
     // B07: one action at the list's foot rather
     // than one under every line; the picker names the line the note is on.
-    const { rerender } = render(
+    const { rerender } = renderStaff(
       <PreDepartureCheckList
         action={vi.fn()}
         items={items}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture
         snagActions={snagActions}
       />,
@@ -387,18 +390,20 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
       ["radio", "Radio check done"],
     ]);
     expect(screen.getByLabelText("What’s wrong?")).toHaveAttribute("name", "note");
-    rerender(<PreDepartureCheckList action={vi.fn()} items={items} copy={copy} atDeparture />);
+    rerender(
+      <PreDepartureCheckList action={vi.fn()} items={items} summary={SUMMARY} atDeparture />,
+    );
     expect(screen.queryByText("Note a problem")).toBeNull();
     expect(screen.queryByRole("region", { name: "Open on this boat" })).toBeNull();
   });
 
   it("sends the picked line with the note, and gates no check on it (H-20261025-shop-authored-pre-departure)", async () => {
     const note = vi.fn(async (_prev: unknown, _form: FormData) => ({ ok: true }) as const);
-    render(
+    renderStaff(
       <PreDepartureCheckList
         action={vi.fn()}
         items={items}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture
         snagActions={{ note, answer: vi.fn(async () => null) }}
       />,
@@ -420,11 +425,11 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
 
   it("picks no line for the crew, and refuses a note saved without one (review dde-a F3)", async () => {
     const note = vi.fn(async (_prev: unknown, _form: FormData) => ({ ok: true }) as const);
-    render(
+    renderStaff(
       <PreDepartureCheckList
         action={vi.fn()}
         items={items}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture
         snagActions={{ note, answer: vi.fn(async () => null) }}
       />,
@@ -443,11 +448,11 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
   });
 
   it("keeps this crew's own note under its line with Fixed alone", () => {
-    render(
+    renderStaff(
       <PreDepartureCheckList
         action={vi.fn()}
         items={[{ ...mustExist(items[1], "the radio line"), snags: carried }]}
-        copy={copy}
+        summary={SUMMARY}
         atDeparture
         snagActions={snagActions}
       />,

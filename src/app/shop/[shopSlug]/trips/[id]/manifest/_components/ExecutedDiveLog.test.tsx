@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutedDive } from "@/db/schema";
@@ -8,7 +8,8 @@ import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { anExecutedDive } from "@/test/executed-dive";
 import { instance } from "@/test/narrow";
-import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
+import { renderStaff } from "@/test/staff-intl";
+import { ExecutedDiveLog } from "./ExecutedDiveLog";
 
 /**
  * **Issue #1055 — the executed-dive record stays on the boat, collapsed.**
@@ -31,49 +32,6 @@ import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 
 afterEach(cleanup);
 
-const labels: ExecutedDiveLabels = {
-  heading: "What happened underwater",
-  actualSite: "Actual site",
-  unknown: "Not recorded",
-  maxDepth: "Maximum depth (m)",
-  diveDate: "Dive date",
-  changeDiveDate: "Change dive date",
-  enteredAt: "Entered the water",
-  exitedAt: "Exited the water",
-  visibility: "Visibility",
-  current: "Current",
-  onMorningReport: "Shown on your public Morning Report",
-  observedSpecies: "Seen on this dive",
-  observedSpeciesHint: "Divers read this on their recap.",
-  speciesAddTyped: "Add “{name}”",
-  speciesPlaceholder: "Something else? Search species",
-  planChangeReason: "Why the plan changed",
-  planChangeReasonOptions: {
-    current: "Current",
-    weather: "Weather",
-    visibility: "Visibility",
-    crew_call: "The crew’s call",
-  },
-  planChangeNote: "Note for the shop",
-  planChangeNoteHint: "Divers never see this.",
-  optional: "(optional)",
-  save: "Save dive record",
-  saved: "Dive record saved.",
-  refusals: {
-    times_transposed: "The exit time must be after the entry time.",
-    depth_out_of_range: "That depth is outside what this form accepts.",
-    dive_number_out_of_range: "This departure does not plan a dive with that number.",
-    unknown_site: "That dive site is not one of this shop’s live sites.",
-    unknown_trip: "This departure is no longer on the board.",
-    unknown_recorder: "Your staff record was not found.",
-    invalid_time: "One of the times could not be read.",
-    invalid: "Nothing was saved.",
-    wrong_dive: "This form is for a different dive.",
-    plan_change_note_without_reason: "Choose why the plan changed, then save the note.",
-    plan_change_note_too_long: "That note is too long.",
-  },
-};
-
 function renderLog(
   summaryLine: string,
   executed: ExecutedDiveLogRow[] = [],
@@ -86,7 +44,7 @@ function renderLog(
     status: "ok" as const,
   })),
 ) {
-  return render(
+  return renderStaff(
     <ExecutedDiveLog
       tripDate="2026-08-01"
       multiDay={multiDay}
@@ -111,7 +69,6 @@ function renderLog(
       speciesBySite={{ "site-1": [{ slug: "blue-tang", name: "Blue tang" }] }}
       executed={executed}
       action={action}
-      labels={labels}
       timeZone="America/New_York"
       depthUnit={depthUnit}
       checkpoint="after_dive_1"
@@ -321,8 +278,10 @@ describe("the executed-dive record is collapsed", () => {
     renderLog("Dive 1", [], true, "meters", false, "", false, refuse);
     await userEvent.type(screen.getByLabelText("Visibility (optional)"), "20 m");
     await userEvent.type(screen.getByLabelText("Current (optional)"), "Strong");
-    await userEvent.click(screen.getByRole("button", { name: labels.save }));
-    expect(await screen.findByText(labels.refusals.invalid)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save dive record" }));
+    expect(
+      await screen.findByText("Nothing was saved. Check the entries and try again."),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Visibility (optional)")).toHaveValue("20 m");
     expect(screen.getByLabelText("Current (optional)")).toHaveValue("Strong");
   });
@@ -461,7 +420,9 @@ describe("recorded depth evidence", () => {
     "keeps %s meters exactly when editing only another field (%s)",
     async (meters, unit, shown) => {
       const form = depthForm(meters, unit);
-      const depth = screen.getByLabelText("Maximum depth (m) (optional)");
+      const depth = screen.getByLabelText(
+        unit === "feet" ? "Maximum depth (ft) (optional)" : "Maximum depth (m) (optional)",
+      );
       expect(instance(depth, HTMLInputElement).value).toBe(shown);
       await userEvent.type(screen.getByLabelText("Visibility (optional)"), "Clear");
       const posted = new FormData(form);
@@ -473,7 +434,7 @@ describe("recorded depth evidence", () => {
 
   it("posts an intentional edit with the unit the crew used", async () => {
     const form = depthForm(18.4404, "feet");
-    const depth = screen.getByLabelText("Maximum depth (m) (optional)");
+    const depth = screen.getByLabelText("Maximum depth (ft) (optional)");
     await userEvent.clear(depth);
     await userEvent.type(depth, "62.5");
     const posted = new FormData(form);
@@ -516,23 +477,9 @@ it("keeps the shown unit with an open edit across a preference refresh", async (
     timeZone: "UTC",
     checkpoint: "after_dive_1" as const,
   };
-  const view = render(
-    <ExecutedDiveLog
-      tripDate="2026-08-01"
-      {...props}
-      labels={{ ...labels, maxDepth: "Maximum depth (feet)" }}
-      depthUnit="feet"
-    />,
-  );
-  view.rerender(
-    <ExecutedDiveLog
-      tripDate="2026-08-01"
-      {...props}
-      labels={{ ...labels, maxDepth: "Maximum depth (meters)" }}
-      depthUnit="meters"
-    />,
-  );
-  const field = screen.getByLabelText("Maximum depth (feet) (optional)");
+  const view = renderStaff(<ExecutedDiveLog tripDate="2026-08-01" {...props} depthUnit="feet" />);
+  view.rerender(<ExecutedDiveLog tripDate="2026-08-01" {...props} depthUnit="meters" />);
+  const field = screen.getByLabelText("Maximum depth (ft) (optional)");
   await userEvent.type(field, "60");
   const data = new FormData(instance(view.container.querySelector("form"), HTMLFormElement));
   expect(data.get("depthUnit")).toBe("feet");

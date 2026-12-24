@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RiderMedicalHold } from "@/lib/waivers/waivers";
 import { instance } from "@/test/narrow";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowTrigger } from "./DiverRowTrigger";
 import {
@@ -13,7 +14,6 @@ import {
   diver,
   diverContext,
   renderList,
-  renderOnDeck,
   type TestLocale,
   t,
 } from "./diver-roll-call.test-support";

@@ -25,6 +25,168 @@ export function diverBlockerText(
   return crewBlockerText(t, diver, blocker);
 }
 
+type Diver = TripManifest["divers"][number];
+
+function WarningLines({ lines }: { lines: readonly string[] }) {
+  return (
+    <p className="font-medium text-warning-strong">
+      {lines.map((line) => (
+        <span key={line} className="block">
+          {line}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function EmergencyContact({
+  diver,
+  className,
+  onScreen,
+  textDraft,
+  t,
+}: {
+  diver: Diver;
+  className: string;
+  onScreen: boolean;
+  textDraft?: EmergencyTextFacts;
+  t: StaffTranslator;
+}) {
+  return (
+    <p className={className}>
+      <span className="font-bold">{t("manifest.emergencyContactLabel")}</span>
+      <span className="mt-0.5 block text-muted">
+        {diver.emergencyContactName && diver.emergencyContactPhone ? (
+          onScreen ? (
+            <>
+              {diver.emergencyContactName} ·{" "}
+              {/* Reference text, never a `tel:` link — there are no call
+                  buttons anywhere on the boat (ADR
+                  20260827-the-departure-is-two-working-surfaces, decision 3):
+                  a control that can dial by accident buys nothing on a path
+                  used less than once a year and costs a false alarm the one
+                  time it misfires.
+                  The number never breaks across lines *here*. In the narrow
+                  panel it wrapped at its own hyphens — "<phone>" / "<number>"
+                  — and a number a crew member reads aloud in an emergency is
+                  the last string on this page that should be reassembled by
+                  eye.
+                  Only here: the `<span>` splits one text run into two, which
+                  the browser then shapes independently, and on paper that
+                  re-drew every phone number a few sub-pixels over for a wrap
+                  that a full-width page never had. The printed manifest is
+                  the document a coastguard reads — it does not move for a
+                  problem it does not have. */}
+              <span className="whitespace-nowrap">{diver.emergencyContactPhone}</span>
+              {textDraft ? (
+                <span className="block">
+                  <EmergencyTextLink
+                    facts={textDraft}
+                    personName={diver.fullName}
+                    phone={diver.emergencyContactPhone}
+                    t={t}
+                  />
+                </span>
+              ) : null}
+            </>
+          ) : (
+            `${diver.emergencyContactName} · ${diver.emergencyContactPhone}`
+          )
+        ) : (
+          t("manifest.notOnFile")
+        )}
+      </span>
+    </p>
+  );
+}
+
+function MedicalWaiverFacts({
+  waiver,
+  warningDays,
+  locale,
+  timezone,
+  waiverHref,
+  t,
+}: {
+  waiver: NonNullable<Diver["medicalWaiver"]>;
+  warningDays: ReturnType<typeof medicalWarningDays>;
+  locale: string;
+  timezone: string;
+  waiverHref?: (record: { personId: string; recordId: string }) => string;
+  t: StaffTranslator;
+}) {
+  return (
+    <p>
+      <span className="font-bold">
+        {waiver.source === "paper"
+          ? t("manifest.medicalReviewedPaper")
+          : waiver.source === "imported"
+            ? t("manifest.medicalClearanceImported")
+            : waiver.source === "cleared"
+              ? // The questionnaire referred this diver and a physician
+                // cleared them.
+                t("manifest.medicalClearedByPhysician")
+              : t("manifest.medicalWaiverSigned")}
+      </span>
+      <span className="mt-0.5 block text-muted">
+        {formatShortDate(waiver.at, locale, timezone)}
+      </span>
+      {/* A minor's release names who co-signed it (ADR
+          20260907-guardian-co-signature): the crew reading the rail is
+          entitled to know the release was countersigned, not just dated. */}
+      {waiver.guardian ? (
+        <span className="mt-0.5 block text-muted">{guardianCoSignedText(t, waiver.guardian)}</span>
+      ) : null}
+      {/* An earlier release was refused by a physician, and this one
+          cleared the diver without a second physician. Not
+          a block; the crew at the rail decides with it in view. */}
+      {waiver.overriddenRefusal ? (
+        <span className="mt-0.5 block font-medium text-warning-strong">
+          {t("manifest.medicalEarlierRefusal", {
+            date: formatCalendarDate(warningDays.refusedOn ?? "", locale),
+          })}
+          {/* The refused record, one tap away, as the weaker referral
+              warning below already is. */}
+          {waiverHref ? (
+            <>
+              {" "}
+              <Link
+                href={waiverHref(waiver.overriddenRefusal)}
+                className="font-semibold text-primary hover:underline"
+              >
+                {t("manifest.medicalRefusalLink")}
+              </Link>
+            </>
+          ) : null}
+        </span>
+      ) : null}
+      {/* The signature standing here replaced a referral instead of
+          answering it — nobody's fault, and not a block, but a crew member
+          at the rail is the person best placed to ask. */}
+      {waiver.overriddenReferralAt ? (
+        <span className="mt-0.5 block font-medium text-warning-strong">
+          {t("manifest.medicalReferralUnresolved", {
+            date: formatCalendarDate(warningDays.referredOn ?? "", locale),
+          })}
+          {/* The override stands, and the warning links back to the
+              referral (amending H-20261007-after-physician-says-no). */}
+          {waiverHref && waiver.overriddenReferral ? (
+            <>
+              {" "}
+              <Link
+                href={waiverHref(waiver.overriddenReferral)}
+                className="font-semibold text-primary hover:underline"
+              >
+                {t("manifest.medicalReferralLink")}
+              </Link>
+            </>
+          ) : null}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 /**
  * The reference half of a diver's row — emergency contact, rental fit, medical
  * evidence. None of it is roll call: the row's job at the rail is name, state,
@@ -40,7 +202,6 @@ export function diverBlockerText(
  * aboard, so paper says they wait for confirmation, exactly as the screen does.
  * A wrong next of kin on the coastguard's sheet is worse than none.
  */
-// length-ok: over the limit when the rule was set
 export function DiverFacts({
   diver,
   locale,
@@ -119,50 +280,11 @@ export function DiverFacts({
   }
   return (
     <div className={`grid gap-2 text-base${columns === 2 ? " sm:grid-cols-2" : ""}`}>
-      <p className={contactClassName}>
-        <span className="font-bold">{t("manifest.emergencyContactLabel")}</span>
-        <span className="mt-0.5 block text-muted">
-          {diver.emergencyContactName && diver.emergencyContactPhone ? (
-            columns === 1 ? (
-              <>
-                {diver.emergencyContactName} ·{" "}
-                {/* Reference text, never a `tel:` link — there are no call
-                    buttons anywhere on the boat (ADR
-                    20260827-the-departure-is-two-working-surfaces, decision 3):
-                    a control that can dial by accident buys nothing on a path
-                    used less than once a year and costs a false alarm the one
-                    time it misfires.
-                    The number never breaks across lines *here*. In the narrow
-                    panel it wrapped at its own hyphens — "<phone>" / "<number>"
-                    — and a number a crew member reads aloud in an emergency is
-                    the last string on this page that should be reassembled by
-                    eye.
-                    Only here: the `<span>` splits one text run into two, which
-                    the browser then shapes independently, and on paper that
-                    re-drew every phone number a few sub-pixels over for a wrap
-                    that a full-width page never had. The printed manifest is
-                    the document a coastguard reads — it does not move for a
-                    problem it does not have. */}
-                <span className="whitespace-nowrap">{diver.emergencyContactPhone}</span>
-                {textDraft ? (
-                  <span className="block">
-                    <EmergencyTextLink
-                      facts={textDraft}
-                      personName={diver.fullName}
-                      phone={diver.emergencyContactPhone}
-                      t={t}
-                    />
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              `${diver.emergencyContactName} · ${diver.emergencyContactPhone}`
-            )
-          ) : (
-            t("manifest.notOnFile")
-          )}
-        </span>
-      </p>
+      <EmergencyContact
+        {...{ diver, textDraft, t }}
+        className={contactClassName}
+        onScreen={columns === 1}
+      />
       {/* Only when there is something to load or a note to read:
           "No fit on file — not asked yet" printed on most rows
           is the absence of information formatted as information
@@ -186,99 +308,17 @@ export function DiverFacts({
           <span className="mt-0.5 block text-muted break-words">{diver.dietaryNote}</span>
         </p>
       ) : null}
-      {ridingOnly.length > 0 ? (
-        <p className="font-medium text-warning-strong">
-          {ridingOnly.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </p>
-      ) : null}
+      {ridingOnly.length > 0 ? <WarningLines lines={ridingOnly} /> : null}
       {/* A training dive: the course it counts toward, then
           the warnings — no instructor aboard, or a mark cleared with its
           course forms unsigned, naming who decided. */}
       {training.fact ? <p>{training.fact}</p> : null}
-      {training.warnings.length > 0 ? (
-        <p className="font-medium text-warning-strong">
-          {training.warnings.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </p>
-      ) : null}
+      {training.warnings.length > 0 ? <WarningLines lines={training.warnings} /> : null}
       {diver.medicalWaiver ? (
-        <p>
-          <span className="font-bold">
-            {diver.medicalWaiver.source === "paper"
-              ? t("manifest.medicalReviewedPaper")
-              : diver.medicalWaiver.source === "imported"
-                ? t("manifest.medicalClearanceImported")
-                : diver.medicalWaiver.source === "cleared"
-                  ? // The questionnaire referred this diver and a physician
-                    // cleared them.
-                    t("manifest.medicalClearedByPhysician")
-                  : t("manifest.medicalWaiverSigned")}
-          </span>
-          <span className="mt-0.5 block text-muted">
-            {formatShortDate(diver.medicalWaiver.at, locale, timezone)}
-          </span>
-          {/* A minor's release names who co-signed it (ADR
-              20260907-guardian-co-signature): the crew reading the rail is
-              entitled to know the release was countersigned, not just dated. */}
-          {diver.medicalWaiver.guardian ? (
-            <span className="mt-0.5 block text-muted">
-              {guardianCoSignedText(t, diver.medicalWaiver.guardian)}
-            </span>
-          ) : null}
-          {/* An earlier release was refused by a physician, and this one
-              cleared the diver without a second physician. Not
-              a block; the crew at the rail decides with it in view. */}
-          {diver.medicalWaiver.overriddenRefusal ? (
-            <span className="mt-0.5 block font-medium text-warning-strong">
-              {t("manifest.medicalEarlierRefusal", {
-                date: formatCalendarDate(warningDays.refusedOn ?? "", locale),
-              })}
-              {/* The refused record, one tap away, as the weaker referral
-                  warning below already is. */}
-              {waiverHref ? (
-                <>
-                  {" "}
-                  <Link
-                    href={waiverHref(diver.medicalWaiver.overriddenRefusal)}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {t("manifest.medicalRefusalLink")}
-                  </Link>
-                </>
-              ) : null}
-            </span>
-          ) : null}
-          {/* The signature standing here replaced a referral instead of
-              answering it — nobody's fault, and not a block, but a crew member
-              at the rail is the person best placed to ask. */}
-          {diver.medicalWaiver.overriddenReferralAt ? (
-            <span className="mt-0.5 block font-medium text-warning-strong">
-              {t("manifest.medicalReferralUnresolved", {
-                date: formatCalendarDate(warningDays.referredOn ?? "", locale),
-              })}
-              {/* The override stands, and the warning links back to the
-                  referral (amending H-20261007-after-physician-says-no). */}
-              {waiverHref && diver.medicalWaiver.overriddenReferral ? (
-                <>
-                  {" "}
-                  <Link
-                    href={waiverHref(diver.medicalWaiver.overriddenReferral)}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {t("manifest.medicalReferralLink")}
-                  </Link>
-                </>
-              ) : null}
-            </span>
-          ) : null}
-        </p>
+        <MedicalWaiverFacts
+          {...{ warningDays, locale, timezone, waiverHref, t }}
+          waiver={diver.medicalWaiver}
+        />
       ) : null}
     </div>
   );

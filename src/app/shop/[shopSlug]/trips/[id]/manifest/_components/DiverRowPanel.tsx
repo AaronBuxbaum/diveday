@@ -178,14 +178,7 @@ export function DiverRowPanel({
           bookingId={diver.bookingId}
           participation={context.diveParticipation.bySeat(diver.bookingId)}
           action={context.diveParticipation.action}
-          copy={{
-            label: t("manifest.participation.label", {
-              number: context.diveParticipation.diveNumber,
-            }),
-            dived: t("manifest.participation.dived"),
-            satOut: t("manifest.participation.satOut"),
-            error: t("manifest.participation.error"),
-          }}
+          diveNumber={context.diveParticipation.diveNumber}
         />
       ) : null}
       <StaffNotes notes={bookingNotes} locale={locale} timezone={timezone} t={t} />

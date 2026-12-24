@@ -6,7 +6,7 @@ import { CancelledRollCallBanner } from "./CancelledRollCallBanner";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
 import { DockDesk } from "./DockDesk";
-import { PreDepartureCheckList } from "./PreDepartureCheckList";
+import { PrintedPreDepartureChecks } from "./PrintedPreDepartureChecks";
 import { PrintedSoulsOnBoard } from "./PrintedSoulsOnBoard";
 import { PrintedStage } from "./PrintedStage";
 import type { manifestRollCallProps } from "./roll-call-props";
@@ -41,12 +41,12 @@ export function ManifestPaper({
   manifest: TripManifest;
   vesselName: string | null;
   boatSafety: ComponentProps<typeof BoatSafetyNotices> | null;
-  checklist: ComponentProps<typeof PreDepartureCheckList>;
+  checklist: Omit<ComponentProps<typeof PrintedPreDepartureChecks>, "t">;
   rollCall: ReturnType<typeof manifestRollCallProps>;
   /** `PrintedBoatPaper`, built once by the page for both of its branches. */
   boatPaper: ReactNode;
   /** `stageStripProps`, the same read the live strip takes. */
-  stage: ComponentProps<typeof PrintedStage>;
+  stage: Omit<ComponentProps<typeof PrintedStage>, "t">;
   dockDesk: Omit<ComponentProps<typeof DockDesk>, "paper">;
   t: StaffTranslator;
 }) {
@@ -62,9 +62,9 @@ export function ManifestPaper({
         t={t}
       />
       <div className="mt-5 space-y-10">
-        <PrintedStage {...stage} />
+        <PrintedStage {...stage} t={t} />
         {boatSafety ? <BoatSafetyNotices {...boatSafety} /> : null}
-        <PreDepartureCheckList {...checklist} paper />
+        <PrintedPreDepartureChecks {...checklist} t={t} />
         <DiverRollCall context={rollCall.divers} />
         <CrewRollCall {...rollCall.crew} />
         <DockDesk {...dockDesk} paper />

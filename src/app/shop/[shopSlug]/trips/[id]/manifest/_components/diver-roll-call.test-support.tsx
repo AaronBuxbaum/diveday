@@ -8,7 +8,6 @@ import { aManifestDiver } from "@/test/manifest";
 import { aRollCallRecord } from "@/test/roll-call-record";
 import { DiverRollCall } from "./DiverRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
-import { livePeople } from "./live-people";
 
 /**
  * **One departure's diver roll call, drawn the way the manifest draws it** —
@@ -17,7 +16,7 @@ import { livePeople } from "./live-people";
  */
 
 /** The two staff languages, English first, from the one list of locales. */
-const [ENGLISH, SPANISH] = DIVER_LOCALES;
+export const [ENGLISH, SPANISH] = DIVER_LOCALES;
 export const t = staffTranslator(ENGLISH);
 export const TRANSLATORS: Record<DiverLocale, StaffTranslator> = {
   [ENGLISH]: t,
@@ -90,41 +89,6 @@ export function renderList({
         t: TRANSLATORS[locale],
       }}
     />,
-  );
-}
-
-/** What the live Deck's sheet shows about each diver: the flags under the name, then the facts. */
-export function renderOnDeck({
-  divers,
-  checkpoint = "after_dive_1",
-  locale = ENGLISH,
-  crew = [],
-  ...context
-}: Partial<DiverRollCallContext> & { divers: TripManifest["divers"]; locale?: TestLocale }) {
-  const shared = {
-    ...diverContext(context),
-    divers,
-    crew,
-    checkpoint,
-    isDeparture: checkpoint === "departure",
-    locale,
-    t: TRANSLATORS[locale],
-  };
-  const people = livePeople({
-    divers: shared,
-    crew: { ...shared, buddyTeamLabel: () => null },
-    alerted: new Set(),
-  });
-  return render(
-    <ul>
-      {[...divers.map((item) => item.bookingId), ...crew.map((item) => item.id)].map((id) => (
-        <li key={id} data-person={id}>
-          <div data-deck-flags="">{people[id]?.flags}</div>
-          {people[id]?.facts}
-          {people[id]?.missing}
-        </li>
-      ))}
-    </ul>,
   );
 }
 
