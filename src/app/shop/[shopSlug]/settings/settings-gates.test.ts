@@ -64,4 +64,11 @@ describe("every settings page names its own gate", () => {
     expect(await passesGate(db, shop.id, owner, allow)).toBe(true);
     expect(await passesGate(db, shop.id, captain, allow)).toBe(false);
   });
+
+  it("keeps the blank waiver to those who manage waiver templates", async () => {
+    expect(await gateOf("./waivers/print/page.tsx")).toEqual({
+      allow: "manageWaiverTemplates",
+      refusal: { notice: "waivers-not-authorized" },
+    });
+  });
 });

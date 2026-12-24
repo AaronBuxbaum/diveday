@@ -165,3 +165,18 @@ describe("who brought the month's buddy seats", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
+
+it("reads the month and edits nothing: the bookkeeper's settings live in Settings", () => {
+  const month = detail();
+  render(
+    <>
+      <MoneyByLine detail={month} t={t} money={money} />
+      <MonthFootnotes taxCents={500} t={t} money={money} />
+      <BuddyReferrerLines detail={month} t={t} shopSlug="blue-mantis" />
+    </>,
+  );
+  expect(screen.getByRole("region", { name: "Money in, by line" })).toBeTruthy();
+  for (const role of ["textbox", "checkbox", "button", "form"]) {
+    expect(screen.queryAllByRole(role)).toEqual([]);
+  }
+});
