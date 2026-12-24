@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { findCopy, isProductSource, looksLikeCopy, SCANS } from "./check-copy.mjs";
+import { findCopy, looksLikeCopy, SCANS } from "./check-copy.mjs";
 
 /**
  * This check is a **full gate** over `src/app` and `src/components`: any
@@ -353,12 +353,6 @@ describe("findCopy — no way past it on a line", () => {
     expect(texts("{a ? (\n b ? (\n <i />\n ) : null\n ) : (\n <p />\n )}")).toEqual([]);
     const card = "<p>(<b>Nitrox</b>) : bring your card to the dock</p>";
     expect(texts(card)).toContain(") : bring your card to the dock");
-  });
-
-  it("leaves out test files, their helpers and the browser fleet's fixtures, and nothing else", () => {
-    const names = ["a.test.ts", "a.test-support.tsx", "e2e-fixtures.ts", "fixtures.ts", "a.d.ts"];
-    expect(names.filter(isProductSource)).toEqual([]);
-    expect(["a.tsx", "latest.ts", "fixtures-panel.tsx"].filter(isProductSource)).toHaveLength(3);
   });
 });
 

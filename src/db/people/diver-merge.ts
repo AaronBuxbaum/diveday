@@ -10,7 +10,6 @@ import {
   rewriteBoardingSnapshotReviewer,
 } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { lockPeopleAgainstNewReferences } from "@/db/people/lock-against-new-references";
 import { refusedPersonOnlyTables, refusedPersonTables } from "@/db/people/person-columns";
 import { recordActivityRow } from "@/db/platform/operations";
 import { type UniqueIndexName, violatesUniqueIndex } from "@/db/platform/query-helpers";
@@ -793,10 +792,16 @@ export async function mergeDiverRecords(input: {
       }
 
       await lockBoardingCertificationEvidence(tx, input.shopId, "rewrite");
-      const locked = await lockPeopleAgainstNewReferences(tx, input.shopId, [
-        input.personId,
-        input.survivorId,
-      ]);
+      const lockedIds = [input.personId, input.survivorId].sort();
+      const locked = await tx
+        .select()
+        .from(includingRemoved(peopleWithRemoved))
+        // diveday:allow-update-lock: the merge soft-deletes the source and repoints every key at the survivor; nothing may hold either row meanwhile.
+        .where(
+          and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, lockedIds)),
+        )
+        .orderBy(asc(peopleWithRemoved.id))
+        .for("update");
       const byId = new Map(locked.map((person) => [person.id, person]));
       const source = byId.get(input.personId);
       const survivor = byId.get(input.survivorId);

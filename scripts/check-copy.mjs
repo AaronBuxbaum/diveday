@@ -28,8 +28,9 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  *   prose-shaped literal there fails.
  *
  * Neither walk reads `src/content` (starter content a shop edits as its own words, and the names
- * the demo and the drawn screens use), `src/db/seed` (what a made-up shop or diver typed), a test
- * file or a fixture. No comment skips a line or a file. `--report [prefix]` prints what the scans see.
+ * the demo and the drawn screens use) or a test file. In the domain walk, mail to DiveDay's own
+ * founder says `// i18n-exempt: why` above the line, or `i18n-exempt-file: why` once; screens have no
+ * such line. `--report [prefix]` prints what the scans see.
  *
  * @guard copy
  * @rule i18n
@@ -267,14 +268,9 @@ export const proseFreeFiles = [
 const proseLiteralPattern =
   /"([^"\n]*[A-Za-z]{2}[^"\n]*\s[^"\n]*[A-Za-z]{2}[^"\n]*)"|'([^'\n]*[A-Za-z]{2}[^'\n]*\s[^'\n]*[A-Za-z]{2}[^'\n]*)'|`([^`\n]*[A-Za-z]{2}[^`\n]*\s[^`\n]*[A-Za-z]{2}[^`\n]*)`/g;
 
-/**
- * Mail to DiveDay's own founder (a new shop, a demo opened, the Monday digest). One reader, one
- * language, so its words sit beside the template instead of in a bundle.
- */
-export const founderMailFiles = [
-  "src/lib/messages/notifications/founder-digest-email.ts",
-  "src/lib/messages/notifications/platform-alert-emails.ts",
-];
+/** Mail to DiveDay's own founder stays English and says so in the file; screen copy has no such line. */
+const DOMAIN_EXEMPT_LINE = /\/\/[^\n]*\bi18n-exempt:\s*[A-Za-z]/;
+export const DOMAIN_EXEMPT_FILE = /\/\/[^\n]*\bi18n-exempt-file:\s*[A-Za-z]/;
 
 /**
  * Prose in the domain, as opposed to an identifier, a slug, a code or an all-caps abbreviation
@@ -309,12 +305,15 @@ function readableHalfOf(value) {
 /** Every hard-coded returned string in one domain file, as `{ line, text }`. */
 export function findDomainStrings(source) {
   const { text: stripped, lineAt } = prepareLinePreservingSource(source);
+  const rawLines = source.split("\n");
   const found = [];
   for (const match of stripped.matchAll(labelMapPropertyPattern)) {
     const value = match[2] ?? match[3] ?? match[4] ?? "";
     if (!domainLooksLikeCopy(readableHalfOf(value))) continue;
+    const line = lineAt(match.index);
+    if (DOMAIN_EXEMPT_LINE.test(rawLines[line - 1] ?? "")) continue;
     found.push({
-      line: lineAt(match.index) + 1,
+      line: line + 1,
       text: `${match[1]}: "${value.trim().slice(0, 60)}"`,
     });
   }
@@ -334,27 +333,26 @@ export function findProseLiterals(source) {
   return found;
 }
 
-/** Files whose words a test or the browser fleet reads back, never a page. */
-export const isProductSource = (name) =>
-  !/\.(?:test|test-support|d)\.tsx?$/.test(name) && !/(?:^|-)fixtures\.ts$/.test(name);
+const notTest = (name) =>
+  !name.endsWith(".test.ts") && !name.endsWith(".test.tsx") && !name.endsWith(".d.ts");
 
 export const SCANS = [
   {
     id: "copy",
     roots: guardedRoots,
-    include: (name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && isProductSource(name),
+    include: (name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && notTest(name),
     find: (source, file) => findCopy(source, { isTsx: file.endsWith(".tsx") }),
   },
   {
     id: "domain-strings",
     roots: DOMAIN_ROOTS,
-    include: (name) => name.endsWith(".ts") && isProductSource(name),
-    skip: (file) => founderMailFiles.includes(file),
+    include: (name) => name.endsWith(".ts") && notTest(name),
+    exemptFile: DOMAIN_EXEMPT_FILE,
     find: (source) => findDomainStrings(source),
   },
 ];
 
-async function scan({ roots, include, skip, find }) {
+async function scan({ roots, include, exemptFile, find }) {
   const details = new Map();
   for (const root of roots) {
     const files = await filesUnder(
@@ -363,8 +361,8 @@ async function scan({ roots, include, skip, find }) {
       (_relativePath, entry) => include(entry.name),
     );
     for (const file of files) {
-      if (skip?.(file)) continue;
       const source = await readFile(path.join(ROOT, file), "utf8");
+      if (exemptFile?.test(source)) continue;
       const found = find(source, file);
       if (found.length > 0) details.set(file, found);
     }

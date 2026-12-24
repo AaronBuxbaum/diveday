@@ -87,7 +87,7 @@ while describing nothing.
 - **Scope is `src/app` and `src/components` `.tsx` files.** Copy that originates in `src/lib` or
   `src/db` is invisible to the scan; rule 3 above is the mitigation, and it is a review
   expectation, not a machine-checked one. This is the known hole.
-- The scan is a heuristic. No comment skips a line or a file: a false positive is fixed in the
+- The scan is a heuristic. No comment skips a line on a screen: a false positive is fixed in the
   scanner, with a test, and a name or a cited title lives in `src/content`, which it does not read.
 - Static `metadata.title` stays English — Next resolves it before locale negotiation, the same
   carve-out 20260729 documents. The waiver body and medical questionnaire stay English regardless,

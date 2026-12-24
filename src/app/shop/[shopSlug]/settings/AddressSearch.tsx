@@ -4,6 +4,7 @@ import { useActionState, useId, useReducer, useRef, useState, useTransition } fr
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { useDebouncedCall } from "@/components/use-debounced-call";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   isLookupWorthy,
@@ -63,7 +64,6 @@ function setField(form: HTMLFormElement, name: string, value: string) {
 }
 
 /** The shop's address: one search box, and the address it found. */
-// length-ok: over the limit when the rule was set
 export function AddressSearch({
   initial,
   enabled,
@@ -91,8 +91,6 @@ export function AddressSearch({
     return null;
   }, null);
   const saving = isSaving ? savingKind : "none";
-  const listId = useId();
-  const optionId = (index: number) => `${listId}-option-${index}`;
   // Guards against an out-of-order response overwriting a newer one: only the
   // most recent request may set state.
   const requestSeq = useRef(0);
@@ -182,20 +180,6 @@ export function AddressSearch({
     }
   }
 
-  const lines = addressLines(address);
-  const message =
-    saving === "picking" || saving === "removing"
-      ? t("words.busy.saving")
-      : isPending
-        ? t("settings.main.address.searching")
-        : list.at === "none"
-          ? t("settings.main.address.noMatches")
-          : list.at === "resting"
-            ? t("settings.main.address.lookupResting")
-            : list.at === "failed"
-              ? t("settings.main.address.lookupFailed")
-              : "";
-
   return (
     <div className="mt-4 grid gap-4">
       <form ref={formRef} action={saveAction} className="hidden">
@@ -206,71 +190,18 @@ export function AddressSearch({
       {enabled ? (
         <div>
           <FieldGrid>
-            <Field
-              label={t("settings.main.address.searchLabel")}
-              hint={t("settings.main.optionalHint")}
-              htmlFor={`${listId}-search`}
-            >
-              <div className="relative">
-                <input
-                  id={`${listId}-search`}
-                  type="text"
-                  role="combobox"
-                  aria-expanded={suggestions.length > 0}
-                  aria-controls={listId}
-                  aria-autocomplete="list"
-                  aria-activedescendant={active !== null ? optionId(active) : undefined}
-                  autoComplete="off"
-                  maxLength={MAX_ADDRESS_QUERY_LENGTH}
-                  value={query}
-                  onChange={(event) => onQueryChange(event.target.value)}
-                  onKeyDown={onKeyDown}
-                  placeholder={t("settings.main.address.searchPlaceholder")}
-                  className={controlClass}
-                />
-                {suggestions.length > 0 ? (
-                  // `listbox`/`option` rather than a bare list: the input above is a `combobox`
-                  // whose `aria-controls` and `aria-activedescendant` both point in here, and a
-                  // screen reader only announces "3 of 5" for rows that carry the role those
-                  // attributes promise.
-                  <div
-                    id={listId}
-                    role="listbox"
-                    aria-label={t("settings.main.address.suggestionsLabel")}
-                    className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
-                  >
-                    {suggestions.map((suggestion, index) => (
-                      <button
-                        key={suggestion.id}
-                        type="button"
-                        role="option"
-                        aria-selected={index === active}
-                        id={optionId(index)}
-                        // `onMouseDown` rather than `onClick`: the click would
-                        // land after the input's blur, by which point a future
-                        // blur-to-close would already have unmounted this row.
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                          commit(suggestion.address, "picking");
-                        }}
-                        onMouseEnter={() => changeList({ type: "pointed", index })}
-                        className={`block w-full px-3 py-2 text-start text-sm ${
-                          index === active ? "bg-surface-sunken" : ""
-                        }`}
-                      >
-                        {suggestion.label}
-                        {suggestion.detail ? (
-                          <span className="block text-xs text-muted">{suggestion.detail}</span>
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </Field>
+            <AddressCombobox
+              query={query}
+              onQueryChange={onQueryChange}
+              onKeyDown={onKeyDown}
+              suggestions={suggestions}
+              active={active}
+              pick={(found) => commit(found, "picking")}
+              point={(index) => changeList({ type: "pointed", index })}
+            />
           </FieldGrid>
           <p aria-live="polite" className="mt-1 min-h-5 text-sm text-muted">
-            {message}
+            {lookupMessage(t, { saving: saving !== "none", searching: isPending, at: list.at })}
           </p>
         </div>
       ) : (
@@ -279,38 +210,161 @@ export function AddressSearch({
         <p className="text-sm text-muted">{t("settings.main.address.notConfigured")}</p>
       )}
 
-      <div>
-        <h4 className="text-sm font-medium">{t("settings.main.address.currentLabel")}</h4>
-        {lines.length > 0 ? (
-          <address className="mt-1 text-sm text-muted not-italic">
-            {lines.map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </address>
-        ) : (
-          <p className="mt-1 text-sm text-muted">{t("settings.main.address.noneSet")}</p>
-        )}
-        {isSet(address) ? (
-          <button
-            type="button"
-            onClick={() => commit(EMPTY_ADDRESS, "removing")}
-            disabled={saving !== "none"}
-            // `flush` lines the label up with the address above it rather than
-            // indenting it — a borderless button's box is invisible, so its
-            // padding reads as a stray indent instead of as the control's edge.
-            className={buttonClass({
-              variant: "danger-ghost",
-              size: "sm",
-              flush: true,
-              className: "mt-1",
-            })}
-          >
-            {saving === "removing" ? t("words.busy.removing") : t("settings.main.address.remove")}
-          </button>
-        ) : null}
-      </div>
+      <CurrentAddress
+        address={address}
+        saving={saving}
+        remove={() => commit(EMPTY_ADDRESS, "removing")}
+      />
     </div>
   );
+}
+
+function AddressCombobox({
+  query,
+  onQueryChange,
+  onKeyDown,
+  suggestions,
+  active,
+  pick,
+  point,
+}: {
+  query: string;
+  onQueryChange: (value: string) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  suggestions: PlaceSuggestion[];
+  active: number | null;
+  pick: (address: ShopAddressFields) => void;
+  point: (index: number) => void;
+}) {
+  const t = useStaffTranslations();
+  const listId = useId();
+  const optionId = (index: number) => `${listId}-option-${index}`;
+  return (
+    <Field
+      label={t("settings.main.address.searchLabel")}
+      hint={t("settings.main.optionalHint")}
+      htmlFor={`${listId}-search`}
+    >
+      <div className="relative">
+        <input
+          id={`${listId}-search`}
+          type="text"
+          role="combobox"
+          aria-expanded={suggestions.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={active !== null ? optionId(active) : undefined}
+          autoComplete="off"
+          maxLength={MAX_ADDRESS_QUERY_LENGTH}
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={t("settings.main.address.searchPlaceholder")}
+          className={controlClass}
+        />
+        {suggestions.length > 0 ? (
+          // `listbox`/`option` rather than a bare list: the input above is a `combobox`
+          // whose `aria-controls` and `aria-activedescendant` both point in here, and a
+          // screen reader only announces "3 of 5" for rows that carry the role those
+          // attributes promise.
+          <div
+            id={listId}
+            role="listbox"
+            aria-label={t("settings.main.address.suggestionsLabel")}
+            className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
+          >
+            {suggestions.map((suggestion, index) => (
+              <button
+                key={suggestion.id}
+                type="button"
+                role="option"
+                aria-selected={index === active}
+                id={optionId(index)}
+                // `onMouseDown` rather than `onClick`: the click would
+                // land after the input's blur, by which point a future
+                // blur-to-close would already have unmounted this row.
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  pick(suggestion.address);
+                }}
+                onMouseEnter={() => point(index)}
+                className={`block w-full px-3 py-2 text-start text-sm ${
+                  index === active ? "bg-surface-sunken" : ""
+                }`}
+              >
+                {suggestion.label}
+                {suggestion.detail ? (
+                  <span className="block text-xs text-muted">{suggestion.detail}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Field>
+  );
+}
+
+function CurrentAddress({
+  address,
+  saving,
+  remove,
+}: {
+  address: ShopAddressFields;
+  saving: "none" | "picking" | "removing";
+  remove: () => void;
+}) {
+  const t = useStaffTranslations();
+  const lines = addressLines(address);
+  return (
+    <div>
+      <h4 className="text-sm font-medium">{t("settings.main.address.currentLabel")}</h4>
+      {lines.length > 0 ? (
+        <address className="mt-1 text-sm text-muted not-italic">
+          {lines.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </address>
+      ) : (
+        <p className="mt-1 text-sm text-muted">{t("settings.main.address.noneSet")}</p>
+      )}
+      {isSet(address) ? (
+        <button
+          type="button"
+          onClick={remove}
+          disabled={saving !== "none"}
+          // `flush` lines the label up with the address above it rather than
+          // indenting it — a borderless button's box is invisible, so its
+          // padding reads as a stray indent instead of as the control's edge.
+          className={buttonClass({
+            variant: "danger-ghost",
+            size: "sm",
+            flush: true,
+            className: "mt-1",
+          })}
+        >
+          {saving === "removing" ? t("words.busy.removing") : t("settings.main.address.remove")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function lookupMessage(
+  t: StaffTranslator,
+  { saving, searching, at }: { saving: boolean; searching: boolean; at: string },
+): string {
+  return saving
+    ? t("words.busy.saving")
+    : searching
+      ? t("settings.main.address.searching")
+      : at === "none"
+        ? t("settings.main.address.noMatches")
+        : at === "resting"
+          ? t("settings.main.address.lookupResting")
+          : at === "failed"
+            ? t("settings.main.address.lookupFailed")
+            : "";
 }

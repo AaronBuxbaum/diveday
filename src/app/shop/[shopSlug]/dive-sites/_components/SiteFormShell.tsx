@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { FormStatus, StickyFormActions } from "@/components/ui/form";
 import { useHydrated } from "@/components/use-hydrated";
+import { useLeaveWarning } from "@/components/use-leave-warning";
+import { useRefusedValues } from "@/components/use-refused-values";
 import type { DiveSiteFormError, SubmittedFormValues } from "@/features/sites/dive-sites";
-import { fieldOf } from "@/lib/platform/unknown-value";
 import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 
 /**
@@ -26,23 +27,6 @@ export type SiteFormState = {
 const IDLE_SITE_FORM_STATE: SiteFormState = {};
 
 export type SiteFormAction = (state: SiteFormState, formData: FormData) => Promise<SiteFormState>;
-
-/** Put one submitted value back on the control it came from. */
-function restore(field: Element, values: SubmittedFormValues) {
-  if (field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")) {
-    // A checkbox posts only when checked, so absence *is* the value: an unchecked box has to come
-    // back unchecked, not left as the page rendered it.
-    field.checked = (values[field.name] ?? []).includes(field.value);
-    return;
-  }
-  if (
-    field instanceof HTMLInputElement ||
-    field instanceof HTMLTextAreaElement ||
-    field instanceof HTMLSelectElement
-  ) {
-    field.value = values[field.name]?.[0] ?? "";
-  }
-}
 
 /**
  * Keep server-rendered fields uncontrolled and pass translated messages in.
@@ -74,95 +58,26 @@ export function SiteFormShell({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  // A new key retriggers focus when the same refusal is returned twice;
-  // useActionState provides no attempt id, so the shell adds one locally.
-  const [state, formAction] = useActionState<SiteFormState & { attempt?: number }, FormData>(
-    async (previous, formData) => ({
-      ...(await action(previous, formData)),
-      attempt: (previous.attempt ?? 0) + 1,
-    }),
-    IDLE_SITE_FORM_STATE,
-  );
   const formRef = useRef<HTMLFormElement>(null);
   const dirty = useRef(false);
   const submitting = useRef(false);
-
-  // A refused submission stays on this page and remains a draft.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (state.attempt) submitting.current = false;
-  }, [state.attempt]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!leaveWarning) return;
-    const warn = () => dirty.current && !submitting.current;
-    function unload(event: BeforeUnloadEvent) {
-      if (!warn()) return;
-      event.preventDefault();
-      event.returnValue = "";
-    }
-    // The Navigation API also catches browser Back and Forward. A click
-    // fallback covers same-app links in browsers without that API.
-    const navigation =
-      "navigation" in window && window.navigation instanceof EventTarget
-        ? window.navigation
-        : undefined;
-    function navigate(event: Event) {
-      const destination = fieldOf(event, "destination");
-      if (
-        !event.cancelable ||
-        !fieldOf(destination, "sameDocument") ||
-        fieldOf(event, "hashChange")
-      )
-        return;
-      if (warn() && !window.confirm(leaveWarning)) event.preventDefault();
-    }
-    function click(event: MouseEvent) {
-      if (
-        navigation ||
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!(link instanceof HTMLAnchorElement) || link.target || link.download) return;
-      const target = new URL(link.href, window.location.href);
-      if (
-        target.origin !== window.location.origin ||
-        (target.pathname === window.location.pathname && target.search === window.location.search)
-      )
-        return;
-      if (warn() && !window.confirm(leaveWarning)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
-    window.addEventListener("beforeunload", unload);
-    navigation?.addEventListener("navigate", navigate);
-    document.addEventListener("click", click, true);
-    return () => {
-      window.removeEventListener("beforeunload", unload);
-      navigation?.removeEventListener("navigate", navigate);
-      document.removeEventListener("click", click, true);
-    };
-  }, [leaveWarning]);
-
-  // effect-ok: over the limit when the rule was set
-  useLayoutEffect(() => {
-    const form = formRef.current;
-    if (!form || !state.values) return;
-    for (const field of Array.from(form.elements)) restore(field, state.values);
-    // A refusal about a closed section opens it, so the field to fix is not
-    // behind a shut disclosure beside the sentence that names it.
-    const section = state.errorCode ? SITE_FORM_REFUSAL_SECTION[state.errorCode] : undefined;
-    const details = section ? document.getElementById(section) : null;
-    if (details instanceof HTMLDetailsElement) details.open = true;
-  }, [state]);
+  // A new key retriggers focus when the same refusal is returned twice;
+  // useActionState provides no attempt id, so the shell adds one locally.
+  const [state, formAction] = useActionState<SiteFormState & { attempt?: number }, FormData>(
+    async (previous, formData) => {
+      const answer = await action(previous, formData);
+      // A refused submission stays on this page and remains a draft.
+      submitting.current = false;
+      return { ...answer, attempt: (previous.attempt ?? 0) + 1 };
+    },
+    IDLE_SITE_FORM_STATE,
+  );
+  useLeaveWarning(leaveWarning, () => dirty.current && !submitting.current);
+  useRefusedValues(
+    formRef,
+    state,
+    state.errorCode ? SITE_FORM_REFUSAL_SECTION[state.errorCode] : undefined,
+  );
 
   // Set once React owns the form. A field edited while the server-rendered markup is still being
   // hydrated can lose the edit's selection half-way (a cleared note saved as itself minus its first

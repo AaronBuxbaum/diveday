@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { RawImage } from "@/components/ui/RawImage";
+import { useQrDataUrl } from "@/components/use-qr-data-url";
 
 import { SettingsRow } from "./_components/SettingsRows";
 
@@ -48,20 +50,7 @@ export function CounterQrCard({
   printLabel: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    void import("qrcode").then(async (QRCode) => {
-      const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 240 });
-      if (!cancelled) setQr(dataUrl);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, url]);
+  const qr = useQrDataUrl(open ? url : null);
 
   return (
     <SettingsRow
@@ -74,10 +63,7 @@ export function CounterQrCard({
       {/* Reserved at its final size whether or not the encoder has landed, so
           the row does not jump under a reader mid-print. */}
       <div className="mt-4 size-[240px] rounded-lg bg-surface-sunken p-2">
-        {qr ? (
-          // biome-ignore lint/performance/noImgElement: a data: URL the client just produced.
-          <img src={qr} alt={title} className="size-full" />
-        ) : null}
+        {qr ? <RawImage src={qr} alt={title} className="size-full" /> : null}
       </div>
       <Link
         href={printHref}

@@ -20,12 +20,3 @@ export function readManifestHistoryCookie(
   const value = values[0]?.slice(name.length + 1);
   return value && noncePattern.test(value) ? value : undefined;
 }
-
-export function writeManifestHistoryCookie(tripId: string, token: string): void {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${manifestHistoryCookieName(tripId)}=${token}; Path=/; Max-Age=60; SameSite=Lax${secure}`;
-}
-
-export function clearManifestHistoryCookie(tripId: string): void {
-  document.cookie = `${manifestHistoryCookieName(tripId)}=; Path=/; Max-Age=0`;
-}

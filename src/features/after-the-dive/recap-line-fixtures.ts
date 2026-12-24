@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANNED_RECAP_LINE, cannedSightingLine } from "@/content/canned-answers";
 import { fieldOf } from "@/lib/platform/unknown-value";
 
 const FixtureLog = z.object({
@@ -18,6 +19,6 @@ export function recapLineFixture(request: { messages: unknown }): unknown {
   const log = FixtureLog.parse(JSON.parse(String(fieldOf(message, "content") ?? "{}")));
   const site = log.sites?.[0];
   const sighting = site?.sightings?.[0];
-  if (!site || !sighting) return { text: "Back on the boat with the whole crew." };
-  return { text: `${sighting.count} ${sighting.species} at ${site.placeholder} today.` };
+  if (!site || !sighting) return { text: CANNED_RECAP_LINE };
+  return { text: cannedSightingLine(sighting.count, sighting.species, site.placeholder) };
 }

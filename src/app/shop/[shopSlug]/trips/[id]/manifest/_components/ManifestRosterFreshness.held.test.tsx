@@ -4,8 +4,8 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { __resetForTests as resetManifestRereadForTests } from "@/components/manifest-stale-generation";
 import { router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { clearManifestHistoryCookie, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const copy = { unconfirmed: "Guest list may be out of date", confirmed: "Guest list checked" };
 

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { InlineScript } from "@/components/InlineScript";
 import { deviceTextSizeScript } from "@/features/platform/device-text-size";
 import { boatModeScript } from "@/lib/platform/boat-mode";
 import { THEME_COLORS } from "./_brand/colors";
@@ -67,6 +66,11 @@ async function LocalizedSkipLink() {
 }
 
 const defaultSkipLinkLabel = diverTranslator(DEFAULT_DIVER_LOCALE)("nav.skipToContent");
+
+function InlineScript({ source }: { source: string }) {
+  // biome-ignore lint/security/noDangerouslySetInnerHtml: React renders a script's text no other way, and only the three generated scripts below come here
+  return <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: source }} />;
+}
 
 export default function RootLayout({
   children,

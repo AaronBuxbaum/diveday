@@ -35,7 +35,7 @@ async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-U
   const tree = await callComponent(body);
   const jsonLdProps = onlyDrawn(tree, JsonLd).props;
   const script = JsonLd(jsonLdProps);
-  const jsonLd = text(script?.props.source);
+  const jsonLd = text(script?.props.dangerouslySetInnerHTML?.__html);
   return { offer: body.props.offer, text: await textOf(tree), jsonLd, data: jsonLdProps.data };
 }
 
@@ -134,7 +134,9 @@ describe("/pricing with default percentage pricing", () => {
 
   it("keeps markup in JSON-LD strings escaped from the script element", () => {
     const script = JsonLd({ data: { "@type": "Thing", name: "</script><script>" } });
-    expect(script?.props.source).toBe('{"@type":"Thing","name":"\\u003c/script>\\u003cscript>"}');
+    expect(script?.props.dangerouslySetInnerHTML?.__html).toBe(
+      '{"@type":"Thing","name":"\\u003c/script>\\u003cscript>"}',
+    );
   });
 
   it("follows the configured numbers, a base fee included", async () => {

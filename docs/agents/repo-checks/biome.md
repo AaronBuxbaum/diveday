@@ -76,7 +76,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `scripts/**` overrid
 
 ## personDelete
 
-Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)`) anywhere under `src`, tests excluded. Retention prunes trails, never people, and erasure anonymizes the row in place (`src/features/records/anonymization.ts`), so every booking, waiver and roll-call mark that names a person still resolves. The one file left out is `src/db/people/take-back-unnamed-person.ts`, which takes back the emailless buyer record a refused public order created a moment ago, before anything names it. Tests: `scripts/lint-rules/personDelete.test.mjs`.
+Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)`) anywhere under `src`, tests excluded. Retention prunes trails, never people, and erasure anonymizes the row in place (`src/features/records/anonymization.ts`), so every booking, waiver and roll-call mark that names a person still resolves. The one exemption carries a `biome-ignore` with its reason: `discardUnusedBuyer` in `src/db/money/orders/packages.ts` takes back the emailless buyer record a refused public order created a moment ago, before anything names it. Tests: `scripts/lint-rules/personDelete.test.mjs`.
 
 ## shopCurrencyWrite
 
@@ -154,13 +154,9 @@ Refuses an import, a re-export or a member read of `markCheckoutPaidBySessionId`
 
 Refuses `x / 100`, `x * 100` and `100 * x` under `src` (tests and seeds excluded) where `x` is a plain name, member chain or `Number(…)` whose name says money: `amount`, `cents`, `total`, `price`, `minor` or `fee`. A shop's currency may have no hundredths (yen, won), so the converters `minorToMajor` and `majorToMinor` in `src/lib/money/money.ts` read the currency's own fraction digits, and Stripe's figures go through `src/lib/money/payments/stripe-amounts.ts`; those two files are exempt. Percent arithmetic passes, because its operand is a parenthesised product or a `percent` name. The rule found the website setup reading a yen shop's prices as dollars (`src/features/ai/website-reading.ts` multiplied by 100, and the departure draft divided by 100); both now convert by the shop's currency (`website-setup.currency.test.ts`). Tests: `scripts/lint-rules/minorUnits.test.mjs`.
 
-## inlineScriptDoor
+## rawImage
 
-Refuses an import, a re-export or a dynamic import of `src/components/InlineScript.tsx` under `src` outside `src/app/layout.tsx` and `src/components/JsonLd.tsx` (component tests excluded). `InlineScript` writes its text into the page as script with no escaping, so its two callers are the root layout, whose scripts this codebase generates, and `JsonLd`, which escapes what it is given. Tests: `scripts/lint-rules/inlineScriptDoor.test.mjs`.
-
-## rawImageDoor
-
-Refuses an import, a re-export or a dynamic import of `src/components/ui/RawImage.tsx` under `src` outside the files `biome.json` names. `RawImage` is a plain `<img>`, never resized, for the pictures `next/image` cannot serve: a `data:` or `blob:` URL, a capability-scoped route, a shop's own logo, a card the image renderer draws. Tests: `scripts/lint-rules/rawImageDoor.test.mjs`.
+Refuses `<RawImage>` (`src/components/ui/RawImage.tsx`, the one plain `<img>`) with an address written in the code. A picture DiveDay ships is drawn with `next/image`, which resizes it; `RawImage` is for an address made at run time: a `data:` or `blob:` URL, a capability-scoped route, a shop's own logo. Tests: `scripts/lint-rules/rawImage.test.mjs`.
 
 ## integrationDrain
 

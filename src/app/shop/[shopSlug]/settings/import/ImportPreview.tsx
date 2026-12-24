@@ -89,7 +89,6 @@ const issueTone: Record<"error" | "warning" | "info", string> = {
  * notices, the totals, the first rows, and the import button. Runs in the
  * browser off the wizard's state; it holds none of its own.
  */
-// length-ok: over the limit when the rule was set
 export function ImportPreview({
   prepared,
   outcomes,
@@ -106,13 +105,7 @@ export function ImportPreview({
   locale,
 }: {
   prepared: PreparedImport;
-  outcomes:
-    | {
-        rowNumber: number;
-        outcome: "create" | "update" | "merge" | "skip" | "conflict";
-        visitOutcome?: "add" | "existing" | "duplicate" | "skip";
-      }[]
-    | undefined;
+  outcomes: ImportRowOutcome[] | undefined;
   previewRows: PreparedImport["rows"];
   hiddenRows: number;
   sourceSystem: string;
@@ -129,33 +122,10 @@ export function ImportPreview({
   const t = useStaffTranslations();
   const { conflictCount, importableCount } = previewImportCounts(prepared, outcomes);
   const anyAssisted = prepared.mapping.some((entry) => entry.assisted);
-  // The count is the importer's own total; the rows are only for the list.
-  const afterTodayCount = prepared.totals.bookingsAfterToday;
-  const listedAfterToday = prepared.rows
-    .filter((row) => row.action !== "skip" && row.bookingAfterToday !== null)
-    .slice(0, PREVIEW_LIMIT);
-  const unlistedAfterToday = afterTodayCount - listedAfterToday.length;
   return (
     <div className="mt-6">
       <ImportIdentityConflictNotice count={conflictCount} />
-      <div className="flex flex-wrap gap-2">
-        {prepared.mapping.map((entry) => (
-          <span
-            key={entry.field}
-            className="inline-flex items-baseline gap-1.5 rounded-full bg-surface-sunken px-3 py-1 text-xs"
-            title={t("settings.import.wizard.columnTitle", { header: entry.header })}
-          >
-            <span className="font-medium text-foreground">
-              {entry.assisted && assistJson
-                ? t("assistsFront.import.suggested", {
-                    field: t(`settings.import.wizard.fieldLabels.${entry.field}`),
-                  })
-                : t(`settings.import.wizard.fieldLabels.${entry.field}`)}
-            </span>
-            <span className="font-mono text-muted">{entry.header}</span>
-          </span>
-        ))}
-      </div>
+      <ColumnChips prepared={prepared} assistJson={assistJson} />
 
       {anyAssisted && assistJson ? (
         <p className="mt-3 text-sm text-muted">{t("assistsFront.import.pendingCards")}</p>
@@ -177,35 +147,8 @@ export function ImportPreview({
           {t("settings.import.wizard.visitRowsNotice", { count: prepared.totals.withVisit })}
         </p>
       ) : null}
-      {afterTodayCount > 0 ? (
-        <div className="mt-3 text-sm">
-          <p id="import-bookings-after-today" className="text-warning">
-            {t("settings.import.wizard.bookingsAfterToday", {
-              count: afterTodayCount,
-              system: sourceSystem,
-            })}
-          </p>
-          <ul aria-labelledby="import-bookings-after-today" className="mt-1 space-y-0.5 text-muted">
-            {listedAfterToday.map((row) => (
-              <li key={row.rowNumber}>
-                {[
-                  row.bookingAfterToday
-                    ? formatCalendarDate(row.bookingAfterToday.bookedFor, locale)
-                    : null,
-                  row.fullName,
-                  row.bookingAfterToday?.title,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </li>
-            ))}
-          </ul>
-          {unlistedAfterToday > 0 ? (
-            <p className="mt-1 text-muted">
-              {t("settings.import.wizard.bookingsAfterTodayMore", { count: unlistedAfterToday })}
-            </p>
-          ) : null}
-        </div>
+      {prepared.totals.bookingsAfterToday > 0 ? (
+        <BookingsAfterToday prepared={prepared} sourceSystem={sourceSystem} locale={locale} />
       ) : null}
       {prepared.totals.withPaymentHistory > 0 ? (
         <p className="mt-3 text-sm text-warning">
@@ -227,117 +170,7 @@ export function ImportPreview({
       <p className="mt-4 text-sm font-medium text-muted sm:hidden">
         {t("settings.import.wizard.previewSwipeHint")}
       </p>
-      <Table
-        flush
-        // Six equal tracks would give the row number as much room as the notes, folding a note
-        // into a narrow column on a phone (`assist-import-mapping`).
-        minWidth="56rem"
-        shellClassName="mt-2 rounded-inset border border-border sm:mt-4"
-      >
-        <THead>
-          <Th numeric className="w-14">
-            {t("settings.import.wizard.table.rowNumber")}
-          </Th>
-          <Th>{t("settings.import.wizard.table.name")}</Th>
-          <Th width="12rem">{t("settings.import.wizard.table.email")}</Th>
-          <Th width="10rem">{t("settings.import.wizard.table.card")}</Th>
-          <Th width="8rem">{t("settings.import.wizard.table.waiver")}</Th>
-          <Th>{t("settings.import.wizard.table.notes")}</Th>
-        </THead>
-        <TBody>
-          {previewRows.map((row) => (
-            // Quiet ink rather than `opacity-60`: dimming the whole row would dim its "skipped"
-            // chip with it, below the contrast floor for a row you are being asked to *check*.
-            <tr key={row.rowNumber} className={row.action === "skip" ? "text-muted" : ""}>
-              <Td numeric muted>
-                {row.rowNumber}
-              </Td>
-              <Td>
-                <RowMatchOutcome
-                  outcome={outcomes?.find((entry) => entry.rowNumber === row.rowNumber)}
-                />
-                {row.fullName || (
-                  <span className="text-danger">{t("settings.import.wizard.table.noName")}</span>
-                )}
-                {row.action === "skip" ? (
-                  <span className="ms-2 whitespace-nowrap rounded bg-danger-tint px-1.5 py-0.5 text-xs text-danger">
-                    {t("settings.import.wizard.table.skippedBadge")}
-                  </span>
-                ) : null}
-                {row.action === "merge" ? (
-                  <span className="ms-2 inline-block whitespace-nowrap rounded bg-surface-sunken px-1.5 py-0.5 text-xs text-muted">
-                    {t("settings.import.wizard.table.mergedBadge", {
-                      row: row.mergedIntoRow ?? "",
-                    })}
-                  </span>
-                ) : null}
-              </Td>
-              <Td muted>{row.email ?? t("settings.import.wizard.table.emptyValue")}</Td>
-              <Td muted>
-                {row.cert || row.specialties.length > 0 ? (
-                  <span className="flex flex-col gap-0.5">
-                    {row.cert ? (
-                      <span className="whitespace-nowrap">
-                        {t("settings.import.wizard.table.certLine", {
-                          level: row.cert.level.replaceAll("_", " "),
-                          status:
-                            row.cert.status === "verified"
-                              ? t("settings.import.wizard.table.certImported")
-                              : t("settings.import.wizard.table.certForReview"),
-                        })}
-                      </span>
-                    ) : null}
-                    {row.specialties.map((card) => (
-                      <span key={card.specialty} className="whitespace-nowrap">
-                        {t("settings.import.wizard.table.specialtyLine", {
-                          specialty: card.specialty,
-                          status:
-                            card.status === "verified"
-                              ? t("settings.import.wizard.table.certImported")
-                              : t("settings.import.wizard.table.certForReview"),
-                        })}
-                      </span>
-                    ))}
-                  </span>
-                ) : (
-                  t("settings.import.wizard.table.emptyValue")
-                )}
-              </Td>
-              <Td muted>
-                {row.waiver ? (
-                  <span className="whitespace-nowrap">
-                    {t("settings.import.wizard.table.waiverAcceptedImported")}
-                  </span>
-                ) : (
-                  t("settings.import.wizard.table.emptyValue")
-                )}
-              </Td>
-              <Td>
-                {row.issues.length === 0 && !row.notes ? (
-                  <span className="text-muted">{t("settings.import.wizard.table.emptyValue")}</span>
-                ) : (
-                  <div className="space-y-1">
-                    {row.notes ? (
-                      <p className="text-xs text-foreground/80 line-clamp-2" title={row.notes}>
-                        {row.notes}
-                      </p>
-                    ) : null}
-                    {row.issues.length > 0 ? (
-                      <ul className="space-y-0.5">
-                        {byPlace(row.issues, (issue) => (
-                          <li className={`text-xs ${issueTone[issue.level]}`}>
-                            {t(ISSUE_KEYS[issue.code], issueValues(t, issue.params))}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                )}
-              </Td>
-            </tr>
-          ))}
-        </TBody>
-      </Table>
+      <PreviewTable rows={previewRows} outcomes={outcomes} />
       {hiddenRows > 0 ? (
         <p className="mt-2 text-xs text-muted">
           {t("settings.import.wizard.hiddenRowsNotice", {
@@ -486,16 +319,7 @@ function previewImportCounts(
   };
 }
 
-function RowMatchOutcome({
-  outcome,
-}: {
-  outcome:
-    | {
-        outcome: "create" | "update" | "merge" | "skip" | "conflict";
-        visitOutcome?: "add" | "existing" | "duplicate" | "skip";
-      }
-    | undefined;
-}) {
+function RowMatchOutcome({ outcome }: { outcome: ImportRowOutcome | undefined }) {
   const t = useStaffTranslations();
   if (!outcome) return null;
   return (
@@ -511,3 +335,225 @@ function RowMatchOutcome({
     </>
   );
 }
+
+function BookingsAfterToday({
+  prepared,
+  sourceSystem,
+  locale,
+}: {
+  prepared: PreparedImport;
+  sourceSystem: string;
+  locale: string;
+}) {
+  const t = useStaffTranslations();
+  // The count is the importer's own total; the rows are only for the list.
+  const afterTodayCount = prepared.totals.bookingsAfterToday;
+  const listedAfterToday = prepared.rows
+    .filter((row) => row.action !== "skip" && row.bookingAfterToday !== null)
+    .slice(0, PREVIEW_LIMIT);
+  const unlistedAfterToday = afterTodayCount - listedAfterToday.length;
+  return (
+    <div className="mt-3 text-sm">
+      <p id="import-bookings-after-today" className="text-warning">
+        {t("settings.import.wizard.bookingsAfterToday", {
+          count: afterTodayCount,
+          system: sourceSystem,
+        })}
+      </p>
+      <ul aria-labelledby="import-bookings-after-today" className="mt-1 space-y-0.5 text-muted">
+        {listedAfterToday.map((row) => (
+          <li key={row.rowNumber}>
+            {[
+              row.bookingAfterToday
+                ? formatCalendarDate(row.bookingAfterToday.bookedFor, locale)
+                : null,
+              row.fullName,
+              row.bookingAfterToday?.title,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </li>
+        ))}
+      </ul>
+      {unlistedAfterToday > 0 ? (
+        <p className="mt-1 text-muted">
+          {t("settings.import.wizard.bookingsAfterTodayMore", { count: unlistedAfterToday })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ColumnChips({
+  prepared,
+  assistJson,
+}: {
+  prepared: PreparedImport;
+  assistJson: string | undefined;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="flex flex-wrap gap-2">
+      {prepared.mapping.map((entry) => (
+        <span
+          key={entry.field}
+          className="inline-flex items-baseline gap-1.5 rounded-full bg-surface-sunken px-3 py-1 text-xs"
+          title={t("settings.import.wizard.columnTitle", { header: entry.header })}
+        >
+          <span className="font-medium text-foreground">
+            {entry.assisted && assistJson
+              ? t("assistsFront.import.suggested", {
+                  field: t(`settings.import.wizard.fieldLabels.${entry.field}`),
+                })
+              : t(`settings.import.wizard.fieldLabels.${entry.field}`)}
+          </span>
+          <span className="font-mono text-muted">{entry.header}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function PreviewRow({
+  row,
+  outcome,
+}: {
+  row: PreparedImport["rows"][number];
+  outcome: ImportRowOutcome | undefined;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <tr className={row.action === "skip" ? "text-muted" : ""}>
+      <Td numeric muted>
+        {row.rowNumber}
+      </Td>
+      <Td>
+        <RowMatchOutcome outcome={outcome} />
+        {row.fullName || (
+          <span className="text-danger">{t("settings.import.wizard.table.noName")}</span>
+        )}
+        {row.action === "skip" ? (
+          <span className="ms-2 whitespace-nowrap rounded bg-danger-tint px-1.5 py-0.5 text-xs text-danger">
+            {t("settings.import.wizard.table.skippedBadge")}
+          </span>
+        ) : null}
+        {row.action === "merge" ? (
+          <span className="ms-2 inline-block whitespace-nowrap rounded bg-surface-sunken px-1.5 py-0.5 text-xs text-muted">
+            {t("settings.import.wizard.table.mergedBadge", {
+              row: row.mergedIntoRow ?? "",
+            })}
+          </span>
+        ) : null}
+      </Td>
+      <Td muted>{row.email ?? t("settings.import.wizard.table.emptyValue")}</Td>
+      <Td muted>
+        {row.cert || row.specialties.length > 0 ? (
+          <span className="flex flex-col gap-0.5">
+            {row.cert ? (
+              <span className="whitespace-nowrap">
+                {t("settings.import.wizard.table.certLine", {
+                  level: row.cert.level.replaceAll("_", " "),
+                  status:
+                    row.cert.status === "verified"
+                      ? t("settings.import.wizard.table.certImported")
+                      : t("settings.import.wizard.table.certForReview"),
+                })}
+              </span>
+            ) : null}
+            {row.specialties.map((card) => (
+              <span key={card.specialty} className="whitespace-nowrap">
+                {t("settings.import.wizard.table.specialtyLine", {
+                  specialty: card.specialty,
+                  status:
+                    card.status === "verified"
+                      ? t("settings.import.wizard.table.certImported")
+                      : t("settings.import.wizard.table.certForReview"),
+                })}
+              </span>
+            ))}
+          </span>
+        ) : (
+          t("settings.import.wizard.table.emptyValue")
+        )}
+      </Td>
+      <Td muted>
+        {row.waiver ? (
+          <span className="whitespace-nowrap">
+            {t("settings.import.wizard.table.waiverAcceptedImported")}
+          </span>
+        ) : (
+          t("settings.import.wizard.table.emptyValue")
+        )}
+      </Td>
+      <Td>
+        {row.issues.length === 0 && !row.notes ? (
+          <span className="text-muted">{t("settings.import.wizard.table.emptyValue")}</span>
+        ) : (
+          <div className="space-y-1">
+            {row.notes ? (
+              <p className="text-xs text-foreground/80 line-clamp-2" title={row.notes}>
+                {row.notes}
+              </p>
+            ) : null}
+            {row.issues.length > 0 ? (
+              <ul className="space-y-0.5">
+                {byPlace(row.issues, (issue) => (
+                  <li className={`text-xs ${issueTone[issue.level]}`}>
+                    {t(ISSUE_KEYS[issue.code], issueValues(t, issue.params))}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        )}
+      </Td>
+    </tr>
+  );
+}
+
+function PreviewTable({
+  rows,
+  outcomes,
+}: {
+  rows: PreparedImport["rows"];
+  outcomes: ImportRowOutcome[] | undefined;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <Table
+      flush
+      // Six equal tracks would give the row number as much room as the notes, folding a note
+      // into a narrow column on a phone (`assist-import-mapping`).
+      minWidth="56rem"
+      shellClassName="mt-2 rounded-inset border border-border sm:mt-4"
+    >
+      <THead>
+        <Th numeric className="w-14">
+          {t("settings.import.wizard.table.rowNumber")}
+        </Th>
+        <Th>{t("settings.import.wizard.table.name")}</Th>
+        <Th width="12rem">{t("settings.import.wizard.table.email")}</Th>
+        <Th width="10rem">{t("settings.import.wizard.table.card")}</Th>
+        <Th width="8rem">{t("settings.import.wizard.table.waiver")}</Th>
+        <Th>{t("settings.import.wizard.table.notes")}</Th>
+      </THead>
+      <TBody>
+        {rows.map((row) => (
+          // Quiet ink rather than `opacity-60`: dimming the whole row would dim its "skipped"
+          // chip with it, below the contrast floor for a row you are being asked to *check*.
+          <PreviewRow
+            key={row.rowNumber}
+            row={row}
+            outcome={outcomes?.find((entry) => entry.rowNumber === row.rowNumber)}
+          />
+        ))}
+      </TBody>
+    </Table>
+  );
+}
+
+type ImportRowOutcome = {
+  rowNumber: number;
+  outcome: "create" | "update" | "merge" | "skip" | "conflict";
+  visitOutcome?: "add" | "existing" | "duplicate" | "skip";
+};

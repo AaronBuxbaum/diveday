@@ -4,9 +4,8 @@ import { type PackageGiftInput, recordPackageGift } from "@/db/money/package-gif
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
-import { takeBackUnnamedPerson } from "@/db/people/take-back-unnamed-person";
 import type { Order } from "@/db/schema";
-import { divePackages, personRoles, shops } from "@/db/schema";
+import { divePackages, includingRemoved, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -82,7 +81,30 @@ async function publicBuyer(
  */
 async function discardUnusedBuyer(db: AppDb, shopId: string, personId: string): Promise<void> {
   try {
-    await db.transaction((tx) => takeBackUnnamedPerson(tx, shopId, personId));
+    await db.transaction(async (tx) => {
+      const [own] = await tx
+        .select({ id: peopleWithRemoved.id })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.id, personId),
+            eq(peopleWithRemoved.shopId, shopId),
+            isNull(peopleWithRemoved.email),
+          ),
+        );
+      if (!own) return;
+      await tx.delete(personRoles).where(eq(personRoles.personId, personId));
+      await tx
+        // biome-ignore lint/plugin/personDelete: takes back the emailless buyer this refused public order created a moment ago, before anything names it
+        .delete(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.id, personId),
+            eq(peopleWithRemoved.shopId, shopId),
+            isNull(peopleWithRemoved.email),
+          ),
+        );
+    });
   } catch (error) {
     log("orders.public_buyer_kept", "warn", {
       personId,

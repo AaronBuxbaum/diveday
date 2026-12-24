@@ -58,32 +58,38 @@ export async function departureRollCallEvents(
     sql`to_char(${tripsWithDeleted.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`.mapWith(
       asText,
     );
-  return db
-    .select({
-      shopId: seatMarks.shopId,
-      bookingId: markBookingId(seatMarks),
-      localDay,
-      status: seatMarks.status,
-      occurredAt: seatMarks.occurredAt,
-      createdAt: seatMarks.createdAt,
-      seq: seatMarks.seq,
-    })
-    .from(seatMarks)
-    .innerJoin(
-      tripsWithDeleted,
-      and(eq(tripsWithDeleted.id, seatMarks.tripId), eq(tripsWithDeleted.shopId, seatMarks.shopId)),
-    )
-    .innerJoin(shops, eq(shops.id, seatMarks.shopId))
-    .where(
-      and(
-        realShop(),
-        isNull(tripsWithDeleted.deletedAt),
-        notRehearsal(tripsWithDeleted),
-        eq(seatMarks.checkpoint, "departure"),
-        gte(localDay, range.from),
-        lte(localDay, range.to),
-      ),
-    );
+  return (
+    db
+      .select({
+        shopId: seatMarks.shopId,
+        bookingId: markBookingId(seatMarks),
+        localDay,
+        status: seatMarks.status,
+        occurredAt: seatMarks.occurredAt,
+        createdAt: seatMarks.createdAt,
+        seq: seatMarks.seq,
+      })
+      // biome-ignore lint/plugin/eventScope: the founder's count reads every real shop at once; each row carries its shopId
+      .from(seatMarks)
+      .innerJoin(
+        tripsWithDeleted,
+        and(
+          eq(tripsWithDeleted.id, seatMarks.tripId),
+          eq(tripsWithDeleted.shopId, seatMarks.shopId),
+        ),
+      )
+      .innerJoin(shops, eq(shops.id, seatMarks.shopId))
+      .where(
+        and(
+          realShop(),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
+          eq(seatMarks.checkpoint, "departure"),
+          gte(localDay, range.from),
+          lte(localDay, range.to),
+        ),
+      )
+  );
 }
 
 /**
@@ -143,6 +149,7 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
       milestone: "first_roll_call",
       rows: db
         .select({ shopId: seatMarks.shopId, reachedAt: min(seatMarks.occurredAt) })
+        // biome-ignore lint/plugin/eventScope: each real shop's first boarding, every shop in one pass, grouped by shop
         .from(seatMarks)
         .innerJoin(shops, eq(shops.id, seatMarks.shopId))
         .where(and(realShop(), eq(seatMarks.status, "boarded")))

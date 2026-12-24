@@ -15,7 +15,6 @@ import { canPerson } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
-import { lockPeopleAgainstNewReferences } from "@/db/people/lock-against-new-references";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   type DeleteFn,
@@ -179,6 +178,25 @@ async function linkedToHeldIncident(
   return linked.some((report) => report.legalHoldAt !== null);
 }
 
+async function lockPersonToErase(tx: AppTransaction, shopId: string, personId: string) {
+  // Sign-in's account -> person lock order; the target is re-read under its row lock.
+  await boundLockWaits(tx);
+  await tx
+    .select({ id: userAccounts.id })
+    .from(userAccounts)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(and(eq(userAccounts.personId, personId), eq(peopleWithRemoved.shopId, shopId)))
+    .for("update", { of: userAccounts });
+  const [person] = await tx
+    .select()
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
+    .limit(1)
+    // diveday:allow-update-lock: a row naming this person that commits after the scrub would stay behind.
+    .for("update");
+  return person;
+}
+
 /**
  * Erase one diver. Idempotent. Phase 1, one transaction: every local table and the processor obligations.
  * Phase 2, after commit: Stripe customer deletes; a failure leaves an `owed` row and never undoes phase 1.
@@ -202,20 +220,7 @@ export async function anonymizeDiver(
     }
     if (input.actorPersonId === input.personId) return { ok: false, reason: "self" } as const;
 
-    // Sign-in's account -> person lock order; the target is re-read under its row lock.
-    await boundLockWaits(tx);
-    await tx
-      .select({ id: userAccounts.id })
-      .from(userAccounts)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, userAccounts.personId),
-      )
-      .where(
-        and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-      )
-      .for("update", { of: userAccounts });
-    const [person] = await lockPeopleAgainstNewReferences(tx, input.shopId, [input.personId]);
+    const person = await lockPersonToErase(tx, input.shopId, input.personId);
     if (!person) return { ok: false, reason: "not_found" } as const;
     if (person.mergedIntoPersonId) {
       return { ok: false, reason: "merged", survivorId: person.mergedIntoPersonId } as const;

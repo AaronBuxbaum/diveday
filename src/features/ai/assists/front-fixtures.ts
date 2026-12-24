@@ -76,12 +76,11 @@ function importMappingFixture(request: ClaudeRequest): unknown {
   };
 }
 
+const quotedFromThePage = (words: string) => ({ text: words, source: words });
+
 function websiteSetupFixture(): unknown {
   return {
-    tagline: {
-      text: "Small boats, early starts, the reef to ourselves.",
-      source: "Small boats, early starts, the reef to ourselves.",
-    },
+    tagline: quotedFromThePage("Small boats, early starts, the reef to ourselves."),
     description: null,
     phone: { text: "+1 305 555 0142", source: "Call the shop: +1 305 555 0142" },
     deskHours: { opens: "07:00", closes: "18:00", source: "Open daily 7am to 6pm." },
@@ -94,12 +93,7 @@ function websiteSetupFixture(): unknown {
         source: "Morning two-tank reef trip, boat leaves 8:00, $140.",
       },
     ],
-    policies: [
-      {
-        text: "Cancel 48 hours ahead for a full refund.",
-        source: "Cancel 48 hours ahead for a full refund.",
-      },
-    ],
+    policies: [quotedFromThePage("Cancel 48 hours ahead for a full refund.")],
     unreadable: false,
   };
 }

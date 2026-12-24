@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
+import type { ShopSurface } from "@/features/accounts/session";
 import {
   billingConfigFromEnvironment,
   checkoutSale,
@@ -20,7 +21,7 @@ import {
 } from "@/features/money/billing-page";
 import { pricingConfig } from "@/features/money/pricing-flags";
 import { requestLocale } from "@/i18n/request";
-import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 import { type BillingStatus, billableFrom, billingStanding } from "@/lib/money/billing/standing";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
@@ -56,7 +57,6 @@ const STATUS_KEY: Record<Exclude<BadgedStatus, "free_term">, StaffMessageKey> = 
  * **What this shop pays DiveDay, and the one button that changes it** (ADR
  * 20261007-subscription-billing).
  */
-// length-ok: over the limit when the rule was set
 export async function BillingSettingsPageBody({
   surface: { db, shop },
   searchParams: { notice },
@@ -113,67 +113,19 @@ export async function BillingSettingsPageBody({
         ? t("billing.plan.percentNotConfigured")
         : t("billing.notConfigured");
 
-  // The percent plan's running month and its last closed one, in the shop's zone.
-  type FeeFact = {
-    heading: string;
-    currency: string;
-    volumeCents: number;
-    feeCents: number;
-    basisPoints: number;
-    refundCreditCents: number;
-    carryCents: number;
-    estimated: boolean;
-    pendingEvidence: boolean;
-  };
-  let percentFacts: FeeFact[] = [];
   // A shop with no card owes nothing on what it collects, so there is no
   // running month to show until a card is added.
-  if (percentPlan && !shop.isDemo && row?.subscribedAt) {
-    const wall = utcToWallTime(now, shop.timezone);
-    const month = { year: wall.year, month: wall.month };
-    const months = await getBillingPercentMonth(
-      db,
-      shop.id,
-      month,
-      shop.timezone,
-      billableFrom({
-        now,
-        timeZone: shop.timezone,
-        freeTermEndsOn: row.freeTermEndsOn,
-        subscribedAt: row.subscribedAt,
-      }),
-    );
-    percentFacts = months.flatMap(({ currency, volumeCents, statement, pendingEvidence }) => [
-      {
-        heading: t("billing.plan.thisMonth"),
-        currency,
-        volumeCents,
-        feeCents: percentFeeCents(volumeCents, terms.basisPoints),
-        basisPoints: terms.basisPoints,
-        refundCreditCents: 0,
-        carryCents: 0,
-        estimated: true,
-        pendingEvidence,
-      },
-      ...(statement
-        ? [
-            {
-              heading: t("billing.plan.lastMonth", {
-                month: formatCalendarMonth(statement.month, locale),
-              }),
-              currency: statement.currency,
-              volumeCents: statement.volumeCents,
-              feeCents: statement.feeCents,
-              basisPoints: statement.basisPoints,
-              refundCreditCents: statement.refundCreditCents,
-              carryCents: statement.feeCreditCarryCents,
-              estimated: false,
-              pendingEvidence: false,
-            },
-          ]
-        : []),
-    ]);
-  }
+  const percentFacts =
+    percentPlan && !shop.isDemo && row?.subscribedAt
+      ? await readFeeFacts(db, shop, {
+          terms,
+          now,
+          freeTermEndsOn: row.freeTermEndsOn,
+          subscribedAt: row.subscribedAt,
+          locale,
+          t,
+        })
+      : [];
   const canAct = configured && !shop.isDemo;
   const canCancel = standing.hasSubscription && standing.nextChargeAt !== null;
   // Back from Checkout before its webhook, or linked with no status yet: say
@@ -202,64 +154,7 @@ export async function BillingSettingsPageBody({
           )}
         </p>
         {percentFacts.length > 0 ? (
-          <div className="mt-4 space-y-3">
-            {percentFacts
-              .filter((fact) => fact.estimated)
-              .map((fact) => (
-                <p key={`summary-${fact.currency}`} className="text-lg font-medium">
-                  {t("billing.plan.thisMonthSummary", {
-                    fee: formatMoneyCents(fact.feeCents, fact.currency, locale),
-                    percent: planCopyParams({ ...terms, basisPoints: fact.basisPoints }, locale)
-                      .percent,
-                    volume: formatMoneyCents(fact.volumeCents, fact.currency, locale),
-                  })}
-                </p>
-              ))}
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted">
-                {t("billing.plan.whatCounts")}
-              </summary>
-              <ul className="mt-2 list-disc space-y-1 ps-5 text-muted">
-                <li>{t("billing.plan.counts.recorded")}</li>
-                <li>{t("billing.plan.counts.unpaid")}</li>
-                <li>{t("billing.plan.counts.excluded")}</li>
-              </ul>
-            </details>
-            {percentFacts.map((fact) => (
-              <div key={`${fact.heading}-${fact.currency}`}>
-                <p className="font-medium">
-                  {fact.heading} · {fact.currency.toUpperCase()}
-                </p>
-                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                  <dt className="text-muted">{t("billing.plan.volume")}</dt>
-                  <dd>{formatMoneyCents(fact.volumeCents, fact.currency, locale)}</dd>
-                  <dt className="text-muted">{t("billing.plan.rate")}</dt>
-                  <dd>
-                    {planCopyParams({ ...terms, basisPoints: fact.basisPoints }, locale).percent}
-                  </dd>
-                  {fact.refundCreditCents !== 0 ? (
-                    <>
-                      <dt className="text-muted">{t("billing.plan.refundCredit")}</dt>
-                      <dd>{formatMoneyCents(fact.refundCreditCents, fact.currency, locale)}</dd>
-                    </>
-                  ) : null}
-                  <dt className="text-muted">
-                    {t(fact.estimated ? "billing.plan.estimatedFee" : "billing.plan.fee")}
-                  </dt>
-                  <dd>{formatMoneyCents(fact.feeCents, fact.currency, locale)}</dd>
-                  {fact.carryCents > 0 ? (
-                    <>
-                      <dt className="text-muted">{t("billing.plan.creditCarried")}</dt>
-                      <dd>{formatMoneyCents(fact.carryCents, fact.currency, locale)}</dd>
-                    </>
-                  ) : null}
-                </dl>
-                {fact.pendingEvidence ? (
-                  <p className="mt-1 text-sm text-muted">{t("billing.plan.pendingEvidence")}</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
+          <PercentFees facts={percentFacts} terms={terms} locale={locale} t={t} />
         ) : null}
         {dateFact && !shop.isDemo ? (
           <dl className="mt-3 text-sm">
@@ -287,34 +182,187 @@ export async function BillingSettingsPageBody({
           </form>
         ) : null}
 
-        {canAct && !awaitingStripe && live ? (
-          <div className="mt-6 space-y-3">
-            <p className="text-sm text-muted">{t("billing.invoices")}</p>
-            <div className="flex flex-wrap gap-3">
-              <form action={openBillingPortalAction}>
-                <input type="hidden" name="intent" value="manage" />
-                <SubmitButton
-                  pendingLabel={t("billing.manage.pending")}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  {t("billing.manage.submit")}
-                </SubmitButton>
-              </form>
-              {canCancel ? (
-                <form action={openBillingPortalAction}>
-                  <input type="hidden" name="intent" value="cancel" />
-                  <SubmitButton
-                    pendingLabel={t("billing.cancel.pending")}
-                    className={buttonClass({ variant: "secondary" })}
-                  >
-                    {t("billing.cancel.submit")}
-                  </SubmitButton>
-                </form>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
+        {canAct && !awaitingStripe && live ? <ManageBilling canCancel={canCancel} t={t} /> : null}
       </SectionCard>
     </main>
   );
 }
+
+function PercentFees({
+  facts,
+  terms,
+  locale,
+  t,
+}: {
+  facts: FeeFact[];
+  terms: Terms;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="mt-4 space-y-3">
+      {facts
+        .filter((fact) => fact.estimated)
+        .map((fact) => (
+          <p key={`summary-${fact.currency}`} className="text-lg font-medium">
+            {t("billing.plan.thisMonthSummary", {
+              fee: formatMoneyCents(fact.feeCents, fact.currency, locale),
+              percent: planCopyParams({ ...terms, basisPoints: fact.basisPoints }, locale).percent,
+              volume: formatMoneyCents(fact.volumeCents, fact.currency, locale),
+            })}
+          </p>
+        ))}
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted">{t("billing.plan.whatCounts")}</summary>
+        <ul className="mt-2 list-disc space-y-1 ps-5 text-muted">
+          <li>{t("billing.plan.counts.recorded")}</li>
+          <li>{t("billing.plan.counts.unpaid")}</li>
+          <li>{t("billing.plan.counts.excluded")}</li>
+        </ul>
+      </details>
+      {facts.map((fact) => (
+        <div key={`${fact.heading}-${fact.currency}`}>
+          <p className="font-medium">
+            {fact.heading} · {fact.currency.toUpperCase()}
+          </p>
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+            <dt className="text-muted">{t("billing.plan.volume")}</dt>
+            <dd>{formatMoneyCents(fact.volumeCents, fact.currency, locale)}</dd>
+            <dt className="text-muted">{t("billing.plan.rate")}</dt>
+            <dd>{planCopyParams({ ...terms, basisPoints: fact.basisPoints }, locale).percent}</dd>
+            {fact.refundCreditCents !== 0 ? (
+              <>
+                <dt className="text-muted">{t("billing.plan.refundCredit")}</dt>
+                <dd>{formatMoneyCents(fact.refundCreditCents, fact.currency, locale)}</dd>
+              </>
+            ) : null}
+            <dt className="text-muted">
+              {t(fact.estimated ? "billing.plan.estimatedFee" : "billing.plan.fee")}
+            </dt>
+            <dd>{formatMoneyCents(fact.feeCents, fact.currency, locale)}</dd>
+            {fact.carryCents > 0 ? (
+              <>
+                <dt className="text-muted">{t("billing.plan.creditCarried")}</dt>
+                <dd>{formatMoneyCents(fact.carryCents, fact.currency, locale)}</dd>
+              </>
+            ) : null}
+          </dl>
+          {fact.pendingEvidence ? (
+            <p className="mt-1 text-sm text-muted">{t("billing.plan.pendingEvidence")}</p>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ManageBilling({ canCancel, t }: { canCancel: boolean; t: StaffTranslator }) {
+  return (
+    <div className="mt-6 space-y-3">
+      <p className="text-sm text-muted">{t("billing.invoices")}</p>
+      <div className="flex flex-wrap gap-3">
+        <form action={openBillingPortalAction}>
+          <input type="hidden" name="intent" value="manage" />
+          <SubmitButton
+            pendingLabel={t("billing.manage.pending")}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {t("billing.manage.submit")}
+          </SubmitButton>
+        </form>
+        {canCancel ? (
+          <form action={openBillingPortalAction}>
+            <input type="hidden" name="intent" value="cancel" />
+            <SubmitButton
+              pendingLabel={t("billing.cancel.pending")}
+              className={buttonClass({ variant: "secondary" })}
+            >
+              {t("billing.cancel.submit")}
+            </SubmitButton>
+          </form>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type Terms = ReturnType<typeof shopPricing>;
+
+type FeeFact = {
+  heading: string;
+  currency: string;
+  volumeCents: number;
+  feeCents: number;
+  basisPoints: number;
+  refundCreditCents: number;
+  carryCents: number;
+  estimated: boolean;
+  pendingEvidence: boolean;
+};
+
+async function readFeeFacts(
+  db: ShopSurface["db"],
+  shop: ShopSurface["shop"],
+  {
+    terms,
+    now,
+    freeTermEndsOn,
+    subscribedAt,
+    locale,
+    t,
+  }: {
+    terms: Terms;
+    now: Date;
+    freeTermEndsOn: BillingRow["freeTermEndsOn"];
+    subscribedAt: Date;
+    locale: string;
+    t: StaffTranslator;
+  },
+): Promise<FeeFact[]> {
+  const wall = utcToWallTime(now, shop.timezone);
+  const month = { year: wall.year, month: wall.month };
+  const months = await getBillingPercentMonth(
+    db,
+    shop.id,
+    month,
+    shop.timezone,
+    billableFrom({
+      now,
+      timeZone: shop.timezone,
+      freeTermEndsOn: freeTermEndsOn,
+      subscribedAt: subscribedAt,
+    }),
+  );
+  return months.flatMap(({ currency, volumeCents, statement, pendingEvidence }) => [
+    {
+      heading: t("billing.plan.thisMonth"),
+      currency,
+      volumeCents,
+      feeCents: percentFeeCents(volumeCents, terms.basisPoints),
+      basisPoints: terms.basisPoints,
+      refundCreditCents: 0,
+      carryCents: 0,
+      estimated: true,
+      pendingEvidence,
+    },
+    ...(statement
+      ? [
+          {
+            heading: t("billing.plan.lastMonth", {
+              month: formatCalendarMonth(statement.month, locale),
+            }),
+            currency: statement.currency,
+            volumeCents: statement.volumeCents,
+            feeCents: statement.feeCents,
+            basisPoints: statement.basisPoints,
+            refundCreditCents: statement.refundCreditCents,
+            carryCents: statement.feeCreditCarryCents,
+            estimated: false,
+            pendingEvidence: false,
+          },
+        ]
+      : []),
+  ]);
+}
+
+type BillingRow = NonNullable<Awaited<ReturnType<typeof getBillingPage>>["subscription"]>;

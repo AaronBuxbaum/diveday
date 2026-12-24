@@ -214,22 +214,13 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
  * `FOR UPDATE` conflicts with that, queueing every booking and roll-call tap behind it and
  * deadlocking a transaction that inserted a child then upgrades; `FOR NO KEY UPDATE` does not.
  *
- * Erasure and a merge must wait for key-share holders; both lock through `UPDATE_LOCK_HOME`.
- * Returns `{ line, text }` for each `.for("update")`.
+ * A statement that must exclude key-share holders (it deletes the row or changes its key) says
+ * `diveday:allow-update-lock: <why>` inside it. Returns `{ line, text }` for each unexplained
+ * `.for("update")`.
  */
 const PARENT_FROM = /\.from\((shops|people|peopleWithRemoved)\)/g;
 const UPDATE_LOCK = /\.for\(\s*"update"/;
-const UPDATE_LOCK_HOME = "src/db/people/lock-against-new-references.ts";
-const UPDATE_LOCK_CALLERS = new Set([
-  UPDATE_LOCK_HOME,
-  "src/db/people/diver-merge.ts",
-  "src/features/records/anonymize/erase.ts",
-]);
-
-/** Whether a file other than erasure and the merge names the waiting lock on people. */
-export function takesTheWaitingLock(file, contents) {
-  return !UPDATE_LOCK_CALLERS.has(file) && contents.includes("lockPeopleAgainstNewReferences");
-}
+const UPDATE_LOCK_REASON = /diveday:allow-update-lock:[ \t]*\S/;
 
 export function findParentUpdateLocks(contents) {
   const lineOf = (position) => contents.slice(0, position).split("\n").length;
@@ -240,6 +231,9 @@ export function findParentUpdateLocks(contents) {
     const statement = contents.slice(match.index, end === -1 ? undefined : end);
     const lock = UPDATE_LOCK.exec(statement);
     if (!lock) continue;
+    // The reason may sit anywhere in the statement, so read back to the previous statement's end.
+    const start = contents.lastIndexOf(";", match.index) + 1;
+    if (UPDATE_LOCK_REASON.test(contents.slice(start, match.index + statement.length))) continue;
     const line = lineOf(match.index + lock.index);
     findings.push({ line, text: (lines[line - 1] ?? "").trim() });
   }
@@ -298,8 +292,7 @@ async function main() {
   const parentLocks = [];
   for (const root of [...GUARDED_ROOTS, "src/lib"]) {
     for (const file of await repoFiles(ROOT, root, isSource)) {
-      if (file.endsWith(".test.ts") || file.split(path.sep).join("/") === UPDATE_LOCK_HOME)
-        continue;
+      if (file.endsWith(".test.ts")) continue;
       const contents = await readFile(path.join(ROOT, file), "utf8");
       if (!UPDATE_LOCK.test(contents)) continue;
       for (const finding of findParentUpdateLocks(contents)) {
@@ -307,26 +300,23 @@ async function main() {
       }
     }
   }
-  const misplaced = [];
-  for (const file of await repoFiles(ROOT, "src", isSource)) {
-    const contents = await readFile(path.join(ROOT, file), "utf8");
-    if (takesTheWaitingLock(file.split(path.sep).join("/"), contents)) {
-      parentLocks.push(`${file}: lockPeopleAgainstNewReferences`);
-    }
-    if (!REAL_SERVER_NAMES.test(contents)) continue;
-    for (const finding of findMisplacedRealServerSuites(file, contents)) {
-      misplaced.push(`${file}:${finding.line}: ${finding.text}`);
-    }
-  }
   if (parentLocks.length > 0) {
     console.error(
       `A shops or people row locked for update:\n${parentLocks.map((v) => `- ${v}`).join("\n")}`,
     );
     console.error(
-      'Every insert naming that row holds FOR KEY SHARE on it, which FOR UPDATE waits on and can deadlock with. Take .for("no key update"): it still serializes with itself. Only erasure and a merge wait for those inserts, through lockPeopleAgainstNewReferences.',
+      'Every insert naming that row holds FOR KEY SHARE on it, which FOR UPDATE waits on and can deadlock with. Take .for("no key update"): it still serializes with itself. If the statement deletes the row or changes its key, say so inside it: `diveday:allow-update-lock: <why>`.',
     );
   }
 
+  const misplaced = [];
+  for (const file of await repoFiles(ROOT, "src", isSource)) {
+    const contents = await readFile(path.join(ROOT, file), "utf8");
+    if (!REAL_SERVER_NAMES.test(contents)) continue;
+    for (const finding of findMisplacedRealServerSuites(file, contents)) {
+      misplaced.push(`${file}:${finding.line}: ${finding.text}`);
+    }
+  }
   if (misplaced.length > 0) {
     console.error(
       `A real-Postgres suite outside the database or feature-module PostgreSQL globs:\n${misplaced.map((v) => `- ${v}`).join("\n")}`,
@@ -353,7 +343,7 @@ async function main() {
   if (violations.length > 0 || misplaced.length > 0 || parentLocks.length > 0) process.exit(1);
 
   console.log(
-    "db-concurrency: no Promise.all over queries on a transaction executor; no shops or people row locked for update; every real-Postgres suite is a *.postgres.test.ts",
+    "db-concurrency: no Promise.all over queries on a transaction executor; no shops or people row locked for update unexplained; every real-Postgres suite is a *.postgres.test.ts",
   );
 }
 

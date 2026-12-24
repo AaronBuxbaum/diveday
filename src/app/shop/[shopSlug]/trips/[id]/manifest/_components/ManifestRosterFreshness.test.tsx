@@ -9,8 +9,8 @@ import {
 } from "@/components/manifest-stale-generation";
 import { announceSessionInvalidation } from "@/components/session-invalidation";
 import { router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { clearManifestHistoryCookie, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const copy = { unconfirmed: "Guest list not checked lately", confirmed: "Guest list checked" };
 

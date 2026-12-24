@@ -1,4 +1,3 @@
-import { InlineScript } from "@/components/InlineScript";
 import { type JsonLdObject, pruneJsonLd } from "@/lib/public-site/structured-data";
 
 /**
@@ -16,9 +15,10 @@ export function JsonLd({ data }: { data: JsonLdObject }) {
   const pruned = pruneJsonLd(data);
   if (!pruned) return null;
   return (
-    <InlineScript
+    <script
       type="application/ld+json"
-      source={JSON.stringify(pruned).replace(/</g, "\\u003c")}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is JSON.stringify'd (not interpolated) and `<`-escaped, so no value can close the script element.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(pruned).replace(/</g, "\\u003c") }}
     />
   );
 }

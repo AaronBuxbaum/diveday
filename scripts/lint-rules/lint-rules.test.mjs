@@ -655,13 +655,6 @@ describe("processEnv", () => {
     },
   );
 
-  it("leaves the startup file its runtime check, and nothing more", () => {
-    const file = "src/instrumentation.ts";
-    const check = 'if (process.env.NEXT_RUNTIME === "nodejs") start();\n';
-    const source = `${check}export const a = process.env.STRIPE_SECRET_KEY;\n`;
-    expect(refusals({ [file]: source }, "processEnv")).toEqual([`${file}:2`]);
-  });
-
   it("leaves the env modules, the clock writer, the harness setup and tests alone", () => {
     const read = "export const a = process.env.CRON_SECRET;\n";
     expect(

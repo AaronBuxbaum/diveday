@@ -8,7 +8,7 @@ import {
   recipientLocale,
 } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
-import { shopPath } from "@/lib/platform/staff-notices";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 
 /**
  * **Tell the owner that Stripe turned card payments off**.
@@ -82,7 +82,7 @@ export async function tellOwnersPaymentsRestricted(
           locale: recipientLocale(owner.locale, shop.defaultLocale),
           recipientName: owner.fullName,
           shopName: shop.name,
-          settingsUrl: `${origin}${shopPath(shop.slug, "settings")}#money`,
+          settingsUrl: `${origin}${settingsFragmentHref(shop.slug, "money")}`,
           restrictedAt: input.restrictedAt,
         },
         input.provider,

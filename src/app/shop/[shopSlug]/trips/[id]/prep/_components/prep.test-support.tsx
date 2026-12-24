@@ -10,6 +10,9 @@ import {
 } from "@/lib/trips/dive-prep";
 import { aTrip } from "@/test/trip";
 import { PrepBody } from "./PrepBody";
+
+const ASSIGNED_UNIT = "BCD #2";
+
 import type { PrepView } from "./prep-view";
 
 /**
@@ -200,7 +203,7 @@ export function everyPanelPrep(): TripPrep {
             bookingId: "b1",
             kind: "bcd",
             size: "L",
-            label: "BCD #2",
+            label: ASSIGNED_UNIT,
             reservedFrom: "2026-07-21",
             reservedUntil: "2026-07-21",
             checkedOutAt: null,

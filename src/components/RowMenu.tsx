@@ -26,8 +26,8 @@ import { useMenuDismissal } from "@/components/useMenuDismissal";
  *   what sits beside it; horizontal placement stays inside the viewport
  *   when a narrow layout puts the trigger near its edge;
  * - when the list would run under the foot of the screen (or the phone tab
- *   bar), it opens upward from the "⋯" instead, measured again on every
- *   scroll and resize while it is open;
+ *   bar), it opens upward from the "⋯" instead; a scroll or resize changes its
+ *   side only once it stops fitting there, so an act never leaves the pointer;
  * - a second tap on the "⋯" closes it, as does Escape (focus goes back to the
  *   "⋯") or a tap anywhere else (`useMenuDismissal`).
  *
@@ -82,6 +82,7 @@ export function RowMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const placePanel = useRef(() => {});
   const [upward, setUpward] = useState(false);
+  const openedUpward = useRef(false);
   const [inlineEnd, setInlineEnd] = useState(0);
   const [maxHeight, setMaxHeight] = useState<number>();
 
@@ -91,6 +92,7 @@ export function RowMenu({
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) {
+      openedUpward.current = false;
       setUpward(false);
       setInlineEnd(0);
       return;
@@ -102,7 +104,9 @@ export function RowMenu({
       const floor = window.innerHeight - tabBarHeight(panel);
       const below = Math.max(44, floor - trigger.bottom - 24);
       const above = Math.max(44, trigger.top - 24);
-      const opensUpward = height > below && above > below;
+      const stillFitsAbove = openedUpward.current && height <= above - topBarHeight();
+      const opensUpward = stillFitsAbove || (height > below && above > below);
+      openedUpward.current = opensUpward;
       setUpward(opensUpward);
       setMaxHeight(opensUpward ? above : below);
 
@@ -206,4 +210,9 @@ function tabBarHeight(element: HTMLElement): number {
     return value * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   }
   return value;
+}
+
+function topBarHeight(): number {
+  const inset = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  return Number.isFinite(inset) ? inset : 0;
 }

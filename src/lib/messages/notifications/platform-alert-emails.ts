@@ -5,6 +5,8 @@ import type { SetupCurrentSystem } from "@/lib/shop-setup/setup-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import type { NotificationEmail } from "./email";
 
+// i18n-exempt-file: every letter here goes to DiveDay's own founder, who reads English; values are escaped.
+
 type NewAccountAlertEmailInput = {
   ownerName: string;
   ownerEmail: string;

@@ -75,7 +75,8 @@ sentences" principle is unchanged and this tooling is exactly its enforcement me
   — no ratchet debt to carry).
 - A legitimate domain const that happens to match a copy-suggestive property name (e.g. a
   `reason:` field holding an HTTP status phrase, not diver-facing prose) becomes a code the caller
-  puts into words, or a named constant. No marker skips a line.
+  puts into words, or a named constant. Mail to DiveDay's own founder stays English and says
+  `// i18n-exempt: reason` in the file.
 - Future domain-layer PRs get the same fast feedback loop `check:copy` already gives
   `src/app`/`src/components`: a returned sentence fails locally before it ever reaches a page.
 - Revisit if the property-name list drifts into false-positive noise (the same trigger the

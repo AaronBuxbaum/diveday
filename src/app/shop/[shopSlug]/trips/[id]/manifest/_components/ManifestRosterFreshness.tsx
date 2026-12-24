@@ -19,7 +19,7 @@ import { useDeadlinePassed } from "@/components/use-deadline-passed";
 import { useHydrated } from "@/components/use-hydrated";
 import { useOnline } from "@/components/use-online";
 import { nowMs } from "@/lib/time/clock";
-import { readManifestHistoryCookie, writeManifestHistoryCookie } from "./manifest-history-cookie";
+import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const CONFIRMATION_MS = 5 * 60 * 1000;
 const READ_DEADLINE_MS = 10_000;
@@ -341,4 +341,18 @@ export function ManifestRosterFreshness({
       ) : null}
     </p>
   );
+}
+
+function setCookie(tripId: string, value: string): void {
+  // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is missing on supported phones, and its write is not done before the page goes
+  document.cookie = `${manifestHistoryCookieName(tripId)}=${value}`;
+}
+
+function writeManifestHistoryCookie(tripId: string, token: string): void {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  setCookie(tripId, `${token}; Path=/; Max-Age=60; SameSite=Lax${secure}`);
+}
+
+export function clearManifestHistoryCookie(tripId: string): void {
+  setCookie(tripId, "; Path=/; Max-Age=0");
 }

@@ -39,14 +39,12 @@ describe("personDelete", () => {
       "a delete of a person's role rows",
       "export const f = (tx, id) => tx.delete(personRoles).where(eq(personRoles.personId, id));",
     ],
+    [
+      "the one named exemption, which says why",
+      "export const f = (tx) =>\n  tx\n    // biome-ignore lint/plugin/personDelete: takes back a record this request made a moment ago\n    .delete(peopleWithRemoved);",
+    ],
   ])("leaves %s alone", (_name, body) => {
     expect(lint(body)).toEqual([]);
-  });
-
-  it("leaves the one file that takes back a record its own request made, and not its neighbour", () => {
-    const body = "export const f = (tx) => tx.delete(peopleWithRemoved);";
-    expect(lint(body, "src/db/people/take-back-unnamed-person.ts")).toEqual([]);
-    expect(lint(body, "src/db/people/people.ts")).toEqual(["src/db/people/people.ts:2"]);
   });
 
   it("leaves a test's cleanup alone", () => {

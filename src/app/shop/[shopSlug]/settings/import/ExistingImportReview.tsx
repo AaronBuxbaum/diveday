@@ -7,6 +7,7 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -95,7 +96,6 @@ export function ExistingImportReview(props: ComponentProps<typeof ExistingImport
   return <ExistingImportVisit key={useRouter().bfcacheId} {...props} />;
 }
 
-// length-ok: over the limit when the rule was set
 function ExistingImportVisit({
   kind,
   columns,
@@ -161,21 +161,7 @@ function ExistingImportVisit({
       if (current === generation.current) setResult(response);
     });
   }
-  const valid =
-    picked.length > 0 &&
-    picked.every(
-      (file) =>
-        !(
-          "error" in
-          mapImportColumns(
-            file.grid
-              .map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
-              .join("\r\n"),
-            file.mapping,
-            columnsFor(file.type),
-          )
-        ),
-    );
+  const valid = everyColumnMapped(picked, columnsFor);
   return (
     <div className="mt-5 space-y-5">
       <p className="text-sm text-muted">
@@ -217,40 +203,16 @@ function ExistingImportVisit({
         <FormStatus>{t(ERROR_KEYS[result.error] ?? "gear.import.existing.failed")}</FormStatus>
       ) : null}
       {result?.completed ? (
-        <div className="space-y-2">
-          <p className="font-medium">{t("gear.import.existing.result")}</p>
-          <dl className="grid gap-2 sm:grid-cols-2">
-            {Object.entries(result.counts ?? {}).map(([key, value]) => (
-              <div key={key} className="flex justify-between gap-3">
-                <dt>{COUNT_KEYS[key] ? t(COUNT_KEYS[key]) : key}</dt>
-                <dd className="tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <ImportCounts counts={result.counts ?? {}} />
       ) : (
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className={buttonClass({ variant: "secondary" })}
-            disabled={!valid || pending || reading}
-            onClick={() => run(false)}
-          >
-            {pending ? t("words.busy.importing") : t("gear.import.existing.review")}
-          </button>
-          {result?.rows && !result.error ? (
-            <button
-              type="button"
-              className={buttonClass({})}
-              disabled={pending || !valid}
-              onClick={() => run(true)}
-            >
-              {pending
-                ? t("words.busy.importing")
-                : `${t("gear.import.existing.submit")} (${result.rows.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0)})`}
-            </button>
-          ) : null}
-        </div>
+        <ReviewActions
+          kind={kind}
+          result={result}
+          valid={valid}
+          pending={pending}
+          reading={reading}
+          run={run}
+        />
       )}
     </div>
   );
@@ -271,7 +233,6 @@ function PickedFileReview({
   onChange: (update: Partial<Picked>) => void;
   t: StaffTranslator;
 }) {
-  const messages = useMessages();
   return (
     <section className="min-w-0 space-y-4">
       <h3 className="break-words font-medium">{file.file.name}</h3>
@@ -338,47 +299,7 @@ function PickedFileReview({
           })}
         </ul>
       ) : null}
-      <section
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard scrolling for a wide CSV table.
-        tabIndex={0}
-        aria-label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
-        className="overflow-x-auto focus-visible:focus-ring"
-      >
-        <Table minWidth="40rem">
-          <THead>
-            <Th>{t("gear.import.existing.row")}</Th>
-            <Th>{t("gear.import.existing.outcome")}</Th>
-            {byPlace(file.grid[0] ?? [], (header) => (
-              <Th>{header}</Th>
-            ))}
-          </THead>
-          <TBody>
-            {byPlace(file.grid.slice(1, 61), (row, at) => {
-              const outcome = rows?.find((entry) => entry.rowNumber === at + 2);
-              return (
-                <Tr>
-                  <Td>{at + 2}</Td>
-                  <Td>
-                    {outcome
-                      ? t(`gear.import.existing.${outcome.outcome}`)
-                      : t("gear.import.existing.stale")}
-                    {outcome?.issues.length ? (
-                      <p className="break-words text-xs text-muted">
-                        {outcome.issues.map((issue) => issueText(t, messages, issue)).join(" ")}
-                      </p>
-                    ) : null}
-                  </Td>
-                  {byPlace(file.grid[0] ?? [], (_, column) => (
-                    <Td>
-                      <span className="break-words">{row[column] ?? ""}</span>
-                    </Td>
-                  ))}
-                </Tr>
-              );
-            })}
-          </TBody>
-        </Table>
-      </section>
+      <PreviewTable file={file} rows={rows} t={t} />
       {rows?.some(needsAttention) ? (
         <a
           className={buttonClass({ variant: "secondary" })}
@@ -396,4 +317,135 @@ function PickedFileReview({
 
 function needsAttention(row: { issues: string[] }) {
   return row.issues.length > 0;
+}
+
+function ImportCounts({ counts }: { counts: NonNullable<FileImportReview["counts"]> }) {
+  const t = useStaffTranslations();
+  return (
+    <div className="space-y-2">
+      <p className="font-medium">{t("gear.import.existing.result")}</p>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {Object.entries(counts).map(([key, value]) => (
+          <div key={key} className="flex justify-between gap-3">
+            <dt>{COUNT_KEYS[key] ? t(COUNT_KEYS[key]) : key}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function ReviewActions({
+  kind,
+  result,
+  valid,
+  pending,
+  reading,
+  run,
+}: {
+  kind: "gear" | "sites";
+  result: FileImportReview | null;
+  valid: boolean;
+  pending: boolean;
+  reading: boolean;
+  run: (commit: boolean) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="flex flex-wrap gap-3">
+      <button
+        type="button"
+        className={buttonClass({ variant: "secondary" })}
+        disabled={!valid || pending || reading}
+        onClick={() => run(false)}
+      >
+        {pending ? t("words.busy.importing") : t("gear.import.existing.review")}
+      </button>
+      {result?.rows && !result.error ? (
+        <button
+          type="button"
+          className={buttonClass({})}
+          disabled={pending || !valid}
+          onClick={() => run(true)}
+        >
+          {pending
+            ? t("words.busy.importing")
+            : `${t("gear.import.existing.submit")} (${result.rows.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0)})`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function everyColumnMapped(picked: readonly Picked[], columnsFor: ColumnsFor): boolean {
+  return (
+    picked.length > 0 &&
+    picked.every(
+      (file) =>
+        !(
+          "error" in
+          mapImportColumns(
+            file.grid
+              .map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
+              .join("\r\n"),
+            file.mapping,
+            columnsFor(file.type),
+          )
+        ),
+    )
+  );
+}
+
+function PreviewTable({
+  file,
+  rows,
+  t,
+}: {
+  file: Picked;
+  rows: NonNullable<FileImportReview["rows"]>[number] | undefined;
+  t: StaffTranslator;
+}) {
+  const messages = useMessages();
+  return (
+    <ScrollRegion
+      label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
+      className="overflow-x-auto focus-visible:focus-ring"
+    >
+      <Table minWidth="40rem">
+        <THead>
+          <Th>{t("gear.import.existing.row")}</Th>
+          <Th>{t("gear.import.existing.outcome")}</Th>
+          {byPlace(file.grid[0] ?? [], (header) => (
+            <Th>{header}</Th>
+          ))}
+        </THead>
+        <TBody>
+          {byPlace(file.grid.slice(1, 61), (row, at) => {
+            const outcome = rows?.find((entry) => entry.rowNumber === at + 2);
+            return (
+              <Tr>
+                <Td>{at + 2}</Td>
+                <Td>
+                  {outcome
+                    ? t(`gear.import.existing.${outcome.outcome}`)
+                    : t("gear.import.existing.stale")}
+                  {outcome?.issues.length ? (
+                    <p className="break-words text-xs text-muted">
+                      {outcome.issues.map((issue) => issueText(t, messages, issue)).join(" ")}
+                    </p>
+                  ) : null}
+                </Td>
+                {byPlace(file.grid[0] ?? [], (_, column) => (
+                  <Td>
+                    <span className="break-words">{row[column] ?? ""}</span>
+                  </Td>
+                ))}
+              </Tr>
+            );
+          })}
+        </TBody>
+      </Table>
+    </ScrollRegion>
+  );
 }

@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  DOMAIN_EXEMPT_FILE,
   findDomainStrings,
   findProseLiterals,
-  founderMailFiles,
   DOMAIN_ROOTS as guardedRoots,
   domainLooksLikeCopy as looksLikeCopy,
   proseFreeFiles,
@@ -156,11 +156,18 @@ describe("findDomainStrings — prose with a name dropped into it", () => {
   });
 });
 
-describe("findDomainStrings — no way past it on a line", () => {
-  it("reads a line that carries the old marker like any other", () => {
-    expect(messages('// i18n-exempt: brand name\nconst R = { message: "Ready to dive" };')).toEqual(
-      ['message: "Ready to dive"'],
-    );
+describe("findDomainStrings, a line that says why it stays English", () => {
+  const under = (marker) => messages(`${marker}\nconst R = { message: "Ready to dive" };`);
+
+  it("takes a reason above the line, and refuses a bare marker", () => {
+    expect(under("// i18n-exempt: mail to DiveDay's own founder")).toEqual([]);
+    expect(under("// i18n-exempt:")).toEqual(['message: "Ready to dive"']);
+  });
+
+  it("takes a whole file only from a comment that gives a reason", () => {
+    expect(DOMAIN_EXEMPT_FILE.test("// i18n-exempt-file: mail to the founder")).toBe(true);
+    expect(DOMAIN_EXEMPT_FILE.test("// i18n-exempt-file:")).toBe(false);
+    expect(DOMAIN_EXEMPT_FILE.test('const R = "Write i18n-exempt-file: reason";')).toBe(false);
   });
 });
 
@@ -187,7 +194,7 @@ describe("against the real tree", () => {
       const entries = await readdir(path.join(process.cwd(), root));
       expect(entries.length, `${root} is empty or missing`).toBeGreaterThan(0);
     }
-    for (const file of [...proseFreeFiles, ...founderMailFiles]) {
+    for (const file of proseFreeFiles) {
       const siblings = await readdir(path.join(process.cwd(), path.dirname(file)));
       expect(siblings, `${file} is gone`).toContain(path.basename(file));
     }

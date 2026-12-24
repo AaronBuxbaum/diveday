@@ -62,22 +62,6 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/ui/RawImage.tsx"],
-      "linter": { "rules": { "performance": { "noImgElement": "off" } } }
-    },
-    {
-      "includes": ["src/components/InlineScript.tsx"],
-      "linter": { "rules": { "security": { "noDangerouslySetInnerHtml": "off" } } }
-    },
-    {
-      "includes": ["src/components/ui/LabelledGroup.tsx"],
-      "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
-    },
-    {
-      "includes": ["src/app/shop/**/manifest-history-cookie.ts"],
-      "linter": { "rules": { "suspicious": { "noDocumentCookie": "off" } } }
-    },
-    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
@@ -570,8 +554,7 @@
         "!**/*.test.tsx",
         "!src/db/schema/**",
         "!src/db/seed/**",
-        "!src/features/records/retention/store.ts",
-        "!**/*.test-support.ts"
+        "!src/features/records/retention/store.ts"
       ],
       "plugins": ["./scripts/lint-rules/eventScope.grit"]
     },
@@ -590,42 +573,12 @@
       "plugins": ["./scripts/lint-rules/personInsert.grit"]
     },
     {
-      "includes": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "!**/*.test.ts",
-        "!**/*.test.tsx",
-        "!src/db/people/take-back-unnamed-person.ts"
-      ],
+      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
     },
     {
-      "includes": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "!**/*.test.tsx",
-        "!src/app/layout.tsx",
-        "!src/components/JsonLd.tsx"
-      ],
-      "plugins": ["./scripts/lint-rules/inlineScriptDoor.grit"]
-    },
-    {
-      "includes": [
-        "src/**/*.ts",
-        "src/**/*.tsx",
-        "!**/*.test.tsx",
-        "!src/app/(token)/ready/\\[token\\]/_components/OwnPhotoControl.tsx",
-        "!src/app/s/\\[shopSlug\\]/opengraph-image.tsx",
-        "!src/app/s/\\[shopSlug\\]/trips/\\[id\\]/opengraph-image.tsx",
-        "!src/app/shop/\\[shopSlug\\]/print/_components/SheetCode.tsx",
-        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/CourseFormsQr.tsx",
-        "!src/components/ImageFileInput.tsx",
-        "!src/components/ImageUploadTile.tsx",
-        "!src/components/PublicShopChrome.tsx",
-        "!src/components/ShopIdentityMenu.tsx",
-        "!src/components/ShopPageHeader.tsx"
-      ],
-      "plugins": ["./scripts/lint-rules/rawImageDoor.grit"]
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/rawImage.grit"]
     },
     {
       "includes": [
@@ -1010,6 +963,16 @@
         "!src/components/ui/menu.ts"
       ],
       "plugins": ["./scripts/lint-rules/menuPanel.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/settings-fragments.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/settingsFragment.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/RemovablePhoto.tsx"],
