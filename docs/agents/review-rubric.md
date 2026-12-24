@@ -13,7 +13,8 @@ the same check. Receipts are read from every worktree of the clone.
 branch (in its history, not already on `origin/main`): a `PASS`; an `ISSUES` whose every confirmed
 or loosened finding names a `*.review.test.*` (held to failing before the fix below); or an
 `ISSUES` followed by a `PASS` for a later commit. A `BLOCKED` receipt never counts. A posted
-receipt counts only when the repository's owner published it, as agents do from their sessions.
+receipt counts only when the repository's owner published it, or a cloud session did, which GitHub
+names `claude[bot]`.
 
 ```text
 Verdict: ISSUES

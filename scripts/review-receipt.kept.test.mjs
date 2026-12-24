@@ -26,6 +26,10 @@ describe("receipts on the Artifacts tab", () => {
     expect(acceptedFrom([[version(text(PASS))]])).toHaveLength(1);
   });
 
+  it("reads one a cloud session published for the owner", () => {
+    expect(acceptedFrom([[version(text(PASS), "claude[bot]")]])).toHaveLength(1);
+  });
+
   it("refuses one from anybody else, and passes over other artifacts", () => {
     expect(acceptedFrom([[version(text(PASS), "stranger")]])).toEqual([]);
     expect(acceptedFrom([[version(text(PASS), null)]])).toEqual([]);

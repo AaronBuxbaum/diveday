@@ -123,13 +123,20 @@ function runAt(sha, test) {
   }
 }
 
-export function proveOnThisBranch(receipts) {
+export function distinctReceipts(receipts) {
   const seen = new Set();
-  const once = receipts.filter((receipt) => {
-    const key = `${receipt.agent} ${receipt.head}`;
+  return receipts.filter((receipt) => {
+    const key = JSON.stringify([receipt.agent, receipt.head, receipt.report]);
     return seen.has(key) ? false : seen.add(key);
   });
-  return proveReceipts(once, { changedSince, run: runAt, isOlder: isAncestor });
+}
+
+export function proveOnThisBranch(receipts) {
+  return proveReceipts(distinctReceipts(receipts), {
+    changedSince,
+    run: runAt,
+    isOlder: isAncestor,
+  });
 }
 
 function main() {

@@ -28,6 +28,7 @@ export const RECEIPT_AGENTS = {
   "referee-reviewer": { labels: ["loosened", "neutral", "tightened"], blocking: ["loosened"] },
 };
 
+const SESSION_APP = "claude[bot]";
 const SHA = /^[0-9a-f]{40}$/;
 export const REVIEW_TEST = /(\S+)\.review\.test\.(tsx?|mjs)\b/;
 
@@ -177,12 +178,12 @@ export function localReceipts(dirs = worktreeReceiptDirs()) {
   return [dirs].flat().flatMap(receiptsUnder);
 }
 
-/** The receipts published as artifacts on pull request `pr`, every version, by the repository's owner. */
+/** The receipts published as artifacts on pull request `pr`, every version, by its owner or a session of theirs. */
 export function postedReceipts(pr, read = tracker()) {
-  const [owner] = read.repo.split("/");
+  const publishers = [read.repo.split("/")[0], SESSION_APP];
   return read
     .listArtifactVersions(pr)
-    .filter(({ author, body }) => author === owner && body.startsWith(RECEIPT_MARKER))
+    .filter(({ author, body }) => publishers.includes(author) && body.startsWith(RECEIPT_MARKER))
     .map(({ name, body }) => ({ source: `${name} on #${pr}`, text: body }));
 }
 
