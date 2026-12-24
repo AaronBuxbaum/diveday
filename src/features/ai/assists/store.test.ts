@@ -8,6 +8,7 @@ import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 import {
   assistAllowanceFor,
@@ -54,11 +55,11 @@ function replying(draft: string) {
 }
 
 async function otherShop() {
-  const [shop] = await ctx.db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("insert failed");
+  const shop = await insertShop(ctx.db, {
+    name: "Other Reef",
+    slug: "other-reef",
+    timezone: "UTC",
+  });
   return shop;
 }
 

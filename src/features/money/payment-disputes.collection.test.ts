@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
-import { collectionEntries, orders, peopleWithRemoved } from "@/db/schema/index";
+import { collectionEntries, orders } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { type DisputeEvent, recordStripeDispute } from "./payment-disputes";
 
 const ctx = fileScopedShopContext();
@@ -29,11 +30,7 @@ function lostDispute(at: string): DisputeEvent {
 
 it("takes a lost dispute's amount back out of the order's collected volume", async () => {
   const { db, shop } = ctx;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Lost Dispute Payer" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("person missing");
+  const person = await insertPerson(db, shop.id, { fullName: "Lost Dispute Payer" });
   const [order] = await db
     .insert(orders)
     .values({

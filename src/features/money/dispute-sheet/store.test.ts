@@ -12,7 +12,6 @@ import {
   bookings,
   orderLineItems,
   orders,
-  shops,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
@@ -23,6 +22,7 @@ import { checkInBooking, undoCheckInBooking } from "@/features/boarding/check-in
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { getDisputeSheet, recordDisputeSheetOpened } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -352,11 +352,11 @@ describe("getDisputeSheet", () => {
 
   it("resolves nothing for another shop's order, a junk id, or an order with no seat", async () => {
     const seat = await paidSeat();
-    const [other] = await seat.db
-      .insert(shops)
-      .values({ name: "Elsewhere Diving", slug: "elsewhere-dispute", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(seat.db, {
+      name: "Elsewhere Diving",
+      slug: "elsewhere-dispute",
+      timezone: "UTC",
+    });
     expect(
       await getDisputeSheet(seat.db, {
         shopId: other.id,

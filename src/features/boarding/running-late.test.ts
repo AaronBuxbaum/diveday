@@ -1,13 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import {
-  activityEvents,
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { activityEvents, bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
@@ -15,6 +9,7 @@ import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { listCheckInQueue } from "./check-in/store";
 import {
   clearBookingRunningLate,
@@ -624,11 +619,11 @@ describe("markPhoneRunningLate across two shops (issue #2320)", () => {
   async function twoShops() {
     const base = await context();
     const { db, trip } = base;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Second Reef Shop", slug: "second-reef-shop", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop setup failed");
+    const other = await insertShop(db, {
+      name: "Second Reef Shop",
+      slug: "second-reef-shop",
+      timezone: "UTC",
+    });
     // Leaves an hour after the first shop's boat: the later seat of the two.
     const later = await createTrip(db, {
       shopId: other.id,

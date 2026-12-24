@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  bookings,
   courses,
   peopleWithRemoved,
   personRoles,
@@ -14,6 +13,7 @@ import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTripAssignment } from "@/test/rows";
 import { createStaffShift, getStaffingView, tripMeetings } from "./store";
 import { seatDiver } from "./store.fixtures";
 
@@ -195,18 +195,11 @@ describe("staffing view", () => {
       });
       expect(outcome).toMatchObject({ ok: true });
     }
-    const [extraDiver] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: `Ratio Diver ${withinRatio}`,
-        email: `staffing-${tag}-diver-${withinRatio}@example.com`,
-      })
-      .returning();
-    if (!extraDiver) throw new Error("failed to insert extra diver");
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: extraDiver.id });
+    const extraDiver = await insertPerson(db, shop.id, {
+      fullName: `Ratio Diver ${withinRatio}`,
+      email: `staffing-${tag}-diver-${withinRatio}@example.com`,
+    });
+    await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: extraDiver.id });
 
     const view = await getStaffingView(
       db,
@@ -288,9 +281,11 @@ describe("staffing view", () => {
       plannedDives: 2,
     });
     if (!trip) throw new Error("failed to create uninstructed test trip");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: deckhand.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: deckhand.person.id,
+    });
 
     const view = await getStaffingView(
       db,

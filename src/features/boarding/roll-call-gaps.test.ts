@@ -9,6 +9,7 @@ import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -163,9 +164,11 @@ describe("listRollCallGaps", () => {
 describe("a dive recorded not made", () => {
   async function notMadeBoat() {
     const made = await boat({ endedHoursAgo: 3 });
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId });
+    await insertTripAssignment(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: made.trip.id,
+      personId: made.staffId,
+    });
     const word = { shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId };
     const notMade = async (diveNumber: number) => {
       advanceClock(1000);

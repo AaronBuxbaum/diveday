@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { cards, courses, peopleWithRemoved } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { wholeCard, wholeCards } from "@/test/whole-card";
 import {
   cardIsLate,
@@ -82,17 +83,13 @@ async function fixture() {
     })
     .returning();
   const startsAt = new Date(now.getTime() - 3 * DAY_MS);
-  const [session] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "OW weekend",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 8 * 3_600_000),
-      capacity: 6,
-      courseId: course.id,
-    })
-    .returning();
+  const session = await insertTrip(db, shop.id, {
+    title: "OW weekend",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 8 * 3_600_000),
+    capacity: 6,
+    courseId: course.id,
+  });
   const [priya, tom, old] = await db
     .insert(peopleWithRemoved)
     .values(
@@ -300,14 +297,11 @@ describe("agency processing", () => {
 
   it("never lists another shop's cards", async () => {
     const { db, shop } = await fixture();
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Elsewhere",
-        slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Elsewhere",
+      slug: `elsewhere-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
     const theirs = await listCardsToProcess(db, other.id);
     expect(theirs).toEqual([]);
     expect((await listCardsToProcess(db, shop.id)).length).toBeGreaterThan(0);

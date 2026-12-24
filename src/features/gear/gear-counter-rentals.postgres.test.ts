@@ -4,15 +4,10 @@ import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, reserveGearUnit } from "@/db/gear/gear";
-import {
-  cards,
-  gearReservations,
-  peopleWithRemoved,
-  personRoles,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { cards, gearReservations } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertTrip } from "@/test/rows";
 import { insertShop } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
 import { createCounterRental } from "./gear-counter-rentals";
@@ -45,12 +40,7 @@ async function counterShop(db: AppDb, people_: number) {
   if (!item.ok) throw new Error(`gear item refused: ${item.reason}`);
   const personIds: string[] = [];
   for (let i = 0; i < people_; i++) {
-    const [row] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: `Walk-in ${i + 1}` })
-      .returning();
-    if (!row) throw new Error("person insert returned no row");
-    await db.insert(personRoles).values({ personId: row.id, role: "diver" });
+    const row = await insertPerson(db, shop.id, { fullName: `Walk-in ${i + 1}` });
     // A BCD is life support: each walk-in carries a verified card, so the race
     // is about the unit and never about the card rule.
     await db.insert(cards).values(
@@ -117,17 +107,12 @@ describePostgres("createCounterRental under real concurrency", () => {
     const pg = await postgresTestDb();
     const { shopId, gearItemId, personIds } = await counterShop(pg.db, 1);
     const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId,
-        title: "Two-Tank Reef",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
+    const trip = await insertTrip(pg.db, shopId, {
+      title: "Two-Tank Reef",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+      capacity: 6,
+    });
     const booking = await createBooking(pg.db, {
       actor: "staff",
       shopId,

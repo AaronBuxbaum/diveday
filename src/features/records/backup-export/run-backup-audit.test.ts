@@ -1,16 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import {
-  activityEvents,
-  peopleWithRemoved,
-  shopBackupDeliveries,
-  waiverRecords,
-} from "@/db/schema";
+import { activityEvents, shopBackupDeliveries, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { record } from "@/test/narrow";
+import { insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordShopBackupDestination } from "./destination-store";
 import { runShopBackup } from "./run-backup";
@@ -26,10 +22,7 @@ const LABELS = { calendarName: "c", crew: "crew", course: "course", day: (n: num
 
 async function answeredDiver(email: string) {
   const { db, shop } = ctx;
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: `Backup ${email}`, email })
-    .returning();
+  const diver = await insertPerson(db, shop.id, { fullName: `Backup ${email}`, email });
   const template = await getCurrentWaiverTemplate(db, shop.id);
   if (!diver || !template) throw new Error("fixture failed");
   await db.insert(waiverRecords).values({

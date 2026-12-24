@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CARD_RULES } from "@/db/boarding/readiness/card-rules";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { thrownViolation, whileViolating } from "@/test/unique-violation";
 import { wholeCard } from "@/test/whole-card";
 import { addAgencyListedCards } from "./agency-check";
@@ -12,10 +13,7 @@ describe("addAgencyListedCards and the indexes on cards", () => {
   it("refuses for a number index of a kind it files, and throws the level card's", async () => {
     const { db, shop } = await seededShopContext();
     const [staff] = await listStaff(db, shop.id);
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lena Ortiz" })
-      .returning();
+    const diver = await insertPerson(db, shop.id, { fullName: "Lena Ortiz" });
     if (!staff || !diver) throw new Error("fixture insert failed");
     const [checked] = await db
       .insert(cards)

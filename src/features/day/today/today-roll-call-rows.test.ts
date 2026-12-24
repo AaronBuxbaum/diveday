@@ -9,6 +9,7 @@ import { listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { aTodayAction } from "@/test/day-spine";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -592,9 +593,7 @@ describe("unclosed roll call (DOM-H3)", () => {
           checkpoint: "after_dive_1",
         });
       }
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: quiet.trip.id, personId: staffId });
+      await insertTripAssignment(db, { shopId: shop.id, tripId: quiet.trip.id, personId: staffId });
       const quietWork = await getTodayWork(db, unfilteredToday(shop));
       expect(rollCallRows(quietWork, quiet.trip.id)).toHaveLength(0);
     });

@@ -2,17 +2,19 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { recoveryActivities, recoveryActivityParticipants, shops, userAccounts } from "@/db/schema";
+import { recoveryActivities, recoveryActivityParticipants, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertUserAccount } from "@/test/rows";
 import { classroomFixture } from "./fixture.test-support";
 import { transitionRecoveryActivity } from "./store";
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Classroom Reef", slug: `classroom-${randomUUID()}`, timezone: "UTC" })
-    .returning();
+  const shop = await insertShop(pg.db, {
+    name: "Classroom Reef",
+    slug: `classroom-${randomUUID()}`,
+    timezone: "UTC",
+  });
   const actor = await createPerson(pg.db, {
     shopId: shop.id,
     fullName: "Classroom Owner",
@@ -21,9 +23,7 @@ async function fixture() {
     origin: "counter",
     roles: ["owner"],
   });
-  await pg.db
-    .insert(userAccounts)
-    .values({ personId: actor.id, email: `${randomUUID()}@example.com`, status: "active" });
+  await insertUserAccount(pg.db, actor.id, { email: `${randomUUID()}@example.com` });
   return { pg, ...(await classroomFixture(pg.db, shop, actor.id)) };
 }
 describePostgres("classroom capacity and durable attempts", () => {

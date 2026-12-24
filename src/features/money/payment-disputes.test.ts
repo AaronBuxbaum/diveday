@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { orders, paymentDisputes, peopleWithRemoved, shops } from "@/db/schema/index";
+import { orders, paymentDisputes, peopleWithRemoved } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   type DisputeEvent,
   listLostDisputes,
@@ -67,11 +68,11 @@ async function paidOrder(
 }
 
 async function otherShop(db: AppDb) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug: "other-reef-disputes", timezone: "America/New_York" })
-    .returning();
-  if (!other) throw new Error("other shop insert failed");
+  const other = await insertShop(db, {
+    name: "Other Reef",
+    slug: "other-reef-disputes",
+    timezone: "America/New_York",
+  });
   return other;
 }
 

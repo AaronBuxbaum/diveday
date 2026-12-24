@@ -10,6 +10,7 @@ import {
   personRoles,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import {
   annotateComputerDive,
   commitComputerFiles,
@@ -21,7 +22,6 @@ import {
   recapComputerDives,
   restoreComputerDive,
 } from "./store";
-
 import { computerFixture, file, selectedInput } from "./test-support";
 
 describe("personal computer import", () => {
@@ -107,7 +107,7 @@ describe("personal computer import", () => {
     await db.delete(personRoles).where(eq(personRoles.personId, scope.actorPersonId));
     await expect(commitComputerFiles(db, scope, input)).rejects.toThrow("not_authorized");
     expect(await db.select().from(computerDives)).toEqual([]);
-    await db.insert(personRoles).values({ personId: scope.actorPersonId, role: "owner" });
+    await insertRoles(db, scope.actorPersonId, "owner");
     await db
       .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-01-02T00:00:00Z") })

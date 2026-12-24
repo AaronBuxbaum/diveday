@@ -14,6 +14,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertUserAccount } from "@/test/rows";
 import { claimCourseFollowup } from "./followup-store";
 import { getCoursePulse } from "./store";
 
@@ -66,11 +67,9 @@ describe("course preparation follow-up ownership", () => {
       origin: "counter",
       roles: ["manager"],
     });
-    await db.insert(userAccounts).values({
-      personId: managerPerson.id,
+    await insertUserAccount(db, managerPerson.id, {
       email: "followup-manager@example.com",
       hashedPassword: "unused",
-      status: "active",
     });
     const manager = { person: managerPerson };
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });

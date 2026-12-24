@@ -38,6 +38,7 @@ import { markArrived } from "@/test/arrivals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { insertPerson, insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { wholeCard } from "@/test/whole-card";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
@@ -515,11 +516,7 @@ describe("carriedPreparationForDiver", () => {
   /** Fails closed. `hasRentalFit` is the caller's fact, the one thing this reader takes on trust. */
   it("claims nothing for a person the shop holds nothing for", async () => {
     const { db, shop } = ctx;
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Never Prepared" })
-      .returning();
-    if (!stranger) throw new Error("person insert failed");
+    const stranger = await insertPerson(db, shop.id, { fullName: "Never Prepared" });
 
     expect(
       await carriedPreparationForDiver(db, {
@@ -543,11 +540,11 @@ describe("carriedPreparationForDiver", () => {
     if (!trip) throw new Error("demo trip missing");
     const [entry] = await getTripRoster(db, shop.id, trip.id);
     if (!entry) throw new Error("demo booking missing");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-carried-prep", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-carried-prep",
+      timezone: "UTC",
+    });
 
     expect(
       await carriedPreparationForDiver(db, {

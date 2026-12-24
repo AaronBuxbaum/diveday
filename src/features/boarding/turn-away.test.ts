@@ -10,8 +10,6 @@ import {
   bookingPayments,
   bookings,
   orders,
-  peopleWithRemoved,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -23,6 +21,7 @@ import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { listCheckInQueue } from "./check-in/store";
 import { markBookingNoShow, undoBookingNoShow } from "./no-show";
 import { turnBookingAway } from "./turn-away";
@@ -505,17 +504,12 @@ describe("turnBookingAway, after review", () => {
       recordedByPersonId: staffId,
       now,
     });
-    const [target] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Another Reef Run",
-        startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
-        endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!target) throw new Error("target trip insert failed");
+    const target = await insertTrip(db, shop.id, {
+      title: "Another Reef Run",
+      startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
+      endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
+      capacity: 6,
+    });
     expect(
       await moveBooking(db, {
         shopId: shop.id,
@@ -537,17 +531,12 @@ describe("turnBookingAway, after review", () => {
       recordedByPersonId: staffId,
       now: new Date(trip.startsAt.getTime() + 10 * MINUTE_MS),
     });
-    const [target] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Another Reef Run",
-        startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
-        endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!target) throw new Error("target trip insert failed");
+    const target = await insertTrip(db, shop.id, {
+      title: "Another Reef Run",
+      startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
+      endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
+      capacity: 6,
+    });
     expect(
       await moveBooking(db, {
         shopId: shop.id,
@@ -709,17 +698,12 @@ describe("turnBookingAway, second review", () => {
       recordedByPersonId: staffId,
       now: atStart(ctx, -30),
     });
-    const [target] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Another Reef Run",
-        startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
-        endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!target) throw new Error("target trip insert failed");
+    const target = await insertTrip(db, shop.id, {
+      title: "Another Reef Run",
+      startsAt: new Date(trip.startsAt.getTime() + 48 * HOUR_MS),
+      endsAt: new Date(trip.startsAt.getTime() + 52 * HOUR_MS),
+      capacity: 6,
+    });
     const move = (now: Date) =>
       moveBooking(db, {
         shopId: shop.id,
@@ -814,30 +798,15 @@ describe("turnBookingAway, second review", () => {
 });
 
 async function otherTenant(db: Ctx["db"], now: Date, slug: string) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Other Reef", slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("other shop insert failed");
-  const [stranger] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Someone Else" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Their Reef Run",
-      startsAt: new Date(now.getTime() + 10 * MINUTE_MS),
-      endsAt: new Date(now.getTime() + 4 * 60 * MINUTE_MS),
-      capacity: 6,
-    })
-    .returning();
+  const shop = await insertShop(db, { name: "Other Reef", slug, timezone: "America/New_York" });
+  const stranger = await insertPerson(db, shop.id, { fullName: "Someone Else" });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Their Reef Run",
+    startsAt: new Date(now.getTime() + 10 * MINUTE_MS),
+    endsAt: new Date(now.getTime() + 4 * 60 * MINUTE_MS),
+    capacity: 6,
+  });
   if (!stranger || !trip) throw new Error("other tenant fixture failed");
-  const [seat] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: stranger.id })
-    .returning();
-  if (!seat) throw new Error("other tenant booking failed");
+  const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: stranger.id });
   return { shop, stranger, trip, seat };
 }

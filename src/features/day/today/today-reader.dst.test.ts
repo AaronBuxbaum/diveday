@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripsWithDeleted } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { getDayCloseout } from "./closeout-reader";
 import { nextOfTodaysDepartures, todaysDepartures } from "./today-departure-reads";
 
@@ -32,27 +32,18 @@ const ZONE = "America/New_York";
 const ctx = fileScopedShopContext();
 
 async function newYorkShop(db: AppDb, slug: string) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Key Largo Divers", slug, timezone: ZONE })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, { name: "Key Largo Divers", slug, timezone: ZONE });
   return shop;
 }
 
 async function departure(db: AppDb, shopId: string, title: string, startsAt: string) {
   const starts = new Date(startsAt);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt: starts,
-      endsAt: new Date(starts.getTime() + 60 * 60 * 1000),
-      capacity: 6,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shopId, {
+    title,
+    startsAt: starts,
+    endsAt: new Date(starts.getTime() + 60 * 60 * 1000),
+    capacity: 6,
+  });
   return trip;
 }
 
@@ -178,11 +169,11 @@ describe("2026-09-06 in Santiago, the day with no midnight", () => {
 
   it("starts the day at its first real instant and ends it at the next midnight", async () => {
     const { db } = ctx;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Valparaíso Buceo", slug: "dst-santiago", timezone: "America/Santiago" })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(db, {
+      name: "Valparaíso Buceo",
+      slug: "dst-santiago",
+      timezone: "America/Santiago",
+    });
     await departure(db, shop.id, "Last of the 5th", "2026-09-06T03:30:00.000Z"); // 23:30 on the 5th
     const first = await departure(db, shop.id, "First light", "2026-09-06T04:00:00.000Z"); // 01:00 on the 6th
     const late = await departure(db, shop.id, "Late night dive", "2026-09-07T02:30:00.000Z"); // 23:30 on the 6th

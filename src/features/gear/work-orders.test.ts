@@ -2,19 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
-import {
-  customerGearItems,
-  gearItems,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  userAccounts,
-  workOrders,
-} from "@/db/schema/index";
+import { customerGearItems, gearItems, workOrders } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { getWorkOrderDetail } from "./work-order-reads";
 import {
   addCustomerGearItem,
@@ -38,11 +31,11 @@ const TODAY = "2026-10-08";
  */
 async function workOrderShopContext() {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Work Order Divers", slug: "work-order-test", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("work order test shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Work Order Divers",
+    slug: "work-order-test",
+    timezone: "America/New_York",
+  });
   return { db, shop };
 }
 
@@ -58,9 +51,7 @@ async function diver(db: AppDb, shopId: string, fullName: string) {
 
 /** A member of the shop's staff — the only kind of person a ticket may be handed to. */
 async function staff(db: AppDb, shopId: string, fullName: string, role: Role = "instructor") {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("staff insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role });
+  const person = await insertPerson(db, shopId, { fullName, roles: [role] });
   return person;
 }
 
@@ -68,22 +59,13 @@ async function staff(db: AppDb, shopId: string, fullName: string, role: Role = "
 async function erased(db: AppDb, shopId: string, personId: string) {
   // Erasure is owner-only and checks for a live account, as it does in the app.
   const owner = await staff(db, shopId, "Olu Owner", "owner");
-  await db.insert(userAccounts).values({
-    personId: owner.id,
-    email: `owner.${owner.id}@example.com`,
-    hashedPassword: "x",
-    status: "active",
-  });
+  await insertUserAccount(db, owner.id, { email: `owner.${owner.id}@example.com` });
   const outcome = await anonymizeDiver(db, { shopId, personId, actorPersonId: owner.id });
   if (!outcome.ok) throw new Error(`erase refused: ${outcome.reason}`);
 }
 
 async function rivalShop(db: AppDb, slug: string) {
-  const [rival] = await db
-    .insert(shops)
-    .values({ name: "Rival Reef", slug, timezone: "America/New_York" })
-    .returning();
-  if (!rival) throw new Error("rival shop insert failed");
+  const rival = await insertShop(db, { name: "Rival Reef", slug, timezone: "America/New_York" });
   return rival;
 }
 
@@ -235,11 +217,11 @@ describe("a customer's own gear", () => {
     const { db, shop } = await workOrderShopContext();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-work-orders", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-work-orders",
+      timezone: "America/New_York",
+    });
 
     expect(await listCustomerGearItems(db, rival.id, maya.id)).toEqual([]);
     expect(
@@ -435,11 +417,11 @@ describe("opening a ticket", () => {
 
   it("refuses a unit from another shop", async () => {
     const { db, shop } = await workOrderShopContext();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-work-orders-2", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-work-orders-2",
+      timezone: "America/New_York",
+    });
     const unit = await createGearItem(db, { shopId: rival.id, kind: "bcd", label: "BCD #r" });
     if (!unit.ok) throw new Error("unit insert failed");
     expect(
@@ -630,11 +612,11 @@ describe("moving a ticket", () => {
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
     const ticket = await customerTicket(db, shop.id, maya.id, piece.id);
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-work-orders-3", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-work-orders-3",
+      timezone: "America/New_York",
+    });
 
     expect(
       await setWorkOrderStatus(db, {

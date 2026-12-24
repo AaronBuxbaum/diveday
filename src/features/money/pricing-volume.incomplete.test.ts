@@ -1,12 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  checkoutsOfEitherPurpose,
-  pricingVolumeStatements,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { checkoutsOfEitherPurpose, pricingVolumeStatements, tripsWithDeleted } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { closePricingMonth, hasIncompleteCollectionEvidence } from "./pricing-volume";
 
 const JUNE = { year: 2031, month: 6 };
@@ -19,10 +15,7 @@ type Checkout = Partial<typeof checkoutsOfEitherPurpose.$inferInsert>;
 
 async function fixture() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Hold Shop", slug: "hold-shop", timezone: ZONE })
-    .returning();
+  const shop = await insertShop(db, { name: "Hold Shop", slug: "hold-shop", timezone: ZONE });
   const [trip] = shop
     ? await db
         .insert(tripsWithDeleted)

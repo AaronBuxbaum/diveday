@@ -1,17 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
-import {
-  bookings as bookingsTable,
-  peopleWithRemoved,
-  personRoles as personRolesTable,
-  tripsWithDeleted as tripsTable,
-} from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted as tripsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertRoles, insertTrip } from "@/test/rows";
 import { assembleDaySpine, sortStationRows } from "./day-spine";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
@@ -39,12 +35,8 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
 
   async function divemaster(name: string) {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: name })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("fixture insert failed");
-    await db.insert(personRolesTable).values({ personId: person.id, role: "divemaster" });
+    const person = await insertPerson(db, shop.id, { fullName: name });
+    await insertRoles(db, person.id, "divemaster");
     return person.id;
   }
 
@@ -274,19 +266,14 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     // Another boat, out until two hours after the clash boat is home, with a
     // diver counted not back aboard after dive one. Inserted directly: the
     // booking path refuses a seat on a boat that has sailed.
-    const [later] = await db
-      .insert(tripsTable)
-      .values({
-        shopId: shop.id,
-        title: "Long drift, diver not back",
-        startsAt: new Date(now.getTime() - 2 * HOUR),
-        endsAt: new Date(host.endsAt.getTime() + 2 * HOUR),
-        capacity: 6,
-        plannedDives: 2,
-        priceCents: 13000,
-      })
-      .returning();
-    if (!later) throw new Error("fixture trip not created");
+    const later = await insertTrip(db, shop.id, {
+      title: "Long drift, diver not back",
+      startsAt: new Date(now.getTime() - 2 * HOUR),
+      endsAt: new Date(host.endsAt.getTime() + 2 * HOUR),
+      capacity: 6,
+      plannedDives: 2,
+      priceCents: 13000,
+    });
     const [diver] = await db
       .select({ id: peopleWithRemoved.id })
       .from(peopleWithRemoved)
@@ -294,17 +281,11 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
       .limit(1);
     const [staff] = await listStaff(db, shop.id);
     if (!diver || !staff) throw new Error("seed people missing");
-    const [booking] = await db
-      .insert(bookingsTable)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: later.id,
-        personId: diver.id,
-        status: "booked",
-      })
-      .returning();
-    if (!booking) throw new Error("fixture booking not created");
+    const booking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: later.id, personId: diver.id },
+      { status: "booked" },
+    );
     // Seen at the desk: checked in is the arrival trail.
     await markArrived(db, booking.id, {
       recordedByPersonId: staff.person.id,

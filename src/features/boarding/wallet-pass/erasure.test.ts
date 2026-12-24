@@ -6,15 +6,13 @@ import {
   bookings,
   peopleWithRemoved,
   personRoles,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
   walletPasses,
   walletPassRegistrations,
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertTrip, insertTripAssignment, insertUserAccount } from "@/test/rows";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { googlePassObject } from "./google";
 import { passAuthenticationToken } from "./rules";
@@ -42,44 +40,24 @@ afterEach(() => vi.unstubAllEnvs());
 it("erases a former crew member from owned and bystander expired snapshots and both final provider payloads", async () => {
   const db = ctx.db,
     shopId = ctx.shop.id;
-  const [subject] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: "Crew Wallet Subject",
-      crewPublicName: alias,
-      crewPublicConsentAt: new Date("2026-07-20T00:00:00Z"),
-    })
-    .returning();
-  await db.insert(personRoles).values([
-    { personId: subject.id, role: "diver" },
-    { personId: subject.id, role: "divemaster" },
-  ]);
-  const [account] = await db
-    .insert(userAccounts)
-    .values({
-      personId: subject.id,
-      email: "crew-wallet-erasure@example.test",
-      hashedPassword: "test",
-    })
-    .returning();
-  const [bystander] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Bystander Wallet Diver" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Erasure reef",
-      startsAt: new Date("2026-07-21T12:00:00Z"),
-      endsAt: new Date("2026-07-21T16:00:00Z"),
-      capacity: 10,
-    })
-    .returning();
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shopId, tripId: trip.id, personId: subject.id });
+  const subject = await insertPerson(db, shopId, {
+    fullName: "Crew Wallet Subject",
+    crewPublicName: alias,
+    crewPublicConsentAt: new Date("2026-07-20T00:00:00Z"),
+    roles: ["diver", "divemaster"],
+  });
+  const account = await insertUserAccount(db, subject.id, {
+    email: "crew-wallet-erasure@example.test",
+    hashedPassword: "test",
+  });
+  const bystander = await insertPerson(db, shopId, { fullName: "Bystander Wallet Diver" });
+  const trip = await insertTrip(db, shopId, {
+    title: "Erasure reef",
+    startsAt: new Date("2026-07-21T12:00:00Z"),
+    endsAt: new Date("2026-07-21T16:00:00Z"),
+    capacity: 10,
+  });
+  await insertTripAssignment(db, { shopId: shopId, tripId: trip.id, personId: subject.id });
   const seats = await db
     .insert(bookings)
     .values([

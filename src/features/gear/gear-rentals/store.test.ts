@@ -3,18 +3,13 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, deleteGearItem, reserveGearUnit } from "@/db/gear/gear";
 import { paymentEntries } from "@/db/money/payments";
-import {
-  bookingPaymentEvents,
-  gearReservations,
-  orders,
-  peopleWithRemoved,
-  shops,
-} from "@/db/schema/index";
+import { bookingPaymentEvents, gearReservations, orders } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import { createCounterRental, linkCounterRentalOrder } from "@/features/gear/gear-counter-rentals";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { countGearRentalHolders, listGearRentals } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -34,11 +29,11 @@ const TODAY = "2026-10-08";
  */
 async function rentalShop() {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Rental Test Divers", slug: "rental-test", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("rental test shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Rental Test Divers",
+    slug: "rental-test",
+    timezone: "America/New_York",
+  });
   return { db, shop };
 }
 
@@ -77,8 +72,7 @@ async function tripBooking(db: AppDb, shopId: string, name: string, title = `Ree
 }
 
 async function walkIn(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
   return person;
 }
 
@@ -383,15 +377,11 @@ describe("listGearRentals, counter rentals", () => {
    */
   async function counterShop() {
     const db = await unseededTestDb();
-    const [shop] = await db
-      .insert(shops)
-      .values({
-        name: "Counter Rentals",
-        slug: "counter-rentals-view",
-        timezone: "America/New_York",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(db, {
+      name: "Counter Rentals",
+      slug: "counter-rentals-view",
+      timezone: "America/New_York",
+    });
     return { db, shop };
   }
 
@@ -461,10 +451,10 @@ describe("listGearRentals, counter rentals", () => {
 });
 
 async function rivalShop(db: AppDb) {
-  const [rival] = await db
-    .insert(shops)
-    .values({ name: "Rival Rentals", slug: "rival-rentals", timezone: "America/New_York" })
-    .returning();
-  if (!rival) throw new Error("rival shop insert failed");
+  const rival = await insertShop(db, {
+    name: "Rival Rentals",
+    slug: "rival-rentals",
+    timezone: "America/New_York",
+  });
   return rival;
 }

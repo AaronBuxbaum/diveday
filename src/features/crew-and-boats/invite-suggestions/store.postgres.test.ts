@@ -1,15 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  interests,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { interests, personRoles } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { createInvitationUnderCooldown } from "./store";
 
 /**
@@ -27,33 +22,31 @@ describePostgres("createInvitationUnderCooldown under real concurrency", () => {
     const db = pg.db;
     const suffix = randomBytes(4).toString("hex");
     const now = nowDate();
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: `Cooldown ${suffix}`, slug: `cooldown-${suffix}`, timezone: "UTC" })
-      .returning();
-    const [author, diver] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Desk Author", email: `author-${suffix}@example.com` },
-        { shopId: shop.id, fullName: "Asked Twice", email: `diver-${suffix}@example.com` },
-      ])
-      .returning();
+    const shop = await insertShop(db, {
+      name: `Cooldown ${suffix}`,
+      slug: `cooldown-${suffix}`,
+      timezone: "UTC",
+    });
+    const author = await insertPerson(db, shop.id, {
+      fullName: "Desk Author",
+      email: `author-${suffix}@example.com`,
+    });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Asked Twice",
+      email: `diver-${suffix}@example.com`,
+    });
     await db.insert(personRoles).values([
       { personId: author.id, role: "owner" },
       { personId: diver.id, role: "diver" },
     ]);
     const departure = async (days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
-      const [row] = await db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: shop.id,
-          title: `Departure ${days}`,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-          capacity: 8,
-        })
-        .returning();
+      const row = await insertTrip(db, shop.id, {
+        title: `Departure ${days}`,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+        capacity: 8,
+      });
       return row;
     };
     const [first, second] = [await departure(5), await departure(9)];

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { askAnytime, askForDeparture } from "@/db/bookings/interests";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { cards, deals, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { deals, peopleWithRemoved } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { heldSendPayloadSchema } from "@/lib/messages/held-sends";
@@ -11,6 +11,7 @@ import { lastMinuteDealDiscount } from "@/lib/money/last-minute-list";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { insertCard, insertShop, insertTrip } from "@/test/rows";
 import {
   getActiveTripPromoByCode,
   listOutstandingLastMinutePromos,
@@ -216,14 +217,11 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, "wren@example.com"));
     if (!wren) throw new Error("expected Wren's record");
-    await db.insert(cards).values({
-      kind: "specialty",
-      shopId: shop.id,
-      personId: wren.id,
-      agency: "padi",
-      specialty: "deep",
-      identifier: "DEEP-1",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: wren.id },
+      { kind: "specialty", agency: "padi", specialty: "deep", identifier: "DEEP-1" },
+    );
 
     const outcome = await sendDeal(
       db,
@@ -415,22 +413,13 @@ describe("listOutstandingLastMinutePromos", () => {
       fakePromotions(),
     );
     if (!outcome.ok) throw new Error("expected success");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("setup: shop missing");
-    const [theirs] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: other.id,
-        title: "Their departure",
-        startsAt: openTrip.startsAt,
-        endsAt: openTrip.endsAt,
-        capacity: 4,
-      })
-      .returning();
-    if (!theirs) throw new Error("setup: trip missing");
+    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef", timezone: "UTC" });
+    const theirs = await insertTrip(db, other.id, {
+      title: "Their departure",
+      startsAt: openTrip.startsAt,
+      endsAt: openTrip.endsAt,
+      capacity: 4,
+    });
     await expect(
       db.update(deals).set({ tripId: theirs.id }).where(eq(deals.id, outcome.promoId)),
     ).rejects.toMatchObject({ cause: { constraint: "deals_shop_trip_fk" } });

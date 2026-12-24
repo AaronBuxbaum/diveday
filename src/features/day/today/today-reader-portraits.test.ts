@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
@@ -51,14 +52,14 @@ describe("Today crew portraits", () => {
       .set({ deletedAt: nowDate() })
       .where(eq(peopleWithRemoved.id, deleted.id));
     await db.delete(personRoles).where(eq(personRoles.personId, removed.id));
-    await db.insert(personRoles).values({ personId: removed.id, role: "diver" });
+    await insertRoles(db, removed.id, "diver");
     const after = await read();
     for (const member of [deleted, removed]) {
       const row = after?.crew.find((entry) => entry.id === member.id);
       expect(row?.fullName).toBe(member.fullName);
       expect(row?.staffPhotoPath).toBeNull();
     }
-    await db.insert(personRoles).values({ personId: removed.id, role: "manager" });
+    await insertRoles(db, removed.id, "manager");
     await db
       .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })

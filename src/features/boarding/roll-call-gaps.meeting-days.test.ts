@@ -1,19 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import {
-  bookings,
-  diveNotMadeEvents,
-  people,
-  tripAssignments,
-  tripScheduleDays,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { bookings, diveNotMadeEvents, people, tripScheduleDays } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip, insertTripAssignment } from "@/test/rows";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
 /** Checkpoints are keyed per booking, not per day, so every result belongs to the meeting day it was taken on. */
@@ -35,18 +29,13 @@ const at = (iso: string) => new Date(iso);
 
 async function course(divers = 2) {
   const { db, shop } = ctx;
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Open Water, two Saturdays",
-      startsAt: at(SAT_ONE.start),
-      endsAt: at(SAT_TWO.end),
-      capacity: 6,
-      plannedDives: 2,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Open Water, two Saturdays",
+    startsAt: at(SAT_ONE.start),
+    endsAt: at(SAT_TWO.end),
+    capacity: 6,
+    plannedDives: 2,
+  });
   await db.insert(tripScheduleDays).values([
     { tripId: trip.id, dayNumber: 1, startsAt: at(SAT_ONE.start), endsAt: at(SAT_ONE.end) },
     { tripId: trip.id, dayNumber: 2, startsAt: at(SAT_TWO.start), endsAt: at(SAT_TWO.end) },
@@ -312,9 +301,11 @@ describe("roll call on a course that meets on two Saturdays", () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("seed staff missing");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: c.trip.id, personId: staff.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: c.trip.id,
+      personId: staff.person.id,
+    });
     const crew = async (
       checkpoint: RollCallCheckpoint,
       status: "boarded" | "not_boarded",

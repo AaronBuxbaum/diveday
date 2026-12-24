@@ -11,6 +11,7 @@ import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, listFeedTrips } from "./feed-trips";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -39,7 +40,7 @@ describe("listFeedTrips", () => {
   it("narrows an assignments feed to the trips this person actually crews", async () => {
     const { db, shop, personId, trip } = await context();
     await db.delete(tripAssignments).where(eq(tripAssignments.personId, personId));
-    await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId });
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "assignments" });
     expect(feed.length).toBeGreaterThan(0);

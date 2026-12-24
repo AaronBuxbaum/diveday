@@ -6,14 +6,18 @@ import {
   bookings,
   cards,
   courses,
-  peopleWithRemoved,
   personRoles,
-  shops,
   tripAssignments,
   tripScheduleDays,
-  tripsWithDeleted,
 } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
+import {
+  insertBooking,
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { assembleCrewSheet } from "./rules";
 import { crewSheetForMonth } from "./store";
@@ -36,17 +40,16 @@ const JULY = { year: 2026, month: 7 };
 const LATER = new Date("2027-06-01T00:00:00Z");
 
 async function bareShop(db: AppDb) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Reef", slug: `crew-sheet-${randomUUID()}`, timezone: ZONE })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Bare Reef",
+    slug: `crew-sheet-${randomUUID()}`,
+    timezone: ZONE,
+  });
   return shop;
 }
 
 async function crewMember(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(db, shopId, { fullName });
   return person;
 }
 
@@ -64,23 +67,18 @@ async function departure(
   },
 ) {
   const startsAt = new Date(input.startsAt);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: input.title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + input.hours * 60 * 60 * 1000),
-      capacity: 8,
-      plannedDives: 2,
-      deletedAt: input.deletedAt ?? null,
-      courseId: input.courseId ?? null,
-      isRehearsal: input.isRehearsal ?? false,
-      isPrivate: input.isRehearsal ?? false,
-      ...(input.cancelled ? { status: "cancelled" as const, cancelledAt: startsAt } : {}),
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shopId, {
+    title: input.title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + input.hours * 60 * 60 * 1000),
+    capacity: 8,
+    plannedDives: 2,
+    deletedAt: input.deletedAt ?? null,
+    courseId: input.courseId ?? null,
+    isRehearsal: input.isRehearsal ?? false,
+    isPrivate: input.isRehearsal ?? false,
+    ...(input.cancelled ? { status: "cancelled" as const, cancelledAt: startsAt } : {}),
+  });
   return trip;
 }
 
@@ -92,11 +90,7 @@ async function tipOn(
   status: "paid" | "pending" | "expired" = "paid",
 ) {
   const person = await crewMember(db, shopId, "Tipping Diver");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId: person.id })
-    .returning();
-  if (!booking) throw new Error("booking insert failed");
+  const booking = await insertBooking(db, { shopId, tripId, personId: person.id });
   await insertTip(db, {
     shopId,
     bookingId: booking.id,
@@ -125,11 +119,21 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-09T20:00:00Z", // 13:00 local
       hours: 3,
     });
-    await db.insert(tripAssignments).values([
-      { shopId: shop.id, tripId: morning.id, personId: ana.id, tripRole: "divemaster" },
-      { shopId: shop.id, tripId: morning.id, personId: ben.id, tripRole: "captain" },
-      { shopId: shop.id, tripId: afternoon.id, personId: ana.id, tripRole: "instructor" },
-    ]);
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: morning.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: morning.id, personId: ben.id },
+      { tripRole: "captain" },
+    );
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: afternoon.id, personId: ana.id },
+      { tripRole: "instructor" },
+    );
     await tipOn(db, shop.id, morning.id, 6000);
 
     const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
@@ -178,11 +182,21 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-01T07:30:00Z",
       hours: 2,
     });
-    await db.insert(tripAssignments).values([
-      { shopId: shop.id, tripId: lastNight.id, personId: ana.id, tripRole: "divemaster" },
-      { shopId: shop.id, tripId: juneNight.id, personId: ana.id, tripRole: "divemaster" },
-      { shopId: shop.id, tripId: julyFirst.id, personId: ana.id, tripRole: "divemaster" },
-    ]);
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: lastNight.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: juneNight.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: julyFirst.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
     await tipOn(db, shop.id, lastNight.id, 5000);
     await tipOn(db, shop.id, juneNight.id, 9900);
 
@@ -212,11 +226,11 @@ describe("crewSheetForMonth", () => {
       startsAt: "2027-01-01T07:00:00Z",
       hours: 2,
     });
-    await db
-      .insert(tripAssignments)
-      .values([
-        { shopId: shop.id, tripId: newYearsEve.id, personId: ana.id, tripRole: "divemaster" },
-      ]);
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: newYearsEve.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
 
     const december = await crewSheetForMonth(db, shop.id, ZONE, { year: 2026, month: 12 }, LATER);
     expect(december.assignments.map((row) => row.tripId)).toEqual([newYearsEve.id]);
@@ -234,9 +248,7 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-08T15:00:00Z",
       hours: 4,
     });
-    await db
-      .insert(tripAssignments)
-      .values([{ shopId: shop.id, tripId: trip.id, personId: ana.id }]);
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: ana.id });
 
     const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows.map((row) => row.personName)).toEqual(["Ana Reyes"]);
@@ -254,9 +266,7 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-08T15:00:00Z",
       hours: 4,
     });
-    await db
-      .insert(tripAssignments)
-      .values([{ shopId: shop.id, tripId: trip.id, personId: ana.id }]);
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: ana.id });
 
     const input = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
     expect(input.tips).toEqual([]);
@@ -272,9 +282,7 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-08T15:00:00Z",
       hours: 4,
     });
-    await db
-      .insert(tripAssignments)
-      .values([{ shopId: shop.id, tripId: trip.id, personId: ana.id }]);
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: ana.id });
     await tipOn(db, shop.id, trip.id, 4000, "paid");
     await tipOn(db, shop.id, trip.id, 9900, "pending");
     await tipOn(db, shop.id, trip.id, 7700, "expired");
@@ -299,10 +307,16 @@ describe("crewSheetForMonth", () => {
       hours: 4,
       deletedAt: new Date("2026-07-01T00:00:00Z"),
     });
-    await db.insert(tripAssignments).values([
-      { shopId: shop.id, tripId: blownOut.id, personId: ana.id, tripRole: "divemaster" },
-      { shopId: shop.id, tripId: deleted.id, personId: ana.id, tripRole: "divemaster" },
-    ]);
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: blownOut.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: deleted.id, personId: ana.id },
+      { tripRole: "divemaster" },
+    );
     await tipOn(db, shop.id, blownOut.id, 5000);
 
     const input = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
@@ -344,9 +358,11 @@ describe("crewSheetForMonth", () => {
         endsAt: new Date("2026-07-12T19:00:00Z"),
       },
     ]);
-    await db
-      .insert(tripAssignments)
-      .values([{ shopId: shop.id, tripId: course.id, personId: ana.id, tripRole: "instructor" }]);
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: course.id, personId: ana.id },
+      { tripRole: "instructor" },
+    );
 
     const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows[0]).toMatchObject({ departures: 1, days: 3, minutes: 15 * 60 });
@@ -514,10 +530,8 @@ describe("crewSheetForMonth", () => {
       startsAt: "2026-07-08T15:00:00Z",
       hours: 4,
     });
-    await db.insert(tripAssignments).values([
-      { shopId: mine.id, tripId: myTrip.id, personId: ana.id },
-      { shopId: theirs.id, tripId: theirTrip.id, personId: rival.id },
-    ]);
+    await insertTripAssignment(db, { shopId: mine.id, tripId: myTrip.id, personId: ana.id });
+    await insertTripAssignment(db, { shopId: theirs.id, tripId: theirTrip.id, personId: rival.id });
     await tipOn(db, theirs.id, theirTrip.id, 8800);
 
     const input = await crewSheetForMonth(db, mine.id, ZONE, JULY, LATER);

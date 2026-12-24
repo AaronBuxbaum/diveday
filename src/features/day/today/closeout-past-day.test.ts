@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
@@ -10,6 +9,7 @@ import { nowMs } from "@/lib/time/clock";
 import { shopDaysBounds } from "@/lib/time/zoned";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { getDayCloseout, listNotBackAfterDive } from "./closeout-reader";
 
 const HOUR = 60 * 60 * 1000;
@@ -26,35 +26,21 @@ const ctx = fileScopedShopContext();
 /** A one-dive boat that sailed `daysAgo` days back, with one diver counted aboard at the dock. */
 async function countedAtTheDock(db: AppDb, shopId: string, daysAgo: number) {
   const [staff] = await listStaff(db, shopId);
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Past Diver" })
-    .returning();
+  const diver = await insertPerson(db, shopId, { fullName: "Past Diver" });
   if (!staff || !diver) throw new Error("fixture staff or diver missing");
   const startsAt = new Date(nowMs() - daysAgo * DAY);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Past Two-Tank",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * HOUR),
-      capacity: 8,
-      plannedDives: 1,
-    })
-    .returning();
-  if (!trip) throw new Error("fixture trip insert returned no row");
-  const [booking] = await db
-    .insert(bookings)
-    .values({
-      bookedAs: "diver",
-      shopId,
-      tripId: trip.id,
-      personId: diver.id,
-      status: "booked",
-    })
-    .returning();
-  if (!booking) throw new Error("fixture booking insert returned no row");
+  const trip = await insertTrip(db, shopId, {
+    title: "Past Two-Tank",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * HOUR),
+    capacity: 8,
+    plannedDives: 1,
+  });
+  const booking = await insertBooking(
+    db,
+    { shopId, tripId: trip.id, personId: diver.id },
+    { status: "booked" },
+  );
   // Seen at the desk before the boat: checked in is the arrival trail.
   await markArrived(db, booking.id, { occurredAt: new Date(startsAt.getTime() - HOUR) });
   await seedRollCallEvidence(db, {
@@ -145,14 +131,13 @@ describe("a past day's close-out", () => {
 
   it("reads nothing for a day no boat went out, and never another shop's", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "past-day-other", timezone: shop.timezone })
-      .returning();
-    if (!other) throw new Error("other shop insert returned no row");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "past-day-other",
+      timezone: shop.timezone,
+    });
     const startsAt = new Date(nowMs() - 400 * DAY);
-    await db.insert(tripsWithDeleted).values({
-      shopId: other.id,
+    await insertTrip(db, other.id, {
       title: "Not ours",
       startsAt,
       endsAt: new Date(startsAt.getTime() + 3 * HOUR),
@@ -190,38 +175,23 @@ describe("a past day's dock count", () => {
     },
   ) {
     const startsAt = input.startsAt;
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: input.shopId,
-        title: `Boat ${startsAt.toISOString()}`,
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + (input.hours ?? 3) * HOUR),
-        capacity: 8,
-        plannedDives: input.plannedDives ?? 1,
-        isRehearsal: input.isRehearsal ?? false,
-        isPrivate: input.isRehearsal ?? false,
-      })
-      .returning();
-    if (!trip) throw new Error("fixture trip insert returned no row");
+    const trip = await insertTrip(db, input.shopId, {
+      title: `Boat ${startsAt.toISOString()}`,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + (input.hours ?? 3) * HOUR),
+      capacity: 8,
+      plannedDives: input.plannedDives ?? 1,
+      isRehearsal: input.isRehearsal ?? false,
+      isPrivate: input.isRehearsal ?? false,
+    });
     const seats: string[] = [];
     for (let index = 0; index < (input.divers ?? 1); index += 1) {
-      const [diver] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: input.shopId, fullName: `Diver ${index}` })
-        .returning();
-      if (!diver) throw new Error("fixture diver insert returned no row");
-      const [seat] = await db
-        .insert(bookings)
-        .values({
-          bookedAs: "diver",
-          shopId: input.shopId,
-          tripId: trip.id,
-          personId: diver.id,
-          status: "booked",
-        })
-        .returning();
-      if (!seat) throw new Error("fixture booking insert returned no row");
+      const diver = await insertPerson(db, input.shopId, { fullName: `Diver ${index}` });
+      const seat = await insertBooking(
+        db,
+        { shopId: input.shopId, tripId: trip.id, personId: diver.id },
+        { status: "booked" },
+      );
       // Checked in is the arrival trail, not a seat status.
       await markArrived(db, seat.id, { occurredAt: new Date(trip.startsAt.getTime() - HOUR) });
       seats.push(seat.id);
@@ -330,11 +300,11 @@ describe("a past day's dock count", () => {
 
   it("reads a shop's day in its own zone, far from New York", async () => {
     const { db } = ctx;
-    const [tokyo] = await db
-      .insert(shops)
-      .values({ name: "Tokyo Shop", slug: "past-day-tokyo", timezone: "Asia/Tokyo" })
-      .returning();
-    if (!tokyo) throw new Error("shop insert returned no row");
+    const tokyo = await insertShop(db, {
+      name: "Tokyo Shop",
+      slug: "past-day-tokyo",
+      timezone: "Asia/Tokyo",
+    });
     // 07:00 on 2026-07-02 in Tokyo is still July 1 in UTC and in New York.
     const trip = await boat(db, { shopId: tokyo.id, startsAt: new Date("2026-07-01T22:00:00Z") });
     expect(await station(db, tokyo.id, "Asia/Tokyo", trip.id, "2026-07-02")).toMatchObject({
@@ -364,38 +334,23 @@ describe("listNotBackAfterDive", () => {
   it("names the first dive a diver was recorded not back on, even once resolved", async () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Found" })
-      .returning();
+    const diver = await insertPerson(db, shop.id, { fullName: "Found" });
     const startsAt = new Date(nowMs() - 2 * DAY);
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Two dives",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * HOUR),
-        capacity: 8,
-        plannedDives: 2,
-      })
-      .returning();
-    const [quiet] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Quiet",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * HOUR),
-        capacity: 8,
-      })
-      .returning();
+    const trip = await insertTrip(db, shop.id, {
+      title: "Two dives",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR),
+      capacity: 8,
+      plannedDives: 2,
+    });
+    const quiet = await insertTrip(db, shop.id, {
+      title: "Quiet",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR),
+      capacity: 8,
+    });
     if (!staff || !diver || !trip || !quiet) throw new Error("fixture rows missing");
-    const [seat] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: diver.id })
-      .returning();
-    if (!seat) throw new Error("fixture booking missing");
+    const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
     const mark = (
       checkpoint: RollCallCheckpoint,
       status: "boarded" | "not_boarded",

@@ -10,6 +10,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { shopDaysBounds } from "@/lib/time/zoned";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertShop } from "@/test/rows";
 import { paletteAnswerFacts } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -67,11 +68,11 @@ describe("paletteAnswerFacts", () => {
     const date = "2031-11-02";
     const now = new Date("2031-11-02T13:00:00.000Z");
     const lowerBound = new Date(now.getTime() - HOUR_MS);
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Palette answer", slug: "palette-answer-day", timezone: timeZone })
-      .returning();
-    if (!shop) throw new Error("palette fixture shop not created");
+    const shop = await insertShop(db, {
+      name: "Palette answer",
+      slug: "palette-answer-day",
+      timezone: timeZone,
+    });
 
     const makeTrip = async (
       title: string,
@@ -124,48 +125,31 @@ describe("paletteAnswerFacts", () => {
     if (!diver || !snorkeler || !rider || !cancelledDiver || !noShowDiver) {
       throw new Error("five palette fixture people not created");
     }
-    await db.insert(bookings).values([
-      {
-        shopId: shop.id,
-        tripId: atCutoff.id,
-        personId: diver.id,
-        bookedAs: "diver",
-        participantType: "diver",
-        status: "booked",
-      },
-      {
-        shopId: shop.id,
-        tripId: atCutoff.id,
-        personId: snorkeler.id,
-        bookedAs: "snorkeler",
-        participantType: "snorkeler",
-        status: "booked",
-      },
-      {
-        shopId: shop.id,
-        tripId: atCutoff.id,
-        personId: rider.id,
-        bookedAs: "rider",
-        participantType: "rider",
-        status: "booked",
-      },
-      {
-        shopId: shop.id,
-        tripId: atCutoff.id,
-        personId: cancelledDiver.id,
-        bookedAs: "diver",
-        participantType: "diver",
-        status: "cancelled",
-      },
-      {
-        shopId: shop.id,
-        tripId: atCutoff.id,
-        personId: noShowDiver.id,
-        bookedAs: "diver",
-        participantType: "diver",
-        status: "no_show",
-      },
-    ]);
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: atCutoff.id, personId: diver.id },
+      { status: "booked" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: atCutoff.id, personId: snorkeler.id },
+      { bookedAs: "snorkeler", participantType: "snorkeler", status: "booked" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: atCutoff.id, personId: rider.id },
+      { bookedAs: "rider", participantType: "rider", status: "booked" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: atCutoff.id, personId: cancelledDiver.id },
+      { status: "cancelled" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: atCutoff.id, personId: noShowDiver.id },
+      { status: "no_show" },
+    );
     // The snorkeler is checked in: a held seat plus the trail's arrival, since
     // checked in is no longer a seat status.
     const [snorkelerSeat] = await db
@@ -237,11 +221,11 @@ describe("paletteAnswerFacts", () => {
     "uses independently pinned local-midnight edges for $timeZone on $date",
     async ({ date, timeZone, from: expectedFrom, to: expectedTo }) => {
       const { db } = ctx;
-      const [shop] = await db
-        .insert(shops)
-        .values({ name: "Palette DST", slug: `palette-dst-${date}`, timezone: timeZone })
-        .returning();
-      if (!shop) throw new Error("palette DST fixture shop not created");
+      const shop = await insertShop(db, {
+        name: "Palette DST",
+        slug: `palette-dst-${date}`,
+        timezone: timeZone,
+      });
       const { from, to } = shopDaysBounds(date, date, timeZone);
       expect(from.toISOString()).toBe(expectedFrom);
       expect(to.toISOString()).toBe(expectedTo);

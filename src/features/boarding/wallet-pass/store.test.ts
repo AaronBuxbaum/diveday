@@ -6,7 +6,6 @@ import {
   bookings,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripStageEvents,
   tripsWithDeleted,
   walletPasses,
@@ -19,6 +18,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { googlePassObject } from "./google";
 import { passAuthenticationToken } from "./rules";
@@ -53,30 +53,18 @@ async function fixture(
 ) {
   const db = ctx.db,
     shopId = ctx.shop.id;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Yara Wallet Test" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Wallet reef",
-      startsAt: new Date("2026-07-22T12:00:00Z"),
-      endsAt: new Date("2026-07-22T16:00:00Z"),
-      capacity: 10,
-    })
-    .returning();
-  const [booking] = await db
-    .insert(bookings)
-    .values({
-      shopId,
-      tripId: trip.id,
-      personId: person.id,
-      bookedAs: participantType,
-      participantType,
-    })
-    .returning();
+  const person = await insertPerson(db, shopId, { fullName: "Yara Wallet Test" });
+  const trip = await insertTrip(db, shopId, {
+    title: "Wallet reef",
+    startsAt: new Date("2026-07-22T12:00:00Z"),
+    endsAt: new Date("2026-07-22T16:00:00Z"),
+    capacity: 10,
+  });
+  const booking = await insertBooking(
+    db,
+    { shopId, tripId: trip.id, personId: person.id },
+    { bookedAs: participantType, participantType },
+  );
   const input = { shopId, bookingId: booking.id, platform, locale };
   const pass = await issueWalletPass(db, input);
   if (!pass) throw new Error("expected an issued pass");
@@ -99,10 +87,11 @@ describe("native departure pass lifecycle", () => {
     expect(pass.locale).toBe("en-US");
     expect(pass.authenticationTokenHash).toBe(hashBearerToken(passAuthenticationToken(pass.id)));
     expect(JSON.stringify(pass)).not.toContain(passAuthenticationToken(pass.id));
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other shop", slug: "wallet-other", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Other shop",
+      slug: "wallet-other",
+      timezone: "UTC",
+    });
     expect(await issueWalletPass(db, { ...input, shopId: other.id })).toBeNull();
     const [row] = await db.select().from(walletPasses).where(eq(walletPasses.id, pass.id));
     expect(row.shopId).toBe(shopId);

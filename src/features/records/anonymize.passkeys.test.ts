@@ -11,16 +11,17 @@ import {
 } from "@/db/schema";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { anonymizeDiver } from "./anonymize";
 
 const ctx = fileScopedShopContext();
 
 async function loginRows(personId: string, email: string) {
   const { db, shop } = ctx;
-  const [account] = await db
-    .insert(userAccounts)
-    .values({ personId, email, hashedPassword: "test-only-unused-hash", status: "active" })
-    .returning();
+  const account = await insertUserAccount(db, personId, {
+    email,
+    hashedPassword: "test-only-unused-hash",
+  });
   const [session] = await db
     .insert(accountSessions)
     .values({
@@ -77,18 +78,14 @@ async function ownerId() {
 describe("passkeys when a former staff member is erased", () => {
   it("destroys live and deleted keys and account-bound ceremonies without touching other accounts or anonymous machinery", async () => {
     const { db, shop } = ctx;
-    const [former, other] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Rafaela Costa" },
-        { shopId: shop.id, fullName: "A different staff member" },
-      ])
-      .returning();
-    await db.insert(personRoles).values([
-      { personId: former.id, role: "captain" },
-      { personId: former.id, role: "diver" },
-      { personId: other.id, role: "captain" },
-    ]);
+    const former = await insertPerson(db, shop.id, {
+      fullName: "Rafaela Costa",
+      roles: ["captain", "diver"],
+    });
+    const other = await insertPerson(db, shop.id, {
+      fullName: "A different staff member",
+      roles: ["captain"],
+    });
     const target = await loginRows(former.id, "former@example.test");
     const control = await loginRows(other.id, "other@example.test");
     // Staff-only credentials can outlive a person's last staff role.
@@ -154,11 +151,10 @@ describe("passkeys when a former staff member is erased", () => {
 
   it("still refuses a current staff erasure and leaves their keys and ceremonies intact", async () => {
     const { db, shop } = ctx;
-    const [staff] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Current captain" })
-      .returning();
-    await db.insert(personRoles).values({ personId: staff.id, role: "captain" });
+    const staff = await insertPerson(db, shop.id, {
+      fullName: "Current captain",
+      roles: ["captain"],
+    });
     const target = await loginRows(staff.id, "captain@example.test");
     expect(
       await anonymizeDiver(db, {

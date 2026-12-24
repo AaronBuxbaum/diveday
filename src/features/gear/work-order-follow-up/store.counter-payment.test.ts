@@ -9,11 +9,12 @@ import {
 } from "@/db/money/orders";
 import { markOrderPaidByInvoiceId } from "@/db/money/orders.test-support";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { orders, shops } from "@/db/schema/index";
+import { orders } from "@/db/schema/index";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -26,11 +27,11 @@ const ctx = fileScopedShopContext();
 
 async function context() {
   const { db, shop: demo } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bench Divers", slug: "bench-follow-up", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Bench Divers",
+    slug: "bench-follow-up",
+    timezone: "America/New_York",
+  });
   return { db, shop, demo };
 }
 
@@ -500,11 +501,11 @@ describe("recording a payment taken at the counter", () => {
       invoicing,
     );
     if (!billed.ok) throw new Error("bill not sent");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Divers", slug: "bench-other-shop", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Divers",
+      slug: "bench-other-shop",
+      timezone: "UTC",
+    });
     for (const attempt of [
       { shopId: other.id, actorPersonId: owner },
       { shopId: shop.id, actorPersonId: maya.id },

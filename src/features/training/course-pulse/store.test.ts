@@ -1,20 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema/index";
+import { bookings, personRoles, shops, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertTripAssignment, insertUserAccount } from "@/test/rows";
 import { getCoursePulse, recordCourseTeachingNote } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -113,18 +106,9 @@ describe("private course preparation", () => {
   });
   it("requires a live instructor assignment and rechecks role revocation", async () => {
     const { db, shop, course } = await fixture();
-    const [instructor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Assigned teacher" })
-      .returning();
-    if (!instructor) throw new Error("No instructor");
-    await db.insert(userAccounts).values({
-      personId: instructor.id,
-      email: "pulse-teacher@example.com",
-      hashedPassword: "x",
-      status: "active",
-    });
-    await db.insert(personRoles).values({ personId: instructor.id, role: "instructor" });
+    const instructor = await insertPerson(db, shop.id, { fullName: "Assigned teacher" });
+    await insertUserAccount(db, instructor.id, { email: "pulse-teacher@example.com" });
+    await insertRoles(db, instructor.id, "instructor");
     const input = {
       shopId: shop.id,
       tripId: course.id,
@@ -136,9 +120,7 @@ describe("private course preparation", () => {
       await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }),
     ).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "forbidden" });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: course.id, personId: instructor.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: course.id, personId: instructor.id });
     expect((await recordCourseTeachingNote(db, input)).ok).toBe(true);
     expect(
       (await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }))

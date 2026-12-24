@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { importedPaymentHistory, peopleWithRemoved, shops } from "@/db/schema/index";
+import { importedPaymentHistory } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { listImportedPaymentHistory } from "./imported-payment-history";
 
 const ctx = fileScopedShopContext();
@@ -10,11 +11,7 @@ const ctx = fileScopedShopContext();
 let sequence = 0;
 
 async function makePerson(db: AppDb, shopId: string, fullName: string): Promise<string> {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("failed to insert person");
+  const person = await insertPerson(db, shopId, { fullName });
   return person.id;
 }
 
@@ -56,11 +53,11 @@ describe("listImportedPaymentHistory", () => {
     const firstPerson = await makePerson(db, shop.id, "Rosa Receipt");
     await addHistory(db, { shopId: shop.id, personId: firstPerson, occurredOn: "2024-05-11" });
 
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: `other-imports-${crypto.randomUUID()}`, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("failed to insert other shop");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: `other-imports-${crypto.randomUUID()}`,
+      timezone: "UTC",
+    });
     const otherPerson = await makePerson(db, otherShop.id, "Rosa Other");
     await addHistory(db, { shopId: otherShop.id, personId: otherPerson, occurredOn: "2024-05-12" });
     const page = await listImportedPaymentHistory(db, shop.id, { personId: firstPerson });

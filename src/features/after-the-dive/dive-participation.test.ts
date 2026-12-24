@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, diveParticipationNotes, rollCallEventsBothSubjects, shops } from "@/db/schema";
+import { bookings, diveParticipationNotes, rollCallEventsBothSubjects } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   diveParticipationForTrip,
   recordDiveParticipation,
@@ -122,11 +123,11 @@ describe("dive participation notes (in-memory PGlite)", () => {
 
   it("refuses another shop's departure, staff and seat, and never reads across shops", async () => {
     const { db, shop, reef, bookingId, base } = await noteContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-sat-out-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-sat-out-test",
+      timezone: "UTC",
+    });
     const note = { ...base, diveNumber: 1, participation: "sat_out" as const };
     // A staffer of this shop writing under the other shop's id.
     expect(await recordDiveParticipation(db, { ...note, shopId: otherShop.id })).toEqual({

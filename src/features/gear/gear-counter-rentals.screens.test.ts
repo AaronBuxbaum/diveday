@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { latestServiceClocks, recordGearService } from "@/db/gear/gear";
-import { cards, orders, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema/index";
+import { cards, orders, peopleWithRemoved } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import {
   completeWaiver,
@@ -19,6 +19,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
+import { insertCard, insertPerson, insertUserAccount } from "@/test/rows";
 import {
   heldBy,
   insertShop,
@@ -75,25 +76,29 @@ describe("the card rule: life support needs a verified card", () => {
   it("refuses a regulator on a self-declared card, or one still waiting for review", async () => {
     const { db, shop } = await rentalShop();
     const claimed = await person(db, shop.id, "Says Advanced", undefined, { card: false });
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: claimed.id,
-      agency: "padi",
-      level: "advanced_open_water",
-      selfDeclaredAt: new Date("2026-10-01T12:00:00Z"),
-      status: "pending",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: claimed.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "advanced_open_water",
+        selfDeclaredAt: new Date("2026-10-01T12:00:00Z"),
+        status: "pending",
+      },
+    );
     const captured = await person(db, shop.id, "Card Pending", undefined, { card: false });
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: captured.id,
-      agency: "ssi",
-      level: "open_water",
-      identifier: "SSI-PENDING-1",
-      status: "pending",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: captured.id },
+      {
+        kind: "level",
+        agency: "ssi",
+        level: "open_water",
+        identifier: "SSI-PENDING-1",
+        status: "pending",
+      },
+    );
     const reg = await unit(db, shop.id, "Reg #1", "regulator");
     const bcd = await unit(db, shop.id, "BCD #1");
     expect(await lend(db, shop.id, claimed.id, [reg.id])).toEqual({
@@ -109,16 +114,18 @@ describe("the card rule: life support needs a verified card", () => {
   it("refuses a regulator on a verified nitrox card alone: it is no level card (issue #2722)", async () => {
     const { db, shop } = await rentalShop();
     const gasOnly = await person(db, shop.id, "Nitrox Only", undefined, { card: false });
-    await db.insert(cards).values({
-      reviewedByPersonId: gasOnly.id,
-      kind: "nitrox",
-      shopId: shop.id,
-      personId: gasOnly.id,
-      agency: "padi",
-      identifier: "EANX-2722",
-      status: "verified",
-      reviewedAt: new Date("2026-10-01T12:00:00Z"),
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: gasOnly.id },
+      {
+        reviewedByPersonId: gasOnly.id,
+        kind: "nitrox",
+        agency: "padi",
+        identifier: "EANX-2722",
+        status: "verified",
+        reviewedAt: new Date("2026-10-01T12:00:00Z"),
+      },
+    );
     const reg = await unit(db, shop.id, "Reg #1", "regulator");
     expect(await lend(db, shop.id, gasOnly.id, [reg.id])).toEqual({
       ok: false,
@@ -171,15 +178,17 @@ describe("the card rule: life support needs a verified card", () => {
       reason: "no_drysuit_card",
     });
     // A self-declared drysuit card is somebody's word, and clears nothing.
-    await db.insert(cards).values({
-      kind: "specialty",
-      shopId: shop.id,
-      personId: diver.id,
-      agency: "padi",
-      specialty: "drysuit",
-      selfDeclaredAt: new Date("2026-10-01T12:00:00Z"),
-      status: "pending",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
+      {
+        kind: "specialty",
+        agency: "padi",
+        specialty: "drysuit",
+        selfDeclaredAt: new Date("2026-10-01T12:00:00Z"),
+        status: "pending",
+      },
+    );
     expect(await lend(db, shop.id, diver.id, [suit.id])).toEqual({
       ok: false,
       reason: "no_drysuit_card",
@@ -442,18 +451,8 @@ describe("counter rentals over a departure's window", () => {
  */
 describe("counterRentalWaiverStandings", () => {
   async function staffer(db: AppDb, shopId: string) {
-    const [row] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Desk Staffer" })
-      .returning();
-    if (!row) throw new Error("staff insert failed");
-    await db.insert(personRoles).values({ personId: row.id, role: "owner" });
-    await db.insert(userAccounts).values({
-      personId: row.id,
-      email: `desk.${row.id.slice(0, 8)}@example.com`,
-      hashedPassword: "x",
-      status: "active",
-    });
+    const row = await insertPerson(db, shopId, { fullName: "Desk Staffer", roles: ["owner"] });
+    await insertUserAccount(db, row.id, { email: `desk.${row.id.slice(0, 8)}@example.com` });
     return row;
   }
 

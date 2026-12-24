@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { setStaffRoles } from "./staff-accounts";
 
 /**
@@ -16,10 +17,11 @@ describePostgres("setStaffRoles under real concurrency", () => {
   async function shopWith(roles: Role[][]) {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Roles ${suffix}`, slug: `roles-${suffix}`, timezone: "UTC" })
-      .returning();
+    const shop = await insertShop(pg.db, {
+      name: `Roles ${suffix}`,
+      slug: `roles-${suffix}`,
+      timezone: "UTC",
+    });
     const staff = await pg.db
       .insert(peopleWithRemoved)
       .values(

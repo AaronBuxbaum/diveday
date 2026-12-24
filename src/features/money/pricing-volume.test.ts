@@ -1,17 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordCheckoutCollection, recordCollectionBalance } from "@/db/money/collection-ledger";
-import {
-  bookings,
-  checkoutsOfEitherPurpose,
-  collectionEntries,
-  peopleWithRemoved,
-  pricingVolumeStatements,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { checkoutsOfEitherPurpose, collectionEntries, pricingVolumeStatements } from "@/db/schema";
 import type { ShopCurrency } from "@/lib/money/money";
 import { unseededTestDb } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import {
   billableWindow,
   closePricingMonth,
@@ -31,32 +24,19 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function fixture() {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Volume Shop", slug: "volume-shop", timezone: ZONE })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Payer" })
-    .returning();
-  if (!person) throw new Error("person missing");
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Reef",
-      startsAt: new Date("2031-09-01T12:00:00Z"),
-      endsAt: new Date("2031-09-01T15:00:00Z"),
-      capacity: 8,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, personId: person.id, tripId: trip.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking missing");
+  const shop = await insertShop(db, { name: "Volume Shop", slug: "volume-shop", timezone: ZONE });
+  const person = await insertPerson(db, shop.id, { fullName: "Payer" });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Reef",
+    startsAt: new Date("2031-09-01T12:00:00Z"),
+    endsAt: new Date("2031-09-01T15:00:00Z"),
+    capacity: 8,
+  });
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   async function hold(
     balanceCents: number,
     at: string,

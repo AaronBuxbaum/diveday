@@ -5,7 +5,7 @@ import { askAnytime } from "@/db/bookings/interests";
 import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { setBookingNitrox } from "@/db/gear/nitrox";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { boats, bookings, cards, interests, orders, peopleWithRemoved, shops } from "@/db/schema";
+import { boats, cards, interests, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -16,6 +16,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
 import { text } from "@/test/narrow";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { oneRowPerDiver, type TodayAction } from "./today";
 import { unfilteredToday } from "./today.test-support";
@@ -199,14 +200,14 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     if (!reef) throw new Error("demo reef trip missing");
     expect(reef.booked).toBeLessThan(reef.capacity);
 
-    const [front, later] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Marina Reyes", email: "marina@example.com" },
-        { shopId: shop.id, fullName: "Theo Park", email: "theo@example.com" },
-      ])
-      .returning();
-    if (!front || !later) throw new Error("could not seed waiters");
+    const front = await insertPerson(db, shop.id, {
+      fullName: "Marina Reyes",
+      email: "marina@example.com",
+    });
+    const later = await insertPerson(db, shop.id, {
+      fullName: "Theo Park",
+      email: "theo@example.com",
+    });
     // Explicit join times so the front of the line is deterministic.
     const asked = {
       shopId: shop.id,
@@ -256,11 +257,10 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
-    const [waiter] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ola Offswitch", email: "ola-off@example.com" })
-      .returning();
-    if (!waiter) throw new Error("could not seed a waiter");
+    const waiter = await insertPerson(db, shop.id, {
+      fullName: "Ola Offswitch",
+      email: "ola-off@example.com",
+    });
     await db.insert(interests).values({
       shopId: shop.id,
       tripId: reef.id,
@@ -288,14 +288,14 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     if (!reef) throw new Error("demo reef trip missing");
     const open = reef.capacity - reef.booked;
     expect(open).toBeGreaterThan(0);
-    const [big, small] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Big Party", email: "big-party@example.com" },
-        { shopId: shop.id, fullName: "Solo Diver", email: "solo@example.com" },
-      ])
-      .returning();
-    if (!big || !small) throw new Error("could not seed waiters");
+    const big = await insertPerson(db, shop.id, {
+      fullName: "Big Party",
+      email: "big-party@example.com",
+    });
+    const small = await insertPerson(db, shop.id, {
+      fullName: "Solo Diver",
+      email: "solo@example.com",
+    });
     const asked = {
       shopId: shop.id,
       tripId: reef.id,
@@ -331,14 +331,14 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
     if (!reef) throw new Error("demo reef trip missing");
-    const [seated, waiting] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Ines Seated", email: "ines@example.com" },
-        { shopId: shop.id, fullName: "Omar Waiting", email: "omar@example.com" },
-      ])
-      .returning();
-    if (!seated || !waiting) throw new Error("could not seed people");
+    const seated = await insertPerson(db, shop.id, {
+      fullName: "Ines Seated",
+      email: "ines@example.com",
+    });
+    const waiting = await insertPerson(db, shop.id, {
+      fullName: "Omar Waiting",
+      email: "omar@example.com",
+    });
     const asked = {
       shopId: shop.id,
       tripId: reef.id,
@@ -359,12 +359,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
         askedAt: new Date("2020-02-01T00:00:00.000Z"),
       },
     ]);
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: reef.id,
-      personId: seated.id,
-    });
+    await insertBooking(db, { shopId: shop.id, tripId: reef.id, personId: seated.id });
 
     const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);

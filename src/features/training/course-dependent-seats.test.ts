@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, peopleWithRemoved, tripAssignments } from "@/db/schema/index";
+import { bookings, courses } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson, insertTripAssignment } from "@/test/rows";
 import { chartersRelyingOnCourseSeats } from "./course-dependent-seats";
 
 const ctx = fileScopedShopContext();
@@ -26,22 +27,23 @@ let seq = 0;
 
 async function verifiedOpenWaterDiver(db: AppDb, shopId: string) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Student ${seq}`, email: `carried-${seq}@example.com` })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("person insert failed");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: person.id,
-    kind: "level",
-    shopId,
-    personId: person.id,
-    agency: "padi",
-    level: "open_water",
-    identifier: `OW-CARRY-${seq}`,
-    status: "verified",
+  const person = await insertPerson(db, shopId, {
+    fullName: `Student ${seq}`,
+    email: `carried-${seq}@example.com`,
   });
+  await insertCard(
+    db,
+    { shopId, personId: person.id },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: person.id,
+      kind: "level",
+      agency: "padi",
+      level: "open_water",
+      identifier: `OW-CARRY-${seq}`,
+      status: "verified",
+    },
+  );
   return person.id;
 }
 
@@ -67,9 +69,11 @@ async function advancedSession(db: AppDb, shopId: string, startsAt: number) {
     entry.roles.includes("instructor"),
   );
   if (!instructor) throw new Error("seeded instructor missing");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shopId, tripId: session.id, personId: instructor.person.id });
+  await insertTripAssignment(db, {
+    shopId: shopId,
+    tripId: session.id,
+    personId: instructor.person.id,
+  });
   return session;
 }
 

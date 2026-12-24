@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordGearService } from "@/db/gear/gear-service";
-import { cards, gearReservations, shops } from "@/db/schema/index";
+import { gearReservations, shops } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
+import { insertCard } from "@/test/rows";
 import {
   heldBy,
   insertShop,
@@ -28,16 +29,18 @@ import { correctCounterTankFill } from "./gear-counter-rentals";
 
 async function nitroxDiver(db: AppDb, shopId: string, name = "Nitrox Nia") {
   const diver = await person(db, shopId, name);
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: diver.id,
-    kind: "nitrox",
-    shopId,
-    personId: diver.id,
-    agency: "padi",
-    identifier: `EAN-${diver.id.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId, personId: diver.id },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: diver.id,
+      kind: "nitrox",
+      agency: "padi",
+      identifier: `EAN-${diver.id.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
   return diver;
 }
 

@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { peopleWithRemoved, shops } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
+import { insertShop } from "@/test/rows";
 import { previewContactImportMatches } from "./preview";
 
 const ctx = fileScopedShopContext();
@@ -35,10 +36,11 @@ describe("import roster match preview", () => {
   });
   it("never reports a match held by another tenant", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ slug: "other-import-preview", name: "Other", timezone: "America/New_York" })
-      .returning();
+    const other = await insertShop(db, {
+      slug: "other-import-preview",
+      name: "Other",
+      timezone: "America/New_York",
+    });
     await createPerson(db, {
       shopId: other.id,
       fullName: "Other",

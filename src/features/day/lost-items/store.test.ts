@@ -9,6 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { text } from "@/test/narrow";
+import { insertShop } from "@/test/rows";
 import {
   listOpenLostItems,
   listTripLostItems,
@@ -86,15 +87,11 @@ async function sailedWithSeat(
 
 async function otherShop(db: AppDb) {
   seq += 1;
-  const [row] = await db
-    .insert(shops)
-    .values({
-      name: "Coral Ledge Divers",
-      slug: `coral-ledge-lost-${seq}`,
-      timezone: "America/New_York",
-    })
-    .returning({ id: shops.id });
-  if (!row) throw new Error("second shop not inserted");
+  const row = await insertShop(db, {
+    name: "Coral Ledge Divers",
+    slug: `coral-ledge-lost-${seq}`,
+    timezone: "America/New_York",
+  });
   return row;
 }
 

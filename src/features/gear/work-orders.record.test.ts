@@ -12,10 +12,6 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  userAccounts,
   workOrderCare,
   workOrderLines,
   workOrders,
@@ -24,6 +20,7 @@ import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { addWorkOrderLine, deleteWorkOrderLine, editWorkOrderLine } from "./work-order-lines";
 import { getWorkOrderDetail, listWorkOrdersForPerson } from "./work-order-reads";
 import { recordWorkOrderWork } from "./work-order-work-done";
@@ -49,11 +46,11 @@ const TODAY = "2026-10-08";
  */
 async function workOrderShopContext() {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Work Order Divers", slug: "work-order-test", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("work order test shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Work Order Divers",
+    slug: "work-order-test",
+    timezone: "America/New_York",
+  });
   return { db, shop };
 }
 
@@ -69,9 +66,7 @@ async function diver(db: AppDb, shopId: string, fullName: string) {
 
 /** A member of the shop's staff — the only kind of person a ticket may be handed to. */
 async function staff(db: AppDb, shopId: string, fullName: string, role: Role = "instructor") {
-  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!person) throw new Error("staff insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role });
+  const person = await insertPerson(db, shopId, { fullName, roles: [role] });
   return person;
 }
 
@@ -79,12 +74,7 @@ async function staff(db: AppDb, shopId: string, fullName: string, role: Role = "
 async function erased(db: AppDb, shopId: string, personId: string) {
   // Erasure is owner-only and checks for a live account, as it does in the app.
   const owner = await staff(db, shopId, "Olu Owner", "owner");
-  await db.insert(userAccounts).values({
-    personId: owner.id,
-    email: `owner.${owner.id}@example.com`,
-    hashedPassword: "x",
-    status: "active",
-  });
+  await insertUserAccount(db, owner.id, { email: `owner.${owner.id}@example.com` });
   const outcome = await anonymizeDiver(db, { shopId, personId, actorPersonId: owner.id });
   if (!outcome.ok) throw new Error(`erase refused: ${outcome.reason}`);
 }
@@ -675,11 +665,11 @@ describe("parts and labor", () => {
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
     const ticket = await customerTicket(db, shop.id, maya.id, piece.id);
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-work-orders-4", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-work-orders-4",
+      timezone: "America/New_York",
+    });
     expect(
       await addWorkOrderLine(db, {
         shopId: rival.id,
@@ -813,11 +803,11 @@ describe("the board", () => {
     const maya = await diver(db, shop.id, "Maya Pressure");
     const piece = await customerPiece(db, shop.id, maya.id);
     await customerTicket(db, shop.id, maya.id, piece.id);
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-work-orders-5", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-work-orders-5",
+      timezone: "America/New_York",
+    });
     expect((await workOrderBoard(db, rival.id, { todayLocal: TODAY })).groups).toEqual([]);
     expect(await listWorkOrdersForPerson(db, rival.id, maya.id, { todayLocal: TODAY })).toEqual([]);
   });

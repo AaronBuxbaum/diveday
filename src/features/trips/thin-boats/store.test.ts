@@ -7,10 +7,11 @@ import {
   peopleWithRemoved,
   shops,
   tripDives,
-  tripsWithDeleted,
+  type tripsWithDeleted,
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { listThinBoats } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -25,17 +26,13 @@ describe("listThinBoats", () => {
       extra: Partial<typeof tripsWithDeleted.$inferInsert> = {},
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
-      const [row] = await db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: shop.id,
-          title,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-          capacity: 4,
-          ...extra,
-        })
-        .returning();
+      const row = await insertTrip(db, shop.id, {
+        title,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+        capacity: 4,
+        ...extra,
+      });
       return row;
     };
     const far = await insert("Thin far boat", 13);
@@ -97,17 +94,13 @@ describe("listThinBoats", () => {
       extra: Partial<typeof tripsWithDeleted.$inferInsert>,
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
-      const [row] = await db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: shop.id,
-          title,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-          capacity: 4,
-          ...extra,
-        })
-        .returning();
+      const row = await insertTrip(db, shop.id, {
+        title,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+        capacity: 4,
+        ...extra,
+      });
       await db.insert(tripDives).values({ tripId: row.id, diveNumber: 1, diveSiteId: site.id });
       return row;
     };

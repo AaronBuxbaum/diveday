@@ -12,6 +12,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertTripAssignment } from "@/test/rows";
 import { readCrewThanks, ruleCrewThanks } from "./crew-thanks";
 import { crewThanksChoice } from "./crew-thanks-choice";
 import { readReviewsAwaitingModeration } from "./reviews/moderation";
@@ -303,13 +304,11 @@ describe("thanks to the crew (loop 5, row 6)", () => {
   // line and its pointer where they are.
   it("keeps the diver's words when the crew member they thank is erased (issue #3913)", async () => {
     const { db, shop, tripId, bookingIds, ownerId } = await reviewContext();
-    const [crew] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Keiko Thanked" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!crew) throw new Error("crew insert failed");
-    await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
-    await db.insert(tripAssignments).values({ shopId: shop.id, tripId, personId: crew.id });
+    const crew = await insertPerson(db, shop.id, {
+      fullName: "Keiko Thanked",
+      roles: ["divemaster"],
+    });
+    await insertTripAssignment(db, { shopId: shop.id, tripId, personId: crew.id });
     await submitTripReview(db, {
       bookingId: bookingIds[0],
       rating: 5,
@@ -320,7 +319,7 @@ describe("thanks to the crew (loop 5, row 6)", () => {
     });
     // Offboarded first: a staff member is never erased while they hold a staff role.
     await db.delete(personRoles).where(eq(personRoles.personId, crew.id));
-    await db.insert(personRoles).values({ personId: crew.id, role: "diver" });
+    await insertRoles(db, crew.id, "diver");
     expect(
       await anonymizeDiver(db, { shopId: shop.id, personId: crew.id, actorPersonId: ownerId }),
     ).toMatchObject({ ok: true });

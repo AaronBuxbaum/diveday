@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { shopBackupDestinations, shops } from "@/db/schema";
+import { shopBackupDestinations } from "@/db/schema";
 import { openSecret } from "@/lib/platform/secret-box";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   backupEndpointRefusal,
   disconnectShopBackupDestination,
@@ -30,11 +31,11 @@ const DESTINATION = {
 /** A shop with no seeded backup rows, so first-save semantics are testable. */
 async function bareShopContext() {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Shop", slug: "bare-shop-backup-test", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("bare shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Bare Shop",
+    slug: "bare-shop-backup-test",
+    timezone: "UTC",
+  });
   return { db, shop };
 }
 
@@ -225,11 +226,11 @@ describe("disconnectShopBackupDestination", () => {
 
   it("touches only the named shop's destination", async () => {
     const { db, shop } = await bareShopContext();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-shop-backup-test", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other",
+      slug: "other-shop-backup-test",
+      timezone: "UTC",
+    });
     await recordShopBackupDestination(db, { shopId: shop.id, ...DESTINATION }, { key: KEY });
     await recordShopBackupDestination(db, { shopId: other.id, ...DESTINATION }, { key: KEY });
 

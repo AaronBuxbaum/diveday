@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { howItWentEmail } from "@/lib/messages/notifications/how-it-went-email";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { readHowItWentEmailChoice, sendDueHowItWentEmails, setHowItWentEmailChoice } from "./email";
 
 /**
@@ -48,16 +49,13 @@ async function departure(endedAgo: number, opts: { counted?: boolean } = {}) {
   });
   if (!trip) throw new Error("trip insert failed");
   const [staff] = await listStaff(db, shop.id);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Ana Ruiz" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Ana Ruiz" });
   if (!staff || !person) throw new Error("fixture people missing");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-    .returning();
-  if (!booking) throw new Error("booking insert failed");
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   if (opts.counted !== false) {
     await seedRollCallEvidence(db, {
       shopId: shop.id,

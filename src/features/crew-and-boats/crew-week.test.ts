@@ -1,16 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  peopleWithRemoved,
-  shops,
-  staffShifts,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { shops, staffShifts, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { CREW_WEEK_LINES, crewWeekFor } from "./crew-week";
 
 /** Far past the seeded demo's own crew calendar, so its departures never interleave. */
@@ -19,12 +14,11 @@ const OFFSET_MS = 200 * 24 * HOUR_MS;
 const ctx = fileScopedShopContext();
 
 async function seatDiver(db: AppDb, shopId: string, tripId: string, tag: string) {
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Aboard ${tag}`, email: `crew-week-${tag}@example.com` })
-    .returning();
-  if (!diver) throw new Error("failed to insert diver");
-  await db.insert(bookings).values({ bookedAs: "diver", shopId, tripId, personId: diver.id });
+  const diver = await insertPerson(db, shopId, {
+    fullName: `Aboard ${tag}`,
+    email: `crew-week-${tag}@example.com`,
+  });
+  await insertBooking(db, { shopId, tripId, personId: diver.id });
 }
 
 async function departure(db: AppDb, shopId: string, title: string, hoursIn: number) {
@@ -140,11 +134,10 @@ describe("crewWeekFor", () => {
 
   it("reads nothing for somebody rostered on nothing", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Not crew", email: "crew-week-none@example.com" })
-      .returning();
-    if (!diver) throw new Error("failed to insert person");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Not crew",
+      email: "crew-week-none@example.com",
+    });
     expect(await crewWeekFor(db, { shopId: shop.id, personId: diver.id, ...window() })).toEqual([]);
   });
 

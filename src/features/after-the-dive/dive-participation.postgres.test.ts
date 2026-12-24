@@ -1,32 +1,22 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertBooking, insertPerson, insertRoles, insertUserAccount } from "@/test/rows";
 import { recordDiveParticipation } from "./dive-participation";
 
 describePostgres("recordDiveParticipation beside a seat move", () => {
   it("says the seat is gone, never a raw key error, when the seat moves while the note is written", async () => {
     const pg = await postgresTestDb();
     const shop = await raceShop(pg.db, "Note Reef");
-    const [staff, diver] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Crew Lead" },
-        { shopId: shop.id, fullName: "Sat Out Diver" },
-      ])
-      .returning();
-    if (!staff || !diver) throw new Error("people missing");
-    await pg.db.insert(personRoles).values({ personId: staff.id, role: "owner" });
-    await pg.db
-      .insert(userAccounts)
-      .values({ personId: staff.id, email: "crew@example.com", hashedPassword: "unused" });
+    const staff = await insertPerson(pg.db, shop.id, { fullName: "Crew Lead" });
+    const diver = await insertPerson(pg.db, shop.id, { fullName: "Sat Out Diver" });
+    await insertRoles(pg.db, staff.id, "owner");
+    await insertUserAccount(pg.db, staff.id, {
+      email: "crew@example.com",
+      hashedPassword: "unused",
+    });
     const [from, to] = await pg.db
       .insert(tripsWithDeleted)
       .values(
@@ -41,18 +31,11 @@ describePostgres("recordDiveParticipation beside a seat move", () => {
       )
       .returning();
     if (!from || !to) throw new Error("trips missing");
-    const [seat] = await pg.db
-      .insert(bookings)
-      .values({
-        shopId: shop.id,
-        tripId: from.id,
-        personId: diver.id,
-        status: "booked",
-        bookedAs: "diver",
-        participantType: "diver",
-      })
-      .returning();
-    if (!seat) throw new Error("seat missing");
+    const seat = await insertBooking(
+      pg.db,
+      { shopId: shop.id, tripId: from.id, personId: diver.id },
+      { status: "booked" },
+    );
 
     const move = await holdRowLock(
       pg,

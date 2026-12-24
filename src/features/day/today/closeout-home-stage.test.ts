@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { tripsWithDeleted as tripsTable } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { getDayCloseout } from "./closeout-reader";
 
 const HOUR = 60 * 60 * 1000;
@@ -21,19 +21,14 @@ it("settles a departure the return buffer still calls still out, once the crew t
 
   // Due back five minutes ago: `hasReturned` says no for another 55.
   const endsAt = new Date(nowMs() - 5 * 60 * 1000);
-  const [trip] = await db
-    .insert(tripsTable)
-    .values({
-      shopId: shop.id,
-      title: "Just In — Molasses & French",
-      startsAt: new Date(endsAt.getTime() - 4 * HOUR),
-      endsAt,
-      capacity: 12,
-      plannedDives: 2,
-      priceCents: 13000,
-    })
-    .returning();
-  if (!trip) throw new Error("fixture trip insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Just In — Molasses & French",
+    startsAt: new Date(endsAt.getTime() - 4 * HOUR),
+    endsAt,
+    capacity: 12,
+    plannedDives: 2,
+    priceCents: 13000,
+  });
 
   const before = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
   expect(before.departures.find((d) => d.tripId === trip.id)?.status).toBe("still_out");

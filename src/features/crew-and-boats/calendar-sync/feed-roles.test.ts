@@ -1,10 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
+import { capabilities } from "@/db/schema";
 import { setStaffAccountStatus, setStaffRoles } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { issueCalendarFeed, verifyCalendarFeed } from "./feed-store";
 
 /**
@@ -17,12 +18,11 @@ let seq = 0;
 
 async function makeStaff(db: AppDb, shopId: string, roles: Role[]) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Feed Staff ${seq}`, email: `feed.staff.${seq}@example.com` })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
+  const person = await insertPerson(db, shopId, {
+    fullName: `Feed Staff ${seq}`,
+    email: `feed.staff.${seq}@example.com`,
+    roles,
+  });
   return person.id;
 }
 
@@ -103,16 +103,9 @@ describe("a temporary disable", () => {
   it("keeps the feeds, which are refused while disabled and work again on a re-enable", async () => {
     const { db, shop } = ctx;
     const personId = await makeStaff(db, shop.id, ["manager"]);
-    const [account] = await db
-      .insert(userAccounts)
-      .values({
-        personId,
-        email: `feed.staff.${seq}@example.com`,
-        hashedPassword: "x",
-        status: "active",
-      })
-      .returning();
-    if (!account) throw new Error("account insert failed");
+    const account = await insertUserAccount(db, personId, {
+      email: `feed.staff.${seq}@example.com`,
+    });
     const feeds = await bothFeeds(db, shop.id, personId);
     const change = (status: "active" | "disabled") =>
       setStaffAccountStatus(db, {

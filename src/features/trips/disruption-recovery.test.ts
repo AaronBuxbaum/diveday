@@ -18,6 +18,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertUserAccount } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordRecoveryFollowUp } from "./disruption-recovery";
 
@@ -256,11 +257,9 @@ describe("explicit disruption recovery", () => {
       origin: "counter",
       roles: ["divemaster"],
     });
-    await db.insert(userAccounts).values({
-      personId: actor.id,
+    await insertUserAccount(db, actor.id, {
       email: "former-recovery@example.com",
       hashedPassword: "unused",
-      status: "active",
     });
     expect((await recordRecoveryFollowUp(db, { ...input, actorPersonId: actor.id })).ok).toBe(true);
     const before = await db

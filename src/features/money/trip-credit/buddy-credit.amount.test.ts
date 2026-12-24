@@ -2,16 +2,11 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import {
-  bookingReferrals,
-  bookings,
-  shops,
-  tripCreditEntries,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingReferrals, shops, tripCreditEntries } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { refusedBy } from "@/test/other-shop";
+import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantBuddyCredits } from "./buddy-credit";
 
@@ -27,20 +22,13 @@ async function referralBackYesterday() {
     origin: "counter",
   });
   const endsAt = new Date(nowDate().getTime() - 86_400_000);
-  const [past] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Yesterday's reef",
-      startsAt: new Date(endsAt.getTime() - 3 * 3_600_000),
-      endsAt,
-      capacity: 8,
-    })
-    .returning();
-  const [seat] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: past.id, personId: friend.id, bookedAs: "diver" })
-    .returning();
+  const past = await insertTrip(db, shop.id, {
+    title: "Yesterday's reef",
+    startsAt: new Date(endsAt.getTime() - 3 * 3_600_000),
+    endsAt,
+    capacity: 8,
+  });
+  const seat = await insertBooking(db, { shopId: shop.id, tripId: past.id, personId: friend.id });
   await db
     .insert(bookingReferrals)
     .values({ shopId: shop.id, bookingId: seat.id, referredByBookingId: booking.id });

@@ -1,15 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  bookings,
-  peopleWithRemoved,
-  recapPulses,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { bookings, peopleWithRemoved, recapPulses, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   getRecapPulseForBooking,
   listOpenRecapPulses,
@@ -347,11 +342,11 @@ describe("the shop's panel", () => {
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
     const [open] = await listOpenRecapPulses(db, shop.id);
 
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-pulse", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-pulse",
+      timezone: "UTC",
+    });
     // The composite key now refuses this row, so lift it for this transaction to probe the read.
     await db.execute(sql`set local session_replication_role = replica`);
     await db

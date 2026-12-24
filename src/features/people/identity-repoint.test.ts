@@ -11,7 +11,6 @@ import {
   lostItems,
   notificationSendQueue,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
@@ -23,6 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertPerson, insertShop } from "@/test/rows";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
@@ -41,11 +41,7 @@ let seq = 0;
 
 async function person(db: AppDb, shopId: string, fullName: string) {
   seq += 1;
-  const [row] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, email: `namesake-${seq}@example.com` })
-    .returning({ id: peopleWithRemoved.id });
-  if (!row) throw new Error("person insert failed");
+  const row = await insertPerson(db, shopId, { fullName, email: `namesake-${seq}@example.com` });
   return row.id;
 }
 
@@ -356,11 +352,11 @@ describe("repointHeldBooking", () => {
 
   it("refuses another shop's namesake", async () => {
     const { db, shop, bookingId, staff } = await namesakes();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-repoint", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-repoint",
+      timezone: "UTC",
+    });
     const elsewhere = await person(db, other.id, "Alex Kim");
 
     expect(
@@ -510,10 +506,11 @@ describe("repointHeldBooking", () => {
   // as the refusal, never as a thrown unique violation.
   it("answers a seat the pre-check missed as already on the departure", async () => {
     const { db, shop, second, bookingId, staff } = await namesakes();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Race Shop", slug: "race-shop-repoint", timezone: "UTC" })
-      .returning({ id: shops.id });
+    const other = await insertShop(db, {
+      name: "Race Shop",
+      slug: "race-shop-repoint",
+      timezone: "UTC",
+    });
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!other || !seat) throw new Error("setup failed");
     const { id: _id, ...copy } = seat;

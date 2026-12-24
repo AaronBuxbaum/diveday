@@ -6,16 +6,12 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
-  peopleWithRemoved,
-  personRoles,
   retentionPruneState,
-  shops,
   stripeWebhookEvents,
-  tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import { keysOf } from "@/lib/platform/typed-record";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertTrip, insertUserAccount } from "@/test/rows";
 import {
   initializeRetentionPruneState,
   PRUNE_ARMS,
@@ -177,36 +173,19 @@ describePostgres("durable retention reservations", () => {
 describePostgres("retention eligibility at mutation time", () => {
   it("preserves an owner's committed legal hold and its child evidence after candidate selection", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: "Retention Race",
-        slug: "retention-race",
-        timezone: "UTC",
-      })
-      .returning();
-    if (!shop) throw new Error("shop missing");
-    const [owner] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Owner",
-      })
-      .returning();
-    if (!owner) throw new Error("owner missing");
-    await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
-    await pg.db.insert(userAccounts).values({ personId: owner.id, email: "owner@example.com" });
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Incident departure",
-        capacity: 12,
-        startsAt: new Date("2018-01-01T08:00:00Z"),
-        endsAt: new Date("2018-01-01T12:00:00Z"),
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
+    const shop = await insertShop(pg.db, {
+      name: "Retention Race",
+      slug: "retention-race",
+      timezone: "UTC",
+    });
+    const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+    await insertUserAccount(pg.db, owner.id, { email: "owner@example.com" });
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Incident departure",
+      capacity: 12,
+      startsAt: new Date("2018-01-01T08:00:00Z"),
+      endsAt: new Date("2018-01-01T12:00:00Z"),
+    });
     const [report] = await pg.db
       .insert(incidentReports)
       .values({

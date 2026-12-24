@@ -19,6 +19,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 import { HOUR } from "./store.test-support";
 
@@ -586,7 +587,7 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values({ personId: staff.id, role: "diver" });
+    await insertRoles(db, staff.id, "diver");
 
     await expect(
       checkInBooking(db, {

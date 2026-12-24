@@ -17,6 +17,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertPerson, insertTrip } from "@/test/rows";
 import {
   awaitsTriage,
   diverReplyLanguage,
@@ -59,12 +60,10 @@ function answering(value: unknown) {
 }
 
 async function diverWithMessage(body: string, providerMessageId = `assist-${body.length}`) {
-  const [diver] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName: "Lena Vogel", email: "lena.vogel@example.org" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!diver) throw new Error("fixture insert failed");
-  await ctx.db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+  const diver = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: "Lena Vogel",
+    email: "lena.vogel@example.org",
+  });
   const recorded = await recordInboundMessage(ctx.db, {
     senderAuthenticated: true,
     shopId: ctx.shop.id,
@@ -397,8 +396,7 @@ describe("replyFacts", () => {
     // constraint ever goes, the clause still keeps a rehearsal out.
     await ctx.db.execute(sql`alter table trips drop constraint trips_rehearsal_is_private`);
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(tripsWithDeleted).values({
-      shopId: ctx.shop.id,
+    await insertTrip(ctx.db, ctx.shop.id, {
       title: "Public rehearsal run",
       startsAt: soon,
       endsAt: new Date(soon.getTime() + 3 * 60 * 60 * 1000),

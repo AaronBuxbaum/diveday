@@ -3,12 +3,13 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, diveSites, shops, tripsWithDeleted } from "@/db/schema/index";
+import { courses, diveSites, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { callable } from "@/test/callable";
 import { fileScopedShopContext } from "@/test/db";
 import { instance, record } from "@/test/narrow";
+import { insertShop } from "@/test/rows";
 import { publicRouteLookup } from "./public-route-existence";
 import type { PublicRouteQuery } from "./public-route-shape";
 
@@ -76,7 +77,7 @@ async function aDeparture(overrides: Partial<Parameters<typeof createTrip>[1]> =
 
 async function anotherShop(): Promise<string> {
   const slug = `other-shop-${randomUUID().slice(0, 8)}`;
-  await ctx.db.insert(shops).values({ name: "Other Shop", slug, timezone: "America/New_York" });
+  await insertShop(ctx.db, { name: "Other Shop", slug, timezone: "America/New_York" });
   return slug;
 }
 

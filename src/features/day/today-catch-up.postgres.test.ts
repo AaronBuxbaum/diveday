@@ -1,16 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordDeskLine } from "@/db/platform/operations";
-import {
-  activityEvents,
-  peopleWithRemoved,
-  todayReadMarkEvents,
-  todayReadMarks,
-} from "@/db/schema/index";
+import { activityEvents, todayReadMarkEvents, todayReadMarks } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertPerson } from "@/test/rows";
 import {
   acknowledgeTodayCatchUp,
   initializeTodayCatchUp,
@@ -23,11 +19,7 @@ describePostgres("Today catch-up on PostgreSQL", () => {
   async function fixture() {
     const pg = await postgresTestDb();
     const shop = await raceShop(pg.db);
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Reader" })
-      .returning();
-    if (!person) throw new Error("reader missing");
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Reader" });
     const trip = await createTrip(pg.db, {
       shopId: shop.id,
       title: "Today boat",
@@ -47,10 +39,7 @@ describePostgres("Today catch-up on PostgreSQL", () => {
   it("rejects acknowledgement links between different shops", async () => {
     const a = await fixture();
     const shopB = await raceShop(a.pg.db);
-    const [readerB] = await a.pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shopB.id, fullName: "Reader B" })
-      .returning();
+    const readerB = await insertPerson(a.pg.db, shopB.id, { fullName: "Reader B" });
     const tripB = await createTrip(a.pg.db, {
       shopId: shopB.id,
       title: "Other boat",
