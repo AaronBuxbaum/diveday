@@ -21,7 +21,9 @@ const NO_LINES = new Set();
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isLine = (value) => Number.isSafeInteger(value) && value > 0;
-const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+// V8 can count an `if` fewer times than its body after an `await`, so the reporter's subtraction
+// for the missing `else` goes below zero. That proves nothing ran, and reads as untested.
+const isCount = (value) => Number.isSafeInteger(value);
 
 function repositoryPath(key) {
   const at = key.replaceAll("\\", "/").lastIndexOf("/src/");

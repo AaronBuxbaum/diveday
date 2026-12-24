@@ -44,11 +44,22 @@ describe("a safety file's branches", () => {
     { branchMap: {} },
     { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: {} },
     { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: [1, 2] } },
-    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: [-1] } },
+    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: [0.5] } },
     { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: ["1"] } },
     { branchMap: { 0: { locations: [at(1)] } }, b: { 0: [1] } },
   ])("refuses malformed branch data %j", (bad) => {
     expect(() => branchesByFile({ [FILE]: bad })).toThrow(FILE);
+  });
+
+  it("reads a missing else counted below zero as untested", () => {
+    const entry = {
+      branchMap: { 0: { loc: at(4), locations: [at(4), { start: {}, end: {} }] } },
+      b: { 0: [10, -4] },
+    };
+    expect(branchesByFile({ [FILE]: entry }).get(FILE)).toEqual([
+      { opens: 4, line: 4, ran: true },
+      { opens: 4, line: 4, ran: false },
+    ]);
   });
 
   it("refuses an untested branch on a line the change touched", () => {
