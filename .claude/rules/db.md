@@ -81,11 +81,11 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*` (`check:db-mocks`); a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
-- **A column that references `people` gets one row in `src/db/people/person-columns.ts`**: its kind, what a
+- **A column that references `people` gets one entry in its table's `people` facts (`src/db/schema/facts/`)**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a
   diver's own export reads it as theirs by person id (`export`: `own` or `withheld` with a reason;
-  a `subject` states it, a withheld `crew` row says why; reads by booking id are outside it). A plain `delete` needs no statement in `anonymize.ts`: the registry runs it.
-  `person-columns.test.ts` fails with the column's name until it has a row,
+  a `subject` states it, a withheld `crew` row says why; reads by booking id are outside it). A plain `delete` needs no statement in `anonymize.ts`: the registry (`src/db/people/person-columns.ts`, read off the facts) runs it.
+  `tsc` fails with the column's name until it has an entry (`person-columns.test.ts` for a name that says no person),
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
   `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the

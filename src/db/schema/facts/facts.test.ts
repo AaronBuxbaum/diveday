@@ -12,12 +12,12 @@ function personColumnsOf(table: PgTable): string[] {
     getTableConfig(table).foreignKeys.flatMap((key) => {
       const { columns, foreignTable, foreignColumns } = key.reference();
       return foreignTable === peopleWithRemoved
-        ? columns.filter((_, at) => foreignColumns[at] === peopleWithRemoved.id)
+        ? columns.flatMap(({ name }, at) => (foreignColumns[at]?.name === "id" ? [name] : []))
         : [];
     }),
   );
   return Object.entries(getColumns(table))
-    .filter(([, column]) => referencing.has(column) || column.name.endsWith("person_id"))
+    .filter(([, column]) => referencing.has(column.name) || column.name.endsWith("person_id"))
     .map(([key]) => key);
 }
 
@@ -54,6 +54,7 @@ describe("table facts", () => {
     type Actor = People["notedByPersonId"];
 
     expectTypeOf<keyof People>().toEqualTypeOf<"personId" | "notedByPersonId" | "checkedBy">();
+    expectTypeOf<Omit<People, "notedByPersonId">>().not.toExtend<People>();
     expectTypeOf<{ retention: "window"; export: "file" }>().not.toExtend<Stated>();
     expectTypeOf<{ kind: "actor"; merge: "leave"; why: string }>().toExtend<Actor>();
     expectTypeOf<{ kind: "actor"; merge: "leave" }>().not.toExtend<Actor>();
