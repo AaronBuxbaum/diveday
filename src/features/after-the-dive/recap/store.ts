@@ -244,8 +244,162 @@ export async function getRecapPageData(
   return state.kind === "recap" ? state.data : null;
 }
 
+// Only a verified card this shop issued from this departure is this session's credential.
+function sessionCertificationsFor(db: AppDb, row: RecapRow) {
+  return row.tripCourseId
+    ? db
+        .select({ level: levelCardLevel, issuedAt: cards.issuedByShopAt })
+        .from(cards)
+        .where(
+          and(
+            eq(cards.shopId, row.shopId),
+            eq(cards.kind, "level"),
+            eq(cards.personId, row.personId),
+            eq(cards.issuedFromTripId, row.tripId),
+            isNotNull(cards.issuedByShopAt),
+            eq(cards.status, "verified"),
+            isNull(cards.deletedAt),
+          ),
+        )
+        .orderBy(...unshownOrder(desc(cards.issuedByShopAt), desc(cards.id)))
+        .limit(1)
+    : Promise.resolve([]);
+}
+
+function nextStepAuthorsFor(db: AppDb, row: RecapRow) {
+  return row.courseNextStep && row.courseNextStepByPersonId
+    ? db
+        .select({
+          publicName: peopleWithRemoved.crewPublicName,
+          consentAt: peopleWithRemoved.crewPublicConsentAt,
+        })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.id, row.courseNextStepByPersonId),
+            eq(peopleWithRemoved.shopId, row.shopId),
+          ),
+        )
+        .limit(1)
+    : Promise.resolve([]);
+}
+
+type RecapPlannedDives = Awaited<ReturnType<typeof listTripDives>>;
+type RecapLivedDives = Awaited<ReturnType<typeof listExecutedDives>>;
+
+function recapSites(dives: RecapPlannedDives): RecapSite[] {
+  const sites: RecapSite[] = [];
+  const seen = new Set<string>();
+  for (const { diveSite } of dives) {
+    if (!diveSite || seen.has(diveSite.name)) continue;
+    seen.add(diveSite.name);
+    sites.push({ name: diveSite.name });
+  }
+  return sites;
+}
+
+async function recapFieldGuide(db: AppDb, shopId: string, dives: RecapPlannedDives) {
+  // Sites only: depth, time and conditions are the diver's to write and a divemaster's to countersign.
+  // Grouped per site: the guide is a statement about a place, not this dive.
+  const guides = await listSiteFieldGuides(
+    db,
+    shopId,
+    dives.flatMap(({ diveSite }) => (diveSite ? [diveSite.id] : [])),
+  );
+  const namedSites = new Set<string>();
+  const fieldGuide: RecapPageData["fieldGuide"] = [];
+  for (const { diveSite } of dives) {
+    if (!diveSite || namedSites.has(diveSite.id)) continue;
+    namedSites.add(diveSite.id);
+    const rows = guides.get(diveSite.id);
+    if (!rows?.length) continue;
+    fieldGuide.push({
+      siteName: diveSite.name,
+      rows: rows.map((creature) => ({ id: creature.id, catalogSlug: creature.catalogSlug })),
+    });
+  }
+  return fieldGuide;
+}
+
+function recapObservedSpecies(
+  row: RecapRow,
+  livedDives: RecapLivedDives,
+  tappedSightings: Awaited<ReturnType<typeof listTripSightings>>,
+): string[] {
+  // First mention wins: a keepsake line, not a tally. The dive log leads (it is ordered), then the
+  // rail taps most-seen first; the same claim from two surfaces is named once.
+  const observedSpecies: string[] = [];
+  const logged = row.sightingsEnabled
+    ? [...livedDives].sort((a, b) => a.executed.diveNumber - b.executed.diveNumber)
+    : [];
+  for (const { executed } of logged) {
+    const entries = executed.observedSpeciesEntries ?? [];
+    const species = entries.length
+      ? entries.map((entry) => entry.slug ?? (entry.name ? `custom:${entry.name}` : null))
+      : [executed.observedSpeciesSlug];
+    for (const item of species)
+      if (item && !observedSpecies.includes(item)) observedSpecies.push(item);
+  }
+  for (const tapped of row.sightingsEnabled ? tappedSightings : []) {
+    if (!observedSpecies.includes(tapped.speciesSlug)) observedSpecies.push(tapped.speciesSlug);
+  }
+  return observedSpecies;
+}
+
+function recapShop(row: RecapRow): RecapPageData["shop"] {
+  return {
+    id: row.shopId,
+    name: row.shopName,
+    slug: row.slug,
+    logoUrl: row.logoUrl,
+    timezone: row.timezone,
+    defaultLocale: row.defaultLocale,
+    contactEmail: row.contactEmail,
+    contactPhone: row.contactPhone,
+    reviewUrl: row.reviewUrl,
+    reviewsEnabled: row.reviewsEnabled,
+    buddyLinksEnabled: row.buddyLinksEnabled,
+    diverPhotosEnabled: row.diverPhotosEnabled,
+    coursesEnabled: row.coursesEnabled,
+    divePackagesEnabled: row.divePackagesEnabled,
+    depthUnit: row.depthUnit,
+    temperatureUnit: row.temperatureUnit,
+    brandColor: row.brandColor,
+    brandDisplayFont: row.brandDisplayFont,
+  };
+}
+
+function recapCourse(
+  row: RecapRow,
+  trip: { course: { title: string } | null },
+  sessionCertifications: Awaited<ReturnType<typeof sessionCertificationsFor>>,
+  nextStepAuthors: Awaited<ReturnType<typeof nextStepAuthorsFor>>,
+): RecapPageData["course"] {
+  const sessionCertification = sessionCertifications[0] ?? null;
+  const nextStepWords = row.courseNextStep?.trim() || null;
+  // Signed as `/ready` signs it (`courseNextStepForBooking`): the crew public
+  // name the instructor consented to show divers, never `full_name`. No
+  // consent keeps the words and drops the name.
+  const nextStepAuthorRow = nextStepAuthors[0];
+  const nextStepAuthor =
+    (nextStepAuthorRow?.consentAt && nextStepAuthorRow.publicName?.trim()) || null;
+  return trip.course
+    ? {
+        title: trip.course.title,
+        // The words stand only under one of this shop's own people.
+        nextStep:
+          nextStepWords && nextStepAuthorRow
+            ? { words: nextStepWords, byName: nextStepAuthor }
+            : null,
+        certification:
+          sessionCertification?.issuedAt && sessionCertification.level
+            ? { level: sessionCertification.level, issuedAt: sessionCertification.issuedAt }
+            : null,
+      }
+    : null;
+}
+
 /** Read before the gate answers and discarded when closed; Stripe is asked only once open. */
-// length-ok: over the limit when the rule was set
 async function loadRecapPageData(
   db: AppDb,
   row: RecapRow,
@@ -316,40 +470,8 @@ async function loadRecapPageData(
     }),
     getShopStripeAccount(db, row.shopId),
     getLatestTipForBooking(db, row.shopId, bookingId),
-    // Only a verified card this shop issued from this departure is this session's credential.
-    row.tripCourseId
-      ? db
-          .select({ level: levelCardLevel, issuedAt: cards.issuedByShopAt })
-          .from(cards)
-          .where(
-            and(
-              eq(cards.shopId, row.shopId),
-              eq(cards.kind, "level"),
-              eq(cards.personId, row.personId),
-              eq(cards.issuedFromTripId, row.tripId),
-              isNotNull(cards.issuedByShopAt),
-              eq(cards.status, "verified"),
-              isNull(cards.deletedAt),
-            ),
-          )
-          .orderBy(...unshownOrder(desc(cards.issuedByShopAt), desc(cards.id)))
-          .limit(1)
-      : Promise.resolve([]),
-    row.courseNextStep && row.courseNextStepByPersonId
-      ? db
-          .select({
-            publicName: peopleWithRemoved.crewPublicName,
-            consentAt: peopleWithRemoved.crewPublicConsentAt,
-          })
-          .from(includingRemoved(peopleWithRemoved))
-          .where(
-            and(
-              eq(peopleWithRemoved.id, row.courseNextStepByPersonId),
-              eq(peopleWithRemoved.shopId, row.shopId),
-            ),
-          )
-          .limit(1)
-      : Promise.resolve([]),
+    sessionCertificationsFor(db, row),
+    nextStepAuthorsFor(db, row),
     listTripSightings(db, row.shopId, row.tripId),
     tripConservationFacts(db, row.shopId, row.tripId, now),
     dock,
@@ -360,51 +482,10 @@ async function loadRecapPageData(
   const dives = plannedDives.filter(({ dive }) => !satOut.has(dive.diveNumber));
   const livedDives = boatDives.filter(({ executed }) => !satOut.has(executed.diveNumber));
 
-  const sites: RecapSite[] = [];
-  const seen = new Set<string>();
-  for (const { diveSite } of dives) {
-    if (!diveSite || seen.has(diveSite.name)) continue;
-    seen.add(diveSite.name);
-    sites.push({ name: diveSite.name });
-  }
+  const sites = recapSites(dives);
 
-  // Sites only: depth, time and conditions are the diver's to write and a divemaster's to countersign.
-  // Grouped per site: the guide is a statement about a place, not this dive.
-  const guides = await listSiteFieldGuides(
-    db,
-    row.shopId,
-    dives.flatMap(({ diveSite }) => (diveSite ? [diveSite.id] : [])),
-  );
-  const namedSites = new Set<string>();
-  const fieldGuide: RecapPageData["fieldGuide"] = [];
-  for (const { diveSite } of dives) {
-    if (!diveSite || namedSites.has(diveSite.id)) continue;
-    namedSites.add(diveSite.id);
-    const rows = guides.get(diveSite.id);
-    if (!rows?.length) continue;
-    fieldGuide.push({
-      siteName: diveSite.name,
-      rows: rows.map((creature) => ({ id: creature.id, catalogSlug: creature.catalogSlug })),
-    });
-  }
-
-  // First mention wins: a keepsake line, not a tally. The dive log leads (it is ordered), then the
-  // rail taps most-seen first; the same claim from two surfaces is named once.
-  const observedSpecies: string[] = [];
-  const logged = row.sightingsEnabled
-    ? [...livedDives].sort((a, b) => a.executed.diveNumber - b.executed.diveNumber)
-    : [];
-  for (const { executed } of logged) {
-    const entries = executed.observedSpeciesEntries ?? [];
-    const species = entries.length
-      ? entries.map((entry) => entry.slug ?? (entry.name ? `custom:${entry.name}` : null))
-      : [executed.observedSpeciesSlug];
-    for (const item of species)
-      if (item && !observedSpecies.includes(item)) observedSpecies.push(item);
-  }
-  for (const tapped of row.sightingsEnabled ? tappedSightings : []) {
-    if (!observedSpecies.includes(tapped.speciesSlug)) observedSpecies.push(tapped.speciesSlug);
-  }
+  const fieldGuide = await recapFieldGuide(db, row.shopId, dives);
+  const observedSpecies = recapObservedSpecies(row, livedDives, tappedSightings);
 
   const diveRecord = compareDiveRecord(
     dives.map(({ dive, diveSite }) => ({
@@ -443,51 +524,10 @@ async function loadRecapPageData(
   });
   const crew = (crewMap.get(row.tripId) ?? []).map((c) => c.name);
 
-  const sessionCertification = sessionCertifications[0] ?? null;
-  const nextStepWords = row.courseNextStep?.trim() || null;
-  // Signed as `/ready` signs it (`courseNextStepForBooking`): the crew public
-  // name the instructor consented to show divers, never `full_name`. No
-  // consent keeps the words and drops the name.
-  const nextStepAuthorRow = nextStepAuthors[0];
-  const nextStepAuthor =
-    (nextStepAuthorRow?.consentAt && nextStepAuthorRow.publicName?.trim()) || null;
-
   const data: Omit<RecapPageData, "tip"> = {
     conservation,
-    shop: {
-      id: row.shopId,
-      name: row.shopName,
-      slug: row.slug,
-      logoUrl: row.logoUrl,
-      timezone: row.timezone,
-      defaultLocale: row.defaultLocale,
-      contactEmail: row.contactEmail,
-      contactPhone: row.contactPhone,
-      reviewUrl: row.reviewUrl,
-      reviewsEnabled: row.reviewsEnabled,
-      buddyLinksEnabled: row.buddyLinksEnabled,
-      diverPhotosEnabled: row.diverPhotosEnabled,
-      coursesEnabled: row.coursesEnabled,
-      divePackagesEnabled: row.divePackagesEnabled,
-      depthUnit: row.depthUnit,
-      temperatureUnit: row.temperatureUnit,
-      brandColor: row.brandColor,
-      brandDisplayFont: row.brandDisplayFont,
-    },
-    course: trip.course
-      ? {
-          title: trip.course.title,
-          // The words stand only under one of this shop's own people.
-          nextStep:
-            nextStepWords && nextStepAuthorRow
-              ? { words: nextStepWords, byName: nextStepAuthor }
-              : null,
-          certification:
-            sessionCertification?.issuedAt && sessionCertification.level
-              ? { level: sessionCertification.level, issuedAt: sessionCertification.issuedAt }
-              : null,
-        }
-      : null,
+    shop: recapShop(row),
+    course: recapCourse(row, trip, sessionCertifications, nextStepAuthors),
     trip: {
       id: row.tripId,
       title: trip.title,
