@@ -2,7 +2,7 @@
 
 import { type RefObject, useRef } from "react";
 import { flushSync } from "react-dom";
-import type { WalkBeat } from "./HomeWalkthrough";
+import { markWalkBeat, type WalkBeat, walkList } from "@/components/walkthrough/walk-list";
 
 /** The gap between a beat and the one beside it while they slide, in pixels. */
 const SLIDE_GAP_PX = 24;
@@ -30,7 +30,7 @@ export function useWalkSwipe({
   beats: readonly WalkBeat[];
   go: (to: number) => void;
 }) {
-  const listEl = () => rootRef.current?.querySelector<HTMLElement>("[data-walk-list]") ?? null;
+  const listEl = () => walkList(rootRef.current);
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** The beat beside this one, drawn from the list's own markup, waiting just off to its side. */
@@ -65,16 +65,7 @@ export function useWalkSwipe({
     copy.setAttribute("aria-hidden", "true");
     copy.setAttribute("inert", "");
     copy.setAttribute("data-walk-phase", "before");
-    for (const item of copy.querySelectorAll("[data-walk-step]")) {
-      const current = item.getAttribute("data-walk-step") === to.step;
-      item.toggleAttribute("data-walk-current", current);
-      for (const frame of item.querySelectorAll("[data-walk-frame]")) {
-        frame.toggleAttribute(
-          "data-walk-frame-current",
-          current && frame.getAttribute("data-walk-frame") === to.frame,
-        );
-      }
-    }
+    markWalkBeat(copy, to);
     const style = copy.style;
     style.position = "absolute";
     style.left = `${el.offsetLeft}px`;

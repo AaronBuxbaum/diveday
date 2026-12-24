@@ -1,30 +1,21 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WalkBeat } from "@/components/walkthrough/walk-list";
 import { mustExist } from "@/lib/platform/must-exist";
+import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
-import { HomeWalkthrough, type WalkBeat } from "./HomeWalkthrough";
+import { HomeWalkthrough } from "./HomeWalkthrough";
 
 const BEATS: WalkBeat[] = [
   { step: "a", frame: "one", caption: "First" },
   { step: "b", frame: "one", caption: "Second" },
   { step: "b", frame: "two", caption: "Third" },
 ];
-const LABELS = {
-  label: "Walk",
-  position: "Step {n} of {total}",
-  pause: "Pause",
-  play: "Play",
-  previous: "Previous step",
-  next: "Next step",
-  goTo: "Go to step {n}",
-  hint: "Tap, swipe, or use the arrow keys.",
-};
-
 function setup() {
-  return render(
-    <HomeWalkthrough beats={BEATS} labels={LABELS}>
+  return renderDiver(
+    <HomeWalkthrough beats={BEATS}>
       <ol data-walk-list>
         <li data-walk-step="a">
           <div data-walk-frame="one" />
@@ -35,6 +26,8 @@ function setup() {
         </li>
       </ol>
     </HomeWalkthrough>,
+    "en-US",
+    ["marketing.home.walk"],
   );
 }
 
@@ -108,7 +101,7 @@ describe("the homepage walkthrough", () => {
   it("moves with the arrow keys and wraps around", () => {
     mockMotion(true);
     setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     fireEvent.keyDown(group, { key: "ArrowLeft" });
     expect(screen.getByText("Third")).toBeInTheDocument();
     fireEvent.keyDown(group, { key: "ArrowRight" });
@@ -118,7 +111,7 @@ describe("the homepage walkthrough", () => {
   it("moves on a swipe and on a tap of a screen, not on a tap elsewhere", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200 });
     fireEvent.pointerMove(group, { clientX: 100 });
@@ -139,7 +132,7 @@ describe("the homepage walkthrough", () => {
   it("moves on a finger swipe that leans a little up, and claims the sideways move", () => {
     mockMotion(true);
     setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     fireEvent.touchStart(group, { touches: [{ clientX: 200, clientY: 50 }] });
     const sideways = fireEvent.touchMove(group, { touches: [{ clientX: 120, clientY: 40 }] });
     fireEvent.touchEnd(group, { changedTouches: [{ clientX: 100, clientY: 38 }] });
@@ -150,7 +143,7 @@ describe("the homepage walkthrough", () => {
   it("never moves on or taps when a touch that began as a scroll drifts sideways", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     // Mostly down, then a long sideways drift: still the page scrolling.
     fireEvent.touchStart(frame, { touches: [{ clientX: 200, clientY: 50 }] });
@@ -175,7 +168,7 @@ describe("the homepage walkthrough", () => {
   it("follows a drag with the beat, moves on past the threshold and springs back short of it", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 170, clientY: 52 });
@@ -195,7 +188,7 @@ describe("the homepage walkthrough", () => {
   it("does not drag on a mostly vertical move, which is the page scrolling", () => {
     mockMotion(true);
     const { container } = setup();
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 190, clientY: 120 });
@@ -226,7 +219,7 @@ describe("the homepage walkthrough", () => {
       container.querySelector<HTMLElement>(
         "[data-walk-controls] ~ div > button > span > span:last-child",
       );
-    const group = screen.getByRole("group", { name: "Walk" });
+    const group = screen.getByRole("group", { name: "Follow one diver through a dive day" });
     act(() => void vi.advanceTimersByTime(10_350));
     const half = Number.parseFloat(fill()?.style.transform.replace("scaleX(", "") ?? "0");
     expect(half).toBeGreaterThan(0.4);
@@ -291,8 +284,8 @@ describe("the homepage walkthrough", () => {
       { ...mustExist(BEATS[0], "the first beat"), lead: 5_000 },
       ...BEATS.slice(1),
     ];
-    const { container } = render(
-      <HomeWalkthrough beats={longBeats} labels={LABELS}>
+    const { container } = renderDiver(
+      <HomeWalkthrough beats={longBeats}>
         <ol data-walk-list>
           <li data-walk-step="a">
             <div data-walk-frame="one" />
@@ -303,6 +296,8 @@ describe("the homepage walkthrough", () => {
           </li>
         </ol>
       </HomeWalkthrough>,
+      "en-US",
+      ["marketing.home.walk"],
     );
     const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     act(() => void vi.advanceTimersByTime(9_000));

@@ -57,7 +57,7 @@ export async function issueReturningDiverReceiptForBooking(
       },
     );
     const timedOut = new Promise<{ kind: "timed_out" }>((resolve) => {
-      // effect-ok: over the limit when the rule was set
+      // effect-ok: the deadline of a server-side write inside a server action, where no component exists to hold a hook
       budgetTimer = setTimeout(
         () => resolve({ kind: "timed_out" }),
         RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS,

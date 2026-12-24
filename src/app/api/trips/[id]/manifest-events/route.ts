@@ -175,11 +175,11 @@ export const GET = staffApiRoute<{ id: string }>({
         const unsubscribe = subscribeManifestEvents(shop.id, tripId, () => {
           send("event: manifest-changed\ndata: {}\n\n");
         });
-        // effect-ok: over the limit when the rule was set
+        // effect-ok: a server stream's heartbeat, cleared by `stop`; a route handler has no component to hold a hook
         const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
         // Wrapped, not passed as `stop` directly: `stop` is still the no-op
         // placeholder at this line and is reassigned below.
-        // effect-ok: over the limit when the rule was set
+        // effect-ok: ends this server stream at its age limit; a route handler has no component to hold a hook
         const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
         stop = () => {
           clearInterval(heartbeat);

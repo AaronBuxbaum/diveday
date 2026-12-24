@@ -6,10 +6,10 @@ import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 /** Start the SDK on idle, or immediately when the root error boundary needs it. */
 function whenIdle(run: () => void) {
   if (typeof window.requestIdleCallback === "function") {
-    // effect-ok: over the limit when the rule was set
+    // effect-ok: starts the SDK at module load, before React mounts anything that could hold a hook
     window.requestIdleCallback(run, { timeout: 4000 });
   } else {
-    // effect-ok: over the limit when the rule was set
+    // effect-ok: the same start, in a browser with no idle callback
     setTimeout(run, 1);
   }
 }
