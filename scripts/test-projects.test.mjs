@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import * as projects from "../src/test/projects.ts";
 import {
   classifyTestFile,
   isSourceGuard,
@@ -150,6 +152,43 @@ describe("partitionTestFiles", () => {
     expect(all).toContain("src/db/bookings/bookings.test.ts");
     expect(all.some((file) => file.includes("node_modules"))).toBe(false);
     for (const name of PROJECT_NAMES) expect(groups[name].length).toBeGreaterThan(0);
+  });
+});
+
+const HELPER = /^(?:import|export|\}) (?!type )[^;]*?["']@\/test\/([\w/-]+)["'];/gm;
+
+const FAKE_IMPORTS = Object.entries(projects).filter(([name]) => name.startsWith("imports"));
+
+function ownsModuleFakes(source) {
+  return FAKE_IMPORTS.some(([, imports]) => imports(source));
+}
+
+function helperSource(name) {
+  for (const extension of ["ts", "tsx"]) {
+    try {
+      return readFileSync(path.join(ROOT, `src/test/${name}.${extension}`), "utf8");
+    } catch {}
+  }
+  return "";
+}
+
+function helpersReach(source, seen = new Set()) {
+  return [...source.matchAll(HELPER)].some(([, name]) => {
+    if (seen.has(name)) return false;
+    seen.add(name);
+    const helper = helperSource(name);
+    return ownsModuleFakes(helper) || helpersReach(helper, seen);
+  });
+}
+
+describe("a helper that fakes modules", () => {
+  it("is imported only by tests that import the fake themselves, so its mocks load first", () => {
+    const files = Object.values(partitionTestFiles(ROOT)).flat();
+    const missing = files.filter((file) => {
+      const source = readFileSync(path.join(ROOT, file), "utf8");
+      return !ownsModuleFakes(source) && helpersReach(source);
+    });
+    expect(missing).toEqual([]);
   });
 });
 
