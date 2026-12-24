@@ -12,7 +12,7 @@ import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import { createPerson } from "@/db/people/people";
-import { freshEachTurn, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { cards, includingRemoved, people, peopleWithRemoved, shops } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
@@ -432,7 +432,7 @@ export async function commitContactImport(
           personId = inserted.id;
           summary.peopleCreated += 1;
         } catch (error) {
-          if (!isUniqueConstraintViolation(error)) throw error;
+          if (!violatesUniqueIndex(error, "people_shop_email_unique")) throw error;
           const [winner] = await freshEachTurn(
             tx
               .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })

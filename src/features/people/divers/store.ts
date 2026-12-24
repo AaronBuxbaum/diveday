@@ -26,7 +26,7 @@ import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { personSearchMatch } from "@/db/people/person-search";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
@@ -104,7 +104,7 @@ export async function createDiver(db: AppDb, input: NewDiver) {
       });
     });
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return null;
+    if (violatesUniqueIndex(error, "people_shop_email_unique")) return null;
     throw error;
   }
 }
@@ -283,7 +283,8 @@ export async function editDiver(
     // Same race as the check above, closed instead of just narrowed
     // (people_shop_email_unique, CR-008): a concurrent write claimed this
     // email between the read and this write.
-    if (isUniqueConstraintViolation(error)) return { ok: false, reason: "email_in_use" };
+    if (violatesUniqueIndex(error, "people_shop_email_unique"))
+      return { ok: false, reason: "email_in_use" };
     throw error;
   }
 }
@@ -357,7 +358,7 @@ export async function restoreDiver(db: AppDb, shopId: string, personId: string) 
       .returning({ id: peopleWithRemoved.id });
     return Boolean(person);
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return false;
+    if (violatesUniqueIndex(error, "people_shop_email_unique")) return false;
     throw error;
   }
 }

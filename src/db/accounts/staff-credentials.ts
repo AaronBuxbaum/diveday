@@ -1,6 +1,6 @@
 import { and, asc, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   people,
   peopleWithRemoved,
@@ -182,7 +182,7 @@ export async function createStaffCredential(
     // used to escape as a 500 on the staffing page. A refusal, like every
     // other write in this repo: caught, never pre-checked, so two concurrent
     // submits cannot both pass a lookup and race the insert.
-    if (isUniqueConstraintViolation(error)) return null;
+    if (violatesUniqueIndex(error, "staff_credentials_live_identity_unique")) return null;
     throw error;
   }
 }
@@ -294,7 +294,7 @@ export async function changeStaffCredential(
       return updated;
     });
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return null;
+    if (violatesUniqueIndex(error, "staff_credentials_live_identity_unique")) return null;
     throw error;
   }
 }

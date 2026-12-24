@@ -1,6 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import type { CertificationAgency } from "@/db/schema";
 import {
   bookings,
@@ -165,30 +164,25 @@ export async function issueShopCard<K extends CardKind>(
       .limit(1);
     if (existing) return null;
     const now = nowDate();
-    try {
-      const [row] = await tx
-        .insert(cards)
-        .values({
-          ...subjectColumns(input),
-          shopId: input.shopId,
-          personId: input.personId,
-          agency: agencyFromCourseAgency(course.agency),
-          identifier: null,
-          status: rule.issuedStatus,
-          issuedByShopAt: now,
-          issuedFromTripId: input.tripId,
-          issuedByPersonId,
-          // "Certified by {name} on {date}" reads these, so a pending card has none.
-          ...(rule.issuedStatus === "verified"
-            ? { reviewedAt: now, reviewedByPersonId: issuedByPersonId }
-            : undefined),
-        })
-        .returning();
-      return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
-    } catch (error) {
-      if (isUniqueConstraintViolation(error)) return null;
-      throw error;
-    }
+    const [row] = await tx
+      .insert(cards)
+      .values({
+        ...subjectColumns(input),
+        shopId: input.shopId,
+        personId: input.personId,
+        agency: agencyFromCourseAgency(course.agency),
+        identifier: null,
+        status: rule.issuedStatus,
+        issuedByShopAt: now,
+        issuedFromTripId: input.tripId,
+        issuedByPersonId,
+        // "Certified by {name} on {date}" reads these, so a pending card has none.
+        ...(rule.issuedStatus === "verified"
+          ? { reviewedAt: now, reviewedByPersonId: issuedByPersonId }
+          : undefined),
+      })
+      .returning();
+    return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
   });
 }
 

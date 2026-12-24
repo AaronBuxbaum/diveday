@@ -1,3 +1,4 @@
+import type { UniqueIndexName } from "@/db/platform/query-helpers";
 import type {
   Card,
   Certification,
@@ -39,6 +40,7 @@ type SightingFacts = Parameters<typeof needsCardSighting>[0];
 
 type CardRule<K extends CardKind> = {
   asCard: (card: Card) => CardOfKind[K];
+  liveNumberIndex: UniqueIndexName;
   /** Capture holds the person's row, so a merge or an erasure waits for the card. */
   createLocksPerson: boolean;
   /** Whether a pending card is confirmed only with the plastic in a staffer's hand. */
@@ -76,6 +78,7 @@ const plainSighting = ({ agency, identifier }: CardSighting) => ({
 export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   level: {
     asCard: asLevelCard,
+    liveNumberIndex: "cards_level_shop_agency_identifier_unique",
     createLocksPerson: true, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: isUnsightedSelfDeclaration,
     sighted: (sighting) => ({ ...plainSighting(sighting), level: sighting.level }),
@@ -89,6 +92,7 @@ export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   },
   specialty: {
     asCard: asSpecialtyCard,
+    liveNumberIndex: "cards_specialty_shop_agency_specialty_identifier_unique",
     createLocksPerson: false, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: needsCardSighting,
     sighted: plainSighting,
@@ -102,6 +106,7 @@ export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   },
   nitrox: {
     asCard: asNitroxCard,
+    liveNumberIndex: "cards_nitrox_shop_agency_identifier_unique",
     createLocksPerson: false, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: needsCardSighting,
     sighted: plainSighting,

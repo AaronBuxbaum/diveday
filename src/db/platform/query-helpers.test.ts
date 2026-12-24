@@ -10,6 +10,7 @@ import {
   isTransactionExecutor,
   queryAll,
   queryBatches,
+  UNIQUE_INDEX_NAMES,
   unshownOrder,
   violatesUniqueIndex,
 } from "./query-helpers";
@@ -48,7 +49,24 @@ describe("reading a failed query's SQLSTATE", () => {
     const error = wrappedDriverError({ code: "23505", constraint: "dive_sites_shop_name_unique" });
     expect(violatesUniqueIndex(error, "dive_sites_shop_name_unique")).toBe(true);
     expect(violatesUniqueIndex(error, "people_shop_email_unique")).toBe(false);
-    expect(violatesUniqueIndex(wrappedDriverError({ code: "23503" }), "anything")).toBe(false);
+    expect(
+      violatesUniqueIndex(error, "people_shop_email_unique", "dive_sites_shop_name_unique"),
+    ).toBe(true);
+    expect(
+      violatesUniqueIndex(
+        wrappedDriverError({ code: "23503", constraint: "people_shop_email_unique" }),
+        "people_shop_email_unique",
+      ),
+    ).toBe(false);
+  });
+
+  it("names only unique indexes the migrated schema has", async () => {
+    const db = await unseededTestDb();
+    const { rows } = await db.execute<{ indexname: string }>(
+      sql`select indexname from pg_indexes where schemaname = 'public' and indexdef like 'CREATE UNIQUE%'`,
+    );
+    const live = new Set(rows.map((row) => row.indexname));
+    expect(UNIQUE_INDEX_NAMES.filter((name) => !live.has(name))).toEqual([]);
   });
 });
 

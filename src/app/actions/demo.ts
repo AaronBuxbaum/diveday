@@ -10,6 +10,7 @@ import { getDb } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
 import { demoRoleEmail } from "@/db/people/people";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { resetDemoSchedule } from "@/db/seed";
 import { dismissDemoStarts, getShopBySlug } from "@/db/shop-setup/shops";
 import {
@@ -38,7 +39,6 @@ import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
-import { fieldOf } from "@/lib/platform/unknown-value";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { eventSource } from "@/lib/reports/funnel";
 import { nowDate } from "@/lib/time/clock";
@@ -148,7 +148,7 @@ export const enterDemoAction = definePublicAction({
     const timing = createDemoEntryTiming(runtimeMode().e2eHarness);
     const db = await getDb();
     timing?.mark("entry.preflight");
-    // Retry once on the astronomically-rare generated-slug/email collision (23505) so it degrades to
+    // Retry once on the astronomically-rare generated-slug/email collision so it degrades to
     // a fresh identity rather than a 500. createDemoShop never redirects, so nothing here swallows a
     // NEXT_REDIRECT.
     let minted: { slug: string; ownerEmail: string } | null = null;
@@ -158,8 +158,8 @@ export const enterDemoAction = definePublicAction({
       } catch (err) {
         // Protected evidence leaves no safe slot to mint.
         if (err instanceof DemoSightingCleanupBlocked) break;
-        const isUniqueViolation = fieldOf(err, "code") === "23505";
-        if (attempt === 0 && isUniqueViolation) continue;
+        const taken = violatesUniqueIndex(err, "shops_slug_key", "user_accounts_email_unique");
+        if (attempt === 0 && taken) continue;
         throw err;
       }
     }
