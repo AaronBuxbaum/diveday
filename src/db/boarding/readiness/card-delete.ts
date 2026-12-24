@@ -1,5 +1,4 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
-import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -9,6 +8,8 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import { publishManifestEventsForPerson } from "../manifest-events";
+import type { CardKind } from "./card-rules";
 
 /**
  * **A card's Delete, serialized with the seats that read it**.
@@ -31,10 +32,10 @@ import { nowDate } from "@/lib/time/clock";
  * Only departures that have not ended: an undo is for the seat just taken off,
  * and a boat that has come home takes nobody back.
  */
-export async function softDeleteCard(
+export async function deleteCard(
   db: AppDb,
   input: {
-    kind: "level" | "specialty" | "nitrox";
+    kind: CardKind;
     shopId: string;
     certificationId: string;
     deletedByPersonId: string;

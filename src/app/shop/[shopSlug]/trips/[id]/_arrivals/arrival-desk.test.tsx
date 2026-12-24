@@ -3,7 +3,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
-import { createCertification } from "@/db/boarding/readiness";
+import { createCard } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { bookings, cards, lostItems, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
@@ -161,7 +161,8 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
         deletedAt: seat.now,
       })
       .where(and(eq(cards.kind, "level"), eq(cards.personId, seat.personId)));
-    await createCertification(seat.db, {
+    await createCard(seat.db, {
+      kind: "level",
       shopId: seat.shop.id,
       personId: seat.personId,
       agency: "padi",

@@ -255,6 +255,7 @@ export const notificationSendQueue = pgTable(
     recoveryAttempts: integer("recovery_attempts").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull(),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    lockToken: uuid("lock_token"),
     providerMessageId: text("provider_message_id"),
     httpStatus: integer("http_status"),
     errorCode: text("error_code"),

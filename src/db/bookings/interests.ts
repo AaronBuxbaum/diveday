@@ -79,6 +79,8 @@ export type DepartureAskOutcome =
       personName?: string;
     };
 
+const WAITING_AGAIN_AFTER_AN_EARLIER_INVITE = { askedBy: "diver", offeredAt: null } as const;
+
 /**
  * Join a full trip's wait list: no seat reserved, no right to the next one (ADR 20260813-wait-list-is-a-lead-list).
  * Uses the booking door's trip lock and counts, so "join" and "book" agree (ADR 20261017-one-interest-with-a-scope).
@@ -140,10 +142,10 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
       .limit(1);
     if (existing) {
       // Re-asking updates party size or claims a cold invitation, only under the diver's own name.
-      if (nameMatches && (existing.partySize !== partySize || existing.askedBy !== "diver")) {
+      if (nameMatches) {
         await tx
           .update(interests)
-          .set({ partySize, askedBy: "diver" })
+          .set({ partySize, ...WAITING_AGAIN_AFTER_AN_EARLIER_INVITE })
           .where(and(eq(interests.id, existing.id), eq(interests.shopId, req.shopId)));
       }
       return {
@@ -202,7 +204,7 @@ export async function askForDepartureAsKnownDiver(
     if (booking) return { ok: false as const, reason: "already_booked" as const };
 
     const [existing] = await tx
-      .select({ id: interests.id, askedBy: interests.askedBy })
+      .select({ id: interests.id })
       .from(interests)
       .where(
         and(
@@ -213,12 +215,10 @@ export async function askForDepartureAsKnownDiver(
       )
       .limit(1);
     if (existing) {
-      if (existing.askedBy !== "diver") {
-        await tx
-          .update(interests)
-          .set({ askedBy: "diver" })
-          .where(and(eq(interests.id, existing.id), eq(interests.shopId, req.shopId)));
-      }
+      await tx
+        .update(interests)
+        .set(WAITING_AGAIN_AFTER_AN_EARLIER_INVITE)
+        .where(and(eq(interests.id, existing.id), eq(interests.shopId, req.shopId)));
       return {
         ok: false as const,
         reason: "already_waitlisted" as const,

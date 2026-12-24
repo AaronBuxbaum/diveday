@@ -1,5 +1,12 @@
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import {
+  leaseClaim,
+  leaseCleared,
+  leaseFree,
+  leaseHeldBy,
+  shopBackupDeliveryLease,
+} from "@/db/platform/lease";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { shopBackupDeliveries, shopBackupDeliveryClaims } from "@/db/schema/index";
 
@@ -11,12 +18,17 @@ export type ShopBackupDeliveryClaim =
   | { status: "already_delivered" }
   | { status: "in_progress" };
 
+function claimedLease(input: { now: Date; token: string }) {
+  return leaseClaim(shopBackupDeliveryLease, input.now, SHOP_BACKUP_DELIVERY_LEASE_MS, input.token)
+    .set;
+}
+
 /** Claim one shop/week before building its bundle or contacting its bucket. */
 export async function claimShopBackupDelivery(
   db: AppDb,
   input: { shopId: string; periodKey: string; token: string; now: Date },
 ): Promise<ShopBackupDeliveryClaim> {
-  const leaseUntil = new Date(input.now.getTime() + SHOP_BACKUP_DELIVERY_LEASE_MS);
+  const lease = claimedLease(input);
   try {
     return await db.transaction(async (tx) => {
       await boundLockWaits(tx);
@@ -40,22 +52,17 @@ export async function claimShopBackupDelivery(
           shopId: input.shopId,
           periodKey: input.periodKey,
           attemptNumber: 1,
-          leaseToken: input.token,
-          leaseUntil,
+          ...lease,
         })
         .onConflictDoUpdate({
           target: [shopBackupDeliveryClaims.shopId, shopBackupDeliveryClaims.periodKey],
           set: {
             attemptNumber: sql`${shopBackupDeliveryClaims.attemptNumber} + 1`,
-            leaseToken: input.token,
-            leaseUntil,
+            ...lease,
           },
           where: and(
             isNull(shopBackupDeliveryClaims.completedAt),
-            or(
-              isNull(shopBackupDeliveryClaims.leaseUntil),
-              lte(shopBackupDeliveryClaims.leaseUntil, input.now),
-            ),
+            leaseFree(shopBackupDeliveryLease, input.now),
           ),
         })
         .returning({ attemptNumber: shopBackupDeliveryClaims.attemptNumber });
@@ -86,12 +93,12 @@ export async function renewShopBackupDeliveryClaim(
 ): Promise<boolean> {
   const [renewed] = await db
     .update(shopBackupDeliveryClaims)
-    .set({ leaseUntil: new Date(input.now.getTime() + SHOP_BACKUP_DELIVERY_LEASE_MS) })
+    .set(claimedLease(input))
     .where(
       and(
         eq(shopBackupDeliveryClaims.shopId, input.shopId),
         eq(shopBackupDeliveryClaims.periodKey, input.periodKey),
-        eq(shopBackupDeliveryClaims.leaseToken, input.token),
+        leaseHeldBy(shopBackupDeliveryLease, input.token),
         isNull(shopBackupDeliveryClaims.completedAt),
       ),
     )
@@ -116,12 +123,12 @@ export async function finishShopBackupDelivery(
     await boundLockWaits(tx);
     const [claim] = await tx
       .update(shopBackupDeliveryClaims)
-      .set({ completedAt: input.now, leaseToken: null, leaseUntil: null })
+      .set({ completedAt: input.now, ...leaseCleared(shopBackupDeliveryLease) })
       .where(
         and(
           eq(shopBackupDeliveryClaims.shopId, input.shopId),
           eq(shopBackupDeliveryClaims.periodKey, input.periodKey),
-          eq(shopBackupDeliveryClaims.leaseToken, input.token),
+          leaseHeldBy(shopBackupDeliveryLease, input.token),
           isNull(shopBackupDeliveryClaims.completedAt),
         ),
       )

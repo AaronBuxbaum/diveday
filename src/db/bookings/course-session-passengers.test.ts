@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  issueShopCertification,
-  issueShopNitroxCertification,
-  issueShopSpecialtyCertification,
-  studentOnSeat,
-} from "@/db/boarding/readiness";
+import { issueShopCard, studentOnSeat } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
 import { bookings, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
@@ -247,9 +242,9 @@ describe("a shop-issued card on a course session", () => {
       tripId: trip.id,
       issuedByPersonId: staff.id,
     };
-    expect(await issueShopCertification(db, { ...issued, level: "open_water" })).toBeNull();
-    expect(await issueShopSpecialtyCertification(db, { ...issued, specialty: "deep" })).toBeNull();
-    expect(await issueShopNitroxCertification(db, issued)).toBeNull();
+    expect(await issueShopCard(db, { kind: "level", ...issued, level: "open_water" })).toBeNull();
+    expect(await issueShopCard(db, { kind: "specialty", ...issued, specialty: "deep" })).toBeNull();
+    expect(await issueShopCard(db, { ...issued, kind: "nitrox" })).toBeNull();
   });
 
   it("names nobody for a seat on another departure, or another shop's", async () => {
@@ -292,7 +287,8 @@ describe("a shop-issued card on a course session", () => {
       await studentOnSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: student.bookingId }),
     ).toBeNull();
     expect(
-      await issueShopCertification(db, {
+      await issueShopCard(db, {
+        kind: "level",
         shopId: shop.id,
         personId: row.personId,
         tripId: trip.id,

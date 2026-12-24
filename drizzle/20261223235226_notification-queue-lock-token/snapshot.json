@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af1da457-af72-4004-97d1-ec3954d1a5e6",
+  "prevIds": [
+    "1da388eb-e6f7-4ffa-8971-385d541a79db"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notification_send_queue",
+        "lock_token"
+      ],
+      "writes": [
+        "s|col|public.notification_send_queue.lock_token",
+        "n|col|public.notification_send_queue.lock_token",
+        "e|col|public.notification_send_queue.lock_token"
+      ],
+      "reads": [
+        "n|tbl|public.notification_send_queue",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_send_queue",
+        "name": "lock_token",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

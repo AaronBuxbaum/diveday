@@ -1,5 +1,12 @@
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import {
+  leaseClaim,
+  leaseCleared,
+  leaseFree,
+  leaseHeldBy,
+  platformBackupLease,
+} from "@/db/platform/lease";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { platformBackupProgress, shops } from "@/db/schema";
 import type { FeedLabels } from "@/features/crew-and-boats/calendar-sync";
@@ -62,7 +69,12 @@ export async function claimPlatformBackupShop(
   db: AppDb,
   input: { shopId: string; token: string; now: Date },
 ): Promise<boolean> {
-  const leaseUntil = new Date(input.now.getTime() + PLATFORM_BACKUP_LEASE_MS);
+  const { set: lease } = leaseClaim(
+    platformBackupLease,
+    input.now,
+    PLATFORM_BACKUP_LEASE_MS,
+    input.token,
+  );
   try {
     return await db.transaction(async (tx) => {
       await boundLockWaits(tx);
@@ -71,20 +83,15 @@ export async function claimPlatformBackupShop(
         .values({
           shopId: input.shopId,
           lastAttemptAt: input.now,
-          leaseToken: input.token,
-          leaseUntil,
+          ...lease,
         })
         .onConflictDoUpdate({
           target: platformBackupProgress.shopId,
           set: {
             lastAttemptAt: input.now,
-            leaseToken: input.token,
-            leaseUntil,
+            ...lease,
           },
-          where: or(
-            isNull(platformBackupProgress.leaseUntil),
-            lte(platformBackupProgress.leaseUntil, input.now),
-          ),
+          where: leaseFree(platformBackupLease, input.now),
         })
         .returning({ shopId: platformBackupProgress.shopId });
       return Boolean(claim);
@@ -106,13 +113,12 @@ export async function finishPlatformBackupShop(
         .update(platformBackupProgress)
         .set({
           ...(input.succeeded ? { lastSuccessAt: input.now } : {}),
-          leaseToken: null,
-          leaseUntil: null,
+          ...leaseCleared(platformBackupLease),
         })
         .where(
           and(
             eq(platformBackupProgress.shopId, input.shopId),
-            eq(platformBackupProgress.leaseToken, input.token),
+            leaseHeldBy(platformBackupLease, input.token),
           ),
         )
         .returning({ shopId: platformBackupProgress.shopId });

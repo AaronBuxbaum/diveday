@@ -2,8 +2,7 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
-import { reviewCertification, reviewSpecialtyCertification } from "@/db/boarding/readiness";
-import { reviewNitroxCertification } from "@/db/gear/nitrox";
+import { reviewCard } from "@/db/boarding/readiness";
 import { diveSpecialty } from "@/db/schema";
 import {
   addAgencyListedCards,
@@ -189,7 +188,8 @@ export const agencyCheckAction = defineAnswer({
     }
     if (judged.verdict !== "match") return { ok: true, verdict: judged.verdict };
 
-    const outcome = await reviewCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "level",
       shopId,
       certificationId,
       status: "verified",
@@ -275,18 +275,15 @@ async function agencyCheckListedCard(
   }
   if (judged.verdict !== "match") return { ok: true, verdict: judged.verdict };
 
-  const reviewed = {
+  const outcome = await reviewCard(db, {
+    kind: input.cardType,
     shopId,
     certificationId: input.certificationId,
     status: "verified",
     reviewedByPersonId: staff.user.personId,
     reviewNote: judged.evidence,
     agencyChecked: true,
-  } as const;
-  const outcome =
-    input.cardType === "nitrox"
-      ? await reviewNitroxCertification(db, reviewed)
-      : await reviewSpecialtyCertification(db, reviewed);
+  });
   revalidatePath(base);
   if (input.refresh) refresh();
   if (!outcome.ok) return { ok: false, reason: "invalid" };

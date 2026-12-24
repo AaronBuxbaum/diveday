@@ -2,6 +2,7 @@ import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
+import { CARDS_HAND_FILLED } from "./hand-filled-cards";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -86,6 +87,10 @@ function paperCourseForm(perspective: Perspective): unknown[] {
       paperCopyConfirmed: true,
     },
   ];
+}
+
+function boatTripBefore({ values }: Perspective) {
+  return { boatId: values.boatId, diveMode: "boat", startsAt: values.startsAt };
 }
 
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
@@ -195,6 +200,24 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
+  [
+    "trips/trip-definition-edit.ts:hullRefusal",
+    (p) => [p.shop.id, boatTripBefore(p), { boatId: p.values.boatId, capacity: 100_000 }],
+  ],
+  [
+    "trips/trip-definition-edit.ts:recordBoatSwap",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripId: p.values.tripId,
+        before: boatTripBefore(p),
+        toBoatId: null,
+        toBoatName: null,
+        actorPersonId: p.values.actorPersonId,
+        changedAt: p.values.now,
+      },
+    ],
+  ],
   ["money/checkouts/balance.ts:depositBalanceOf", (p) => [p.shop.id, p.values.depositBookingId]],
   [
     "money/checkouts/balance.ts:depositBalancesFor",
@@ -293,6 +316,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
+  ...CARDS_HAND_FILLED,
   [
     "waivers/waivers-requests.ts:refusalHoldsSend",
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],

@@ -6,12 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  createCertification,
-  listTripReadiness,
-  reviewCertification,
-  upsertTripRequirements,
-} from "./readiness";
+import { createCard, listTripReadiness, reviewCard, upsertTripRequirements } from "./readiness";
 
 const ctx = fileScopedShopContext();
 async function fixture() {
@@ -27,7 +22,8 @@ async function fixture() {
     .set({ maxDepthMeters: null, depthMinMeters: null })
     .where(eq(diveSites.shopId, shop.id));
   await db.update(shops).set({ depthUnit: "meters" }).where(eq(shops.id, shop.id));
-  const card = await createCertification(db, {
+  const card = await createCard(db, {
+    kind: "level",
     shopId: shop.id,
     personId: seat.person.id,
     agency: "padi",
@@ -35,7 +31,8 @@ async function fixture() {
     identifier: "PADI-DEPTH-OW",
   });
   if (!card) throw new Error("card missing");
-  await reviewCertification(db, {
+  await reviewCard(db, {
+    kind: "level",
     reviewedByPersonId: await cardReviewerId(db, shop.id),
     shopId: shop.id,
     certificationId: card.id,
