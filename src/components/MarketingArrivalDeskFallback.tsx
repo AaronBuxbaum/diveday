@@ -36,10 +36,10 @@ function RowCaret() {
  *
  * `state="ready"` is Priya at the counter with her Check in tap. `state="checkedIn"`
  * is a moment later: her tap turned to "Checked in", her row in that band, the count
- * one higher, and no To come group, because the list draws a group only when someone
- * is in it.
+ * one higher, and no To come group: the list draws a group only with someone in it.
  *
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/arrival-desk.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/seat-at-desk.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/CounterInstrument.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/ArrivalTap.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx

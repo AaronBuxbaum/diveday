@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { CounterClearedLine } from "./CounterClearedLine";
 import { CounterInstrument } from "./CounterInstrument";
 
 afterEach(() => {
@@ -48,6 +49,16 @@ describe("the counter instrument", () => {
     // The first-paint guard.
     renderInstrument({ here: 4, expected: 4, cantBoard: 0, cleared: true });
     expect(screen.getByRole("status").className).not.toContain("rise-in");
+  });
+
+  it("rises in when the boat clears in front of the desk, and again after an undo", () => {
+    const { rerender } = render(<CounterClearedLine cleared={false}>Clear</CounterClearedLine>);
+    for (let round = 0; round < 2; round++) {
+      rerender(<CounterClearedLine cleared>Clear</CounterClearedLine>);
+      expect(screen.getByRole("status")).toHaveClass("rise-in");
+      rerender(<CounterClearedLine cleared={false}>Clear</CounterClearedLine>);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    }
   });
 
   it("keeps the figure out of the celebration — the meter is decorative", () => {
