@@ -1061,6 +1061,16 @@
         "src/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
+        "!src/lib/trips/trips.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/seatsRemaining.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
         "!src/db/bookings/booking-capabilities.ts"
       ],
       "plugins": ["./scripts/lint-rules/bookingLinkDoor.grit"]

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { people } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { spotsRemaining } from "@/lib/trips/trips";
 import type { fileScopedShopContext } from "@/test/db";
 
 export async function buildReviewContext(
@@ -14,9 +15,8 @@ export async function buildReviewContext(
   const reef =
     bookableCharters.find(
       (trip) =>
-        trip.title.startsWith("Two-Tank Reef — Molasses") &&
-        trip.capacity - trip.booked >= divers.length,
-    ) ?? bookableCharters.find((trip) => trip.capacity - trip.booked >= divers.length);
+        trip.title.startsWith("Two-Tank Reef — Molasses") && spotsRemaining(trip) >= divers.length,
+    ) ?? bookableCharters.find((trip) => spotsRemaining(trip) >= divers.length);
   if (!reef) throw new Error("demo reef trip missing");
   const party = await createBookingParty(
     db,
