@@ -89,6 +89,7 @@
     "tanksAir": "{total, plural, one {# tanque} other {# tanques}} por llenar",
     "pieces": "{count, plural, one {# pieza de alquiler} other {# piezas de alquiler}} por preparar",
     "departures": "{count, plural, one {# salida} other {# salidas}}",
-    "print": "Imprimir mañana"
+    "print": "Imprimir mañana",
+    "unread": "No se pudieron cargar los tanques ni las piezas de alquiler."
   }
 }
