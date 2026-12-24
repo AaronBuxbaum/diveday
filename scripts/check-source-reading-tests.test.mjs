@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  compareSourceReads,
   isTestFile,
+  judgeSourceReads,
   KNOWN_READER_HELPERS,
   readerHelpers,
   sourceReads,
@@ -145,23 +145,12 @@ describe("isTestFile", () => {
   });
 });
 
-describe("compareSourceReads", () => {
-  it("refuses a test that is not on the list, and names the rendered fix", () => {
-    const [refusal] = compareSourceReads({ "src/app/x.test.ts": 1 }, {});
-    expect(refusal).toContain(
-      "src/app/x.test.ts: reads product source as text (1), and it is not on the list",
-    );
-    expect(refusal).toContain("RentOutPanel.composition.test.ts");
-  });
+describe("judgeSourceReads", () => {
+  const tag = "// source-read-ok: there when the rule was set\n";
 
-  it("refuses a listed test that reads more", () => {
-    expect(compareSourceReads({ "src/app/x.test.ts": 3 }, { "src/app/x.test.ts": 2 })[0]).toContain(
-      "3 source reads, 2 allowed",
-    );
-  });
-
-  it("asks for a shrunk list to be banked, and leaves an unchanged one alone", () => {
-    expect(compareSourceReads({}, { "src/app/x.test.ts": 1 })[0]).toContain("--write");
-    expect(compareSourceReads({ "src/app/x.test.ts": 1 }, { "src/app/x.test.ts": 1 })).toEqual([]);
+  it("refuses an untagged read and a stale tag, and passes a tagged one", () => {
+    expect(judgeSourceReads("src/a.test.ts", "", 1)[0]).toContain("RentOutPanel");
+    expect(judgeSourceReads("src/a.test.ts", tag, 0)[0]).toContain("nothing to excuse");
+    expect(judgeSourceReads("src/a.test.ts", tag, 1)).toEqual([]);
   });
 });

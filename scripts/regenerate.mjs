@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,28 +8,14 @@ import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
  *
  * The merge drivers in `scripts/merge-drivers.mjs` keep a merge from stopping on these files;
  * this puts their content right afterwards. Each step is the command its own guard already
- * names, so nothing here decides a number: a ratchet that *grew* is still refused, and the
- * output says to `--absorb "<why>"` it, as a merge that brought in older work should.
+ * names, so nothing here decides a number.
  *
  * `--no-snapshot` skips the export-bundle snapshot, the one step that seeds a database.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Ratchet sections written by another guard's `--write` rather than a script of their own. */
-const WRITTEN_BY = { "file-length": "page-length" };
-
-export function ratchetScripts(root = ROOT) {
-  const ratchets = JSON.parse(readFileSync(path.join(root, "scripts/ratchets.json"), "utf8"));
-  const guards = Object.keys(ratchets)
-    .filter((key) => !key.startsWith("//"))
-    .map((guard) => WRITTEN_BY[guard] ?? guard);
-  return [...new Set(guards)]
-    .map((guard) => `scripts/check-${guard}.mjs`)
-    .filter((script) => existsSync(path.join(root, script)));
-}
-
-export function steps({ root = ROOT, snapshot = true } = {}) {
+export function steps({ snapshot = true } = {}) {
   return [
     {
       label: "human decision index",
@@ -39,11 +24,6 @@ export function steps({ root = ROOT, snapshot = true } = {}) {
     },
     { label: "glossary index", command: "node", args: ["scripts/check-glossary.mjs", "--write"] },
     { label: "rule tables", command: "node", args: ["scripts/rule-tables.mjs", "--write"] },
-    ...ratchetScripts(root).map((script) => ({
-      label: `ratchet ${path.basename(script, ".mjs").replace(/^check-/, "")}`,
-      command: "node",
-      args: [script, "--write"],
-    })),
     ...(snapshot
       ? [
           {

@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
-  clientMockCount,
-  compareClientMocks,
-  compareDbMocks,
-  compareHarnessModuleMocks,
-  dbMockCount,
   harnessEagerImports,
-  harnessModuleMockCount,
   scannedForClientMocks,
   scannedForHarnessModuleMocks,
+
+  dbMockLines,
+  clientMockLines,
+  harnessModuleMockLines,
+  judgeMocks,
 } from "./check-db-mocks.mjs";
+
+const dbMockCount = (...args) => dbMockLines(...args).length;
+const clientMockCount = (...args) => clientMockLines(...args).length;
+const harnessModuleMockCount = (...args) => harnessModuleMockLines(...args).length;
 
 describe("dbMockCount", () => {
   it("counts a mock of any @/db module, hoisted or not", () => {
@@ -41,19 +44,6 @@ describe("dbMockCount by a relative path", () => {
 
   it("leaves a relative mock that climbs out of src/db alone", () => {
     expect(dbMockCount('vi.mock("../../lib/platform/env");', "src/db/messages/x.test.ts")).toBe(0);
-  });
-});
-
-describe("compareDbMocks", () => {
-  it("refuses a new mock and names the real-database fix", () => {
-    const [refusal] = compareDbMocks(19, 18);
-    expect(refusal).toContain("19 mocks of @/db in its tests, 18 allowed");
-    expect(refusal).toContain("fileScopedShopContext");
-  });
-
-  it("asks for a removed mock to be banked, and leaves an unchanged count alone", () => {
-    expect(compareDbMocks(17, 18)[0]).toContain("bank it in this change");
-    expect(compareDbMocks(18, 18)).toEqual([]);
   });
 });
 
@@ -101,12 +91,6 @@ describe("the db-client-mocks list covers helper files", () => {
     expect(scannedForClientMocks("src/i18n/locales/en-US/diver.json")).toBe(false);
   });
 
-  it("refuses a fake placed in a helper that is not a test file", () => {
-    const helper = "src/test/sneaky-fakes.ts";
-    const count = clientMockCount('vi.mock("@/db/client", () => ({ getDb: vi.fn() }));', helper);
-    const [refusal] = compareClientMocks({ [helper]: count }, {});
-    expect(refusal).toContain(`${helper}: 1 hand-written mocks of @/db/client, 0 allowed`);
-  });
 });
 
 describe("the harness-module-mocks list leaves the shared fakes alone", () => {
@@ -118,23 +102,6 @@ describe("the harness-module-mocks list leaves the shared fakes alone", () => {
     expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
   });
 
-  it("names the client navigation fake when it refuses a new mock", () => {
-    const [refusal] = compareHarnessModuleMocks({ "src/new.test.tsx": 1 }, {});
-    expect(refusal).toContain("@/test/client-navigation");
-  });
-});
-
-describe("compareClientMocks", () => {
-  it("refuses a mock of @/db/client in a file outside the list and names the harness", () => {
-    const [refusal] = compareClientMocks({ "src/new.test.ts": 1 }, { "src/old.test.ts": 1 });
-    expect(refusal).toContain("src/new.test.ts: 1 hand-written mocks of @/db/client, 0 allowed");
-    expect(refusal).toContain("@/test/harness");
-  });
-
-  it("asks for a migrated file to be banked, and leaves a listed file alone", () => {
-    expect(compareClientMocks({}, { "src/old.test.ts": 1 })[0]).toContain("bank it in this change");
-    expect(compareClientMocks({ "src/old.test.ts": 1 }, { "src/old.test.ts": 1 })).toEqual([]);
-  });
 });
 
 describe("harnessModuleMockCount", () => {
@@ -171,29 +138,6 @@ describe("harnessModuleMockCount", () => {
         'vi.mock("next/navigation.js");\nvi.mock("~/features/accounts/session");\nvi.mock("@/db/accounts/auth/index");\n// vi.mock("next/cache")',
       ),
     ).toBe(4);
-  });
-});
-
-describe("compareHarnessModuleMocks", () => {
-  it("refuses a hand-written fake in a file outside the list and names the harness", () => {
-    const helper = "src/test/sneaky-navigation.ts";
-    const [refusal] = compareHarnessModuleMocks({ [helper]: 1 }, { "src/old.test.ts": 2 });
-    expect(refusal).toContain(
-      `${helper}: 1 hand-written mocks of a module the harness fakes, 0 allowed`,
-    );
-    expect(refusal).toContain("@/test/harness");
-  });
-
-  it("refuses a rise in a listed file, asks for a fall to be banked, and leaves an equal count alone", () => {
-    expect(
-      compareHarnessModuleMocks({ "src/old.test.ts": 3 }, { "src/old.test.ts": 2 })[0],
-    ).toContain("3 hand-written mocks of a module the harness fakes, 2 allowed");
-    expect(
-      compareHarnessModuleMocks({ "src/old.test.ts": 1 }, { "src/old.test.ts": 2 })[0],
-    ).toContain("bank it in this change");
-    expect(compareHarnessModuleMocks({ "src/old.test.ts": 2 }, { "src/old.test.ts": 2 })).toEqual(
-      [],
-    );
   });
 });
 
@@ -456,5 +400,16 @@ describe("scannedForHarnessModuleMocks", () => {
     expect(scannedForHarnessModuleMocks("src/test/fake-session.test.ts")).toBe(true);
     expect(scannedForHarnessModuleMocks("src/test/fake-sessions.ts")).toBe(true);
     expect(scannedForHarnessModuleMocks("src/app/x/page.test.tsx")).toBe(true);
+  });
+});
+
+describe("the tag", () => {
+  const mock = 'vi.mock("@/db/client", () => ({}));\n';
+  const tag = "// db-client-mock-ok: there when the rule was set\n";
+
+  it("refuses an untagged mock and a stale tag, and passes a tagged one", () => {
+    expect(judgeMocks("src/a.test.ts", mock)[0]).toContain("@/db/client");
+    expect(judgeMocks("src/a.test.ts", tag)[0]).toContain("nothing to excuse");
+    expect(judgeMocks("src/a.test.ts", tag + mock)).toEqual([]);
   });
 });

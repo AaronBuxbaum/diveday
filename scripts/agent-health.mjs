@@ -24,9 +24,8 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-import { listDirs, measure, rules } from "./check-context-budget.mjs";
+import { BUDGETS as budgets, listDirs, measure, rules } from "./check-context-budget.mjs";
 import { loadCoverage } from "./check-route-coverage.mjs";
-import { readRatchet } from "./ratchet.mjs";
 import { readRevertRate } from "./revert-rate.mjs";
 
 const ROOT = process.cwd();
@@ -44,7 +43,6 @@ console.log("Agent environment\n=================\n");
 
 // ---------------------------------------------------------------- context
 const measured = await measure(ROOT);
-const { budgets } = await readRatchet(ROOT, "context-budget");
 const total = Object.values(measured).reduce((sum, count) => sum + count, 0);
 
 console.log(

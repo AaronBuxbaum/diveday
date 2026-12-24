@@ -21,7 +21,7 @@ const healthy = {
   stack: "stack: layer 2 of 3, top origin/claude/x-3",
   refusals: "",
   hooksCheckout: { dir: "/home/claude/diveday", detached: true, behind: 0 },
-  mergeDriver: "node scripts/merge-drivers.mjs ratchets %O %A %B %P",
+  mergeDriver: "node scripts/merge-drivers.mjs generated %O %A %B %P",
 };
 
 describe("the doctor's checks", () => {
@@ -85,7 +85,7 @@ describe("the doctor's checks", () => {
       git: (args) =>
         ({
           "log -1 --format=%cs origin/main": "2026-10-10",
-          "config --get merge.diveday-ratchets.driver": "node scripts/merge-drivers.mjs",
+          "config --get merge.diveday-generated.driver": "node scripts/merge-drivers.mjs",
         })[args.join(" ")] ?? null,
       hooksCheckout: () => ({ dir: "/repo", detached: true, behind: 0 }),
       pinnedMajor: () => 24,
@@ -206,8 +206,8 @@ describe("the checkout the hooks load from, and the merge drivers", () => {
     expect(unwiredHooks("/clone", "/clone", (dir) => wired[dir])).toEqual([]);
   });
 
-  // 2026-10-13: the drivers were defined in no clone config and merges stopped on ratchets.json.
-  it("warns when the ratchet merge driver is not installed in this clone", () => {
+  // 2026-10-13: the drivers were defined in no clone config and merges stopped on a generated file.
+  it("warns when the generated-file merge driver is not installed in this clone", () => {
     const facts = { ...healthy, mergeDriver: null };
     const row = checks(facts).find((r) => r.name === "merge drivers");
     expect(row).toMatchObject({ status: "warn" });
@@ -224,7 +224,7 @@ describe("the checkout the hooks load from, and the merge drivers", () => {
       strays: false,
       readers: {
         git: (args) =>
-          args.join(" ") === "config --get merge.diveday-ratchets.driver" ? "node x" : null,
+          args.join(" ") === "config --get merge.diveday-generated.driver" ? "node x" : null,
         pinnedMajor: () => 24,
         commandWorks: () => true,
         fetchAge: () => 5_000,

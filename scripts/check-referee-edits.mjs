@@ -8,8 +8,7 @@
 //   - a test file deleted (unless the code it tested was deleted with it), or a test that lost
 //     assertions, gained a `.skip`, `.todo` or `.only`, or whose expected answer or matcher changed
 //     (`toBe(100)` became `toBe(90)`; `toEqual({...})` became `toBeTruthy()`);
-//   - a coverage floor lowered or removed, a ratchet's allowance raised, a reason added to an
-//     `//absorbed` list;
+//   - a coverage floor lowered or removed, a stored allowance raised;
 //   - a check script, the CI workflow, a lint or build or test setting, the shared test harness
 //     or the rules agents follow edited (a removed line) or deleted.
 //
@@ -492,26 +491,6 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     }
     return null;
   });
-  floorPatches("scripts/ratchets.json", (was, now) => {
-    const raised = raisedAllowances(was, now);
-    if (raised.length > 0) {
-      loosens += 1;
-      needsEyes.push({
-        what: `${plural(raised.length, "allowance")} in the ratchets was raised (${raised
-          .slice(0, 3)
-          .map((entry) => `\`${entry.key}\` ${entry.was} to ${entry.now}`)
-          .join(
-            ", ",
-          )}${raised.length > 3 ? ` and ${raised.length - 3} more` : ""}): the codebase may now carry more of something a check used to hold down.`,
-        ask: `Is the extra allowance deliberate? ${reason}`,
-      });
-    }
-    for (const why of newAbsorbedReasons(was, now)) {
-      watch.push(`A ratchet rise was recorded with this reason: "${quoteProse(why)}"`);
-    }
-    return null;
-  });
-
   const ruleEdits = [];
   for (const change of changes) {
     const kind = ruleFileKind(change.path);
@@ -600,7 +579,7 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
             line,
           ),
         )
