@@ -99,7 +99,7 @@ async function fixture() {
 describePostgres("private photo lifecycle races", () => {
   it("fails promptly rather than deadlocking with staff removal, then refuses the removed staffer", async () => {
     const f = await fixture();
-    const staff = await insertPerson(f.pg.db, f.shop.id, { fullName: "Crew" });
+    const staff = await insertPerson(f.pg.db, f.shop.id, { fullName: "Crew", roles: [] });
     const account = await insertUserAccount(f.pg.db, staff.id, { email: "crew@example.org" });
     await insertRoles(f.pg.db, staff.id, "instructor");
     const gate = await holdRowLock(

@@ -106,7 +106,7 @@ describe("private course preparation", () => {
   });
   it("requires a live instructor assignment and rechecks role revocation", async () => {
     const { db, shop, course } = await fixture();
-    const instructor = await insertPerson(db, shop.id, { fullName: "Assigned teacher" });
+    const instructor = await insertPerson(db, shop.id, { fullName: "Assigned teacher", roles: [] });
     await insertUserAccount(db, instructor.id, { email: "pulse-teacher@example.com" });
     await insertRoles(db, instructor.id, "instructor");
     const input = {

@@ -16,7 +16,7 @@ describePostgres("recordDiveParticipation beside a seat move", () => {
   it("says the seat is gone, never a raw key error, when the seat moves while the note is written", async () => {
     const pg = await postgresTestDb();
     const shop = await raceShop(pg.db, "Note Reef");
-    const staff = await insertPerson(pg.db, shop.id, { fullName: "Crew Lead" });
+    const staff = await insertPerson(pg.db, shop.id, { fullName: "Crew Lead", roles: [] });
     const diver = await insertPerson(pg.db, shop.id, { fullName: "Sat Out Diver" });
     await insertRoles(pg.db, staff.id, "owner");
     await insertUserAccount(pg.db, staff.id, {

@@ -159,6 +159,20 @@ export async function insertBooking(
   );
 }
 
+/** The seat on this departure, reopened if this person already had one and let it go. */
+export async function reopenSeat(db: DbExecutor, seat: Seat) {
+  return only(
+    await db
+      .insert(bookings)
+      .values({ ...seat, bookedAs: "diver", participantType: "diver", status: "booked" })
+      .onConflictDoUpdate({
+        target: [bookings.tripId, bookings.personId],
+        set: { status: "booked", minorDeclaredAt: null },
+      })
+      .returning(),
+  );
+}
+
 /** An Open Water card still waiting for a look; a `kind` brings the subject its CHECK asks for. */
 export async function insertCard(
   db: DbExecutor,

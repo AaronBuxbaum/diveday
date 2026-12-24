@@ -30,6 +30,7 @@ describePostgres("createInvitationUnderCooldown under real concurrency", () => {
     const author = await insertPerson(db, shop.id, {
       fullName: "Desk Author",
       email: `author-${suffix}@example.com`,
+      roles: [],
     });
     const diver = await insertPerson(db, shop.id, {
       fullName: "Asked Twice",
