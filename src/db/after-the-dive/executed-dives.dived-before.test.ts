@@ -6,12 +6,9 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings,
-  cards,
   executedDives,
   peopleWithRemoved,
   personRoles,
-  shops,
-  tripAssignments,
   tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
@@ -23,6 +20,7 @@ import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertCard, insertRoles, insertShop, insertTripAssignment } from "@/test/rows";
 import {
   diveDaysBefore,
   listExecutedDives,
@@ -104,10 +102,13 @@ describe("peopleWhoDivedBefore", () => {
 
   /** A second tenant, for the scoping probes. */
   async function otherShop(db: AppDb) {
-    const rows = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-flysafe", timezone: "America/New_York" })
-      .returning();
+    const rows = [
+      await insertShop(db, {
+        name: "Other Reef",
+        slug: "other-reef-flysafe",
+        timezone: "America/New_York",
+      }),
+    ];
     if (!rows[0]) throw new Error("other shop insert failed");
     return rows;
   }
@@ -274,17 +275,19 @@ describe("peopleWhoDivedBefore", () => {
     ctx: Awaited<ReturnType<typeof twoDays>>,
     bookingId: string,
   ): Promise<void> {
-    await ctx.db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: ctx.personId,
-      kind: "level",
-      shopId: ctx.shop.id,
-      personId: ctx.personId,
-      agency: "padi",
-      level: "instructor",
-      identifier: "C-TWODAY",
-      status: "verified",
-    });
+    await insertCard(
+      ctx.db,
+      { shopId: ctx.shop.id, personId: ctx.personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: ctx.personId,
+        kind: "level",
+        agency: "padi",
+        level: "instructor",
+        identifier: "C-TWODAY",
+        status: "verified",
+      },
+    );
     const issued = await issueWaiverRequest(ctx.db, { shopId: ctx.shop.id, bookingId });
     if (!issued.ok) throw new Error(`waiver request refused: ${issued.reason}`);
     const signed = await completeWaiver(ctx.db, issued.key, {
@@ -557,10 +560,12 @@ describe("peopleWhoDivedBefore", () => {
     it("counts a staffer's seat on a departure they also crewed", async () => {
       // The other half of the head count: their result lives on the crew trail.
       const ctx = await twoDays(24, { logDive: false });
-      await ctx.db.insert(personRoles).values({ personId: ctx.personId, role: "divemaster" });
-      await ctx.db
-        .insert(tripAssignments)
-        .values({ shopId: ctx.shop.id, tripId: ctx.before.id, personId: ctx.personId });
+      await insertRoles(ctx.db, ctx.personId, "divemaster");
+      await insertTripAssignment(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId: ctx.before.id,
+        personId: ctx.personId,
+      });
       const outcome = await recordCrewRollCall(ctx.db, {
         shopId: ctx.shop.id,
         tripId: ctx.before.id,
