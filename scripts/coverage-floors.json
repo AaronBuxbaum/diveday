@@ -384,6 +384,7 @@
   "src/lib/waivers/signatures.ts": 100,
   "src/lib/waivers/waiver-integrity.ts": 100,
   "src/lib/waivers/waiver-questions.ts": 92.63,
+  "src/lib/waivers/waiver-shapes.ts": 100,
   "src/lib/waivers/waivers.ts": 97.81,
   "src/test/shop-facts/manifest-overcapacity-state.ts": 0,
   "src/test/shop-facts/mark-mixed-waiver-delivery.ts": 50,
