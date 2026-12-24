@@ -1058,6 +1058,11 @@ rerun on a green base.
 
 ## Conventions
 
+- **A unit test reads copy by key too.** Under `src/app`, `src/components` and `src/features`, a
+  Testing Library query for words that one en-US bundle key holds is refused by
+  `pnpm check:repo unit-words`, which prints the key. Words the file also passes in (a prop, a
+  fixture) are the test's own data, and keys no screen reads and sample values are not copy; a test
+  about the wording tags the line `unit-words-ok: <why>`.
 - **A spec never quotes a sentence.** A locator or text-assertion literal that one en-US
   bundle key holds is refused by `pnpm check:repo e2e-hygiene`, which prints the key. Find the element
   by role and name, reading the words from their bundle by key (`diverTranslator("en-US")`,

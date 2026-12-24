@@ -858,8 +858,9 @@ describe("shared site briefing beats", () => {
     );
 
     expect(screen.getByRole("heading", { level: 2, name: "The route" })).toBeVisible();
-    // unit-words-ok: a plural arm of trip.theSite
-    expect(screen.getByRole("heading", { level: 2, name: "The site" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: diver("trip.theSite", { count: 1 }) }),
+    ).toBeVisible();
     expect(screen.getByText("North reef ridge")).toBeVisible();
     expect(screen.getByText("Return west with the current.")).toBeVisible();
     expect(screen.getByText("Follow the north ridge and return along the sand.")).toBeVisible();

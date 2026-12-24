@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { parseSync } from "oxc-parser";
+import { UNREACHED_OK } from "./check-bundle-reach.mjs";
 import { findLocatorLiterals, keyFits, literalsIn, loadCopyKeys } from "./check-e2e-hygiene.mjs";
 import { judgeTags } from "./exception-tags.mjs";
 import { repoFiles } from "./source-tree.mjs";
@@ -35,9 +36,11 @@ export const TESTING_LIBRARY = {
   options: new Map(QUERIES.map((query) => [`${query}ByRole`, [1, ["name", "description"]]])),
 };
 
-/** Sample values are not copy a test may borrow: `example*` keys, and the marketing mock screens' `fallback.*` outside their own test. */
-const isSample = (file, { key }) =>
-  /\.example[A-Z]/.test(key) || (key.startsWith("fallback.") && !/Fallbacks?\.test\.tsx$/.test(file));
+/** Not copy a test may borrow: sample values, and keys no screen reads. */
+const isNotCopy = (file, { key }) =>
+  UNREACHED_OK.includes(key) ||
+  /\.example[A-Z]/.test(key) ||
+  (key.startsWith("fallback.") && !/Fallbacks?\.test\.tsx$/.test(file));
 
 const TEST_TITLES = new Set(["describe", "it", "test"]);
 
@@ -81,7 +84,7 @@ export function ownStrings(file, source) {
 export function findRetypedWords(file, source, keys) {
   const retyped = findLocatorLiterals(file, source, TESTING_LIBRARY).filter(({ text, method }) => {
     const held = keys.get(text);
-    return held?.length === 1 && keyFits(held[0], method) && !isSample(file, held[0]);
+    return held?.length === 1 && keyFits(held[0], method) && !isNotCopy(file, held[0]);
   });
   if (retyped.length === 0) return [];
   const own = ownStrings(file, source);
@@ -105,7 +108,8 @@ export async function unitTestFiles(root = process.cwd()) {
   return found.flat().filter((file) => !file.startsWith(SKIPPED_FOLDER));
 }
 
-const MAY_HOLD_ONE = /By(?:Text|Role|LabelText|PlaceholderText|Title|AltText)\b|toHave(?:TextContent|Accessible)|unit-words-ok/;
+const MAY_HOLD_ONE =
+  /By(?:Text|Role|LabelText|PlaceholderText|Title|AltText)\b|toHave(?:TextContent|Accessible)|unit-words-ok/;
 
 async function main() {
   const root = process.cwd();
