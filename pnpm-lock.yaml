@@ -195,6 +195,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
+      '@eloqnt/icu-minify':
+        specifier: ^4.16.1
+        version: 4.16.1
       '@garmin/fitsdk':
         specifier: ^21.223.0
         version: 21.223.0
