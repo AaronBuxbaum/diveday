@@ -15,7 +15,7 @@ import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payment
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { setBookingPayment } from "@/test/seat-payment";
 import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 import { refundOrder } from "./orders";

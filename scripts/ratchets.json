@@ -769,16 +769,10 @@
         "files": {
           "src/app/(token)": "21245 -> 21304"
         }
-      },
-      {
-        "why": "the demo's test-card rule: only trips that require payment ask for a card, and the packages page names the card (#4338)",
-        "files": {
-          "src/app/s": "19225 -> 19240"
-        }
       }
     ],
     "src/app/(token)": 21378,
-    "src/app/s": 19240
+    "src/app/s": 19238
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

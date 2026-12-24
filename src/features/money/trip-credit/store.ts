@@ -208,7 +208,7 @@ type RedeemAuthority =
 const untouched = (payment: BookingPayment) =>
   payment.status === "unpaid" &&
   !payment.provider &&
-  (payment.amountCents ?? 0) === 0 &&
+  (payment.amountCents ?? 0) === 0 && // mutation-ok: ?? and || agree, since the only falsy amount is 0
   payment.manualHeldCents === 0;
 
 async function redeemWithAuthority(

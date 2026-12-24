@@ -47,8 +47,8 @@ import { advanceClock } from "@/test/clock";
 import type { TestShop } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { signInAsPerson } from "@/test/harness";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
-import { heldBySource } from "@/test/seat-source-check";
+import { openSeatCheckout } from "@/test/seat-checkout";
+import { heldBySource } from "@/test/seat-source-held";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 export const FARE_CENTS = 10_000;
