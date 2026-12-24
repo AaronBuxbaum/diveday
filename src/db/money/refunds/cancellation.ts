@@ -4,7 +4,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookings, includingDeleted, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
-import { cancellationWindowOutcome, refundOnCancellation } from "@/lib/money/deposits";
+import { cancellationWindowOutcome } from "@/lib/money/deposits";
 import type { AfterDeadline } from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
@@ -192,10 +192,8 @@ export async function refundBookingOnCancellation(
       // here; a counter/cash mark (provider not "stripe", commonly with no
       // recorded amount) is owed a refund too but staff must issue it — never
       // silently drop it as "unpaid" just because the amount wasn't recorded.
-      const refundCents =
-        payment.amountCents === null || window === "forfeit"
-          ? payment.amountCents
-          : refundOnCancellation(row.trip, payment.amountCents, now).refundCents;
+      const refundCents = payment.amountCents;
+      // mutation-ok: booking_payment_events_stripe_capture_evidence keeps an amount and a ref on card money
       if (payment.provider !== "stripe" || !payment.providerRef || refundCents === null) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
