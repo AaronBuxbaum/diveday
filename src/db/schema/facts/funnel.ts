@@ -25,8 +25,7 @@ export const funnelFacts = {
   },
   shopMilestones: {
     retention: {
-      outside:
-        "current state of DiveDay's own machinery, replaced in place, so no history ages out",
+      outside: "one row per shop and milestone, written once, so it does not grow with time",
     },
     export: {
       excluded:

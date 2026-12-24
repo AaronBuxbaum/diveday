@@ -14,8 +14,7 @@ export const integrationsFacts = {
   },
   shopBackupDeliveries: {
     retention: {
-      outside:
-        "current state of DiveDay's own machinery, replaced in place, so no history ages out",
+      outside: "one row per backup attempt, finished in place; nobody has decided a window",
     },
     export: { excluded: "operational plumbing about the export process, not a shop record" },
   },

@@ -18,8 +18,7 @@ export const assistsFacts = {
   },
   claudeDemoSpend: {
     retention: {
-      outside:
-        "current state of DiveDay's own machinery, replaced in place, so no history ages out",
+      outside: "the demo allowance's ledger, one row per month",
     },
     export: { excluded: "what every minted demo together spent on Claude; no shop's record" },
   },
