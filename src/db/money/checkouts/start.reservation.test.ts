@@ -1,30 +1,15 @@
-import { eq, inArray } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import { inArray, sql } from "drizzle-orm";
+import { expect, it } from "vitest";
 import { startBookingCheckout } from "@/db/money/checkouts";
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
 import { createShopPromoCode } from "@/db/money/shop-promos";
-import { bookings, paymentOperationIntents } from "@/db/schema";
+import { bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakePromotions, recordingCheckout } from "@/test/fakes";
 
-vi.mock("@/db/money/promo-caps", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/money/promo-caps")>();
-  return {
-    ...actual,
-    reserveDiscountUse: async (...args: Parameters<typeof actual.reserveDiscountUse>) => {
-      const [db, { intentId }] = args;
-      await db
-        .update(paymentOperationIntents)
-        .set({ status: "failed" })
-        .where(eq(paymentOperationIntents.id, intentId));
-      return actual.reserveDiscountUse(...args);
-    },
-  };
-});
-
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 
-it("opens no page on a capped code when its attempt was closed before the use was held", async () => {
+it("opens no page on a capped code when the use could not be held", async () => {
   const { db, shop, reef, bookingIds } = await checkoutContext();
   const created = await createShopPromoCode(
     db,
@@ -33,6 +18,12 @@ it("opens no page on a capped code when its attempt was closed before the use wa
   );
   if (!created.ok) throw new Error(created.reason);
   const { id, code, discountPercent, stripePromotionCodeId } = created.promo;
+  await db.execute(
+    sql`create function pg_temp.lose_reservation() returns trigger language plpgsql as 'begin return null; end'`,
+  );
+  await db.execute(
+    sql`create trigger lose_reservation before update of deal_id on payment_operation_intents for each row execute function pg_temp.lose_reservation()`,
+  );
   const stripe = recordingCheckout();
 
   expect(

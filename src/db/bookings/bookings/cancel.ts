@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, not, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
@@ -159,7 +159,7 @@ export async function cancelBookingRow(
       .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
       .returning();
     const booking = {
-      ...firstRow(cancelled, "the locked seat just cancelled"),
+      ...firstRow(cancelled, "the locked seat just released"),
       previousStatus: prior.status,
     };
     // Belt-and-suspenders: verifyBookingCapability already fails closed on a
@@ -463,21 +463,10 @@ async function cancelUnclaimedPartySeats(
     .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   const leadAddress = normalizeEmailAddress(lead?.email);
-  const seats = await lockSeatRows(
+  const locked = await lockSeatRows(
     tx
-      .select({
-        bookingId: bookings.id,
-        status: bookings.status,
-        claimedAt: bookings.claimedAt,
-        checkedIn: seatCheckedIn,
-        personId: bookings.personId,
-        fullName: peopleWithRemoved.fullName,
-        email: bookingAddress(peopleWithRemoved),
-        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-        identityBookedAs: bookings.identityBookedAs,
-      })
+      .select({ id: bookings.id })
       .from(bookings)
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.shopId, input.shopId),
@@ -486,9 +475,34 @@ async function cancelUnclaimedPartySeats(
           seatNotCancelled,
         ),
       )
-      .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id)),
-    { of: bookings },
+      .orderBy(asc(bookings.id)),
   );
+  // Read by a second statement, which starts after the locks were won: a
+  // check-in or a claim the first one waited on is seen here.
+  const seats = await tx
+    .select({
+      bookingId: bookings.id,
+      status: bookings.status,
+      claimedAt: bookings.claimedAt,
+      checkedIn: seatCheckedIn,
+      personId: bookings.personId,
+      fullName: peopleWithRemoved.fullName,
+      email: bookingAddress(peopleWithRemoved),
+      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+      identityBookedAs: bookings.identityBookedAs,
+    })
+    .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .where(
+      and(
+        eq(bookings.shopId, input.shopId),
+        inArray(
+          bookings.id,
+          locked.map((seat) => seat.id),
+        ),
+      ),
+    )
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   // A party seat counted aboard a boat that has left stays, like a claimed one
   // (H-20261015-aboard-diver-removal-at).
   const atSea = await aboardAtSeaBookingIds(tx, {
@@ -504,26 +518,10 @@ async function cancelUnclaimedPartySeats(
       outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
       continue;
     }
-    const [gone] = await tx
+    await tx
       .update(bookings)
       .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(bookings.id, seat.bookingId),
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.status, "booked"),
-          isNull(bookings.claimedAt),
-          // Asked again by a statement that starts after the seat's lock was
-          // won: the read above waited on a check-in holding it, and its
-          // trail subquery kept the snapshot it started with.
-          not(seatCheckedIn),
-        ),
-      )
-      .returning({ id: bookings.id });
-    if (!gone) {
-      outcome.stayed.push({ bookingId: seat.bookingId, seatName: name });
-      continue;
-    }
+      .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
     await releaseSelfCancelledSeat(tx, {
       shopId: input.shopId,
       bookingId: seat.bookingId,
