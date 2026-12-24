@@ -194,10 +194,7 @@ export function useOfflineManifestSync(
       }
       const envelope = await syncOfflineManifest(tripId, expectedShopSlug, tenantRound);
       if (envelope) {
-        if (!setSaved(envelope, savedAtStart)) {
-          if (before.pending > 0) router.refresh();
-          return;
-        }
+        if (!setSaved(envelope, savedAtStart)) return;
         counters.current = queueCounts(envelope);
         const { pending, rejected, cutoff, unverified } = counters.current;
         const noteWasDiscarded = cutoff > before.cutoff || unverified > before.unverified;

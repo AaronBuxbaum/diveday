@@ -71,13 +71,14 @@ export async function buildOfflineManifestCopies(
         // The readers use only Drizzle query methods, which both executor types implement.
         const manifests = await getTripManifests(tx, shop.id, tripId);
         if (!manifests) return null;
+        const [departure] = manifests;
         const checklistItems = await listChecklistItems(tx, shop.id);
         const checks = await latestPreDepartureChecksForTrip(tx, shop.id, tripId);
         const vessels = await departureVessels(tx, shop.id, [tripId]);
         const boatSafety = boatSafetySection(
           t,
           locale,
-          await departureBoatSafetyOfManifest(tx, shop.id, manifests[0], {
+          await departureBoatSafetyOfManifest(tx, shop.id, departure, {
             timeZone: shop.timezone,
             now,
           }),

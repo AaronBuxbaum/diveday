@@ -282,6 +282,17 @@ describe("what a recorder tells the Deck", () => {
     expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedAboard"));
   });
 
+  it("gives the face's room on a short phone to Next person, only once the receipt says who", () => {
+    const { container } = saveFor([
+      withSaving("boarded", undefined, { photoPath: "/photo/maya" }),
+      jordan(),
+    ]);
+    const gaveWay = () => container.querySelector('[class*="max-height:640px)]:hidden"]');
+    expect(gaveWay()).toBeNull();
+    click("Save maya boarded");
+    expect(gaveWay()).not.toBeNull();
+  });
+
   it("says not back aboard after a dive, and staying ashore at the dock", () => {
     const { unmount } = saveFor([withSaving("not_boarded"), jordan()]);
     click("Save maya not_boarded");

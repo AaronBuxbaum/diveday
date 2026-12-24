@@ -192,6 +192,86 @@ describe("sending what waits, by who is signed in", () => {
   });
 });
 
+describe("what a send is worth saying", () => {
+  const reconnect = async () => {
+    signal(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
+    await act(async () => {});
+  };
+
+  it("says nothing, and re-reads nothing, when it changed nothing", async () => {
+    const held = queued("applied", "rejected");
+    vi.mocked(loadOfflineManifest).mockResolvedValue(held);
+    vi.mocked(saveOfflineManifest).mockResolvedValue(held);
+    vi.mocked(syncOfflineManifest).mockResolvedValue(held);
+    const { result } = open();
+    await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
+    await act(async () => {});
+    expect(result.current.message).toBe("");
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("re-reads the page once when the copy changed while its mark was being sent", async () => {
+    const sending = Promise.withResolvers<OfflineManifestEnvelope>();
+    vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
+    vi.mocked(saveOfflineManifest).mockResolvedValue(queued("pending"));
+    vi.mocked(syncOfflineManifest).mockReturnValue(sending.promise);
+    const { result } = open();
+    await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
+    act(() => window.dispatchEvent(new Event("focus")));
+    await act(async () => {});
+    vi.mocked(loadOfflineManifest).mockResolvedValue(queued("applied"));
+    await act(async () => sending.resolve(queued("applied")));
+    await waitFor(() => expect(result.current.saved?.events[0]?.syncStatus).toBe("applied"));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("says caught up once a mark made with no signal is sent", async () => {
+    signal(false);
+    vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
+    const { result } = open();
+    await waitFor(() => expect(result.current.message).toBe("offline with copy"));
+    vi.mocked(syncOfflineManifest).mockResolvedValue(queued("applied"));
+    await reconnect();
+    expect(result.current.message).toBe("caught up");
+  });
+
+  it("never says caught up on a phone that held no mark", async () => {
+    signal(false);
+    vi.mocked(loadOfflineManifest).mockResolvedValue(null);
+    const { result } = open();
+    await waitFor(() => expect(result.current.message).toBe("offline no copy"));
+    vi.mocked(syncOfflineManifest).mockResolvedValue(envelope());
+    await reconnect();
+    expect(result.current.saved).not.toBeNull();
+    expect(result.current.message).toBe("offline no copy");
+  });
+
+  it("still counts the waiting mark when a slower, older read of the phone comes in after it", async () => {
+    signal(false);
+    const slow = Promise.withResolvers<OfflineManifestEnvelope | null>();
+    vi.mocked(loadOfflineManifest).mockReturnValueOnce(slow.promise);
+    const { result } = open();
+    vi.mocked(loadOfflineManifest).mockResolvedValue(queued("pending"));
+    act(() => window.dispatchEvent(new Event("focus")));
+    await waitFor(() => expect(result.current.message).toBe("offline with copy"));
+    vi.mocked(loadOfflineManifest).mockReturnValue(new Promise(() => {}));
+    await act(async () => slow.resolve(null));
+    expect(result.current.message).toBe("offline with copy");
+    vi.mocked(syncOfflineManifest).mockResolvedValue(queued("applied"));
+    await reconnect();
+    expect(result.current.message).toBe("caught up");
+  });
+
+  it("opens in a browser that has no service worker", async () => {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    const { result } = open();
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(result.current.saved).not.toBeNull();
+  });
+});
+
 describe("the phone's copy changing under the page", () => {
   const reread = async (held: OfflineManifestEnvelope | null) => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(held);

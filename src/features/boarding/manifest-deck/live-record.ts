@@ -96,7 +96,7 @@ async function ask(tap: LiveTap): Promise<RollCallResult> {
 
 /** Kept on this phone, then sent; only silence leaves it waiting (ADR 20261222-one-local-first-deck). */
 export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Kept> {
-  const { tripId, clientEventId } = tap;
+  const { tripId, clientEventId, observedAt = nowDate().toISOString() } = tap;
   const { retractsEventId, ...statement } = tap.statement;
   const kept = retractsEventId
     ? null
@@ -104,16 +104,15 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         tripId,
         checkpoint: tap.checkpoint,
         subject: tap.subject,
-        statement: { ...statement, occurredAt: tap.observedAt },
+        statement: { ...statement, occurredAt: observedAt },
         note: tap.note,
         clientEventId,
         observedEvidenceIds: tap.observedEvidenceIds,
         meetingDay: tap.context?.meetingDay,
       });
-  const { observedAt = nowDate().toISOString() } = tap;
   const receipt: OfflineRecordReceipt = {
     ok: true,
-    observedAt: kept?.ok ? kept.event.occurredAt : observedAt,
+    observedAt,
     eventId: clientEventId,
     pending: true,
   };
