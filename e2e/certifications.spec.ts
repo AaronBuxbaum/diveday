@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -10,16 +11,18 @@ import {
   openDiverFileGroup,
   openFirstRosterRowWith,
   openNewGuestForm,
-  openRosterDetails,
   openThreadStep,
   openTripAbout,
   openTripTab,
-  rosterRow,
   signInAsOwner,
   signOut,
   tripPathByTitle,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const diverCopy = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const noCertificationClearedCopy = staffTranslator("en-US")(
   "divers.notices.noCertificationCleared",
@@ -39,7 +42,10 @@ signedInAsOwner();
 function captureForm(page: Page) {
   return page
     .locator("form", {
-      has: page.getByRole("button", { name: "Capture for review", exact: true }),
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
     })
     .filter({ visible: true });
 }
@@ -55,7 +61,9 @@ test("staff captures and verifies level and specialty certifications before eith
   // ceiling only ever bounds a *failure* (playwright.config.ts).
   test.setTimeout(60_000);
   await page.goto("/shop/blue-mantis/divers");
-  await page.getByRole("searchbox", { name: "Search divers" }).fill("Priya Sharma");
+  await page
+    .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+    .fill("Priya Sharma");
   await page.getByRole("link", { name: /Priya Sharma/ }).click();
 
   // Every file group is a closed door at every width (slice A); the cards
@@ -64,7 +72,7 @@ test("staff captures and verifies level and specialty certifications before eith
   // Level certification: capture lands as pending, only an explicit verify trusts it.
   await page
     .getByTestId("diver-file-group-certifications")
-    .getByText("Add certification", { exact: true })
+    .getByText(staff("divers.certifications.addCard"), { exact: true })
     .click(); // open the collapsed capture form
   const form = captureForm(page);
   // No photo picker on either capture form: a card is trusted because a
@@ -75,22 +83,30 @@ test("staff captures and verifies level and specialty certifications before eith
   // One select, two option groups: the ladder and the specialties, with the
   // value carrying its own kind.
   await form.locator('select[name="card"]').selectOption("level:advanced_open_water");
-  await form.getByLabel("Certification number").fill(`PADI-AOW-${e2eNow().getTime()}`);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form
+    .getByLabel(staff("divers.certifications.cardNumber"))
+    .fill(`PADI-AOW-${e2eNow().getTime()}`);
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
 
   const pendingRow = page
     .locator("li")
-    .filter({ hasText: "pending" })
+    .filter({ hasText: staff("divers.shared.cardStatus.pending") })
     .filter({ visible: true })
     .last();
-  await pendingRow.getByRole("button", { name: "Mark certified" }).click();
+  await pendingRow
+    .getByRole("button", { name: staff("divers.certifications.markCertified") })
+    .click();
   // The one-tap review settles in place and says so in a toast that offers an
   // Undo — the page-top "Certification marked verified. It counts toward
   // readiness." banner is gone, along with the reload that carried it.
   // Filtered rather than a bare `getByRole("status")`: this toast lives for a
   // few seconds and the delete below raises a second one, so naming the toast
   // is what keeps either assertion from depending on the other's timing.
-  const certifiedToast = page.getByRole("status").filter({ hasText: "Marked certified" });
+  const certifiedToast = page
+    .getByRole("status")
+    .filter({ hasText: staff("divers.notices.cardCertifiedToast") });
   await expect(certifiedToast).toBeVisible();
   await expect(certifiedToast.getByRole("button", { name: "Undo" })).toBeVisible();
 
@@ -98,14 +114,16 @@ test("staff captures and verifies level and specialty certifications before eith
   // form on the same record.
   await page
     .getByTestId("diver-file-group-certifications")
-    .getByText("Add certification", { exact: true })
+    .getByText(staff("divers.certifications.addCard"), { exact: true })
     .click();
   const cardNo = `PADI-WRECK-${e2eNow().getTime()}`;
   const specialty = captureForm(page);
   await specialty.locator('select[name="agency"]').selectOption("padi");
   await specialty.locator('select[name="card"]').selectOption("specialty:wreck");
-  await specialty.getByLabel("Certification number").fill(cardNo);
-  await specialty.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await specialty.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNo);
+  await specialty
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
 
   // Scope to this card's row by its unique number; the specialty card shows
   // "<agency> · <specialty>", not the literal word "specialty".
@@ -114,7 +132,9 @@ test("staff captures and verifies level and specialty certifications before eith
     .filter({ hasText: cardNo })
     .filter({ visible: true })
     .last();
-  await specialtyRow.getByRole("button", { name: "Mark certified" }).click();
+  await specialtyRow
+    .getByRole("button", { name: staff("divers.certifications.markCertified") })
+    .click();
   await expect(specialtyRow).toContainText("certified");
 
   // The specialty certification can be deleted outright (replaces the old "needs
@@ -126,12 +146,14 @@ test("staff captures and verifies level and specialty certifications before eith
     .filter({ visible: true })
     .last()
     .getByRole("button", {
-      name: "Delete",
+      name: staff("divers.certifications.delete"),
     })
     .click();
   // The button says Delete and so does the toast — this used to be the one
   // sentence in the flow that said "removed" instead (issue #779).
-  await expect(page.getByRole("status").filter({ hasText: "Certification deleted" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("divers.notices.cardDeleted") }),
+  ).toBeVisible();
   await expect(
     page.locator("li").filter({ hasText: cardNo }).filter({ visible: true }),
   ).toHaveCount(0);
@@ -163,8 +185,11 @@ test("an instructor certifies a diver from the course roster, and they can book 
   });
   await trip.click();
   await openTripAbout(page);
-  await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-  await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
+  await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+    "data-hydrated",
+    "true",
+  );
+  await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: "Marcus Webb" });
   await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
 
   // Crew is on Edit trip; the guest list the diver joins is the trip itself.
@@ -175,11 +200,11 @@ test("an instructor certifies a diver from the course roster, and they can book 
   await openNewGuestForm(page);
   await page.getByLabel("Full name").fill(diverName);
   await page.getByLabel("Email").fill(diverEmail);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
   const row = await rosterRow(page, diverName);
   await openRosterDetails(row);
-  await row.getByText("Certify", { exact: true }).click();
+  await row.getByText(staff("trips.roster.certifyDiver"), { exact: true }).click();
   await row.getByLabel("Level").selectOption({ label: "Open Water" });
   await row.getByRole("button", { name: "Confirm certification" }).click();
   await expect(page.getByText(certifiedCopy)).toBeVisible();
@@ -196,8 +221,11 @@ test("an instructor certifies a diver from the course roster, and they can book 
     .getByRole("link")
     .first()
     .click();
-  await expect(page.getByRole("heading", { name: "Upcoming dates" })).toBeVisible();
-  await page.getByRole("link", { name: "Enroll on this date" }).first().click();
+  await expect(page.getByRole("heading", { name: diverCopy("course.datesHeading") })).toBeVisible();
+  await page
+    .getByRole("link", { name: diverCopy("course.enrollOnThisDate") })
+    .first()
+    .click();
   await expect(page.getByLabel("People", { exact: true })).toHaveAttribute("data-hydrated", "true");
   await page.getByRole("textbox", { name: "Name" }).fill(diverName);
   await page.getByRole("textbox", { name: "Email" }).fill(diverEmail);
@@ -234,18 +262,21 @@ test("an instructor writes a student's next step on the course session's own ros
   // The disclosure is per student; the first one on this session's roster is
   // the one this walks, behind that student's row.
   await openFirstRosterRowWith(page, "Save next step");
-  const summary = page.getByText("Next step", { exact: true }).first();
+  const summary = page.getByText(staff("trips.roster.nextStepSummary"), { exact: true }).first();
   await summary.waitFor();
   await summary.click();
-  const note = page.getByLabel("What this student does next").first();
+  const note = page.getByLabel(staff("trips.roster.nextStepLabel")).first();
   await note.fill("Book your deep dive with Marcus before the card arrives.");
-  await page.getByRole("button", { name: "Save next step" }).first().click();
-  await expect(page.getByText("Next step saved")).toBeVisible();
+  await page
+    .getByRole("button", { name: staff("trips.roster.nextStepSave") })
+    .first()
+    .click();
+  await expect(page.getByText(staff("trips.notices.nextStepSaved"))).toBeVisible();
 
   // It comes back in the box rather than as a blank field somebody has to
   // retype — an instructor editing what they said is the ordinary case.
-  await page.getByText("Next step", { exact: true }).first().click();
-  await expect(page.getByLabel("What this student does next").first()).toHaveValue(
+  await page.getByText(staff("trips.roster.nextStepSummary"), { exact: true }).first().click();
+  await expect(page.getByLabel(staff("trips.roster.nextStepLabel")).first()).toHaveValue(
     "Book your deep dive with Marcus before the card arrives.",
   );
 });
@@ -259,8 +290,10 @@ test("a fun dive's roster offers no certification and no next step", async ({ pa
   await openTripTab(page, "Trip");
   // The departure's own masthead is what says the page has rendered.
   await page.getByRole("heading", { level: 1, name: title }).waitFor();
-  await expect(page.getByText("Next step", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Certify", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(staff("trips.roster.nextStepSummary"), { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(staff("trips.roster.certifyDiver"), { exact: true })).toHaveCount(0);
 });
 
 // story: CERT-01
@@ -280,7 +313,7 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
   await openDiverFileGroup(page, "Certification records");
   const cards = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Certification records" }) })
+    .filter({ has: page.getByRole("heading", { name: staff("divers.certifications.heading") }) })
     .filter({ visible: true });
   // Rowan carries two self-declared cards — a level and a specialty — so the
   // group holds two identically-named disclosures. `#card-awaiting` is the
@@ -289,12 +322,12 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
   await cards
     .locator("li")
     .filter({ has: page.locator("#card-awaiting") })
-    .getByText("Verify certification record", { exact: true })
+    .getByText(staff("divers.certifications.sightCard"), { exact: true })
     .click();
 
   const sightingNumber = page.locator('input[name="sightedIdentifier"]').filter({ visible: true });
   await sightingNumber.fill("xx");
-  await page.getByRole("button", { name: "Mark certified" }).click();
+  await page.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
   await expect(
     page.getByText(cardNumberImplausibleCopy, {
       exact: true,
@@ -305,7 +338,7 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
   ).toHaveCount(1);
 
   await sightingNumber.fill("PADI-ROWAN-2026");
-  await page.getByRole("button", { name: "Mark certified" }).click();
+  await page.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
   // No banner: the row itself changed, which is the whole outcome. A sighting
   // rewrites the card from what the staffer read off it, so unlike the one-tap
   // review beside it there is nothing to undo and no toast to offer one.
@@ -334,12 +367,16 @@ test("a diver record keeps card refusals visible and clears a wrong no-card stam
     page
       .getByTestId("diver-file-group-certifications")
       .locator("summary")
-      .getByText("Not certified yet — unverified", { exact: true }),
+      .getByText(staff("shared.certificationSummary.notCertified"), { exact: true }),
   ).toBeVisible();
   await openDiverFileGroup(page, "Certification records");
-  await page.getByRole("button", { name: "They didn’t tell us that" }).click();
+  await page
+    .getByRole("button", { name: staff("divers.certifications.clearNoCertification") })
+    .click();
   await expect(page.getByRole("status")).toContainText(noCertificationClearedCopy);
-  await expect(page.getByText("Not certified yet — unverified", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText(staff("shared.certificationSummary.notCertified"), { exact: true }),
+  ).toHaveCount(0);
 });
 
 /*
@@ -386,7 +423,7 @@ test("a diver types their card in from the readiness page, and staff verify it t
 
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diverCopy("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: title })
     .getByRole("link")
@@ -406,18 +443,20 @@ test("a diver types their card in from the readiness page, and staff verify it t
   const certification = await openThreadStep(page, "certification");
   const cardEntry = certification
     .locator("details")
-    .filter({ has: page.getByText("Add your certification", { exact: true }) });
+    .filter({ has: page.getByText(diverCopy("ready.certHeading"), { exact: true }) });
   await expect(cardEntry).toBeVisible();
-  await expect(cardEntry.getByLabel("Certification number")).toBeHidden();
+  await expect(cardEntry.getByLabel(diverCopy("ready.certNumber"))).toBeHidden();
 
-  await cardEntry.getByText("Add your certification", { exact: true }).click();
-  await cardEntry.getByLabel("Training agency").selectOption({ label: "PADI" });
+  await cardEntry.getByText(diverCopy("ready.certHeading"), { exact: true }).click();
+  await cardEntry.getByLabel(diverCopy("ready.certAgency")).selectOption({ label: "PADI" });
   await cardEntry
-    .getByLabel("Level", { exact: true })
-    .selectOption({ label: "Advanced Open Water" });
-  await cardEntry.getByLabel("Certification number").fill(cardNumber);
-  await cardEntry.getByRole("button", { name: "Add my certification" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Certification added" })).toBeVisible();
+    .getByLabel(diverCopy("ready.certLevel"), { exact: true })
+    .selectOption({ label: staff("shared.readiness.certificationLevels.advanced_open_water") });
+  await cardEntry.getByLabel(diverCopy("ready.certNumber")).fill(cardNumber);
+  await cardEntry.getByRole("button", { name: diverCopy("ready.certSubmit") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: diverCopy("ready.certSaved") }),
+  ).toBeVisible();
 
   // Capture, never clearance: the row must not report itself as cleared, and
   // the same number typed again is recognised rather than refused.
@@ -427,13 +466,15 @@ test("a diver types their card in from the readiness page, and staff verify it t
   await expect(
     page
       .locator('[data-thread-step="certification"]')
-      .getByText("Add your certification", { exact: true }),
+      .getByText(diverCopy("ready.certHeading"), { exact: true }),
   ).toHaveCount(0);
 
   // Staff find it waiting for review on the diver's own record, and verify it.
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/divers");
-  await page.getByRole("searchbox", { name: "Search divers" }).fill("Nadia Okonkwo");
+  await page
+    .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+    .fill("Nadia Okonkwo");
   await page.getByRole("link", { name: /Nadia Okonkwo/ }).click();
   await openDiverFileGroup(page, "Certification records");
   // The number the diver typed is on the row, where a staffer checking it
@@ -455,10 +496,13 @@ test("a diver types their card in from the readiness page, and staff verify it t
   // without the agency and number read off the card in the staffer's hand —
   // otherwise a number invented on a phone would land `verified`, the state
   // readiness reads (`security-reviewer`, 2026-08-20).
-  await card.locator("summary").filter({ hasText: "Verify certification record" }).click();
-  await card.getByLabel("Agency").selectOption({ label: "PADI" });
-  await card.getByLabel("Certification number").fill(cardNumber);
-  await card.getByRole("button", { name: "Mark certified" }).click();
+  await card
+    .locator("summary")
+    .filter({ hasText: staff("divers.certifications.sightCard") })
+    .click();
+  await card.getByLabel(staff("divers.certifications.agency")).selectOption({ label: "PADI" });
+  await card.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
+  await card.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
   await expect(
     page.locator("li").filter({ hasText: cardNumber }).filter({ visible: true }).last(),
   ).toContainText("certified");
@@ -492,7 +536,7 @@ test("a diver with no card says so on the readiness page, and the desk sees why"
 
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   await page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diverCopy("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: title })
     .getByRole("link")
@@ -504,11 +548,11 @@ test("a diver with no card says so on the readiness page, and the desk sees why"
   await expect(page).toHaveURL(/\/ready\//);
 
   const certification = await openThreadStep(page, "certification");
-  await certification.getByText("No card yet?").waitFor();
-  await certification.getByRole("button", { name: "I’m not certified yet" }).click();
+  await certification.getByText(diverCopy("ready.certNotYetLead")).waitFor();
+  await certification.getByRole("button", { name: diverCopy("ready.certNotYetButton") }).click();
   // Asked once: the statement cannot be taken back from this page.
-  await expect(certification.getByText("Tell the shop you have no card yet?")).toBeVisible();
-  await certification.getByRole("button", { name: "Yes, tell them" }).click();
+  await expect(certification.getByText(diverCopy("ready.certNotYetConfirm"))).toBeVisible();
+  await certification.getByRole("button", { name: diverCopy("ready.lateConfirmButton") }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "The shop will get in touch about your options" }),
   ).toBeVisible();
@@ -519,12 +563,14 @@ test("a diver with no card says so on the readiness page, and the desk sees why"
   await expect(
     step.getByRole("link", { name: "Not certified? Discover Scuba Diving is how to start" }),
   ).toBeVisible();
-  await expect(step.getByText("Add your certification", { exact: true })).toBeVisible();
-  await expect(step.getByRole("button", { name: "I’m not certified yet" })).toHaveCount(0);
+  await expect(step.getByText(diverCopy("ready.certHeading"), { exact: true })).toBeVisible();
+  await expect(step.getByRole("button", { name: diverCopy("ready.certNotYetButton") })).toHaveCount(
+    0,
+  );
 
   await signInAsOwner(page);
   await page.goto("/shop/blue-mantis/divers");
-  await page.getByRole("searchbox", { name: "Search divers" }).fill(diver);
+  await page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }).fill(diver);
   await page.getByRole("link", { name: diver }).click();
   await expect(page.getByText(/Says they’re not certified yet/).first()).toBeVisible();
 });

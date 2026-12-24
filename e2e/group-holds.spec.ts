@@ -20,7 +20,7 @@ test("organizer holds a party without charging and sees the payment ledger", asy
   await page.getByLabel("Name", { exact: true }).fill("New Organizer");
   await page.getByLabel("Email", { exact: true }).fill("new-organizer@example.com");
   await page.getByLabel("Diver 2 name").fill("New Companion");
-  await page.getByLabel("Use the main contact’s email for this diver").check();
+  await page.getByLabel(t("party.useMainContactEmail")).check();
   await page.getByLabel(t("booking.holdGroup")).check();
   await expect(page.getByText(t("booking.holdGroupNote"))).toBeVisible();
   await page.getByRole("button", { name: t("booking.holdSeats") }).click();

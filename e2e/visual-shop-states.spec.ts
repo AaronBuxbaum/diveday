@@ -1,4 +1,6 @@
 /** Visual captures: shop-wide states on private shops (empty emergency reference, no nitrox, a logo, trust warnings). */
+
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { deckReceipt } from "./deck-receipt";
 import { factValue } from "./fact-values";
@@ -27,6 +29,9 @@ import {
   VISUAL_STEP_BOUNDS,
   waitForSiteLibrary,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -76,7 +81,7 @@ for (const scheme of ["light", "dark"] as const) {
         .locator("> summary")
         .click();
       await page
-        .getByLabel("What to remember about running this site")
+        .getByLabel(staff("diveSites.form.planningNoteLabel"))
         .fill("The entry silted up after the storm. Brief the swim-through before you go in.");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       // Wait for the save's redirect, not the typed text: reading the field back
@@ -102,8 +107,10 @@ for (const scheme of ["light", "dark"] as const) {
       test.setTimeout(FLOW_TIMEOUT_MS);
       await page.goto(`/shop/${privateShop.slug}/settings/emergency-reference`);
       await page.locator("#emergency-alerts summary").click();
-      await page.getByLabel("Shore contact’s email for roll-call alerts").fill("shore@example.com");
-      await page.getByRole("button", { name: "Save emergency reference" }).click();
+      await page
+        .getByLabel(staff("settings.main.emergency.shoreAlertEmailLabel"))
+        .fill("shore@example.com");
+      await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).click();
       await page.getByText(staffCopy("settings.main.notice.shoreAlertConsentMissing")).waitFor();
       await capture(page, "settings-emergency-shore-consent-missing", scheme);
     });
@@ -148,7 +155,7 @@ for (const scheme of ["light", "dark"] as const) {
         .getByRole("checkbox", { name: staffCopy("settings.main.emergency.shoreAlertConsent") })
         .uncheck();
       await page.locator('textarea[name="emergencyPlan"]').fill("");
-      await page.getByRole("button", { name: "Save emergency reference" }).click();
+      await page.getByRole("button", { name: staff("settings.main.emergency.submit") }).click();
       // Observe the completed save before the empty-state assertions.
       await page
         .getByText(
@@ -202,7 +209,7 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       await page.goto(`/s/${privateShop.slug}/packages`);
-      await page.getByRole("heading", { name: "No packages right now" }).waitFor();
+      await page.getByRole("heading", { name: diver("packages.none") }).waitFor();
       await capture(page, "public-packages-empty", scheme);
     });
 
@@ -231,36 +238,46 @@ for (const scheme of ["light", "dark"] as const) {
         const create = page.locator("#package-new");
         await expect(create.locator("summary")).toBeVisible();
         if ((await create.getAttribute("open")) === null) await create.locator("summary").click();
-        await page.getByLabel("What you call it").fill(name);
-        await page.getByLabel("Dives included").fill(String(dives));
+        await page.getByLabel(staff("settings.main.divePackages.nameLabel")).fill(name);
+        await page
+          .getByLabel(staff("settings.main.divePackages.diveCountLabel"))
+          .fill(String(dives));
         await page.getByLabel("Price", { exact: true }).fill(price);
-        await page.getByLabel("Covers", { exact: true }).selectOption(scope);
+        await page
+          .getByLabel(staff("settings.main.divePackages.scopeLabel"), { exact: true })
+          .selectOption(scope);
         if (validUntil)
           await page.getByLabel("Usable through (optional)", { exact: true }).fill(validUntil);
-        await page.getByRole("button", { name: "Add package", exact: true }).click();
+        await page
+          .getByRole("button", { name: staff("settings.main.divePackages.submit"), exact: true })
+          .click();
         await expect(page.getByText(name, { exact: true })).toBeVisible();
-        await expect(page.getByText("Package added", { exact: true })).toBeVisible();
+        await expect(
+          page.getByText(staff("settings.main.notice.packageSaved"), { exact: true }),
+        ).toBeVisible();
       };
       await addPackage("Five-dive card", 5, "200", "fun_dives");
       await addPackage("Ten-dive card", 10, "375", "fun_dives");
       await page.goto(`/s/${privateShop.slug}/packages`);
       await expect(page.getByRole("radio")).toHaveCount(2);
-      await expect(page.getByText("Courses not included", { exact: false })).toHaveCount(1);
+      await expect(page.getByText(diver("packages.scopeFunDives"), { exact: false })).toHaveCount(
+        1,
+      );
       await expect(page.getByRole("group", { name: "Dive packages" })).toHaveAccessibleDescription(
         /One dive is one tank/,
       );
       await capture(page, "public-packages-shared-terms", scheme);
 
       await expect(page.locator("form[data-hydrated='true']")).toHaveCount(1);
-      await page.getByRole("checkbox", { name: "This is a gift" }).check();
-      await expect(page.getByLabel("Their email")).toBeVisible();
+      await page.getByRole("checkbox", { name: diver("packages.gift.toggle") }).check();
+      await expect(page.getByLabel(diver("packages.gift.recipientEmail"))).toBeVisible();
       await capture(page, "public-packages-gift", scheme);
 
       await addPackage("Course-and-dive card", 6, "270", "all", "2026-12-31");
       await page.goto(`/s/${privateShop.slug}/packages`);
       await expect(page.getByRole("radio")).toHaveCount(3);
-      await expect(page.getByText("Courses included", { exact: true })).toBeVisible();
-      await expect(page.getByText("Courses not included", { exact: true })).toHaveCount(2);
+      await expect(page.getByText(diver("packages.scopeAll"), { exact: true })).toBeVisible();
+      await expect(page.getByText(diver("packages.scopeFunDives"), { exact: true })).toHaveCount(2);
       await expect(page.getByText(/Use by Dec\s31,\s2026/)).toBeVisible();
       await expect(page.getByRole("group", { name: "Dive packages" })).toHaveAccessibleDescription(
         /One dive is one tank/,
@@ -280,10 +297,10 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.locator("#main-content")).not.toHaveAttribute("inert");
       await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
       await page.locator("#package-new summary").click();
-      await page.getByLabel("What you call it").fill("Ten-dive card");
-      await page.getByLabel("Dives included").fill("10");
+      await page.getByLabel(staff("settings.main.divePackages.nameLabel")).fill("Ten-dive card");
+      await page.getByLabel(staff("settings.main.divePackages.diveCountLabel")).fill("10");
       await page.getByLabel("Price").fill("450");
-      await page.getByRole("button", { name: "Add package" }).click();
+      await page.getByRole("button", { name: staff("settings.main.divePackages.submit") }).click();
       await expect(
         page.getByRole("list", { name: "Dive packages", exact: true }).getByRole("button", {
           name: "More for Ten-dive card",
@@ -320,8 +337,8 @@ for (const scheme of ["light", "dark"] as const) {
       test.setTimeout(FLOW_TIMEOUT_MS);
       await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
       await page.getByRole("checkbox", { name: "Nitrox fills" }).uncheck();
-      await page.getByRole("button", { name: "Save rentals" }).click();
-      await page.getByText("Rentals saved").waitFor();
+      await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).click();
+      await page.getByText(staff("settings.main.notice.rentalsSaved")).waitFor();
 
       await page.goto(`/shop/${privateShop.slug}/schedule/board`);
       await openTripFromBoard(page, REEF_TRIP);
@@ -351,10 +368,14 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       await page.goto(`/shop/${privateShop.slug}/settings/profile`);
-      await page.getByRole("button", { name: "Save profile" }).waitFor();
+      await page.getByRole("button", { name: staff("settings.main.profile.submit") }).waitFor();
       // A mint that lost its brand fails here, rather than photographing an empty row.
-      await page.getByRole("checkbox", { name: "Remove current logo" }).waitFor();
-      await page.getByRole("checkbox", { name: "Remove the cover photo" }).waitFor();
+      await page
+        .getByRole("checkbox", { name: staff("settings.main.profile.removeLogo") })
+        .waitFor();
+      await page
+        .getByRole("checkbox", { name: staff("settings.main.profile.removeHero") })
+        .waitFor();
       await capture(page, "settings-profile", scheme);
     });
   });
@@ -387,9 +408,13 @@ for (const scheme of ["light", "dark"] as const) {
       await offlineCopySaved(page);
       await settleOfflineShellWorker(page);
       await openOnThisPhone(page);
-      await page.getByRole("link", { name: "Open offline roll call" }).click();
+      await page
+        .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+        .click();
       await page.waitForURL(/offline-manifest/);
-      await expect(page.getByRole("heading", { name: "Roll call", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: staff("manifest.deck.title"), exact: true }),
+      ).toBeVisible();
       await context.setOffline(true);
       await openDeckPerson(page, state.crewName);
       await page

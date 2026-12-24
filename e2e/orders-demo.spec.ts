@@ -24,7 +24,9 @@ test.describe("demo billing history", () => {
   }) => {
     // The diver record holds no refund: money out is the Orders ledger's act.
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Grace Halloran");
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill("Grace Halloran");
     await page.getByRole("link", { name: "Grace Halloran", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Grace Halloran" }).waitFor();
     await expect(page.getByRole("button", { name: "Refund" })).toHaveCount(0);
@@ -52,7 +54,9 @@ test.describe("demo billing history", () => {
     await expect(page.getByText(`Raised ${rowDate}`)).toBeVisible();
     await expect(page.getByText(/Raised .+ · by .+/)).toBeVisible();
 
-    await expect(page.getByRole("link", { name: "Diver record" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staffCopy("orders.detail.diverRecord") }),
+    ).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: "Orders", exact: true }).click();
     await expect(page).toHaveURL(/\/shop\/blue-mantis\/orders$/);
   });
@@ -65,7 +69,7 @@ test.describe("demo billing history", () => {
     await ledgerRows(page).first().getByRole("link").first().click();
     await page.waitForURL(/\/orders\/[0-9a-f-]{36}/);
     await expect(page.getByText(/^Linked to .+’s booking on .+ \(.+\)\./)).toBeVisible();
-    await page.getByRole("link", { name: "Open the departure" }).click();
+    await page.getByRole("link", { name: staffCopy("orders.index.openFilteredTrip") }).click();
     await page.waitForURL(/\/trips\/[0-9a-f-]{36}/);
   });
 
@@ -75,7 +79,7 @@ test.describe("demo billing history", () => {
   }) => {
     await page.goto("/shop/blue-mantis/orders?range=all&status=paid");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
-    const link = page.getByRole("link", { name: "Download orders (CSV)" });
+    const link = page.getByRole("link", { name: staffCopy("orders.index.downloadCsv") });
     await expect(link).toHaveAttribute("href", /\/orders\/download\?.*status=paid/);
     const downloadPromise = page.waitForEvent("download");
     await link.click();
@@ -111,18 +115,20 @@ test.describe("demo billing history", () => {
     }
 
     await expect(orderCount(page)).toBeVisible();
-    const pager = page.getByRole("navigation", { name: "Pages" });
+    const pager = page.getByRole("navigation", { name: staffCopy("shared.pager.label") });
     await expect(pager).toBeVisible();
     await expect(pager).toContainText(/Page 1 of \d+/);
 
-    await pager.getByRole("link", { name: "Next" }).click();
+    await pager.getByRole("link", { name: staffCopy("shared.pager.next") }).click();
     await page.waitForURL(/[?&]page=2/);
-    await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("Page 2 of");
+    await expect(
+      page.getByRole("navigation", { name: staffCopy("shared.pager.label") }),
+    ).toContainText("Page 2 of");
     await expect(rows.first().getByRole("link").first()).not.toHaveAttribute("href", firstHref);
 
     await page
-      .getByRole("navigation", { name: "Pages" })
-      .getByRole("link", { name: "Previous" })
+      .getByRole("navigation", { name: staffCopy("shared.pager.label") })
+      .getByRole("link", { name: staffCopy("shared.pager.previous") })
       .click();
     await expect(rows.first().getByRole("link").first()).toHaveAttribute("href", firstHref);
   });
@@ -134,7 +140,7 @@ test.describe("demo billing history", () => {
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
     // The select is the submit, so wait until the handler is live.
     await page.locator('#orders-search[data-hydrated="true"]').waitFor();
-    const range = page.getByLabel("Date range");
+    const range = page.getByLabel(staffCopy("orders.index.filters.rangeLabel"));
     await expect(range).toHaveValue("recent");
 
     const windowed = await ledgerRows(page).count();
@@ -142,15 +148,17 @@ test.describe("demo billing history", () => {
 
     await range.selectOption("all");
     await expect(page).toHaveURL(/range=all/);
-    await expect(page.getByLabel("Date range")).toHaveValue("all");
+    await expect(page.getByLabel(staffCopy("orders.index.filters.rangeLabel"))).toHaveValue("all");
     // A different total, or the test would pass on a page that ignores `?range=`.
     const allTotal = await orderCount(page).textContent();
     expect(allTotal).not.toBe(windowedTotal);
     expect(await ledgerRows(page).count()).toBeGreaterThanOrEqual(windowed);
 
-    await page.getByLabel("Date range").selectOption("recent");
+    await page.getByLabel(staffCopy("orders.index.filters.rangeLabel")).selectOption("recent");
     await expect(page).toHaveURL(/range=recent/);
-    await expect(page.getByLabel("Date range")).toHaveValue("recent");
+    await expect(page.getByLabel(staffCopy("orders.index.filters.rangeLabel"))).toHaveValue(
+      "recent",
+    );
   });
 
   // The day header owns the date, so no row under it may print one (20260827-clearwater-surface-language).
@@ -184,13 +192,19 @@ test.describe("demo billing history", () => {
       .getByRole("link")
       .first()
       .click();
-    await page.getByRole("link", { name: "Diver record" }).waitFor();
+    await page.getByRole("link", { name: staffCopy("orders.detail.diverRecord") }).waitFor();
     await expect(page.getByRole("button", { name: "Cash", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Card machine", exact: true })).toBeEnabled();
-    await expect(page.getByText("Charge to room", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "More", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Refresh status" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Void order" })).toBeDisabled();
+    await expect(
+      page.getByText(staffCopy("orders.detail.recordPayment.roomCharge"), { exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: staffCopy("orders.detail.more"), exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: staffCopy("orders.detail.refreshStatus") }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: staffCopy("orders.detail.voidOrder") }),
+    ).toBeDisabled();
     await expect(page.getByText(staffCopy("orders.detail.demoActionHint"))).toBeVisible();
   });
 
@@ -211,7 +225,9 @@ test.describe("demo billing history", () => {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Grace Halloran");
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill("Grace Halloran");
     await page.getByRole("link", { name: "Grace Halloran", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Grace Halloran" }).waitFor();
     const personId = new URL(page.url()).pathname.split("/").pop() ?? "";
@@ -224,7 +240,7 @@ test.describe("demo billing history", () => {
     ).toBeVisible();
 
     await page.locator('#orders-search[data-hydrated="true"]').waitFor();
-    await page.getByLabel("Status").selectOption("void");
+    await page.getByLabel(staffCopy("orders.index.filters.statusLabel")).selectOption("void");
     await expect(page).toHaveURL(new RegExp(`personId=${personId}`));
 
     // Grace has no voided orders: the empty-result case must still say whose orders these are.
@@ -233,17 +249,17 @@ test.describe("demo billing history", () => {
         exact: true,
       }),
     ).toBeVisible();
-    await expect(page.getByText("No orders match these filters")).toBeVisible();
+    await expect(page.getByText(staffCopy("orders.index.emptyFiltered"))).toBeVisible();
   });
 
   /** A filter has to survive paging, or page 2 quietly shows the unfiltered set. */
   test("paging keeps the active filter", { tag: READ_ONLY }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/orders?status=paid");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
-    const pager = page.getByRole("navigation", { name: "Pages" });
+    const pager = page.getByRole("navigation", { name: staffCopy("shared.pager.label") });
     // The paid slice is far past one page, so a missing pager is the regression.
     await expect(pager.first()).toBeVisible();
-    await pager.getByRole("link", { name: "Next" }).click();
+    await pager.getByRole("link", { name: staffCopy("shared.pager.next") }).click();
     await page.waitForURL(/status=paid/);
     await expect(page).toHaveURL(/page=2/);
     // A settled order carries no pill, so "every row is paid" reads as "no row wears one".
@@ -263,8 +279,10 @@ test.describe("no connected payment account", () => {
     await page.goto("/shop/blue-mantis/orders");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
 
-    await expect(page.getByRole("link", { name: "New order" })).toHaveCount(0);
-    await expect(page.getByText("Take payments with DiveDay")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: staffCopy("orders.index.newOrder") })).toHaveCount(
+      0,
+    );
+    await expect(page.getByText(staffCopy("orders.index.setupCard.title"))).toHaveCount(0);
   });
 
   test("asking for the add panel anyway keeps it shut and says why", { tag: READ_ONLY }, async ({
@@ -274,26 +292,34 @@ test.describe("no connected payment account", () => {
     await page.goto("/shop/blue-mantis/orders?add=1");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
     await expect(page.getByText(/Payments aren’t connected yet/i).first()).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: staffCopy("orders.index.newOrder") }),
+    ).toHaveCount(0);
   });
 
   test("asking for it with a diver in hand keeps that diver's orders and says why", {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Grace Halloran");
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill("Grace Halloran");
     await page.getByRole("link", { name: "Grace Halloran", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Grace Halloran" }).waitFor();
     const personId = new URL(page.url()).pathname.split("/").pop() ?? "";
     expect(personId).not.toBe("");
 
     // "New invoice", with no plus: "+ New invoice" matched nothing and could not fail.
-    await expect(page.getByRole("link", { name: "New invoice" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: staffCopy("divers.story.newInvoice") }),
+    ).toHaveCount(0);
 
     await page.goto(`/shop/blue-mantis/orders?add=1&personId=${personId}`);
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
     await expect(page.getByText(/Payments aren’t connected yet/i).first()).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: staffCopy("orders.index.newOrder") }),
+    ).toHaveCount(0);
   });
 });
 
@@ -306,6 +332,8 @@ test.describe("the orders download, for the daily crew", () => {
     expect(response.status()).toBe(403);
     await page.goto("/shop/blue-mantis/orders");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
-    await expect(page.getByRole("link", { name: "Download orders (CSV)" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: staffCopy("orders.index.downloadCsv") }),
+    ).toHaveCount(0);
   });
 });

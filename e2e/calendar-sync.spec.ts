@@ -1,5 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 const CALENDAR_SETTINGS = "/shop/blue-mantis/me/calendar";
 const calendarSettingsFor = (shopSlug: string) => `/shop/${shopSlug}/me/calendar`;
@@ -48,16 +51,20 @@ function mintedUrl(panel: Locator): Locator {
  * for whichever door the panel renders is what makes the choice deterministic.
  */
 async function mintLink(panel: Locator): Promise<string> {
-  const create = panel.getByRole("button", { name: "Create subscription link" });
-  const replace = panel.getByRole("button", { name: "Replace link" });
+  const create = panel.getByRole("button", { name: staff("calendar.actions.create") });
+  const replace = panel.getByRole("button", { name: staff("calendar.actions.rotate") });
   await expect(create.or(replace)).toBeVisible();
   if (await create.isVisible()) {
     await create.click();
   } else {
     await replace.click();
-    await panel.getByRole("button", { name: "Yes, replace the link" }).click();
+    await panel
+      .getByRole("button", { name: staff("calendar.actions.confirmRotateButton") })
+      .click();
   }
-  await expect(panel.getByRole("heading", { name: "Your subscription link" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: staff("calendar.newLink.heading") }),
+  ).toBeVisible();
   return (await mintedUrl(panel).innerText()).trim();
 }
 
@@ -85,10 +92,10 @@ test.describe("staff calendar subscriptions", () => {
     await page.getByRole("banner").getByRole("link", { name: "Account settings" }).click();
     await page
       .getByRole("navigation", { name: "Account settings" })
-      .getByRole("link", { name: "Calendar subscription", exact: true })
+      .getByRole("link", { name: staff("shared.shopNavLinks.calendarFeed"), exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Calendar subscriptions" }),
+      page.getByRole("heading", { level: 1, name: staff("calendar.title") }),
     ).toBeVisible();
   });
 
@@ -119,13 +126,15 @@ test.describe("staff calendar subscriptions, on a shop of the test's own", () =>
     test.setTimeout(60_000);
     await page.goto(calendarSettingsFor(privateShop.slug));
     await expect(
-      page.getByRole("heading", { level: 1, name: "Calendar subscriptions" }),
+      page.getByRole("heading", { level: 1, name: staff("calendar.title") }),
     ).toBeVisible();
 
     const panel = panelFor(page, MY_DEPARTURES);
     // A shop of the test's own has never subscribed, so there is no link on
     // screen to leak — and no normalisation step to perform first.
-    await expect(panel.getByRole("button", { name: "Create subscription link" })).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: staff("calendar.actions.create") }),
+    ).toBeVisible();
 
     const url = await mintLink(panel);
     expect(url).toContain("/calendar/");
@@ -171,9 +180,13 @@ test.describe("staff calendar subscriptions, on a shop of the test's own", () =>
     const url = await mintLink(panel);
     expect((await request.get(url, { headers: { cookie: "" } })).status()).toBe(200);
 
-    await panel.getByRole("button", { name: "Turn off" }).click();
-    await panel.getByRole("button", { name: "Yes, turn it off" }).click();
-    await expect(panel.getByRole("button", { name: "Create subscription link" })).toBeVisible();
+    await panel.getByRole("button", { name: staff("calendar.actions.turnOff") }).click();
+    await panel
+      .getByRole("button", { name: staff("calendar.actions.confirmTurnOffButton") })
+      .click();
+    await expect(
+      panel.getByRole("button", { name: staff("calendar.actions.create") }),
+    ).toBeVisible();
 
     expect((await request.get(url, { headers: { cookie: "" } })).status()).toBe(404);
   });
@@ -186,9 +199,11 @@ test.describe("staff calendar subscriptions, as captain", () => {
     await page.goto(CALENDAR_SETTINGS);
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Calendar subscriptions" }),
+      page.getByRole("heading", { level: 1, name: staff("calendar.title") }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: MY_DEPARTURES, exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "All shop departures" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staff("calendar.scope.shopTrips.name") }),
+    ).toHaveCount(0);
   });
 });

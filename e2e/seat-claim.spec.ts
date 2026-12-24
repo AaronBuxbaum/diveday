@@ -53,10 +53,10 @@ test.describe("seat claim links", () => {
     await page.getByLabel("Name", { exact: true }).fill("Orla Byrne");
     await page.getByLabel("Email", { exact: true }).fill(`orla-${e2eNow().getTime()}@example.com`);
     await page.getByLabel("Diver 2 name").fill("Sam Reyes");
-    await page.getByLabel("Use the main contact’s email for this diver").check();
+    await page.getByLabel(diver("party.useMainContactEmail")).check();
     // How the desk takes money, under "Due at the shop" (fifth-loop ideas,
     // item 21): the demo shop takes cards and cash.
-    await expect(page.getByText("Pay by card or cash when you arrive.")).toBeVisible();
+    await expect(page.getByText(diver("booking.money.deskPayment.card_and_cash"))).toBeVisible();
     await page.getByRole("button", { name: "Book 2 seats" }).click();
     await expect(page.getByRole("heading", { name: /You’ve got a seat, Orla/ })).toBeVisible();
 
@@ -68,10 +68,10 @@ test.describe("seat claim links", () => {
 
     // The organizer's panel: the second seat, unclaimed, with a shareable link.
     const panel = page.locator("section", {
-      has: page.getByRole("heading", { name: "Your group’s seats" }),
+      has: page.getByRole("heading", { name: diver("seatClaim.panelHeading") }),
     });
     const seatRow = panel.locator("li").filter({ hasText: "Sam Reyes" });
-    await expect(seatRow.getByText("Not claimed yet")).toBeVisible();
+    await expect(seatRow.getByText(diver("seatClaim.awaitingBadge"))).toBeVisible();
     await page
       .getByRole("link", { name: diver("ready.groupSummary", { total: 2, unclaimed: 1 }) })
       .click();
@@ -82,7 +82,7 @@ test.describe("seat claim links", () => {
     // The URL sits behind a collapsed "Show link" disclosure (the token must
     // not render as visible pixels) — textContent reads it either way, but
     // exercise the disclosure the way an organizer without a clipboard would.
-    await seatRow.getByText("Show link").click();
+    await seatRow.getByText(diver("seatClaim.showLink")).click();
     const claimUrlText = (await seatRow.locator("p.font-mono").textContent()) ?? "";
     const claimPath = claimUrlText.match(/\/claim\/[^\s/?#]+/)?.[0];
     expect(claimPath).toBeTruthy();
@@ -95,10 +95,12 @@ test.describe("seat claim links", () => {
     ).toBeVisible();
     // The seat being claimed is named — never any sibling seat.
     await expect(claimantPage.getByText(/held it as “Sam Reyes”/)).toBeVisible();
-    await claimantPage.getByLabel("Your name").fill("Sam Reyes");
-    await claimantPage.getByLabel("Your email").fill(`sam-${e2eNow().getTime()}@example.com`);
+    await claimantPage.getByLabel(diver("seatClaim.nameLabel")).fill("Sam Reyes");
+    await claimantPage
+      .getByLabel(diver("seatClaim.emailLabel"))
+      .fill(`sam-${e2eNow().getTime()}@example.com`);
     await claimantPage.getByLabel(/Your phone/).fill("+1-305-555-0134");
-    await claimantPage.getByRole("button", { name: "Claim this seat" }).click();
+    await claimantPage.getByRole("button", { name: diver("seatClaim.submit") }).click();
 
     // They land back on the claim page, told the seat is theirs; their own
     // prep link is in the confirmation email.
@@ -114,7 +116,7 @@ test.describe("seat claim links", () => {
     // and what happened to the seat.
     await claimantPage.goto(claimPath ?? "/");
     await expect(
-      claimantPage.getByRole("heading", { name: "This link no longer works" }),
+      claimantPage.getByRole("heading", { name: diver("common.deadLinkHeading") }),
     ).toBeVisible();
     await expect(claimantPage.getByText(diver("seatClaim.claimedBody"))).toBeVisible();
     await expect(
@@ -125,7 +127,7 @@ test.describe("seat claim links", () => {
     // A token that was never ours resolves to no record, so it names nobody.
     await claimantPage.goto("/claim/not-a-real-token");
     await expect(
-      claimantPage.getByRole("heading", { name: "This link no longer works" }),
+      claimantPage.getByRole("heading", { name: diver("common.deadLinkHeading") }),
     ).toBeVisible();
     await expect(claimantPage.getByText(/Blue Mantis/)).toHaveCount(0);
     await claimantContext.close();
@@ -135,10 +137,14 @@ test.describe("seat claim links", () => {
     // stay in this document instead of reading the other device's claim.
     await page.reload();
     const refreshedRow = page
-      .locator("section", { has: page.getByRole("heading", { name: "Your group’s seats" }) })
+      .locator("section", {
+        has: page.getByRole("heading", { name: diver("seatClaim.panelHeading") }),
+      })
       .locator("li")
       .filter({ hasText: "Sam Reyes" });
-    await expect(refreshedRow.getByText("Claimed", { exact: true })).toBeVisible();
+    await expect(
+      refreshedRow.getByText(diver("seatClaim.claimedBadge"), { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: diver("ready.groupSummary", { total: 2, unclaimed: 0 }) }),
     ).toHaveAttribute("href", "#party-seats");

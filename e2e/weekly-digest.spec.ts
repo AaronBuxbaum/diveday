@@ -1,4 +1,9 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, test } from "./fixtures";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * The Monday email (market audit item 51): the staffer's own Email settings,
@@ -18,10 +23,12 @@ test.describe("the Monday email, on a shop of the test's own", () => {
   }) => {
     test.setTimeout(60_000);
     await page.goto(emailSettingsFor(privateShop.slug));
-    await expect(page.getByRole("heading", { level: 1, name: "Email" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("emailSettings.title") }),
+    ).toBeVisible();
     // The page holds a second toggle (the after-hours ping), so this one is
     // read inside its own card.
-    const main = page.getByRole("region", { name: "Monday email" });
+    const main = page.getByRole("region", { name: staff("emailSettings.digest.heading") });
     await expect(main.getByRole("switch")).toBeChecked();
 
     // Exercise the real pointer target, then the native keyboard target below.
@@ -49,8 +56,12 @@ test.describe("the Monday email preview", () => {
       .getByRole("navigation", { name: "Account settings" })
       .getByRole("link", { name: "Email settings" })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Email" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Monday email" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("emailSettings.title") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("emailSettings.digest.heading") }),
+    ).toBeVisible();
   });
 
   test("renders this week's email, or says none would go out", async ({ page }) => {
@@ -65,11 +76,12 @@ test.describe("the Monday email preview", () => {
   // to say, and its link opens Orders.
   test("gives the owner the week's money", async ({ page }) => {
     await page.goto(`${emailSettingsFor("blue-mantis")}/preview`);
-    await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open Money" })).toHaveAttribute(
-      "href",
-      /\/shop\/blue-mantis\/orders$/,
-    );
+    await expect(
+      page.getByRole("heading", { name: diver("notifications.weeklyDigest.money.heading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: diver("notifications.weeklyDigest.money.link") }),
+    ).toHaveAttribute("href", /\/shop\/blue-mantis\/orders$/);
   });
 });
 
@@ -78,8 +90,10 @@ test.describe("the Monday email for a staffer who is not an owner", () => {
 
   test("reaches their own Email settings with the email off by default", async ({ page }) => {
     await page.goto(emailSettingsFor("blue-mantis"));
-    const main = page.getByRole("region", { name: "Monday email" });
-    await expect(main.getByRole("heading", { name: "Monday email" })).toBeVisible();
+    const main = page.getByRole("region", { name: staff("emailSettings.digest.heading") });
+    await expect(
+      main.getByRole("heading", { name: staff("emailSettings.digest.heading") }),
+    ).toBeVisible();
     await expect(main.getByRole("switch")).not.toBeChecked();
   });
 
@@ -88,7 +102,11 @@ test.describe("the Monday email for a staffer who is not an owner", () => {
     await expect(
       page.getByText(/Weeks run Monday to Sunday|no email goes out this Monday/),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Money" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Open Money" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: diver("notifications.weeklyDigest.money.heading") }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: diver("notifications.weeklyDigest.money.link") }),
+    ).toHaveCount(0);
   });
 });

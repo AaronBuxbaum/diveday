@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 
+const staff = staffTranslator("en-US");
+
 const uploadUnauthorizedCopy = staffTranslator("en-US")("backup.deliveryError.upload_unauthorized");
 const endpointPrivateHostCopy = staffTranslator("en-US")("backup.notice.endpoint-private-host");
 const testFailedUnreachableCopy = staffTranslator("en-US")("backup.notice.test-failed", {
@@ -54,14 +56,24 @@ const DESTINATION = {
 
 async function saveDestination(page: Page, shopSlug: string) {
   await page.goto(backupSettingsFor(shopSlug));
-  await page.getByRole("textbox", { name: "Endpoint" }).fill(DESTINATION.endpoint);
-  await page.getByRole("textbox", { name: "Region" }).fill(DESTINATION.region);
-  await page.getByRole("textbox", { name: "Bucket", exact: true }).fill(DESTINATION.bucket);
-  await page.getByRole("textbox", { name: "Folder prefix" }).fill(DESTINATION.prefix);
-  await page.getByRole("textbox", { name: "Access key ID" }).fill(DESTINATION.accessKeyId);
-  await page.getByLabel("Secret access key").fill(DESTINATION.secret);
-  await page.getByRole("button", { name: "Save destination" }).click();
-  await expect(page.getByText("Backup destination saved")).toBeVisible();
+  await page
+    .getByRole("textbox", { name: staff("backup.form.endpointLabel") })
+    .fill(DESTINATION.endpoint);
+  await page
+    .getByRole("textbox", { name: staff("backup.form.regionLabel") })
+    .fill(DESTINATION.region);
+  await page
+    .getByRole("textbox", { name: staff("backup.form.bucketLabel"), exact: true })
+    .fill(DESTINATION.bucket);
+  await page
+    .getByRole("textbox", { name: staff("backup.form.prefixLabel") })
+    .fill(DESTINATION.prefix);
+  await page
+    .getByRole("textbox", { name: staff("backup.form.accessKeyIdLabel") })
+    .fill(DESTINATION.accessKeyId);
+  await page.getByLabel(staff("backup.form.secretLabel")).fill(DESTINATION.secret);
+  await page.getByRole("button", { name: staff("backup.form.submit") }).click();
+  await expect(page.getByText(staff("backup.notice.saved"))).toBeVisible();
 }
 
 test.describe("backup settings", () => {
@@ -76,14 +88,18 @@ test.describe("backup settings", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Export" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Download export" })).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 2, name: "What’s in the bundle" }),
+      page.getByRole("heading", { level: 2, name: staff("settings.export.bundle.heading") }),
     ).toBeVisible();
 
-    const rail = page.getByRole("navigation", { name: "Settings sections" });
-    await rail.getByRole("link", { name: "Backups" }).click();
+    const rail = page.getByRole("navigation", { name: staff("settings.main.rail.ariaLabel") });
+    await rail.getByRole("link", { name: staff("backup.title") }).click();
     await expect(page).toHaveURL("/shop/blue-mantis/settings/backups");
-    await expect(page.getByRole("heading", { level: 1, name: "Backups" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Backups" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("backup.title") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: staff("backup.title") }),
+    ).toBeVisible();
   });
 
   test("shows the seeded destination and its delivery history, failures named", async ({
@@ -91,8 +107,10 @@ test.describe("backup settings", () => {
   }) => {
     await page.goto(BACKUP_SETTINGS);
 
-    await expect(page.getByRole("heading", { name: "Backups are set up" })).toBeVisible();
-    await page.getByText("Destination details", { exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: staff("backup.status.configuredHeading") }),
+    ).toBeVisible();
+    await page.getByText(staff("backup.form.details"), { exact: true }).click();
     await expect(page.locator('input[name="endpoint"]')).toHaveValue(
       "https://backups.blue-mantis.example",
     );
@@ -100,21 +118,31 @@ test.describe("backup settings", () => {
 
     // The history table: successes with their object keys and sizes, and the
     // seeded bad week named by reason, not swallowed.
-    await expect(page.getByRole("heading", { name: "Delivery history" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Delivered" }).first()).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Failed" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("backup.history.heading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: staff("backup.history.status.succeeded") }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: staff("backup.history.status.failed") }),
+    ).toBeVisible();
     await expect(page.getByText(uploadUnauthorizedCopy)).toBeVisible();
   });
 
   test("refuses a destination pointing at a private address, with the reason", async ({ page }) => {
     await page.goto(BACKUP_SETTINGS);
-    await page.getByText("Destination details", { exact: true }).click();
-    await page.getByRole("textbox", { name: "Endpoint" }).fill("https://169.254.169.254");
-    await page.getByRole("textbox", { name: "Region" }).fill("auto");
-    await page.getByRole("textbox", { name: "Bucket", exact: true }).fill("bucket");
-    await page.getByRole("textbox", { name: "Access key ID" }).fill("AKIA");
-    await page.getByLabel("Secret access key").fill("secret");
-    await page.getByRole("button", { name: "Save destination" }).click();
+    await page.getByText(staff("backup.form.details"), { exact: true }).click();
+    await page
+      .getByRole("textbox", { name: staff("backup.form.endpointLabel") })
+      .fill("https://169.254.169.254");
+    await page.getByRole("textbox", { name: staff("backup.form.regionLabel") }).fill("auto");
+    await page
+      .getByRole("textbox", { name: staff("backup.form.bucketLabel"), exact: true })
+      .fill("bucket");
+    await page.getByRole("textbox", { name: staff("backup.form.accessKeyIdLabel") }).fill("AKIA");
+    await page.getByLabel(staff("backup.form.secretLabel")).fill("secret");
+    await page.getByRole("button", { name: staff("backup.form.submit") }).click();
 
     await expect(page.getByText(endpointPrivateHostCopy, { exact: false })).toBeVisible();
   });
@@ -143,17 +171,17 @@ test.describe("backup settings, writing to a shop of the test's own", () => {
 
     // The form is back, pointed at the new destination — with the secret
     // field empty and the plaintext nowhere in the served document.
-    await expect(page.getByRole("textbox", { name: "Bucket", exact: true })).toHaveValue(
-      DESTINATION.bucket,
-    );
-    await expect(page.getByLabel("Secret access key")).toHaveValue("");
+    await expect(
+      page.getByRole("textbox", { name: staff("backup.form.bucketLabel"), exact: true }),
+    ).toHaveValue(DESTINATION.bucket);
+    await expect(page.getByLabel(staff("backup.form.secretLabel"))).toHaveValue("");
     expect(await page.content()).not.toContain(DESTINATION.secret);
     await expect(
       page.getByText("Leave blank to keep the current key", { exact: false }),
     ).toBeVisible();
 
     // A new credential is unproven until a delivery lands.
-    await expect(page.getByText("Not proven yet")).toBeVisible();
+    await expect(page.getByText(staff("backup.status.unproven"))).toBeVisible();
   });
 
   test("a test delivery that cannot reach the bucket becomes a recorded failure row", async ({
@@ -163,14 +191,21 @@ test.describe("backup settings, writing to a shop of the test's own", () => {
     test.setTimeout(60_000);
     await saveDestination(page, privateShop.slug);
 
-    await page.getByRole("button", { name: "Run a test delivery now" }).click();
+    await page.getByRole("button", { name: staff("backup.test.submit") }).click();
 
     // The action ran a real delivery attempt: refused by DNS, recorded, and
     // explained — never a crash, never a silent success.
     await expect(page.getByText(testFailedUnreachableCopy)).toBeVisible();
-    const historyRow = page.getByRole("row").filter({ hasText: "Test" }).first();
-    await expect(historyRow.getByRole("cell", { name: "Failed" })).toBeVisible();
-    await expect(historyRow.getByText("The endpoint couldn’t be reached.")).toBeVisible();
+    const historyRow = page
+      .getByRole("row")
+      .filter({ hasText: staff("backup.history.trigger.manual") })
+      .first();
+    await expect(
+      historyRow.getByRole("cell", { name: staff("backup.history.status.failed") }),
+    ).toBeVisible();
+    await expect(
+      historyRow.getByText(staff("backup.deliveryError.network_unreachable")),
+    ).toBeVisible();
   });
 
   test("leaving the secret blank keeps the stored credential instead of erasing it", async ({
@@ -181,17 +216,19 @@ test.describe("backup settings, writing to a shop of the test's own", () => {
     await saveDestination(page, privateShop.slug);
 
     // Re-save with a changed bucket and no secret.
-    await page.getByRole("textbox", { name: "Bucket", exact: true }).fill("renamed-bucket");
-    await page.getByRole("button", { name: "Save destination" }).click();
-    await expect(page.getByText("Backup destination saved")).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Bucket", exact: true })).toHaveValue(
-      "renamed-bucket",
-    );
+    await page
+      .getByRole("textbox", { name: staff("backup.form.bucketLabel"), exact: true })
+      .fill("renamed-bucket");
+    await page.getByRole("button", { name: staff("backup.form.submit") }).click();
+    await expect(page.getByText(staff("backup.notice.saved"))).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: staff("backup.form.bucketLabel"), exact: true }),
+    ).toHaveValue("renamed-bucket");
 
     // A test run still gets far enough to attempt the upload — meaning the
     // stored secret opened fine. (An erased credential would report the
     // stored key as unreadable instead.)
-    await page.getByRole("button", { name: "Run a test delivery now" }).click();
+    await page.getByRole("button", { name: staff("backup.test.submit") }).click();
     await expect(page.getByText(testFailedUnreachableCopy)).toBeVisible();
   });
 });
@@ -208,14 +245,16 @@ test.describe("backup settings authorization", () => {
     // three backup server actions redirect with — hiding is not a gate, and
     // those are reachable without the page (settings/export/actions.ts).
     await expect(page.getByText(exportNotAuthorizedCopy)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Delivery history" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: staff("backup.history.heading") })).toHaveCount(
+      0,
+    );
   });
 
   test("and is not offered the door from the settings index", async ({ page }) => {
     await page.goto("/shop/blue-mantis/settings");
 
     await expect(
-      page.getByRole("main").getByRole("link", { name: "Backups", exact: true }),
+      page.getByRole("main").getByRole("link", { name: staff("backup.title"), exact: true }),
     ).toHaveCount(0);
   });
 });

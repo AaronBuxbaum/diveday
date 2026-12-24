@@ -1,14 +1,13 @@
 import type { Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  addReturningGuest,
-  findTripOnBoard,
-  openDiverFileGroup,
-  openTripTab,
-  rosterRow,
-} from "./helpers";
+import { addReturningGuest, findTripOnBoard, openDiverFileGroup, openTripTab } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -26,7 +25,7 @@ const severalRecordsPADICopy = staffTranslator("en-US")(
 );
 
 async function showAllGuests(page: Page) {
-  const all = page.getByRole("button", { name: "All guests", exact: true });
+  const all = page.getByRole("button", { name: staff("trips.fixList.allGuests"), exact: true });
   if (await all.count()) await all.click();
 }
 
@@ -119,30 +118,39 @@ async function diverWithPendingPadiCard(
   const stamp = Date.now();
   const name = `${prefix} ${prefix.startsWith("Zeta") ? "Arkwright" : "Manson"}${stamp}`;
   await page.goto(`/shop/${shop}/divers`);
-  await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
+  await page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }).fill(name);
   await page.getByRole("button", { name: "Add diver", exact: true }).click();
   await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
-  await page.getByLabel("Date of birth").fill("1990-04-12");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
+  await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill("1990-04-12");
+  await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+  await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
 
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
+    .locator("form", {
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("padi");
   await form.locator('select[name="card"]').selectOption("level:open_water");
   const cardNumber = `1506AB${String(stamp).slice(-4)}${prefix.startsWith("Zeta") ? "2" : ""}`;
-  await form.getByLabel("Certification number").fill(cardNumber);
+  await form.getByLabel(staff("divers.certifications.cardNumber")).fill(cardNumber);
   await page.evaluate(
     (number) => window.sessionStorage.setItem("padiCardNumber", number),
     cardNumber,
   );
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
   const cards = await openDiverFileGroup(page, "Certification records");
   if (checks) {
-    await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeVisible();
+    await expect(
+      cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+    ).toBeVisible();
   } else {
     await expect(
       cards.getByRole("link", { name: "Check with PADI (member sign-in)" }),
@@ -161,17 +169,17 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     await installFakeExtension(page, "match");
     const { cards } = await diverWithPendingPadiCard(page);
 
-    await cards.getByRole("button", { name: "Check with PADI" }).click();
+    await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
 
-    const toast = page
-      .getByRole("status")
-      .filter({ hasText: "PADI shows this certification. Marked certified." });
+    const toast = page.getByRole("status").filter({ hasText: diver("fallback.cardCheck.matched") });
     await expect(toast).toBeVisible();
     await expect(cards.getByText(/^Checked with PADI by /)).toBeVisible();
     expect(await padiLookups(page)).toBe(1);
 
     await toast.getByRole("button", { name: "Undo" }).click();
-    await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeVisible();
+    await expect(
+      cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+    ).toBeVisible();
   });
 
   test("signed out of PADI, the check says to sign in first and writes nothing", async ({
@@ -181,13 +189,20 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     await installFakeExtension(page, "signed_out");
     const { cards } = await diverWithPendingPadiCard(page);
 
-    await cards.getByRole("button", { name: "Check with PADI" }).click();
+    await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
 
     await expect(cards.getByText(signedOutCopy)).toBeVisible();
-    await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
+    await expect(cards.getByText(staff("trips.roster.elearningCheck.unreadable"))).toHaveCount(0);
     // The failure points at its cause: the PADI sign-in, one tap away.
-    await expect(cards.getByRole("link", { name: "Sign in to PADI", exact: true })).toBeVisible();
-    await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeEnabled();
+    await expect(
+      cards.getByRole("link", {
+        name: staff("divers.certifications.agencyCheck.signIn"),
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+    ).toBeEnabled();
     await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   });
 
@@ -198,11 +213,13 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     await installFakeExtension(page, "several");
     const { cards } = await diverWithPendingPadiCard(page);
 
-    await cards.getByRole("button", { name: "Check with PADI" }).click();
+    await cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }).click();
 
     await expect(cards.getByText(severalRecordsPADICopy)).toBeVisible();
     await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
-    await expect(cards.getByRole("button", { name: "Mark certified" })).toBeVisible();
+    await expect(
+      cards.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+    ).toBeVisible();
   });
 
   test("Check all on a departure stops at the first PADI card when signed out of PADI", async ({
@@ -217,12 +234,16 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     await openTripTab(page, "Trip");
     await addReturningGuest(page, name);
     await expect(
-      (await rosterRow(page, name)).getByRole("button", { name: "Check with PADI" }),
+      (await rosterRow(page, name)).getByRole("button", {
+        name: diver("fallback.cardCheck.checkWithPadi"),
+      }),
     ).toBeVisible();
     await showAllGuests(page);
     await addReturningGuest(page, other);
     await expect(
-      (await rosterRow(page, other)).getByRole("button", { name: "Check with PADI" }),
+      (await rosterRow(page, other)).getByRole("button", {
+        name: diver("fallback.cardCheck.checkWithPadi"),
+      }),
     ).toBeVisible();
     await expect(await rosterRow(page, SEEDED_DIVER)).toBeVisible();
 
@@ -242,7 +263,9 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
     expect(await padiLookups(page)).toBe(1);
     await expect((await rosterRow(page, name)).getByText(signedOutCopy)).toBeVisible();
     await expect(
-      (await rosterRow(page, name)).getByRole("button", { name: "Check with PADI" }),
+      (await rosterRow(page, name)).getByRole("button", {
+        name: diver("fallback.cardCheck.checkWithPadi"),
+      }),
     ).toBeEnabled();
     await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   });
@@ -272,7 +295,9 @@ test("a shop that has not turned PADI checks on keeps the link and offers no che
     shop: privateShop.slug,
     checks: false,
   });
-  await expect(cards.getByRole("button", { name: "Check with PADI" })).toHaveCount(0);
+  await expect(
+    cards.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+  ).toHaveCount(0);
   // With the extension here, the record says why there is no button, and who can change it.
   await expect(cards.getByText(PADI_CHECKS_OFF)).toBeVisible();
 
@@ -286,7 +311,9 @@ test("a shop that has not turned PADI checks on keeps the link and offers no che
     (await rosterRow(page, SEEDED_DIVER)).getByRole("button", { name: "Check with SSI" }),
   ).toBeVisible();
   await expect(
-    (await rosterRow(page, name)).getByRole("button", { name: "Check with PADI" }),
+    (await rosterRow(page, name)).getByRole("button", {
+      name: diver("fallback.cardCheck.checkWithPadi"),
+    }),
   ).toHaveCount(0);
   // SSI is manual-only and PADI is switched off, so there is no batch check.
   await showAllGuests(page);
@@ -308,6 +335,8 @@ test("a shop that has not turned PADI checks on keeps the link and offers no che
 
   await page.goto(record);
   const after = await openDiverFileGroup(page, "Certification records");
-  await expect(after.getByRole("button", { name: "Check with PADI" })).toBeVisible();
+  await expect(
+    after.getByRole("button", { name: diver("fallback.cardCheck.checkWithPadi") }),
+  ).toBeVisible();
   await expect(after.getByText(PADI_CHECKS_OFF)).toHaveCount(0);
 });

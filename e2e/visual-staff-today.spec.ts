@@ -1,7 +1,9 @@
 import { factValue } from "./fact-values";
 import { eveningAnswer } from "./wire-shapes";
+
 /** Visual captures: the staff day: Today, the desk, the counter, the evening and the staffing week. */
 
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { expectFolioRemedyGeometry } from "./folio-remedy-geometry";
@@ -10,22 +12,19 @@ import {
   counterPath,
   createTrip,
   daysFromNow,
-  guestAction,
   manifestRow,
   offlineCopySaved,
-  openBookingActions,
   openCounterFor,
   openDeckDetails,
   openPaperWaiverForm,
-  openRosterDetails,
   requireCourseForm,
-  rosterRow,
   STAFF_DAY_HEADING,
   scheduleCrewedOpenWaterSession,
   seatFromRoster,
   seededTripId,
   writeCourseForm,
 } from "./helpers";
+import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import { todayCatchUpScenario } from "./today-catch-up-helper";
 import {
@@ -41,6 +40,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 import { logArrivalFocus } from "./visual-state-diagnostics";
+
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -111,9 +112,9 @@ for (const scheme of ["light", "dark"] as const) {
           );
           await capture(reader, "today-catch-up", scheme, {
             beforeScreenshot: async () => {
-              await expect(reader.getByRole("alertdialog", { name: "Session paused" })).toHaveCount(
-                0,
-              );
+              await expect(
+                reader.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+              ).toHaveCount(0);
               await expect(reader.getByRole("region", { name: /Since / })).toContainText(
                 "Today Catchup Diver took a seat.",
               );
@@ -344,7 +345,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`failed emails batch into one row (${scheme})`, async ({ page, request }) => {
         await seedFacts(request, ["troublePanels", "failedEmails"]);
         await page.goto("/shop/blue-mantis");
-        await page.getByRole("button", { name: "Resend confirmations" }).waitFor();
+        await page
+          .getByRole("button", { name: staff("today.email.resendConfirmations") })
+          .waitFor();
         // The search takes its initial focus once ArrivalSearch hydrates; photograph that focused state.
         const search = page.locator("#arrival-search");
         await expect(search).toHaveAttribute("data-hydrated", "true");
@@ -383,7 +386,7 @@ for (const scheme of ["light", "dark"] as const) {
         await seedFacts(request, ["troublePanels", "crewClash"]);
         await page.goto("/shop/blue-mantis");
         // The destination's own words, not a timing guess.
-        await page.getByText("Crew on two departures").first().waitFor();
+        await page.getByText(staff("today.actionKind.crew_clash")).first().waitFor();
         await capture(page, "today-crew-clash", scheme);
       });
 
@@ -394,7 +397,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         await seedFacts(request, ["troublePanels", "boatClash"]);
         await page.goto("/shop/blue-mantis");
-        await page.getByText("Boat on two departures").first().waitFor();
+        await page.getByText(staff("today.actionKind.boat_clash")).first().waitFor();
         await capture(page, "today-boat-clash", scheme);
       });
 
@@ -410,7 +413,7 @@ for (const scheme of ["light", "dark"] as const) {
         expect(seeded.crewClashSailed).toBeTruthy();
         await page.goto("/shop/blue-mantis");
         // The destination's own words, not a timing guess.
-        await page.getByText("Left with a crew clash").first().waitFor();
+        await page.getByText(staff("today.actionKind.crew_clash_sailed")).first().waitFor();
         await capture(page, "today-crew-clash-sailed", scheme);
       });
 
@@ -420,10 +423,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis");
         await page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING }).waitFor();
         await page
-          .getByRole("navigation", { name: "Main", exact: true })
-          .getByRole("button", { name: "More" })
+          .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+          .getByRole("button", { name: staff("shared.shopSections.more") })
           .click();
-        await page.getByRole("link", { name: "Money" }).waitFor();
+        await page.getByRole("link", { name: staff("shared.shopSections.money") }).waitFor();
         await capture(page, "nav-more", scheme);
       });
 
@@ -467,7 +470,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openBookingActions(row);
         await guestAction(row, "Cancel booking");
         await row.getByRole("status").filter({ hasText: "at the dock, so the boat may" }).waitFor();
-        await expect(row.getByRole("button", { name: "Yes, cancel booking" })).toHaveCount(0);
+        await expect(
+          row.getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+        ).toHaveCount(0);
         await capture(page, "trip-remove-uncounted-refused", scheme);
       });
 
@@ -486,7 +491,9 @@ for (const scheme of ["light", "dark"] as const) {
         await openBookingActions(row);
         await guestAction(row, "Cancel booking");
         await row.getByRole("status").filter({ hasText: "sailed on this departure" }).waitFor();
-        await expect(row.getByRole("button", { name: "Yes, cancel booking" })).toHaveCount(0);
+        await expect(
+          row.getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+        ).toHaveCount(0);
         await capture(page, "trip-remove-aboard-refused", scheme);
       });
 
@@ -507,7 +514,9 @@ for (const scheme of ["light", "dark"] as const) {
         const row = await rosterRow(page, "Lena Fischer");
         await expect(row).toHaveAttribute("id", `booking-${blockedMinor.bookingId}`);
         await openRosterDetails(row);
-        const paperTrigger = row.getByRole("button", { name: "Mark signed on paper" });
+        const paperTrigger = row.getByRole("button", {
+          name: staff("shared.paperWaiver.markSignedOnPaper"),
+        });
         await capture(page, "trip-desk-waiver-paper-closed", scheme, {
           beforeShot: async () => {
             await expect(paperTrigger).toBeVisible();
@@ -525,12 +534,16 @@ for (const scheme of ["light", "dark"] as const) {
           .getByLabel("I have this diver’s signed release on file", { exact: false })
           .filter({ visible: true })
           .check();
-        await row.getByLabel("Parent or guardian who signed").fill("Lena Fischer");
-        await row.getByLabel("Relationship").selectOption("parent");
-        await row.getByRole("button", { name: "Record paper signature" }).click();
+        await row.getByLabel(staff("shared.paperWaiver.guardianNameLabel")).fill("Lena Fischer");
+        await row
+          .getByLabel(staff("shared.paperWaiver.guardianRelationshipLabel"))
+          .selectOption("parent");
+        await row
+          .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+          .click();
         await expect(row.getByText("The co-signer’s name is the diver’s own")).toBeVisible();
         // Still open, with the field the message is about: the half that needs a minor.
-        await expect(row.getByLabel("Parent or guardian who signed")).toBeVisible();
+        await expect(row.getByLabel(staff("shared.paperWaiver.guardianNameLabel"))).toBeVisible();
         // ...and the way through the refusal names, which only this refusal draws.
         await expect(
           row.getByLabel("This co-signer and this diver have the same name", { exact: false }),
@@ -610,7 +623,9 @@ for (const scheme of ["light", "dark"] as const) {
           .getByLabel("I have this diver’s signed release on file", { exact: false })
           .filter({ visible: true })
           .check();
-        await row.getByRole("button", { name: "Record paper signature" }).click();
+        await row
+          .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+          .click();
         // The door is offered under a ready row's check-in tap and nowhere else.
         await expect(row.getByRole("button", { name: "Check in Odile Marchand" })).toBeVisible();
 
@@ -681,7 +696,7 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await seedFacts(request, ["evening"]);
         await page.goto("/shop/blue-mantis");
-        await page.getByRole("region", { name: "What today made" }).waitFor();
+        await page.getByRole("region", { name: staff("closeout.takings.heading") }).waitFor();
         await capture(page, "today-evening", scheme);
       });
 
@@ -743,8 +758,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest`);
         await openDeckDetails(page);
         const form = page.getByTestId("lost-item-form");
-        await form.getByLabel("What was found").fill("Blue mask in a black case");
-        await form.getByRole("button", { name: "Record" }).click();
+        await form
+          .getByLabel(staff("desk.lostFound.description"))
+          .fill("Blue mask in a black case");
+        await form.getByRole("button", { name: staff("desk.lostFound.submit") }).click();
         // The Boat tab's print-only sheet lists it too; wait for the screen's row.
         await page.getByTestId("lost-item").filter({ visible: true }).first().waitFor();
         await page.goto("/shop/blue-mantis/lost-found");
@@ -763,7 +780,7 @@ for (const scheme of ["light", "dark"] as const) {
         await seedFacts(request, ["troublePanels", "crewGap"]);
         await page.goto("/shop/blue-mantis/staffing");
         // The destination's own words, not a timing guess.
-        await page.getByText("No divemaster").first().waitFor();
+        await page.getByText(staff("today.actionKind.uncrewed_departure")).first().waitFor();
         await capture(page, "staffing-week-gap", scheme);
       });
 

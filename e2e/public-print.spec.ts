@@ -3,6 +3,8 @@ import { expect, test } from "./fixtures";
 import { bookOpenWaterSession, openThreadStep } from "./helpers";
 import { capturePrintPdfs } from "./print-pdf";
 
+const diver = diverTranslator("en-US");
+
 test("the public schedule prints its sheet and none of its controls", async ({ page }) => {
   await page.goto("/s/blue-mantis");
   const jump = page.locator('a[href^="#day-"]').first();
@@ -33,13 +35,15 @@ test("a course diver's day prints its sheet without signing actions or readiness
   const t = diverTranslator("en-US");
   await bookOpenWaterSession(page, "Paper Course Diver", "paper-course@example.com");
   const sign = await openThreadStep(page, "sign");
-  const forms = sign.getByRole("link", { name: "Sign course forms", exact: true });
+  const forms = sign.getByRole("link", { name: diver("ready.signCourseForms"), exact: true });
   await expect(forms).toBeVisible();
-  await expect(sign.getByRole("button", { name: "Sign your waiver", exact: true })).toBeVisible();
+  await expect(
+    sign.getByRole("button", { name: diver("ready.signWaiver"), exact: true }),
+  ).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(forms).not.toBeVisible();
   await expect(
-    sign.getByRole("button", { name: "Sign your waiver", exact: true }),
+    sign.getByRole("button", { name: diver("ready.signWaiver"), exact: true }),
   ).not.toBeVisible();
   // The paper is the arrival card's, not the thread's: it leaves the house,
   // so it says where and when and never what is owed (#2745).

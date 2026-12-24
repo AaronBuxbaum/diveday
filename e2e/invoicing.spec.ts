@@ -1,8 +1,9 @@
 import type { Page, Request as PlaywrightRequest } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { counterPath, openBookingActions, openGuestMenu, rosterRow, seededTripId } from "./helpers";
+import { counterPath, seededTripId } from "./helpers";
 import { chooseOrderCustomer, chosenOrderCustomer } from "./order-customer";
+import { openBookingActions, openGuestMenu, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 
 const stripeFailedCopy = staffTranslator("en-US")("orders.new.notice.stripeFailed");
@@ -136,7 +137,9 @@ test.describe("as owner", () => {
     // explained-landing rule every payment gate now follows).
     await page.goto(NEW_ORDER);
     await expect(page.getByText(/Payments aren’t connected yet/).first()).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: staffCopy("orders.new.title") }),
+    ).toHaveCount(0);
   });
 
   test("an owner builds an invoice and it gets as far as Stripe, which this fleet can't reach", async ({
@@ -149,10 +152,14 @@ test.describe("as owner", () => {
     await seedFacts(request, ["stripeAccount"]);
 
     await page.goto(NEW_ORDER);
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: staffCopy("orders.new.title") }),
+    ).toBeVisible();
 
     await chooseOrderCustomer(page, CUSTOMER);
-    await page.getByLabel("Order note").fill("Two-tank reef trip + rental set");
+    await page
+      .getByLabel(staffCopy("orders.new.noteLabel"))
+      .fill("Two-tank reef trip + rental set");
     // The initial line keeps stable posted names as more lines are added.
     const firstRow = page.locator('select[name="kind-0"]').filter({ visible: true });
     await firstRow.selectOption("trip_fee");
@@ -163,7 +170,7 @@ test.describe("as owner", () => {
     await page.locator('input[name="quantity-0"]').filter({ visible: true }).fill("2");
     await page.locator('input[name="unitAmount-0"]').filter({ visible: true }).fill("129.00");
 
-    await page.getByRole("button", { name: "Create and send invoice" }).click();
+    await page.getByRole("button", { name: staffCopy("orders.new.submit") }).click();
 
     // The honest end of the road in this fleet: the form's own danger banner,
     // and staff are left on the page with the invoice still to send — not
@@ -174,7 +181,9 @@ test.describe("as owner", () => {
       stripeFailedCopy,
     );
     await expect(page).toHaveURL(/\/orders\?add=1/);
-    await expect(page.getByRole("heading", { level: 2, name: "New order" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: staffCopy("orders.new.title") }),
+    ).toBeVisible();
   });
 
   /**
@@ -196,16 +205,17 @@ test.describe("as owner", () => {
     await seedFacts(request, ["stripeAccount"]);
 
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Grace Halloran");
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill("Grace Halloran");
     await page.getByRole("link", { name: "Grace Halloran", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Grace Halloran" }).waitFor();
     const personId = new URL(page.url()).pathname.split("/").pop() ?? "";
     expect(personId).not.toBe("");
 
-    await expect(page.getByRole("link", { name: "New invoice" })).toHaveAttribute(
-      "href",
-      `/shop/blue-mantis/orders?add=1&personId=${personId}`,
-    );
+    await expect(
+      page.getByRole("link", { name: staffCopy("divers.story.newInvoice") }),
+    ).toHaveAttribute("href", `/shop/blue-mantis/orders?add=1&personId=${personId}`);
   });
 
   /**
@@ -221,14 +231,15 @@ test.describe("as owner", () => {
 
     await page.goto("/shop/blue-mantis/orders");
     await page.getByRole("heading", { level: 1, name: "Money" }).waitFor();
-    await expect(page.getByRole("link", { name: "New order" }).first()).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/orders?add=1",
-    );
+    await expect(
+      page.getByRole("link", { name: staffCopy("orders.new.title") }).first(),
+    ).toHaveAttribute("href", "/shop/blue-mantis/orders?add=1");
 
     const seat = await openFirstSeat(page);
     const menu = await openGuestMenu(seat);
-    await expect(menu.getByRole("link", { name: "Create order" })).toHaveAttribute(
+    await expect(
+      menu.getByRole("link", { name: staffCopy("trips.roster.createOrder") }),
+    ).toHaveAttribute(
       "href",
       /\/shop\/blue-mantis\/orders\?add=1&personId=[0-9a-f-]+&bookingId=[0-9a-f-]+$/,
     );
@@ -245,7 +256,7 @@ test.describe("as owner", () => {
     // description, so no payment intent and no Stripe call.
     await page.goto(NEW_ORDER);
     await chooseOrderCustomer(page, CUSTOMER);
-    await page.getByRole("button", { name: "Create and send invoice" }).click();
+    await page.getByRole("button", { name: staffCopy("orders.new.submit") }).click();
     await expect(
       page.locator('input[name="description-0"]:invalid').filter({ visible: true }),
     ).toHaveCount(1);
@@ -265,7 +276,7 @@ test.describe("as owner", () => {
       .fill("Private charter");
     const amount = page.locator('input[name="unitAmount-0"]').filter({ visible: true });
     await amount.fill("250000");
-    await page.getByRole("button", { name: "Create and send invoice" }).click();
+    await page.getByRole("button", { name: staffCopy("orders.new.submit") }).click();
     await expect(
       page.locator('input[name="unitAmount-0"]:invalid').filter({ visible: true }),
     ).toHaveCount(1);
@@ -280,7 +291,7 @@ test.describe("as owner", () => {
     await seedFacts(request, ["stripeAccount"]);
     await page.goto(NEW_ORDER);
     await chooseOrderCustomer(page, CUSTOMER);
-    await page.getByLabel("Order note").fill("Twenty-line test invoice");
+    await page.getByLabel(staffCopy("orders.new.noteLabel")).fill("Twenty-line test invoice");
     await page
       .getByLabel(staffCopy("orders.new.addressLine1"), { exact: true })
       .fill("12 Test Street");
@@ -313,7 +324,9 @@ test.describe("as owner", () => {
     await expect(page.locator('input[name="unitAmount-19"]').filter({ visible: true })).toHaveValue(
       "20",
     );
-    await expect(page.getByLabel("Order note")).toHaveValue("Twenty-line test invoice");
+    await expect(page.getByLabel(staffCopy("orders.new.noteLabel"))).toHaveValue(
+      "Twenty-line test invoice",
+    );
     await page
       .locator('input[name="description-19"]')
       .filter({ visible: true })
@@ -328,7 +341,9 @@ test.describe("as owner", () => {
       await expect(
         page.locator('input[name="description-0"]').filter({ visible: true }),
       ).toHaveValue("Test item 1");
-      await expect(page.getByLabel("Order note")).toHaveValue("Twenty-line test invoice");
+      await expect(page.getByLabel(staffCopy("orders.new.noteLabel"))).toHaveValue(
+        "Twenty-line test invoice",
+      );
       await expect(
         page.getByLabel(staffCopy("orders.new.addressLine1"), { exact: true }),
       ).toHaveValue("12 Test Street");
@@ -351,7 +366,7 @@ test.describe("as owner", () => {
       const seat = await rosterRow(page, guest);
       await openBookingActions(seat);
       const href = await (await openGuestMenu(seat))
-        .getByRole("link", { name: "Create order", exact: true })
+        .getByRole("link", { name: staffCopy("trips.roster.createOrder"), exact: true })
         .getAttribute("href");
       if (!href) throw new Error("seeded seat has no invoice target");
       urls.push(href);
@@ -365,7 +380,7 @@ test.describe("as owner", () => {
       .locator('input[name="description-0"]')
       .filter({ visible: true })
       .fill("Target A edited fee");
-    await page.getByLabel("Order note").fill("Target A note");
+    await page.getByLabel(staffCopy("orders.new.noteLabel")).fill("Target A note");
     const customerBName = "Lena Fischer";
     const formA = await page
       .locator('form:has([name="lineItemCount"])')
@@ -396,7 +411,7 @@ test.describe("as owner", () => {
     await expect(chosenOrderCustomer(formB)).toHaveValue(
       targetB.searchParams.get("personId") ?? "",
     );
-    await expect(page.getByLabel("Order note")).toHaveValue("");
+    await expect(page.getByLabel(staffCopy("orders.new.noteLabel"))).toHaveValue("");
     await expect(
       page.locator("p").filter({ hasText: customerBName }).filter({ hasText: ROSTER_TRIP }),
     ).toBeVisible();
@@ -404,7 +419,7 @@ test.describe("as owner", () => {
     expect(targetA.searchParams.get("bookingId") !== targetB.searchParams.get("bookingId")).toBe(
       true,
     );
-    await page.getByLabel("Order note").fill("Target B retained note");
+    await page.getByLabel(staffCopy("orders.new.noteLabel")).fill("Target B retained note");
     const posted = page.waitForRequest(
       (request) => request.method() === "POST" && Boolean(request.headers()["next-action"]),
     );
@@ -423,7 +438,9 @@ test.describe("as owner", () => {
     await expect(chosenOrderCustomer(formB)).toHaveValue(
       targetB.searchParams.get("personId") ?? "",
     );
-    await expect(page.getByLabel("Order note")).toHaveValue("Target B retained note");
+    await expect(page.getByLabel(staffCopy("orders.new.noteLabel"))).toHaveValue(
+      "Target B retained note",
+    );
   });
 
   test("completion cleanup preserves a current draft for malformed or unknown receipts", async ({
@@ -517,14 +534,20 @@ test.describe("as captain", () => {
     await seedFacts(request, ["stripeAccount"]);
 
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("Grace Halloran");
+    await page
+      .getByRole("searchbox", { name: staffCopy("divers.list.searchDiversLabel") })
+      .fill("Grace Halloran");
     await page.getByRole("link", { name: "Grace Halloran", exact: true }).click();
     await page.getByRole("heading", { level: 1, name: "Grace Halloran" }).waitFor();
 
     // The story itself is there — a captain reads the whole record and is
     // refused the one act, so an empty page would prove nothing.
-    await expect(page.getByRole("heading", { name: "The story" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "New invoice" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: staffCopy("divers.story.heading") }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staffCopy("divers.story.newInvoice") }),
+    ).toHaveCount(0);
   });
 
   /**
@@ -550,7 +573,11 @@ test.describe("as captain", () => {
     // missing link is the permission, not a closed disclosure.
     await openBookingActions(seat);
     const menu = await openGuestMenu(seat);
-    await expect(menu.getByRole("button", { name: "Cancel booking" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Create order" })).toHaveCount(0);
+    await expect(
+      menu.getByRole("button", { name: staffCopy("trips.roster.removeBooking") }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: staffCopy("trips.roster.createOrder") }),
+    ).toHaveCount(0);
   });
 });

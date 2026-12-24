@@ -2,13 +2,8 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect } from "./fixtures";
-import {
-  bookASeatAndOpenThread,
-  openRosterDetails,
-  openThreadStep,
-  rosterRow,
-  seededTripId,
-} from "./helpers";
+import { bookASeatAndOpenThread, openThreadStep, seededTripId } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
@@ -31,11 +26,13 @@ export async function submitLowerCard(page: Page, slug: string) {
     .locator("details")
     .filter({ has: page.getByText(diver("ready.certHeading"), { exact: true }) });
   await entry.locator("summary").click();
-  await entry.getByLabel("Training agency").selectOption("padi");
-  await entry.getByLabel("Level", { exact: true }).selectOption("open_water");
-  await entry.getByLabel("Certification number").fill("DEMO-AUDIT-NOT-REAL");
-  await entry.getByRole("button", { name: "Add my certification" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Certification added" })).toBeVisible();
+  await entry.getByLabel(diver("ready.certAgency")).selectOption("padi");
+  await entry.getByLabel(diver("ready.certLevel"), { exact: true }).selectOption("open_water");
+  await entry.getByLabel(diver("ready.certNumber")).fill("DEMO-AUDIT-NOT-REAL");
+  await entry.getByRole("button", { name: diver("ready.certSubmit") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: diver("ready.certSaved") }),
+  ).toBeVisible();
   const readyPath = new URL(page.url()).pathname;
   await page.goto(readyPath);
   const saved = await openThreadStep(page, "certification");

@@ -1,5 +1,8 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, openTripFromBoard, openTripPhase, reportTripIncident } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 const FOLLOW_UP_NOTE = "Diver called at 18:00: discharged, feeling fine.";
 
@@ -24,65 +27,77 @@ test("a report is written, filed, amended and found on the Safety tab", async ({
   await expect(page.getByRole("heading", { level: 1, name: "Incident report" })).toBeVisible();
 
   // A blank draft cannot be filed, and says what it still needs.
-  const filing = page.getByRole("region", { name: "File the report" });
-  await expect(filing.getByText("Whether oxygen was given")).toBeVisible();
-  await expect(filing.getByText("How serious it was")).toBeVisible();
-  await expect(filing.getByRole("button", { name: "File report" })).toBeDisabled();
+  const filing = page.getByRole("region", { name: staff("incidents.file.title") });
+  await expect(filing.getByText(staff("incidents.file.gap.oxygen"))).toBeVisible();
+  await expect(filing.getByText(staff("incidents.file.gap.severity"))).toBeVisible();
+  await expect(filing.getByRole("button", { name: staff("incidents.file.submit") })).toBeDisabled();
 
   // The account, in the shop's own zone.
   await page.getByLabel("Date (optional)", { exact: true }).fill(daysFromNow(0));
   await page.getByLabel("Time (optional)", { exact: true }).fill("09:10");
-  await page.getByLabel("Where, in words").fill("Boat deck, at the ladder");
+  await page.getByLabel(staff("incidents.form.locationText")).fill("Boat deck, at the ladder");
   await page
     .getByLabel("What happened")
     .fill("Diver surfaced from 18 m short of breath after a fast ascent. Brought aboard.");
   // What sort of thing it was, and how bad (ADR 20261014-incident-kind-severity).
-  await page.getByLabel("What kind of incident").selectOption({ label: "Injury or illness" });
-  await page.getByLabel("How serious").selectOption({ label: "Moderate" });
-  const care = page.getByRole("region", { name: "Care given" });
-  await care.getByRole("group", { name: "Was first aid given?" }).getByLabel("Yes").check();
-  await care.getByRole("group", { name: "Was oxygen given?" }).getByLabel("Yes").check();
-  await care.getByLabel("Minutes on oxygen").fill("20");
+  await page
+    .getByLabel(staff("incidents.form.kind"))
+    .selectOption({ label: staff("incidents.kind.injury") });
+  await page
+    .getByLabel(staff("incidents.form.severity"))
+    .selectOption({ label: staff("incidents.severity.moderate") });
+  const care = page.getByRole("region", { name: staff("incidents.form.care") });
   await care
-    .getByRole("group", { name: "Were emergency services called?" })
-    .getByLabel("No")
+    .getByRole("group", { name: staff("incidents.form.firstAid") })
+    .getByLabel(staff("incidents.form.yes"))
+    .check();
+  await care
+    .getByRole("group", { name: staff("incidents.form.oxygen") })
+    .getByLabel(staff("incidents.form.yes"))
+    .check();
+  await care.getByLabel(staff("incidents.form.oxygenMinutes")).fill("20");
+  await care
+    .getByRole("group", { name: staff("incidents.form.emergencyServices") })
+    .getByLabel(staff("incidents.form.no"))
     .check();
   // Oxygen was given, so where the diver went is part of the account.
-  await page.getByLabel("Who took over care").selectOption({ label: "Stayed with the crew" });
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByText("Draft saved")).toBeVisible();
+  await page
+    .getByLabel(staff("incidents.form.handoverKind"))
+    .selectOption({ label: staff("incidents.handoverKind.none") });
+  await page.getByRole("button", { name: staff("incidents.form.save") }).click();
+  await expect(page.getByText(staff("incidents.notices.saved"))).toBeVisible();
 
   // Unfiled, it is one line on the owner's Today, and the line opens it.
   const reportPath = new URL(page.url()).pathname;
   await page.goto("/shop/blue-mantis");
   await expect(page.getByText(/1 incident report not filed, started today by /)).toBeVisible();
-  await page.getByRole("link", { name: "Open report" }).click();
+  await page.getByRole("link", { name: staff("today.actionLabel.openIncidentReport") }).click();
   await page.waitForURL((url) => url.pathname === reportPath);
 
   // A diver, named by their seat on this departure.
-  const people = page.getByRole("region", { name: "People involved" });
-  const who = people.getByLabel("Who");
+  const people = page.getByRole("region", { name: staff("incidents.people.title") });
+  const who = people.getByLabel(staff("incidents.people.who"));
   const firstSeat = await who.locator("optgroup").first().locator("option").first().textContent();
   if (!firstSeat) throw new Error("expected a seat on the reef trip");
   await who.selectOption({ label: firstSeat });
-  await people.getByRole("button", { name: "Add to the report" }).click();
-  await expect(page.getByText("Added to the report")).toBeVisible();
+  await people.getByRole("button", { name: staff("incidents.people.add") }).click();
+  await expect(page.getByText(staff("incidents.notices.personAdded"))).toBeVisible();
   await expect(people.getByText(firstSeat, { exact: true })).toBeVisible();
 
   // Filed: it reads as a record from here, with its answers in words.
-  await page.getByRole("button", { name: "File report" }).click();
-  await expect(page.getByText("Report filed")).toBeVisible();
+  await page.getByRole("button", { name: staff("incidents.file.submit") }).click();
+  await expect(page.getByText(staff("incidents.notices.filed"))).toBeVisible();
   await expect(page.getByText("Yes, for 20 minutes")).toBeVisible();
-  await expect(page.getByText("Stayed with the crew")).toBeVisible();
-  await expect(page.getByText("Injury or illness", { exact: true })).toBeVisible();
-  await expect(page.getByText("Moderate", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+  await expect(page.getByText(staff("incidents.handoverKind.none"))).toBeVisible();
+  await expect(page.getByText(staff("incidents.kind.injury"), { exact: true })).toBeVisible();
+  await expect(page.getByText(staff("incidents.severity.moderate"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: staff("incidents.form.save") })).toHaveCount(0);
 
   // Anything learned later is a dated note, never an edit.
-  const addenda = page.getByRole("region", { name: "Later notes" });
-  await addenda.getByLabel("Add a note").fill(FOLLOW_UP_NOTE);
-  await addenda.getByRole("button", { name: "Add note" }).click();
-  await expect(page.getByText("Note added")).toBeVisible();
+  const addenda = page.getByRole("region", { name: staff("incidents.addenda.title") });
+  await addenda.getByLabel(staff("incidents.addenda.label")).fill(FOLLOW_UP_NOTE);
+  await addenda.getByRole("button", { name: staff("incidents.addenda.submit") }).click();
+  await expect(page.getByText(staff("incidents.notices.addendumAdded"))).toBeVisible();
   await expect(addenda.getByText(FOLLOW_UP_NOTE)).toBeVisible();
 
   // The month's Safety tab lists it, beside the money.
@@ -93,8 +108,8 @@ test("a report is written, filed, amended and found on the Safety tab", async ({
     .getByRole("region", { name: "Incident reports" })
     .getByRole("link", { name: /Two-Tank Reef/ });
   await expect(listed).toBeVisible();
-  await expect(listed).toContainText("Injury or illness");
-  await expect(listed).toContainText("Moderate");
+  await expect(listed).toContainText(staff("incidents.kind.injury"));
+  await expect(listed).toContainText(staff("incidents.severity.moderate"));
   await listed.click();
   await expect(page.getByText(FOLLOW_UP_NOTE)).toBeVisible();
 
@@ -106,8 +121,8 @@ test("a report is written, filed, amended and found on the Safety tab", async ({
   // Wrapped up lists the filed report in one row; a new one starts from More.
   const incidents = page.locator("#incidents");
   await reportTripIncident(page);
-  await page.getByRole("button", { name: "Delete draft" }).click();
-  await page.getByRole("button", { name: "Yes, delete the draft" }).click();
+  await page.getByRole("button", { name: staff("incidents.discard.trigger") }).click();
+  await page.getByRole("button", { name: staff("incidents.discard.confirm") }).click();
   await page.waitForURL((url) => url.pathname === tripPath);
   await expect(page).toHaveURL(/[?&]phase=wrapped/);
   await expect(incidents).toBeVisible();

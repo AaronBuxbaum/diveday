@@ -1,6 +1,11 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * Issue #1288: a shop's front-desk address becomes Reply-To on diver mail only
@@ -27,9 +32,11 @@ test("a shop confirms its contact email through the real page and action", async
   const settings = `/shop/${privateShop.slug}/settings`;
 
   await page.goto(`${settings}#contact`);
-  await page.getByLabel("Contact email").fill("frontdesk.e2e@example.com");
-  await page.getByRole("button", { name: "Save contact details" }).click();
-  await expect(page.getByText("Awaiting confirmation")).toBeVisible();
+  await page
+    .getByLabel(staff("settings.main.contact.emailLabel"))
+    .fill("frontdesk.e2e@example.com");
+  await page.getByRole("button", { name: staff("settings.main.contact.submit") }).click();
+  await expect(page.getByText(staff("settings.main.contact.awaitingConfirmation"))).toBeVisible();
 
   const { token } = factValue(
     await seedFacts(request, ["contactEmailConfirmation"], { slug: privateShop.slug }),
@@ -39,7 +46,7 @@ test("a shop confirms its contact email through the real page and action", async
   await page.goto(`/confirm-contact/${token}`);
   await expect(page.getByRole("heading", { name: /Confirm this address for/ })).toBeVisible();
   await expect(page.getByText("frontdesk.e2e@example.com")).toBeVisible();
-  await page.getByRole("button", { name: "Confirm this address" }).click();
+  await page.getByRole("button", { name: diver("contactConfirm.submit") }).click();
   await expect(page.getByRole("heading", { name: "Address confirmed" })).toBeVisible();
 
   // Revisiting the spent link reads as confirmed, not as a dead link.
@@ -49,10 +56,10 @@ test("a shop confirms its contact email through the real page and action", async
   // And the settings row no longer flags the address.
   await page.goto(`${settings}#contact`);
   await expect(page.getByText("frontdesk.e2e@example.com")).toBeVisible();
-  await expect(page.getByText("Awaiting confirmation")).toHaveCount(0);
+  await expect(page.getByText(staff("settings.main.contact.awaitingConfirmation"))).toHaveCount(0);
 });
 
 test("a stale link is unavailable, never a false confirmation", async ({ page }) => {
   await page.goto("/confirm-contact/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
 });

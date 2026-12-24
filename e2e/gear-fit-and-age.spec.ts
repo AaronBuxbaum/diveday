@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
@@ -18,6 +19,9 @@ import {
   tripPathByTitle,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const fitChangeRestrictedCopy = staffTranslator("en-US")("divers.rentalFit.changeRestricted");
 const notAuthorizedFitCopy = staffTranslator("en-US")("divers.notices.notAuthorizedFit");
@@ -54,14 +58,14 @@ test.describe("staff", () => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
 
-    const fitSection = page.getByRole("region", { name: "Fit these divers at check-in" });
+    const fitSection = page.getByRole("region", { name: staff("tripPrep.staffFitHeading") });
     await expect(fitSection).toBeVisible();
     await expect(fitSection).toContainText("No size 12 boots on the shelf");
 
     // No substitute size to pull: that is what the flag exists to prevent...
     await expect(page.getByRole("table")).not.toContainText("XL");
     // ...but the BCD line stays, because the count is what the packer loads from.
-    await expect(page.getByRole("table")).toContainText("Fit at check-in");
+    await expect(page.getByRole("table")).toContainText(staff("tripPrep.fitAtCheckIn"));
   });
 
   /**
@@ -81,15 +85,15 @@ test.describe("staff", () => {
 
     const byItem = page.getByRole("table");
     await expect(byItem).toContainText("Dive light");
-    await expect(byItem).toContainText("You no longer rent this");
+    await expect(byItem).toContainText(staff("tripPrep.noLongerRented"));
 
     // Through the switch a packer would use rather than a typed `?group=`.
-    await page.getByRole("link", { name: "By diver" }).click();
+    await page.getByRole("link", { name: staff("tripPrep.groupByDiver") }).click();
     // The by-item grouping has no Diver column, so this waits for the new view.
     await page.getByRole("columnheader", { name: "Diver" }).waitFor();
     const june = page.getByRole("row").filter({ hasText: droppedRental.fullName });
     await expect(june).toContainText("Dive light");
-    await expect(june).toContainText("You no longer rent this");
+    await expect(june).toContainText(staff("tripPrep.noLongerRented"));
   });
 
   test("an owner rewrites a diver's fit, flags them, and clears it when resolved", async ({
@@ -103,24 +107,26 @@ test.describe("staff", () => {
 
     // Editing the stated fit is allowed for an owner (`overrideGearRequest`).
     await page
-      .getByRole("region", { name: "Gear and sizes" })
+      .getByRole("region", { name: staff("divers.mergePreview.groups.gear") })
       .getByText("Edit", { exact: true })
       .click();
-    await page.getByLabel("BCD size").fill("M");
-    await page.getByRole("button", { name: "Save rental fit" }).click();
-    await expect(page.getByRole("status")).toContainText("Rental fit profile saved");
+    await page.getByLabel(staff("divers.rentalFit.bcdSizeLabel")).fill("M");
+    await page.getByRole("button", { name: diver("rental.saveFit") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("divers.notices.profileSaved"));
 
     // Flagging is a separate control, open to any staff member.
     await openCantFillASize(page);
-    await page.getByLabel("What’s short").fill("No M BCD today");
-    await page.getByRole("button", { name: "Flag for staff fit" }).click();
-    await expect(page.getByRole("status")).toContainText("Flagged for hands-on fitting");
+    await page.getByLabel(staff("divers.rentalFit.whatsShortLabel")).fill("No M BCD today");
+    await page.getByRole("button", { name: staff("divers.rentalFit.flagForStaffFit") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("divers.rentalFit.flaggedHeading"));
     // Scoped to the group: the raised flag is also a ledger row, so the note is on
     // the page twice by design.
     await expect(
-      page.getByRole("region", { name: "Gear and sizes" }).getByText("No M BCD today", {
-        exact: true,
-      }),
+      page
+        .getByRole("region", { name: staff("divers.mergePreview.groups.gear") })
+        .getByText("No M BCD today", {
+          exact: true,
+        }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: /Fit resolved/ }).click();
@@ -140,9 +146,11 @@ test.describe("deck crew", () => {
     // Fit on file, no flag: sizes read-only, and a flag is an escalation, not an override.
     await goToDiver(page, DIVER_WITH_UNFLAGGED_FIT);
     await openCantFillASize(page);
-    await expect(page.getByRole("button", { name: "Save rental fit" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: diver("rental.saveFit") })).toHaveCount(0);
     await expect(page.getByText(fitChangeRestrictedCopy)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Flag for staff fit" })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: staff("divers.rentalFit.flagForStaffFit") }),
+    ).toBeEnabled();
 
     // Clearing asserts "we can pack their stated size after all", a judgement the
     // captain doesn't get.
@@ -156,7 +164,9 @@ test.describe("deck crew", () => {
     page,
   }) => {
     await goToDiver(page, DIVER_WITH_FIT);
-    const flaggedHeading = page.getByText("Flagged for hands-on fitting", { exact: true });
+    const flaggedHeading = page.getByText(staff("divers.rentalFit.flaggedHeading"), {
+      exact: true,
+    });
     await expect(flaggedHeading).toBeVisible();
 
     // The form is still on the page, only its submit withheld. A direct submit
@@ -221,8 +231,11 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     await page.goto(tripPath);
     // The crew picker is controlled: a pick before hydration silently no-ops.
     await openTripAbout(page);
-    await expect(page.getByLabel("Assign crew")).toHaveAttribute("data-hydrated", "true");
-    await page.getByLabel("Assign crew").selectOption({ label: "Marcus Webb" });
+    await expect(page.getByLabel(staff("trips.crew.assignLabel"))).toHaveAttribute(
+      "data-hydrated",
+      "true",
+    );
+    await page.getByLabel(staff("trips.crew.assignLabel")).selectOption({ label: "Marcus Webb" });
     await expect(page.getByRole("button", { name: "Unassign Marcus Webb" })).toBeVisible();
     return tripPath;
   }
@@ -243,7 +256,7 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
           url.pathname === tripPath &&
           url.searchParams.get("notice")?.startsWith("diver-added") === true,
       ),
-      page.getByRole("button", { name: "Add to trip" }).click(),
+      page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click(),
     ]);
     await expect(page.locator("#roster").filter({ visible: true })).toBeVisible();
     await expect(
@@ -260,14 +273,16 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
 
     // A diver who *does* have a date on file, aged 8 on the course date.
     await page.goto(`/shop/${SHOP}/divers`);
-    await page.getByRole("searchbox", { name: "Search divers" }).fill(`Young Diver ${stamp}`);
+    await page
+      .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+      .fill(`Young Diver ${stamp}`);
     await page.getByRole("button", { name: "Add diver", exact: true }).click();
     await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
 
     // The details form opens expanded after adding a diver, so the date field is reachable.
-    await page.getByLabel("Date of birth").fill(daysFromNow(-365 * 8));
-    await page.getByRole("button", { name: "Save details" }).click();
-    await expect(page.getByRole("status")).toContainText("Diver details updated");
+    await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill(daysFromNow(-365 * 8));
+    await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
 
     await page.goto(`${tripPath}`);
     // Scoped: the picker is one of several boxes on this page.
@@ -302,7 +317,10 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     // The public form never refuses on age; with no date on file it books like any walk-in.
     const diverName = `Late Bloomer ${stamp}`;
     await page.goto(`/s/${SHOP}/courses/open-water-diver`);
-    await page.getByRole("link", { name: "Enroll on this date" }).last().click();
+    await page
+      .getByRole("link", { name: diver("course.enrollOnThisDate") })
+      .last()
+      .click();
     // Controlled form: a fill before hydration is silently lost.
     await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
       "data-hydrated",
@@ -326,10 +344,10 @@ test.describe("minimum age (H-20260724-certification-levels-agency-rules, fail o
     // A DOB recorded after the booking: a booking-time-only gate would be inert here.
     await signInAs(page, DEV_STAFF_LOGINS.owner);
     await goToDiver(page, diverName);
-    await page.getByText("Contact details", { exact: true }).click();
-    await page.getByLabel("Date of birth").fill(daysFromNow(-365 * 8));
-    await page.getByRole("button", { name: "Save details" }).click();
-    await expect(page.getByRole("status")).toContainText("Diver details updated");
+    await page.getByText(staff("divers.details.label"), { exact: true }).click();
+    await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill(daysFromNow(-365 * 8));
+    await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+    await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
 
     // Same link: no identity mismatch in play, so the checklist names the real reason.
     await page.goto(readyUrl);
@@ -347,20 +365,24 @@ test.describe("the prep list's two groupings", () => {
   }) => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
-    const kit = page.getByRole("region", { name: "Rental kit" });
+    const kit = page.getByRole("region", { name: staff("tripPrep.rentalKitHeading") });
     // No `?group=`: the rack, which is what the departure packet prints.
-    await expect(kit.getByRole("columnheader", { name: "Item" })).toBeVisible();
+    await expect(
+      kit.getByRole("columnheader", { name: staff("tripPrep.itemColumn") }),
+    ).toBeVisible();
 
-    await kit.getByRole("link", { name: "By diver" }).click();
+    await kit.getByRole("link", { name: staff("tripPrep.groupByDiver") }).click();
     await expect(page).toHaveURL(/[?&]group=diver$/);
     await expect(kit.getByRole("columnheader", { name: "Diver" })).toBeVisible();
-    await expect(kit.getByRole("columnheader", { name: "Kit" })).toBeVisible();
-    await expect(kit).toContainText("Fit at check-in");
+    await expect(
+      kit.getByRole("columnheader", { name: staff("tripPrep.kitColumn") }),
+    ).toBeVisible();
+    await expect(kit).toContainText(staff("tripPrep.fitAtCheckIn"));
     await expect(kit).not.toContainText("XL");
     // Only this grouping can show a diver with nothing to pull. Ines brings her
     // own (`src/db/seed/rental-fit.ts`).
     const ines = kit.getByRole("row").filter({ hasText: "Ines Costa" });
-    await expect(ines).toContainText("Own kit");
+    await expect(ines).toContainText(staff("shared.rentalFit.ownKit"));
     await expect(ines).not.toContainText("not asked");
     // A raw locator needs its own visibility filter (the fixture only patches `getBy*`).
     await expect(
@@ -370,9 +392,11 @@ test.describe("the prep list's two groupings", () => {
     await page.reload();
     await expect(kit.getByRole("columnheader", { name: "Diver" })).toBeVisible();
 
-    await kit.getByRole("link", { name: "By item" }).click();
+    await kit.getByRole("link", { name: staff("tripPrep.groupByItem") }).click();
     await expect(page).toHaveURL(/[?&]group=item$/);
-    await expect(kit.getByRole("columnheader", { name: "Item" })).toBeVisible();
+    await expect(
+      kit.getByRole("columnheader", { name: staff("tripPrep.itemColumn") }),
+    ).toBeVisible();
   });
 
   test("reads an unrecognized grouping as the rack rather than rendering nothing", async ({
@@ -380,8 +404,10 @@ test.describe("the prep list's two groupings", () => {
   }) => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep?group=whatever`);
-    const kit = page.getByRole("region", { name: "Rental kit" });
-    await expect(kit.getByRole("columnheader", { name: "Item" })).toBeVisible();
+    const kit = page.getByRole("region", { name: staff("tripPrep.rentalKitHeading") });
+    await expect(
+      kit.getByRole("columnheader", { name: staff("tripPrep.itemColumn") }),
+    ).toBeVisible();
   });
 });
 
@@ -393,11 +419,11 @@ test.describe("the prep list on a phone", () => {
   test("stacks the packing lines into cards instead of a four-column table", async ({ page }) => {
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);
-    await expect(page.getByRole("heading", { name: "Tanks" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: staff("tripPrep.tanksHeading") })).toBeVisible();
 
     await expect(page.getByRole("table")).toBeHidden();
 
-    const kit = page.getByRole("region", { name: "Rental kit" });
+    const kit = page.getByRole("region", { name: staff("tripPrep.rentalKitHeading") });
     const bcdCard = kit.getByRole("listitem").filter({ hasText: "BCD" }).first();
     await expect(bcdCard).toBeVisible();
     // The count the packer loads from must never be truncated.
@@ -410,7 +436,7 @@ test.describe("the prep list on a phone", () => {
     await expect(forWhom).toBeVisible();
     await expect(count).toHaveText(/^Qty \d+$/);
 
-    await expect(kit).toContainText("Fit at check-in");
+    await expect(kit).toContainText(staff("tripPrep.fitAtCheckIn"));
     await expect(kit).not.toContainText("XL");
   });
 });

@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -12,6 +13,9 @@ import {
   signInAsOwner,
   tripPathByTitle,
 } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
@@ -37,21 +41,23 @@ test("staff schedules a trip and it appears on shop and public schedules", async
   // fields, then "More options" for the dive plan (ADR
   // 20260806-one-trip-create-form). No second page to leave for.
   await page.goto("/shop/blue-mantis/schedule/board");
-  await page.getByRole("link", { name: "Add a departure", exact: true }).click();
-  await page.getByRole("button", { name: "More options" }).click();
-
-  await page.getByLabel("What is it").fill(title);
-  await page.getByLabel("Date").fill(daysFromNow(3));
-  await page.getByLabel("Departs").fill("09:00");
-  await page.getByLabel("Returns").fill("12:30");
-  await page.getByLabel("Passenger places").fill("8");
-  await page.getByLabel("Number of dives").selectOption("3");
-  await page.getByLabel("Name").nth(0).fill("Morning reef");
   await page
-    .getByLabel("Diver-facing details")
+    .getByRole("link", { name: staff("schedule.builder.addDeparture"), exact: true })
+    .click();
+  await page.getByRole("button", { name: staff("schedule.builder.moreOptions") }).click();
+
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
+  await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(3));
+  await page.getByLabel(staff("schedule.builder.departs")).fill("09:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("12:30");
+  await page.getByLabel(staff("schedule.builder.seats")).fill("8");
+  await page.getByLabel(staff("shared.tripDiveFields.numberOfDivesLabel")).selectOption("3");
+  await page.getByLabel(staff("shared.tripDiveFields.nameLabel")).nth(0).fill("Morning reef");
+  await page
+    .getByLabel(staff("shared.tripDiveFields.diverFacingDetailsLabel"))
     .nth(1)
     .fill("Second site details will be confirmed at the dock.");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
 
   await expect(page.getByRole("status")).toBeVisible(); // created banner (param is one-shot)
   await expect(page.getByRole("status")).toContainText(title);
@@ -65,7 +71,7 @@ test("staff schedules a trip and it appears on shop and public schedules", async
   // departures — day rules and other lists on the page never carry a
   // trip's title.
   const card = page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .locator("li")
     .filter({ hasText: title })
     .filter({ visible: true });
@@ -93,23 +99,23 @@ test("staff schedules a trip and it appears on shop and public schedules", async
   // Signed in, the booking page stays put and offers the management view
   // rather than redirecting there — the redirect is what used to make the trip
   // overview's own "View booking page" button impossible to use.
-  await page.getByRole("link", { name: "Manage this trip" }).click();
+  await page.getByRole("link", { name: staff("trips.publicPreview.manage") }).click();
   await expect(page).toHaveURL(/\/shop\/blue-mantis\/trips\/[0-9a-f-]+$/);
   // Cancelling is one of the rare acts in the About panel's "More for this
   // departure" list, behind a blocking confirm.
   const more = await openTripMore(page);
-  await more.getByRole("button", { name: "Cancel this trip", exact: true }).click();
-  await more.getByRole("button", { name: "Yes, cancel this trip" }).click();
-  await expect(page.getByRole("button", { name: "Reinstate trip" })).toBeVisible();
+  await more.getByRole("button", { name: staff("trips.about.cancel"), exact: true }).click();
+  await more.getByRole("button", { name: staff("trips.detail.cancelConfirm") }).click();
+  await expect(page.getByRole("button", { name: staff("trips.detail.reinstate") })).toBeVisible();
 });
 
 test("end-before-start is rejected with a friendly message", async ({ page }) => {
   await page.goto("/shop/blue-mantis/schedule/board?add=full");
-  await page.getByLabel("What is it").fill("Backwards Trip");
-  await page.getByLabel("Date").fill(daysFromNow(4));
-  await page.getByLabel("Departs").fill("12:00");
-  await page.getByLabel("Returns").fill("09:00");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill("Backwards Trip");
+  await page.getByLabel(staff("schedule.builder.date")).fill(daysFromNow(4));
+  await page.getByLabel(staff("schedule.builder.departs")).fill("12:00");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("09:00");
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
 
   await expect(page.getByRole("alert").filter({ hasText: "end after it starts" })).toBeVisible();
   await page.goto("/s/blue-mantis");
@@ -125,17 +131,17 @@ test("a multi-day departure is one trip with a meeting day per day", async ({ pa
   // title: separate rosters, separate waivers, separate crew.
   const title = `Open Water Weekend ${e2eNow().getTime()}`;
   await page.goto("/shop/blue-mantis/schedule/board?add=full");
-  await page.getByLabel("What is it").fill(title);
+  await page.getByLabel(staff("schedule.builder.whatIsIt")).fill(title);
   // Six days out, which from the frozen clock's Tuesday is the following
   // Monday — so the span is never on the week the board opens to, and the
   // reading below names its week.
   const date = daysFromNow(6);
-  await page.getByLabel("Date").fill(date);
-  await page.getByLabel("Departs").fill("08:30");
-  await page.getByLabel("Returns").fill("12:30");
-  await page.getByLabel("Passenger places").fill("6");
-  await page.getByLabel("How many days").fill("3");
-  await page.getByRole("button", { name: "Put it on the board" }).click();
+  await page.getByLabel(staff("schedule.builder.date")).fill(date);
+  await page.getByLabel(staff("schedule.builder.departs")).fill("08:30");
+  await page.getByLabel(staff("schedule.builder.returns")).fill("12:30");
+  await page.getByLabel(staff("schedule.builder.seats")).fill("6");
+  await page.getByLabel(staff("schedule.builder.daysLabel")).fill("3");
+  await page.getByRole("button", { name: staff("schedule.builder.putOnBoard") }).click();
   await expect(page.getByRole("status")).toContainText(title);
 
   // One row on the board, badged with its span — not three look-alikes.
@@ -158,7 +164,7 @@ test("a multi-day departure is one trip with a meeting day per day", async ({ pa
   // The save's own notice is the wait: reading the field back passes on its
   // first poll whether or not the write landed, and the `goto` below then
   // cancels the action in flight.
-  await expect(page.getByRole("status")).toContainText("Changes saved");
+  await expect(page.getByRole("status")).toContainText(staff("trips.notices.saved"));
   await expect(page.getByLabel("Days")).toHaveValue("2");
 
   // **And the diver is told.** The public page receives the same departure
@@ -227,7 +233,7 @@ test("staff moves a departure to a different boat after it is on the board", asy
   // departure sails with no hull at all, the read-back then returns the empty
   // value the select started at: the failure reads as "the boat was never
   // stored" rather than as the navigation that cancelled the store.
-  await expect(page.getByRole("status")).toContainText("Changes saved");
+  await expect(page.getByRole("status")).toContainText(staff("trips.notices.saved"));
 
   // Read back off a fresh render: the point is that it *stored*, not that the
   // select kept what was typed into it.
@@ -260,7 +266,9 @@ test("a departure's own meeting point reaches the diver once they hold a seat", 
   await page.locator('input[name="meetingPointLabel"]').fill("North Jetty Marina");
   await page.locator('input[name="meetingPointAddress"]').fill("12 Dock Rd");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: staff("trips.notices.saved") }),
+  ).toBeVisible();
   // A booked diver hears about a moved meeting point on its own (#2443).
   await expect(page.getByRole("status").filter({ hasText: "the new meeting point" })).toBeVisible();
 
@@ -330,7 +338,7 @@ test("departure editors save independently and preserve the other subjects", asy
 
   const plan = await openTripAboutRow(page, "Plan");
   await expect(plan.locator('[name="capacity"]')).toHaveCount(0);
-  await plan.getByLabel("Number of dives").selectOption("3");
+  await plan.getByLabel(staff("shared.tripDiveFields.numberOfDivesLabel")).selectOption("3");
   await saveSection(plan, "plan");
 
   await page.goto(tripPath);
@@ -342,5 +350,7 @@ test("departure editors save independently and preserve the other subjects", asy
   await expect(savedBooking.locator('[name="capacity"]')).toHaveValue("9");
   await expect(savedBooking.locator('[name="priceDollars"]')).toHaveValue("155");
   const savedPlan = await openTripAboutRow(page, "Plan");
-  await expect(savedPlan.getByLabel("Number of dives")).toHaveValue("3");
+  await expect(savedPlan.getByLabel(staff("shared.tripDiveFields.numberOfDivesLabel"))).toHaveValue(
+    "3",
+  );
 });

@@ -2,15 +2,11 @@ import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  counterPath,
-  openCounterFor,
-  openedGuestName,
-  openGuestFolio,
-  rosterRow,
-  seededTripId,
-} from "./helpers";
+import { counterPath, openCounterFor, openedGuestName, seededTripId } from "./helpers";
+import { openGuestFolio, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 const noneNotCopy = staffTranslator("en-US")("shopHome.arrivals.none", {
   query: "not-a-real-diver",
@@ -80,7 +76,7 @@ test("counter check-in finds a diver's boat, confirms live readiness, and keeps 
   // **The reason is on the row**, and a blocked row offers no check-in:
   // readiness is the gate, and a tap beside the reasons would be an act the
   // server refuses.
-  await expect(row.getByText("Waiver not signed. Not sent yet.")).toBeVisible();
+  await expect(row.getByText(staff("shared.readiness.blockers.waiverNotSent"))).toBeVisible();
   await expect(row.getByRole("button", { name: "Check in Priya Sharma" })).toHaveCount(0);
 
   // A lookup that finds nobody says so, naming what was typed.
@@ -100,8 +96,8 @@ test("a diver blocked five ways shows every reason and no check-in", async ({ pa
 
   const row = await deskRow(page, "Tomás Ferreira");
   await expect(row).toHaveCount(1);
-  await expect(row.getByText("Waiver not signed. Not sent yet.")).toBeVisible();
-  await expect(row.getByText("Payment is outstanding for this trip.")).toBeVisible();
+  await expect(row.getByText(staff("shared.readiness.blockers.waiverNotSent"))).toBeVisible();
+  await expect(row.getByText(staff("shared.readiness.blockers.paymentDue"))).toBeVisible();
   await expect(row.getByRole("button", { name: "Check in Tomás Ferreira" })).toHaveCount(0);
 });
 
@@ -135,13 +131,13 @@ test("a ready diver checks in with one tap, sinks into the checked-in group, and
   await expect(undo).toBeVisible();
   await expect(undo).toHaveText("Checked in");
   await expect(undo).toHaveAttribute("data-arrival-tap", "undo");
-  await expect(row.getByRole("link", { name: "Print a pass" })).toBeVisible();
+  await expect(row.getByRole("link", { name: staff("print.counter.passDoor") })).toBeVisible();
 
   await undo.click();
   await expect(page.getByRole("button", { name: "Check in Diego Alvarez" })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(row.getByRole("link", { name: "Print a pass" })).toHaveCount(0);
+  await expect(row.getByRole("link", { name: staff("print.counter.passDoor") })).toHaveCount(0);
 });
 
 /**
@@ -175,8 +171,12 @@ test("the counter reads as an instrument at the tablet on the desk", async ({ pa
   expect((await firstTap.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
   // One door adds a guest, at the foot of the list; its search waits behind it.
-  await expect(page.getByRole("searchbox", { name: "Find a returning diver" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Add a guest", exact: true })).toHaveCount(1);
+  await expect(
+    page.getByRole("searchbox", { name: staff("trips.addDiver.findLabel") }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: staff("trips.addDiver.addDiver"), exact: true }),
+  ).toHaveCount(1);
 
   // A boat that is home is read rather than worked: its Trip page is the
   // record, every seat filed by the crew's roll call (UX review 2026-10-10,
@@ -194,7 +194,9 @@ test("the counter reads as an instrument at the tablet on the desk", async ({ pa
     page.locator("#roster").getByRole("button", { name: /^(Check in|Undo check-in for) / }),
   ).toHaveCount(0);
   // Nobody can be seated on a boat that has left, so its door is not drawn.
-  await expect(page.getByRole("link", { name: "Add a guest", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: staff("trips.addDiver.addDiver"), exact: true }),
+  ).toHaveCount(0);
 });
 
 /**
@@ -215,7 +217,7 @@ test("a checked-in diver who is blocked again stays still to clear", async ({ pa
   await openGuestFolio(page, personName);
   expect(await openedGuestName(page)).toBe(personName);
   await expectCannotBoard(page, personName);
-  await expect(page.getByText("Everyone’s checked in")).toHaveCount(0);
+  await expect(page.getByText(staff("checkIn.clearedTitle"))).toHaveCount(0);
 });
 
 /**
@@ -254,7 +256,9 @@ test("a phone number read off a diver's record finds their seat at the counter",
   page,
 }) => {
   await page.goto("/shop/blue-mantis/divers");
-  await page.getByRole("searchbox", { name: "Search divers" }).fill("Priya Sharma");
+  await page
+    .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+    .fill("Priya Sharma");
   await page.getByRole("link", { name: "Priya Sharma", exact: true }).click();
   const header = page.locator("header").filter({ visible: true }).last();
   const printed = (
@@ -264,7 +268,7 @@ test("a phone number read off a diver's record finds their seat at the counter",
 
   // Typed into Today's arrival lookup, exactly as the desk finds a boat.
   await page.goto("/shop/blue-mantis");
-  const search = page.getByRole("searchbox", { name: "Find an arriving diver" });
+  const search = page.getByRole("searchbox", { name: staff("shopHome.arrivals.label") });
   await expect(search).toHaveAttribute("data-hydrated", "true");
   await search.fill(printed);
   await search.press("Enter");
@@ -289,25 +293,25 @@ test("Today's arrival search says who is on file but not arriving today", async 
   const stamp = Date.now();
   const diverName = `Zephyrine ${stamp} Quayside`;
   await page.goto("/shop/blue-mantis/divers?add=1");
-  await page.getByRole("heading", { level: 2, name: "Add a diver" }).waitFor();
+  await page.getByRole("heading", { level: 2, name: staff("divers.page.newDiverTitle") }).waitFor();
   await expect(page.locator('[data-form-draft="new_diver"]')).toHaveAttribute(
     "data-hydrated",
     "true",
   );
-  await page.getByLabel("Full name").fill(diverName);
+  await page.getByLabel(staff("divers.page.fullNameLabel")).fill(diverName);
   await page.getByRole("button", { name: "Add diver", exact: true }).click();
   await page.waitForURL(/\/divers\/[0-9a-f-]{36}/);
 
   await page.goto("/shop/blue-mantis");
   // The search names itself on the page, not only to a screen reader.
-  await expect(page.getByRole("heading", { name: "Find an arriving diver" })).toBeVisible();
-  const search = page.getByRole("searchbox", { name: "Find an arriving diver" });
+  await expect(page.getByRole("heading", { name: staff("shopHome.arrivals.label") })).toBeVisible();
+  const search = page.getByRole("searchbox", { name: staff("shopHome.arrivals.label") });
   await expect(search).toHaveAttribute("data-hydrated", "true");
   await search.fill(diverName);
   await search.press("Enter");
 
   const elsewhere = page.getByTestId("arrival-elsewhere");
-  await expect(elsewhere.getByText("Not arriving today")).toBeVisible();
+  await expect(elsewhere.getByText(staff("shopHome.arrivals.notToday"))).toBeVisible();
   await expect(elsewhere.getByText(`${diverName} has nothing booked.`)).toBeVisible();
   await elsewhere.getByRole("link", { name: `Open ${diverName}’s record` }).click();
   await page.waitForURL(/\/divers\/[0-9a-f-]{36}/);

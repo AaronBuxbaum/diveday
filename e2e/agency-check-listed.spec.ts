@@ -1,18 +1,16 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  addReturningGuest,
-  findTripOnBoard,
-  openDiverFileGroup,
-  openTripTab,
-  rosterRow,
-} from "./helpers";
+import { addReturningGuest, findTripOnBoard, openDiverFileGroup, openTripTab } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 signedInAsOwner();
 
 async function showAllGuests(page: Page) {
-  const all = page.getByRole("button", { name: "All guests", exact: true });
+  const all = page.getByRole("button", { name: staff("trips.fixList.allGuests"), exact: true });
   if (await all.count()) await all.click();
 }
 
@@ -66,21 +64,28 @@ async function newDiverWithPendingCard(page: Page, prefix: string) {
   const stamp = Date.now();
   const name = `${prefix} Listed${stamp}`;
   await page.goto(`/shop/${SHOP}/divers`);
-  await page.getByRole("searchbox", { name: "Search divers" }).fill(name);
+  await page.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }).fill(name);
   await page.getByRole("button", { name: "Add diver", exact: true }).click();
   await expect(page).toHaveURL(/\/divers\/[0-9a-f-]+(\?edit=1)?$/);
-  await page.getByLabel("Date of birth").fill("1990-04-12");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByRole("status")).toContainText("Diver details updated");
+  await page.getByLabel(staff("divers.header.dateOfBirthLabel")).fill("1990-04-12");
+  await page.getByRole("button", { name: staff("divers.header.saveDetails") }).click();
+  await expect(page.getByRole("status")).toContainText(staff("divers.notices.personSaved"));
   const group = await openDiverFileGroup(page, "Certification records");
-  await group.getByText("Add certification", { exact: true }).click();
+  await group.getByText(staff("divers.certifications.addCard"), { exact: true }).click();
   const form = page
-    .locator("form", { has: page.getByRole("button", { name: "Capture for review", exact: true }) })
+    .locator("form", {
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
+    })
     .filter({ visible: true });
   await form.locator('select[name="agency"]').selectOption("naui");
   await form.locator('select[name="card"]').selectOption("level:open_water");
-  await form.getByLabel("Certification number").fill(`NAUI-${stamp}`);
-  await form.getByRole("button", { name: "Capture for review", exact: true }).click();
+  await form.getByLabel(staff("divers.certifications.cardNumber")).fill(`NAUI-${stamp}`);
+  await form
+    .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+    .click();
   const cards = await openDiverFileGroup(page, "Certification records");
   await expect(cards.getByRole("button", { name: "Check with NAUI" })).toBeVisible();
   return { name, cards };
@@ -105,7 +110,9 @@ test("a match offers the page's other cards, which land pending for a one-tap co
 
   // Only the nitrox card: Deep stays off the record.
   await offer.getByRole("checkbox", { name: "Deep Diver" }).uncheck();
-  await offer.getByRole("button", { name: "Add" }).click();
+  await offer
+    .getByRole("button", { name: staff("divers.certifications.agencyCheck.listed.add") })
+    .click();
   await expect(cards.getByText(ADDED)).toBeVisible();
 
   const nitrox = cards.getByRole("listitem").filter({ hasText: "NAUI · Nitrox" });
@@ -115,8 +122,10 @@ test("a match offers the page's other cards, which land pending for a one-tap co
 
   // The staffer's one tap certifies it, and the agency's words stay, still
   // saying where they came from.
-  await nitrox.getByRole("button", { name: "Mark certified" }).click();
-  await expect(nitrox.getByRole("button", { name: "Mark certified" })).toHaveCount(0);
+  await nitrox.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
+  await expect(
+    nitrox.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+  ).toHaveCount(0);
   await expect(nitrox.getByText("Listed on NAUI’s page.")).toBeVisible();
   await expect(nitrox.getByText(/Enriched Air Nitrox Diver · Deep Diver$/)).toBeVisible();
 });
@@ -148,7 +157,9 @@ test("Check all leaves each diver's offer under their row once the run has finis
   }
 
   const offer = (await rosterRow(page, newcomer)).getByRole("group", { name: LEAD });
-  await offer.getByRole("button", { name: "Add" }).click();
+  await offer
+    .getByRole("button", { name: staff("divers.certifications.agencyCheck.listed.add") })
+    .click();
   await expect((await rosterRow(page, newcomer)).getByText(ADDED)).toBeVisible();
   // The other diver's offer is theirs to take or leave.
   await expect((await rosterRow(page, other)).getByRole("group", { name: LEAD })).toBeVisible();

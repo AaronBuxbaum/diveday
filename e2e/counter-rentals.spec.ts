@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, settleAddPanel, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
+
+const staff = staffTranslator("en-US");
 
 /**
  * Counter rentals (ADR 20260815-minimal-gear-register, amended 2026-10-08):
@@ -25,8 +28,8 @@ async function startRentalForCustomer(page: Page, { fromRegister = false } = {})
     await page.goto("/shop/blue-mantis/gear");
     await page.getByRole("link", { name: "Rent out", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Rent out" })).toBeVisible();
-    await page.getByLabel("Search by name, email, or phone").fill("Priya");
-    await page.getByRole("button", { name: "Find a returning diver" }).click();
+    await page.getByLabel(staff("seatDiver.findLabel")).fill("Priya");
+    await page.getByRole("button", { name: staff("trips.addDiver.findLabel") }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("q") === "Priya");
     // The native GET loads a new document; wait for React before choosing a result.
     await settleStaffHydration(page);
@@ -36,7 +39,9 @@ async function startRentalForCustomer(page: Page, { fromRegister = false } = {})
   await settleAddPanel(page);
   await page.getByRole("link", { name: `Rent to ${CUSTOMER}` }).click();
   // The window defaults to today; the free units for it are listed at once.
-  await expect(page.getByRole("group", { name: "Kind of gear" })).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: staff("counterRentals.new.kindsAria") }),
+  ).toBeVisible();
   // The person chosen rides the URL from here on.
   return new URL(page.url()).searchParams.get("personId") ?? "";
 }
@@ -47,7 +52,7 @@ async function startRentalForCustomer(page: Page, { fromRegister = false } = {})
  */
 async function pickUnit(page: Page, kind: string, label: string) {
   await page
-    .getByRole("group", { name: "Kind of gear" })
+    .getByRole("group", { name: staff("counterRentals.new.kindsAria") })
     .getByRole("button", { name: new RegExp(`^${kind}\\b`) })
     .click();
   const tile = page.getByRole("button", { name: new RegExp(`^${label}(\\b|$)`) });
@@ -55,7 +60,9 @@ async function pickUnit(page: Page, kind: string, label: string) {
   // The tile answers where the finger is, and the bill below lists the pick.
   await expect(tile).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.getByRole("list", { name: "Going out" }).getByText(label, { exact: true }),
+    page
+      .getByRole("list", { name: staff("counterRentals.new.pickedHeading") })
+      .getByText(label, { exact: true }),
   ).toBeVisible();
 }
 
@@ -75,14 +82,20 @@ test.describe("staff", () => {
     // says how many and how much the whole time (Aaron, 2026-10-09). The demo
     // prices mask and fins as one pair, carried on the fins.
     await expect(page.getByText("2 items", { exact: true })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Going out" })).toContainText("$8.00");
+    await expect(
+      page.getByRole("list", { name: staff("counterRentals.new.pickedHeading") }),
+    ).toContainText("$8.00");
     await payBy(page, "Cash");
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
 
     await expect(
-      page.getByRole("status").filter({ hasText: "Rented out. Payment recorded." }),
+      page
+        .getByRole("status")
+        .filter({ hasText: staff("counterRentals.ticket.notice.rentedPaid") }),
     ).toBeVisible();
-    const payment = page.getByRole("region", { name: "Payment" });
+    const payment = page.getByRole("region", {
+      name: staff("counterRentals.ticket.payment.heading"),
+    });
     await expect(payment).toContainText("Paid");
     await expect(payment).toContainText("Cash");
     await expect(payment).toContainText("$8.00");
@@ -100,7 +113,9 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
 
     // The ticket: who, what, and the one date that matters.
-    await expect(page.getByRole("status").filter({ hasText: "Rented out" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.rented") }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: CUSTOMER })).toBeVisible();
     // The slip's own list: the screen above it says where each unit stands.
     const units = page.locator("#rental-ticket").getByRole("list").filter({ hasText: "Mask #2" });
@@ -118,13 +133,17 @@ test.describe("staff", () => {
     await expect(page.getByText("Waiver: Not signed")).toBeVisible();
     await expect(page.getByRole("button", { name: "Send waiver" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Hand over" }).click();
+    await page.getByRole("button", { name: staff("gear.prep.handOver") }).click();
     await expect(page.getByRole("status").filter({ hasText: "Handed over" })).toBeVisible();
-    await page.getByRole("button", { name: "All good" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Back on the wall" })).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.prep.returnAllGood") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.returned") }),
+    ).toBeVisible();
     // Nothing is left to hand over or bring back.
-    await expect(page.getByRole("button", { name: "All good" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Hand over" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: staff("gear.prep.returnAllGood") })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("button", { name: staff("gear.prep.handOver") })).toHaveCount(0);
   });
 
   // Issue #2345: a walk-in's return offers the same unticked "Pull for
@@ -135,21 +154,25 @@ test.describe("staff", () => {
     await pickUnit(page, "Fins", "Fins #2");
     await payBy(page, "No charge");
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rented out" })).toBeVisible();
-    await page.getByRole("button", { name: "Hand over" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.rented") }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.prep.handOver") }).click();
     await expect(page.getByRole("status").filter({ hasText: "Handed over" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Service concern" }).click();
+    await page.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }).click();
     // An open concern hides the fast answers: "All good" would drop the note.
-    await expect(page.getByRole("button", { name: "All good" })).toHaveCount(0);
-    const bench = page.getByRole("group", { name: "Pull for service" });
+    await expect(page.getByRole("button", { name: staff("gear.prep.returnAllGood") })).toHaveCount(
+      0,
+    );
+    const bench = page.getByRole("group", { name: staff("gear.prep.returnPullToBench") });
     // Every box starts unticked: pulling is never automatic (#2205).
     await expect(bench.getByRole("checkbox")).toHaveCount(2);
     for (const box of await bench.getByRole("checkbox").all()) await expect(box).not.toBeChecked();
-    await page.getByLabel("What to tell the technician").fill("Mask skirt torn");
+    await page.getByLabel(staff("gear.prep.returnNoteLabel")).fill("Mask skirt torn");
     await bench.getByRole("checkbox", { name: "Mask #2" }).check();
     // The open concern's own submit, below the boxes, beside Cancel.
-    await page.getByRole("button", { name: "Service concern" }).click();
+    await page.getByRole("button", { name: staff("gear.prep.returnServiceConcern") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Back. 1 pulled for service." }),
     ).toBeVisible();
@@ -160,8 +183,10 @@ test.describe("staff", () => {
     await pickUnit(page, "Mask", "Mask #3");
     await payBy(page, "No charge");
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rented out" })).toBeVisible();
-    await page.getByRole("button", { name: "Hand over" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.rented") }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.prep.handOver") }).click();
     await expect(page.getByRole("status").filter({ hasText: "Handed over" })).toBeVisible();
 
     await page.goto("/shop/blue-mantis/gear");
@@ -180,8 +205,8 @@ test.describe("staff", () => {
   test("reads the free units again as the dates change, with no button", async ({ page }) => {
     await startRentalForCustomer(page);
     await expect(page.getByText("1 day", { exact: true })).toBeVisible();
-    const backBy = page.getByLabel("Back by");
-    const from = await page.getByLabel("From").inputValue();
+    const backBy = page.getByLabel(staff("counterRentals.new.untilLabel"));
+    const from = await page.getByLabel(staff("counterRentals.new.fromLabel")).inputValue();
     const [year, month, day] = from.split("-").map(Number);
     const next = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + 2));
     await backBy.fill(next.toISOString().slice(0, 10));
@@ -190,8 +215,10 @@ test.describe("staff", () => {
     // Remove takes a pick back off the list.
     await pickUnit(page, "Mask", "Mask #2");
     await page.getByRole("button", { name: "Remove Mask #2" }).click();
-    await expect(page.getByRole("list", { name: "Going out" })).toHaveCount(0);
-    await expect(page.getByText("Tap the gear that’s going out.")).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: staff("counterRentals.new.pickedHeading") }),
+    ).toHaveCount(0);
+    await expect(page.getByText(staff("counterRentals.new.billEmpty"))).toBeVisible();
   });
 
   test("offers no Rent out until something is picked, keeping who and when", async ({ page }) => {
@@ -201,8 +228,12 @@ test.describe("staff", () => {
     await expect(page.getByRole("button", { name: "Rent out", exact: true })).toBeDisabled();
     await expect(page.getByText(CUSTOMER).first()).toBeVisible();
     await pickUnit(page, "Mask", "Mask #2");
-    await expect(page.getByRole("button", { name: "Review rental", exact: true })).toBeEnabled();
-    await page.getByRole("button", { name: "Review rental", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: staff("counterRentals.new.review"), exact: true }),
+    ).toBeEnabled();
+    await page
+      .getByRole("button", { name: staff("counterRentals.new.review"), exact: true })
+      .click();
     await expect(page.getByRole("radio", { name: /^Cash/ })).toBeFocused();
   });
 
@@ -211,10 +242,14 @@ test.describe("staff", () => {
     await pickUnit(page, "Mask", "Mask #3");
     await payBy(page, "No charge");
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rented out" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.rented") }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Release" }).click();
     // Every unit let go leaves no ticket; the register says so.
-    await expect(page.getByRole("heading", { level: 1, name: "Gear" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("counterRentals.new.gearHeading") }),
+    ).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "released" })).toBeVisible();
   });
 
@@ -223,7 +258,9 @@ test.describe("staff", () => {
     await pickUnit(page, "Fins", "Fins #3");
     await payBy(page, "No charge");
     await page.getByRole("button", { name: "Rent out", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rented out" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("counterRentals.ticket.notice.rented") }),
+    ).toBeVisible();
     const ticket = page.url().split("?")[0];
 
     await page.goto(`/shop/blue-mantis/divers/${personId}`);

@@ -4,7 +4,6 @@ import { offerFigure } from "../src/app/(marketing)/pricing/faq";
 import { planCopyParams } from "../src/features/money/billing";
 import { pricingConfig } from "../src/features/money/pricing-flags";
 import { diverTranslator } from "../src/i18n/messages";
-import { staffTranslator } from "../src/i18n/staff-messages";
 import { configuredPricing, termsFor } from "../src/lib/money/billing/pricing-plans";
 import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
@@ -14,6 +13,8 @@ import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
 
+const diver = diverTranslator("en-US");
+
 const demoNoteCopy = diverTranslator("en-US")("marketing.common.demoNote");
 const lockNoteCopy = diverTranslator("en-US")("marketing.pricing.lockNote");
 const waiversDemoNoteCopy = diverTranslator("en-US")("marketing.featureChrome.demoNote", {
@@ -21,8 +22,6 @@ const waiversDemoNoteCopy = diverTranslator("en-US")("marketing.featureChrome.de
 });
 const moveIntroCopy = diverTranslator("en-US")("switching.common.moveIntro");
 const privacyTitleCopy = diverTranslator("en-US")("marketing.privacy.title");
-
-const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
 
 /** The offer the e2e build serves (`PRICING_*` in `e2eBuildEnv`). */
 const offerConfig = pricingConfig(e2eBuildEnv());
@@ -58,11 +57,15 @@ test("the homepage hero offers one demo door without a price sentence", async ({
   await page.goto("/");
 
   // One site-wide name for the demo CTA; `.first()` is the hero, and the close repeats the label.
-  await expect(page.getByRole("button", { name: "Try the live demo" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: diver("marketing.common.tryDemo") }).first(),
+  ).toBeVisible();
   // The click's cost is scoped to the demo: it must not promise "no sign-up" for the set-up link.
   await expect(page.getByText(demoNoteCopy).first()).toBeVisible();
   // Exactly three demo buttons: nav, hero and close.
-  await expect(page.getByRole("button", { name: "Try the live demo" })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: diver("marketing.common.tryDemo") })).toHaveCount(
+    3,
+  );
   // The old label is gone site-wide: one action wearing two names is what the single-label rule stops.
   await expect(page.getByRole("button", { name: "Try the staff app" })).toHaveCount(0);
 
@@ -72,9 +75,14 @@ test("the homepage hero offers one demo door without a price sentence", async ({
   await expect(heroSection.locator("button:not([disabled]):not([data-try-tap])")).toHaveCount(1);
   // The shop's budget is counted without the one line for a diver: pinned to exactly one link, so it
   // cannot grow into a second budget. It waits behind HOME_DIVER_DOOR until a shop is listed.
-  const diverDoor = heroSection.getByRole("link", { name: "Find your booking", exact: true });
+  const diverDoor = heroSection.getByRole("link", {
+    name: diver("marketing.home.diverDoorLink"),
+    exact: true,
+  });
   await expect(diverDoor).toHaveCount(0);
-  const shopLinks = heroSection.getByRole("link").filter({ hasNotText: "Find your booking" });
+  const shopLinks = heroSection
+    .getByRole("link")
+    .filter({ hasNotText: diver("marketing.home.diverDoorLink") });
   await expect(shopLinks).toHaveCount(1);
   await expect(shopLinks).toHaveAttribute("href", "/get-set-up?from=home-hero");
 
@@ -359,9 +367,9 @@ test("the homepage leads to every feature page through the Product catalogue", a
   // The complete catalogue lives on Product; the homepage's quiet door lands on it.
   const directory = page.locator("#full-list");
   await expect(directory.getByRole("heading", { level: 2 })).toHaveText([
-    "Before the dive day",
-    "On the day",
-    "Across the season",
+    diver("marketing.featureChrome.phases.before"),
+    diver("marketing.featureChrome.phases.day"),
+    diver("marketing.featureChrome.phases.season"),
     diverTranslator("en-US")("marketing.product.runningTheShop"),
   ]);
   const listed = await directory
@@ -401,11 +409,13 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Every diver booked, signed, checked, and accounted for",
+      name: diver("marketing.home.heroTitle"),
     }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Product" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pricing" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: diver("nav.product") }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: diver("marketing.pricing.heroTitle") }).first(),
+  ).toBeVisible();
 
   await expect(
     page.getByRole("heading", { name: diverTranslator("en-US")("marketing.home.exportTitle") }),
@@ -419,11 +429,14 @@ test("public marketing pages lead to the product and pricing details", async ({ 
     page.getByRole("link", { name: diverTranslator("en-US")("marketing.common.recordsLink") }),
   ).toHaveAttribute("href", "/pricing#export");
 
-  await page.getByRole("link", { name: "Product" }).first().click();
+  await page
+    .getByRole("link", { name: diver("nav.product") })
+    .first()
+    .click();
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "From the first booking to the roll call after the last dive",
+      name: diver("marketing.product.heroTitle"),
     }),
   ).toBeVisible();
   // The hub is the directory of the feature pages (H-20261005-public-pages-sell); the offline claim
@@ -466,7 +479,9 @@ test("public marketing pages lead to the product and pricing details", async ({ 
     productHero.getByText(diverTranslator("en-US")("marketing.product.heroDescription")),
   ).toBeVisible();
   // Three demo doors: the nav, the hero (proof above the fold), and the closing band.
-  await expect(page.getByRole("button", { name: "Try the live demo" })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: diver("marketing.common.tryDemo") })).toHaveCount(
+    3,
+  );
 
   // Scoped through `<main>`: a previous route's hidden `input[name="source"]` stays in the DOM under
   // Activity, and a raw `page.locator` would count it.
@@ -495,7 +510,10 @@ test("public marketing pages lead to the product and pricing details", async ({ 
     }),
   ).toHaveAttribute("href", "/switching?from=product-one-list");
 
-  await page.getByRole("link", { name: "Pricing" }).first().click();
+  await page
+    .getByRole("link", { name: diver("marketing.pricing.heroTitle") })
+    .first()
+    .click();
   const pricingHero = page.getByRole("main").locator("section").first();
   await expect(
     pricingHero.getByRole("heading", {
@@ -504,7 +522,9 @@ test("public marketing pages lead to the product and pricing details", async ({ 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("marketing.pricing.notes.title"), exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Notes on the invoice" })).toHaveCount(0);
   const { figure, cadence } = offerFigure(diverTranslator("en-US"), offer, "en-US");
   await expect(pricingHero.getByText(figure, { exact: true })).toBeVisible();
@@ -526,10 +546,10 @@ test("public marketing pages lead to the product and pricing details", async ({ 
     0,
   );
   await expect(
-    page.getByRole("heading", { name: "Do I pay more as my crew grows?" }),
+    page.getByRole("heading", { name: diver("marketing.pricing.faq.crewSize.question") }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "What do I have to do to get set up?" }),
+    page.getByRole("heading", { name: diver("marketing.pricing.faq.setupTime.question") }),
   ).toBeVisible();
 
   // The comparison counts FareHarbor and DiveDay the same way, sources beside the figures.
@@ -556,7 +576,9 @@ test("public marketing pages lead to the product and pricing details", async ({ 
     }),
   ).toBeVisible();
   // Three, each with the shared label: the nav, the hero and the close.
-  await expect(page.getByRole("button", { name: "Try the live demo" })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: diver("marketing.common.tryDemo") })).toHaveCount(
+    3,
+  );
 
   // The export band's door into the demo is link weight, so the count above does not move, and tagged
   // by name so a typo fails here rather than opening a new bucket (src/lib/reports/funnel.ts).
@@ -579,24 +601,28 @@ test("public marketing pages lead to the product and pricing details", async ({ 
   const priceHeroDoors = pricingHero
     .locator("a, button")
     .filter({ hasText: /^(Try the live demo|Get set up)$/ });
-  await expect(priceHeroDoors.first()).toHaveText("Try the live demo");
-  await expect(priceHeroDoors.nth(1)).toHaveText("Get set up");
+  await expect(priceHeroDoors.first()).toHaveText(diver("marketing.common.tryDemo"));
+  await expect(priceHeroDoors.nth(1)).toHaveText(diver("marketing.common.getSetUp"));
   // The price note is a sentence, not a third door: it states the fact rather than linking it.
   await expect(priceNote.locator("a, button")).toHaveCount(0);
 
   // The page closes on the number it opened with, at a door tagged apart from the hero's.
   await expect(
     page.getByRole("heading", {
-      name: "Every feature and every staff login are in the price",
+      name: diver("marketing.pricing.closingTitle"),
     }),
   ).toBeVisible();
   const pricingMain = page.getByRole("main");
   // Visible, not merely present: `toHaveCount` passes on a `display:none` anchor.
-  await expect(pricingMain.getByRole("link", { name: "Get set up" }).last()).toBeVisible();
+  await expect(
+    pricingMain.getByRole("link", { name: diver("marketing.common.getSetUp") }).last(),
+  ).toBeVisible();
   await expect(pricingMain.locator(SET_UP_DOOR)).toHaveCount(2);
   // The demo is offered at the close too, tagged for that position.
   const closingBand = pricingMain.locator("section").last();
-  await expect(closingBand.getByRole("button", { name: "Try the live demo" })).toBeEnabled();
+  await expect(
+    closingBand.getByRole("button", { name: diver("marketing.common.tryDemo") }),
+  ).toBeEnabled();
   await expect(closingBand.locator('input[name="source"]')).toHaveValue("pricing-close");
 
   // The switching guides' door out of the FAQ; a row missing half its href/label pair renders nothing.
@@ -643,7 +669,10 @@ test("a visitor who wants a shop is sent to a person, not a sign-up form", async
   // tagged set-up request form.
   await page.goto("/pricing");
   await expect(
-    page.getByRole("main").getByRole("link", { name: "Get set up" }).first(),
+    page
+      .getByRole("main")
+      .getByRole("link", { name: diver("marketing.common.getSetUp") })
+      .first(),
   ).toHaveAttribute("href", "/get-set-up?from=pricing");
 
   // A bookmarked old address goes to the same request form, without forwarding an untrusted source.
@@ -665,7 +694,7 @@ test("a visitor who wants a shop is sent to a person, not a sign-up form", async
   // An invalid setup key takes the same path and never enters the destination URL.
   await page.goto("/onboard?setup=not-the-key-not-the-key-not-the-key");
   await expect(page).toHaveURL(/\/get-set-up\?from=onboard-closed$/);
-  await expect(page.getByLabel("Shop name")).toBeVisible();
+  await expect(page.getByLabel(diver("marketing.setUp.shopName"))).toBeVisible();
   await expect(page.locator('input[name="ownerPassword"]')).toHaveCount(0);
 });
 
@@ -677,7 +706,9 @@ test("the setup link opens the form, which answers the hesitation it creates", a
   await expect(signUpForm).toBeVisible();
   await expect(signUpForm.locator('input[name="source"]')).toHaveCount(0);
   // The footer's demo door stays link weight, so "Create your shop" is the one primary.
-  const demoDoor = page.getByRole("main").getByRole("button", { name: "Try the live demo" });
+  const demoDoor = page
+    .getByRole("main")
+    .getByRole("button", { name: diver("marketing.common.tryDemo") });
   await expect(demoDoor).toBeVisible();
   await expect(demoDoor).not.toHaveClass(/bg-primary/);
   // Scoped to `main`: the nav carries its own demo door, tagged "nav".
@@ -696,7 +727,7 @@ test("the setup link opens the form, which answers the hesitation it creates", a
   await expect(page.getByText("No card, no setup fee.")).toHaveCount(0);
   await expect(page.getByText("Your records are ready from day one.")).toHaveCount(0);
   await expect(page.getByText("Real support, one email away.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Create your shop" })).toBeVisible();
+  await expect(page.getByRole("button", { name: diver("account.onboard.submit") })).toBeVisible();
 });
 
 test("a page's tag reaches the set-up request form, and an unknown one is bucketed", async ({
@@ -719,7 +750,9 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
 
   // The page opens on why DiveDay exists: the Lonergans' story (docs/product/marketing.md, "Biography
   // is a claim like any other"). The eyebrow is the page's `h1` (H-20261006-about-say-whose-voice).
-  await expect(page.getByRole("heading", { level: 1, name: "Why DiveDay exists" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: diver("marketing.about.eyebrow") }),
+  ).toBeVisible();
   await expect(page.getByText(/Tom and Eileen Lonergan/).first()).toBeVisible();
   // The tie from the story to the product is the company's, in the plural.
   await expect(page.getByText(/That story is why we built DiveDay/)).toBeVisible();
@@ -727,7 +760,7 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   // Signed by the founder; the name appears once, as that signature. The page states no CV: the old
   // employers and the team's head count are pinned out by value.
   await expect(
-    page.getByRole("heading", { name: "Divers who have shipped software to millions of people" }),
+    page.getByRole("heading", { name: diver("marketing.about.peopleTitle") }),
   ).toBeVisible();
   const rendered = await page.locator("body").innerText();
   expect(rendered.match(/Aaron/g)).toHaveLength(1);
@@ -739,10 +772,10 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
 
   // Each standard is a shipped behavior a visitor can reproduce in the demo.
   await expect(
-    page.getByRole("heading", { name: "The one job on a boat that can’t go wrong" }),
+    page.getByRole("heading", { name: diver("marketing.about.buildTitle") }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "The roll call runs with no signal" }),
+    page.getByRole("heading", { name: diver("marketing.about.rules.survivesDock.title") }),
   ).toBeVisible();
   // Records ownership and backup details link to the canonical export terms.
   await expect(page.getByText(/No export fee, no support ticket/)).toHaveCount(0);
@@ -753,7 +786,7 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   ).toHaveAttribute("href", "/pricing#export");
   await expect(
     page.getByRole("heading", {
-      name: "Gaps in a diver’s record show up at the desk, not on the boat",
+      name: diver("marketing.about.rules.noSilentPasses.title"),
     }),
   ).toBeVisible();
 
@@ -790,9 +823,11 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   // The first demo door sits under the standards. Scoped to `<main>`: the nav carries its own.
   const aboutMain = page.getByRole("main");
   const standardsBand = aboutMain.locator("section").filter({
-    has: page.getByRole("heading", { name: "The one job on a boat that can’t go wrong" }),
+    has: page.getByRole("heading", { name: diver("marketing.about.buildTitle") }),
   });
-  await expect(standardsBand.getByRole("button", { name: "Try the live demo" })).toBeEnabled();
+  await expect(
+    standardsBand.getByRole("button", { name: diver("marketing.common.tryDemo") }),
+  ).toBeEnabled();
   await expect(standardsBand.locator(SET_UP_DOOR)).toHaveCount(1);
 
   // The demo's cost note is stated once, at the first door: repeated under every button it reads as
@@ -876,225 +911,6 @@ for (const locale of ["en-US", "es-ES"] as const) {
   });
 }
 
-test("migration guides walk a shop from an incumbent export into the importer", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("contentinfo").getByRole("link", { name: "Switch" }).click();
-
-  await expect(
-    page.getByRole("heading", { name: diverTranslator("en-US")("switching.hub.title") }),
-  ).toBeVisible();
-
-  // The named incumbents each have a live guide (no coming-soon entries).
-  for (const name of [
-    /Switching from EVE/,
-    /Switching from DiveShop360/,
-    /Switching from Smartwaiver/,
-    /Switching from FareHarbor/,
-    /Switching from Rezdy/,
-    /Switching from Peek Pro/,
-  ]) {
-    await expect(page.getByRole("link", { name })).toBeVisible();
-  }
-
-  await page.getByRole("link", { name: /Switching from EVE/ }).click();
-  await expect(
-    page.getByRole("heading", { name: diverTranslator("en-US")("marketing.guides.eve.heroTitle") }),
-  ).toBeVisible();
-
-  await expect(page.getByRole("heading", { name: "Get your data out of EVE" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "What comes across, and what does not" }),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Bring the file into DiveDay" })).toBeVisible();
-  // The return trip, stated: a guide that only walks a shop out of an incumbent sells a one-way door.
-  await expect(
-    page.getByRole("heading", { name: diverTranslator("en-US")("switching.common.bothWaysTitle") }),
-  ).toBeVisible();
-  // No shop session, no deep-link CTA, and no second door in its place.
-  await expect(page.getByRole("link", { name: "Open Import in your shop" })).toBeHidden();
-
-  // A buyer can act from the hero: the demo form and set-up link sit in the h1's section, the demo
-  // tagged for this guide. The deep link above is for an owner and stays hidden here.
-  const heroSection = page.getByRole("main").locator("section").first();
-  await expect(heroSection.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(heroSection.getByRole("button", { name: "Try the live demo" })).toBeEnabled();
-  await expect(heroSection.getByRole("link", { name: "Get set up" })).toHaveAttribute(
-    "href",
-    SET_UP_HREF,
-  );
-  // Four doors out, and only four: the nav, the hero, the hinge between the
-  // argument and the mechanics, and the close.
-  await expect(page.getByRole("button", { name: "Try the live demo" })).toHaveCount(4);
-  await expect(
-    page.getByRole("heading", { name: diverTranslator("en-US")("switching.common.proof.title") }),
-  ).toBeVisible();
-
-  // The scope table is the importer's honesty table: a claimed waiver acceptance, medical clearance
-  // included, is trusted and marked imported.
-  await page.locator("#import-reference summary").click();
-  await expect(
-    page
-      .locator("#import-reference")
-      .getByText("Signed waivers & medical clearance", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Stays behind").first()).toBeVisible();
-  // Specialty cards moved into the green column and say what waits on staff.
-  await expect(page.locator("#import-reference").getByText(whatCopy)).toBeVisible();
-
-  // Nothing published may cite how we talk about a decision: an agent's note ("see the ADR") would ship
-  // to a buyer. Read off the rendered page, so it also catches assembled copy.
-  const rendered = await page.locator("body").innerText();
-  for (const pattern of [
-    /\bADRs?\b/,
-    /\b20\d{6}-[a-z-]+\b/,
-    /\bH-\d\d\b/,
-    /\bCR-\d{3}\b/,
-    /\bsrc\/[a-z]/,
-    /dive-domain-expert|security-reviewer/,
-  ]) {
-    expect(rendered, `internal reference matching ${pattern} on a published page`).not.toMatch(
-      pattern,
-    );
-  }
-
-  await expect(page.getByRole("button", { name: "Try the live demo" }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "EVE sales module ↗" })).toBeVisible();
-
-  await page.goto("/switching/smartwaiver");
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.smartwaiver.heroTitle"),
-    }),
-  ).toBeVisible();
-  await expect(page.getByText(/For a Smartwaiver export:/)).toBeVisible();
-
-  // FareHarbor is a booking channel, not a records system, so its guide is coexist-led.
-  await page.goto("/switching/fareharbor");
-  await expect(
-    page.getByText(/Manual transfer: changes do not travel automatically/),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Check the transfer scope" })).toHaveAttribute(
-    "href",
-    "#scope",
-  );
-  await expect(page.locator("#scope").getByText("Not in the export described here")).toBeVisible();
-  await expect(page.locator("#import-reference")).not.toHaveAttribute("open");
-
-  const fareharborCopy = diverTranslator("en-US");
-  await expect(
-    page
-      .locator("#import")
-      .getByText(fareharborCopy("marketing.guides.fareharbor.importStep.title"), { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .locator("#cutover")
-      .getByText(fareharborCopy("marketing.guides.fareharbor.cutover.timing.title"), {
-        exact: true,
-      }),
-  ).toBeVisible();
-
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.fareharbor.heroTitle"),
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.fareharbor.transferChoice.title"),
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.fareharbor.transferChoice.moveTitle"),
-    }),
-  ).toBeVisible();
-  // The website ledger: the shop's FareHarbor paste beside the DiveDay twin, and the hosted-site figure
-  // with its attribution.
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.fareharbor.website.heading"),
-    }),
-  ).toBeVisible();
-  await expect(page.getByText("Lightframe", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(diverTranslator("en-US")("marketing.guides.fareharbor.website.sitesNote")),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Talk to us about your website" })).toBeVisible();
-  // The offer's door and the concierge section's are the same set-up form, tagged as the concierge.
-  await expect(
-    page.locator('a[href="/get-set-up?from=switching-fareharbor-concierge"]'),
-  ).toHaveText(["Get set up", "Get set up"]);
-  await expect(page.locator('a[href^="mailto:switch@"]')).toHaveCount(0);
-  // It still renders the shared three-part promise and the honesty table.
-  await expect(
-    page.getByRole("heading", { name: "Get your data out of FareHarbor" }),
-  ).toBeVisible();
-  await page.locator("#import-reference summary").click();
-  await expect(
-    page
-      .locator("#import-reference")
-      .getByText("Signed waivers & medical clearance", { exact: true }),
-  ).toBeVisible();
-
-  // Rezdy is the second booking-channel guide: same coexist template, its own copy.
-  await page.goto("/switching/rezdy");
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.rezdy.heroTitle"),
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.rezdy.coexist.heading"),
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      name: diverTranslator("en-US")("marketing.guides.rezdy.coexist.replaceHeading"),
-    }),
-  ).toBeVisible();
-  // No website ledger: Rezdy's footprint is a marketplace, not the shop's site.
-  await expect(page.getByRole("heading", { name: /rebuilding your site/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Get your data out of Rezdy" })).toBeVisible();
-
-  await page.goto("/switching");
-  await page.getByRole("link", { name: /Switching from Peek Pro/ }).click();
-  await expect(page).toHaveURL(/\/switching\/peek$/);
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: diverTranslator("en-US")("marketing.guides.peek.heroTitle"),
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(diverTranslator("en-US")("marketing.guides.peek.context.item3")),
-  ).toBeVisible();
-  await expect(
-    page.getByText(diverTranslator("en-US")("marketing.guides.peek.coexist.bridgeNote")),
-  ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "On this page" })
-    .getByRole("link", { name: "What comes across, and what does not" })
-    .click();
-  await expect(page).toHaveURL(/#scope$/);
-  await page.locator("#import-reference summary").click();
-  await expect(
-    page.locator("#import-reference").getByText("Credit card details", { exact: true }),
-  ).toBeVisible();
-  await page.locator('a[href="/get-set-up?from=switching-peek-concierge"]').click();
-  await expect(page.getByRole("radio", { name: "Peek Pro" })).toBeChecked();
-
-  // An unlisted incumbent has no page; its status is asserted below.
-  await page.goto("/switching/checkfront");
-  await expect(page.getByRole("heading", { name: "That page isn’t here" })).toBeVisible();
-  // `.first()`: the assertion is about the directive, not how many tags the framework emits.
-  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", "noindex");
-});
-
 /**
  * **The public dynamic route outside `/s/**` answers a real 404** (ADR
  * 20260912-the-public-namespace-refuses-at-the-edge): a status, because the not-found heading also
@@ -1143,14 +959,16 @@ test("a feature page lists all of its feature and leads on to the next question"
 }) => {
   await page.goto("/product/waivers");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Waivers and medical forms come back signed before the diver walks in",
+    diver("marketing.featurePages.waivers.title"),
   );
   await expect(
-    page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Features" }),
+    page
+      .getByRole("navigation", { name: diver("marketing.featureChrome.breadcrumbLabel") })
+      .getByRole("link", { name: "Features" }),
   ).toHaveAttribute("href", "/product");
 
   const breadcrumb = page
-    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("navigation", { name: diver("marketing.featureChrome.breadcrumbLabel") })
     .getByRole("link", { name: "Features" });
   expect((await breadcrumb.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
@@ -1163,7 +981,9 @@ test("a feature page lists all of its feature and leads on to the next question"
   const included = page
     .getByRole("main")
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "What’s in it" }) });
+    .filter({
+      has: page.getByRole("heading", { name: diver("marketing.featureChrome.includedTitle") }),
+    });
   await expect(included.getByRole("list")).toHaveCount(1);
   await expect(included.getByRole("listitem")).toHaveCount(capabilityGroup("waivers").items.length);
   await expect(included).toContainText(
@@ -1177,8 +997,10 @@ test("a feature page lists all of its feature and leads on to the next question"
   await expect(included.locator('a[href="/pricing#export"]')).toHaveCount(0);
 
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Questions shops ask" })).toBeVisible();
-  await expect(main.getByText("How do minors sign?")).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: diver("marketing.featureChrome.faqTitle") }),
+  ).toBeVisible();
+  await expect(main.getByText(diver("marketing.featurePages.waivers.faq2Q"))).toBeVisible();
 
   await main.getByRole("link", { name: /^Certification checks/ }).click();
   await expect(page).toHaveURL(/\/product\/certifications$/);
@@ -1196,11 +1018,11 @@ test("a feature page's demo door opens the demo on the screen the page is about"
     .getByRole("main")
     .locator("section")
     .first()
-    .getByRole("button", { name: "Try the live demo" })
+    .getByRole("button", { name: diver("marketing.common.tryDemo") })
     .click();
 
   await expect(page).toHaveURL(/\/shop\/[^/]+\/gear$/);
-  await expect(page.getByText("Demo shop")).toBeVisible();
+  await expect(page.getByText(diver("demo.shopLabel"))).toBeVisible();
 });
 
 test("the online booking page opens the demo as a diver, on a schedule with departures", async ({
@@ -1213,13 +1035,16 @@ test("the online booking page opens the demo as a diver, on a schedule with depa
     .getByRole("main")
     .locator("section")
     .first()
-    .getByRole("button", { name: "Try the live demo" })
+    .getByRole("button", { name: diver("marketing.common.tryDemo") })
     .click();
 
   await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
   // Departures on it: the heading also renders over the empty state.
   await expect(
-    page.getByRole("list", { name: "Upcoming trips" }).getByRole("listitem").first(),
+    page
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
+      .getByRole("listitem")
+      .first(),
   ).toBeVisible();
   // The diver-facing schedule, not a staff console — no sign-in chrome.
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
@@ -1241,7 +1066,7 @@ test("help arrives before the homework on a switching guide", async ({ page }) =
   await expect(proof.locator('input[name="landing"]')).toHaveValue("today");
 
   // The move rail's opening line carries the alternative to running it yourself.
-  const moveTitle = page.getByRole("heading", { name: "How the move works" });
+  const moveTitle = page.getByRole("heading", { name: diver("switching.common.moveTitle") });
   await expect(moveTitle).toBeVisible();
   const moveIntro = eveMain.getByText(/rather hand it off/);
   await expect(moveIntro).toBeVisible();
@@ -1295,11 +1120,11 @@ test("help arrives before the homework on a switching guide", async ({ page }) =
     }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Let the crew walk their screens first" }),
+    page.getByRole("heading", { name: diver("marketing.guides.shared.cutover.crewFirst.title") }),
   ).toHaveCount(0);
   const importPhase = page
     .locator("li")
-    .filter({ has: page.getByRole("heading", { name: "Bring the file into DiveDay" }) })
+    .filter({ has: page.getByRole("heading", { name: diver("switching.common.bringFileTitle") }) })
     .first();
   await expect(importPhase.getByText(/Keep the sheet going as long as you like/)).toBeVisible();
   await expect(importPhase.getByText(/matches divers by email/)).toBeVisible();
@@ -1380,13 +1205,19 @@ test("the spreadsheet guide brings a no-system shop across for free", async ({ p
   ).toBeVisible();
 
   // Reframed for a shop with no vendor to leave: its own sheet, the shared scope table, the importer.
-  await expect(page.getByRole("heading", { name: "The columns it reads" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "What comes across, and what does not" }),
+    page.getByRole("heading", { name: diver("switching.spreadsheet.columnsTitle") }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Bring the file into DiveDay" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("switching.common.scopeTableTitle") }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("switching.common.bringFileTitle") }),
+  ).toBeVisible();
   // The direct-to-import CTA is for a signed-in owner (see import.spec.ts).
-  await expect(page.getByRole("link", { name: "Open Import in your shop" })).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: diver("switching.common.openImportCta") }),
+  ).toBeHidden();
 
   // The starter template downloads a real CSV (not a dead link).
   const templateHref = await page
@@ -1410,7 +1241,7 @@ test("the spreadsheet guide brings a no-system shop across for free", async ({ p
   await expect(
     page
       .locator("#import-reference")
-      .getByText("Signed waivers & medical clearance", { exact: true }),
+      .getByText(diver("marketing.guides.shared.scopeTable.signedWaivers.what"), { exact: true }),
   ).toBeVisible();
 
   // The concierge offer hands off to the set-up form, tagged as its door.
@@ -1419,16 +1250,19 @@ test("the spreadsheet guide brings a no-system shop across for free", async ({ p
   ).toBeVisible();
   await expect(
     page.locator('a[href="/get-set-up?from=switching-spreadsheet-concierge"]'),
-  ).toHaveText("Get set up");
+  ).toHaveText(diver("marketing.common.getSetUp"));
 
   // Four demo doors, the first in the hero; the nav's is the fourth.
-  await expect(page.getByRole("button", { name: "Try the live demo" })).toHaveCount(4);
-  const spreadsheetHero = page.getByRole("main").locator("section").first();
-  await expect(spreadsheetHero.getByRole("button", { name: "Try the live demo" })).toBeEnabled();
-  await expect(spreadsheetHero.getByRole("link", { name: "Get set up" })).toHaveAttribute(
-    "href",
-    SET_UP_HREF,
+  await expect(page.getByRole("button", { name: diver("marketing.common.tryDemo") })).toHaveCount(
+    4,
   );
+  const spreadsheetHero = page.getByRole("main").locator("section").first();
+  await expect(
+    spreadsheetHero.getByRole("button", { name: diver("marketing.common.tryDemo") }),
+  ).toBeEnabled();
+  await expect(
+    spreadsheetHero.getByRole("link", { name: diver("marketing.common.getSetUp") }),
+  ).toHaveAttribute("href", SET_UP_HREF);
 });
 
 test("no marketing page apologizes for the company's size or age", async ({ page }) => {
@@ -1460,7 +1294,7 @@ test("the switching hub shows the import preview rather than describing it", asy
   await page.goto("/switching");
   await expect(
     page.getByRole("heading", {
-      name: "The preview reads your file back to you before a row is saved",
+      name: diver("switching.hub.previewTitle"),
     }),
   ).toBeVisible();
   const preview = page.getByRole("img", { name: /import preview/i });
@@ -1519,11 +1353,11 @@ test("a signed-out visitor reaches the demo from the top of a switching guide", 
     .getByRole("main")
     .locator("section")
     .first()
-    .getByRole("button", { name: "Try the live demo" })
+    .getByRole("button", { name: diver("marketing.common.tryDemo") })
     .click();
 
   await expect(page).toHaveURL(/\/shop\//);
-  await expect(page.getByText("Demo shop")).toBeVisible();
+  await expect(page.getByText(diver("demo.shopLabel"))).toBeVisible();
 });
 
 /**
@@ -1641,13 +1475,15 @@ test("the legal pages are published, honest about what is unsettled, and reachab
   // The Chrome Web Store listing's privacy URL is /privacy#extension: the anchor is a published address.
   const extension = page.locator("section#extension");
   await expect(extension.getByRole("heading", { level: 2 })).toHaveText(
-    "The certification-check extension",
+    diver("marketing.privacy.extension.heading"),
   );
-  await expect(extension.getByRole("term").filter({ hasText: "What it never does" })).toBeVisible();
+  await expect(
+    extension.getByRole("term").filter({ hasText: diver("marketing.privacy.extension.neverTerm") }),
+  ).toBeVisible();
 
   // The retention windows are RETENTION_DAYS as prose. "Attempts": notification_deliveries holds one
   // row per send attempt.
-  await expect(page.getByText("Staff activity history: 3 years.")).toBeVisible();
+  await expect(page.getByText(diver("marketing.privacy.keep.activity"))).toBeVisible();
   await expect(
     page.getByText("Message delivery attempts: 400 days", { exact: false }),
   ).toBeVisible();
@@ -1655,12 +1491,18 @@ test("the legal pages are published, honest about what is unsettled, and reachab
 
   // H-20260730-evidence-retention-period-deletion is open, so the page says so rather than inventing a
   // number. Anchored to the <dt>: `getByText` substring-matches the opening paragraph too.
-  await expect(page.getByRole("term").filter({ hasText: "Still being decided" })).toBeVisible();
+  await expect(
+    page.getByRole("term").filter({ hasText: diver("marketing.privacy.keep.reviewTerm") }),
+  ).toBeVisible();
 
   await page.goto("/terms");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("What we owe each other");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    diver("marketing.terms.title"),
+  );
   // Conceded loudly: there is no uptime guarantee.
-  await expect(page.getByRole("heading", { name: "What we do not promise" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("marketing.terms.availability.heading") }),
+  ).toBeVisible();
 
   // The percent plan's fee clause quotes the configured public rate, or the agreed one when none.
   const percentTerms = termsFor("percent_of_volume", offerConfig);
@@ -1693,21 +1535,21 @@ test("the legal pages are published, honest about what is unsettled, and reachab
 test("the mobile marketing menu keeps a demo door and returns keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
-  const menu = nav.getByRole("button", { name: "Menu", exact: true });
-  await expect(nav.getByRole("button", { name: "Try the live demo" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Product", exact: true })).toBeHidden();
+  const nav = page.getByRole("navigation", { name: diver("nav.mainNavigation") });
+  const menu = nav.getByRole("button", { name: diver("nav.menu"), exact: true });
+  await expect(nav.getByRole("button", { name: diver("marketing.common.tryDemo") })).toBeVisible();
+  await expect(nav.getByRole("link", { name: diver("nav.product"), exact: true })).toBeHidden();
   await expect(menu).toHaveAttribute("data-hydrated", "true");
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(nav.getByRole("link", { name: "Product", exact: true })).toBeFocused();
+  await expect(nav.getByRole("link", { name: diver("nav.product"), exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(menu).toBeFocused();
   await menu.click();
-  await nav.getByRole("link", { name: "Sign in", exact: true }).click();
+  await nav.getByRole("link", { name: diver("nav.signIn"), exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
@@ -1719,20 +1561,24 @@ test("guide contents reveal the complete spreadsheet reference on the same page"
   const reference = page.locator("details#columns");
   await expect(reference).not.toHaveAttribute("open");
   await page
-    .getByRole("navigation", { name: "On this page" })
-    .getByRole("link", { name: "Spreadsheet field reference" })
+    .getByRole("navigation", { name: diver("switching.common.contents") })
+    .getByRole("link", { name: diver("switching.common.fieldReference") })
     .click();
   await expect(page).toHaveURL(/\/switching\/spreadsheet#columns$/);
   await expect(reference).toHaveAttribute("open", "");
-  await expect(reference.getByRole("heading", { name: "Identity and contact" })).toBeVisible();
+  await expect(
+    reference.getByRole("heading", { name: diver("switching.common.fieldGroups.identity") }),
+  ).toBeVisible();
   await reference.locator("summary").click();
   await expect(reference).not.toHaveAttribute("open");
   await page
-    .getByRole("navigation", { name: "On this page" })
-    .getByRole("link", { name: "Spreadsheet field reference" })
+    .getByRole("navigation", { name: diver("switching.common.contents") })
+    .getByRole("link", { name: diver("switching.common.fieldReference") })
     .click();
   await expect(reference).toHaveAttribute("open", "");
-  await expect(reference.getByRole("heading", { name: "Identity and contact" })).toBeInViewport();
+  await expect(
+    reference.getByRole("heading", { name: diver("switching.common.fieldGroups.identity") }),
+  ).toBeInViewport();
 });
 
 for (const [route, scene] of [
@@ -1757,7 +1603,7 @@ for (const [route, scene] of [
       .poll(() => illustration.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await expect(
-      page.getByRole("button", { name: "Try the live demo", exact: true }).first(),
+      page.getByRole("button", { name: diver("marketing.common.tryDemo"), exact: true }).first(),
     ).toBeVisible();
     const slots = [];
     for (const viewport of [390, 768, 1280, 1920]) {

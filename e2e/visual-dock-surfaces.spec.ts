@@ -3,6 +3,9 @@
  * Morning Report). The board is photographed at a lobby TV's 1920 × 1080.
  * One theme.
  */
+
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   capture,
@@ -11,6 +14,9 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 signedInAsOwner();
@@ -35,13 +41,13 @@ test.describe("light mode — dock surfaces", () => {
   test("the Dock Board, made in Settings, on a lobby TV", async ({ page }) => {
     await page.goto("/shop/blue-mantis/settings/dock-board");
     await page.getByRole("button", { name: /Make a (new|board) link/ }).click();
-    const open = page.getByRole("link", { name: "Open the board" });
+    const open = page.getByRole("link", { name: staff("dock.boardOpen") });
     await expect(open).toBeVisible();
     await capture(page, "dock-board-settings", "light");
     const href = await open.getAttribute("href");
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(new URL(href ?? "", "http://localhost").pathname);
-    await expect(page.getByRole("heading", { name: "Today’s boats" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: diver("dockBoard.title") })).toBeVisible();
     await capture(page, "dock-board-wall", "light");
   });
 });

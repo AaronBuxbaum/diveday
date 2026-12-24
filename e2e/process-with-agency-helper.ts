@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import type { AgencyPages } from "./agency-pages";
-import { e2eNow, openNewGuestForm, rosterRow } from "./helpers";
+import { e2eNow, openNewGuestForm } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 
 const staff = staffTranslator("en-US");
 const EXTENSION_REPLY_MS = 20_000;
@@ -13,7 +14,7 @@ async function certifiedStudent(page: Page) {
   await openNewGuestForm(page);
   await page.getByLabel("Full name").fill(student);
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
   await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
   const row = await rosterRow(page, student);
   await row.getByText(staff("trips.roster.certifyDiver"), { exact: true }).click();

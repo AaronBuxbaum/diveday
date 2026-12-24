@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect } from "./fixtures";
 import { seededTripId } from "./helpers";
+
+const staff = staffTranslator("en-US");
 
 const diver = diverTranslator("en-US");
 
@@ -13,9 +16,9 @@ export async function cancelEmbeddedDeparture(staffPage: Page, publicPage: Page)
     publicPage.getByRole("link", { name: diver("embed.book"), exact: true }),
   ).toBeVisible();
   await staffPage.goto(`/shop/blue-mantis/trips/${tripId}?blowout=1`);
-  await staffPage.getByRole("button", { name: "Call the blow-out" }).click();
+  await staffPage.getByRole("button", { name: staff("blowout.confirm.button") }).click();
   await expect(
-    staffPage.getByRole("heading", { level: 1, name: "Cancellation record" }),
+    staffPage.getByRole("heading", { level: 1, name: staff("blowout.record.title") }),
   ).toBeVisible();
   await publicPage.goto(path);
   await expect(

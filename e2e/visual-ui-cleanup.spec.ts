@@ -1,3 +1,4 @@
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, seededTripId } from "./helpers";
 import {
@@ -6,6 +7,8 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const staff = staffTranslator("en-US");
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -33,7 +36,7 @@ test.describe("light mode", () => {
     await page.goto(`/shop/blue-mantis/trips/${id}/manifest`);
     await offlineCopySaved(page);
     await openDeckDetails(page);
-    await expect(page.getByRole("region", { name: "Where the boat is" })).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("manifest.stage.legend") })).toBeVisible();
     await capture(page, "ui-cleanup-manifest-stages", "light");
   });
 });
@@ -46,7 +49,7 @@ test.describe("dark mode", () => {
     await page.goto(`/shop/blue-mantis/trips/${id}/manifest`);
     await offlineCopySaved(page);
     await openDeckDetails(page);
-    await expect(page.getByRole("region", { name: "Where the boat is" })).toBeVisible();
+    await expect(page.getByRole("region", { name: staff("manifest.stage.legend") })).toBeVisible();
     await capture(page, "ui-cleanup-manifest-stages", "dark", { darkPhone: true });
   });
 });

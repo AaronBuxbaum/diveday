@@ -29,7 +29,7 @@ test("a preview link lands a prospect in their own named demo shop with no secon
   await expect(page).toHaveURL(new RegExp(`/shop/${shopSlug}$`));
   await expect(page.getByRole("heading", { level: 1, name: STAFF_DAY_HEADING })).toBeVisible();
   await expect(page.getByText("Reef Line Divers").first()).toBeVisible();
-  await expect(page.getByText("Demo shop")).toBeVisible();
+  await expect(page.getByText(copy("demo.shopLabel"))).toBeVisible();
 });
 
 test("a client that only fetches the page, as a mail scanner does, is not signed in", async ({

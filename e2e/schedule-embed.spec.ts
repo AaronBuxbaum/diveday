@@ -1,5 +1,10 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { acceptAgeAttestation, e2eNow, openTripInEmbed, threadStatus } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * The embed widget (docs ADR 20260726-schedule-embed): a shop pastes the
@@ -21,13 +26,18 @@ test("the schedule embed renders without page chrome and allows framing", async 
   // and neither shelf — every one of which would spend a third of a 900px
   // frame on something the shop's own page around it already says.
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Next boat with space" })).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: diver("schedule.nextWithSpace.eyebrow") }),
+  ).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Courses" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "What divers say" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "All reviews" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: diver("reviews.sectionTitle") })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: diver("reviews.allTitle") })).toHaveCount(0);
   // The list itself is still there, and still the whole point.
   await expect(
-    page.getByRole("list", { name: "Upcoming trips" }).getByRole("listitem").first(),
+    page
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
+      .getByRole("listitem")
+      .first(),
   ).toBeVisible();
 });
 
@@ -104,7 +114,7 @@ test("booking through the embed keeps embed mode through the confirmation", asyn
   // the framed trip page, or the confirmation reloads into full chrome.
   await expect(page).toHaveURL(/\/embed\/trip\/[^/?]+\?booking=/);
   await expect(page.getByRole("link", { name: "All trips", exact: true })).toHaveCount(0);
-  const backLink = page.getByRole("link", { name: "Back to the schedule" });
+  const backLink = page.getByRole("link", { name: diver("common.backToSchedule") });
   await expect(backLink).toHaveAttribute("href", "/s/blue-mantis/embed/calendar");
 
   // The one door out of the frame, followed for real. The page reads the
@@ -127,7 +137,7 @@ test("the embed widget carries a discreet Powered-by-DiveDay attribution link wi
   // canonicalizes to the standalone page, see reviews.spec.ts's parallel
   // assertion on the base case).
   await page.goto("/s/blue-mantis/embed/calendar");
-  const attribution = page.getByRole("link", { name: "Bookings by DiveDay" });
+  const attribution = page.getByRole("link", { name: diver("shopChrome.credit") });
   await expect(attribution).toBeVisible();
   const href = await attribution.getAttribute("href");
   expect(href).toContain("utm_source=embed");
@@ -153,7 +163,7 @@ test("the non-embed schedule page carries no Powered-by-DiveDay attribution link
   await expect(page.locator('a[href*="utm_source=embed"]')).toHaveCount(0);
   const footerCredit = page
     .getByRole("contentinfo")
-    .getByRole("link", { name: "Bookings by DiveDay" });
+    .getByRole("link", { name: diver("shopChrome.credit") });
   await expect(footerCredit).toHaveAttribute("href", "/");
 });
 
@@ -180,7 +190,7 @@ test.describe("settings/embed, as owner", () => {
     // 20260803-public-shop-namespace). The crawlable credit link with the
     // shop's campaign params is added by the loader on the host page, and
     // e2e/embed-catalogue.spec.ts asserts it there.
-    const snippet = page.getByLabel("Embed code");
+    const snippet = page.getByLabel(staff("settings.embed.code"));
     const embedCode = await snippet.inputValue();
     expect(embedCode).toContain('<script async src="https://');
     expect(embedCode).toContain('data-shop="blue-mantis"');

@@ -51,7 +51,7 @@ test("touch navigation reaches the course catalog and returns to the schedule", 
   page,
 }) => {
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
-  const nav = page.getByRole("navigation", { name: "Shop pages" });
+  const nav = page.getByRole("navigation", { name: diver("shopChrome.navAriaLabel") });
   await nav.getByRole("link", { name: "Courses" }).tap();
   await expect(page).toHaveURL("/s/blue-mantis/courses");
   await expect(nav.getByRole("link", { name: "Courses" })).toHaveAttribute("aria-current", "page");
@@ -67,9 +67,12 @@ test.describe("staff navigation on a phone", () => {
     page,
   }) => {
     await page.goto("/shop/blue-mantis");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
-    const more = nav.getByRole("button", { name: "More", exact: true });
-    const money = nav.getByRole("link", { name: "Money", exact: true });
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    const more = nav.getByRole("button", { name: staff("shared.shopSections.more"), exact: true });
+    const money = nav.getByRole("link", { name: staff("shared.shopSections.money"), exact: true });
 
     await more.tap();
     await expect(more).toHaveAttribute("aria-expanded", "true");
@@ -97,9 +100,14 @@ test.describe("staff navigation on a phone", () => {
 
   test("More's panel is painted and stays open for two seconds", async ({ page }) => {
     await page.goto("/shop/blue-mantis");
-    const nav = page.getByRole("navigation", { name: "Main", exact: true });
-    const more = nav.getByRole("button", { name: "More", exact: true });
-    const panel = nav.getByRole("link", { name: "Money", exact: true }).locator("../..");
+    const nav = page.getByRole("navigation", {
+      name: staff("shared.shopSections.navAriaLabel"),
+      exact: true,
+    });
+    const more = nav.getByRole("button", { name: staff("shared.shopSections.more"), exact: true });
+    const panel = nav
+      .getByRole("link", { name: staff("shared.shopSections.money"), exact: true })
+      .locator("../..");
     await expect(nav).toHaveAttribute("data-hydrated", "true");
 
     await more.tap();
@@ -129,7 +137,7 @@ test.describe("staff navigation on a phone", () => {
 test("touch booking and guardian signing stay complete after reload", async ({ page }) => {
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   const trip = page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .getByRole("link", { name: /(?:[0-9]+ seats?|last seat)/i })
     .first();
   await expect(trip).toBeVisible();
@@ -143,17 +151,17 @@ test("touch booking and guardian signing stay complete after reload", async ({ p
   await expect(page).toHaveURL(/\/ready\//);
   const readyPath = new URL(page.url()).pathname;
   const sign = await openThreadStep(page, "sign");
-  await sign.getByRole("button", { name: "Sign your waiver" }).tap();
-  await expect(page.getByRole("heading", { name: "Parent or guardian" })).toBeVisible();
-  await page.getByLabel("Type your full name").fill("Mobile Minor");
+  await sign.getByRole("button", { name: diver("waiver.independentTitle") }).tap();
+  await expect(page.getByRole("heading", { name: diver("waiver.guardianHeading") })).toBeVisible();
+  await page.getByLabel(diver("waiver.typeFullName")).fill("Mobile Minor");
   await page.getByLabel(diver("waiver.agreementCheckbox")).tap();
-  const answers = page.getByRole("radio", { name: "No", exact: true });
+  const answers = page.getByRole("radio", { name: diver("waiver.answerNo"), exact: true });
   await expect(answers).not.toHaveCount(0);
   for (const answer of await answers.all()) await answer.tap();
-  await page.getByLabel("Guardian’s full name").fill("Mobile Parent");
+  await page.getByLabel(diver("waiver.guardianName")).fill("Mobile Parent");
   await page.getByLabel("Relationship to Mobile Minor").selectOption("parent");
   await page.getByLabel("I am this diver’s parent or legal guardian", { exact: false }).tap();
-  await page.getByRole("button", { name: "Sign waiver", exact: true }).tap();
+  await page.getByRole("button", { name: diver("waiver.signButton"), exact: true }).tap();
   await expect.poll(() => new URL(page.url()).pathname).toBe(readyPath);
   await page.goto(readyPath, { waitUntil: "domcontentloaded" });
   await expect(
@@ -166,7 +174,7 @@ test("a referred signer sees the physician step before returning to their bookin
 }) => {
   await page.goto("/s/blue-mantis", { waitUntil: "domcontentloaded" });
   const trip = page
-    .getByRole("list", { name: "Upcoming trips" })
+    .getByRole("list", { name: diver("schedule.tripListLabel") })
     .getByRole("link", { name: /(?:[0-9]+ seats?|last seat)/i })
     .first();
   await expect(trip).toBeVisible();
@@ -178,19 +186,19 @@ test("a referred signer sees the physician step before returning to their bookin
   await expect(page).toHaveURL(/\/ready\//);
   const readyPath = new URL(page.url()).pathname;
   const sign = await openThreadStep(page, "sign");
-  await sign.getByRole("button", { name: "Sign your waiver" }).tap();
-  await page.getByLabel("Type your full name").fill("Mobile Referral");
+  await sign.getByRole("button", { name: diver("waiver.independentTitle") }).tap();
+  await page.getByLabel(diver("waiver.typeFullName")).fill("Mobile Referral");
   await page.getByLabel(diver("waiver.agreementCheckbox")).tap();
-  const answers = page.getByRole("radio", { name: "No", exact: true });
+  const answers = page.getByRole("radio", { name: diver("waiver.answerNo"), exact: true });
   await expect(answers).not.toHaveCount(0);
   for (const answer of await answers.all()) await answer.tap();
   await page
     .locator("#medical-questionnaire fieldset")
     .filter({ visible: true })
     .nth(2)
-    .getByRole("radio", { name: "Yes", exact: true })
+    .getByRole("radio", { name: diver("waiver.answerYes"), exact: true })
     .tap();
-  await page.getByRole("button", { name: "Sign waiver", exact: true }).tap();
+  await page.getByRole("button", { name: diver("waiver.signButton"), exact: true }).tap();
   await expect(page.getByText(diver("waiver.medicalReferralNext"))).toBeVisible();
   await expect(page.getByRole("link", { name: diver("waiver.doctor.open") })).toBeVisible();
   await page.getByRole("link", { name: diver("waiver.seeWhatsLeft") }).tap();
@@ -311,14 +319,18 @@ test.describe("touch manifest", () => {
     });
     await offlineCopySaved(page);
     await openOnThisPhone(page);
-    await page.getByRole("link", { name: "Open offline roll call" }).tap();
+    await page
+      .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+      .tap();
     await openDeckDetails(page);
-    await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(staff("shared.offlineManifest.single.eyebrow"), { exact: true }),
+    ).toBeVisible();
     await offlineShellReady(page);
     await context.setOffline(true);
     await page.reload();
     await openDeckDetails(page);
-    await expect(page.getByText("No signal · device copy")).toBeVisible();
+    await expect(page.getByText(staff("shared.connectivity.offlineWithCopy"))).toBeVisible();
     await page.getByRole("button", { name: "After dive 1" }).tap();
     await openDeckPerson(page, person.fullName);
     await page
@@ -343,7 +355,9 @@ test.describe("touch manifest", () => {
       .locator("#offline-crew-roll-call")
       .getByRole("listitem")
       .filter({ hasText: person.fullName });
-    await expect(crew.getByRole("button", { name: "Aboard — tap again to undo" })).toBeVisible();
+    await expect(
+      crew.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    ).toBeVisible();
     await page.reload({ waitUntil: "domcontentloaded" });
     await openDeckDetails(page);
     await page.getByRole("button", { name: "After dive 1" }).tap();
@@ -353,7 +367,9 @@ test.describe("touch manifest", () => {
     );
     await expect(page.getByRole("status").getByText(waitingToSend, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: staff("manifest.deck.exception"), exact: true }).tap();
-    await expect(crew.getByRole("button", { name: "Aboard — tap again to undo" })).toBeVisible();
+    await expect(
+      crew.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    ).toBeVisible();
     await context.setOffline(false);
     await expect(page.getByRole("status").filter({ hasText: "Everything’s sent" })).toBeVisible();
     // An IndexedDB reload alone can pass when the server acknowledges a write

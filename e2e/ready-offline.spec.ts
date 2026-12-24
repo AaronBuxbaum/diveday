@@ -108,7 +108,7 @@ test("the saved /ready copy shows with no signal, and a cancel landing forgets i
   context,
 }) => {
   const readyPath = await openKeptReadyPage(page, context, "Olive Offline", 40 * 60_000);
-  await expect(page.getByRole("button", { name: "Running late" })).toBeVisible();
+  await expect(page.getByRole("button", { name: diver("ready.lateButton") })).toBeVisible();
   // What the phone holds is the server's snapshot, dated by the server's clock
   // (frozen by the harness), not the phone's, which this test sets 40 minutes
   // ahead. It names no token anywhere.
@@ -199,7 +199,7 @@ test("a detected clock rollback replaces the offline copy with a warning", async
   await expect(
     page.getByRole("heading", { name: diver("ready.offlineClockRollbackHeading") }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Running late" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: diver("ready.lateButton") })).toHaveCount(0);
   await expect.poll(() => keptCopies(page)).toBe(1);
 });
 

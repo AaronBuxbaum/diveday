@@ -8,6 +8,8 @@ import {
   waiverLinkFromToast,
 } from "./helpers";
 
+const staff = staffTranslator("en-US");
+
 const medicalAttestationCopy = staffTranslator("en-US")("trips.notices.waiverMedicalAttestation");
 
 const waiversNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.waiversNotAuthorized");
@@ -56,7 +58,7 @@ test.describe("as captain", () => {
     await expect(page).toHaveURL(/\/shop\/blue-mantis(\?.*)?$/);
     await expect(page.getByText(waiversNotAuthorizedCopy)).toBeVisible();
     // No signed-record evidence ever reaches the page for a refused role.
-    await expect(page.getByText("Waiting on physician")).toHaveCount(0);
+    await expect(page.getByText(staff("waiversStaff.signatures.medicalWaiting"))).toHaveCount(0);
   });
 });
 
@@ -74,20 +76,26 @@ test("a paper release is recorded from the diver's own record, not just from a d
   await page.goto("/shop/blue-mantis/divers");
   // The demo roster is well past one page and sorted alphabetically — search
   // for her rather than assume she is on the unfiltered first page.
-  await page.getByRole("searchbox", { name: "Search divers" }).fill("Priya Sharma");
+  await page
+    .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+    .fill("Priya Sharma");
   await page.getByRole("link", { name: "Priya Sharma", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Priya Sharma", level: 1 })).toBeVisible();
   // The Waiver group leads with where the release stands; the four routes to a
   // signature sit under it as peers rather than one send button with the rest
   // ranked behind it.
-  await expect(page.getByText("Not signed")).toBeVisible();
+  await expect(page.getByText(staff("divers.stats.waiverNotSigned"))).toBeVisible();
   // An unsigned release opens its group onto the ways to get it signed.
   await openDiverFileGroup(page, "Waiver");
-  const waiverGroup = page.getByRole("region", { name: "Waiver" });
-  await expect(waiverGroup.getByRole("button", { name: "Email waiver" })).toBeVisible();
-  await expect(waiverGroup.getByRole("button", { name: "Copy link" })).toBeVisible();
+  const waiverGroup = page.getByRole("region", { name: staff("divers.stats.waiver") });
+  await expect(
+    waiverGroup.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+  ).toBeVisible();
+  await expect(
+    waiverGroup.getByRole("button", { name: staff("divers.stats.copyWaiverLink") }),
+  ).toBeVisible();
 
-  await page.getByRole("button", { name: "Mark signed on paper" }).click();
+  await page.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }).click();
   // The medical attestation is the control, not a buried confirm. The browser's
   // own `required` blocks an unchecked submit; strip it to prove the *server*
   // refuses too, rather than trusting client convenience with a signed release
@@ -97,29 +105,35 @@ test("a paper release is recorded from the diver's own record, not just from a d
       el.removeAttribute("required");
     }
   });
-  await page.getByRole("button", { name: "Record paper signature" }).click();
+  await page
+    .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+    .click();
   await expect(page.getByText(medicalAttestationCopy, { exact: false })).toBeVisible();
   // Beside the form that earned it, never a banner at the top of a record this
   // long (docs/design/forms-and-controls.md). The standing is still "Not
   // signed", said once, on the group's door: the body below it holds only the
   // ways to get it signed.
-  await expect(waiverGroup.getByText("Not signed")).toBeVisible();
+  await expect(waiverGroup.getByText(staff("divers.stats.waiverNotSigned"))).toBeVisible();
 
   // The refused attestation left the form standing rather than collapsing over
   // its own error: the box is right there to tick.
   await page.getByLabel("I have this diver’s signed release on file", { exact: false }).check();
-  await page.getByRole("button", { name: "Record paper signature" }).click();
+  await page
+    .getByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") })
+    .click();
 
   // The same immutable record a self-service signature produces, read back
   // person-wide: the row's state word flips, and every send route retires
   // because there is nothing left for it to do.
-  await expect(page.getByText("Not signed")).toHaveCount(0);
+  await expect(page.getByText(staff("divers.stats.waiverNotSigned"))).toHaveCount(0);
   // Nothing left to send or record: the group is a plain row now.
-  await expect(page.getByRole("region", { name: "Waiver", exact: true })).toContainText(
-    /Signed · Good until/,
-  );
-  await expect(page.getByText("Mark signed on paper")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Email waiver" })).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: staff("divers.stats.waiver"), exact: true }),
+  ).toContainText(/Signed · Good until/);
+  await expect(page.getByText(staff("shared.paperWaiver.markSignedOnPaper"))).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+  ).toHaveCount(0);
 
   // And it is genuinely gone rather than merely hidden — the counter, which
   // reads the same evidence through readiness, now offers her a check-in.
@@ -150,15 +164,19 @@ test("a diver without a booking can receive an independent waiver from their rec
   await openDiverFileGroup(page, "Waiver");
   // A diver with both an address and a textable number is offered both, beside
   // the link every record always carries.
-  await expect(page.getByRole("button", { name: "Email waiver" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Text waiver" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+  ).toBeVisible();
 
   // "Copy link" is the one that never depends on a provider: it issues a
   // counter link and puts it straight on the clipboard, with nothing sent
   // (issue #3983). The URL is never printed on the page — the clipboard is the
   // only way to it. The tap copies immediately (a `Toast`, not a result strip
   // with a second button inside it — see `waiverLinkFromToast`).
-  await page.getByRole("button", { name: "Copy link" }).click();
+  await page.getByRole("button", { name: staff("divers.stats.copyWaiverLink") }).click();
   const firstHref = await waiverLinkFromToast(page);
 
   /**
@@ -168,11 +186,11 @@ test("a diver without a booking can receive an independent waiver from their rec
    * staff. The way to a URL is Copy link again, which is a fresh counter link
    * and retires the one before.
    */
-  await page.getByRole("button", { name: "Text waiver" }).click();
+  await page.getByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }).click();
   await expect(page.getByRole("button", { name: /Text waiver.*Not set up/ })).toBeVisible({
     timeout: HELD_SEND_TIMEOUT_MS,
   });
-  await page.getByRole("button", { name: "Copy link" }).click();
+  await page.getByRole("button", { name: staff("divers.stats.copyWaiverLink") }).click();
   const secondHref = await waiverLinkFromToast(page);
   expect(secondHref).not.toBe(firstHref);
 
@@ -195,7 +213,7 @@ test("staff edit the single shop waiver and each edit is kept as a version", asy
 
   // Editing pre-fills the current text and saves a new version rather than
   // mutating the one divers may already have signed. Title is immutable.
-  const releaseTextarea = page.getByRole("textbox", { name: "Release text" });
+  const releaseTextarea = page.getByRole("textbox", { name: staff("waiversStaff.fieldLabel") });
   await expect(releaseTextarea).toHaveValue(/scuba diving/);
   await releaseTextarea.fill(
     "Revised release: I accept the inherent risks of boat charters and open-water diving for this trip.",
@@ -205,7 +223,9 @@ test("staff edit the single shop waiver and each edit is kept as a version", asy
   // puts every one of them back in the queue — so what that costs is stated on
   // the thing being selected rather than in a message that arrives once the
   // choice has already been made (issue #720, ADR 20260827-people-not-lists).
-  const materialOption = page.locator("label").filter({ hasText: "A material change" });
+  const materialOption = page
+    .locator("label")
+    .filter({ hasText: staff("waiversStaff.publish.material") });
   await expect(materialOption).toContainText(/Asks all \d+ standing signatures to sign again/);
   // **The operational half.** The lifetime number says what publishing costs;
   // this one says which boat it lands on, and it is the one that changes what
@@ -228,17 +248,18 @@ test("staff edit the single shop waiver and each edit is kept as a version", asy
   await page.getByRole("radio", { name: /A material change/ }).check();
   // Two taps on the material path, and only there: the second one repeats what
   // it is about to cost.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page
+    .getByRole("button", { name: staff("waiversStaff.publish.action"), exact: true })
+    .click();
   await page.getByRole("button", { name: /Publish: \d+ signs? again/ }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "sign again before boarding" }),
   ).toContainText("sign again before boarding");
   // The shop now owes those divers a link, and the batch send is one tap away
   // rather than a hunt.
-  await expect(page.getByRole("link", { name: "Send them by departure" })).toHaveAttribute(
-    "href",
-    /\/shop\/[a-z0-9-]+$/,
-  );
+  await expect(
+    page.getByRole("link", { name: staff("waiversStaff.banner.resigningSendLink") }),
+  ).toHaveAttribute("href", /\/shop\/[a-z0-9-]+$/);
 
   // The page advances to the next version — and with nothing signed against
   // it yet there is no longer a choice to make, so Publish stands alone.
@@ -284,7 +305,9 @@ test("saving the release unchanged publishes nothing and says so", async ({ page
   // because until the body is submitted nothing knows this is a no-op; what
   // changed is what happens when it lands.
   await page.getByRole("radio", { name: /A material change/ }).check();
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await page
+    .getByRole("button", { name: staff("waiversStaff.publish.action"), exact: true })
+    .click();
   await page.getByRole("button", { name: /Publish: \d+ signs? again/ }).click();
 
   await expect(page.getByRole("status")).toContainText("No change");
@@ -305,7 +328,7 @@ test("the signature audit pages both ways, and keeps a pinned record while it do
   page,
 }) => {
   await page.goto("/shop/blue-mantis/divers/waivers");
-  const pager = page.getByRole("navigation", { name: "Pages" });
+  const pager = page.getByRole("navigation", { name: staff("shared.pager.label") });
   // Not "skip when there's nothing to page": the demo shop's signed history is
   // well past one page, so a missing pager is the regression, not a pass.
   await expect(pager).toBeVisible();
@@ -316,7 +339,7 @@ test("the signature audit pages both ways, and keeps a pinned record while it do
   // quiet text on the summary now, and two divers can share one.
   const firstId = await rows.first().getAttribute("id");
 
-  await pager.getByRole("link", { name: "Next" }).click();
+  await pager.getByRole("link", { name: staff("shared.pager.next") }).click();
   // A page turn is a blocking client navigation: `?page=` is search-param
   // data, which no App Shell carries, so nothing paints and the URL does not
   // move until the server's response for page 2 lands. Wait for the navigation
@@ -324,18 +347,27 @@ test("the signature audit pages both ways, and keeps a pinned record while it do
   // this identical interaction — rather than polling the URL as a value on the
   // assertion budget, which is the first thing to run out on a loaded shard.
   await page.waitForURL(/[?&]page=2/);
-  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("Page 2 of");
+  await expect(page.getByRole("navigation", { name: staff("shared.pager.label") })).toContainText(
+    "Page 2 of",
+  );
   const secondId = await rows.first().getAttribute("id");
   expect(secondId).not.toBe(firstId);
 
   // Forward once more, then back one — page 2 again, not page 1 and not the top.
-  await page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Next" }).click();
-  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("Page 3 of");
   await page
-    .getByRole("navigation", { name: "Pages" })
-    .getByRole("link", { name: "Previous" })
+    .getByRole("navigation", { name: staff("shared.pager.label") })
+    .getByRole("link", { name: staff("shared.pager.next") })
     .click();
-  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("Page 2 of");
+  await expect(page.getByRole("navigation", { name: staff("shared.pager.label") })).toContainText(
+    "Page 3 of",
+  );
+  await page
+    .getByRole("navigation", { name: staff("shared.pager.label") })
+    .getByRole("link", { name: staff("shared.pager.previous") })
+    .click();
+  await expect(page.getByRole("navigation", { name: staff("shared.pager.label") })).toContainText(
+    "Page 2 of",
+  );
   expect(await rows.first().getAttribute("id")).toBe(secondId);
 
   // A `?record=` pin resolves whichever page it lives on, so turning a page
@@ -345,7 +377,10 @@ test("the signature audit pages both ways, and keeps a pinned record while it do
   await page.goto(`/shop/blue-mantis/divers/waivers?record=${pinnedId}`);
   const pinnedRow = page.locator(`details[id="waiver-record-${pinnedId}"]`);
   await expect(pinnedRow).toBeVisible();
-  await page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Next" }).click();
+  await page
+    .getByRole("navigation", { name: staff("shared.pager.label") })
+    .getByRole("link", { name: staff("shared.pager.next") })
+    .click();
   await expect(page).toHaveURL(/record=/);
   await expect(pinnedRow).toBeVisible();
 });
@@ -358,7 +393,7 @@ test("the signature audit pages both ways, and keeps a pinned record while it do
 // story: WAIV-12
 test("the signed records search by diver and narrow to medical holds", async ({ page }) => {
   await page.goto("/shop/blue-mantis/divers/waivers");
-  const pager = page.getByRole("navigation", { name: "Pages" });
+  const pager = page.getByRole("navigation", { name: staff("shared.pager.label") });
   await expect(pager).toContainText(/Page 1 of \d+/);
   const rows = page.locator('details[id^="waiver-record-"]');
   await expect(rows.first()).toBeVisible();
@@ -367,13 +402,17 @@ test("the signed records search by diver and narrow to medical holds", async ({ 
 
   // The demo's medical hold is status-only: a physician referral with no
   // answers stored. It is a hold all the same, so the view lists it.
-  const views = page.getByRole("navigation", { name: "Signed record views" });
-  await views.getByRole("link", { name: "Medical holds" }).click();
+  const views = page.getByRole("navigation", {
+    name: staff("waiversStaff.signatures.views.label"),
+  });
+  await views.getByRole("link", { name: staff("waiversStaff.signatures.views.medical") }).click();
   await page.waitForURL(/[?&]view=medical/);
   await expect(rows.filter({ hasText: "Morgan Vale" }).first()).toBeVisible();
 
   // A search keeps the view it was typed under.
-  const search = page.getByRole("searchbox", { name: "Search signed records" });
+  const search = page.getByRole("searchbox", {
+    name: staff("waiversStaff.signatures.searchLabel"),
+  });
   await search.fill("Morgan Vale");
   await search.press("Enter");
   await page.waitForURL(/[?&]q=Morgan/);
@@ -383,22 +422,22 @@ test("the signed records search by diver and narrow to medical holds", async ({ 
   // Nothing matching says so, and clearing the search widens back out.
   await search.fill("Nobody-by-this-name");
   await search.press("Enter");
-  await expect(page.getByText("No signed records match")).toBeVisible();
-  await page.getByRole("link", { name: "Clear search" }).click();
+  await expect(page.getByText(staff("waiversStaff.signatures.noMatch"))).toBeVisible();
+  await page.getByRole("link", { name: staff("waiversStaff.signatures.searchClear") }).click();
   await expect(rows.first()).toBeVisible();
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect(page).toHaveURL(/[?&]view=medical/);
 
-  await views.getByRole("link", { name: "All", exact: true }).click();
+  await views
+    .getByRole("link", { name: staff("waiversStaff.signatures.views.all"), exact: true })
+    .click();
   await expect(page).not.toHaveURL(/[?&]view=/);
-  await expect(views.getByRole("link", { name: "All", exact: true })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  await expect(views.getByRole("link", { name: "Medical holds" })).not.toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(
+    views.getByRole("link", { name: staff("waiversStaff.signatures.views.all"), exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(
+    views.getByRole("link", { name: staff("waiversStaff.signatures.views.medical") }),
+  ).not.toHaveAttribute("aria-current", "true");
   await expect(rows).toHaveCount(fullListCount);
   await expect(pager).toHaveText(fullPagerText, { useInnerText: true });
 });

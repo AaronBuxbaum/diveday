@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow, seededTripId } from "./helpers";
 import { seedFacts } from "./shop-facts";
+
+const staff = staffTranslator("en-US");
 
 const MOUTHPIECE_NOTE = "Diver mentioned the mouthpiece tastes off";
 
@@ -12,10 +15,14 @@ const MOUTHPIECE_NOTE = "Diver mentioned the mouthpiece tastes off";
 
 /** Opens the "Add a unit" sheet once its `data-hydrated` marker says the click cannot race hydration. */
 async function openAddGear(page: Page) {
-  const door = page.getByRole("button", { name: "Add a unit", exact: true });
+  const door = page.getByRole("button", { name: staff("gear.addUnit.title"), exact: true });
   await expect(door).toHaveAttribute("data-hydrated", "true");
   await door.click();
-  await expect(page.getByRole("dialog", { name: "Add a unit" }).getByLabel("Tag")).toBeVisible();
+  await expect(
+    page
+      .getByRole("dialog", { name: staff("gear.addUnit.title") })
+      .getByLabel(staff("gear.form.label")),
+  ).toBeVisible();
 }
 
 test.describe("staff", () => {
@@ -25,11 +32,13 @@ test.describe("staff", () => {
     const tag = `BCD E2E-${e2eNow().getTime()}`;
     await page.goto("/shop/blue-mantis/gear");
     await openAddGear(page);
-    await page.getByLabel("Tag").fill(tag);
-    await page.getByLabel("Size").first().fill("M");
-    await page.getByRole("button", { name: "Add to the register" }).click();
+    await page.getByLabel(staff("gear.form.label")).fill(tag);
+    await page.getByLabel(staff("gear.form.size")).first().fill("M");
+    await page.getByRole("button", { name: staff("gear.addUnit.submit") }).click();
 
-    await expect(page.getByRole("status").filter({ hasText: "On the register" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.added") }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: tag })).toBeVisible();
   });
 
@@ -38,25 +47,27 @@ test.describe("staff", () => {
   }) => {
     // The populated register offers no second door or second name for adding.
     await page.goto("/shop/blue-mantis/gear");
-    const door = page.getByRole("button", { name: "Add a unit", exact: true });
+    const door = page.getByRole("button", { name: staff("gear.addUnit.title"), exact: true });
     await expect(door).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Add gear" })).toHaveCount(0);
-    await expect(page.getByLabel("Tag")).toHaveCount(0);
+    await expect(page.getByLabel(staff("gear.form.label"))).toHaveCount(0);
     await expect(door).toHaveAttribute("data-hydrated", "true");
     await door.click();
-    const sheet = page.getByRole("dialog", { name: "Add a unit" });
-    await expect(sheet.getByLabel("Tag")).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: staff("gear.addUnit.title") });
+    await expect(sheet.getByLabel(staff("gear.form.label"))).toBeVisible();
     await expect(sheet.locator(":focus")).toHaveCount(1);
-    await expect(sheet.getByRole("button", { name: "Add to the register" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: staff("gear.addUnit.submit") })).toBeVisible();
   });
 
   test("refuses a duplicate tag beside the field, not in a page banner", async ({ page }) => {
     const tag = `Reg E2E-${e2eNow().getTime()}`;
     await page.goto("/shop/blue-mantis/gear");
     await openAddGear(page);
-    await page.getByLabel("Tag").fill(tag);
-    await page.getByRole("button", { name: "Add to the register" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "On the register" })).toBeVisible();
+    await page.getByLabel(staff("gear.form.label")).fill(tag);
+    await page.getByRole("button", { name: staff("gear.addUnit.submit") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.added") }),
+    ).toBeVisible();
     // Wait for the register list: until the redirect has landed, the add click
     // below can hit the pre-navigation DOM and be thrown away by the remount.
     await expect(page.getByRole("link", { name: tag })).toBeVisible();
@@ -64,19 +75,19 @@ test.describe("staff", () => {
     // `?notice=added` is a real navigation that remounts the page, so the door
     // must hydrate again.
     await openAddGear(page);
-    await page.getByLabel("Tag").fill(tag);
-    await page.getByLabel("Serial number").fill("SN-E2E-4471");
-    await page.getByLabel("Brand & model").fill("Apeks XTX50");
-    await page.getByRole("button", { name: "Add to the register" }).click();
+    await page.getByLabel(staff("gear.form.label")).fill(tag);
+    await page.getByLabel(staff("gear.form.serialNumber")).fill("SN-E2E-4471");
+    await page.getByLabel(staff("gear.form.brandModel")).fill("Apeks XTX50");
+    await page.getByRole("button", { name: staff("gear.addUnit.submit") }).click();
     // Filtered by text because Next's route announcer is a second, empty role="alert".
     await expect(
-      page.getByRole("alert").filter({ hasText: "Another unit already wears that tag." }),
+      page.getByRole("alert").filter({ hasText: staff("gear.notice.duplicateLabel") }),
     ).toBeVisible();
-    await expect(page.getByLabel("Tag")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel(staff("gear.form.label"))).toHaveAttribute("aria-invalid", "true");
     // And keeps what was typed, so only the tag needs changing.
-    await expect(page.getByLabel("Serial number")).toHaveValue("SN-E2E-4471");
-    await expect(page.getByLabel("Brand & model")).toHaveValue("Apeks XTX50");
-    await expect(page.getByLabel("Tag")).toHaveValue(tag);
+    await expect(page.getByLabel(staff("gear.form.serialNumber"))).toHaveValue("SN-E2E-4471");
+    await expect(page.getByLabel(staff("gear.form.brandModel"))).toHaveValue("Apeks XTX50");
+    await expect(page.getByLabel(staff("gear.form.label"))).toHaveValue(tag);
   });
 
   test("walks a seeded reservation through check-out and return from the unit's record", async ({
@@ -88,12 +99,14 @@ test.describe("staff", () => {
     await expect(page.getByRole("heading", { level: 1, name: "BCD #2" })).toBeVisible();
     await expect(page.getByText("Wreck Trip — Spiegel Grove")).toBeVisible();
 
-    await page.getByRole("button", { name: "Check out" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Checked out" })).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.returns.checkOut") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.checkedOut") }),
+    ).toBeVisible();
 
-    await page.getByRole("button", { name: "Mark returned" }).click();
+    await page.getByRole("button", { name: staff("gear.returns.markReturned") }).click();
     await expect(page.getByRole("status").filter({ hasText: "the unit is home" })).toBeVisible();
-    await expect(page.getByText("In the shop, nothing reserved")).toBeVisible();
+    await expect(page.getByText(staff("gear.unit.where.inShop"))).toBeVisible();
   });
 
   /** Out and overdue come from the `gearOut` fact: blue-mantis never has a unit out. */
@@ -136,7 +149,9 @@ test.describe("staff", () => {
 
     // Stopped now leads; the clock still running follows it.
     const rows = page.getByRole("listitem");
-    await expect(rows.filter({ hasText: "Reg #4" }).getByText("Needs service")).toBeVisible();
+    await expect(
+      rows.filter({ hasText: "Reg #4" }).getByText(staff("gear.status.needs_service")),
+    ).toBeVisible();
     await expect(
       rows.filter({ hasText: "AL80-03" }).getByText(/^Visual inspection due /),
     ).toBeVisible();
@@ -158,13 +173,15 @@ test.describe("staff", () => {
     const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
     await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);
     await expect(
-      page.getByRole("heading", { name: "Rental assignments", exact: true }),
+      page.getByRole("heading", { name: staff("gear.prep.heading"), exact: true }),
     ).toBeVisible();
 
     // The pick is the act: no "Assign" button. A proposed row hides its picker
     // behind Change, which opens on a disabled placeholder.
     const assignments = page.locator('section[aria-labelledby="assignments-heading"]');
-    const change = assignments.getByRole("button", { name: "Change" }).first();
+    const change = assignments
+      .getByRole("button", { name: staff("gear.prep.proposal.change") })
+      .first();
     await expect(change).toBeVisible();
     await expect(change.locator("xpath=../..")).toHaveAttribute("data-hydrated", "true");
     await change.click();
@@ -184,7 +201,7 @@ test.describe("staff", () => {
     // `.last()` picks the innermost `<li>`, the chip, not the diver row that holds
     // seeded assignments too.
     const assignedChip = assignments.locator("li").filter({ hasText: suggestedTag }).last();
-    await assignedChip.getByRole("button", { name: "Release" }).click();
+    await assignedChip.getByRole("button", { name: staff("gear.unit.where.release") }).click();
     await expect(page.getByRole("status").filter({ hasText: "Assignment released" })).toBeVisible();
   });
 
@@ -195,12 +212,16 @@ test.describe("staff", () => {
     const tripId = await seededTripId(page, "blue-mantis", "Wreck Trip — Spiegel Grove");
     await page.goto(`/shop/blue-mantis/trips/${tripId}/prep`);
     const assignments = page.locator('section[aria-labelledby="assignments-heading"]');
-    await expect(assignments.getByRole("heading", { name: "Rental assignments" })).toBeVisible();
+    await expect(
+      assignments.getByRole("heading", { name: staff("gear.prep.heading") }),
+    ).toBeVisible();
 
     await expect(assignments.getByText(/^\d+ divers? still needs? gear$/)).toBeVisible();
 
     // A proposed row's text button reveals its picker, and the pick is the assignment.
-    const change = assignments.getByRole("button", { name: "Change" }).first();
+    const change = assignments
+      .getByRole("button", { name: staff("gear.prep.proposal.change") })
+      .first();
     await expect(change.locator("xpath=../..")).toHaveAttribute("data-hydrated", "true");
     await change.click();
     const select = page.locator("select[id^='assign-']").first();
@@ -212,13 +233,18 @@ test.describe("staff", () => {
     await expect(assignments.getByText(tag, { exact: true })).toBeVisible();
 
     const row = assignments.locator("li").filter({ hasText: tag }).last();
-    await row.getByRole("button", { name: "Hand over" }).first().click();
-    await expect(page.getByRole("status").filter({ hasText: "Handed over" })).toBeVisible();
+    await row
+      .getByRole("button", { name: staff("gear.prep.handOver") })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.prep.notice.handedOver") }),
+    ).toBeVisible();
 
     await page.goto("/shop/blue-mantis/gear");
     await page.getByRole("link", { name: tag, exact: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: tag })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check out" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: staff("gear.returns.checkOut") })).toHaveCount(0);
   });
 
   /** The Gear tab proposes a unit for every piece the register can answer and confirms them at once. */
@@ -251,12 +277,15 @@ test.describe("staff", () => {
     const assignments = page.locator('section[aria-labelledby="assignments-heading"]');
 
     // Exactly one diver has a set out, so exactly one pane exists.
-    const allGood = assignments.getByRole("button", { name: "All good" });
+    const allGood = assignments.getByRole("button", { name: staff("gear.prep.returnAllGood") });
     await expect(allGood).toHaveCount(1);
 
     // The concern arms a field instead of submitting.
-    await assignments.getByRole("button", { name: "Service concern" }).first().click();
-    const note = assignments.getByLabel("What to tell the technician");
+    await assignments
+      .getByRole("button", { name: staff("gear.prep.returnServiceConcern") })
+      .first()
+      .click();
+    const note = assignments.getByLabel(staff("gear.prep.returnNoteLabel"));
     await expect(note).toBeVisible();
     await expect(note).toHaveAttribute("required", "");
 
@@ -265,8 +294,12 @@ test.describe("staff", () => {
     await assignments.getByRole("button", { name: "Cancel" }).click();
     await expect(note).toHaveCount(0);
     await allGood.click();
-    await expect(page.getByRole("status").filter({ hasText: "Back on the wall" })).toBeVisible();
-    await expect(assignments.getByRole("button", { name: "All good" })).toHaveCount(0);
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.returnedSet") }),
+    ).toBeVisible();
+    await expect(
+      assignments.getByRole("button", { name: staff("gear.prep.returnAllGood") }),
+    ).toHaveCount(0);
   });
 
   test("logs a service on a unit and the clock appears in its history", async ({ page }) => {
@@ -275,13 +308,23 @@ test.describe("staff", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Reg #1" })).toBeVisible();
 
     // Scoped: the register's "Notes" section makes getByLabel("Note") ambiguous.
-    const service = page.getByRole("region", { name: "Service" });
-    await service.locator("summary").filter({ hasText: "Log a service" }).click();
+    const service = page.getByRole("region", { name: staff("gear.unit.service.title") });
+    await service
+      .locator("summary")
+      .filter({ hasText: staff("gear.unit.service.logDoor") })
+      .click();
     // Substring on purpose: the name is "Note (optional)".
-    await service.getByLabel("Note").fill("Second stage rebuilt on the bench");
-    await page.getByRole("button", { name: "Log it" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeVisible();
-    await page.locator("summary").filter({ hasText: "History" }).click();
+    await service
+      .getByLabel(staff("gear.unit.service.note"))
+      .fill("Second stage rebuilt on the bench");
+    await page.getByRole("button", { name: staff("gear.unit.service.log") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.serviceLogged") }),
+    ).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: staff("workOrders.detail.historyHeading") })
+      .click();
     await expect(
       page.getByText("Second stage rebuilt on the bench", { exact: true }),
     ).toBeVisible();
@@ -299,15 +342,19 @@ test.describe("staff", () => {
     ).trim();
     expect(clock.length).toBeGreaterThan(0);
 
-    await page.getByRole("button", { name: "Delete unit" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Unit deleted" })).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.unit.status.delete") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.deleted") }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Reg #5", exact: true })).toHaveCount(0);
 
     await page.goto("/shop/blue-mantis/gear?view=deleted");
     const deleted = page.getByRole("region", { name: "Deleted" });
     await expect(deleted.getByText("Reg #5", { exact: true })).toBeVisible();
     await deleted.getByRole("button", { name: "Restore Reg #5" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Unit restored" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.restored") }),
+    ).toBeVisible();
 
     await page.getByRole("link", { name: "Reg #5", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Reg #5" })).toBeVisible();
@@ -329,22 +376,28 @@ test.describe("staff", () => {
       (await page.getByText("last ", { exact: false }).first().textContent()) ?? ""
     ).trim();
     expect(clock.length).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Delete unit" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Unit deleted" })).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.unit.status.delete") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.deleted") }),
+    ).toBeVisible();
 
     await page.goto("/shop/blue-mantis/gear?view=deleted");
     await page
-      .getByRole("region", { name: "Deleted" })
+      .getByRole("region", { name: staff("gear.unit.deleted.badge") })
       .getByRole("link", { name: "Reg #5", exact: true })
       .click();
     await expect(page).toHaveURL(record);
     await expect(page.getByRole("heading", { level: 1, name: "Reg #5" })).toBeVisible();
     // Not `exact`: Badge renders a tone mark beside "Deleted".
-    await expect(page.locator("main header").getByText("Deleted")).toBeVisible();
+    await expect(
+      page.locator("main header").getByText(staff("gear.unit.deleted.badge")),
+    ).toBeVisible();
 
     await expect(page.getByText(clock, { exact: false })).toBeVisible();
     await expect(
-      page.locator("details[open] summary").filter({ hasText: "History" }),
+      page
+        .locator("details[open] summary")
+        .filter({ hasText: staff("workOrders.detail.historyHeading") }),
     ).toBeVisible();
 
     for (const control of [
@@ -357,8 +410,10 @@ test.describe("staff", () => {
       await expect(page.getByRole("button", { name: control })).toHaveCount(0);
     }
 
-    await page.getByRole("button", { name: "Restore unit" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Unit restored" })).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.unit.deleted.restore") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.restored") }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Reg #5", exact: true })).toBeVisible();
   });
 
@@ -370,7 +425,7 @@ test.describe("staff", () => {
     await page.getByRole("link", { name: "BCD #2", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "BCD #2" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Delete unit" }).click();
+    await page.getByRole("button", { name: staff("gear.unit.status.delete") }).click();
     // Filtered by text because Next's route announcer is a second, empty role="alert".
     await expect(
       page.getByRole("alert").filter({ hasText: "release or return it first" }),
@@ -385,17 +440,19 @@ test.describe("staff", () => {
     await expect(page.getByRole("heading", { level: 1, name: "BCD #6" })).toBeVisible();
 
     // Scoped to the dialog: the trigger behind it shares the same accessible name.
-    await page.getByRole("button", { name: "Pull for service" }).click();
-    const dialog = page.getByRole("dialog", { name: "Pull for service" });
-    await dialog.getByLabel("Why it’s coming off the wall").fill("Dump valve leaks");
-    await dialog.getByRole("button", { name: "Pull for service" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-    await expect(page.getByText("Needs service").first()).toBeVisible();
+    await page.getByRole("button", { name: staff("gear.unit.status.pull") }).click();
+    const dialog = page.getByRole("dialog", { name: staff("gear.unit.status.pull") });
+    await dialog.getByLabel(staff("gear.unit.status.pullNote")).fill("Dump valve leaks");
+    await dialog.getByRole("button", { name: staff("gear.unit.status.pull") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.updated") }),
+    ).toBeVisible();
+    await expect(page.getByText(staff("gear.status.needs_service")).first()).toBeVisible();
 
     // A ledger row, not a table row: a benched unit is still on the wall.
     await page.goto("/shop/blue-mantis/gear?kind=bcd");
     const pulledRow = page.getByRole("listitem").filter({ hasText: "BCD #6" });
-    await expect(pulledRow.getByText("Needs service")).toBeVisible();
+    await expect(pulledRow.getByText(staff("gear.status.needs_service"))).toBeVisible();
   });
 
   test("adds a note to a unit's record without touching the service log", async ({ page }) => {
@@ -403,13 +460,18 @@ test.describe("staff", () => {
     await page.getByRole("link", { name: "Reg #1", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Reg #1" })).toBeVisible();
 
-    const notes = page
-      .locator("details")
-      .filter({ has: page.locator("summary").filter({ hasText: "Add a note" }) });
-    await notes.locator("summary").filter({ hasText: "Add a note" }).click();
-    await notes.getByLabel("Add a note").fill(MOUTHPIECE_NOTE);
-    await notes.getByRole("button", { name: "Add note" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Logged" })).toBeVisible();
+    const notes = page.locator("details").filter({
+      has: page.locator("summary").filter({ hasText: staff("gear.unit.notes.addLabel") }),
+    });
+    await notes
+      .locator("summary")
+      .filter({ hasText: staff("gear.unit.notes.addLabel") })
+      .click();
+    await notes.getByLabel(staff("gear.unit.notes.addLabel")).fill(MOUTHPIECE_NOTE);
+    await notes.getByRole("button", { name: staff("gear.unit.notes.add") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("gear.notice.serviceLogged") }),
+    ).toBeVisible();
     await expect(page.getByText(MOUTHPIECE_NOTE)).toBeVisible();
   });
 
@@ -422,10 +484,12 @@ test.describe("staff", () => {
     await page.goto("/shop/blue-mantis/settings/import?what=gear");
     await expect(
       page
-        .getByRole("navigation", { name: "What to import" })
-        .getByRole("link", { name: "Gear history" }),
+        .getByRole("navigation", { name: staff("settings.import.tabs.label") })
+        .getByRole("link", { name: staff("settings.import.tabs.gear") }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("link", { name: "Download gear CSV template" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: staff("gear.import.downloadTemplate") }),
+    ).toBeVisible();
   });
 });
 
@@ -437,30 +501,37 @@ test.describe("private shop staff", () => {
   }) => {
     await page.goto(`/shop/${privateShop.slug}/settings/rentals`);
     await page.getByRole("textbox", { name: /^Rental terms/ }).fill("");
-    await page.getByRole("button", { name: "Save rentals" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Rentals saved" })).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("settings.main.notice.rentalsSaved") }),
+    ).toBeVisible();
 
     const tripId = await seededTripId(page, privateShop.slug, "Wreck Trip — Spiegel Grove");
     await page.goto(`/shop/${privateShop.slug}/trips/${tripId}/prep`);
     const assignments = page.locator('section[aria-labelledby="assignments-heading"]');
     // The door only exists on a row with units: a slip listing nothing is a wrong slip.
-    const withUnits = assignments.locator("li").filter({ hasText: "Rental ticket" }).first();
+    const withUnits = assignments
+      .locator("li")
+      .filter({ hasText: staff("gear.prep.ticketDoor") })
+      .first();
     const diverName = ((await withUnits.locator("p").first().textContent()) ?? "").trim();
     const firstTag = (
       (await withUnits.locator("span.font-mono").first().textContent()) ?? ""
     ).trim();
     expect(firstTag.length).toBeGreaterThan(0);
 
-    await withUnits.getByRole("link", { name: "Rental ticket" }).click();
+    await withUnits.getByRole("link", { name: staff("gear.prep.ticketDoor") }).click();
     await expect(page.getByRole("heading", { name: diverName, level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What you have" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("gear.ticket.unitsHeading") }),
+    ).toBeVisible();
     await expect(page.getByText(firstTag, { exact: true })).toBeVisible();
     // A receipt, never a waiver or a bill (ADR 20260815-minimal-gear-register).
     // Scoped to the slip: the staff shell carries its own forms.
     const slip = page.locator("#rental-ticket");
-    await expect(slip.getByText("Received by", { exact: true })).toBeVisible();
-    await expect(slip.getByText("Printed name", { exact: true })).toBeVisible();
-    await expect(slip.getByText("Date", { exact: true })).toBeVisible();
+    await expect(slip.getByText(staff("gear.ticket.receivedBy"), { exact: true })).toBeVisible();
+    await expect(slip.getByText(staff("gear.ticket.printedName"), { exact: true })).toBeVisible();
+    await expect(slip.getByText(staff("gear.ticket.date"), { exact: true })).toBeVisible();
     await expect(slip.getByRole("heading", { name: "Rental terms" })).toHaveCount(0);
     await expect(slip.getByText("$")).toHaveCount(0);
     await expect(slip.getByText(/i agree|waive|liabilit|total|deposit/i)).toHaveCount(0);

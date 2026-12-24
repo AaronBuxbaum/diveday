@@ -5,13 +5,14 @@ import {
   expectSignedOnThread,
   HELD_SEND_TIMEOUT_MS,
   openFirstRosterRowWith,
-  openRosterDetails,
   openTripFromBoard,
   openTripTab,
-  rosterRow,
   sendWaiverForFirstDiver,
   waiverRequestLinkAfterSend,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 const yesReassuranceCopy = diverTranslator("en-US")("waiver.yesReassurance");
 const errorMedicalCopy = diverTranslator("en-US")("waiver.errorMedical");
@@ -38,12 +39,18 @@ test("the demo keeps its synthetic medical-review training hold on a future trip
   await openRosterDetails(diver);
   // The hold is the row's reason line, with its doors under it, no tinted panel restating it.
   await expect(diver.getByText(medicalReviewCopy)).toBeVisible();
-  await expect(diver.getByRole("link", { name: "Record physician clearance" })).toBeVisible();
-  await diver.getByRole("link", { name: "View signed record" }).click();
+  await expect(
+    diver.getByRole("link", { name: staff("trips.roster.recordPhysicianClearance") }),
+  ).toBeVisible();
+  await diver.getByRole("link", { name: staff("trips.roster.viewSignedRecord") }).click();
   await page.waitForURL(/\/divers\/[^/]+\/waivers\/[^/]+$/);
-  await expect(page.getByRole("heading", { name: "Signed waiver" })).toBeVisible();
-  await expect(page.getByText("Waiting on a physician’s evaluation.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What they signed" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("waiversStaff.record.title") }),
+  ).toBeVisible();
+  await expect(page.getByText(staff("waiversStaff.record.medicalReview"))).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("waiversStaff.record.releaseHeading") }),
+  ).toBeVisible();
 });
 
 // story: WAIV-01
@@ -63,7 +70,9 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   // For an unsent diver the button reads "Send waiver". E2e has no email provider, so the control falls
   // to its private link affordance.
   const firstUnsent = await openFirstRosterRowWith(page, "Send waiver");
-  await firstUnsent.getByRole("button", { name: "Send waiver", exact: true }).click();
+  await firstUnsent
+    .getByRole("button", { name: staff("trips.roster.waiverSend"), exact: true })
+    .click();
   const resultNotice = diverSection.getByRole("status");
   // The send holds eight seconds with Undo first (ADR 20260906-before-you-ask).
   await expect(resultNotice).toContainText("send email from this deployment yet", {
@@ -72,7 +81,9 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   const waiverHref = await waiverRequestLinkAfterSend(page, firstUnsent);
 
   await page.goto(waiverHref);
-  await expect(page.getByRole("heading", { name: "A quick step before the dock" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("waiver.beforeDockTitle") }),
+  ).toBeVisible();
   // The trip this waiver is for is named on the page, so a diver can verify what they sign for.
   await expect(page.getByText(/^Two-Tank Reef — Molasses & French · /)).toBeVisible();
   // A blank never overwrites a stored contact, so the hint says where to go instead. It renders only
@@ -85,8 +96,8 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
     "href",
     "mailto:front.desk@mail.example",
   );
-  await page.getByLabel("Type your full name").fill("Priya Sharma");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Priya Sharma");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
 
   // No question starts pre-answered, so even "save and finish later" must touch every radio group
   // before the browser's `required` lets it submit. The draft prefills them on reload.
@@ -97,10 +108,10 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   for (let i = 0; i < questionCount; i++) {
     await noRadios.nth(i).check();
   }
-  await page.getByRole("button", { name: "Save and finish later" }).click();
+  await page.getByRole("button", { name: receiptCopy("waiver.saveForLater") }).click();
   // Scoped by text: the questionnaire-progress bar is also `role="status"`.
   await expect(page.getByRole("status").filter({ hasText: "progress is saved" })).toBeVisible();
-  await expect(page.getByLabel("Type your full name")).toHaveValue("Priya Sharma");
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toHaveValue("Priya Sharma");
   // The draft's saved answers prefill on reload — nothing reverts to unanswered.
   await expect(noRadios.first()).toBeChecked();
 
@@ -120,7 +131,9 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   // Revisiting the same waiver keeps the signed confirmation and referral.
   await page.goto(waiverUrl);
   // The completed state's heading is the page's only one, and an `<h1>`.
-  await expect(page.getByRole("heading", { name: "Waiver received", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("capability.waiverReceived"), level: 1 }),
+  ).toBeVisible();
   await expect(page.getByText(receiptCopy("waiver.signedBody"))).toBeVisible();
   await expect(page.getByText(receiptCopy("waiver.medicalReferralNext"))).toBeVisible();
   await expect(page.getByRole("link", { name: "front.desk@mail.example" })).toHaveAttribute(
@@ -128,7 +141,9 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
     "mailto:front.desk@mail.example",
   );
   await expect(page.locator(`a[href="${threadPath}"]`).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your scheduled dive sites" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("waiver.scheduledSites") }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Molasses Reef" })).toBeVisible();
   // Medical stays open on a referred release: a settled mark there would tick its own blocking state
   // under the sentence saying a doctor must confirm. The demo shop asks its own questions, so four steps.
@@ -136,9 +151,9 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
 
   // The page a referred diver hands their doctor (H-20261014-physician-form-for-referral): the answers
   // wait behind their date of birth, which the page never prints.
-  await page.getByRole("link", { name: "Take this to your doctor" }).click();
+  await page.getByRole("link", { name: receiptCopy("waiver.doctor.title") }).click();
   await expect(
-    page.getByRole("heading", { name: "Take this to your doctor", level: 1 }),
+    page.getByRole("heading", { name: receiptCopy("waiver.doctor.title"), level: 1 }),
   ).toBeVisible();
   const form = page.getByTestId("doctor-evaluation-form");
   await expect(form).toContainText(/Diver Medical \| Participant Questionnaire/);
@@ -156,12 +171,12 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
     await expect(
       page.getByText(receiptCopy("waiver.doctor.answersPrintOmitted"), { exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Date of birth")).toBeHidden();
+    await expect(page.getByLabel(receiptCopy("waiver.doctor.birthdateLabel"))).toBeHidden();
   } finally {
     await page.emulateMedia({ media: "screen" });
   }
-  await page.getByLabel("Date of birth").fill("1900-01-01");
-  await page.getByRole("button", { name: "Show my answers" }).click();
+  await page.getByLabel(receiptCopy("waiver.doctor.birthdateLabel")).fill("1900-01-01");
+  await page.getByRole("button", { name: receiptCopy("waiver.doctor.unlock") }).click();
   await expect(page.getByText(/^That date doesn’t match the one/)).toBeVisible();
   await page.emulateMedia({ media: "print" });
   try {
@@ -171,7 +186,7 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
     await expect(
       page.getByText(receiptCopy("waiver.doctor.answersPrintOmitted"), { exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("Date of birth")).toBeHidden();
+    await expect(page.getByLabel(receiptCopy("waiver.doctor.birthdateLabel"))).toBeHidden();
   } finally {
     await page.emulateMedia({ media: "screen" });
   }
@@ -187,20 +202,24 @@ test("one waiver button sends a resumable link and a medical yes surfaces follow
   await expect(diverSection.getByText(medicalReviewCopy)).toBeVisible();
 
   // The reason line's door opens the signed release: every question, with the yes standing out.
-  await diverSection.getByRole("link", { name: "View signed record" }).click();
+  await diverSection.getByRole("link", { name: staff("trips.roster.viewSignedRecord") }).click();
   await page.waitForURL(/\/divers\/[^/]+\/waivers\/[^/]+$/);
-  await expect(page.getByRole("heading", { name: "Signed waiver" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: staff("waiversStaff.record.title") }),
+  ).toBeVisible();
   const flagged = page
     .getByRole("listitem")
     .filter({ hasText: "I struggle to perform moderate exercise" });
-  await expect(flagged).toContainText("Yes");
-  await expect(page.getByText("Waiting on a physician’s evaluation.")).toBeVisible();
+  await expect(flagged).toContainText(staff("waiversStaff.record.answerYes"));
+  await expect(page.getByText(staff("waiversStaff.record.medicalReview"))).toBeVisible();
   // At rest only the flagged prompt is on the page; "Show answers" brings the rest.
   const answers = page.getByRole("listitem").filter({ hasText: /No$/ });
   await expect(answers).toHaveCount(0);
-  await page.getByRole("button", { name: "Show answers" }).click();
+  await page.getByRole("button", { name: staff("waiversStaff.record.showAnswers") }).click();
   await expect(answers.first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Show answers" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: staff("waiversStaff.record.showAnswers") }),
+  ).toHaveCount(0);
 });
 
 // story: WAIV-02
@@ -215,10 +234,12 @@ test("the medical questionnaire refuses to complete with an unanswered question,
   const waiverHref = await sendWaiverForFirstDiver(page);
 
   await page.goto(waiverHref ?? "/");
-  await page.getByLabel("Type your full name").fill("Adversarial Diver");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Adversarial Diver");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   // Scoped to the questionnaire: the demo shop's insurance question has a "No" too.
-  const noRadios = page.locator("#medical-questionnaire").getByRole("radio", { name: "No" });
+  const noRadios = page
+    .locator("#medical-questionnaire")
+    .getByRole("radio", { name: staff("waiversStaff.record.answerNo") });
   // Same wait as the first test above: the questionnaire streams in after `goto` resolves.
   await noRadios.first().waitFor();
   const questionCount = await noRadios.count();
@@ -234,11 +255,12 @@ test("the medical questionnaire refuses to complete with an unanswered question,
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expect(page.getByText(errorMedicalCopy)).toBeVisible();
   // The notice also links back to the questionnaire it names as incomplete.
-  await expect(page.getByRole("link", { name: "Jump to that field" })).toHaveAttribute(
-    "href",
-    "#medical-questionnaire",
-  );
-  await expect(page.getByRole("heading", { name: "Waiver received", level: 1 })).not.toBeVisible();
+  await expect(
+    page.getByRole("link", { name: receiptCopy("waiver.errorJumpToField") }),
+  ).toHaveAttribute("href", "#medical-questionnaire");
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("capability.waiverReceived"), level: 1 }),
+  ).not.toBeVisible();
 });
 
 /** **The half-edited contact**: the rule is written over `EmergencyContactSubmission` in `src/lib/messages/contact.ts`. */
@@ -260,8 +282,8 @@ test("a contact with one box filled and the other cleared is refused, not splice
   // Whatever the shop already holds must survive the refusal untouched.
   const nameOnFile = await contactName.inputValue();
 
-  await page.getByLabel("Type your full name").fill("Priya Sharma");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Priya Sharma");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   const medicalNo = page.getByRole("radio", { name: "No" });
   await expect(medicalNo).not.toHaveCount(0);
   for (const radio of await medicalNo.all()) {
@@ -276,7 +298,9 @@ test("a contact with one box filled and the other cleared is refused, not splice
   await expect(page.getByText(errorContactPairCopy)).toBeVisible();
   await expect(contactPhone).toHaveAttribute("aria-invalid", "true");
   await expect(contactPhone).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Waiver received", level: 1 })).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("capability.waiverReceived"), level: 1 }),
+  ).not.toBeVisible();
   await expect(contactName).toHaveValue(nameOnFile);
 
   // Both boxes filled, and the release signs.
@@ -302,8 +326,8 @@ test("a waiver signed under someone else's name is refused, and the link stays s
   // The required name is stated on the field, so the rule is guidance before it is a refusal.
   await expect(page.getByText("As booked: Priya Sharma")).toBeVisible();
 
-  await page.getByLabel("Type your full name").fill("Someone Else Entirely");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Someone Else Entirely");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   // Answer the medical questions, or this would test the wrong refusal.
   const medicalNo = page.getByRole("radio", { name: "No" });
   await expect(medicalNo).not.toHaveCount(0);
@@ -315,35 +339,38 @@ test("a waiver signed under someone else's name is refused, and the link stays s
   await expect(
     page.getByText("doesn’t match the name on this booking", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Waiver received", level: 1 })).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("capability.waiverReceived"), level: 1 }),
+  ).not.toBeVisible();
 
   // The refusal is the field's own invalid state, never a banner, and the reader is carried to it
   // (the redirect's #anchor without JS, `FieldErrorFocus` with it).
-  await expect(page.getByLabel("Type your full name")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   await expect(page.locator("#waiver-error")).toHaveCount(0);
-  await expect(page.getByLabel("Type your full name")).toBeFocused();
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toBeFocused();
 
   // A repeat of the same refusal must re-fire the focus move: the redirect carries a per-attempt nonce.
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").click();
-  await expect(page.getByLabel("Type your full name")).not.toBeFocused();
-  await page.getByLabel("Type your full name").fill("Someone Else Again");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).click();
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).not.toBeFocused();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Someone Else Again");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expect(
     page.getByText("doesn’t match the name on this booking", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByLabel("Type your full name")).toBeFocused();
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toBeFocused();
 
   // The refusal re-renders server-side; everything else filled in must survive.
-  await expect(
-    page.getByLabel("I have read this waiver, understand it, and agree to it."),
-  ).toBeChecked();
+  await expect(page.getByLabel(receiptCopy("waiver.agreementCheckbox"))).toBeChecked();
   await expect(page.getByRole("radio", { name: "No", checked: true })).toHaveCount(
     await page.getByRole("radio", { name: "No" }).count(),
   );
 
   // The same link still signs, and different casing or spacing is not a different person.
-  await page.getByLabel("Type your full name").fill("priya  sharma");
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("priya  sharma");
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expectSignedOnThread(page);
 });
@@ -360,7 +387,7 @@ test("an incomplete sign submit is blocked client-side and focuses the missing f
 
   await page.goto(waiverHref ?? "/");
   // Leave the name blank: the browser's own validation blocks the submit before the server.
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   // Answer the medical questions, or this would test the wrong refusal.
   const medicalNo = page.getByRole("radio", { name: "No" });
   await expect(medicalNo).not.toHaveCount(0);
@@ -369,7 +396,7 @@ test("an incomplete sign submit is blocked client-side and focuses the missing f
   }
   await page.getByRole("button", { name: "Sign waiver" }).click();
   await expect(page).toHaveURL(/\/ready\/[^/?]+\/waiver$/);
-  await expect(page.getByLabel("Type your full name")).toBeFocused();
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toBeFocused();
 });
 
 /**
@@ -455,7 +482,7 @@ test("saving a draft preserves partial conditional questionnaire answers", async
   const waiverHref = await sendWaiverForFirstDiver(page);
 
   await page.goto(waiverHref ?? "/");
-  await page.getByLabel("Type your full name").fill("Adversarial Draft Diver");
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Adversarial Draft Diver");
   // "Save and finish later" is `formNoValidate` and accepts partial answers; completing still fails
   // closed.
   const noRadios = page.getByRole("radio", { name: "No" });
@@ -465,9 +492,11 @@ test("saving a draft preserves partial conditional questionnaire answers", async
   for (let i = 0; i < questionCount - 1; i++) {
     await noRadios.nth(i).check();
   }
-  await page.getByRole("button", { name: "Save and finish later" }).click();
+  await page.getByRole("button", { name: receiptCopy("waiver.saveForLater") }).click();
   await expect(page.getByRole("status").filter({ hasText: "progress is saved" })).toBeVisible();
-  await expect(page.getByLabel("Type your full name")).toHaveValue("Adversarial Draft Diver");
+  await expect(page.getByLabel(receiptCopy("waiver.typeFullName"))).toHaveValue(
+    "Adversarial Draft Diver",
+  );
   expect(await page.getByRole("radio", { name: "No", checked: true }).count()).toBe(
     questionCount - 1,
   );
@@ -489,13 +518,13 @@ test("a Box opened after a draft reload asks its questions rather than answering
   const waiverHref = await sendWaiverForFirstDiver(page);
 
   await page.goto(waiverHref ?? "/");
-  await page.getByLabel("Type your full name").fill("Reopened Box Diver");
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Reopened Box Diver");
   const noRadios = page.getByRole("radio", { name: "No" });
   await noRadios.first().waitFor();
   // "No" throughout, including the over-45 question that opens Box B.
   const questionCount = await noRadios.count();
   for (let i = 0; i < questionCount; i++) await noRadios.nth(i).check();
-  await page.getByRole("button", { name: "Save and finish later" }).click();
+  await page.getByRole("button", { name: receiptCopy("waiver.saveForLater") }).click();
   await expect(page.getByRole("status").filter({ hasText: "progress is saved" })).toBeVisible();
 
   // Come back to the saved draft and correct the one answer.
@@ -551,12 +580,14 @@ test("the step rail paces the waiver and never reads 4 of 4 before it is signed"
   await expect(rail).toContainText("3 of 4 done");
 
   // A typed name and a ticked box are not a signature.
-  await page.getByLabel("Type your full name").fill("Priya Sharma");
-  await page.getByLabel("I have read this waiver, understand it, and agree to it.").check();
+  await page.getByLabel(receiptCopy("waiver.typeFullName")).fill("Priya Sharma");
+  await page.getByLabel(receiptCopy("waiver.agreementCheckbox")).check();
   await expect(rail).toContainText("3 of 4 done");
 
   // Saving is still a real submit, so a diver with no JavaScript keeps their answers.
-  await expect(page.getByRole("button", { name: "Save and finish later" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: receiptCopy("waiver.saveForLater") }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Sign waiver" }).click();
   // Signed, the thread's checklist ticks the step; the receipt is only for a release held for a physician.
   await expectSignedOnThread(page);
@@ -630,7 +661,9 @@ test("the waiver page fits a phone even with unbreakable text in the template", 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: "A quick step before the dock" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: receiptCopy("waiver.beforeDockTitle") }),
+  ).toBeVisible();
 
   const layoutWidth = await page.evaluate(() => {
     const body = document.querySelector<HTMLElement>("[data-waiver-template-body]");

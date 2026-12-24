@@ -20,6 +20,8 @@ import {
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
 
+const diver = diverTranslator("en-US");
+
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
@@ -40,7 +42,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       test(`the schedule shows room for a party (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis?partySize=4");
-        await page.getByRole("combobox", { name: "How many of you?" }).waitFor();
+        await page.getByRole("combobox", { name: diver("schedule.filters.partySize") }).waitFor();
         await page.locator("form + ul").getByRole("listitem").first().waitFor();
         await capture(page, "schedule-party-size", scheme);
       });
@@ -70,7 +72,7 @@ for (const scheme of ["light", "dark"] as const) {
         await seedFacts(request, ["offSeason"]);
         await page.goto("/s/blue-mantis");
         // The card is server-rendered: its heading means the quiet page rendered, not its skeleton.
-        await page.getByRole("heading", { name: "Nothing on the water for a while" }).waitFor();
+        await page.getByRole("heading", { name: diver("schedule.offSeason.heading") }).waitFor();
         await capture(page, "schedule-off-season", scheme);
       });
 
@@ -81,7 +83,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the public schedule marks what a diver cannot dive (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis?canDive=open_water");
         await publicReefCard(page).getByRole("link").waitFor();
-        await page.getByText("Above your level").first().waitFor();
+        await page.getByText(diver("schedule.filters.aboveLevelChip")).first().waitFor();
         await capture(page, "schedule-above-level", scheme);
       });
 
@@ -105,7 +107,7 @@ for (const scheme of ["light", "dark"] as const) {
       // frame. Waited on by heading name: DiveDay's own 404 shell has an `<h1>` too.
       test(`a dead link inside a shop renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis/trips/00000000-0000-4000-8000-000000000000");
-        await page.getByRole("heading", { name: "That page isn’t here" }).waitFor();
+        await page.getByRole("heading", { name: diver("notFound.shop.heading") }).waitFor();
         await capture(page, "shop-not-found", scheme);
       });
 
@@ -179,7 +181,7 @@ for (const scheme of ["light", "dark"] as const) {
       // The reviews widget: published reviews under the rating, the archive one tap away.
       test(`the embed reviews widget renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis/embed/reviews");
-        await page.getByRole("link", { name: "All reviews" }).waitFor();
+        await page.getByRole("link", { name: diver("reviews.allTitle") }).waitFor();
         await capture(page, "embed-reviews", scheme);
       });
 
@@ -253,7 +255,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the public trip briefing renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis");
         await publicReefCard(page).getByRole("link", { name: REEF_TRIP }).click();
-        await page.getByRole("heading", { name: "The day" }).waitFor();
+        await page.getByRole("heading", { name: diver("trip.theDay") }).waitFor();
         // The form is the last section, a Client Component: wait for it to hydrate.
         await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
           "data-hydrated",
@@ -288,7 +290,7 @@ for (const scheme of ["light", "dark"] as const) {
           .filter({ hasText: "Wreck Trip — Spiegel Grove" })
           .getByRole("link", { name: "Wreck Trip — Spiegel Grove" })
           .click();
-        await page.getByRole("heading", { name: "Join the wait list" }).waitFor();
+        await page.getByRole("heading", { name: diver("booking.waitlistHeading") }).waitFor();
         await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
           "data-hydrated",
           "true",
@@ -347,9 +349,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the pitch's door opens onto the whole briefing (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis");
         await publicReefCard(page).getByRole("link", { name: REEF_TRIP }).click();
-        await page.getByRole("heading", { name: "The rest of the briefing" }).click();
+        await page.getByRole("heading", { name: diver("trip.pitchDoor") }).click();
         // Wait on something only the opened door renders, never a timing guess.
-        await expect(page.getByRole("heading", { name: "Look for" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: diver("trip.lookFor") })).toBeVisible();
         await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
           "data-hydrated",
           "true",
@@ -402,7 +404,7 @@ for (const scheme of ["light", "dark"] as const) {
           "data-hydrated",
           "true",
         );
-        await expect(page.getByLabel("Joining as")).toBeVisible();
+        await expect(page.getByLabel(diver("participants.joiningAs"))).toBeVisible();
         await capture(page, "public-trip-participant-types", scheme);
       });
 
@@ -431,16 +433,16 @@ for (const scheme of ["light", "dark"] as const) {
           page,
           `Leg Regression ${scheme === "light" ? "Day" : "Night"}`,
         );
-        await page.getByRole("heading", { name: "Your dock-day rhythm" }).waitFor();
+        await page.getByRole("heading", { name: diver("trip.dockDayRhythm") }).waitFor();
         // The beat only a stated leg produces, so the shot is never of a day that fell back to the shop figure.
-        await page.getByText("Ride to the next site").waitFor();
+        await page.getByText(diver("trip.timeline.boatRide")).waitFor();
         await capture(page, "dock-day-legs", scheme);
       });
 
       // "Upcoming dates" streams last: the signal the whole document has landed.
       test(`the public course page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis/courses/open-water-diver");
-        await page.getByRole("heading", { name: "Upcoming dates" }).waitFor();
+        await page.getByRole("heading", { name: diver("course.datesHeading") }).waitFor();
         await capture(page, "course-page", scheme);
       });
 
@@ -462,7 +464,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         await page.goto("/s/blue-mantis/courses/open-water-diver");
-        await page.getByRole("heading", { name: "Upcoming dates" }).waitFor();
+        await page.getByRole("heading", { name: diver("course.datesHeading") }).waitFor();
         const inquiry = page.locator("#get-in-touch");
         await page.locator("#get-in-touch > summary").click();
         await expect(inquiry).toHaveAttribute("open", "");
@@ -476,7 +478,7 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`the public dive-site page renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis/sites/molasses-reef");
-        await page.getByRole("heading", { name: "Next departures here" }).waitFor();
+        await page.getByRole("heading", { name: diver("site.page.departuresHeading") }).waitFor();
         // The fleet refuses the maps host, so this is the failed state. The frame asks only once on screen, so
         // scroll it into view first, then back to the top.
         await page.locator("[data-map-state]").first().scrollIntoViewIfNeeded();
@@ -502,7 +504,9 @@ for (const scheme of ["light", "dark"] as const) {
       test(`the public course catalog renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/s/blue-mantis/courses");
         await page.getByRole("heading", { level: 1, name: "Courses" }).waitFor();
-        await expect(page.getByRole("list", { name: "Find your course" })).toBeVisible();
+        await expect(
+          page.getByRole("list", { name: diver("courses.index.doorsLabel") }),
+        ).toBeVisible();
         await capture(page, "public-courses", scheme);
       });
     });

@@ -1,16 +1,20 @@
 import type { APIRequestContext, Page } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
   e2eNow,
   findTripOnBoard,
-  openIfClosed,
-  openRosterDetails,
   openThreadStep,
   openTripTab,
-  rosterRow,
 } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+
+const diverCopy = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /** Open one of the editor's closed sections; their controls still post with the one Save. */
 const openCourseSection = (page: Page, id: string) =>
@@ -31,14 +35,14 @@ test("a hidden course answers 404 to a bare URL, and opens from the editor's Pre
   const publicUrl = `/s/${privateShop.slug}/courses/discover-scuba-diving`;
   // The button and the "Hidden from divers" line flip in place: wait on that, not a navigation.
   await page.goto(`/shop/${privateShop.slug}/courses/discover-scuba-diving/edit`);
-  await page.getByRole("button", { name: "Hide from the catalog" }).click();
+  await page.getByRole("button", { name: staff("courses.edit.hideFromCatalog") }).click();
   await expect(page.getByText("Hidden from divers")).toBeVisible();
 
   // A real 404, not a 200 with a refusal in the payload: a 200 let a stranger tell drafts from unknown slugs.
   expect((await page.goto(publicUrl))?.status()).toBe(404);
 
   await page.goto(`/shop/${privateShop.slug}/courses/discover-scuba-diving/edit`);
-  await page.getByRole("link", { name: "Preview" }).click();
+  await page.getByRole("link", { name: staff("courses.edit.previewHidden") }).click();
   await expect(page).toHaveURL(/\/courses\/discover-scuba-diving\?preview=/);
   await expect(
     page.getByRole("heading", { name: "Discover Scuba Diving", level: 1 }),
@@ -79,7 +83,7 @@ test("the course editor exposes private-session pricing alongside standard prici
 }) => {
   test.setTimeout(30_000);
   await page.goto(`/shop/${privateShop.slug}/courses/rescue-diver/edit`);
-  await expect(page.getByLabel("Private session price")).toBeVisible();
+  await expect(page.getByLabel(staff("courses.edit.privatePriceLabel"))).toBeVisible();
 });
 
 // The editor posts its whole page, so a second tab would revert every section; this opens two.
@@ -101,11 +105,11 @@ test.describe("the course editor with two tabs open", () => {
     await expect(second.locator('[name="summary"]')).toBeVisible();
 
     await summary.fill("Saved by the first tab");
-    await first.getByRole("button", { name: "Save", exact: true }).click();
+    await first.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
     await expect(first.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
 
     await second.locator('[name="summary"]').fill("Saved by the second tab");
-    await second.getByRole("button", { name: "Save", exact: true }).click();
+    await second.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
 
     await expect(
       second.getByRole("alert").filter({ hasText: "Somebody else changed this page" }),
@@ -138,14 +142,20 @@ test.describe("the course editor over a wander through the app", () => {
     // Two sidebar sections, then two search results; Today's name carries a badge, so it is matched by prefix.
     const goByBar = async (name: RegExp) => {
       await page
-        .getByRole("navigation", { name: "Main", exact: true })
+        .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
         .getByRole("link", { name })
         .click();
     };
     const goBySearch = async (name: string) => {
-      await page.locator("header").getByRole("button", { name: "Search" }).click();
       await page
-        .getByRole("combobox", { name: "Search divers, trips, and pages", exact: true })
+        .locator("header")
+        .getByRole("button", { name: staff("shared.commandPalette.search") })
+        .click();
+      await page
+        .getByRole("combobox", {
+          name: staff("shared.commandPalette.comboboxAriaLabel"),
+          exact: true,
+        })
         .fill(name);
       await page
         .getByRole("option", { name: new RegExp(name) })
@@ -165,9 +175,15 @@ test.describe("the course editor over a wander through the app", () => {
     await goBySearch("Crew schedule");
     await settle();
 
-    await page.locator("header").getByRole("button", { name: "Search" }).click();
     await page
-      .getByRole("combobox", { name: "Search divers, trips, and pages", exact: true })
+      .locator("header")
+      .getByRole("button", { name: staff("shared.commandPalette.search") })
+      .click();
+    await page
+      .getByRole("combobox", {
+        name: staff("shared.commandPalette.comboboxAriaLabel"),
+        exact: true,
+      })
       .fill("Courses");
     await page
       .getByRole("option", { name: /Courses/ })
@@ -190,20 +206,26 @@ test("writes a FAQ pair through two boxes and shows it to a diver", async ({
   test.setTimeout(60_000);
   await page.goto(`/shop/${privateShop.slug}/courses/rescue-diver/edit`);
   await openCourseSection(page, "faq");
-  await page.getByRole("button", { name: "Add a question" }).click();
+  await page.getByRole("button", { name: staff("courses.faq.addFaq") }).click();
   await page
     .getByLabel(/^Question \d+$/)
     .last()
     .fill("Do I need my own gear?");
 
   // The answer is required once its question has words.
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByLabel("Answer").last()).toHaveJSProperty("validity.valueMissing", true);
+  await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+  await expect(page.getByLabel(staff("courses.faq.answerLabel")).last()).toHaveJSProperty(
+    "validity.valueMissing",
+    true,
+  );
   await expect(page.getByLabel(/^Question \d+$/).last()).toHaveValue("Do I need my own gear?");
 
-  await page.getByLabel("Answer").last().fill("No — every rental is part of the fee.");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Course page saved");
+  await page
+    .getByLabel(staff("courses.faq.answerLabel"))
+    .last()
+    .fill("No — every rental is part of the fee.");
+  await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
   await page.goto(`/s/${privateShop.slug}/courses/rescue-diver`);
   await page.getByText("Do I need my own gear?").click();
@@ -221,23 +243,32 @@ test("a course's learning materials reach the student's thread, and staff tick t
   const slug = privateShop.slug;
   await page.goto(`/shop/${slug}/courses/open-water-diver/edit`);
   await openCourseSection(page, "learningMaterialsJson");
-  await page.getByRole("button", { name: "Add a material" }).click();
+  await page.getByRole("button", { name: staff("courses.materials.add") }).click();
   await page
     .getByLabel(/^Material \d+$/)
     .last()
     .fill("Pool skills video");
-  await page.getByLabel("Link").last().fill("http://example.com/pool");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Each link has to start with https://.")).toBeVisible();
+  await page
+    .getByLabel(staff("courses.materials.linkLabel"))
+    .last()
+    .fill("http://example.com/pool");
+  await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+  await expect(page.getByText(staff("courses.edit.errorMaterialsLink"))).toBeVisible();
 
-  await page.getByLabel("Link").last().fill("https://example.com/pool");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Course page saved");
+  await page
+    .getByLabel(staff("courses.materials.linkLabel"))
+    .last()
+    .fill("https://example.com/pool");
+  await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
 
   const diverContext = await browser.newContext({ baseURL: workerBaseURL });
   const diverPage = makeActivitySafe(await diverContext.newPage());
   await diverPage.goto(`/s/${slug}/courses/open-water-diver`);
-  await diverPage.getByRole("link", { name: "Enroll on this date" }).first().click();
+  await diverPage
+    .getByRole("link", { name: diverCopy("course.enrollOnThisDate") })
+    .first()
+    .click();
   await expect(diverPage.getByLabel("People", { exact: true })).toHaveAttribute(
     "data-hydrated",
     "true",
@@ -253,28 +284,32 @@ test("a course's learning materials reach the student's thread, and staff tick t
     .click();
   await expect(diverPage).toHaveURL(/\/ready\//);
 
-  await expect(diverPage.getByRole("heading", { name: "Before your first day" })).toBeVisible();
+  await expect(
+    diverPage.getByRole("heading", { name: diverCopy("notifications.courseMaterials.heading") }),
+  ).toBeVisible();
   const material = diverPage.getByRole("link", { name: "Pool skills video" });
   await expect(material).toHaveAttribute("href", "https://example.com/pool");
   // The thread's URL is a bearer capability: a link out never carries it.
   await expect(material).toHaveAttribute("rel", /noreferrer/);
-  await expect(diverPage.getByText("The shop has these marked done")).toHaveCount(0);
+  await expect(diverPage.getByText(diverCopy("ready.materialsDone"))).toHaveCount(0);
 
   const trip = await findTripOnBoard(page, slug, /Open Water Diver — three-day course/);
   await trip.click();
   await openTripTab(page, "Trip");
   const row = await rosterRow(page, diver);
   await openRosterDetails(row);
-  await expect(row.getByRole("button", { name: "Mark materials done", exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Mark materials done" }).click();
-  await expect(page.getByText("Learning materials updated")).toBeVisible();
-  await expect(row.getByRole("button", { name: "Mark materials done", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    row.getByRole("button", { name: staff("trips.roster.materialsMarkDone"), exact: true }),
+  ).toBeVisible();
+  await row.getByRole("button", { name: staff("trips.roster.materialsMarkDone") }).click();
+  await expect(page.getByText(staff("trips.notices.materialsSaved"))).toBeVisible();
+  await expect(
+    row.getByRole("button", { name: staff("trips.roster.materialsMarkDone"), exact: true }),
+  ).toHaveCount(0);
   await expect(row.getByText(/^Materials done ·/)).toBeVisible();
 
   await diverPage.reload();
-  await expect(diverPage.getByText("The shop has these marked done")).toBeVisible();
+  await expect(diverPage.getByText(diverCopy("ready.materialsDone"))).toBeVisible();
   await expect(diverPage.getByRole("link", { name: "Pool skills video" })).toBeVisible();
   await diverContext.close();
 });
@@ -290,7 +325,7 @@ test("a course that includes its gear asks the student for sizes, not money", as
   const slug = privateShop.slug;
   await page.goto(`/shop/${slug}/courses/open-water-diver/edit`);
   await expect(editorHydrated(page)).toBeVisible();
-  await page.getByRole("checkbox", { name: "Gear is part of the course fee" }).check();
+  await page.getByRole("checkbox", { name: staff("courses.edit.gearIncludedLabel") }).check();
   // A deliberately partial kit, independent of the demo's full-kit default.
   const includedKinds = page.getByTestId("course-included-kinds");
   await expect(includedKinds.getByRole("checkbox")).not.toHaveCount(0);
@@ -300,17 +335,20 @@ test("a course that includes its gear asks the student for sizes, not money", as
   for (const kind of ["bcd", "regulator", "weights"]) {
     await includedKinds.locator(`input[value="${kind}"]`).check();
   }
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Course page saved");
+  await page.getByRole("button", { name: staff("courses.edit.save"), exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(staff("courses.edit.noticeSaved"));
   await page.reload();
   await expect(
-    page.getByRole("checkbox", { name: "Gear is part of the course fee" }),
+    page.getByRole("checkbox", { name: staff("courses.edit.gearIncludedLabel") }),
   ).toBeChecked();
 
   const diverContext = await browser.newContext({ baseURL: workerBaseURL });
   const diverPage = makeActivitySafe(await diverContext.newPage());
   await diverPage.goto(`/s/${slug}/courses/open-water-diver`);
-  await diverPage.getByRole("link", { name: "Enroll on this date" }).first().click();
+  await diverPage
+    .getByRole("link", { name: diverCopy("course.enrollOnThisDate") })
+    .first()
+    .click();
   await expect(diverPage.getByLabel("People", { exact: true })).toHaveAttribute(
     "data-hydrated",
     "true",

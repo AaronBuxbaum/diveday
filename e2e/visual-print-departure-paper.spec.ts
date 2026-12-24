@@ -15,6 +15,8 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import { seededTripId } from "./helpers";
 import { REEF_TRIP } from "./visual-harness";
 
+const staff = staffTranslator("en-US");
+
 const normalize = (text: string) => text.replace(/\s/gu, "");
 const poppler = (binary: string, args: string[]) =>
   execFileSync(binary, args, { encoding: "utf8", timeout: 30_000 });
@@ -226,7 +228,9 @@ test("a paused session prints no departure information and retry restores the do
   await page.emulateMedia({ media: "print" });
   await page.route("**/api/staff-activity", (route) => route.fulfill({ status: 401 }));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.getByRole("alertdialog", { name: "Session paused" })).toBeVisible();
+  await expect(
+    page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+  ).toBeVisible();
   const locked = info.outputPath("paused-manifest.pdf");
   await page.pdf({ path: locked, format: "Letter", printBackground: true });
   const text = poppler("pdftotext", ["-layout", locked, "-"]);
@@ -235,8 +239,10 @@ test("a paused session prints no departure information and retry restores the do
   expect(text).not.toContain("Priya Sharma");
   expect(text).not.toContain("+1-305-555-0231");
   await page.unroute("**/api/staff-activity");
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("alertdialog", { name: "Session paused" })).toHaveCount(0);
+  await page.getByRole("button", { name: staff("shared.sessionIdle.retry") }).click();
+  await expect(
+    page.getByRole("alertdialog", { name: staff("shared.sessionIdle.title") }),
+  ).toHaveCount(0);
   await page.emulateMedia({ media: "screen" });
   await expect(
     page.getByRole("heading", { level: 1, name: "Roll call", exact: true }),

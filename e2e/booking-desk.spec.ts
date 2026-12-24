@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -8,11 +9,13 @@ import {
   openThreadStep,
   openTripFromBoard,
   openTripPhase,
-  rosterRow,
   saveDiveIntent,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { rosterRow } from "./roster-helpers";
+
+const staff = staffTranslator("en-US");
 
 // Sentences come from the bundles by key, so a rewording does not break the walk.
 const diver = diverTranslator("en-US");
@@ -96,13 +99,13 @@ test.describe("staff counts and intent", () => {
     // The offers mount on the *saved* answer, so they cannot be on screen
     // before it and cannot be posted without it — the action refuses an ask
     // with no `easing_back` intent behind it.
-    await expect(page.getByText("Anything that would help?")).toHaveCount(0);
+    await expect(page.getByText(diver("booking.reEntry.legend"))).toHaveCount(0);
     await saveDiveIntent(page, "Getting comfortable again");
     const dayOf = await openThreadStep(page, "dayof");
-    await expect(dayOf.getByText("Anything that would help?")).toBeVisible();
+    await expect(dayOf.getByText(diver("booking.reEntry.legend"))).toBeVisible();
     await expect(dayOf.getByText(diver("booking.reEntry.noGate"))).toBeVisible();
-    await dayOf.getByRole("radio", { name: "A word with the divemaster before we get in" }).check();
-    await dayOf.getByRole("button", { name: "Save day-of details" }).click();
+    await dayOf.getByRole("radio", { name: diver("booking.reEntry.deck_word") }).check();
+    await dayOf.getByRole("button", { name: diver("ready.dayOfSave") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved. The crew will see your answers" }),
     ).toBeVisible();
@@ -117,7 +120,7 @@ test.describe("staff counts and intent", () => {
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     const ruth = await rosterRow(page, "Ruth Okafor");
     await expect(ruth).toBeVisible();
-    await expect(ruth.getByText("Asked for a word with the divemaster.")).toHaveCount(1);
+    await expect(ruth.getByText(staff("shared.reEntry.deck_word"))).toHaveCount(1);
   });
 
   test("a departure inside the day asks the question and offers nothing", async ({ page }) => {
@@ -146,7 +149,7 @@ test.describe("staff counts and intent", () => {
     // The question stands; the offers do not.
     const dayOf = await openThreadStep(page, "dayof");
     await expect(dayOf.getByText(diver("booking.intent.audience"))).toBeVisible();
-    await expect(page.getByText("Anything that would help?")).toHaveCount(0);
+    await expect(page.getByText(diver("booking.reEntry.legend"))).toHaveCount(0);
   });
 });
 
@@ -205,11 +208,11 @@ test.describe("as owner", () => {
     // departures — day rules and other lists on the page never carry a
     // trip's title.
     const tripBItem = page
-      .getByRole("list", { name: "Upcoming trips" })
+      .getByRole("list", { name: diver("schedule.tripListLabel") })
       .locator("li")
       .filter({ hasText: tripB });
     if ((await tripBItem.count()) === 0) {
-      await page.getByRole("link", { name: "Show later departures" }).click();
+      await page.getByRole("link", { name: diver("schedule.showLater") }).click();
     }
     await tripBItem.getByRole("link").click();
     await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(

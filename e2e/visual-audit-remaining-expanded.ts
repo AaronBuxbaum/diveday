@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openIfClosed } from "./dom-helpers";
 import { expect, settleAddPanel, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -8,7 +9,6 @@ import {
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
-  openIfClosed,
   openOnThisPhone,
   openThreadStep,
   openTripTab,
@@ -85,7 +85,9 @@ async function offlineReef(page: Page) {
     )
     .toBe("activated");
   await openOnThisPhone(page);
-  await page.getByRole("link", { name: "Open offline roll call" }).click();
+  await page
+    .getByRole("link", { name: staff("trips.offlineManifestManager.openOfflineRollCall") })
+    .click();
   await page.waitForURL(/offline-manifest/);
   await expect(page.getByRole("heading", { name: "Roll call", exact: true })).toBeVisible();
   await openDeckPerson(page, "Priya Sharma");
@@ -330,7 +332,7 @@ export function registerRemainingExpandedAuditCaptures(
       await capture(page, "thread-level-card-entry-open", "light");
       await card.getByRole("button", { name: diver("ready.certSubmit") }).click();
       await expect(
-        page.getByRole("status").filter({ hasText: "Certification added" }),
+        page.getByRole("status").filter({ hasText: diver("ready.certSaved") }),
       ).toBeVisible();
       await openThreadStep(page, "certification");
       await capture(page, "thread-level-card-pending-review", "light");

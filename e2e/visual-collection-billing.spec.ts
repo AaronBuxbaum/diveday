@@ -2,7 +2,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { openRosterDetails, rosterRow } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   capture,
   installVisualBuildGuard,
@@ -59,7 +59,9 @@ for (const scheme of ["light", "dark"] as const) {
         const status = row.getByRole("combobox", { name: t("trips.roster.paymentStatusLabel") });
         await status.selectOption("refunded");
         await row.getByLabel(t("trips.roster.paymentRefundAmountLabel")).fill("30");
-        await row.getByRole("button", { name: "Update", exact: true }).click();
+        await row
+          .getByRole("button", { name: t("trips.roster.paymentUpdate"), exact: true })
+          .click();
         await page.waitForURL(/notice=payment/);
         await openRosterDetails(await rosterRow(page, fact.name));
         await expect(status).toHaveValue("partly_refunded");

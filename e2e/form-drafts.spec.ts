@@ -38,8 +38,8 @@ test("latest input survives immediate internal navigation, Back, and a fresh doc
   // No blur wait: the visible navigation must preserve the last input even
   // while the draft's 600ms debounce is still pending.
   await page
-    .getByRole("navigation", { name: "Main", exact: true })
-    .getByRole("link", { name: "Divers", exact: true })
+    .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+    .getByRole("link", { name: staff("divers.page.title"), exact: true })
     .click();
   await expect(page).toHaveURL(/\/divers$/);
   expect((await saved).ok()).toBe(true);
@@ -131,8 +131,8 @@ test("an old form cannot put its input into a replacement account's draft", asyn
     );
     await page.getByLabel(staff("divers.page.fullNameLabel")).fill(name);
     await page
-      .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: "Divers", exact: true })
+      .getByRole("navigation", { name: staff("shared.shopSections.navAriaLabel"), exact: true })
+      .getByRole("link", { name: staff("divers.page.title"), exact: true })
       .click();
     await expect(page).toHaveURL(/\/divers$/);
     expect((await staleSave).ok()).toBe(true);

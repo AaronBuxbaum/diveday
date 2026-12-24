@@ -39,15 +39,23 @@ test("the trip's phases, its gear and its roll call are each one tap away", asyn
   ).toHaveCount(0);
 
   // **The packing list is the Gear page**, not the bottom of the guest list.
-  await expect(page.getByRole("heading", { name: "Rental kit", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: t("tripPrep.rentalKitHeading"), exact: true }),
+  ).toHaveCount(0);
   await openTripMenuLink(page, t("trips.clock.gear"));
   await expect(page).toHaveURL(/\/prep$/);
-  await expect(page.getByRole("heading", { name: "Tanks", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Rental kit", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t("trips.clock.ready.tanks"), exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t("tripPrep.rentalKitHeading"), exact: true }),
+  ).toBeVisible();
 
   await openTripMenuLink(page, t("trips.clock.rollCall"));
   await expect(page).toHaveURL(/\/manifest/);
-  await expect(page.getByRole("heading", { name: "Roll call", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: t("trips.clock.rollCall"), exact: true }),
+  ).toBeVisible();
 
   // Every per-device preference rests behind the "On this phone" line (ADR
   // 20260827-the-departure-is-two-working-surfaces, decision 2), the last
@@ -78,12 +86,12 @@ test("staff can view or copy a trip's public booking page from its overview", as
   await openTripAbout(page);
   const [publicPage] = await Promise.all([
     context.waitForEvent("page"),
-    page.getByRole("link", { name: "View public page" }).click(),
+    page.getByRole("link", { name: t("trips.about.viewPublic") }).click(),
   ]);
   await publicPage.waitForLoadState("domcontentloaded");
   await expect(publicPage).toHaveURL(/\/s\/blue-mantis\/trips\/[a-f0-9-]+$/);
   const preview = publicPage.getByRole("status").filter({
-    has: publicPage.getByRole("link", { name: "Manage this trip", exact: true }),
+    has: publicPage.getByRole("link", { name: t("trips.publicPreview.manage"), exact: true }),
   });
   await expect(preview).toHaveCount(1);
   await expect(
@@ -91,13 +99,15 @@ test("staff can view or copy a trip's public booking page from its overview", as
       exact: true,
     }),
   ).toBeVisible();
-  await preview.getByRole("link", { name: "Manage this trip", exact: true }).click();
+  await preview.getByRole("link", { name: t("trips.publicPreview.manage"), exact: true }).click();
   await expect(publicPage).toHaveURL(/\/shop\/blue-mantis\/trips\/[a-f0-9-]+$/);
   await publicPage.close();
 
   // The booking link sits in the fill card's Share, with the past guests to
   // invite, when the departure has any; a plain row when it has none.
-  const share = page.locator("#who-wants-in details").filter({ hasText: "Share" });
+  const share = page
+    .locator("#who-wants-in details")
+    .filter({ hasText: t("trips.clock.filling.share") });
   if ((await share.count()) > 0) await share.locator("summary").first().click();
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();

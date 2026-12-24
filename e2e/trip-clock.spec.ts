@@ -105,8 +105,8 @@ test.describe("isolated wrapped fixture", () => {
       .click();
     const log = page.locator("form").filter({ hasText: "Dive 2" });
     await log.getByLabel(/Maximum depth/).fill("12");
-    await log.getByRole("button", { name: "Save dive record" }).click();
-    await expect(log.getByText("Dive record saved")).toBeVisible();
+    await log.getByRole("button", { name: t("manifest.executedDive.save") }).click();
+    await expect(log.getByText(t("manifest.executedDive.saved"))).toBeVisible();
     await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=wrapped`);
     await expect(wrapped).toBeVisible();
     await expect(noLog).toHaveCount(0);

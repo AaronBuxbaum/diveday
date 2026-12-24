@@ -1,6 +1,10 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openNewGuestForm, openTripFromBoard } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const sentBodyCopy = diverTranslator("en-US")("findMyBooking.sentBody");
 
@@ -32,7 +36,7 @@ ownerTest(
     await openNewGuestForm(page);
     await page.getByLabel("Full name").fill("Nora Quinn");
     await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Add to trip" }).click();
+    await page.getByRole("button", { name: staff("trips.addDiver.addToTrip") }).click();
     await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
 
     // This is a public recovery flow. Keep its anonymous visitor separate from
@@ -42,18 +46,22 @@ ownerTest(
     try {
       await diverPage.goto("/s/blue-mantis");
       const findMyBooking = diverPage.locator("#find-my-booking");
-      await findMyBooking.getByText("Can’t find your link?").click();
+      await findMyBooking.getByText(diver("findMyBooking.heading")).click();
       await findMyBooking.getByLabel("Email").fill(email);
-      await findMyBooking.getByRole("button", { name: "Send my link" }).click();
-      await expect(diverPage.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+      await findMyBooking.getByRole("button", { name: diver("findMyBooking.submit") }).click();
+      await expect(
+        diverPage.getByRole("heading", { name: diver("findMyBooking.sentHeading") }),
+      ).toBeVisible();
       const matchedBody = await diverPage.getByText(sentBodyCopy).textContent();
 
       await diverPage.goto("/s/blue-mantis");
       const secondAttempt = diverPage.locator("#find-my-booking");
-      await secondAttempt.getByText("Can’t find your link?").click();
+      await secondAttempt.getByText(diver("findMyBooking.heading")).click();
       await secondAttempt.getByLabel("Email").fill(`nobody-fmb-${e2eNow().getTime()}@example.com`);
-      await secondAttempt.getByRole("button", { name: "Send my link" }).click();
-      await expect(diverPage.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+      await secondAttempt.getByRole("button", { name: diver("findMyBooking.submit") }).click();
+      await expect(
+        diverPage.getByRole("heading", { name: diver("findMyBooking.sentHeading") }),
+      ).toBeVisible();
       const unmatchedBody = await diverPage.getByText(sentBodyCopy).textContent();
 
       expect(unmatchedBody).toBe(matchedBody);
@@ -67,9 +75,11 @@ test("the form is collapsed by default and asks for nothing but an email", async
   await page.goto("/s/blue-mantis");
   const findMyBooking = page.locator("#find-my-booking");
   await expect(findMyBooking.getByLabel("Email")).toBeHidden();
-  await findMyBooking.getByText("Can’t find your link?").click();
+  await findMyBooking.getByText(diver("findMyBooking.heading")).click();
   await expect(findMyBooking.getByLabel("Email")).toBeVisible();
-  await expect(findMyBooking.getByRole("button", { name: "Send my link" })).toBeVisible();
+  await expect(
+    findMyBooking.getByRole("button", { name: diver("findMyBooking.submit") }),
+  ).toBeVisible();
 });
 
 /**
@@ -84,8 +94,10 @@ test("a diver on DiveDay's home page finds their way to a shop's find-my-booking
   // The home hero's line to this page waits behind HOME_DIVER_DOOR until a
   // shop is listed (#4313), so the walk starts at the page's own address.
   await page.goto("/find-your-booking");
-  await expect(page.getByRole("heading", { level: 1, name: "Find your booking" })).toBeVisible();
-  const shops = page.getByRole("list", { name: "Shops on DiveDay" });
+  await expect(
+    page.getByRole("heading", { level: 1, name: diver("notFound.findBooking") }),
+  ).toBeVisible();
+  const shops = page.getByRole("list", { name: diver("findYourBooking.listLabel") });
   // A listed shop only: the demo never appears on a public list.
   await expect(shops.getByRole("link", { name: /Blue Mantis/ })).toHaveCount(0);
   await shops.getByRole("link", { name: /Reef Line Divers/ }).click();
@@ -100,13 +112,13 @@ test("the shop header reveals the existing recovery form when its link is clicke
   await page.goto("/s/blue-mantis");
   const recovery = page.locator("details#find-my-booking");
   await expect(recovery).not.toHaveAttribute("open");
-  await page.getByRole("link", { name: "Find my booking", exact: true }).click();
+  await page.getByRole("link", { name: diver("findMyBooking.link"), exact: true }).click();
   await expect(page).toHaveURL(/\/s\/blue-mantis#find-my-booking$/);
   await expect(recovery).toHaveAttribute("open", "");
   await expect(recovery.getByRole("textbox", { name: "Email" })).toBeVisible();
   await recovery.locator("summary").click();
   await expect(recovery).not.toHaveAttribute("open");
-  await page.getByRole("link", { name: "Find my booking", exact: true }).click();
+  await page.getByRole("link", { name: diver("findMyBooking.link"), exact: true }).click();
   await expect(recovery).toHaveAttribute("open", "");
   await expect(recovery.getByRole("textbox", { name: "Email" })).toBeInViewport();
 });
@@ -125,9 +137,11 @@ for (const [device, viewport] of [
         await page.goto(source === "courses" ? "/s/blue-mantis/courses" : "/s/blue-mantis");
         if (source === "trip") {
           await page.getByRole("link", { name: "Wreck Trip — Spiegel Grove" }).click();
-          await expect(page.getByRole("heading", { name: "This boat’s full" })).toBeVisible();
+          await expect(
+            page.getByRole("heading", { name: diver("booking.fullHeading") }),
+          ).toBeVisible();
         }
-        await page.getByRole("link", { name: "Find my booking", exact: true }).click();
+        await page.getByRole("link", { name: diver("findMyBooking.link"), exact: true }).click();
         await page.waitForURL(/\/s\/blue-mantis#find-my-booking$/);
         const recovery = page.locator("details#find-my-booking");
         const email = recovery.getByRole("textbox", { name: "Email" });

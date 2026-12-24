@@ -331,21 +331,13 @@
         "files": {
           "src/db/trips/trip-rescheduled.ts": "902 -> 903"
         }
-      },
-      {
-        "why": "main already holds this length; the count had not been banked",
-        "files": {
-          "e2e/visual-harness.ts": "1647 -> 1653"
-        }
       }
     ],
     ".github/workflows/ci.yml": 1393,
-    "e2e/agency-check-extension.spec.ts": 923,
-    "e2e/dive-sites.spec.ts": 940,
-    "e2e/helpers.ts": 1227,
-    "e2e/marketing.spec.ts": 1823,
-    "e2e/visual-front-door.spec.ts": 990,
-    "e2e/visual-harness.ts": 1653,
+    "e2e/helpers.ts": 1094,
+    "e2e/marketing.spec.ts": 1669,
+    "e2e/visual-front-door.spec.ts": 983,
+    "e2e/visual-harness.ts": 1646,
     "scripts/check-voice.mjs": 1386,
     "scripts/migrate-region.test.mjs": 1072,
     "scripts/pixel-probe/analyze.mjs": 2042,

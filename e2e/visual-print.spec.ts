@@ -12,18 +12,13 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 import { assertCrewPdfPixels } from "./crew-pdf-pixels";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  bookASeatAndOpenThread,
-  openRosterDetails,
-  openTripFromBoard,
-  rosterRow,
-  seededTripId,
-} from "./helpers";
+import { bookASeatAndOpenThread, openTripFromBoard, seededTripId } from "./helpers";
 import {
   assertPacketAttributionBelowKit,
   assertWaiverAttributionBelowAcknowledgement,
 } from "./print-attribution";
 import { capturePrintPdfs, staticPrintPage } from "./print-pdf";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capturePrint,
@@ -34,6 +29,8 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const diver = diverTranslator("en-US");
 
 const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 
@@ -86,7 +83,7 @@ test.describe("print", () => {
     expect((await arrivalTile).headers()).not.toHaveProperty("referer");
     const address = page.locator("address").first();
     await expect(address).not.toBeEmpty();
-    const cancel = page.getByRole("button", { name: "Cancel my seat", exact: true });
+    const cancel = page.getByRole("button", { name: diver("ready.cancelSpot"), exact: true });
     await expect(cancel).toBeVisible();
     const late = page.getByRole("button", { name: "Running late", exact: true });
     await expect(late).toBeVisible();
@@ -120,13 +117,15 @@ test.describe("print", () => {
       .locator("p.tabular-nums")
       .first()
       .innerText();
-    await page.getByRole("link", { name: "Print", exact: true }).click();
+    await page.getByRole("link", { name: staff("print.sheet.door"), exact: true }).click();
     await page.waitForURL(/\/staffing\/print\?week=/);
     const sheet = page.locator(".paper-sheet");
     await expect(sheet).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: range })).toBeVisible();
     const context = sheet.locator("[data-crew-print-context]");
-    await expect(context.getByText("Blue Mantis Divers", { exact: true })).toBeVisible();
+    await expect(
+      context.getByText(diver("notifications.whatsappTemplate.exampleShopName"), { exact: true }),
+    ).toBeVisible();
     await expect(context).toContainText(range);
     await expect(sheet.locator("thead tr > th")).toHaveCount(8);
     await expect(sheet.locator("button, select, textarea, input, a")).toHaveCount(0);
@@ -143,8 +142,10 @@ test.describe("print", () => {
     await sheet.locator("[data-crew-print-context]").waitFor();
     await page.emulateMedia({ media: "print" });
     const labels = await sheet.locator("[data-crew-print-context] > span").allTextContents();
-    await expect(sheet.locator("tbody")).toContainText("Needs crew");
-    await expect(sheet.locator("tbody")).toContainText("No divemaster");
+    await expect(sheet.locator("tbody")).toContainText(staff("staffing.week.needsCrew"));
+    await expect(sheet.locator("tbody")).toContainText(
+      staff("today.actionKind.uncrewed_departure"),
+    );
     const original = testInfo.outputPath("crew-original.pdf");
     await page.pdf({
       path: original,
@@ -313,7 +314,9 @@ test.describe("print", () => {
   // wrong, and no assertion can see that.
   test("the day packet prints every departure of today", async ({ page }) => {
     await page.goto("/shop/blue-mantis/print");
-    await page.getByRole("heading", { level: 1, name: "Day packet" }).waitFor();
+    await page
+      .getByRole("heading", { level: 1, name: staff("shared.printPacket.dayTitle") })
+      .waitFor();
     await capturePrint(page, "day-packet");
   });
 
@@ -331,11 +334,13 @@ test.describe("print", () => {
     await openReefTrip(page);
     const tripPath = new URL(page.url()).pathname;
     await page.goto(`${tripPath}/log/print`);
-    await page.getByRole("heading", { name: "Roll-call timeline" }).waitFor();
+    await page.getByRole("heading", { name: staff("incidentExport.timelineHeading") }).waitFor();
     const sheet = page.locator(".paper-sheet");
     await expect(sheet).toHaveCount(1);
     await expect(sheet.locator("button, select, textarea, input")).toHaveCount(0);
-    await expect(sheet.getByText("Integrity code (SHA-256)", { exact: false })).toBeVisible();
+    await expect(
+      sheet.getByText(staff("incidentExport.footerHashLabel"), { exact: false }),
+    ).toBeVisible();
     await capturePrint(page, "departure-log");
   });
 
@@ -362,8 +367,10 @@ test.describe("print", () => {
     await openTripFromBoard(page, "Afternoon Two-Tank — French Reef");
     const row = await rosterRow(page, "Rowan Pike");
     await openRosterDetails(row);
-    await row.getByRole("link", { name: "View signed record" }).click();
-    await page.getByRole("heading", { level: 1, name: "Signed waiver" }).waitFor();
+    await row.getByRole("link", { name: staff("trips.roster.viewSignedRecord") }).click();
+    await page
+      .getByRole("heading", { level: 1, name: staff("waiversStaff.record.title") })
+      .waitFor();
     await page.getByRole("link", { name: staff("waiversStaff.record.print"), exact: true }).click();
     await page.waitForURL(/\/waivers\/[^/]+\/print$/);
     const sheet = page.locator(".paper-sheet");
@@ -420,7 +427,7 @@ test.describe("print", () => {
   // the capture is deterministic without a pinned id.
   test("the counter card prints A6 with the register code", async ({ page }) => {
     await page.goto("/shop/blue-mantis/print/counter-card");
-    await page.getByRole("heading", { name: "New here? Scan this" }).waitFor();
+    await page.getByRole("heading", { name: staff("print.sheet.counterCard.heading") }).waitFor();
     await capturePrint(page, "paper-counter-card");
   });
 });

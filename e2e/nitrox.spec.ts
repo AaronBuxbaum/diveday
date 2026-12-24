@@ -1,3 +1,4 @@
+import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
@@ -10,6 +11,9 @@ import {
   tripPathByTitle,
 } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 const nitroxCountNoteCopy = staffTranslator("en-US")("tripPrep.nitroxCountNote");
 
@@ -27,30 +31,39 @@ test.describe("staff", () => {
 
     // Nitrox evidence is handled with the diver's other cards, then verified there.
     await page.goto("/shop/blue-mantis/divers");
-    await page.getByRole("searchbox", { name: "Search divers" }).fill("June Park");
+    await page
+      .getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") })
+      .fill("June Park");
     await page.getByRole("link", { name: /June Park/ }).click();
     // The cards group is a closed door at every width (slice A).
     await openDiverFileGroup(page, "Certification records");
     await page
       .getByTestId("diver-file-group-certifications")
-      .getByText("Add certification", { exact: true })
+      .getByText(staff("divers.certifications.addCard"), { exact: true })
       .click();
     // One capture form for every card kind now (ADR 20260827-people-not-lists);
     // the card itself is the question, and nitrox is its own option because it
     // is its own table and its own gas gate.
     const captureForm = page.locator("form", {
-      has: page.getByRole("button", { name: "Capture for review", exact: true }),
+      has: page.getByRole("button", {
+        name: staff("divers.certifications.captureForReview"),
+        exact: true,
+      }),
     });
     await captureForm
       .locator('select[name="card"]')
       .filter({ visible: true })
       .selectOption("nitrox");
     await captureForm.locator('input[name="identifier"]').filter({ visible: true }).fill(cardNo);
-    await page.getByRole("button", { name: "Capture for review", exact: true }).click();
+    await page
+      .getByRole("button", { name: staff("divers.certifications.captureForReview"), exact: true })
+      .click();
 
     const card = page.locator("li").filter({ hasText: cardNo });
-    await card.getByRole("button", { name: "Mark certified" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Marked certified" })).toBeVisible();
+    await card.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: staff("divers.notices.cardCertifiedToast") }),
+    ).toBeVisible();
 
     await page.goto(`${tripPath}/prep`);
     await expect(page.getByRole("heading", { name: /Wreck Trip/ })).toBeVisible();
@@ -58,15 +71,17 @@ test.describe("staff", () => {
     // The seeded trip already has a Nitrox request; this is a display check.
     // The request-to-certified-tank transition is tested against the database.
     // Tanks and rental kit appear even when nobody rents gear.
-    await expect(page.getByRole("heading", { name: "Rental kit" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: staff("tripPrep.rentalKitHeading") }),
+    ).toBeVisible();
     // One tank per diver per dive, and the seeded nitrox request is on the split.
-    await expect(page.getByText("one tank per diver per dive")).toBeVisible();
+    await expect(page.getByText(staff("tripPrep.oneTankPerDiver"))).toBeVisible();
     const tanks = page
-      .getByRole("heading", { name: "Tanks" })
+      .getByRole("heading", { name: staff("tripPrep.tanksHeading") })
       .locator("xpath=..")
       .filter({ visible: true });
     await expect(tanks).toContainText("Nitrox");
-    await expect(page.getByText("one tank per diver per dive")).toBeVisible();
+    await expect(page.getByText(staff("tripPrep.oneTankPerDiver"))).toBeVisible();
     // What the Nitrox tile counts stays beside it for the crew who fill from it.
     await expect(page.getByText(nitroxCountNoteCopy)).toBeVisible();
   });
@@ -131,18 +146,20 @@ test.describe("a shop that stops filling nitrox", () => {
     const certification = await openThreadStep(anon, "certification");
     const nitroxCard = certification
       .locator("details")
-      .filter({ has: anon.getByText("Add your nitrox card", { exact: true }) });
-    await nitroxCard.getByText("Add your nitrox card", { exact: true }).click();
+      .filter({ has: anon.getByText(diver("ready.nitroxCertHeading"), { exact: true }) });
+    await nitroxCard.getByText(diver("ready.nitroxCertHeading"), { exact: true }).click();
     await nitroxCard.locator('select[name="agency"]').selectOption("padi");
     await nitroxCard.locator('input[name="identifier"]').fill(`EANX-PRIYA-${e2eNow().getTime()}`);
-    await nitroxCard.getByRole("button", { name: "Add my certification" }).click();
-    await expect(anon.getByRole("status").filter({ hasText: "Certification added" })).toBeVisible();
+    await nitroxCard.getByRole("button", { name: diver("ready.certSubmit") }).click();
+    await expect(
+      anon.getByRole("status").filter({ hasText: diver("ready.certSaved") }),
+    ).toBeVisible();
 
     // The request box lives in the gear step, which opening the certification
     // step closed — the spine is one native `<details name>` accordion.
     const gear = await openThreadStep(anon, "gear");
     await gear.locator('input[name="nitrox"]').check();
-    await anon.getByRole("button", { name: "Save rental fit" }).click();
+    await anon.getByRole("button", { name: diver("rental.saveFit") }).click();
     await expect(
       (await openThreadStep(anon, "gear")).locator('input[name="nitrox"]'),
     ).toBeChecked();
@@ -151,8 +168,8 @@ test.describe("a shop that stops filling nitrox", () => {
 
     await page.goto(`/shop/${SHOP}/settings/rentals`);
     await page.getByRole("checkbox", { name: "Nitrox fills" }).uncheck();
-    await page.getByRole("button", { name: "Save rentals" }).click();
-    await expect(page.getByText("Rentals saved")).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).click();
+    await expect(page.getByText(staff("settings.main.notice.rentalsSaved"))).toBeVisible();
 
     // The diver comes back and resaves their gear for any reason at all. The
     // nitrox fieldset is gone (the shop doesn't fill it any more), but saving
@@ -168,7 +185,7 @@ test.describe("a shop that stops filling nitrox", () => {
     // same act a diver performs.
     await openThreadStep(anon, "gear");
     await expect(anon.locator('input[name="nitrox"]').filter({ visible: true })).toHaveCount(0);
-    await anon.getByRole("button", { name: "Save rental fit" }).click();
+    await anon.getByRole("button", { name: diver("rental.saveFit") }).click();
     // The page-level notice, not the form's own line: the save redirects with no
     // hash, so the thread comes back at rest and the in-step "Saved." is shut
     // inside a closed disclosure. `saved-fit` is what the diver actually reads.
@@ -181,7 +198,7 @@ test.describe("a shop that stops filling nitrox", () => {
     // request is read off the list that names who asked for it.
     await page.goto(`/shop/${SHOP}/trips/${tripId}/prep`);
     const requested = page
-      .getByRole("heading", { name: "Nitrox requested without a certified card" })
+      .getByRole("heading", { name: staff("tripPrep.nitroxBlockedHeading") })
       .locator("xpath=..")
       .filter({ visible: true });
     await expect(requested).toContainText("Priya Sharma");
@@ -197,8 +214,8 @@ test.describe("a shop that stops filling nitrox", () => {
     const SHOP = privateShop.slug;
     await page.goto(`/shop/${SHOP}/settings/rentals`);
     await page.getByRole("checkbox", { name: "Nitrox fills" }).uncheck();
-    await page.getByRole("button", { name: "Save rentals" }).click();
-    await expect(page.getByText("Rentals saved")).toBeVisible();
+    await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).click();
+    await expect(page.getByText(staff("settings.main.notice.rentalsSaved"))).toBeVisible();
 
     // Two-Tank Reef never had a nitrox request seeded onto it (unlike the
     // wreck charter above), so with the catalog off the one tank line says
@@ -244,19 +261,21 @@ test("a freshly onboarded shop starts without nitrox, and turning it on unlocks 
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/shop/${slug}`));
 
   // Most shops don't fill nitrox: the row is there, unticked, with its price
   // box greyed. The box a person types in carries `data-draft-for`; the `name`
   // is on the hidden control that submits the figure (ADR 20260906-before-you-ask).
   await page.goto(`/shop/${slug}/settings/rentals`);
-  await expect(page.getByRole("heading", { level: 1, name: "Rentals" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: staff("settings.main.rentals.heading") }),
+  ).toBeVisible();
   const nitroxCheckbox = page.getByRole("checkbox", { name: "Nitrox fills" });
   await expect(nitroxCheckbox).not.toBeChecked();
   await nitroxCheckbox.check();
-  await page.getByRole("button", { name: "Save rentals" }).click();
-  await expect(page.getByText("Rentals saved")).toBeVisible();
+  await page.getByRole("button", { name: staff("settings.main.rentals.submit") }).click();
+  await expect(page.getByText(staff("settings.main.notice.rentalsSaved"))).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Nitrox fills" })).toBeChecked();
   await expect(page.locator('input[data-draft-for="nitroxPrice"]')).toHaveCount(1);
 });
@@ -304,34 +323,36 @@ test("the nitrox request is hidden until the diver files a nitrox card, then app
   const certification = await openThreadStep(page, "certification");
   const nitroxCard = certification
     .locator("details")
-    .filter({ has: page.getByText("Add your nitrox card", { exact: true }) });
+    .filter({ has: page.getByText(diver("ready.nitroxCertHeading"), { exact: true }) });
   await expect(nitroxCard).toHaveCount(1);
-  await expect(nitroxCard.getByText("Optional")).toBeVisible();
+  await expect(nitroxCard.getByText(diver("ready.certOptional"))).toBeVisible();
 
   // Filing it. Collapsed by default, so it opens first — that is the point of
   // the disclosure, and a diver short three cards sees three summaries rather
   // than three open forms.
-  await nitroxCard.getByText("Add your nitrox card", { exact: true }).click();
+  await nitroxCard.getByText(diver("ready.nitroxCertHeading"), { exact: true }).click();
   // The "what is nitrox?" explanation moved off the gear row's locked legend
   // and into this section (issue 627), as text rather than a hover marker.
   await expect(nitroxCard.getByText(/breathing gas with extra oxygen/i)).toBeVisible();
   await nitroxCard.locator('select[name="agency"]').selectOption("padi");
   await nitroxCard.locator('input[name="identifier"]').fill("EANX-E2E-001");
-  await nitroxCard.getByRole("button", { name: "Add my certification" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Certification added" })).toBeVisible();
+  await nitroxCard.getByRole("button", { name: diver("ready.certSubmit") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: diver("ready.certSaved") }),
+  ).toBeVisible();
 
   // The card is on the record — pending, never verified, since only a staffer
   // can sight one — and that is enough for the request to appear.
   const request = (await openThreadStep(page, "gear")).locator('input[name="nitrox"]');
   await expect(request).toBeEnabled();
   await request.check();
-  await page.getByRole("button", { name: "Save rental fit" }).click();
+  await page.getByRole("button", { name: diver("rental.saveFit") }).click();
   await expect((await openThreadStep(page, "gear")).locator('input[name="nitrox"]')).toBeChecked();
   // The offer is answered, so the page stops making it.
   await expect(
     page
       .locator('[data-thread-step="certification"]')
-      .getByText("Add your nitrox card", { exact: true }),
+      .getByText(diver("ready.nitroxCertHeading"), { exact: true }),
   ).toHaveCount(0);
 });
 
@@ -348,7 +369,10 @@ test("a course taught on air offers no nitrox request, at the same shop that fil
   // route a diver enrolling in a course actually takes, and the session sits
   // far enough out that the schedule's first page need not carry it.
   await page.goto("/s/blue-mantis/courses/open-water-diver");
-  await page.getByRole("link", { name: "Enroll on this date" }).first().click();
+  await page
+    .getByRole("link", { name: diver("course.enrollOnThisDate") })
+    .first()
+    .click();
   await expect(page.getByText("Course session · Open Water Diver")).toBeVisible();
   await expect(page.getByLabel("People", { exact: true })).toHaveAttribute("data-hydrated", "true");
   await page.getByRole("textbox", { name: "Name" }).fill("Owen Reid");
@@ -363,6 +387,6 @@ test("a course taught on air offers no nitrox request, at the same shop that fil
   // picker — so the assertion is about nitrox alone, not about a form that
   // failed to render.
   await openThreadStep(page, "gear");
-  await expect(page.getByRole("button", { name: "Save rental fit" })).toBeVisible();
+  await expect(page.getByRole("button", { name: diver("rental.saveFit") })).toBeVisible();
   await expect(page.locator('input[name="nitrox"]').filter({ visible: true })).toHaveCount(0);
 });

@@ -5,6 +5,8 @@ import { expect, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
 import { seedFacts } from "./shop-facts";
 
+const diver = diverTranslator("en-US");
+
 test.use({ privateShopSignIn: false });
 
 // Real verify/reset links only ever exist inside a real email — there is no
@@ -31,7 +33,7 @@ async function onboardFreshOwner(page: Page, slug: string) {
     .locator('input[name="ownerPassword"]')
     .filter({ visible: true })
     .fill("owner-pass-123");
-  await page.getByRole("button", { name: "Create your shop" }).click();
+  await page.getByRole("button", { name: diver("account.onboard.submit") }).click();
   await expect(page).toHaveURL(/\/shop\//);
   return email;
 }
@@ -51,17 +53,19 @@ test("a valid email-verification link confirms the account through the real page
   const { token } = accountToken;
 
   await page.goto(`/verify/${token}`);
-  await page.getByRole("button", { name: "Confirm my email" }).click();
+  await page.getByRole("button", { name: diver("account.verify.submit") }).click();
   // Not a URL assertion: FlashParams (src/components/FlashParams.tsx) strips
   // `?confirmed=1` via history.replaceState almost immediately after mount —
   // a deliberate one-shot flash param — so asserting the query string races
   // that effect. The rendered heading is the stable signal.
-  await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("account.verify.confirmedTitle") }),
+  ).toBeVisible();
 
   // The link is one-time: revisiting it (without the flash param) now reads
   // as invalid rather than re-showing the confirm form.
   await page.goto(`/verify/${token}`);
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
 });
 
 test("a valid password-reset link sets a new password and signs the owner in", async ({
@@ -78,16 +82,20 @@ test("a valid password-reset link sets a new password and signs the owner in", a
   await page.goto(`/reset-password/${token}`);
   // exact: true — "New password" is otherwise a substring match of "Confirm
   // new password" too, and getByLabel's default match is substring-based.
-  await page.getByLabel("New password", { exact: true }).fill("a-brand-new-password-123");
-  await page.getByLabel("Confirm new password").fill("a-brand-new-password-123");
-  await page.getByRole("button", { name: "Set new password" }).click();
+  await page
+    .getByLabel(diver("account.resetPassword.newPassword"), { exact: true })
+    .fill("a-brand-new-password-123");
+  await page
+    .getByLabel(diver("account.resetPassword.confirmPassword"))
+    .fill("a-brand-new-password-123");
+  await page.getByRole("button", { name: diver("account.resetPassword.submit") }).click();
 
   // Consuming the link signs the owner straight into their shop.
   await expect(page).toHaveURL(/\/shop\//);
 
   // The link is one-time: revisiting it now reads as invalid.
   await page.goto(`/reset-password/${token}`);
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
 });
 
 /**
@@ -107,29 +115,29 @@ test("forgot-password gives the same generic response whether or not the email i
 }) => {
   test.setTimeout(60_000);
   await page.goto("/forgot-password");
-  await page.getByLabel("Email").fill(privateShop.ownerEmail);
-  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByLabel(diver("account.common.email")).fill(privateShop.ownerEmail);
+  await page.getByRole("button", { name: diver("account.forgotPassword.submit") }).click();
   await expect(page).toHaveURL(/\/forgot-password\?sent=1/);
   await expect(page.getByText("If that email has a DiveDay account")).toBeVisible();
 
   await page.goto("/forgot-password");
-  await page.getByLabel("Email").fill("nobody-registered-e2e@example.com");
-  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByLabel(diver("account.common.email")).fill("nobody-registered-e2e@example.com");
+  await page.getByRole("button", { name: diver("account.forgotPassword.submit") }).click();
   await expect(page).toHaveURL(/\/forgot-password\?sent=1/);
   await expect(page.getByText("If that email has a DiveDay account")).toBeVisible();
 });
 
 test("a tampered email-verification token reveals nothing", async ({ page }) => {
   await page.goto("/verify/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
 });
 
 test("a tampered password-reset token reveals nothing and points back to sign-in", async ({
   page,
 }) => {
   await page.goto("/reset-password/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to sign in" }).click();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
+  await page.getByRole("link", { name: diver("account.common.backToSignIn") }).click();
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
@@ -145,7 +153,7 @@ test("a tampered password-reset token reveals nothing and points back to sign-in
  */
 test("a dead account-token door draws its mark and names no shop", async ({ page }) => {
   await page.goto("/verify/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
   // The drawn mark in the circle, and DiveDay's wordmark above it: every dead
   // link wears both since the visual review of 2026-10-24 (B29), and nothing
   // else in the door is a drawing.
@@ -158,7 +166,7 @@ test("a dead account-token door draws its mark and names no shop", async ({ page
 
 test("sign-in links to forgot-password", async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByRole("link", { name: diver("account.signIn.forgotPassword") }).click();
   await expect(page).toHaveURL(/\/forgot-password/);
 });
 
@@ -173,8 +181,10 @@ test("email sign-in waits for human confirmation and refuses replay", async ({
     "accountToken",
   );
   await page.goto(`/verify/${verify.token}`);
-  await page.getByRole("button", { name: "Confirm my email" }).click();
-  await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
+  await page.getByRole("button", { name: diver("account.verify.submit") }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("account.verify.confirmedTitle") }),
+  ).toBeVisible();
   const issued = factValue(
     await seedFacts(request, [{ name: "accountToken", email, purpose: "magic_sign_in" }]),
     "accountToken",
@@ -183,21 +193,29 @@ test("email sign-in waits for human confirmation and refuses replay", async ({
   const path = `/email-sign-in/${issued.token}`;
   await page.goto(path);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Confirm sign-in" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continue signing in" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue signing in" }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("account.magicSignIn.confirmTitle") }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: diver("account.magicSignIn.confirm") }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: diver("account.magicSignIn.confirm") }).click();
   await expect(page).toHaveURL(/\/shop\//);
   await context.clearCookies();
   await page.goto(path);
-  await page.getByRole("button", { name: "Continue signing in" }).click();
+  await page.getByRole("button", { name: diver("account.magicSignIn.confirm") }).click();
   await expect(page.getByText(diverTranslator("en-US")("account.magicSignIn.error"))).toBeVisible();
 });
 
 test("email sign-in request shows a generic confirmation", async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByRole("link", { name: "Get a magic link" }).click();
-  await expect(page.getByRole("heading", { name: "Get a magic link" })).toBeVisible();
+  await page.getByRole("link", { name: diver("account.magicSignIn.title") }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("account.magicSignIn.title") }),
+  ).toBeVisible();
   await page.getByLabel("Email", { exact: true }).fill("missing@example.com");
-  await page.getByRole("button", { name: "Email me a magic link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+  await page.getByRole("button", { name: diver("account.magicSignIn.submit") }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("account.magicSignIn.sentTitle") }),
+  ).toBeVisible();
 });

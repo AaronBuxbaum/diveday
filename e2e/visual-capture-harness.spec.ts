@@ -7,17 +7,18 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { errors, type Page } from "@playwright/test";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { holdClientChunk } from "./hold-client-chunk";
 import { seedFacts } from "./shop-facts";
+import { openDiverProfile } from "./visual-diver-record";
 import {
   CATALOG_MAP_SITE_COUNT,
   capture,
   diverCopy,
   expectOverviewMapSites,
   installVisualBuildGuard,
-  openDiverProfile,
   PHONE_VIEWPORT,
   publicReefCard,
   REEF_TRIP,
@@ -32,6 +33,8 @@ import {
   withRendererBound,
   withTransitionsOff,
 } from "./visual-harness";
+
+const staff = staffTranslator("en-US");
 
 declare global {
   interface Window {
@@ -261,7 +264,9 @@ test.describe("capture harness", () => {
           await page.getByRole("heading", { level: 1, name: surface.heading }).waitFor();
           if (surface.name === "library") {
             await page.getByRole("link", { name: "Molasses Reef", exact: true }).waitFor();
-            await page.getByRole("link", { name: "DiveDay catalog", exact: true }).waitFor();
+            await page
+              .getByRole("link", { name: staff("diveSites.list.viewCatalog"), exact: true })
+              .waitFor();
           }
         };
         try {
@@ -539,7 +544,7 @@ test.describe("capture harness", () => {
 
     test("is invisible to getAnimations(), so only the switch-off settles it", async ({ page }) => {
       await openDiverProfile(page, "Priya", "Priya Sharma");
-      await page.getByRole("region", { name: "The story" }).waitFor();
+      await page.getByRole("region", { name: staff("divers.story.heading") }).waitFor();
       // The profile helper parks the pointer after navigation. Let any hover
       // transitions caused by that move finish before measuring the resize.
       await page.evaluate(async () => {
@@ -582,7 +587,7 @@ test.describe("capture harness", () => {
 
     test("holds the document at one height when the switch-off is installed", async ({ page }) => {
       await openDiverProfile(page, "Priya", "Priya Sharma");
-      await page.getByRole("region", { name: "The story" }).waitFor();
+      await page.getByRole("region", { name: staff("divers.story.heading") }).waitFor();
 
       const settled = await withTransitionsOff(page, async () => {
         // Read the pseudo-element directly: the universal selector does not

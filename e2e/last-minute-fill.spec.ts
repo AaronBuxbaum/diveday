@@ -67,10 +67,10 @@ test("a diver joins the last-minute list from the shop's schedule page", async (
   await waitList.getByLabel("Name").fill("Nora Quinn");
   await waitList.getByLabel("Email").fill("nora.e2e@example.com");
   // The panel lists only who fits the reef morning's Open Water ask.
-  await waitList.getByLabel("Certification level").selectOption("open_water");
+  await waitList.getByLabel(diver("common.certification.level")).selectOption("open_water");
   await expect(waitList.getByLabel("I’m certified for nitrox (enriched air)")).toHaveCount(0);
   await page.locator('input[name="availableFrom"]').filter({ visible: true }).fill("2020-01-01");
-  await page.getByRole("button", { name: "Notify me" }).click();
+  await page.getByRole("button", { name: diver("lastMinute.submit") }).click();
   await expect(
     page.getByRole("heading", { name: diver("lastMinute.joinedHeading") }),
   ).toBeVisible();
@@ -89,19 +89,27 @@ test("a diver can self-serve unsubscribe from last-minute deal emails", async ({
   const { token } = factValue(values, "interestUnsubscribe");
 
   await page.goto(`/unsubscribe/${token}`);
-  await expect(page.getByRole("heading", { name: "Stop last-minute deal emails?" })).toBeVisible();
-  await expect(page.getByText("Blue Mantis Divers")).toBeVisible();
-  await page.getByRole("button", { name: "Stop these emails" }).click();
-  await expect(page.getByRole("heading", { name: "You’re unsubscribed" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("lastMinute.unsubscribe.title") }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(diver("notifications.whatsappTemplate.exampleShopName")),
+  ).toBeVisible();
+  await page.getByRole("button", { name: diver("lastMinute.unsubscribe.submit") }).click();
+  await expect(
+    page.getByRole("heading", { name: diver("lastMinute.unsubscribe.confirmedTitle") }),
+  ).toBeVisible();
 
   // Revisiting the same link is idempotent, not a dead link.
   await page.goto(`/unsubscribe/${token}`);
-  await expect(page.getByRole("heading", { name: "You’re unsubscribed" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: diver("lastMinute.unsubscribe.confirmedTitle") }),
+  ).toBeVisible();
 });
 
 test("an unknown unsubscribe link reads as unavailable, not a crash", async ({ page }) => {
   await page.goto("/unsubscribe/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("common.deadLinkHeading") })).toBeVisible();
 });
 
 test.describe("staff and the list", () => {
@@ -122,7 +130,9 @@ test.describe("staff and the list", () => {
       .filter({ hasNot: page.locator("li") })
       .filter({ visible: true });
     // The panel is the tests below; following the door here would render the trip page twice.
-    await expect(nudge.getByRole("link", { name: "Offer a seat" })).toHaveAttribute(
+    await expect(
+      nudge.getByRole("link", { name: staff("trips.whoWantsIn.offerSeat") }),
+    ).toHaveAttribute(
       "href",
       /\/shop\/blue-mantis\/trips\/[0-9a-f-]+\?phase=filling#who-wants-in$/,
     );
@@ -312,13 +322,17 @@ test.describe("staff and the list", () => {
     await openDiverFileGroup(page, "Certification records");
     const card = page.locator("li").filter({ hasText: "Rescue" }).filter({ visible: true }).first();
     await expect(card).toContainText(staff("divers.certifications.selfDeclaredLabel"));
-    await expect(card.getByRole("button", { name: "Mark certified" })).toBeHidden();
+    await expect(
+      card.getByRole("button", { name: staff("divers.certifications.markCertified") }),
+    ).toBeHidden();
 
-    await card.getByText("Verify certification record").click();
-    await expect(card.getByLabel("Level on the certification record")).toHaveValue("rescue");
-    await card.getByLabel("Level on the certification record").selectOption("open_water");
-    await card.getByLabel("Certification number").fill("RES-8080");
-    await card.getByRole("button", { name: "Mark certified" }).click();
+    await card.getByText(staff("divers.certifications.sightCard")).click();
+    await expect(card.getByLabel(staff("divers.certifications.sightCardLevel"))).toHaveValue(
+      "rescue",
+    );
+    await card.getByLabel(staff("divers.certifications.sightCardLevel")).selectOption("open_water");
+    await card.getByLabel(staff("divers.certifications.cardNumber")).fill("RES-8080");
+    await card.getByRole("button", { name: staff("divers.certifications.markCertified") }).click();
 
     const certified = page.locator("li").filter({ hasText: "RES-8080" }).filter({ visible: true });
     // The attribution is the fact worth pinning: a person looked at the plastic.
@@ -343,7 +357,9 @@ test("the certification hint opens beside the mark, not beside its tap target", 
   const dealList = page.locator("#last-minute-list");
   await dealList.locator("summary").click();
   // By accessible name: a `<summary>` and a disclosure trigger wear the same attributes.
-  const trigger = dealList.getByRole("button", { name: "Why we ask about certification" });
+  const trigger = dealList.getByRole("button", {
+    name: diver("common.certification.levelInfoLabel"),
+  });
   await trigger.waitFor();
   // Read the id before the hover: the panel is dismissed by any scroll, and a
   // later locator action may scroll to reach its target.

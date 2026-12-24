@@ -8,6 +8,8 @@ import { expect } from "./fixtures";
 import { signOut } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
+const staff = staffTranslator("en-US");
+
 /** Enrollment belongs to a per-test minted owner, never the shared demo. */
 export async function enrollSignInChallenge(page: Page, shopSlug: string) {
   await page.goto(`/shop/${shopSlug}/me/security`);
@@ -15,14 +17,18 @@ export async function enrollSignInChallenge(page: Page, shopSlug: string) {
     .locator("summary")
     .filter({ hasText: staffTranslator("en-US")("settings.security.setupDisclosure") })
     .click();
-  await page.getByRole("button", { name: "Start setup", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Authenticator code" })).toBeVisible();
+  await page.getByRole("button", { name: staff("settings.security.start"), exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: staff("settings.security.codeLabel") }),
+  ).toBeVisible();
   const secret = (await page.locator("code").first().innerText()).trim();
   await page
-    .getByRole("textbox", { name: "Authenticator code" })
+    .getByRole("textbox", { name: staff("settings.security.codeLabel") })
     .fill(totpCode(secret, Date.parse(E2E_FROZEN_CLOCK)));
-  await page.getByRole("button", { name: "Enable", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Disable two-factor", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: staff("settings.security.enable"), exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: staff("settings.security.disable"), exact: true }),
+  ).toBeVisible();
   const recoveryCodes = (await page.locator("code").allTextContents()).map((code) => code.trim());
   expect(recoveryCodes).toHaveLength(10);
   await signOut(page);

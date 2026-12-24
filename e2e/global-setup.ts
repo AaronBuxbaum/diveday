@@ -1,7 +1,10 @@
 import { chromium, request } from "@playwright/test";
+import { diverTranslator } from "../src/i18n/messages";
 import { chromiumLaunchOptions } from "./browser";
 import { assertDemoReset } from "./reset-check";
 import { E2E_TEST_ROUTE_SECRET, e2eBaseURL, e2eWorkerIndexes } from "./servers";
+
+const diver = diverTranslator("en-US");
 
 /**
  * Pay the run's one-time costs here, where nothing is on a test's clock.
@@ -101,7 +104,10 @@ async function warmDemoEntry() {
         try {
           const page = await context.newPage();
           await page.goto("/", { timeout: 30_000 });
-          await page.getByRole("button", { name: "Try the live demo" }).first().click();
+          await page
+            .getByRole("button", { name: diver("marketing.common.tryDemo") })
+            .first()
+            .click();
           await page.waitForURL(/\/shop/, { timeout: 60_000 });
         } catch (error) {
           console.warn(`e2e: demo-entry warm-up failed on worker ${i} — ${error}`);

@@ -3,6 +3,8 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 
+const diver = diverTranslator("en-US");
+
 const staff = staffTranslator("en-US");
 
 test.use({ privateShopFacts: ["boatPhoto"] });
@@ -36,11 +38,11 @@ test("a boat photo reaches public pages and can be removed", async ({ page, priv
   await expect(row.locator('img[alt=""]')).toBeVisible();
   // This fleet intentionally has no media credentials. The real upload reports
   // that failure beside the boat and keeps the photo that was already saved.
-  await row.getByLabel("Boat photo").setInputFiles("public/icon-512.png");
+  await row.getByLabel(staff("boats.photoLabel")).setInputFiles("public/icon-512.png");
   const failedSave = page.waitForResponse(
     (response) => response.request().method() === "POST" && response.url().includes("/boats"),
   );
-  await row.getByRole("button", { name: "Save boat" }).click();
+  await row.getByRole("button", { name: staff("boats.submit") }).click();
   expect((await failedSave).headers()["x-action-redirect"]).toContain("notice=boat-photo-invalid");
   await expect(page.getByText(staff("boats.boatPhotoInvalid"))).toBeVisible();
   await expect(row.locator('img[alt=""]')).toBeVisible();
@@ -49,10 +51,10 @@ test("a boat photo reaches public pages and can be removed", async ({ page, priv
   const removed = page.waitForResponse(
     (response) => response.request().method() === "POST" && response.url().includes("/boats"),
   );
-  await row.getByRole("button", { name: "Save boat" }).click();
+  await row.getByRole("button", { name: staff("boats.submit") }).click();
   expect((await removed).headers()["x-action-redirect"]).toContain("notice=boat-updated");
   await expect(page.getByText(staff("boats.boatUpdated"))).toBeVisible();
   await page.goto(`/s/${privateShop.slug}`);
-  await expect(page.getByRole("heading", { name: "The boats" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: diver("schedule.boatsHeading") })).toBeVisible();
   await expect(page.getByRole("button", { name: boat.name, exact: true })).toHaveCount(0);
 });

@@ -1,5 +1,10 @@
+import { diverTranslator } from "../src/i18n/messages";
+import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, test } from "./fixtures";
 import { signInAsOwner } from "./helpers";
+
+const diver = diverTranslator("en-US");
+const staff = staffTranslator("en-US");
 
 /**
  * READ_ONLY holds here: the language choice is the `diveday_locale` cookie
@@ -33,16 +38,17 @@ test("a diver switches a shop's public pages into Spanish, and it survives navig
   // and has no honest rendering at three languages. The trigger names the one
   // in force; the panel lists every language DiveDay carries, the current one
   // marked (`LanguagePicker`).
-  await expect(header.getByRole("button", { name: "Change language" })).toContainText("English");
+  await expect(
+    header.getByRole("button", { name: diver("shopChrome.languageAriaLabel") }),
+  ).toContainText(staff("settings.diverMessages.languages.en-US"));
 
-  await header.getByRole("button", { name: "Change language" }).click();
+  await header.getByRole("button", { name: diver("shopChrome.languageAriaLabel") }).click();
   // The language in force is *in* the list, marked. Without this a regression
   // that went back to filtering it out would still pass every other assertion
   // here — the alternative stays selectable in both directions either way.
-  await expect(header.getByRole("button", { name: "English" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(
+    header.getByRole("button", { name: staff("settings.diverMessages.languages.en-US") }),
+  ).toHaveAttribute("aria-current", "true");
   await header.getByRole("button", { name: "Español" }).click();
 
   // The words change; the address does not.
@@ -63,7 +69,10 @@ test("a diver switches a shop's public pages into Spanish, and it survives navig
     "aria-current",
     "true",
   );
-  await page.getByRole("banner").getByRole("button", { name: "English" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: staff("settings.diverMessages.languages.en-US") })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
 });
 
@@ -86,8 +95,12 @@ test.describe("staff", () => {
     await page.getByRole("button", { name: "Buscar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("option", { name: "Español" })).toHaveCount(0);
-    await dialog.getByRole("option", { name: "English" }).click();
+    await dialog
+      .getByRole("option", { name: staff("settings.diverMessages.languages.en-US") })
+      .click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: staff("shared.shopSections.inbox") }),
+    ).toBeVisible();
   });
 });
