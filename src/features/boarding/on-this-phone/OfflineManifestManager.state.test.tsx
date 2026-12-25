@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { offlineManifestManagerCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
+import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type {
@@ -11,7 +11,6 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
-import { DeckFlow } from "./DeckFlow";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 import type { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -28,7 +27,6 @@ vi.mock("@/lib/time/clock", async (importOriginal) => ({
 }));
 
 const t = staffTranslator("en-US");
-const copy = offlineManifestManagerCopy(t);
 const MINUTE = 60_000;
 
 beforeEach(() => {
@@ -81,7 +79,7 @@ function state(envelope: OfflineManifestEnvelope | null, extra: Partial<SyncStat
 }
 
 function manager() {
-  return <OfflineManifestManager payload={savedCopy().snapshot} locale="en-US" copy={copy} />;
+  return <OfflineManifestManager t={t} payload={savedCopy().snapshot} locale="en-US" />;
 }
 
 function inDeck(details: ReactNode) {
@@ -103,9 +101,9 @@ const deviceNotice = () => document.querySelector("[data-deck-device-status]");
 
 describe("the device card's chips", () => {
   it.each([
-    ["a fresh copy", MINUTE, copy.freshnessCurrent],
-    ["an aging copy", 60 * MINUTE, copy.freshnessAging],
-    ["a stale copy", 5 * 60 * MINUTE, copy.freshnessStale],
+    ["a fresh copy", MINUTE, t("trips.offlineManifestManager.freshnessCurrent")],
+    ["an aging copy", 60 * MINUTE, t("trips.offlineManifestManager.freshnessAging")],
+    ["a stale copy", 5 * 60 * MINUTE, t("trips.offlineManifestManager.freshnessStale")],
   ])("labels %s", (_, age, label) => {
     state(saved((c) => (c.snapshot.savedAt = new Date(NOW - age).toISOString())));
     render(manager());
@@ -115,16 +113,18 @@ describe("the device card's chips", () => {
   it("labels a copy expired at the very moment it expires, however recently it was saved", () => {
     state(saved((c) => (c.snapshot.expiresAt = new Date(NOW).toISOString())));
     render(manager());
-    expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
-    expect(screen.getByText(copy.freshnessExpired)).toHaveClass("bg-danger-tint");
-    expect(screen.queryByText(copy.freshnessCurrent)).toBeNull();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessExpired"))).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessExpired"))).toHaveClass(
+      "bg-danger-tint",
+    );
+    expect(screen.queryByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeNull();
   });
 
   it("labels a copy expired when its expiry cannot be read", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     state(saved((c) => (c.snapshot.expiresAt = "not a time")));
     render(manager());
-    expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessExpired"))).toBeVisible();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -134,31 +134,39 @@ describe("the device card's chips", () => {
     render(manager());
     expect(vi.getTimerCount()).toBe(0);
     for (const label of [
-      copy.freshnessCurrent,
-      copy.freshnessAging,
-      copy.freshnessStale,
-      copy.freshnessExpired,
+      t("trips.offlineManifestManager.freshnessCurrent"),
+      t("trips.offlineManifestManager.freshnessAging"),
+      t("trips.offlineManifestManager.freshnessStale"),
+      t("trips.offlineManifestManager.freshnessExpired"),
     ])
       expect(screen.queryByText(label)).toBeNull();
+    expect(document.querySelector("summary span:empty.rounded-full")).toBeNull();
     expect(screen.queryByText(/pending/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("link", { name: copy.openOfflineRollCall })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: t("trips.offlineManifestManager.openOfflineRollCall") }),
+    ).toBeNull();
   });
 
   it("counts a single mark waiting to send", () => {
     state(saved((c) => c.events.push(rollCallEvent("pending"))));
     render(manager());
-    expect(screen.getByText(copy.pendingSummaryOne.replace("{count}", "1"))).toBeVisible();
+    expect(
+      screen.getByText(t("trips.offlineManifestManager.pendingSummary", { count: 1 })),
+    ).toBeVisible();
   });
 
   it("counts what waits to send, and nothing when nothing does", () => {
     state(saved((c) => c.events.push(rollCallEvent("pending"), rollCallEvent("pending"))));
     const { unmount } = render(manager());
-    expect(screen.getByText(copy.pendingSummaryOther.replace("{count}", "2"))).toBeVisible();
+    expect(
+      screen.getByText(t("trips.offlineManifestManager.pendingSummary", { count: 2 })),
+    ).toBeVisible();
     unmount();
     state(saved((c) => c.events.push(rollCallEvent("applied"))));
     render(manager());
     expect(screen.queryByText(/pending/)).toBeNull();
+    expect(document.querySelector('summary [role="status"]:empty')).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -166,11 +174,13 @@ describe("the device card's chips", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     state(saved());
     const { unmount } = render(manager());
-    expect(screen.getByText(copy.connectivityOfflineWithCopy)).toBeVisible();
+    expect(
+      screen.getByText(t("trips.offlineManifestManager.connectivityOfflineWithCopy")),
+    ).toBeVisible();
     unmount();
     state(null);
     render(manager());
-    expect(screen.getByText(copy.connectivityOffline)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.connectivityOffline"))).toBeVisible();
   });
 });
 
@@ -179,17 +189,17 @@ describe("a copy that expires while the card is open", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     state(saved((c) => (c.snapshot.expiresAt = new Date(NOW + MINUTE).toISOString())));
     render(manager());
-    expect(screen.getByText(copy.freshnessCurrent)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeVisible();
     clock.now = NOW + MINUTE - 1;
     act(() => {
       vi.advanceTimersByTime(MINUTE - 1);
     });
-    expect(screen.getByText(copy.freshnessCurrent)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeVisible();
     clock.now = NOW + MINUTE;
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessExpired"))).toBeVisible();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -197,13 +207,13 @@ describe("a copy that expires while the card is open", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     state(saved((c) => (c.snapshot.expiresAt = new Date(NOW + 1).toISOString())));
     render(manager());
-    expect(screen.getByText(copy.freshnessCurrent)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeVisible();
     expect(vi.getTimerCount()).toBe(1);
     clock.now = NOW + 1;
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.getByText(copy.freshnessExpired)).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessExpired"))).toBeVisible();
   });
 
   it("never asks a timer to wait longer than a browser can", () => {
@@ -239,7 +249,9 @@ describe("notes taken off marks offline", () => {
       }),
     );
     render(manager());
-    return screen.getByText(copy.reconcileNoteRemoved).closest("[role=status]");
+    return screen
+      .getByText(t("shared.offlineManifest.reconcile.noteRemoved"))
+      .closest("[role=status]");
   }
 
   it("names each mark's checkpoint and whether it still needs review", () => {
@@ -267,30 +279,27 @@ describe("notes taken off marks offline", () => {
     ]);
     const entries = [...(notice?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
     const entry = (subject: string, checkpoint: string, result: string) =>
-      copy.reconcileNoteEntry
-        .replace("{subject}", subject)
-        .replace("{checkpoint}", checkpoint)
-        .replace("{result}", result);
+      t("shared.offlineManifest.reconcile.noteEntry", { subject, checkpoint, result });
     expect(entries).toEqual([
       entry(
-        copy.reconcileNoteDiverReference.replace("{reference}", "0000aaaa"),
-        copy.reconcileCheckpointDeparture,
-        copy.reconcileNoteMarkKept,
+        t("shared.offlineManifest.reconcile.noteDiverReference", { reference: "0000aaaa" }),
+        t("shared.rollCallCheckpoint.departure"),
+        t("shared.offlineManifest.reconcile.noteMarkKept"),
       ),
       entry(
-        copy.reconcileNoteCrewReference.replace("{reference}", "0000bbbb"),
-        copy.reconcileCheckpointAfterDive.replace("{n}", "2"),
-        copy.reconcileNoteMarkNeedsReview,
+        t("shared.offlineManifest.reconcile.noteCrewReference", { reference: "0000bbbb" }),
+        t("shared.rollCallCheckpoint.afterDive", { n: "2" }),
+        t("shared.offlineManifest.reconcile.noteMarkNeedsReview"),
       ),
       entry(
-        copy.reconcileNoteDiverReference.replace("{reference}", "0000aaaa"),
-        copy.reconcileCheckpointAfterDive.replace("{n}", "1"),
-        copy.reconcileNoteMarkNeedsReview,
+        t("shared.offlineManifest.reconcile.noteDiverReference", { reference: "0000aaaa" }),
+        t("shared.rollCallCheckpoint.afterDive", { n: "1" }),
+        t("shared.offlineManifest.reconcile.noteMarkNeedsReview"),
       ),
       entry(
-        copy.reconcileNoteDiverReference.replace("{reference}", "0000aaaa"),
-        copy.reconcileCheckpointAfterDive.replace("{n}", "3"),
-        copy.reconcileNoteMarkKept,
+        t("shared.offlineManifest.reconcile.noteDiverReference", { reference: "0000aaaa" }),
+        t("shared.rollCallCheckpoint.afterDive", { n: "3" }),
+        t("shared.offlineManifest.reconcile.noteMarkKept"),
       ),
     ]);
   });
@@ -298,7 +307,7 @@ describe("notes taken off marks offline", () => {
   it("shows no notice when no note was taken off", () => {
     state(saved((c) => c.events.push(rollCallEvent("applied"))));
     render(manager());
-    expect(screen.queryByText(copy.reconcileNoteRemoved)).toBeNull();
+    expect(screen.queryByText(t("shared.offlineManifest.reconcile.noteRemoved"))).toBeNull();
   });
 });
 
@@ -306,23 +315,26 @@ describe("the card's own controls", () => {
   it("refreshes on request, marked as the crew's own", () => {
     const { refresh } = state(saved());
     render(manager());
-    fireEvent.click(screen.getByRole("button", { name: copy.refreshNowLabel }));
+    fireEvent.click(
+      screen.getByRole("button", { name: t("trips.offlineManifestManager.refreshNowLabel") }),
+    );
     expect(refresh).toHaveBeenCalledWith({ manual: true });
   });
 
   it("says it is refreshing and takes no second press meanwhile", () => {
     state(saved(), { busy: true });
     render(manager());
-    expect(screen.getByRole("button", { name: copy.refreshingLabel })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: t("trips.offlineManifestManager.refreshingLabel") }),
+    ).toBeDisabled();
   });
 
   it("opens the offline roll call for this trip when a copy is saved", () => {
     state(saved());
     render(manager());
-    expect(screen.getByRole("link", { name: copy.openOfflineRollCall })).toHaveAttribute(
-      "href",
-      "/offline-manifest?trip=trip-1",
-    );
+    expect(
+      screen.getByRole("link", { name: t("trips.offlineManifestManager.openOfflineRollCall") }),
+    ).toHaveAttribute("href", "/offline-manifest?trip=trip-1");
   });
 });
 
@@ -332,23 +344,23 @@ describe("device problems lifted into the Deck", () => {
       "an aging copy",
       (c: OfflineManifestEnvelope) =>
         (c.snapshot.savedAt = new Date(NOW - 60 * MINUTE).toISOString()),
-      copy.freshnessAging,
+      t("trips.offlineManifestManager.freshnessAging"),
     ],
     [
       "a stale copy",
       (c: OfflineManifestEnvelope) =>
         (c.snapshot.savedAt = new Date(NOW - 5 * 60 * MINUTE).toISOString()),
-      copy.freshnessStale,
+      t("trips.offlineManifestManager.freshnessStale"),
     ],
     [
       "an expired copy",
       (c: OfflineManifestEnvelope) => (c.snapshot.expiresAt = new Date(NOW).toISOString()),
-      copy.freshnessExpired,
+      t("trips.offlineManifestManager.freshnessExpired"),
     ],
     [
       "a refused change",
       (c: OfflineManifestEnvelope) => c.events.push(rollCallEvent("rejected")),
-      copy.reconcileRejectedOne.replace("{count}", "1"),
+      t("trips.offlineManifestManager.reconcileRejected", { count: 1 }),
     ],
   ])("names %s", async (_, change, words) => {
     state(saved(change));
@@ -368,8 +380,8 @@ describe("device problems lifted into the Deck", () => {
     await waitFor(() =>
       expect(deviceNotice()?.textContent).toBe(
         [
-          copy.pendingSummaryOne.replace("{count}", "1"),
-          copy.freshnessAging,
+          t("trips.offlineManifestManager.pendingSummary", { count: 1 }),
+          t("trips.offlineManifestManager.freshnessAging"),
           "Sync could not reach DiveDay",
         ].join(" · "),
       ),
@@ -377,9 +389,9 @@ describe("device problems lifted into the Deck", () => {
   });
 
   it.each([
-    ["checking the device", copy.checkingDevice],
-    ["saving", copy.savingMessage],
-    ["caught up", copy.reconcileCaughtUp],
+    ["checking the device", t("trips.offlineManifestManager.checkingDevice")],
+    ["saving", t("trips.offlineManifestManager.savingMessage")],
+    ["caught up", t("trips.offlineManifestManager.reconcileCaughtUp")],
   ])("stays silent while the card is only %s", async (_, message) => {
     state(saved(), { message });
     render(inDeck(manager()));

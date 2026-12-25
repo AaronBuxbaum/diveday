@@ -316,6 +316,13 @@ it("requires a second deliberate action before discarding an unresolved observat
     ),
   );
   expect(onReviewEnvelope).toHaveBeenCalledWith(envelope);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    ).toBeEnabled(),
+  );
 });
 
 it("shows the witnessed original person's current name separately from the current roster", async () => {

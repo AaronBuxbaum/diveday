@@ -17,6 +17,7 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   fetchOfflineManifestShopSlug,
   type OfflineManifestEnvelope,
@@ -24,11 +25,8 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { router } from "@/test/client-navigation";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  __resetForTests as forgetSavedOfflineReads,
-  type OfflineManifestSyncCopy,
-  useOfflineManifestSync,
-} from "./use-offline-manifest-sync";
+import { __resetForTests as forgetSavedOfflineReads } from "./save-turn";
+import { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
@@ -54,19 +52,16 @@ vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => {
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
 
-const copy: OfflineManifestSyncCopy = {
-  checkingDevice: "checking",
-  reconcilePendingOne: "one pending",
-  reconcilePendingOther: "{count} pending",
-  reconcileCaughtUp: "caught up",
-  reconcileErrorFallback: "could not reach",
-  reconcileSignIn: "signed out; sign in again",
-  reconcilePaused: "sync paused; use manual roll call",
-  savingMessage: "saving",
-  saveErrorFallback: "save failed",
-  offlineWithSavedCopy: "offline with copy",
-  offlineNoSavedCopy: "offline no copy",
-  refreshNoSignal: "no signal",
+const t = staffTranslator("en-US");
+const words = {
+  reconcilePendingOne: t("trips.offlineManifestManager.reconcilePendingOne", { count: 1 }),
+  reconcileCaughtUp: t("trips.offlineManifestManager.reconcileCaughtUp"),
+  reconcileErrorFallback: t("trips.offlineManifestManager.reconcileErrorFallback"),
+  reconcileSignIn: t("trips.offlineManifestManager.reconcileSignIn"),
+  reconcilePaused: t("shared.offlineManifest.reconcile.syncPaused"),
+  savingMessage: t("trips.offlineManifestManager.savingMessage"),
+  saveErrorFallback: t("trips.offlineManifestManager.saveErrorFallback"),
+  offlineWithSavedCopy: t("trips.offlineManifestManager.offlineWithSavedCopy"),
 };
 
 const payload: OfflineManifestPayload = {
@@ -173,7 +168,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
         copy={{ unconfirmed: "Not checked", confirmed: "Checked" }}
       />,
     );
-    renderHook(() => useOfflineManifestSync(payload, copy));
+    renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(loadOfflineManifest).toHaveBeenCalled());
     expect(router.refresh).not.toHaveBeenCalled();
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
@@ -218,7 +213,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       />
     );
     const freshness = render(view());
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(pending));
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
@@ -227,7 +222,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     freshness.rerender(view(token));
     await waitFor(() => expect(screen.getByText("Checked")).toBeVisible());
     await act(async () => outcome.reject(new OfflineManifestError("sync_unreachable")));
-    await waitFor(() => expect(result.current.message).toBe("could not reach"));
+    await waitFor(() => expect(result.current.message).toBe(words.reconcileErrorFallback));
     expect(screen.getByText("last read completed at 9:42")).toBeVisible();
     expect(result.current.saved?.events).toEqual(pending.events);
     vi.unstubAllGlobals();
@@ -235,7 +230,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
 
   it("refreshes and reconciles on reconnect when no freshness owner is mounted", async () => {
     Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).not.toBeNull());
     Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
     act(() => window.dispatchEvent(new Event("online")));
@@ -271,7 +266,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(initial);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     vi.mocked(loadOfflineManifest).mockResolvedValue(after);
     const channel = channels.find((item) => item.name === "diveday-offline-manifest-changes-v1");
@@ -299,7 +294,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     }
     vi.stubGlobal("BroadcastChannel", TestChannel);
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).not.toBeNull());
     router.refresh.mockClear();
     const channel = channels.find((item) => item.name === "diveday-offline-manifest-changes-v1");
@@ -329,7 +324,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
     const owner = vi.fn(() => true);
     const unsubscribe = subscribeManifestReread(TRIP_ID, owner);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).not.toBeNull());
     act(() => {
       markManifestReadStale(TRIP_ID);
@@ -371,7 +366,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(initial);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     vi.mocked(loadOfflineManifest).mockResolvedValue(after);
     act(() => window.dispatchEvent(new Event("focus")));
@@ -383,11 +378,11 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const oldRead = deferred<OfflineManifestEnvelope | null>();
     const newer = envelope();
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(oldRead.promise).mockResolvedValue(newer);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
     await act(async () => oldRead.resolve(null));
-    await waitFor(() => expect(result.current.message).toBe("offline with copy"));
+    await waitFor(() => expect(result.current.message).toBe(words.offlineWithSavedCopy));
     expect(result.current.saved).toEqual(newer);
   });
 
@@ -410,17 +405,17 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(initial);
     vi.mocked(saveOfflineManifest).mockResolvedValue(initial);
     vi.mocked(syncOfflineManifest).mockReturnValueOnce(oldSync.promise);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     vi.mocked(loadOfflineManifest).mockResolvedValue(newer);
     act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
     await act(async () => oldSync.resolve(initial));
     await waitFor(() => expect(result.current.saved).toEqual(newer));
-    expect(result.current.message).not.toBe("caught up");
+    expect(result.current.message).not.toBe(words.reconcileCaughtUp);
     vi.mocked(syncOfflineManifest).mockResolvedValue(initial);
     act(() => result.current.refresh({ manual: false }));
-    await waitFor(() => expect(result.current.message).toBe("caught up"));
+    await waitFor(() => expect(result.current.message).toBe(words.reconcileCaughtUp));
     expect(router.refresh).toHaveBeenCalled();
   });
 
@@ -444,7 +439,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(pending);
     vi.mocked(saveOfflineManifest).mockResolvedValue(pending);
     vi.mocked(syncOfflineManifest).mockReturnValueOnce(sync.promise);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     router.refresh.mockClear();
     vi.mocked(loadOfflineManifest).mockResolvedValue(settled);
@@ -471,7 +466,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(initial);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     const delayedWorkerRead = deferred<OfflineManifestEnvelope | null>();
     vi.mocked(loadOfflineManifest)
@@ -523,7 +518,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(loadOfflineManifest).mockImplementation(async (id) =>
       id === TRIP_ID ? old : nextRead.promise,
     );
-    const { result, rerender } = renderHook(({ page }) => useOfflineManifestSync(page, copy), {
+    const { result, rerender } = renderHook(({ page }) => useOfflineManifestSync(page, t), {
       initialProps: { page: payload },
     });
     await waitFor(() => expect(result.current.saved).toEqual(old));
@@ -560,7 +555,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(syncOfflineManifest).mockImplementation(async (id) =>
       id === TRIP_ID ? delayedSync.promise : next,
     );
-    const { result, rerender } = renderHook(({ page }) => useOfflineManifestSync(page, copy), {
+    const { result, rerender } = renderHook(({ page }) => useOfflineManifestSync(page, t), {
       initialProps: { page: payload },
     });
     await waitFor(() =>
@@ -595,7 +590,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(initial);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(result.current.saved).toEqual(initial));
     const oldRead = deferred<OfflineManifestEnvelope | null>();
     vi.mocked(loadOfflineManifest).mockReturnValueOnce(oldRead.promise).mockResolvedValue(newer);
@@ -638,8 +633,8 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(before);
     vi.mocked(saveOfflineManifest).mockResolvedValue(before);
     vi.mocked(syncOfflineManifest).mockResolvedValue(after);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("one pending"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
+    await waitFor(() => expect(result.current.message).toBe(words.reconcilePendingOne));
     expect(result.current.saved?.checklistEvents).toEqual(after.checklistEvents);
   });
 
@@ -661,7 +656,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     ];
     vi.mocked(syncOfflineManifest).mockResolvedValue(checklistDiscarded);
 
-    renderHook(() => useOfflineManifestSync(payload, copy));
+    renderHook(() => useOfflineManifestSync(payload, t));
 
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
@@ -670,7 +665,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     // The mount's own reconcile settles; from then on the first sync hangs
     // until the store's deadline gives up on it.
     vi.mocked(syncOfflineManifest).mockResolvedValueOnce(envelope());
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(1));
 
     const hung = deferred<OfflineManifestEnvelope>();
@@ -694,13 +689,13 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
   });
 
   it.each([
-    ["sync_unreachable", "could not reach"],
-    ["sync_paused", "sync paused; use manual roll call"],
+    ["sync_unreachable", words.reconcileErrorFallback],
+    ["sync_paused", words.reconcilePaused],
     ["shop_changed", ""],
-    ["sign_in_required", "signed out; sign in again"],
+    ["sign_in_required", words.reconcileSignIn],
   ] as const)("words a %s sync failure (mobile-dock-04)", async (code, words) => {
     vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError(code));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     await waitFor(() => expect(result.current.message).toBe(words));
   });
@@ -736,7 +731,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
   }
 
   function renderPage(initial: OfflineManifestPayload) {
-    return renderHook(({ page }) => useOfflineManifestSync(page, copy), {
+    return renderHook(({ page }) => useOfflineManifestSync(page, t), {
       initialProps: { page: initial },
     });
   }
@@ -877,11 +872,11 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(1));
 
     act(() => result.current.refresh({ manual: true }));
-    expect(result.current.message).toBe("saving");
+    expect(result.current.message).toBe(words.savingMessage);
     rerender({ page: reread });
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
 
-    await waitFor(() => expect(result.current.message).not.toBe("saving"));
+    await waitFor(() => expect(result.current.message).not.toBe(words.savingMessage));
     expect(result.current.message).toBe("");
     expect(result.current.busy).toBe(false);
   });
@@ -894,7 +889,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
 
     const { result } = renderPage(pagePayload);
 
-    await waitFor(() => expect(result.current.message).toBe("save failed"));
+    await waitFor(() => expect(result.current.message).toBe(words.saveErrorFallback));
     expect(saveOfflineManifest).not.toHaveBeenCalled();
   });
 });

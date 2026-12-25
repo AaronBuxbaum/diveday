@@ -7,13 +7,14 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   claimOfflineManifestSnapshot,
   type OfflineManifestEnvelope,
 } from "@/lib/boarding/offline-manifests";
 import { router } from "@/test/client-navigation";
 import { anOfflineManifestEnvelope, anOfflineRollCallEvent } from "@/test/offline-manifest";
-import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
+import { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 vi.mock("@/features/boarding/offline", () => ({
   subscribeOfflineManifestChanges: () => () => {},
@@ -31,20 +32,7 @@ vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => ({
 }));
 
 const base = anOfflineManifestEnvelope();
-const copy: OfflineManifestSyncCopy = {
-  checkingDevice: "checking",
-  reconcilePendingOne: "one pending",
-  reconcilePendingOther: "{count} pending",
-  reconcileCaughtUp: "caught up",
-  reconcileErrorFallback: "could not reach",
-  reconcileSignIn: "signed out; sign in again",
-  reconcilePaused: "sync paused",
-  savingMessage: "saving",
-  saveErrorFallback: "save failed",
-  offlineWithSavedCopy: "offline with copy",
-  offlineNoSavedCopy: "offline no copy",
-  refreshNoSignal: "no signal",
-};
+const t = staffTranslator("en-US");
 
 const holding = (...marks: ("pending" | "applied")[]): OfflineManifestEnvelope => ({
   ...base,
@@ -69,7 +57,7 @@ it("re-reads the page when one of two marks lands and the phone woke while they 
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(saveOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(syncOfflineManifest).mockReturnValue(sending.promise);
-  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, copy));
+  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, t));
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   act(() => window.dispatchEvent(new Event("focus")));
   await act(async () => {});
@@ -84,7 +72,7 @@ it("leaves the page alone when the phone wakes to the same marks still waiting",
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(saveOfflineManifest).mockResolvedValue(holding("pending", "pending"));
   vi.mocked(syncOfflineManifest).mockReturnValue(new Promise(() => {}));
-  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, copy));
+  const { result } = renderHook(() => useOfflineManifestSync(base.snapshot, t));
   await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
   const shown = result.current.saved;
   vi.mocked(loadOfflineManifest).mockResolvedValue(holding("pending", "pending"));

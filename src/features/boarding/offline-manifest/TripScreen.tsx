@@ -1,6 +1,5 @@
-import { type ComponentProps, type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { BoatSafetyNotices } from "@/components/BoatSafetyNotices";
-import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { ScreenNotPrinted } from "@/components/paper/ScreenNotPrinted";
 import { RollCallTouchCue } from "@/components/RollCallTouchCue";
@@ -21,6 +20,7 @@ import { OfflineArrivalRefusals } from "./ArrivalRefusals";
 import { OfflineChecklist, OfflineSnags } from "./Checklist";
 import { OfflineCheckpointNav } from "./CheckpointNav";
 import { OfflineCounter } from "./Counter";
+import { OfflineEmergencyReference } from "./EmergencyReference";
 import { OfflineManifestSheet } from "./ManifestSheet";
 import { MissingRollCallRefusals } from "./MissingRollCallRefusals";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
@@ -57,14 +57,145 @@ function OfflineCrewAttention({
   );
 }
 
-// length-ok: over the limit when the rule was set
+function TripAttention({
+  view,
+  controls,
+  priorMissing,
+}: {
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+  priorMissing: boolean;
+}) {
+  return (
+    <>
+      {view.overTotalPersons || priorMissing ? (
+        <OfflineDeckSafety view={view} controls={controls} />
+      ) : null}
+      <OfflineCrewAttention view={view} controls={controls} />
+      <RollCallConflicts view={view} controls={controls} />
+      <MissingRollCallRefusals view={view} controls={controls} />
+    </>
+  );
+}
+
+function MeetingDayField({
+  view,
+  controls,
+}: {
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+}) {
+  const { t } = controls;
+  const { rollCallMeetingDays, shop } = view.envelope.snapshot;
+  if (!rollCallMeetingDays || rollCallMeetingDays.length <= 1) return null;
+  return (
+    <Field label={t("manifest.conflicts.meetingDay")} htmlFor="offline-meeting-day">
+      <select
+        id="offline-meeting-day"
+        className={controlClass}
+        value={controls.selectedMeetingDay}
+        onChange={(event) => controls.setMeetingDay?.(Number(event.target.value))}
+      >
+        {rollCallMeetingDays.map((day, index) => (
+          <option key={day.startsAt} value={index}>
+            {cachedFormatter("date", Intl.DateTimeFormat, controls.locale, {
+              dateStyle: "full",
+              timeZone: shop.timezone,
+            }).format(new Date(day.startsAt))}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function TripDetails({
+  view,
+  controls,
+  tripId,
+  noteLossMessage,
+  onPaper,
+}: {
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+  tripId: string;
+  noteLossMessage: string;
+  onPaper: () => void;
+}) {
+  const { envelope } = view;
+  const { t } = controls;
+  return (
+    <>
+      <OfflineTripHeader view={view} controls={controls} />
+      <MeetingDayField view={view} controls={controls} />
+      {noteLossMessage ? (
+        <p
+          className={`${OFFLINE_NOTICE_CLASS} mt-3 border-warning/40 bg-warning/10 text-pretty`}
+          role="status"
+          aria-live="polite"
+        >
+          <StatusMessage message={noteLossMessage} />
+        </p>
+      ) : null}
+      <a
+        href="#offline-roll-call-context"
+        className={buttonClass({ variant: "link", flush: true, className: "mt-2" })}
+      >
+        {t("shared.offlineManifest.single.rollCallJump")}
+      </a>
+      {view.expired ? null : (
+        <p className="mt-2">
+          <button
+            type="button"
+            onClick={onPaper}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("shared.offlineManifest.sheet.door")}
+          </button>
+        </p>
+      )}
+
+      {/* Above the roster: the numbers reached for while somebody is bent. Rides in the snapshot. */}
+      <section id="offline-emergency-reference" tabIndex={-1} className="scroll-mt-24">
+        <OfflineEmergencyReference
+          t={t}
+          className="mt-6"
+          reference={envelope.snapshot.shop.emergencyReference}
+        />
+      </section>
+
+      {/* Opt-in by presence; above the checkpoint switcher because the check happens once. */}
+      {/* Words, not codes: nothing here can word them. */}
+      {envelope.snapshot.boatSafety ? (
+        <BoatSafetyNotices className="mt-6" {...envelope.snapshot.boatSafety} />
+      ) : null}
+      <OfflineSnags view={view} />
+      <OfflineChecklist view={view} controls={controls} />
+
+      {/*
+        The desk with no signal (ADR 20260907-the-counter-survives-offline): a separate list from the roll
+        call, because arrived and aboard are different questions.
+      */}
+      <OfflineCounter view={view} controls={controls} />
+      <OfflineArrivalRefusals view={view} controls={controls} />
+
+      <section id="offline-roll-call-context" tabIndex={-1} className="scroll-mt-24">
+        <OfflineCheckpointNav view={view} controls={controls} />
+
+        <RollCallConflicts view={view} controls={controls} />
+      </section>
+
+      <OfflineTripFoot view={view} controls={controls} tripId={tripId} />
+    </>
+  );
+}
+
 export function OfflineTripScreen({
   view,
   controls,
   tripId,
   foreignPendingChanges,
   noteLossMessage,
-  shellVersionCopy,
   discardNotice,
   reconcile,
 }: {
@@ -73,14 +204,20 @@ export function OfflineTripScreen({
   tripId: string;
   foreignPendingChanges: boolean;
   noteLossMessage: string;
-  shellVersionCopy: ComponentProps<typeof OfflineShellVersionBanner>["copy"];
   discardNotice: ReactNode;
   reconcile: () => Promise<void>;
 }) {
-  const { envelope } = view;
   const { t } = controls;
   const openedGap = view.previousGaps.get(view.checkpoint);
   const priorMissing = openedGap?.kind === "unmarked" && openedGap.missing > 0;
+  const needsAttention =
+    view.overTotalPersons ||
+    priorMissing ||
+    hasRollCallConflict(view) ||
+    view.crewMissing ||
+    view.rejected > 0 ||
+    view.completeness.crewReason === "crew_none_assigned" ||
+    view.completeness.crewReason === "crew_none_aboard";
   // The paper is a state of this page, never the URL: no network to navigate on. Never for an expired
   // copy; the sheet re-checks the clock at every print.
   const [paper, setPaper] = useState<{ origin: string } | null>(null);
@@ -109,7 +246,7 @@ export function OfflineTripScreen({
       <main data-roll-call-surface className="boat-mode w-full flex-1 bg-background">
         <div className="mx-auto w-full max-w-3xl px-4 py-2 sm:px-6">
           <PullToRefresh onRefresh={reconcile}>
-            <OfflineShellVersionBanner copy={shellVersionCopy} />
+            <OfflineShellVersionBanner t={t} />
             {discardNotice}
             {foreignPendingChanges ? (
               <p
@@ -129,115 +266,18 @@ export function OfflineTripScreen({
               view={view}
               controls={controls}
               attention={
-                view.overTotalPersons ||
-                priorMissing ||
-                hasRollCallConflict(view) ||
-                view.crewMissing ||
-                view.rejected > 0 ||
-                view.completeness.crewReason === "crew_none_assigned" ||
-                view.completeness.crewReason === "crew_none_aboard" ? (
-                  <>
-                    {view.overTotalPersons || priorMissing ? (
-                      <OfflineDeckSafety view={view} controls={controls} />
-                    ) : null}
-                    <OfflineCrewAttention view={view} controls={controls} />
-                    <RollCallConflicts view={view} controls={controls} />
-                    <MissingRollCallRefusals view={view} controls={controls} />
-                  </>
+                needsAttention ? (
+                  <TripAttention view={view} controls={controls} priorMissing={priorMissing} />
                 ) : undefined
               }
               details={
-                <>
-                  <OfflineTripHeader view={view} controls={controls} />
-                  {envelope.snapshot.rollCallMeetingDays &&
-                  envelope.snapshot.rollCallMeetingDays.length > 1 ? (
-                    <Field label={t("manifest.conflicts.meetingDay")} htmlFor="offline-meeting-day">
-                      <select
-                        id="offline-meeting-day"
-                        className={controlClass}
-                        value={controls.selectedMeetingDay}
-                        onChange={(event) => controls.setMeetingDay?.(Number(event.target.value))}
-                      >
-                        {envelope.snapshot.rollCallMeetingDays?.map((day, index) => (
-                          <option key={day.startsAt} value={index}>
-                            {cachedFormatter("date", Intl.DateTimeFormat, controls.locale, {
-                              dateStyle: "full",
-                              timeZone: envelope.snapshot.shop.timezone,
-                            }).format(new Date(day.startsAt))}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                  ) : null}
-                  {noteLossMessage ? (
-                    <p
-                      className={`${OFFLINE_NOTICE_CLASS} mt-3 border-warning/40 bg-warning/10 text-pretty`}
-                      role="status"
-                      aria-live="polite"
-                    >
-                      <StatusMessage message={noteLossMessage} />
-                    </p>
-                  ) : null}
-                  <a
-                    href="#offline-roll-call-context"
-                    className={buttonClass({ variant: "link", flush: true, className: "mt-2" })}
-                  >
-                    {t("shared.offlineManifest.single.rollCallJump")}
-                  </a>
-                  {view.expired ? null : (
-                    <p className="mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setPaper({ origin: window.location.origin })}
-                        className={buttonClass({ variant: "secondary", size: "sm" })}
-                      >
-                        {t("shared.offlineManifest.sheet.door")}
-                      </button>
-                    </p>
-                  )}
-
-                  {/* Above the roster: the numbers reached for while somebody is bent. Rides in the snapshot. */}
-                  <section id="offline-emergency-reference" tabIndex={-1} className="scroll-mt-24">
-                    <EmergencyReferenceCard
-                      className="mt-6"
-                      reference={envelope.snapshot.shop.emergencyReference}
-                      copy={{
-                        heading: t("manifest.emergency.heading"),
-                        empty: t("manifest.emergency.empty"),
-                        vesselLabel: t("manifest.emergency.vesselLabel"),
-                        callSignLabel: t("manifest.emergency.callSignLabel"),
-                        mmsiLabel: t("manifest.emergency.mmsiLabel"),
-                        workingChannelLabel: t("manifest.emergency.workingChannelLabel"),
-                        distressChannel: t("manifest.emergency.distressChannel"),
-                        shoreContactLabel: t("manifest.emergency.shoreContactLabel"),
-                        planLabel: t("manifest.emergency.planLabel"),
-                      }}
-                    />
-                  </section>
-
-                  {/* Opt-in by presence; above the checkpoint switcher because the check happens once. */}
-                  {/* Words, not codes: nothing here can word them. */}
-                  {envelope.snapshot.boatSafety ? (
-                    <BoatSafetyNotices className="mt-6" {...envelope.snapshot.boatSafety} />
-                  ) : null}
-                  <OfflineSnags view={view} />
-                  <OfflineChecklist view={view} controls={controls} />
-
-                  {/*
-                    The desk with no signal (ADR 20260907-the-counter-survives-offline): a separate list from the roll
-                    call, because arrived and aboard are different questions.
-                  */}
-                  <OfflineCounter view={view} controls={controls} />
-                  <OfflineArrivalRefusals view={view} controls={controls} />
-
-                  <section id="offline-roll-call-context" tabIndex={-1} className="scroll-mt-24">
-                    <OfflineCheckpointNav view={view} controls={controls} />
-
-                    <RollCallConflicts view={view} controls={controls} />
-                  </section>
-
-                  <OfflineTripFoot view={view} controls={controls} tripId={tripId} />
-                </>
+                <TripDetails
+                  view={view}
+                  controls={controls}
+                  tripId={tripId}
+                  noteLossMessage={noteLossMessage}
+                  onPaper={() => setPaper({ origin: window.location.origin })}
+                />
               }
             />
           </PullToRefresh>

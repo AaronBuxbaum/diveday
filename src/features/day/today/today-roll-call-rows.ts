@@ -146,12 +146,9 @@ function crewClashStandings(ctx: TodayRowsContext) {
 function pushCrewClashRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { rollCallGaps, crewClashState } = ctx.wave;
-  const latestOpenAfterDiveCount = Math.max(
-    0,
-    ...rollCallGaps
-      .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
-      .map((gap) => gap.endsAt.getTime()),
-  );
+  const openAfterDiveCounts = rollCallGaps
+    .filter((gap) => gap.diveNumber >= 1 && !gap.stale)
+    .map((gap) => gap.endsAt.getTime());
   const standings = crewClashStandings(ctx);
   // Said once, on the earlier departure, naming the other (`sayEachClashOnce`). The later drops it only when the earlier is saying it.
   const startOrder = inClockOrder(crewClashState.departures, ctx).map((trip) => trip.id);
@@ -188,7 +185,7 @@ function pushCrewClashRows(actions: TodayAction[], ctx: TodayRowsContext): void 
         ),
         actionLabel: openRollCallActionText(t),
         href: `/shop/${shopSlug}/trips/${trip.id}/manifest`,
-        dueAt: new Date(Math.max(returns, latestOpenAfterDiveCount)),
+        dueAt: new Date(Math.max(returns, ...openAfterDiveCounts)),
       });
     }
     if (ahead.length > 0) {

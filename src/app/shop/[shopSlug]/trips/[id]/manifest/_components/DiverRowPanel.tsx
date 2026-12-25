@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { MedicalAlertReader } from "@/app/shop/[shopSlug]/_components/MedicalAlertReader";
 import { PrivateNoteForm } from "@/components/PrivateNoteForm";
 import { Badge } from "@/components/ui/badge";
 import { StatusMark } from "@/components/ui/StatusMark";
-import { MedicalAlertReveal } from "@/features/boarding/medical-alert-reveal";
 import { presenceText } from "@/i18n/presence-labels";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -112,7 +112,7 @@ export function DiverRowPanel({
           <h3 className="text-base font-semibold text-primary">
             {t("manifest.medicalAlertHeading")}
           </h3>
-          <MedicalAlertReveal
+          <MedicalAlertReader
             {...medicalAlertView({
               show: showMedicalAlert?.(diver.bookingId),
               emergencyShow: emergencyShowMedicalAlert?.(diver.bookingId),

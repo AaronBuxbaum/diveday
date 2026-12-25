@@ -22,58 +22,11 @@ import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
+import { OfflineManifestManager } from "./OfflineManifestManager";
 import "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 
-const copy: OfflineManifestManagerCopy = {
-  checkingDevice: "Checking this device…",
-  reconcileRejectedOne: "1 change needs a look.",
-  reconcileRejectedOther: "{count} changes need a look.",
-  reconcilePendingOne: "1 change waiting to send.",
-  reconcilePendingOther: "{count} changes waiting to send.",
-  reconcileCaughtUp: "Everything’s sent.",
-  reconcileNoteRemoved:
-    "Notes typed offline were taken off these marks. The marks stay. Check them on the live list.",
-  reconcileNoteEntry: "{subject} · {checkpoint} · {result}",
-  reconcileNoteDiverReference: "Diver record {reference}",
-  reconcileNoteCrewReference: "Crew record {reference}",
-  reconcileNoteChecklistReference: "Checklist item {reference}",
-  reconcileNoteMarkKept: "mark kept",
-  reconcileNoteMarkNeedsReview: "mark needs review",
-  reconcileCheckpointDeparture: "Before departure",
-  reconcileCheckpointAfterDive: "After dive {n}",
-  reconcileChecklistLocation: "Pre-departure checklist",
-  reconcileErrorFallback:
-    "Couldn’t reach DiveDay. Your changes are saved on this phone. Open DiveDay when you have signal to send them.",
-  reconcileSignIn: "You’re signed out. Sign in again to send the roll call saved on this phone.",
-  reconcilePaused:
-    "Sending is paused. Keep this phone, and call the roll on paper until the shop says it’s fixed.",
-  savingMessage: "Saving the latest manifest to this device…",
-  saveErrorFallback:
-    "This device couldn’t save the manifest. It’ll try again once you have signal.",
-  offlineWithSavedCopy: "Offline. Showing the last saved copy.",
-  offlineNoSavedCopy: "No offline copy on this device yet.",
-  refreshNoSignal: "No signal. Showing the last saved copy.",
-  heading: "Offline safety copy",
-  body: "This device keeps an offline copy of the manifest up to date automatically while you have signal. Roll call keeps working offline, and every change is double-checked against the live manifest once you’re back.",
-  connectivityOfflineWithCopy: "No signal · device copy",
-  connectivityOffline: "No signal",
-  connectivityOnline: "Online",
-  connectivityOnlineTitle: "This device is online.",
-  connectivityOfflineTitle: "This device has no connection right now.",
-  freshnessCurrent: "Recently saved copy",
-  freshnessAging: "Aging copy",
-  freshnessStale: "Stale copy",
-  freshnessExpired: "Expired copy",
-  pendingSummaryOne: "1 offline change pending",
-  pendingSummaryOther: "{count} offline changes pending",
-  savedSummary: "Saved {date} · {pending} waiting to send · {rejected} need a look",
-  refreshingLabel: "Refreshing…",
-  refreshNowLabel: "Refresh now",
-  groupHeading: "On this phone",
-  openOfflineRollCall: "Open offline roll call",
-};
+const t = staffTranslator("en-US");
 
 // A stable object, not a fresh one per call — real Next.js useRouter()
 // returns the same router reference across renders; a fresh object per call
@@ -235,8 +188,8 @@ describe("OfflineManifestManager", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(queued);
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
-    const summary = screen.getByText(copy.groupHeading).closest("summary");
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
+    const summary = screen.getByText(t("manifest.onThisPhone")).closest("summary");
     if (!summary) throw new Error("missing device summary");
     await waitFor(() =>
       expect(within(summary).getByText("3 offline changes pending")).toBeVisible(),
@@ -277,13 +230,14 @@ describe("OfflineManifestManager", () => {
       },
     ];
     vi.mocked(loadOfflineManifest).mockResolvedValue(rejected);
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("2 changes need a look");
-    expect(within(alert).getByRole("link", { name: copy.openOfflineRollCall })).toHaveAttribute(
-      "href",
-      `/offline-manifest?trip=${TRIP_ID}`,
-    );
+    expect(
+      within(alert).getByRole("link", {
+        name: t("trips.offlineManifestManager.openOfflineRollCall"),
+      }),
+    ).toHaveAttribute("href", `/offline-manifest?trip=${TRIP_ID}`);
   });
 
   it("coalesces overlapping reconcile triggers into one serialized follow-up instead of firing them concurrently", async () => {
@@ -294,7 +248,7 @@ describe("OfflineManifestManager", () => {
     // Mount's own save+reconcile settles immediately.
     vi.mocked(syncOfflineManifest).mockResolvedValueOnce(envelope());
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(1));
 
     // From here on, every call hangs until resolved by hand — standing in
@@ -354,10 +308,12 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockResolvedValue(withRejection);
     vi.mocked(syncOfflineManifest).mockResolvedValue(withRejection);
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(copy.reconcileRejectedOne);
+    expect(alert).toHaveTextContent(
+      t("trips.offlineManifestManager.reconcileRejected", { count: 1 }),
+    );
     // Pinned over the page rather than sitting inside the card it came from.
     expect(alert.closest("section")).toBeNull();
   });
@@ -413,7 +369,7 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockResolvedValue(withDiscardedNote);
     vi.mocked(syncOfflineManifest).mockResolvedValue(withDiscardedNote);
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
 
     expect(
       await screen.findByText("Diver record 22222222 · After dive 1 · mark kept"),
@@ -426,7 +382,9 @@ describe("OfflineManifestManager", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("ERASED NOTE TEXT MUST NOT APPEAR")).not.toBeInTheDocument();
     expect(screen.queryByText("ERASED CHECKLIST NOTE MUST NOT APPEAR")).not.toBeInTheDocument();
-    expect(screen.getByText(copy.reconcileNoteRemoved).closest("details")).toBeNull();
+    expect(
+      screen.getByText(t("shared.offlineManifest.reconcile.noteRemoved")).closest("details"),
+    ).toBeNull();
   });
 
   it("keeps a checklist-only note loss notice visible outside the collapsed disclosure", async () => {
@@ -453,9 +411,9 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(saved);
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
 
-    const notice = await screen.findByText(copy.reconcileNoteRemoved);
+    const notice = await screen.findByText(t("shared.offlineManifest.reconcile.noteRemoved"));
     expect(notice).toBeVisible();
     expect(notice.closest("details")).toBeNull();
     expect(
@@ -491,7 +449,7 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValue(saved);
 
-    render(<OfflineManifestManager payload={anonymizedPayload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={anonymizedPayload} locale="en-US" />);
 
     expect(
       await screen.findByText("Diver record 22222222 · After dive 1 · mark kept"),
@@ -512,7 +470,7 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockResolvedValue(saved);
     vi.mocked(syncOfflineManifest).mockResolvedValueOnce(saved);
 
-    render(<OfflineManifestManager payload={payload} locale="es-ES" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="es-ES" />);
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(1));
 
     const expected = new Intl.DateTimeFormat("es-ES", {
@@ -535,12 +493,12 @@ describe("OfflineManifestManager", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
 
     render(
-      <OfflineManifestManager payload={payload} locale="en-US" copy={copy}>
+      <OfflineManifestManager t={t} payload={payload} locale="en-US">
         <div data-testid="device-settings">Device settings</div>
       </OfflineManifestManager>,
     );
 
-    const heading = await screen.findByRole("heading", { name: "On this phone" });
+    const heading = await screen.findByRole("heading", { name: t("manifest.onThisPhone") });
     const disclosure = heading.closest("details");
     expect(disclosure).not.toBeNull();
     expect(instance(disclosure, HTMLDetailsElement).open).toBe(false);
@@ -570,9 +528,9 @@ describe("OfflineManifestManager", () => {
     setOnline(false);
     vi.mocked(loadOfflineManifest).mockResolvedValue(envelope());
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
 
-    const heading = await screen.findByRole("heading", { name: "On this phone" });
+    const heading = await screen.findByRole("heading", { name: t("manifest.onThisPhone") });
     const summary = heading.closest("summary");
     expect(summary).toHaveClass(PANEL_INNER_RADIUS, "[[open]>&]:rounded-b-none");
     for (const token of cardSummaryClass().split(" ")) expect(summary).toHaveClass(token);
@@ -594,23 +552,23 @@ describe("OfflineManifestManager", () => {
     vi.mocked(saveOfflineManifest).mockReturnValue(save.promise);
     vi.mocked(syncOfflineManifest).mockResolvedValue(envelope());
 
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
-    const card = (await screen.findByRole("heading", { name: "On this phone" })).closest(
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
+    const card = (await screen.findByRole("heading", { name: t("manifest.onThisPhone") })).closest(
       "[data-offline-copy]",
     );
     expect(card).toHaveAttribute("data-offline-copy", "pending");
-    expect(screen.queryByText("Recently saved copy")).toBeNull();
+    expect(screen.queryByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeNull();
 
     save.resolve(envelope());
     await waitFor(() => expect(card).toHaveAttribute("data-offline-copy", "settled"));
-    expect(screen.getByText("Recently saved copy")).toBeVisible();
+    expect(screen.getByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeVisible();
   });
 
   it("settles at once when there is no signal to save over", async () => {
     setOnline(false);
     vi.mocked(loadOfflineManifest).mockResolvedValue(envelope());
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
-    const card = (await screen.findByRole("heading", { name: "On this phone" })).closest(
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
+    const card = (await screen.findByRole("heading", { name: t("manifest.onThisPhone") })).closest(
       "[data-offline-copy]",
     );
     await waitFor(() => expect(card).toHaveAttribute("data-offline-copy", "settled"));
@@ -621,9 +579,11 @@ describe("OfflineManifestManager", () => {
     const saved = envelope();
     saved.snapshot.expiresAt = new Date(nowMs() - 1).toISOString();
     vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
-    render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
-    expect(await screen.findByText("Expired copy")).toBeVisible();
-    expect(screen.queryByText("Recently saved copy")).toBeNull();
+    render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
+    expect(
+      await screen.findByText(t("trips.offlineManifestManager.freshnessExpired")),
+    ).toBeVisible();
+    expect(screen.queryByText(t("trips.offlineManifestManager.freshnessCurrent"))).toBeNull();
   });
 
   it.each([
@@ -645,8 +605,10 @@ describe("OfflineManifestManager", () => {
       }));
       vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
       await loadLiveDeckWords();
-      render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
-      expect(await screen.findByText("Recently saved copy")).toBeInTheDocument();
+      render(<OfflineManifestManager t={t} payload={payload} locale="en-US" />);
+      expect(
+        await screen.findByText(t("trips.offlineManifestManager.freshnessCurrent")),
+      ).toBeInTheDocument();
       const line = screen.queryByText(
         staffTranslator("en-US")("manifest.medicalAlertsOnThisPhone"),
       );

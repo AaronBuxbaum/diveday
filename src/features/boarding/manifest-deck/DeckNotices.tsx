@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
 import { buttonClass } from "@/components/ui/button";
-import { offlineStoragePersistence } from "@/features/boarding/offline";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 import { isHeldSeat } from "@/lib/bookings/held-seat";
@@ -18,6 +17,7 @@ import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompre
 import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import type { OfflineTripControls } from "./controls";
 import { StatusMessage } from "./StatusMessage";
+import { storageRefusal } from "./storage-refusal";
 import type { OfflineTripView } from "./trip-view";
 
 export function OfflineDeckSafety({
@@ -209,13 +209,8 @@ export function OfflineDeckDelivery({
 
 /** Said only when the device refused to keep the saved boats; unreadable storage says nothing. */
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
-  const [refused, setRefused] = useState(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    void offlineStoragePersistence()
-      .then((answer) => setRefused(answer === "refused"))
-      .catch(() => {});
-  }, []);
+  const [refusal] = useState(storageRefusal);
+  const refused = useSyncExternalStore(refusal.subscribe, refusal.refused, refusal.refused);
   return refused ? (
     <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>
   ) : null;

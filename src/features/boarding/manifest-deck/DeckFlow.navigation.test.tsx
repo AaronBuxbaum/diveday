@@ -429,3 +429,41 @@ describe("an observation time", () => {
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent("-|-");
   });
 });
+
+function HoldProbe() {
+  return <output aria-label="record hold">{useDeckMutation()?.held ? "held" : "free"}</output>;
+}
+
+describe("the open person's own controls", () => {
+  it("shows the standing line only for somebody who has one", () => {
+    const { container } = deck([person("maya", "Maya Ruiz", { status: "Running late" }), jordan()]);
+    click(t("manifest.deck.start"));
+    expect(screen.getByText("Running late")).toBeVisible();
+    click(t("manifest.deck.later"));
+    expect(shown()).toBe("Jordan Lee");
+    expect(container.querySelector("p:empty")).toBeNull();
+  });
+
+  it("opens the details from a receipt that needs review", () => {
+    deck([person("maya", "Maya Ruiz", { requiresReview: true }), jordan()]);
+    click(t("manifest.deck.start"));
+    click("Save maya boarded");
+    expect(screen.queryByText("Maya Ruiz details")).toBeNull();
+    click(t("manifest.deck.review"));
+    expect(screen.getByText("Maya Ruiz details")).toBeVisible();
+  });
+
+  it("holds the next record after a receipt, and not after Later", () => {
+    const people = [maya(), person("jordan", "Jordan Lee", { record: <HoldProbe /> })];
+    deck(people);
+    click(t("manifest.deck.start"));
+    click(t("manifest.deck.later"));
+    expect(screen.getByLabelText("record hold")).toHaveTextContent("free");
+    cleanup();
+    deck(people);
+    click(t("manifest.deck.start"));
+    click("Save maya boarded");
+    click(t("manifest.deck.next"));
+    expect(screen.getByLabelText("record hold")).toHaveTextContent("held");
+  });
+});

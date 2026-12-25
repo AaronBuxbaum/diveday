@@ -9,6 +9,7 @@ import {
   canRecordOfflineCrewStatus,
   type OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { offlineTripView } from "./trip-view";
@@ -21,6 +22,34 @@ describe("offlineTripView", () => {
     expect(trip.boarded).toBe(0);
     expect(trip.rollCallComplete).toBe(false);
     expect(trip.missingDivers.map((entry) => entry.bookingId)).toEqual(["b-priya", "b-marcus"]);
+  });
+});
+
+describe("offlineTripView — the counter", () => {
+  it.each([
+    ["lists its seats until the boat leaves", 60 * MINUTE_MS, false, ["b-priya", "b-marcus"]],
+    ["lists nobody once the boat has gone", -24 * 60 * MINUTE_MS, true, []],
+  ])("%s", (_, untilStart, over, seats) => {
+    const copy = savedCopy();
+    const [manifest] = copy.snapshot.manifests;
+    manifest.trip.startsAt = new Date(nowMs() + untilStart).toISOString();
+    const trip = offlineTripView(withSavedEnvelope(copy), "departure");
+    expect(trip?.counterOver).toBe(over);
+    expect(trip?.counterSeats.map((seat) => seat.diver.bookingId)).toEqual(seats);
+  });
+
+  it("sinks a finished seat below the ones still to serve", () => {
+    const copy = savedCopy();
+    const [manifest] = copy.snapshot.manifests;
+    manifest.trip.startsAt = new Date(nowMs() + 60 * MINUTE_MS).toISOString();
+    const [first] = manifest.divers;
+    if (!first) throw new Error("diver missing");
+    first.notHere = true;
+    const trip = offlineTripView(withSavedEnvelope(copy), "departure");
+    expect(trip?.counterSeats.map((seat) => [seat.diver.bookingId, seat.done])).toEqual([
+      ["b-marcus", false],
+      ["b-priya", true],
+    ]);
   });
 });
 
