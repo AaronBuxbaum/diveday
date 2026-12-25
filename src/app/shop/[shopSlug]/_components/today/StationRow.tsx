@@ -1,4 +1,3 @@
-import { type WaiverSendCopy, waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckRow";
 import { OfferSeat } from "@/app/shop/[shopSlug]/trips/[id]/_components/OfferSeat";
 import { offeredAgoText } from "@/app/shop/[shopSlug]/trips/[id]/_components/offered-ago-text";
@@ -34,7 +33,6 @@ const OFFER_WORDS = [
 export type RowControls = {
   shopSlug: string;
   shopName: string;
-  waiverCopy: WaiverSendCopy;
   locale: string;
   timeZone: string;
   /** The signed-in staffer: the "working it" tap is never offered about them. */
@@ -52,7 +50,6 @@ export function rowControls(
   const { t } = base;
   return {
     ...base,
-    waiverCopy: waiverSendCopy(t),
   };
 }
 
@@ -129,7 +126,6 @@ export function StationRow({
       surface="today"
       bookingIds={action.waiver.bookingIds}
       label={action.actionLabel}
-      copy={controls.waiverCopy}
     />
   ) : action.resend ? (
     <ResendConfirmationControl bookingIds={action.resend.bookingIds} label={action.actionLabel} />

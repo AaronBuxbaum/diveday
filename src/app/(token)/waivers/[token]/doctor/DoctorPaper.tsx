@@ -1,20 +1,13 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useActionState, useContext } from "react";
 import type { DoctorAnswersState } from "./doctor-core";
 
-/**
- * What the unlock settled: the answers once the diver's date of birth matched,
- * or the whole questionnaire when there was nothing to unlock.
- */
-export type RevealedAnswers = Extract<DoctorAnswersState, { status: "open" } | { status: "whole" }>;
+const LOCKED: DoctorAnswersState = { status: "locked" };
 
-type Revealed = {
-  answers: RevealedAnswers | null;
-  reveal: (answers: RevealedAnswers) => void;
-};
+type Unlock = { state: DoctorAnswersState; submit: (formData: FormData) => void };
 
-const RevealedContext = createContext<Revealed | null>(null);
+const UnlockContext = createContext<Unlock>({ state: LOCKED, submit: () => {} });
 
 /**
  * **What the doctor's sheet may print**: the answers the diver
@@ -22,25 +15,25 @@ const RevealedContext = createContext<Revealed | null>(null);
  *
  * The server never renders an answer (security review of layer r5-3, F1), so
  * the sheet cannot be drawn with them either: it is drawn without, and this
- * hands it the unlock's result once `DoctorAnswers` has one. The answers live
+ * holds the unlock's result for it and for `DoctorAnswers` alike. The answers live
  * in this render only, exactly as on screen: a reload, a forwarded link or a
  * second tab prints the sheet that says they are not included.
  */
-export function DoctorPaper({ children }: { children: ReactNode }) {
-  const [answers, setAnswers] = useState<RevealedAnswers | null>(null);
-  return (
-    <RevealedContext.Provider value={{ answers, reveal: setAnswers }}>
-      {children}
-    </RevealedContext.Provider>
-  );
+export function DoctorPaper({
+  action,
+  children,
+}: {
+  /** The unlock, bound by the page to its own door's credential. */
+  action: (previous: DoctorAnswersState, formData: FormData) => Promise<DoctorAnswersState>;
+  children: ReactNode;
+}) {
+  const [state, submit] = useActionState(action, LOCKED);
+  return <UnlockContext.Provider value={{ state, submit }}>{children}</UnlockContext.Provider>;
 }
 
-/** Hands the sheet what the unlock settled; a no-op outside a {@link DoctorPaper}. */
-export function useRevealAnswers(): (answers: RevealedAnswers) => void {
-  return useContext(RevealedContext)?.reveal ?? noop;
+export function useDoctorUnlock(): Unlock {
+  return useContext(UnlockContext);
 }
-
-function noop() {}
 
 /**
  * **The answers on the doctor's sheet**: the unlocked prompts, in the order the unlock returned
@@ -56,11 +49,11 @@ export function SheetAnswers({
   whole: string;
   note: string;
 }) {
-  const answers = useContext(RevealedContext)?.answers ?? null;
-  if (answers?.status === "whole") {
+  const { state: answers } = useDoctorUnlock();
+  if (answers.status === "whole") {
     return <p className="mt-2 text-sm">{whole}</p>;
   }
-  if (!answers) {
+  if (answers.status !== "open") {
     return (
       <p className="mt-2 text-sm text-muted" data-testid="doctor-sheet-answers-omitted">
         {omitted}

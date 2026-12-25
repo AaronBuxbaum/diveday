@@ -7,7 +7,7 @@
  * `pnpm check:repo architecture` enforces that. See ./README.md for the contract.
  */
 
-export { type FeedLabels, feedDocument } from "./feed-document";
+export { type FeedLabels, feedDocument, feedLabels } from "./feed-document";
 export {
   type FeedScope,
   issueCalendarFeed,

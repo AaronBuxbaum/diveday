@@ -1,3 +1,4 @@
+import { runLaterWithoutHoldingExit } from "@/lib/platform/deadline";
 import { fieldOf } from "@/lib/platform/unknown-value";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
@@ -30,13 +31,11 @@ export type FlushDeferrer = (task: () => Promise<void>) => void;
 const FALLBACK_FLUSH_DELAY_MS = 250;
 
 const timerDeferrer: FlushDeferrer = (task) => {
-  // effect-ok: over the limit when the rule was set
-  const timer = setTimeout(() => {
+  // A log flush must never keep a script from exiting.
+  runLaterWithoutHoldingExit(FALLBACK_FLUSH_DELAY_MS, () => {
     // `flushLogs` never rejects, but an unhandled rejection would kill the process.
     void task().catch(() => {});
-  }, FALLBACK_FLUSH_DELAY_MS);
-  // A log flush must never keep a script from exiting.
-  if (typeof timer === "object" && "unref" in timer) timer.unref();
+  });
 };
 
 let deferFlush: FlushDeferrer = timerDeferrer;

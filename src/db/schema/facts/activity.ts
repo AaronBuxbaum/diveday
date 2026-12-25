@@ -48,21 +48,30 @@ export const activityFacts = {
     },
   },
   tripChangeEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The shop activity log reads it as the record of changes. Staff identities resolve live. Chosen over the activity window (ADR 20260813-review-moderation-has-a-floor).",
+    },
     export: "file",
     people: {
       actorPersonId: { kind: "actor", merge: "leave", why: "who changed the departure" },
     },
   },
   tripStageEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "A later incident review may need to know when the crew changed a departure's stage; a useful growth window would erase that evidence. Chosen over 30 days.",
+    },
     export: "file",
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who said where the boat was" },
     },
   },
   diveNotMadeEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The crew's record that a planned dive was not made, and its undo, is roll-call evidence an incident review reads beside the counts: the record and the undo both stay on the trail.",
+    },
     export: { foldedInto: "activity_events.csv: a `dive_not_made` line with who and when" },
     people: {
       recordedByPersonId: {

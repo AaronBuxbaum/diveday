@@ -57,6 +57,11 @@ import { TripNoticeBanner } from "./TripNoticeBanner";
 import { whoWantsInGroupsOf } from "./who-wants-in-rows";
 
 const ROSTER_WORDS = [
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "words.busy.sending",
+  "words.did.copied",
+  "trips.partyWaiverQueue.counter",
   "trips.roster.moveSeat",
   "trips.roster.moveSeatTo",
   "trips.roster.moveSeatNote",

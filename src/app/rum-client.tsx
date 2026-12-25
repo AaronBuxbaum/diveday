@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDeferredImport } from "@/components/use-deferred-import";
+import { usePathVisit } from "@/components/use-path-visit";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 
@@ -99,6 +101,17 @@ export function sessionSampled(rate: number, random: () => number = Math.random)
 
 type PageViewRecorder = { recordPageView: (pageId: string) => void };
 
+type AwsRumSdk = Pick<typeof import("aws-rum-web"), "AwsRum">;
+
+/** The SDK for a real visitor whose session was drawn; null, before any download, for the rest. */
+function loadSampledRum(): Promise<{ sdk: AwsRumSdk; config: RumConfig }> | null {
+  const config = rumConfig();
+  if (!config || looksAutomated(navigator) || !sessionSampled(config.sessionSampleRate)) {
+    return null;
+  }
+  return import("aws-rum-web").then((sdk) => ({ sdk, config }));
+}
+
 export function CloudWatchRum() {
   // `usePathname` rather than `useSearchParams`: the latter opts a route out of static prerendering
   // unless it sits under its own Suspense boundary, and this component is mounted in the root
@@ -107,58 +120,37 @@ export function CloudWatchRum() {
   const pathname = usePathname();
   const client = useRef<PageViewRecorder | null>(null);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const config = rumConfig();
-    if (!config || looksAutomated(navigator) || !sessionSampled(config.sessionSampleRate)) return;
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const { AwsRum } = await import("aws-rum-web");
-        if (cancelled) return;
-        client.current = new AwsRum(config.applicationId, "1.0.0", config.region, {
-          identityPoolId: config.identityPoolId,
-          guestRoleArn: config.guestRoleArn,
-          // Sampling was decided above, before the download.
-          sessionSampleRate: 1,
-          telemetries: ["performance"],
-          allowCookies: false,
-          enableXRay: false,
-          disableAutoPageView: true,
-          // No `endpoint` here, deliberately: the region argument above is what picks the data
-          // plane. aws-rum-web@3.2.0 passed its whole default config down as the caller's own, and
-          // that default carries a hardcoded `us-west-2` endpoint — so the library's "substitute
-          // the region unless the caller named an endpoint" branch saw an endpoint it had supplied
-          // itself and never ran.
-        });
-        // The effect below already ran, against a client that did not exist
-        // yet, so the entry page view is recorded here or not at all.
-        client.current.recordPageView(
-          redactCapabilityUrl(`${window.location.pathname}${window.location.search}`),
-        );
-      } catch {
-        // A blocked SDK fetch, a refused Cognito exchange, an ad blocker: none
-        // of it is the page's problem. Telemetry never breaks a booking.
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  useDeferredImport(loadSampledRum, ({ sdk, config }) => {
+    client.current = new sdk.AwsRum(config.applicationId, "1.0.0", config.region, {
+      identityPoolId: config.identityPoolId,
+      guestRoleArn: config.guestRoleArn,
+      // Sampling was decided above, before the download.
+      sessionSampleRate: 1,
+      telemetries: ["performance"],
+      allowCookies: false,
+      enableXRay: false,
+      disableAutoPageView: true,
+      // No `endpoint` here, deliberately: the region argument above is what picks the data
+      // plane. aws-rum-web@3.2.0 passed its whole default config down as the caller's own, and
+      // that default carries a hardcoded `us-west-2` endpoint — so the library's "substitute
+      // the region unless the caller named an endpoint" branch saw an endpoint it had supplied
+      // itself and never ran.
+    });
+    // The entry page's visit was before there was a client to record it.
+    client.current.recordPageView(
+      redactCapabilityUrl(`${window.location.pathname}${window.location.search}`),
+    );
+  });
 
   // Recorded on every navigation, soft or hard, and always through the
   // redaction — this is the only place a URL reaches RUM.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const pageId = redactCapabilityUrl(`${pathname}${window.location.search}`);
+  usePathVisit(pathname, (path) => {
     try {
-      client.current?.recordPageView(pageId);
+      client.current?.recordPageView(redactCapabilityUrl(`${path}${window.location.search}`));
     } catch {
-      // Same reasoning as above.
+      // Telemetry never breaks a booking.
     }
-  }, [pathname]);
+  });
 
   return null;
 }

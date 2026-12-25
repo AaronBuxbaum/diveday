@@ -14,6 +14,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { openJoinSignStep } from "@/db/waivers/waiver-issue";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
+import { gearPlan } from "@/features/bookings/gear-plan";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { recovered } from "@/features/platform/action-failure";
 import { parseForm, readForm } from "@/features/platform/form-parse";
@@ -55,7 +56,6 @@ import {
 import { validateBookingParty } from "./_lib/booking-party-fields";
 import { checkoutGearLines, persistCheckoutGear } from "./_lib/checkout-gear";
 import { commitParty } from "./_lib/commit-party";
-import { gearPlan } from "./_lib/gear-plan";
 import { issueConfirmedBookingCapability } from "./_lib/issue-confirmed-booking-capability";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
 import { landing, withParam } from "./_lib/landing";

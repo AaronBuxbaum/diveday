@@ -1,4 +1,5 @@
 import { getDb } from "@/db/client";
+import { feedLabels } from "@/features/crew-and-boats/calendar-sync";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import {
@@ -126,12 +127,7 @@ export const GET = cronRoute({
           config,
           origin,
           now,
-          icsLabels: {
-            calendarName: t("feed.shopTripsName", { shop: shop.slug }),
-            crew: t("feed.crew"),
-            course: t("feed.course"),
-            day: (dayNumber) => t("feed.day", { number: dayNumber }),
-          },
+          icsLabels: feedLabels(t, { shop: shop.slug, scope: "shop_trips" }),
         });
       } catch (error) {
         await finishPlatformBackupShop(db, {

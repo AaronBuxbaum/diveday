@@ -53,8 +53,8 @@ Every name, number and time is demo-seed fiction. Nothing here is real customer 
 | Slice | Status | Lands in | Pinned by |
 | --- | --- | --- | --- |
 | 7a — the thread shell and measure | shipped | `src/components/thread/ThreadShell.tsx` | `src/components/thread/ThreadShell.test.tsx` |
-| 7b — the trip page sells, then closes | shipped | `src/app/s/[shopSlug]/trips/[id]/_components/MoneyBlock.tsx` | `src/app/s/[shopSlug]/trips/[id]/page.composition.test.ts` |
-| 7c — the thread page's step spine | shipped | `src/lib/boarding/thread-steps.ts` | `src/lib/boarding/thread-steps.test.ts`, `src/app/(token)/ready/[token]/page.composition.test.ts` |
+| 7b — the trip page sells, then closes | shipped | `src/app/s/[shopSlug]/trips/[id]/_components/MoneyBlock.tsx` | `src/app/s/[shopSlug]/trips/[id]/page.render.test.ts` |
+| 7c — the thread page's step spine | shipped | `src/lib/boarding/thread-steps.ts` | `src/lib/boarding/thread-steps.test.ts`, `src/app/(token)/ready/[token]/page.render.test.ts` |
 | 7d — the after-state and the recap fold | shipped | `src/app/(token)/ready/[token]/_components/AfterState.tsx` | `src/app/(token)/ready/[token]/_components/AfterState.test.tsx`, `src/lib/boarding/thread-steps.test.ts`, `src/features/after-the-dive/recap/store.test.ts`, `e2e/blowout.spec.ts` |
 | 7e — the waiver paces itself | shipped | `src/app/(token)/waivers/[token]/WaiverStepRail.tsx` | `src/app/(token)/waivers/[token]/WaiverStepRail.test.tsx`, `src/app/(token)/waivers/[token]/WaiverPacing.test.tsx`, `src/app/(token)/waivers/[token]/page.composition.test.ts` |
 
