@@ -535,7 +535,7 @@ function DeckOpenPerson({
           {...{ person, receipt }}
           {...words}
           onReview={() => onSheet(true)}
-          onNext={() => next(true)}
+          onNext={next}
         />
       ) : (
         <DeckRecordPanel
@@ -543,7 +543,7 @@ function DeckOpenPerson({
           t={words.t}
           busy={words.busy}
           onException={() => onSheet(!exception)}
-          onLater={() => next(false)}
+          onLater={next}
         />
       )}
       {exception ? <div className="mt-5">{person.details}</div> : null}
@@ -563,20 +563,20 @@ function useDeckScreens({
   detailsRef: React.RefObject<HTMLDetailsElement | null>;
 }) {
   const [open, dispatch] = useReducer(deckScreens, DECK_AT_HOME);
-  const { selected, exception, held } = open;
+  const { selected, exception, hold } = open;
+  const held = hold !== open.released;
   const receipt =
     open.receipt?.eventId && refusedTaps?.has(open.receipt.eventId) ? null : open.receipt;
   const screen = open.screen === "receipt" && !receipt ? "person" : open.screen;
   const person = people.find((item) => item.id === selected);
-  const next = (hold: boolean) =>
-    dispatch({ type: "next", id: nextOutstanding(people, selected), held: hold });
-  useAfterDelay(held, DOUBLE_TAP_GUARD_MS, () => dispatch({ type: "released" }));
+  const next = () => dispatch({ type: "next", id: nextOutstanding(people, selected) });
+  useAfterDelay(held && hold, DOUBLE_TAP_GUARD_MS, () => dispatch({ type: "released", hold }));
   useAfterDelay(
     screen === "receipt" && receipt?.status === "boarded" && !person?.requiresReview && !busy,
     RECEIPT_MS,
     () => {
       const reading = document.activeElement?.closest("[data-deck-receipt]");
-      if (!reading && !detailsRef.current?.open) next(true);
+      if (!reading && !detailsRef.current?.open) next();
     },
   );
   return { screen, selected, person, exception, receipt, held, dispatch, next };

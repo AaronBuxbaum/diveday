@@ -13,6 +13,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
@@ -127,7 +128,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
 
   function selectPerson(name: string) {
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
-    fireEvent.click(screen.getByRole("button", { name }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    });
     expect(screen.getByRole("heading", { level: 2, name })).toBeVisible();
   }
 

@@ -14,23 +14,25 @@ type DeckScreens = {
   exception: boolean;
   receipt: DeckReceipt | null;
   /** A record just brought on screen waits, so a double tap cannot land on somebody else. */
-  held: boolean;
+  hold: number;
+  released: number;
 };
 
 type DeckScreenEvent =
   | { type: "show"; screen: "home" | "find" | "attention" }
   | { type: "open"; id: string; exception: boolean }
-  | { type: "next"; id: string | undefined; held: boolean }
+  | { type: "next"; id: string | undefined }
   | { type: "saved"; id: string; receipt: DeckReceipt | null }
   | { type: "exception"; shown: boolean }
-  | { type: "released" };
+  | { type: "released"; hold: number };
 
 export const DECK_AT_HOME: DeckScreens = {
   screen: "home",
   selected: null,
   exception: false,
   receipt: null,
-  held: false,
+  hold: 0,
+  released: 0,
 };
 
 export function deckScreens(state: DeckScreens, event: DeckScreenEvent): DeckScreens {
@@ -40,15 +42,15 @@ export function deckScreens(state: DeckScreens, event: DeckScreenEvent): DeckScr
     case "open":
       return {
         ...state,
-        held: true,
+        hold: state.hold + 1,
         screen: "person",
         selected: event.id,
         exception: event.exception,
       };
     case "next": {
-      const held = state.held || event.held;
-      if (event.id === undefined) return { ...state, held, screen: "home" };
-      return { ...state, held, screen: "person", selected: event.id, exception: false };
+      const hold = state.hold + 1;
+      if (event.id === undefined) return { ...state, hold, screen: "home" };
+      return { ...state, hold, screen: "person", selected: event.id, exception: false };
     }
     case "saved":
       return {
@@ -61,7 +63,7 @@ export function deckScreens(state: DeckScreens, event: DeckScreenEvent): DeckScr
     case "exception":
       return { ...state, exception: event.shown };
     case "released":
-      return { ...state, held: false };
+      return { ...state, released: event.hold };
   }
 }
 

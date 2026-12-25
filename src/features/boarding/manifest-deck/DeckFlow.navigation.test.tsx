@@ -455,15 +455,15 @@ describe("the open person's own controls", () => {
     expect(screen.getByText("Maya Ruiz details")).toBeVisible();
   });
 
-  it("holds the next record after a receipt and after Start, and not after Later", () => {
+  it("holds the next record after Later, and after a receipt", () => {
     const people = [maya(), person("jordan", "Jordan Lee", { record: <HoldProbe /> })];
     deck(people);
     openPastTheHold(() => click(t("manifest.deck.start")));
     click(t("manifest.deck.later"));
-    expect(screen.getByLabelText("record hold")).toHaveTextContent("free");
+    expect(screen.getByLabelText("record hold")).toHaveTextContent("held");
     cleanup();
     deck(people);
-    click(t("manifest.deck.start"));
+    openPastTheHold(() => click(t("manifest.deck.start")));
     click("Save maya boarded");
     click(t("manifest.deck.next"));
     expect(screen.getByLabelText("record hold")).toHaveTextContent("held");
