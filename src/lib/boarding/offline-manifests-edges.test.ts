@@ -9,10 +9,13 @@ import { anOfflineDiver, anOfflineManifest } from "@/test/offline-manifest";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
+  offlineManifestShopSlug,
+  offlineManifestViewerPersonId,
 } from "./offline-manifest-identity";
 import {
   OFFLINE_FALLBACK_PARAM,
   offlineFallbackReason,
+  offlineRollCallSubject,
   offlineTripHref,
 } from "./offline-manifests";
 
@@ -33,6 +36,29 @@ describe("the offline manifest's small pure edges", () => {
   it("keeps the fallback reason on a saved trip's address, and adds none when there is none", () => {
     expect(offlineTripHref("t1", null)).toBe("/offline-manifest?trip=t1");
     expect(offlineTripHref("t1", "slow")).toContain("trip=t1&");
+  });
+
+  it("reads no shop from an empty name, which would wipe every saved roster", () => {
+    expect(offlineManifestShopSlug({ shop: { slug: "s" } })).toBe("s");
+    expect(offlineManifestShopSlug({ shop: { slug: "" } })).toBeNull();
+    expect(offlineManifestShopSlug({ shop: { slug: ["s"] } })).toBeNull();
+    expect(offlineManifestShopSlug({})).toBeNull();
+    expect(offlineManifestViewerPersonId({ viewer: { personId: "p" } })).toBe("p");
+    expect(offlineManifestViewerPersonId({ viewer: { personId: "" } })).toBeNull();
+    expect(offlineManifestViewerPersonId({ viewer: { personId: ["p"] } })).toBeNull();
+  });
+
+  it("names one person for a queued mark, and nobody for an empty or doubled one", () => {
+    expect(offlineRollCallSubject({ bookingId: "b", crewPersonId: "" })).toEqual({
+      kind: "diver",
+      bookingId: "b",
+    });
+    expect(offlineRollCallSubject({ bookingId: "", crewPersonId: "c" })).toEqual({
+      kind: "crew",
+      crewPersonId: "c",
+    });
+    expect(offlineRollCallSubject({ bookingId: "", crewPersonId: "" })).toBeNull();
+    expect(offlineRollCallSubject({ bookingId: "b", crewPersonId: "c" })).toBeNull();
   });
 
   it("refuses medical alert words from a body that cannot be read", () => {

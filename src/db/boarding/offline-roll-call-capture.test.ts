@@ -1,12 +1,16 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bookings, tripScheduleDays, trips } from "@/db/schema";
-import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { boats, bookings, tripScheduleDays, trips } from "@/db/schema";
+import { editTripSection } from "@/db/trips/trips";
+import {
+  canonicalRollCallEvidenceId,
+  clientRollCallEvidenceId,
+} from "@/lib/boarding/roll-call-causality";
 import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/harness";
-import { MINUTE, NOBODY, rollCallScenes } from "@/test/roll-call-scenes";
+import { MINUTE, NOBODY, rollCallScenes, TAP } from "@/test/roll-call-scenes";
 import { validateOfflineRollCallCapture } from "./offline-roll-call-capture";
 
 const ctx = fileScopedShopContext();
@@ -116,6 +120,28 @@ describe("a tap made offline", () => {
     expect(await check(tap)).toStrictEqual(REFUSED);
   });
 
+  it("follows the same copy's own earlier tap, which a person's review may not", async () => {
+    const reviewed = await review();
+    const copy = await witnessed(diver());
+    idOf(await diver().send({ ...copy, status: "not_boarded" }));
+    const seen = { observedEvidenceIds: [clientRollCallEvidenceId(TAP)] };
+    expect(await check({ ...copy, ...seen })).toMatchObject({ ok: true });
+    expect(await check({ ...reviewed, ...seen })).toStrictEqual(REFUSED);
+  });
+
+  it("is refused while a changed boat still owes this diver a live recount", async () => {
+    idOf(await diver().send(await witnessed(diver())));
+    const [other] = await ctx.db
+      .insert(boats)
+      .values({ shopId: boat.shopId, name: "Replacement", capacity: 200 })
+      .returning();
+    const moved = await editTripSection(ctx.db, boat.shopId, boat.tripId, { boatId: other?.id });
+    expect(moved).toMatchObject({ ok: true });
+    expect(await check({})).toStrictEqual(REFUSED);
+    expect(await check(await offlineTap())).toStrictEqual(REFUSED);
+    expect(await check(await recount())).toMatchObject({ ok: true, liveRecountVerified: true });
+  });
+
   it("is refused when the trip's next day began before it was sent", async () => {
     await firstOfTwoDays();
     const tap = await offlineTap();
@@ -156,6 +182,26 @@ describe("a live recount", () => {
       { identityUnconfirmedAt: new Date(nowMs()) },
     ])
       expect(await check(said, moved)).toStrictEqual(REFUSED);
+  });
+});
+
+describe("a live recount beside the day and the switch", () => {
+  it("is refused when the trip's next day began before it was sent", async () => {
+    await firstOfTwoDays();
+    const said = await recount();
+    expect(await check(said)).toMatchObject({ ok: true, liveRecountVerified: true });
+    advanceClock(DAY);
+    expect(await check(said)).toStrictEqual(REFUSED);
+  });
+
+  it("verifies nothing while proofs are off", async () => {
+    const said = await recount();
+    witnesses(false);
+    expect(await check(said)).toStrictEqual({
+      ok: true,
+      witness: null,
+      liveRecountVerified: false,
+    });
   });
 });
 
