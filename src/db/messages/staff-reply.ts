@@ -15,7 +15,6 @@ import {
   type NotificationProvider,
   recipientLocale,
   type SmsProvider,
-  smsProviderFromEnvironment,
   staffReplySubject,
   threadableMessageId,
   whatsAppReopenText,
@@ -24,7 +23,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { getInboundMessage, lastInboundAt, recordStaffReply } from "./inbound-messages";
 import { sendNotification } from "./notifications";
-import { stopListedSmsProvider } from "./sms-opt-outs";
+import { textsFor, textsWithheld } from "./text-door";
 import {
   getShopWhatsAppAccount,
   type WhatsAppSenderOptions,
@@ -174,7 +173,7 @@ export async function sendStaffReply(
 
   if (message.channel === "sms") {
     const delivery = deliveryAsStored(
-      await stopListedSmsProvider(db, input.sms ?? smsProviderFromEnvironment()).send({
+      await textsFor(db, input.shopId, input.sms).send({
         to: replyDestination("sms", message.fromAddress),
         body,
       }),
@@ -203,10 +202,11 @@ export async function sendStaffReply(
     // Stored digits-only; the sender dials only an E.164 number, so the `+`
     // goes back first or every reply fails as `invalid_recipient`.
     const delivery = deliveryAsStored(
-      await sender.sendText({
-        to: replyDestination("whatsapp", message.fromAddress),
-        body,
-      }),
+      (await textsWithheld(db, input.shopId)) ??
+        (await sender.sendText({
+          to: replyDestination("whatsapp", message.fromAddress),
+          body,
+        })),
     );
     await recordStaffReply(db, { ...common, delivery });
     if (delivery.status === "sent") {
@@ -406,11 +406,12 @@ export async function sendWhatsAppReopen(
     const body = whatsAppReopenText(locale, input.message);
     const replyId = crypto.randomUUID();
     const delivery = deliveryAsStored(
-      await provider.send({
-        to: replyDestination("whatsapp", message.fromAddress),
-        body,
-        shopName: shop.name,
-      }),
+      (await textsWithheld(tx, input.shopId)) ??
+        (await provider.send({
+          to: replyDestination("whatsapp", message.fromAddress),
+          body,
+          shopName: shop.name,
+        })),
     );
     await recordStaffReply(tx, {
       id: replyId,

@@ -3,7 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { type TextDoors, textDoors, textsFor } from "@/db/messages/text-door";
 import {
   leaseClaim,
   leaseCleared,
@@ -32,7 +32,6 @@ import {
   publicAppUrl,
   recipientLocale,
   type SmsProvider,
-  smsProviderFromEnvironment,
   textOwnersOnce,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -142,7 +141,7 @@ type AlertPass = {
   origin: string;
   provider?: NotificationProvider;
   smsProvider?: SmsProvider;
-  sms: SmsProvider;
+  texts: TextDoors;
   summary: MissingDiverAlertSummary;
   failure: unknown;
 };
@@ -279,10 +278,10 @@ async function textOwners(
   owners: Awaited<ReturnType<typeof ownerLogins>>,
   words: Parameters<typeof missingDiverText>[1],
 ): Promise<void> {
-  const { origin, sms } = pass;
+  const { origin } = pass;
   const texts = await textOwnersOnce({
     owners,
-    sms,
+    sms: pass.texts(db, report.shopId),
     claim: (personId) => claimAlarmText(db, report, personId),
     body: (locale) => missingDiverText(recipientLocale(locale, report.defaultLocale), words),
     stop: () => foundSince(db, report),
@@ -400,10 +399,6 @@ async function retryAllClears(db: AppDb, pass: AlertPass): Promise<void> {
   }
 }
 
-function listedSms(db: AppDb, provider: SmsProvider = smsProviderFromEnvironment()) {
-  return stopListedSmsProvider(db, provider);
-}
-
 // no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendMissingDiverAlerts(
   db: AppDb,
@@ -435,7 +430,7 @@ export async function sendMissingDiverAlerts(
     origin,
     provider: input.provider,
     smsProvider: input.smsProvider,
-    sms: listedSms(db, input.smsProvider),
+    texts: textDoors(input.smsProvider),
     summary,
     failure: undefined,
   };
@@ -546,7 +541,7 @@ export type MissingDiverAllClearOutcome = "sent" | "partial" | "skipped";
  * whose all-clear failed gets it later. Letting go of the lease, a run looks
  * once more for an owner who joined the set meanwhile (an alarm that went out
  * as the diver was found) and takes the lease back if there is one.
- * `missing_all_clear_sent_at` is set only while nobody is owed one, and
+ * `missing_all_clear_sent_at` is set only while nobody is owed one and no text failed, and
  * cleared when somebody is again, so the report never reads "sent" over an
  * owner who heard nothing. A failed send is logged as an error. Never for a
  * rehearsal or a demo shop, which are never alerted; a departure cancelled or
@@ -564,11 +559,13 @@ export async function sendMissingDiverAllClear(
   },
 ): Promise<MissingDiverAllClearOutcome> {
   const { origin = publicAppUrl() } = input;
-  const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
+  const sms = textsFor(db, input.shopId, input.smsProvider);
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
   const tried = new Set<string>();
   const textTried = new Set<string>();
+  let textSent = false;
+  let textFailed = false;
   for (;;) {
     const now = input.now ?? nowDate();
     const lease = leaseClaim(missingAllClearLease, now, ALL_CLEAR_LEASE_MS);
@@ -607,13 +604,15 @@ export async function sendMissingDiverAllClear(
           title: notificationTripTitle(context.tripTitle),
           stillMissing: await stillReportedMissing(db, report),
         };
-        await textOwnersOnce({
+        const texts = await textOwnersOnce({
           owners: await reachedLogins(db, report.shopId, owedTexts),
           sms,
           claim: (personId) => claimAllClearText(db, report, personId),
           body: (locale) =>
             missingDiverAllClearText(recipientLocale(locale, context.defaultLocale), words),
         });
+        if (texts.sent > 0) textSent = true;
+        if (texts.failed > 0) textFailed = true;
       }
       owed = await owedAllClear(db, report);
       const pending = owed.filter((personId) => !tried.has(personId));
@@ -629,8 +628,8 @@ export async function sendMissingDiverAllClear(
         owed = await owedAllClear(db, report);
       }
       // A call that tried nobody leaves the report as it reads.
-      if (tried.size > 0) {
-        outcome = owed.length === 0 ? "sent" : "partial";
+      if (tried.size > 0 || textSent) {
+        outcome = owed.length === 0 && !textFailed ? "sent" : "partial";
         await db
           .update(incidentReports)
           .set({ missingAllClearSentAt: outcome === "sent" ? nowDate() : null })

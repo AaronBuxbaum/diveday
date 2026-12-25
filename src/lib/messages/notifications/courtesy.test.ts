@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { openDoor } from "@/test/fakes";
 import type { CourtesyDelivery } from "./courtesy";
 import { sendCourtesyMessage } from "./courtesy";
 
@@ -13,7 +14,7 @@ function provider(...results: CourtesyDelivery[]) {
   const send = vi.fn();
   for (const result of results) send.mockResolvedValueOnce(result);
   send.mockResolvedValue(results.at(-1) ?? { status: "not_configured" });
-  return { send };
+  return openDoor({ send });
 }
 
 const sent = (id: string): CourtesyDelivery => ({ status: "sent", providerMessageId: id });
@@ -25,17 +26,17 @@ describe("sendCourtesyMessage", () => {
       retryable: false,
       errorCode: "opted_out",
     };
-    const sms = { ...provider(refused), isStopListed: vi.fn().mockResolvedValue(true) };
+    const sms = { ...provider(refused), mayNotReach: vi.fn().mockResolvedValue(true) };
     const whatsapp = provider(sent("wamid.1"));
     const result = await sendCourtesyMessage(message, { sms, whatsapp });
 
     expect(whatsapp.send).not.toHaveBeenCalled();
-    expect(sms.isStopListed).toHaveBeenCalledWith(message.to);
+    expect(sms.mayNotReach).toHaveBeenCalledWith(message.to);
     expect(result).toEqual({ channel: "sms", delivery: refused });
   });
 
   it("still prefers WhatsApp for a number that is not on the STOP list", async () => {
-    const sms = { ...provider(sent("SM_1")), isStopListed: vi.fn().mockResolvedValue(false) };
+    const sms = { ...provider(sent("SM_1")), mayNotReach: vi.fn().mockResolvedValue(false) };
     const whatsapp = provider(sent("wamid.1"));
     const result = await sendCourtesyMessage(message, { sms, whatsapp });
 
@@ -152,7 +153,7 @@ describe("sendCourtesyMessage", () => {
         }),
       };
 
-      const delivery = sendCourtesyMessage(message, { whatsapp, sms });
+      const delivery = sendCourtesyMessage(message, { whatsapp, sms: openDoor(sms) });
       await vi.advanceTimersByTimeAsync(2_000);
 
       await expect(delivery).resolves.toEqual({

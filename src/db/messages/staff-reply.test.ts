@@ -81,7 +81,7 @@ async function inboundEmail(
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 describe("answering by email", () => {
   it("sends the staffer's words, threads them, and answers the message", async () => {

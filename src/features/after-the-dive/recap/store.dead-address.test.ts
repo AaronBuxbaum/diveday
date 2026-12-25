@@ -8,7 +8,7 @@ import { recapFixtureContext } from "./store.test-support";
 
 const ORIGIN = "https://diveday.test";
 // One seeded database for the file and a rolled-back transaction per test.
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 const recapContext = () => recapFixtureContext(ctx);
 const rowsFor = (db: Awaited<ReturnType<typeof recapContext>>["db"], bookingId: string) =>
   db.select().from(notificationDeliveries).where(eq(notificationDeliveries.bookingId, bookingId));

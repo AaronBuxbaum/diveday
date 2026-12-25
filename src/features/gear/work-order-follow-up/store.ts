@@ -17,7 +17,7 @@ import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { type TextDoors, textDoors, textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -57,7 +57,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
   workOrderReadyText,
 } from "@/lib/messages/notifications";
@@ -271,7 +270,7 @@ export async function sendWorkOrderReadyNotice(
         shopName: shop.name,
       },
       {
-        sms: stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment()),
+        sms: textsFor(db, shop.id, providers.smsProvider),
         whatsapp,
       },
     );
@@ -503,7 +502,7 @@ type ServiceReach = { by: "email"; to: string; origin: string } | { by: "phone";
 
 type ServiceChannels = {
   email: NotificationProvider;
-  sms: SmsProvider;
+  texts: TextDoors;
   whatsApp: () => Promise<Map<string, CourtesyProvider>>;
 };
 
@@ -558,7 +557,7 @@ async function deliverServiceNotice(
         locale,
         shopName: shop.name,
       },
-      { sms: channels.sms, whatsapp: whatsAppProviders.get(shop.id) ?? null },
+      { sms: channels.texts(db, shop.id), whatsapp: whatsAppProviders.get(shop.id) ?? null },
     );
     return { status: noticeStatusOf(delivery), channel };
   }
@@ -605,15 +604,11 @@ export async function sendDueServiceReminders(
 
   const onBench = await piecesOnTheBench(db, rows);
 
-  const smsProvider = stopListedSmsProvider(
-    db,
-    options.smsProvider ?? smsProviderFromEnvironment(),
-  );
   const emailProvider = notificationProviderForDb(options.emailProvider);
   let whatsAppProviders = options.whatsAppProviders;
   const channels: ServiceChannels = {
     email: emailProvider,
-    sms: smsProvider,
+    texts: textDoors(options.smsProvider),
     whatsApp: async () => {
       whatsAppProviders ??= await whatsAppProvidersForShops(
         db,

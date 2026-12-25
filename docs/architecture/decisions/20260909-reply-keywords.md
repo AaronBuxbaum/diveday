@@ -165,7 +165,7 @@ issue #5295). After the carrier words and `LATE`, `parseSmsReply` hands a `C`, `
 `sms` message in one shop and runs `handleInboundReplyKeyword` unchanged: the code is bound to the
 `sms` channel and the phone that texted, and only it releases the seat. On the shared sender a
 code goes to the shop where that phone's `C` is pending, and a `C` or `M` to the shop of its
-soonest held seat; a phone with neither files nothing. `CANCEL` stays a carrier opt-out and
+soonest held seat outside a demo shop; a phone with neither files nothing. `CANCEL` stays a carrier opt-out and
 `CANCELAR` a note to the shop (notifications-09), so neither is read as `C`. The answers go out by
 text through `sendStaffReply`, which takes SMS only with no staffer behind it, and each starts
 with the shop's name, because every shop texts from one number. The SMS reminder ends with the

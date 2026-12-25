@@ -31,7 +31,7 @@ const rowsFor = (db: Awaited<ReturnType<typeof recapContext>>["db"], bookingId: 
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 describe("sendDueRecaps", () => {
   /**

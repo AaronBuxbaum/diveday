@@ -10,7 +10,7 @@ import { sendDueReminders } from "./reminders";
 
 // The night-before brief in full travels over WhatsApp; the SMS is its short form.
 const PHONE = "+13055559997";
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function reminderContext() {
   const { db, shop } = ctx;

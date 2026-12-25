@@ -8,7 +8,8 @@ import {
   recordNotificationDelivery,
   sendAndRecordNotification,
 } from "@/db/messages/notifications";
-import { isSmsOptedOut, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { isSmsOptedOut } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   bookings,
@@ -29,9 +30,9 @@ import {
   publicAppUrl,
   recipientLocale,
   rescheduledText,
+  type ShopTexts,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
@@ -47,7 +48,7 @@ export type SendRescheduleNoticesOptions = {
 
 type SeatChannels = {
   emailProvider: NotificationProvider;
-  smsProvider: SmsProvider;
+  smsProvider: ShopTexts;
   whatsApp: CourtesyProvider | null;
   origin: string;
 };
@@ -60,7 +61,7 @@ export async function seatChannels(
   const { appOrigin: origin = publicAppUrl() } = options;
   return {
     emailProvider: notificationProviderForDb(options.emailProvider),
-    smsProvider: stopListedSmsProvider(db, options.smsProvider ?? smsProviderFromEnvironment()),
+    smsProvider: textsFor(db, shopId, options.smsProvider),
     whatsApp:
       (options.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shopId]))).get(shopId) ??
       null,

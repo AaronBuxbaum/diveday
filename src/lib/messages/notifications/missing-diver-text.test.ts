@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fakeSms } from "@/test/fakes";
+import { fakeSms, openDoor } from "@/test/fakes";
 import { missingDiverAllClearText, missingDiverText, textOwnersOnce } from "./missing-diver-text";
 import { smsPlainText, smsSegments } from "./sms";
 
@@ -39,7 +39,7 @@ describe("textOwnersOnce", () => {
     const claimed: string[] = [];
     const inner = fakeSms();
     const stopListed = async (phone: string) => phone === "+13055550103";
-    const sms = { ...inner, provider: { ...inner.provider, isStopListed: stopListed } };
+    const sms = { ...openDoor(inner.provider), isStopListed: stopListed };
     const result = await textOwnersOnce({
       owners: [
         owner("a", "+13055550101"),
@@ -48,7 +48,7 @@ describe("textOwnersOnce", () => {
         owner("d", "555-1234"),
         owner("e", null),
       ],
-      sms: sms.provider,
+      sms,
       claim: async (personId) => {
         claimed.push(personId);
         return personId !== "b";
@@ -56,7 +56,7 @@ describe("textOwnersOnce", () => {
       body,
     });
     expect(claimed).toEqual(["a", "b"]);
-    expect(sms.sent.map((message) => message.to)).toEqual(["+13055550101"]);
+    expect(inner.sent.map((message) => message.to)).toEqual(["+13055550101"]);
     expect(result).toEqual({ sent: 1, failed: 0 });
   });
 
@@ -64,7 +64,7 @@ describe("textOwnersOnce", () => {
     const failing = fakeSms({ status: "failed", retryable: true, errorCode: "x" });
     const owners = [owner("a", "+13055550101")];
     const claim = async () => true;
-    expect(await textOwnersOnce({ owners, sms: failing.provider, claim, body })).toEqual({
+    expect(await textOwnersOnce({ owners, sms: openDoor(failing.provider), claim, body })).toEqual({
       sent: 0,
       failed: 1,
     });
@@ -74,16 +74,50 @@ describe("textOwnersOnce", () => {
       claims += 1;
       return true;
     };
-    await textOwnersOnce({ owners, sms: off.provider, claim: counted, body });
+    await textOwnersOnce({ owners, sms: openDoor(off.provider), claim: counted, body });
     const stopped = fakeSms();
     await textOwnersOnce({
       owners,
-      sms: stopped.provider,
+      sms: openDoor(stopped.provider),
       claim: counted,
       body,
       stop: async () => true,
     });
     expect(claims).toBe(0);
     expect([...off.sent, ...stopped.sent]).toEqual([]);
+  });
+
+  it("goes on to the next owner when one owner's reads or claim throw", async () => {
+    const inner = fakeSms();
+    const dropped = async () => {
+      throw new Error("connection terminated");
+    };
+    const door = openDoor(inner.provider);
+    const sms = {
+      ...door,
+      isStopListed: async (phone: string) => (phone === "+13055550101" ? dropped() : false),
+    };
+    const result = await textOwnersOnce({
+      owners: [owner("a", "+13055550101"), owner("b", "+13055550102"), owner("c", "+13055550103")],
+      sms,
+      claim: async (personId) => (personId === "b" ? dropped() : true),
+      body,
+    });
+    expect(inner.sent.map((message) => message.to)).toEqual(["+13055550103"]);
+    expect(result).toEqual({ sent: 1, failed: 2 });
+  });
+
+  it("keeps texting when it cannot read whether the diver was found", async () => {
+    const inner = fakeSms();
+    const result = await textOwnersOnce({
+      owners: [owner("a", "+13055550101"), owner("b", "+13055550102")],
+      sms: openDoor(inner.provider),
+      claim: async () => true,
+      body,
+      stop: async () => {
+        throw new Error("connection terminated");
+      },
+    });
+    expect(result).toEqual({ sent: 2, failed: 0 });
   });
 });

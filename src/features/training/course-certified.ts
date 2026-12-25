@@ -1,7 +1,7 @@
 import { and, asc, eq, getViewSelectedFields, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { textsFor } from "@/db/messages/text-door";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { certificationAgency, courses, people, shops, trips } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
@@ -15,7 +15,6 @@ import {
   recipientLocale,
   type SmsProvider,
   sendCourtesyMessage,
-  smsProviderFromEnvironment,
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { mustExist } from "@/lib/platform/must-exist";
@@ -159,7 +158,7 @@ export async function tellCourseCertified(
       return delivery.status === "sent" ? "sent" : "not_sent";
     }
     const senders = providers.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shop.id]));
-    const sms = stopListedSmsProvider(db, providers.smsProvider ?? smsProviderFromEnvironment());
+    const sms = textsFor(db, shop.id, providers.smsProvider);
     const sent = await sendCourtesyMessage(
       {
         to: mustExist(phone, "a phone to text"),

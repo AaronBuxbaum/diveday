@@ -11,7 +11,7 @@ import { moveSeat } from "@/features/bookings/seat-diver";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { fakeEmail, fakeSms } from "@/test/fakes";
+import { fakeEmail, fakeSms, openDoor } from "@/test/fakes";
 import { issueBookingCapability } from "./booking-capabilities";
 import { createBookingParty } from "./bookings";
 
@@ -152,7 +152,7 @@ describe("an adult party member gets the links any booker gets", () => {
 
     const result = await issueAndDeliverWaiver(db, shop.id, member.bookingId, {
       channel: "sms",
-      textProviders: { whatsapp: null, sms },
+      textProviders: { whatsapp: null, sms: openDoor(sms) },
     });
 
     expect(result).toMatchObject({ ok: true, delivery: "sent" });
