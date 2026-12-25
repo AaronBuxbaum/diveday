@@ -326,7 +326,7 @@ async function seatsAnswering(
 ): Promise<string[]> {
   if (target !== "failed_refund") {
     const bookingId = await coveredBooking(tx, shopId, checkoutId, target);
-    return bookingId ? [bookingId] : [];
+    return [bookingId].filter((id) => typeof id === "string");
   }
   const covered = await tx
     .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
