@@ -3,9 +3,7 @@
 The checklist is the **verify** skill ([SKILL.md](../../.claude/skills/verify/SKILL.md)). This is
 why each line is local or CI's.
 
-## Run locally: anything you can scope to the change
-
-Everything on the checklist is scoped to your diff; that is the whole test for "local".
+Local is anything you can scope to your diff; CI runs anything whole.
 
 ## The unit suite's projects
 
@@ -14,28 +12,13 @@ Everything on the checklist is scoped to your diff; that is the whole test for "
 shared helper, not a substitute for verification; `test:db` takes minutes. A `lib` test that leaks
 state fails order-dependently: `pnpm test:lib --sequence.shuffle` reproduces it.
 
-## The guards that live in files you will never edit
-
-Four coverage guards assert over `src/db/schema/` from files nothing you edit selects (the list is
-step 3 of the verify skill). After any edit under `src/db/schema/`, even one column, run them by
-path.
-
 ## The pre-push gate
 
-Nothing refuses a `git push`; CI is the gate and a red run is fixed forward. `pnpm verify --push`
-is an optional local run against the layer below: regen and a clean tree, lint, typecheck,
-`check:repo`, the `guards` project, the whole unit suite, then the Playwright specs and light-mode
-captures `pnpm verify --plan` selects. It stops at the first red step. `E2E_WORKERS` overrides its
-worker count. Budget about 1.4 times the recorded CI time plus three minutes for a cold build.
+`pnpm verify --push` is an optional local run against the layer below. It stops at the first red
+step; `E2E_WORKERS` overrides its worker count. Budget about 1.4 times the recorded CI time plus
+three minutes for a cold build.
 
 A green run ends with **"Not run here"**: what it left to CI; report it as "verify --push green".
-
-### The quick run, and fixing forward
-
-`pnpm verify --push --quick` is the run a push expects: the static steps above, selected units, and
-a replay of this branch's last red CI run. CI is the first to run the browser for most pushes, and
-a red job is the next commit on the same layer, worked as soon as it comes back. Use the full run
-when the browser's answer is worth an hour before CI's.
 
 ### Why a spec times out here and not on CI
 
@@ -66,18 +49,12 @@ coordinator), or rides in this layer when it cannot wait; nothing is pushed red 
 
 ## Push and read CI: anything whole
 
-`pnpm check`'s unit phase, the whole unit suite, `next build`, the whole `e2e/` suite and the
-visual run belong to CI. Run serially in one container they take far longer and starve the dev
-server, focused specs and every parallel session on the box.
+Run serially in one container, the whole suites take far longer and starve the dev server, focused
+specs and every parallel session on the box.
 
 To refresh the duration files by hand from a container that cannot download artifacts, save each
 shard's job log and run `node scripts/merge-test-durations.mjs <logs…>` or
 `node scripts/e2e-durations.mjs merge <logs…>`.
-
-**The PR is the instrument, not the trophy.** Open it before it is green when that is the fastest
-way to learn what is broken; name in the body what you have and have not run, and work what comes
-back. **A red PR is a PR you are still driving**: the licence to push before green is a licence to
-find out, never to walk away.
 
 ### The fast lane: an early browser answer
 
@@ -123,13 +100,6 @@ read `simulation/day.md`, not the runner's output
 
 Each push cancels the CI run of the push before it, against a concurrency cap every branch shares.
 Push once per round, when the round's work is in.
-
-## The one thing CI cannot answer
-
-Whether the surface looks right. Take screenshots with `node scripts/screenshot.mjs <path…>`, or
-tile every route with `node scripts/contact-sheet.mjs`; light only unless the work is about colour
-(`screenshot.mjs --both`; H-20260925-many-colour-schemes-check). CI's visual diff says a pixel
-*moved*, never that it is better. See **design-review** and **visual-triage**.
 
 ## What a focused `pnpm e2e` run does and does not reset
 

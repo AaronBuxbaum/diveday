@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChromeBar } from "./chrome/ChromeBar";
 import { DemoBanner } from "./DemoBanner";
+import { DemoStartStrip } from "./DemoStartStrip";
 
 afterEach(() => {
   cleanup();
@@ -249,6 +251,23 @@ describe("first-arrival starting places", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: COPY.startDiver }));
     await waitFor(() => expect(switchRole).toHaveBeenCalledWith("diver", "demo-first", "diver"));
+  });
+
+  it("takes no tap in the server's markup, where a tap would be lost", () => {
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(
+      <DemoStartStrip
+        copy={COPY}
+        choices={[{ id: "captain", role: "captain", label: COPY.startCaptain }]}
+        pending={false}
+        onStart={() => {}}
+        dismissed={false}
+        onDismiss={() => {}}
+      />,
+    );
+    const buttons = within(page).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toBeDisabled();
   });
 
   it("records a dismissal on the shop and stays closed when the shop says so", () => {
