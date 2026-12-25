@@ -17,7 +17,8 @@ const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
 const { tripsWithDeleted } = await import("@/db/schema");
 const { createBooking } = await import("./bookings");
 const { offerSeats } = await import("./interest-offers");
-const { askAnytime, askForDeparture } = await import("./interests");
+const { askForDeparture } = await import("./interests");
+const { askAnytime } = await import("./interest-anytime");
 
 const ctx = fileScopedShopContext();
 const ana = { fullName: "Ana Reyes", email: "ana@example.com" };

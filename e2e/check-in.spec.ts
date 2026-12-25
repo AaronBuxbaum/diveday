@@ -2,9 +2,10 @@ import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { counterPath, openCounterFor, openedGuestName, seededTripId } from "./helpers";
+import { counterPath, openCounterFor } from "./helpers";
 import { openGuestFolio, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { openedGuestName, seededTripId } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

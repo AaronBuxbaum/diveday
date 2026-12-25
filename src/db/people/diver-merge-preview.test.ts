@@ -30,7 +30,8 @@ import {
   insertShop,
   insertWaiverRecord,
 } from "@/test/rows";
-import { getDiverMergePreview, listDiverMergeCandidates, mergeDiverRecords } from "./diver-merge";
+import { mergeDiverRecords } from "./diver-merge";
+import { getDiverMergePreview, listDiverMergeCandidates } from "./diver-merge-preview";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

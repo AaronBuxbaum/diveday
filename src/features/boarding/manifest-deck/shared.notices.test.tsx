@@ -6,7 +6,7 @@ import { translatorForThisDevice } from "@/features/boarding/offline-manifest/de
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
-import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifests";
+import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifest-identity";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import {
   DiscardedRecordsNotice,

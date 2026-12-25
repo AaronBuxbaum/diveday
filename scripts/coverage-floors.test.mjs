@@ -127,7 +127,7 @@ describe("which files are safety files", () => {
       "src/db/seed/nitrox.ts",
       "src/db/seed/medical-alert.ts",
       "src/features/waivers/waiver-guardian-copy.ts",
-      "src/test/substrate-fixtures/db/erasure-coverage-keeps.test-support.ts",
+      "src/test/substrate-fixtures/db/erasure-processor-columns.test-support.ts",
       "src/features/records/guardian-erasure.ts",
       "src/db/schema/erasure.ts",
       "src/features/records/anonymization.ts",

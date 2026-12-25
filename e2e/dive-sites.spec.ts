@@ -4,15 +4,14 @@ import { openSection, section, waitForCatalogControl } from "./dive-sites-steps"
 import { openIfClosed } from "./dom-helpers";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow } from "./helpers";
+import { seedFacts } from "./shop-facts";
 import {
-  daysFromNow,
-  e2eNow,
   findTripOnBoard,
   openTripAbout,
   openTripAboutRow,
   openTripMore,
-} from "./helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

@@ -2,21 +2,20 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { disclosureSettled } from "./dom-helpers";
 import { expect, makeActivitySafe, settleStaffHydration, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow } from "./helpers";
+import { openRosterNotes, rosterRow } from "./roster-helpers";
 import {
   addGuestForm,
   createTrip,
-  daysFromNow,
-  e2eNow,
   findTripOnBoard,
-  HELD_SEND_TIMEOUT_MS,
   openAddAGuest,
   openNewGuestForm,
   openRosterRow,
   openTripActivity,
   openTripFromBoard,
   openTripTab,
-} from "./helpers";
-import { openRosterNotes, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
+import { HELD_SEND_TIMEOUT_MS } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

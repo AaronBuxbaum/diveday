@@ -28,8 +28,8 @@ vi.mock("./seat-confirmation-text", () => ({
     return { status: "no_number" } as const;
   },
 }));
-vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-join-send", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-join-send")>();
   return {
     ...actual,
     openJoinSignStep: async (...args: Parameters<typeof actual.openJoinSignStep>) => {

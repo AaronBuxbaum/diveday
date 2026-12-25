@@ -5,7 +5,7 @@ import {
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifest-types";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 
 function baseManifest(): TripManifest {
   return {

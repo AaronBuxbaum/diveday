@@ -1,20 +1,17 @@
 import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { crewHaveScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
-  crewMarks,
   includingDeleted,
   people,
   peopleWithRemoved,
   personRoles,
   tripAssignments,
-  tripHelpRequests,
   tripScheduleDays,
   trips,
   tripsWithDeleted,
@@ -27,6 +24,12 @@ import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { legWindow, windowsOverlap } from "./trips-clashes";
 import { crewBusyElsewhere } from "./trips-crew-clashes";
+import {
+  clearHelpRequestHelpers,
+  crewsAnotherBoatThen,
+  crewWithRollCallHistory,
+  lockTripForCrewChange,
+} from "./trips-crew-guards";
 import { listStaff } from "./trips-crew-reads";
 
 /** A bare id leaves the per-trip role alone; the object form sets it, and `null` clears it. */
@@ -36,29 +39,79 @@ function crewInputPersonId(entry: TripCrewMemberInput): string {
   return typeof entry === "string" ? entry : entry.personId;
 }
 
-/**
- * Who already has a per-person crew roll-call result on this trip (ADR 20260803-per-person-crew-roll-call). Taking
- * them off the crew would hide that safety history and could flip an open checkpoint to complete. `cleared` rows
- * count: a clear undoes a result, not membership of the count.
- */
-async function crewWithRollCallHistory(
-  tx: DbExecutor,
-  shopId: string,
-  tripId: string,
-  personIds: readonly string[],
-): Promise<Set<string>> {
-  if (personIds.length === 0) return new Set();
-  const rows = await tx
-    .selectDistinct({ personId: markCrewPersonId(crewMarks) })
-    .from(crewMarks)
-    .where(
-      and(
-        eq(crewMarks.shopId, shopId),
-        eq(crewMarks.tripId, tripId),
-        inArray(crewMarks.crewPersonId, [...personIds]),
-      ),
-    );
-  return new Set(rows.map((row) => row.personId));
+function currentCrew(tx: AppTransaction, tripId: string) {
+  return tx
+    .select({
+      personId: tripAssignments.personId,
+      offlineIncarnation: tripAssignments.offlineIncarnation,
+      tripRole: tripAssignments.tripRole,
+      assignedByPersonId: tripAssignments.assignedByPersonId,
+      coverAskedAt: tripAssignments.coverAskedAt,
+      trainingPlanInstructorPersonId: tripAssignments.trainingPlanInstructorPersonId,
+      trainingPlanByPersonId: tripAssignments.trainingPlanByPersonId,
+      trainingPlanAt: tripAssignments.trainingPlanAt,
+    })
+    .from(tripAssignments)
+    .where(eq(tripAssignments.tripId, tripId));
+}
+
+type CurrentCrewRow = Awaited<ReturnType<typeof currentCrew>>[number];
+
+function rewrittenCourseCrewIsSafe(
+  requested: readonly TripCrewMemberInput[],
+  staff: Awaited<ReturnType<typeof listStaff>>,
+  roleAfterChange: (entry: TripCrewMemberInput) => TripCrewRole | null,
+): boolean {
+  // Roles as this edit leaves them, via the one rule (`countInWaterCrew`, ADR 20260803-per-trip-crew-role), never `person_roles` alone.
+  const proposedCrew = requested.map((entry) => ({
+    tripRole: roleAfterChange(entry),
+    shopRoles: staff.find((member) => member.person.id === crewInputPersonId(entry))?.roles ?? [],
+  }));
+  const review = reviewManifestChange({
+    courseRequiresInstructor: true,
+    proposedCrew,
+  });
+  if (review.blocking) return false;
+  // The roster's claim: no `lapsedRungs`, so a lapsed rating never refuses
+  // an assignment (H-20260825-staff-credentials-renewal-clock).
+  const { instructorCount } = countInWaterCrew(proposedCrew);
+  // No ratio check: the manifest must say who is aboard, so an over-ratio crew is recorded and surfaced as `over_ratio`; new bookings are still refused at the tightened cap.
+  return instructorCount > 0;
+}
+
+function rewrittenCrewRows(
+  ids: { shopId: string; tripId: string; actorPersonId: string | null },
+  requested: readonly TripCrewMemberInput[],
+  existing: readonly CurrentCrewRow[],
+  roleAfterChange: (entry: TripCrewMemberInput) => TripCrewRole | null,
+  changedPeople: readonly string[],
+) {
+  return requested.map((entry) => {
+    const personId = crewInputPersonId(entry);
+    const tripRole = roleAfterChange(entry);
+    const prior = existing.find((row) => row.personId === personId);
+    // Who rostered someone whose place did not change stays who did; a
+    // newcomer or a new role is this staffer's doing.
+    const kept = prior !== undefined && prior.tripRole === tripRole;
+    const preservePlan =
+      kept && prior && !changedPeople.includes(prior.trainingPlanInstructorPersonId ?? "");
+    return {
+      shopId: ids.shopId,
+      tripId: ids.tripId,
+      personId,
+      ...(prior
+        ? {
+            offlineIncarnation: prior.offlineIncarnation,
+            coverAskedAt: prior.coverAskedAt,
+          }
+        : {}),
+      tripRole,
+      trainingPlanInstructorPersonId: preservePlan ? prior.trainingPlanInstructorPersonId : null,
+      trainingPlanByPersonId: preservePlan ? prior.trainingPlanByPersonId : null,
+      trainingPlanAt: preservePlan ? prior.trainingPlanAt : null,
+      assignedByPersonId: kept ? prior.assignedByPersonId : ids.actorPersonId,
+    };
+  });
 }
 
 /**
@@ -66,7 +119,6 @@ async function crewWithRollCallHistory(
  * `trip_assignments` has no `shop_id` (CR-007); false otherwise. Delete-all-then-insert, so per-trip roles are read
  * back and carried forward for anyone who stays (ADR 20260803-per-trip-crew-role).
  */
-// length-ok: over the limit when the rule was set
 export async function setTripCrew(
   db: AppDb,
   shopId: string,
@@ -85,38 +137,10 @@ export async function setTripCrew(
     // plan writes serialize on the crew schedule's own lock.
     await lockBoardingCertificationEvidence(tx, shopId, "boarding");
     await lockCrewSchedule(tx, shopId, "crew");
-    const [trip] = await tx
-      .select({
-        id: tripsWithDeleted.id,
-        startsAt: tripsWithDeleted.startsAt,
-        endsAt: tripsWithDeleted.endsAt,
-        courseId: tripsWithDeleted.courseId,
-      })
-      .from(tripsWithDeleted)
-      .where(
-        and(
-          eq(tripsWithDeleted.id, tripId),
-          eq(tripsWithDeleted.shopId, shopId),
-          isNull(tripsWithDeleted.deletedAt),
-        ),
-      )
-      .limit(1)
-      .for("update");
+    const trip = await lockTripForCrewChange(tx, shopId, tripId);
     if (!trip) return false;
     // Read first: the course check needs each person's job, and the rewrite carries the roles forward.
-    const existing = await tx
-      .select({
-        personId: tripAssignments.personId,
-        offlineIncarnation: tripAssignments.offlineIncarnation,
-        tripRole: tripAssignments.tripRole,
-        assignedByPersonId: tripAssignments.assignedByPersonId,
-        coverAskedAt: tripAssignments.coverAskedAt,
-        trainingPlanInstructorPersonId: tripAssignments.trainingPlanInstructorPersonId,
-        trainingPlanByPersonId: tripAssignments.trainingPlanByPersonId,
-        trainingPlanAt: tripAssignments.trainingPlanAt,
-      })
-      .from(tripAssignments)
-      .where(eq(tripAssignments.tripId, tripId));
+    const existing = await currentCrew(tx, tripId);
     const existingRoles = new Map(existing.map((row) => [row.personId, row.tripRole] as const));
     const newlyAssigned = valid.filter((personId) => !existingRoles.has(personId));
     if (
@@ -124,9 +148,6 @@ export async function setTripCrew(
       !(await crewHaveScheduledShifts(tx, shopId, trip, newlyAssigned))
     )
       return false;
-    const existingAssigners = new Map(
-      existing.map((row) => [row.personId, row.assignedByPersonId] as const),
-    );
     const roleAfterChange = (entry: TripCrewMemberInput) => {
       const personId = crewInputPersonId(entry);
       const specified = typeof entry === "string" ? undefined : entry.tripRole;
@@ -141,27 +162,8 @@ export async function setTripCrew(
     ) {
       return false;
     }
-    if (trip.courseId) {
-      const assignedIds = new Set(valid);
-      // Roles as this edit leaves them, via the one rule (`countInWaterCrew`, ADR 20260803-per-trip-crew-role), never `person_roles` alone.
-      const proposedCrew = requested
-        .filter((entry) => assignedIds.has(crewInputPersonId(entry)))
-        .map((entry) => ({
-          tripRole: roleAfterChange(entry),
-          shopRoles:
-            staff.find((member) => member.person.id === crewInputPersonId(entry))?.roles ?? [],
-        }));
-      const review = reviewManifestChange({
-        courseRequiresInstructor: true,
-        proposedCrew,
-      });
-      if (review.blocking) return false;
-      // The roster's claim: no `lapsedRungs`, so a lapsed rating never refuses
-      // an assignment (H-20260825-staff-credentials-renewal-clock).
-      const { instructorCount } = countInWaterCrew(proposedCrew);
-      if (instructorCount === 0) return false;
-      // No ratio check: the manifest must say who is aboard, so an over-ratio crew is recorded and surfaced as `over_ratio`; new bookings are still refused at the tightened cap.
-    }
+    if (trip.courseId && !rewrittenCourseCrewIsSafe(requested, staff, roleAfterChange))
+      return false;
     const days = await tx
       .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
       .from(tripScheduleDays)
@@ -223,38 +225,17 @@ export async function setTripCrew(
       options.now,
     );
     if (requested.length > 0) {
-      await tx.insert(tripAssignments).values(
-        requested.map((entry) => {
-          const personId = crewInputPersonId(entry);
-          const tripRole = roleAfterChange(entry);
-          // Who rostered someone whose place did not change stays who did; a
-          // newcomer or a new role is this staffer's doing.
-          const kept = existingRoles.has(personId) && existingRoles.get(personId) === tripRole;
-          const prior = existing.find((row) => row.personId === personId);
-          const preservePlan =
-            kept && prior && !changedPeople.includes(prior.trainingPlanInstructorPersonId ?? "");
-          return {
-            shopId,
-            tripId,
-            personId,
-            ...(prior
-              ? {
-                  offlineIncarnation: prior.offlineIncarnation,
-                  coverAskedAt: prior.coverAskedAt,
-                }
-              : {}),
-            tripRole,
-            trainingPlanInstructorPersonId: preservePlan
-              ? prior.trainingPlanInstructorPersonId
-              : null,
-            trainingPlanByPersonId: preservePlan ? prior.trainingPlanByPersonId : null,
-            trainingPlanAt: preservePlan ? prior.trainingPlanAt : null,
-            assignedByPersonId: kept
-              ? (existingAssigners.get(personId) ?? null)
-              : (options.actorPersonId ?? null),
-          };
-        }),
-      );
+      await tx
+        .insert(tripAssignments)
+        .values(
+          rewrittenCrewRows(
+            { shopId, tripId, actorPersonId: options.actorPersonId ?? null },
+            requested,
+            existing,
+            roleAfterChange,
+            changedPeople,
+          ),
+        );
     }
     return true;
   });
@@ -291,6 +272,35 @@ type TripCrewRefusal = "crew_clash" | "refused";
 /** What one crew change did, and — when it did nothing — why. */
 export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefusal };
 
+async function mayChangePlace(
+  tx: AppTransaction,
+  shopId: string,
+  tripId: string,
+  change: TripCrewChange,
+): Promise<boolean> {
+  const [eligible] = await tx
+    .select({ personId: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripId))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(peopleWithRemoved.id, change.personId),
+        // A removed person cannot be put on a boat, but must still be
+        // takeable off one they were already crewing.
+        change.operation === "assign" ? isNull(peopleWithRemoved.deletedAt) : undefined,
+        inArray(
+          personRoles.role,
+          change.operation === "assign" ? [...CREWING_ROLES] : [...STAFF_ROLES],
+        ),
+      ),
+    )
+    .limit(1);
+  return eligible !== undefined;
+}
+
 /** Whether a course session's crew, as the change leaves it, still has an instructor in the water (`countInWaterCrew`); ratio is not asked. */
 async function courseCrewKeepsInstructor(
   tx: DbExecutor,
@@ -317,7 +327,131 @@ async function courseCrewKeepsInstructor(
   return countInWaterCrew(proposedCrew).instructorCount > 0;
 }
 
-// length-ok: over the limit when the rule was set
+async function courseSurvivesChange(
+  tx: AppTransaction,
+  tripId: string,
+  change: TripCrewChange,
+): Promise<boolean> {
+  const current = await tx
+    .select({
+      personId: tripAssignments.personId,
+      tripRole: tripAssignments.tripRole,
+    })
+    .from(tripAssignments)
+    .where(eq(tripAssignments.tripId, tripId));
+  const proposedRoles = new Map(current.map((row) => [row.personId, row.tripRole] as const));
+  if (change.operation === "assign") {
+    proposedRoles.set(
+      change.personId,
+      // Omitting the role on an assign means "leave it as it is", which for
+      // a person who is not on the crew yet is "unspecified".
+      change.tripRole === undefined
+        ? (proposedRoles.get(change.personId) ?? null)
+        : change.tripRole,
+    );
+  } else {
+    proposedRoles.delete(change.personId);
+  }
+  return courseCrewKeepsInstructor(tx, proposedRoles);
+}
+
+async function assignToCrew(
+  tx: AppTransaction,
+  shopId: string,
+  tripId: string,
+  change: TripCrewChange,
+  options: CrewChangeOptions,
+): Promise<TripCrewOutcome> {
+  // **The one refusal that carries its own name.** Same predicate, same
+  // vocabulary as the standing clash this panel now reports (`crewClashes`
+  // above): one person, two hulls, these same hours.
+  if (await crewsAnotherBoatThen(tx, { shopId, tripId, personId: change.personId })) {
+    return { ok: false, refusal: "crew_clash" };
+  }
+  const [already] = await tx
+    .select({ personId: tripAssignments.personId, tripRole: tripAssignments.tripRole })
+    .from(tripAssignments)
+    .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, change.personId)))
+    .limit(1);
+  // Put on the boat, or — already aboard — given a different job on it.
+  // The same role again is nothing new.
+  const news = !already
+    ? ("assigned" as const)
+    : change.tripRole !== undefined && change.tripRole !== already.tripRole
+      ? ("role_changed" as const)
+      : null;
+  if (news) {
+    await invalidateTrainingPlansForCrewChange(tx, shopId, tripId, [change.personId]);
+    await recordCrewNotices(
+      tx,
+      [
+        {
+          shopId,
+          tripId,
+          personId: change.personId,
+          change: news,
+          actorPersonId: options.actorPersonId ?? null,
+        },
+      ],
+      options.now,
+    );
+  }
+  const insert = tx.insert(tripAssignments).values({
+    shopId,
+    tripId,
+    personId: change.personId,
+    tripRole: change.tripRole ?? null,
+    assignedByPersonId: options.actorPersonId ?? null,
+  });
+  // A role change on an existing assignment arrives via the conflict path; `onConflictDoNothing` would keep the old role. Only a named role is written.
+  await (change.tripRole === undefined
+    ? insert.onConflictDoNothing()
+    : insert.onConflictDoUpdate({
+        target: [tripAssignments.tripId, tripAssignments.personId],
+        // A new job is this staffer's doing, as a new seat is.
+        set: {
+          tripRole: change.tripRole,
+          assignedByPersonId: sql`case when ${tripAssignments.tripRole} is distinct from excluded.trip_role then excluded.assigned_by_person_id else ${tripAssignments.assignedByPersonId} end`,
+        },
+      }));
+  return { ok: true };
+}
+
+async function unassignFromCrew(
+  tx: AppTransaction,
+  shopId: string,
+  tripId: string,
+  change: TripCrewChange,
+  options: CrewChangeOptions,
+): Promise<TripCrewOutcome> {
+  // Clear the promise before deleting the crew row. Help-request assignment
+  // locks the request before sharing the crew row, so this keeps one lock
+  // order and avoids a crew-change/assignment deadlock.
+  await invalidateTrainingPlansForCrewChange(tx, shopId, tripId, [change.personId]);
+  await clearHelpRequestHelpers(tx, shopId, tripId, [change.personId], options.now);
+  const removed = await tx
+    .delete(tripAssignments)
+    .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, change.personId)))
+    .returning({ personId: tripAssignments.personId });
+  if (removed.length > 0) {
+    await clearCrewAwayAcknowledgements(tx, { shopId, tripId, personIds: [change.personId] });
+    await recordCrewNotices(
+      tx,
+      [
+        {
+          shopId,
+          tripId,
+          personId: change.personId,
+          change: "removed",
+          actorPersonId: options.actorPersonId ?? null,
+        },
+      ],
+      options.now,
+    );
+  }
+  return { ok: true };
+}
+
 export async function applyTripCrewChange(
   tx: AppTransaction,
   shopId: string,
@@ -328,45 +462,9 @@ export async function applyTripCrewChange(
   // Shared, then the crew schedule's own lock, as in `setTripCrew` above.
   await lockBoardingCertificationEvidence(tx, shopId, "boarding");
   await lockCrewSchedule(tx, shopId, "crew");
-  const [eligible] = await tx
-    .select({ personId: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
-    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripId))
-    .where(
-      and(
-        eq(tripsWithDeleted.shopId, shopId),
-        eq(peopleWithRemoved.shopId, shopId),
-        eq(peopleWithRemoved.id, change.personId),
-        // A removed person cannot be put on a boat, but must still be
-        // takeable off one they were already crewing.
-        change.operation === "assign" ? isNull(peopleWithRemoved.deletedAt) : undefined,
-        inArray(
-          personRoles.role,
-          change.operation === "assign" ? [...CREWING_ROLES] : [...STAFF_ROLES],
-        ),
-      ),
-    )
-    .limit(1);
-  if (!eligible) return { ok: false, refusal: "refused" };
+  if (!(await mayChangePlace(tx, shopId, tripId, change))) return { ok: false, refusal: "refused" };
 
-  const [targetTrip] = await tx
-    .select({
-      id: tripsWithDeleted.id,
-      startsAt: tripsWithDeleted.startsAt,
-      endsAt: tripsWithDeleted.endsAt,
-      courseId: tripsWithDeleted.courseId,
-    })
-    .from(tripsWithDeleted)
-    .where(
-      and(
-        eq(tripsWithDeleted.id, tripId),
-        eq(tripsWithDeleted.shopId, shopId),
-        isNull(tripsWithDeleted.deletedAt),
-      ),
-    )
-    .limit(1)
-    .for("update");
+  const targetTrip = await lockTripForCrewChange(tx, shopId, tripId);
   if (!targetTrip) return { ok: false, refusal: "refused" };
   if (
     options.requireScheduledShift &&
@@ -384,147 +482,14 @@ export async function applyTripCrewChange(
     return { ok: false, refusal: "refused" };
   }
 
-  if (targetTrip.courseId) {
-    const current = await tx
-      .select({
-        personId: tripAssignments.personId,
-        tripRole: tripAssignments.tripRole,
-      })
-      .from(tripAssignments)
-      .where(eq(tripAssignments.tripId, tripId));
-    const proposedRoles = new Map(current.map((row) => [row.personId, row.tripRole] as const));
-    if (change.operation === "assign") {
-      proposedRoles.set(
-        change.personId,
-        // Omitting the role on an assign means "leave it as it is", which for
-        // a person who is not on the crew yet is "unspecified".
-        change.tripRole === undefined
-          ? (proposedRoles.get(change.personId) ?? null)
-          : change.tripRole,
-      );
-    } else {
-      proposedRoles.delete(change.personId);
-    }
-    if (!(await courseCrewKeepsInstructor(tx, proposedRoles))) {
-      return { ok: false, refusal: "refused" };
-    }
-    // No ratio check, as in `setTripCrew`: removing someone not on the boat must always be recordable.
+  // No ratio check, as in `setTripCrew`: removing someone not on the boat must always be recordable.
+  if (targetTrip.courseId && !(await courseSurvivesChange(tx, tripId, change))) {
+    return { ok: false, refusal: "refused" };
   }
 
-  if (change.operation === "assign") {
-    const proposedDays = await tx
-      .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
-      .from(tripScheduleDays)
-      .where(eq(tripScheduleDays.tripId, tripId))
-      .orderBy(asc(tripScheduleDays.dayNumber));
-    const effectiveDays =
-      proposedDays.length > 0
-        ? proposedDays
-        : await tx
-            .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
-            .from(trips)
-            .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-            .limit(1);
-    const conflict = await tx
-      .select({ personId: tripAssignments.personId })
-      .from(tripAssignments)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
-      .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
-      .where(
-        and(
-          isNull(tripsWithDeleted.deletedAt),
-          eq(tripsWithDeleted.shopId, shopId),
-          ne(tripsWithDeleted.id, tripId),
-          eq(tripAssignments.personId, change.personId),
-          // The one overlap predicate every clash reader shares
-          // (src/db/trips/trips-clashes.ts), so a refusal here and a warning there
-          // cannot disagree about the same pair of departures.
-          or(
-            ...effectiveDays.map((day) =>
-              windowsOverlap(legWindow(tripScheduleDays, tripsWithDeleted), day),
-            ),
-          ),
-        ),
-      )
-      .limit(1);
-    // **The one refusal that carries its own name.** Same predicate, same
-    // vocabulary as the standing clash this panel now reports (`crewClashes`
-    // above): one person, two hulls, these same hours.
-    if (conflict.length > 0) return { ok: false, refusal: "crew_clash" };
-    const [already] = await tx
-      .select({ personId: tripAssignments.personId, tripRole: tripAssignments.tripRole })
-      .from(tripAssignments)
-      .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, change.personId)))
-      .limit(1);
-    // Put on the boat, or — already aboard — given a different job on it.
-    // The same role again is nothing new.
-    const news = !already
-      ? ("assigned" as const)
-      : change.tripRole !== undefined && change.tripRole !== already.tripRole
-        ? ("role_changed" as const)
-        : null;
-    if (news) {
-      await invalidateTrainingPlansForCrewChange(tx, shopId, tripId, [change.personId]);
-      await recordCrewNotices(
-        tx,
-        [
-          {
-            shopId,
-            tripId,
-            personId: change.personId,
-            change: news,
-            actorPersonId: options.actorPersonId ?? null,
-          },
-        ],
-        options.now,
-      );
-    }
-    const insert = tx.insert(tripAssignments).values({
-      shopId,
-      tripId,
-      personId: change.personId,
-      tripRole: change.tripRole ?? null,
-      assignedByPersonId: options.actorPersonId ?? null,
-    });
-    // A role change on an existing assignment arrives via the conflict path; `onConflictDoNothing` would keep the old role. Only a named role is written.
-    await (change.tripRole === undefined
-      ? insert.onConflictDoNothing()
-      : insert.onConflictDoUpdate({
-          target: [tripAssignments.tripId, tripAssignments.personId],
-          // A new job is this staffer's doing, as a new seat is.
-          set: {
-            tripRole: change.tripRole,
-            assignedByPersonId: sql`case when ${tripAssignments.tripRole} is distinct from excluded.trip_role then excluded.assigned_by_person_id else ${tripAssignments.assignedByPersonId} end`,
-          },
-        }));
-  } else {
-    // Clear the promise before deleting the crew row. Help-request assignment
-    // locks the request before sharing the crew row, so this keeps one lock
-    // order and avoids a crew-change/assignment deadlock.
-    await invalidateTrainingPlansForCrewChange(tx, shopId, tripId, [change.personId]);
-    await clearHelpRequestHelpers(tx, shopId, tripId, [change.personId], options.now);
-    const removed = await tx
-      .delete(tripAssignments)
-      .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, change.personId)))
-      .returning({ personId: tripAssignments.personId });
-    if (removed.length > 0) {
-      await clearCrewAwayAcknowledgements(tx, { shopId, tripId, personIds: [change.personId] });
-      await recordCrewNotices(
-        tx,
-        [
-          {
-            shopId,
-            tripId,
-            personId: change.personId,
-            change: "removed",
-            actorPersonId: options.actorPersonId ?? null,
-          },
-        ],
-        options.now,
-      );
-    }
-  }
-  return { ok: true };
+  return change.operation === "assign"
+    ? assignToCrew(tx, shopId, tripId, change, options)
+    : unassignFromCrew(tx, shopId, tripId, change, options);
 }
 
 export async function changeTripCrewOutcome(
@@ -540,36 +505,6 @@ export async function changeTripCrewOutcome(
   // Late news goes now, not on the hour (`flushUrgentCrewNotices`).
   if (outcome.ok) await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId], now: options.now });
   return outcome;
-}
-
-/** A removed crew member is no longer the promised helper: an acknowledged request goes back to the desk; a handled one keeps its helper. */
-async function clearHelpRequestHelpers(
-  tx: DbExecutor,
-  shopId: string,
-  tripId: string,
-  personIds: readonly string[],
-  now?: Date,
-): Promise<void> {
-  if (personIds.length === 0) return;
-  await tx
-    .update(tripHelpRequests)
-    .set({
-      revision: sql`${tripHelpRequests.revision} + 1`,
-      status: "requested",
-      acknowledgedAt: null,
-      handledAt: null,
-      helperPersonId: null,
-      resolvedByPersonId: null,
-      updatedAt: now ?? nowDate(),
-    })
-    .where(
-      and(
-        eq(tripHelpRequests.shopId, shopId),
-        eq(tripHelpRequests.tripId, tripId),
-        inArray(tripHelpRequests.helperPersonId, [...personIds]),
-        eq(tripHelpRequests.status, "acknowledged"),
-      ),
-    );
 }
 
 /** The boolean view of {@link changeTripCrewOutcome}, which owns every guard; the Crew panel takes the outcome for its wording. */

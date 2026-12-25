@@ -2,7 +2,7 @@ import { eq, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { leaseClaim, missingAlertLease } from "@/db/platform/lease";
-import { raiseMissingDiverAlert } from "@/db/safety/incident-reports";
+import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
 import { incidentReports, peopleWithRemoved, tripsWithDeleted, userAccounts } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

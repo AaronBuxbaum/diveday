@@ -20,7 +20,7 @@ import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { jsonOf, scalarRecord, textRecord } from "./json";
-import { orders } from "./payments";
+import { orders } from "./orders";
 import { tripsWithDeleted } from "./trips";
 
 /** The public fact that changed in a departure's plan ledger. */

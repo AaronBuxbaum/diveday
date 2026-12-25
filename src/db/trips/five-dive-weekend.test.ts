@@ -10,7 +10,8 @@ import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { listStaff } from "./trips";
 import { createTrip, normalizedDiveCount } from "./trips-create";
 import { editTrip } from "./trips-record";
-import { applyDetailsToFutureSeries, createTripSeries } from "./trips-series";
+import { createTripSeries } from "./trips-series";
+import { applyDetailsToFutureSeries } from "./trips-series-edit";
 
 const ctx = fileScopedShopContext();
 const tripDetails = {

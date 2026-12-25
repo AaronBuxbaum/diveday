@@ -1,18 +1,16 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow, openNamedScheduleTrip } from "./helpers";
+import { rosterRow } from "./roster-helpers";
 import {
   addDiverFormPath,
   addFoundGuest,
   createTrip,
-  daysFromNow,
-  e2eNow,
-  openNamedScheduleTrip,
   openTripAbout,
   openTripAboutRow,
   seededTripId,
-} from "./helpers";
-import { rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

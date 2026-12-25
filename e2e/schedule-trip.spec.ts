@@ -2,17 +2,14 @@ import type { Locator } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { bookASeatAndOpenThread, daysFromNow, e2eNow, signInAsOwner } from "./helpers";
 import {
-  bookASeatAndOpenThread,
   createTrip,
-  daysFromNow,
-  e2eNow,
   openTripAbout,
   openTripAboutRow,
   openTripMore,
-  signInAsOwner,
   tripPathByTitle,
-} from "./helpers";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

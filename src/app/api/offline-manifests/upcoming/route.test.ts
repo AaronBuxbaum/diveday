@@ -14,7 +14,7 @@ import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch"
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestViewerPersonId,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-manifest-identity";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

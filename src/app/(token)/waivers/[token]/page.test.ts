@@ -5,12 +5,9 @@ import "@/test/fake-i18n-request";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookingCapabilities, bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
+import { threadWaiverKey } from "@/db/waivers/waiver-doors";
 import { recordDoorDraft } from "@/db/waivers/waiver-drafts";
-import {
-  completeWaiver,
-  recordWaiverDraft,
-  threadWaiverKey,
-} from "@/db/waivers/waivers-completion";
+import { completeWaiver, recordWaiverDraft } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";

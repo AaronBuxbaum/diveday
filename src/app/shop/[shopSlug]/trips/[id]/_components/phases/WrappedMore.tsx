@@ -42,6 +42,8 @@ export async function WrappedMore({
         {shop.lostFoundEnabled ? (
           <LostItemsSection
             t={t}
+            locale={locale}
+            timeZone={shop.timezone}
             shopId={shop.id}
             tripId={tripId}
             open

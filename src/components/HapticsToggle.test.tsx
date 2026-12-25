@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HapticsToggle } from "./HapticsToggle";
 import { HAPTICS_STORAGE_KEY } from "./haptics";
 
-const COPY = { label: "Buzz on each tap" };
+const COPY = { toggleLabel: "Buzz on each tap" };
 
 const withVibrate = (present: boolean) => {
   if (present)

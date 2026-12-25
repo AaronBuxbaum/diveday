@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db/client";
-import { listGlobalDiveSiteMapRows } from "@/db/sites/dive-sites";
+import { listGlobalDiveSiteMapRows } from "@/db/sites/dive-site-templates";
 import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 
 /** Vercel shares these neutral rows across users and function instances. */

@@ -2,10 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { rollCallEventsBothSubjects } from "@/db/schema";
-import {
-  OFFLINE_MANIFEST_RECORD_VERSION,
-  serializeManifests,
-} from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import { OFFLINE_MANIFEST_RECORD_VERSION } from "@/lib/boarding/offline-manifests";
 import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";

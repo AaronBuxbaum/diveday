@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { listTripIncidentReports } from "@/db/safety/incident-reports";
+import { listTripIncidentReports } from "@/db/safety/incident-report-reads";
 import type { PhaseRecordContext } from "./WaterPhase";
 import { IncidentsLine } from "./WrappedPanels";
 

@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listTripBuddyTeams } from "@/db/boarding/buddy-teams";
+import { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   bookings,
@@ -29,7 +29,8 @@ import {
   insertShop,
   insertWaiverRecord,
 } from "@/test/rows";
-import { getDiverMergePreview, mergeDiverRecords } from "./diver-merge";
+import { mergeDiverRecords } from "./diver-merge";
+import { getDiverMergePreview } from "./diver-merge-preview";
 import { survivingPersonNames } from "./people";
 
 async function mergeFixtures() {

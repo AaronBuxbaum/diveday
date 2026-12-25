@@ -1,7 +1,8 @@
 import QRCode from "qrcode";
 import { openCourseFormQr } from "./course-forms-qr-helper";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { capture, installVisualBuildGuard, SURFACE_TIMEOUT_MS } from "./visual-harness";
+import { SURFACE_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 // A real QR is a bearer credential. No failure trace or automatic screenshot may contain it.

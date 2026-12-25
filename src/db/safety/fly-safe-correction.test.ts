@@ -16,17 +16,18 @@ import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import {
-  deliveryCarriesFigure,
   FLY_SAFE_CORRECTION_LEASE_MS,
   FLY_SAFE_CORRECTION_WINDOW_MS,
-  flySafeToldUncorrected,
-  listFlySafeFollowUps,
-  listShopFlySafeFollowUps,
-  recordFlySafeTold,
-  rememberFlySafeTold,
   sendFlySafeCorrections,
 } from "./fly-safe-correction";
 import { openFlySafeExposures } from "./fly-safe-exposures";
+import { listFlySafeFollowUps, listShopFlySafeFollowUps } from "./fly-safe-follow-ups";
+import {
+  deliveryCarriesFigure,
+  flySafeToldUncorrected,
+  recordFlySafeTold,
+  rememberFlySafeTold,
+} from "./fly-safe-told";
 
 /**
  * **A diver told a fly-safe wait hears once that it no longer applies**.

@@ -1,15 +1,11 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDeckDetails } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  addDiverFormPath,
-  openCounterFor,
-  openDeckDetails,
-  openDiverFileGroup,
-  openRosterRow,
-} from "./helpers";
+import { openCounterFor, openDiverFileGroup } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { addDiverFormPath, openRosterRow } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

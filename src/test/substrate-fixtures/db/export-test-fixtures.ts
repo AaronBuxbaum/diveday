@@ -107,9 +107,3 @@ export const EXPECTED_FILES = [
   "courses.csv",
   "shop_text_translations.csv",
 ];
-
-/**
- * One ledger, two files: `subject_kind` is which file a row lands
- * in, and a crew row's `crew_person_id` is roll_call_crew_events.csv's `person_id`.
- */
-export const ROLL_CALL_SPLIT = ["subject_kind", "crew_person_id"];

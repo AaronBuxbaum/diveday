@@ -5,7 +5,7 @@ import {
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifest-types";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 
 it("omits photos from both confirmed and held seats in the offline copy", () => {
   const photo = "/api/person-photos/private-asset";

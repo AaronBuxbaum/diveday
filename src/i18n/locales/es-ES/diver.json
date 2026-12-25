@@ -4325,11 +4325,6 @@
       "extFound": "Encontró a {name} con el número de tarjeta {number}",
       "matched": "PADI muestra esta certificación. Marcada como certificada."
     },
-    "diveProfile": {
-      "stop": "Parada de seguridad · {minutes} min",
-      "max": "Máx. {depth}",
-      "minutes": "minutos"
-    },
     "seatPick": {
       "fare": "95,00 US$ × 1 buceador",
       "total": "95,00 US$"

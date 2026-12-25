@@ -20,7 +20,6 @@ export function BoatCapacityField({
 }: {
   label: string;
   hint?: string;
-  /** The seats box. The boat picker is `picker`, drawn here so its label reaches it. */
   children?: ReactNode;
   picker?: { assigned: string | null; unassigned: string };
   boats: { id: string; name: string; capacity: number }[];

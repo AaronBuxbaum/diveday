@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import sharp from "sharp";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { seededTripId } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 signedInAsOwner();
 

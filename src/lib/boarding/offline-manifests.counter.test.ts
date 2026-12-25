@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
-  canRecordOfflineArrival,
   latestOfflineArrival,
-  type OfflineArrivalEvent,
   offlineCounterIsOver,
-  pendingOfflineEventCount,
   refusedOfflineArrival,
+} from "./offline-manifest-latest-records";
+import {
+  canRecordOfflineArrival,
+  type OfflineArrivalEvent,
+  pendingOfflineEventCount,
   rejectedOfflineEventCount,
 } from "./offline-manifests";
 

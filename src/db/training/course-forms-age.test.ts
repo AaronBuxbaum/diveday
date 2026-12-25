@@ -17,15 +17,14 @@ import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/cale
 import { nowDate } from "@/lib/time/clock";
 import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
+import { createCourseForm, listCourseForms } from "./course-forms";
+import { signCourseForm } from "./course-forms.test-support";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
 import {
-  createCourseForm,
-  getCourseFormsForBooking,
   listCourseFormAgeBounds,
   listCourseFormRequirements,
-  listCourseForms,
   setCourseFormRequirements,
-} from "./course-forms";
-import { signCourseForm } from "./course-forms.test-support";
+} from "./course-forms-requirements";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

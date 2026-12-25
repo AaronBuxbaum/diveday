@@ -9,7 +9,7 @@ import { ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form
 import { groupLabelClass } from "@/components/ui/group-label";
 import { Select } from "@/components/ui/Select";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-team-reads";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { scopedId } from "@/lib/trips/element-id";

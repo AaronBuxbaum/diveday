@@ -9,20 +9,5 @@ export function OfflineEmergencyReference({
   ComponentProps<typeof EmergencyReferenceCard>,
   "reference" | "className"
 >) {
-  return (
-    <EmergencyReferenceCard
-      {...card}
-      copy={{
-        heading: t("manifest.emergency.heading"),
-        empty: t("manifest.emergency.empty"),
-        vesselLabel: t("manifest.emergency.vesselLabel"),
-        callSignLabel: t("manifest.emergency.callSignLabel"),
-        mmsiLabel: t("manifest.emergency.mmsiLabel"),
-        workingChannelLabel: t("manifest.emergency.workingChannelLabel"),
-        distressChannel: t("manifest.emergency.distressChannel"),
-        shoreContactLabel: t("manifest.emergency.shoreContactLabel"),
-        planLabel: t("manifest.emergency.planLabel"),
-      }}
-    />
-  );
+  return <EmergencyReferenceCard {...card} t={t} statesMissingChannel={false} />;
 }

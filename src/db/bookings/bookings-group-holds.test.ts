@@ -13,12 +13,9 @@ import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
-import {
-  issueBookingCapability,
-  resolveExpiredGroupHoldOrganizer,
-  revokeBookingCapabilities,
-  verifyBookingCapability,
-} from "./booking-capabilities";
+import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
+import { revokeBookingCapabilities } from "./booking-capability-lifecycle";
+import { resolveExpiredGroupHoldOrganizer } from "./booking-capability-stale";
 import { addPartySeat, createBooking, createBookingParty, expireGroupHolds } from "./bookings";
 
 const ctx = fileScopedShopContext();

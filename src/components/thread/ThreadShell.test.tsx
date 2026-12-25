@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: that every token page and its skeleton take the one shell, and no other file does, is a rule over the route tree; the shell itself is rendered.
 // @vitest-environment jsdom
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";

@@ -1,6 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openTripMore } from "./helpers";
+import { openTripMore } from "./trip-page-helpers";
 
 signedInAsOwner();
 const t = staffTranslator("en-US");

@@ -3,7 +3,8 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { SELF_DECLARED_AGENCIES, SELF_DECLARED_LEVELS } from "../src/lib/people/self-registration";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
-import { openCopiedWaiverLink, openDiverFileGroup, waiverLinkFromToast } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
+import { openCopiedWaiverLink, waiverLinkFromToast } from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");

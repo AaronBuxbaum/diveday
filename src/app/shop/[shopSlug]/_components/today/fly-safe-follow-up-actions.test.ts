@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { acknowledgeFlySafeFollowUp } from "@/db/safety/fly-safe-correction";
+import { acknowledgeFlySafeFollowUp } from "@/db/safety/fly-safe-follow-ups";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { acknowledgeFlySafeAction } from "./fly-safe-follow-up-actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
 
-vi.mock("@/db/safety/fly-safe-correction", () => ({ acknowledgeFlySafeFollowUp: vi.fn() }));
+vi.mock("@/db/safety/fly-safe-follow-ups", () => ({ acknowledgeFlySafeFollowUp: vi.fn() }));
 
 const shopId = "11111111-1111-4111-8111-111111111111";
 const actorPersonId = "22222222-2222-4222-8222-222222222222";

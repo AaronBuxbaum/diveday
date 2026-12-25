@@ -12,8 +12,8 @@ import {
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { decode } from "./crew-pdf-pixels";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { seededTripId } from "./helpers";
-import { REEF_TRIP } from "./visual-harness";
+import { seededTripId } from "./trip-page-helpers";
+import { REEF_TRIP } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 

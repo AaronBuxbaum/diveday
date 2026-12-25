@@ -1,8 +1,9 @@
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openManifestPerson, personPanel } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { manifestRow, openManifestPerson, personPanel } from "./helpers";
-import { capture, installVisualBuildGuard, SURFACE_TIMEOUT_MS } from "./visual-harness";
+import { SURFACE_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 signedInAsOwner();

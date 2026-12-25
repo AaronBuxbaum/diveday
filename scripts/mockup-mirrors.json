@@ -16,7 +16,7 @@
   "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "85b7ae17558373c6",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx": "b6a586ebbc2cb259",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx": "23e7c7008598b513",
-  "src/components/IdentityCheck.tsx": "ffe5d54d12eb3329",
+  "src/components/IdentityCheck.tsx": "130931dac3f9f16e",
   "src/components/RollCallMark.tsx": "20a5dcbc5bf775d4",
   "src/components/row-tones.ts": "f8a5a473435d0013",
   "src/features/boarding/manifest-deck/DiverRollCall.tsx": "51761c2c3b5287e6"

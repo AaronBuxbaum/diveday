@@ -1,6 +1,7 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { bookOpenWaterSession } from "./course-session-helpers";
 import { expect, test } from "./fixtures";
-import { bookOpenWaterSession, openThreadStep } from "./helpers";
+import { openThreadStep } from "./helpers";
 import { capturePrintPdfs } from "./print-pdf";
 
 const diver = diverTranslator("en-US");

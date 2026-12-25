@@ -3,8 +3,9 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { addReturningGuest, findTripOnBoard, openDiverFileGroup, openTripTab } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { addReturningGuest, findTripOnBoard, openTripTab } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

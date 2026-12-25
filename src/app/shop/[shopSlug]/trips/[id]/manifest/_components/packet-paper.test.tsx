@@ -2,8 +2,7 @@
 
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LostItemRow } from "@/components/lost-found/LostItemRow";
-import { lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
+import { LostItemRow } from "@/app/shop/[shopSlug]/_components/lost-found/LostItemRow";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
@@ -11,6 +10,7 @@ import type { RollCallRecord } from "@/lib/boarding/manifests";
 import { aManifestCrewMember } from "@/test/manifest";
 import { instance } from "@/test/narrow";
 import { aRollCallRecord } from "@/test/roll-call-record";
+import { renderStaff } from "@/test/staff-intl";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
 import { diver, diverContext } from "./diver-roll-call.test-support";
@@ -335,7 +335,7 @@ describe("where the boat is, on the packet's paper (review dde-b 4)", () => {
 
 describe("what was found aboard, on the packet's paper (review dde-a N1)", () => {
   it("keeps the item, whose seat and what was done, with no control", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <ul>
         <LostItemRow
           item={{
@@ -346,7 +346,6 @@ describe("what was found aboard, on the packet's paper (review dde-a N1)", () =>
             toldChannel: "sms",
           }}
           action={vi.fn()}
-          copy={lostItemRowCopy(t)}
           paper
         />
       </ul>,

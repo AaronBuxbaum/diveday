@@ -4,7 +4,8 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import { isCleanCompletion, isUnresolvedMedicalHold, waiverStanding } from "@/lib/waivers/waivers";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { isCleanCompletion, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import {
   medicalReferralAnswers,

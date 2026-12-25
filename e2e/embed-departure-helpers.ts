@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect } from "./fixtures";
-import { seededTripId } from "./helpers";
+import { seededTripId } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

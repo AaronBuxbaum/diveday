@@ -6,9 +6,9 @@ import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import {
   issueBookingCapability,
-  revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import {
   bookings,
   courseFormRecords,
@@ -19,11 +19,11 @@ import {
 } from "@/db/schema";
 import {
   createCourseForm,
-  getCourseFormsForBooking,
   listCourseForms,
   recordCourseFormVersion,
-  setCourseFormRequirements,
 } from "@/db/training/course-forms";
+import { getCourseFormsForBooking } from "@/db/training/course-forms-enrollment";
+import { setCourseFormRequirements } from "@/db/training/course-forms-requirements";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";

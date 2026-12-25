@@ -8,6 +8,7 @@ export const certificationsFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -42,6 +43,7 @@ export const certificationsFacts = {
         "Corrections stay with the card; requested erasure removes the person's evidence, and deleting the card cascades it.",
     },
     export: "file",
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -63,6 +65,11 @@ export const certificationsFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    exportWithout: {
+      dedupeKey: "re-import machinery, worked out from the exported columns",
+      createdAt: "when the import ran, which `imported_at` carries",
+    },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",

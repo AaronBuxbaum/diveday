@@ -4,22 +4,6 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { groupCatchUp } from "@/lib/day/catch-up";
 import { formatTime } from "@/lib/time/format";
 
-/** The emergency reference card's words — one copy for all three places it renders. */
-export function emergencyReferenceCopy(t: StaffTranslator) {
-  return {
-    heading: t("manifest.emergency.heading"),
-    empty: t("manifest.emergency.empty"),
-    vesselLabel: t("manifest.emergency.vesselLabel"),
-    callSignLabel: t("manifest.emergency.callSignLabel"),
-    mmsiLabel: t("manifest.emergency.mmsiLabel"),
-    workingChannelLabel: t("manifest.emergency.workingChannelLabel"),
-    workingChannelNotRecorded: t("manifest.emergency.workingChannelNotRecorded"),
-    distressChannel: t("manifest.emergency.distressChannel"),
-    shoreContactLabel: t("manifest.emergency.shoreContactLabel"),
-    planLabel: t("manifest.emergency.planLabel"),
-  };
-}
-
 /**
  * The catch-up strip's words, or nothing for somebody who has never worked
  * this departure — there is nothing for a catch-up to be "since".

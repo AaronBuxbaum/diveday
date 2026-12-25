@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { RecordLostItemState } from "@/components/lost-found/LostItemForm";
-import type { LostItemRowState } from "@/components/lost-found/LostItemRow";
+import type { RecordLostItemState } from "@/app/shop/[shopSlug]/_components/lost-found/LostItemForm";
+import type { LostItemRowState } from "@/app/shop/[shopSlug]/_components/lost-found/LostItemRow";
 import type { AppDb } from "@/db/client";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";

@@ -1,13 +1,9 @@
-import { and, eq, ne, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   type courses,
   type diveSites,
-  includingRemoved,
-  peopleWithRemoved,
-  personRoles,
   shops,
-  type TripAssignmentRole,
   tripDives,
   tripRequirements,
   tripScheduleDays,
@@ -15,35 +11,12 @@ import {
 } from "@/db/schema";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
-import { CAPTAIN_NAME } from "./cast";
 import { at, DEMO_TODAY_DEPARTURE_MS, demoTodayDepartureStart } from "./clock";
-import { shopCrew } from "./crew-rows";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";
+import { crewTrips } from "./trip-crew";
 
 /** Today's departure's name, which the other seed modules look it up by. */
 export const DEMO_TODAY_TRIP_TITLE = "Two-Tank Reef — Molasses & French";
-
-/**
- * Who holds each crew role, last-wins over an unordered select, so only safe for
- * a role exactly one person holds. The captain is asked for by name, because the
- * relief instructor holds that role too.
- */
-async function crewIdsByRole(db: DbExecutor, shopId: string): Promise<Map<string, string>> {
-  return new Map(
-    (
-      await db
-        .select({ id: peopleWithRemoved.id, role: personRoles.role })
-        .from(includingRemoved(peopleWithRemoved))
-        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-        .where(
-          and(
-            eq(peopleWithRemoved.shopId, shopId),
-            or(ne(personRoles.role, "captain"), eq(peopleWithRemoved.fullName, CAPTAIN_NAME)),
-          ),
-        )
-    ).map((row) => [row.role, row.id]),
-  );
-}
 
 async function seedMeetingDays(db: DbExecutor, tripRows: (typeof tripsWithDeleted.$inferSelect)[]) {
   // A multi-day departure's window bounds the run; these meetings exclude the
@@ -263,7 +236,7 @@ async function seedTripDives(
   if (tripDiveRows.length > 0) await db.insert(tripDives).values(tripDiveRows);
 }
 
-type SeedTripsContext = {
+export type SeedTripsContext = {
   /** Only the canonical demo owns the stable public-print URL. */
   pinTodayTrip: boolean;
   instructor: { id: string };
@@ -292,21 +265,121 @@ type SeedTripsContext = {
  * course session with its instructor, and one where the divemaster is rostered
  * as the instructor.
  */
-// length-ok: over the limit when the rule was set
 export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsContext) {
-  const {
-    boatByName,
-    instructor,
-    reliefInstructor,
-    courseRows,
-    courseIdByTitle,
-    discoverCourse,
-    openWaterCourse,
-    siteByName,
-    benwood,
-    french,
-  } = ctx;
+  const { courseRows, discoverCourse, siteByName, benwood, french } = ctx;
+  const diveOneSiteByTitle = diveOneSites(siteByName, benwood, french);
+  const tripRows = await db
+    .insert(tripsWithDeleted)
+    .values([...headlineBoats(shopId, ctx), ...restOfTheFortnight(shopId, ctx)])
+    .returning();
 
+  await seedMeetingDays(db, tripRows);
+
+  await seedTripDives(db, tripRows, siteByName, diveOneSiteByTitle);
+
+  await gateTrips(db, shopId, tripRows, courseRows);
+
+  const discoverSession = tripRows.find((trip) => trip.courseId === discoverCourse.id);
+  if (!discoverSession) throw new Error("seed: DSD session missing");
+  const { captainId, divemasterId } = await crewTrips(db, shopId, tripRows, ctx);
+
+  await seedCrewConditions(db, shopId, tripRows);
+
+  return { tripRows, captainId, divemasterId };
+}
+
+type TripRow = typeof tripsWithDeleted.$inferSelect;
+
+function headlineBoats(
+  shopId: string,
+  { pinTodayTrip, boatByName, discoverCourse, openWaterCourse }: SeedTripsContext,
+) {
+  const todaySailStart = demoTodayDepartureStart();
+  return [
+    {
+      // The footer prints the genuine URL. Pin fixture identity rather than
+      // masking the footer or changing how a real departure is addressed.
+      ...(pinTodayTrip ? { id: DEMO_TODAY_TRIP_ID } : {}),
+      shopId,
+      boatId: boatByName.get("Mantis I"),
+      title: DEMO_TODAY_TRIP_TITLE,
+      // Time-neutral copy: this trip sails at whatever hour keeps it on
+      // today's board, so "morning" would read as a bug after lunch.
+      description: "Double dip on the outer reef.",
+      startsAt: todaySailStart, // sails today, so Today always has a board
+      endsAt: new Date(todaySailStart.getTime() + DEMO_TODAY_DEPARTURE_MS),
+      // Nine divers, a snorkeler and a rider (`mixed-boat.ts`), and the
+      // three spots left that e2e reads to pick this trip off the schedule.
+      capacity: 14,
+      priceCents: 9500,
+    },
+    {
+      shopId,
+      boatId: boatByName.get("Mantis I"),
+      title: "Night Dive — City of Washington",
+      description: "Torches, tarpon, and bioluminescence.",
+      // A twilight double: depart ~7:30 PM Eastern, dive 1 at dusk (matching
+      // its "Wreck site at dusk" plan), dive 2 in full dark, 3.5 h dock to
+      // dock — two night dives plus a surface interval don't fit in less.
+      startsAt: at(2, 19, 30),
+      endsAt: at(2, 23, 0),
+      capacity: 8,
+      priceCents: 12000,
+    },
+    {
+      shopId,
+      // The big boat for the deep wreck: two hulls a crew tells apart.
+      boatId: boatByName.get("Mantis II"),
+      title: "Wreck Trip — Spiegel Grove",
+      description: "The big one.",
+      startsAt: at(5, 12, 0),
+      endsAt: at(5, 16, 0),
+      capacity: 10,
+      priceCents: 14500,
+    },
+    {
+      shopId,
+      title: "Two-Tank Reef — Christ of the Abyss",
+      description: "Classic shallow sites, great for refreshers and new OW divers.",
+      startsAt: at(7, 11, 30),
+      endsAt: at(7, 15, 0),
+      capacity: 12,
+      priceCents: 9500,
+    },
+    {
+      shopId,
+      courseId: discoverCourse.id,
+      title: "Discover Scuba — Pool & Reef",
+      description:
+        "A small, instructor-led first breath underwater. No prior certification required.",
+      startsAt: at(4, 14, 0),
+      endsAt: at(4, 17, 0),
+      plannedDives: 1,
+      capacity: 4,
+      priceCents: 19500,
+    },
+    // The course page is only half a demo without a date to book: this is the
+    // session its "See dates" button lands on.
+    ...(openWaterCourse
+      ? [
+          openWaterSession({
+            shopId,
+            courseId: openWaterCourse.id,
+            startsAt: at(9, 8, 0),
+            endsAt: at(11, 16, 0),
+            coursePriceCents: openWaterCourse.priceCents,
+          }),
+        ]
+      : []),
+  ];
+}
+
+// A working board is not four boats: these fill out the fortnight so the
+// schedule, the dive-site pages, and the course catalog all have
+// something behind them. Every one leaves a different number of spots —
+// "N spots left" is the string e2e matches trips by, and two trips
+// showing the same count make that assertion ambiguous.
+function restOfTheFortnight(shopId: string, { courseRows, courseIdByTitle }: SeedTripsContext) {
   /**
    * A course session row, or nothing when the shop does not carry that course.
    * The catalog decides what can be scheduled; a session with no course behind
@@ -314,164 +387,81 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
    */
   const courseSession = (courseTitle: string, trip: Parameters<typeof courseSessionRows>[4]) =>
     courseSessionRows(shopId, courseRows, courseIdByTitle, courseTitle, trip);
-  const todaySailStart = demoTodayDepartureStart();
-  const diveOneSiteByTitle = diveOneSites(siteByName, benwood, french);
-  const tripRows = await db
-    .insert(tripsWithDeleted)
-    .values([
-      {
-        // The footer prints the genuine URL. Pin fixture identity rather than
-        // masking the footer or changing how a real departure is addressed.
-        ...(ctx.pinTodayTrip ? { id: DEMO_TODAY_TRIP_ID } : {}),
-        shopId,
-        boatId: boatByName.get("Mantis I"),
-        title: DEMO_TODAY_TRIP_TITLE,
-        // Time-neutral copy: this trip sails at whatever hour keeps it on
-        // today's board, so "morning" would read as a bug after lunch.
-        description: "Double dip on the outer reef.",
-        startsAt: todaySailStart, // sails today, so Today always has a board
-        endsAt: new Date(todaySailStart.getTime() + DEMO_TODAY_DEPARTURE_MS),
-        // Nine divers, a snorkeler and a rider (`mixed-boat.ts`), and the
-        // three spots left that e2e reads to pick this trip off the schedule.
-        capacity: 14,
-        priceCents: 9500,
-      },
-      {
-        shopId,
-        boatId: boatByName.get("Mantis I"),
-        title: "Night Dive — City of Washington",
-        description: "Torches, tarpon, and bioluminescence.",
-        // A twilight double: depart ~7:30 PM Eastern, dive 1 at dusk (matching
-        // its "Wreck site at dusk" plan), dive 2 in full dark, 3.5 h dock to
-        // dock — two night dives plus a surface interval don't fit in less.
-        startsAt: at(2, 19, 30),
-        endsAt: at(2, 23, 0),
-        capacity: 8,
-        priceCents: 12000,
-      },
-      {
-        shopId,
-        // The big boat for the deep wreck: two hulls a crew tells apart.
-        boatId: boatByName.get("Mantis II"),
-        title: "Wreck Trip — Spiegel Grove",
-        description: "The big one.",
-        startsAt: at(5, 12, 0),
-        endsAt: at(5, 16, 0),
-        capacity: 10,
-        priceCents: 14500,
-      },
-      {
-        shopId,
-        title: "Two-Tank Reef — Christ of the Abyss",
-        description: "Classic shallow sites, great for refreshers and new OW divers.",
-        startsAt: at(7, 11, 30),
-        endsAt: at(7, 15, 0),
-        capacity: 12,
-        priceCents: 9500,
-      },
-      {
-        shopId,
-        courseId: discoverCourse.id,
-        title: "Discover Scuba — Pool & Reef",
-        description:
-          "A small, instructor-led first breath underwater. No prior certification required.",
-        startsAt: at(4, 14, 0),
-        endsAt: at(4, 17, 0),
-        plannedDives: 1,
-        capacity: 4,
-        priceCents: 19500,
-      },
-      // The course page is only half a demo without a date to book: this is the
-      // session its "See dates" button lands on.
-      ...(openWaterCourse
-        ? [
-            openWaterSession({
-              shopId,
-              courseId: openWaterCourse.id,
-              startsAt: at(9, 8, 0),
-              endsAt: at(11, 16, 0),
-              coursePriceCents: openWaterCourse.priceCents,
-            }),
-          ]
-        : []),
-      // A working board is not four boats: these fill out the fortnight so the
-      // schedule, the dive-site pages, and the course catalog all have
-      // something behind them. Every one leaves a different number of spots —
-      // "N spots left" is the string e2e matches trips by, and two trips
-      // showing the same count make that assertion ambiguous.
-      {
-        shopId,
-        title: "Two-Tank Reef — Benwood & Elbow",
-        description: "Shallow wreck first, coral heads second. A good day-two boat.",
-        startsAt: at(3, 11, 30),
-        endsAt: at(3, 15, 0),
-        capacity: 12,
-        priceCents: 9000,
-      },
-      {
-        shopId,
-        title: "Afternoon Two-Tank — French Reef",
-        description: "Swim-throughs and ledges, with the light coming in low on the second tank.",
-        startsAt: at(6, 13, 0),
-        endsAt: at(6, 17, 0),
-        capacity: 10,
-        priceCents: 9500,
-      },
-      ...courseSession("Nitrox Diver", {
-        title: "Nitrox Diver — classroom & two dives",
-        description: "Analyze your own cylinder, then use the procedures on two reef dives.",
-        startsAt: at(8, 8, 0),
-        endsAt: at(8, 16, 0),
-        capacity: 6,
-        priceCents: 15000,
-      }),
-      ...courseSession("Peak Performance Buoyancy", {
-        title: "Peak Performance Buoyancy — one day",
-        description: "A real weight check, then two dives spent hovering.",
-        startsAt: at(13, 8, 0),
-        endsAt: at(13, 15, 0),
-        capacity: 4,
-        priceCents: 15000,
-      }),
-      // Two evenings, because that is what the Night Diver page sells: its
-      // day-by-day plan is "Evening 1 — dusk and dark" and "Evening 2 —
-      // navigation", and its at-a-glance line reads "2 evenings · 3 dives"
-      // (src/content/course-templates.ts). This session used to run 17:00 on the
-      // 15th to 21:30 on the *17th*, so the catalogue page and the session it
-      // links to disagreed about the length of the course by a whole evening.
-      // Three dives across two evenings — two on the first, one on the second
-      // — is the shape of the course, not one dive per day.
-      ...courseSession("Night Diver", {
-        title: "Night Diver — two evenings",
-        description: "Dusk, dark, and navigation, over two consecutive evenings.",
-        startsAt: at(15, 16, 0),
-        endsAt: at(16, 21, 0),
-        capacity: 6,
-        plannedDives: 3,
-        priceCents: 22000,
-      }),
-      ...courseSession("Deep Diver", {
-        title: "Deep Diver — Spiegel Grove & the wall",
-        description:
-          "Four dives building to 40 meters (130 feet), with gas planning that keeps up.",
-        startsAt: at(20, 8, 0),
-        endsAt: at(21, 16, 0),
-        capacity: 6,
-        plannedDives: 4,
-        priceCents: 32000,
-      }),
-    ])
-    .returning();
+  return [
+    {
+      shopId,
+      title: "Two-Tank Reef — Benwood & Elbow",
+      description: "Shallow wreck first, coral heads second. A good day-two boat.",
+      startsAt: at(3, 11, 30),
+      endsAt: at(3, 15, 0),
+      capacity: 12,
+      priceCents: 9000,
+    },
+    {
+      shopId,
+      title: "Afternoon Two-Tank — French Reef",
+      description: "Swim-throughs and ledges, with the light coming in low on the second tank.",
+      startsAt: at(6, 13, 0),
+      endsAt: at(6, 17, 0),
+      capacity: 10,
+      priceCents: 9500,
+    },
+    ...courseSession("Nitrox Diver", {
+      title: "Nitrox Diver — classroom & two dives",
+      description: "Analyze your own cylinder, then use the procedures on two reef dives.",
+      startsAt: at(8, 8, 0),
+      endsAt: at(8, 16, 0),
+      capacity: 6,
+      priceCents: 15000,
+    }),
+    ...courseSession("Peak Performance Buoyancy", {
+      title: "Peak Performance Buoyancy — one day",
+      description: "A real weight check, then two dives spent hovering.",
+      startsAt: at(13, 8, 0),
+      endsAt: at(13, 15, 0),
+      capacity: 4,
+      priceCents: 15000,
+    }),
+    // Two evenings, because that is what the Night Diver page sells: its
+    // day-by-day plan is "Evening 1 — dusk and dark" and "Evening 2 —
+    // navigation", and its at-a-glance line reads "2 evenings · 3 dives"
+    // (src/content/course-templates.ts). This session used to run 17:00 on the
+    // 15th to 21:30 on the *17th*, so the catalogue page and the session it
+    // links to disagreed about the length of the course by a whole evening.
+    // Three dives across two evenings — two on the first, one on the second
+    // — is the shape of the course, not one dive per day.
+    ...courseSession("Night Diver", {
+      title: "Night Diver — two evenings",
+      description: "Dusk, dark, and navigation, over two consecutive evenings.",
+      startsAt: at(15, 16, 0),
+      endsAt: at(16, 21, 0),
+      capacity: 6,
+      plannedDives: 3,
+      priceCents: 22000,
+    }),
+    ...courseSession("Deep Diver", {
+      title: "Deep Diver — Spiegel Grove & the wall",
+      description: "Four dives building to 40 meters (130 feet), with gas planning that keeps up.",
+      startsAt: at(20, 8, 0),
+      endsAt: at(21, 16, 0),
+      capacity: 6,
+      plannedDives: 4,
+      priceCents: 32000,
+    }),
+  ];
+}
 
-  await seedMeetingDays(db, tripRows);
-
-  await seedTripDives(db, tripRows, siteByName, diveOneSiteByTitle);
-
-  // These rows are also what the seeded *descriptions* used to say in prose —
-  // "All levels, OW required", "Night specialty required", "AOW + Deep + nitrox
-  // required" — which made the demo shop model the duplication as normal
-  // practice. The public schedule card composes and renders this gate now
-  //, so the sentences are gone; do not put them back.
+// These rows are also what the seeded *descriptions* used to say in prose —
+// "All levels, OW required", "Night specialty required", "AOW + Deep + nitrox
+// required" — which made the demo shop model the duplication as normal
+// practice. The public schedule card composes and renders this gate now
+//, so the sentences are gone; do not put them back.
+async function gateTrips(
+  db: DbExecutor,
+  shopId: string,
+  tripRows: readonly TripRow[],
+  courseRows: SeedTripsContext["courseRows"],
+): Promise<void> {
   await db.insert(tripRequirements).values(
     tripRows.map((trip) => {
       // The night dive has no site of its own, so its Night gate is trip-level;
@@ -501,143 +491,6 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
       };
     }),
   );
-
-  const discoverSession = tripRows.find((trip) => trip.courseId === discoverCourse.id);
-  if (!discoverSession) throw new Error("seed: DSD session missing");
-  // Every course session needs an instructor before it can take a booking. The
-  // charters get a captain and a divemaster, because a boat with an empty crew
-  // list is the one thing no dive shop has ever had.
-  // Last-wins over an unordered select, so this is only safe for a role exactly
-  // one person holds. `instructor` is no longer one of those (DOM-M7) — which is
-  // why both instructors are resolved by name in `seedDemoSchedule` and passed
-  // in, and why nothing below reads `crewByRole.get("instructor")`.
-  const crewByRole = await crewIdsByRole(db, shopId);
-  const captainId = crewByRole.get("captain");
-  const divemasterId = crewByRole.get("divemaster");
-  // The second pair of eyes in the water. Six divers per supervisor is the
-  // shop's default target, and the demo boats carry eight or nine, so with the
-  // divemaster alone every charter opened Today and the Crew view on "Under
-  // target".
-  const assistantId = crewByRole.get("assistant_instructor");
-  /**
-   * The job each person is doing on this sailing, not just who is aboard
-   * (DOM-M3, ADR 20260803-per-trip-crew-role). Deliberately *varied*: a seed
-   * where every `trip_role` simply repeats that person's own shop-wide role
-   * demonstrates nothing about what the column changed, and — worse — leaves
-   * the `null` path, which is the state 100% of production rows are in,
-   * unexercised by any seeded row.
-   *
-   * So the demo shop carries, on purpose:
-   *
-   * - a charter where the **divemaster is driving** (`captain`) and the captain
-   *   is on the lines (`crew`): the DOM-M3 case itself. Keiko is still a
-   *   divemaster and still aboard; she is not supervising anybody in the water,
-   *   so she is not an in-water certified assistant on that sailing.
-   * - a charter with **no roles at all**: exactly what every row written before
-   *   the column existed looks like, counted by shop-wide inference, unchanged.
-   * - a course session with a **captain** aboard. Before this the seeded course
-   *   session had exactly one person on it — a boat with nobody driving it.
-   * - a course session where the **divemaster is rostered as its instructor**:
-   *   the roster is a scheduling document and cannot mint a credential, so she
-   *   still counts as a certified assistant and the session's real instructor
-   *   is still the one carrying it.
-   * - a course session where an **instructor is rostered as its divemaster**
-   *  the last (shop role × trip role) combination
-   *   with no visible example, and the one direction that is a genuine, common
-   *   *downgrade* rather than a roster over-claim — the shop's second
-   *   instructor assisting somebody else's class. `inWaterCrewRole` counts her
-   *   as a certified assistant, not an instructor, which is what
-   *   `crew-roles.test.ts` asserts abstractly and nothing showed concretely.
-   *   This needs two instructors on the shop; before Talia there was one, and
-   *   rostering him as an assistant would have left the class unstaffed.
-   *
-   * None of this moves a seeded ratio downward: a captain and a deckhand were
-   * already worth nothing to it, the divemaster-as-instructor still counts as
-   * the assistant she is qualified to be, and the instructor-as-divemaster adds
-   * an assistant to a session that already has its instructor.
-   */
-  type CrewRow = { tripId: string; personId: string; tripRole: TripAssignmentRole | null };
-  // The one session the relief instructor assists on. A specialty course rather
-  // than an entry-level one on purpose: a second instructor spending the day as
-  // somebody else's assistant is what a small shop's specialty day looks like,
-  // and it keeps the Discover Scuba and Open Water sessions — the two a demo
-  // visitor is most likely to open — showing exactly what they showed before.
-  const reliefAssistedCourseId = courseIdByTitle.get("Nitrox Diver");
-  let charterIndex = 0;
-  const DOM_M3_CHARTER = 3;
-  await shopCrew(db, shopId).values(
-    tripRows.flatMap((trip): CrewRow[] => {
-      if (trip.courseId) {
-        return [
-          {
-            tripId: trip.id,
-            personId: instructor.id,
-            tripRole: "instructor" as const,
-          },
-          ...(captainId && trip.courseId === discoverCourse.id
-            ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as const }]
-            : []),
-          ...(divemasterId && openWaterCourse && trip.courseId === openWaterCourse.id
-            ? [
-                {
-                  tripId: trip.id,
-                  personId: divemasterId,
-                  tripRole: "instructor" as const,
-                },
-              ]
-            : []),
-          ...(reliefAssistedCourseId && trip.courseId === reliefAssistedCourseId
-            ? [
-                {
-                  tripId: trip.id,
-                  personId: reliefInstructor.id,
-                  tripRole: "divemaster" as const,
-                },
-              ]
-            : []),
-        ];
-      }
-      const nth = charterIndex++;
-      // nth 3 (the Christ of the Abyss reef day, a week out): the divemaster is
-      // driving. nth 1: nobody has said. Everyone else, today's reef boat
-      // first: the ordinary roster, each doing the job they hold. The DOM-M3
-      // case used to be today's reef boat itself, so the demo day opened on
-      // "No divemaster" for the shop's headline departure.
-      const captainRole: TripAssignmentRole | null =
-        nth === DOM_M3_CHARTER ? "crew" : nth === 1 ? null : "captain";
-      const divemasterRole: TripAssignmentRole | null =
-        nth === DOM_M3_CHARTER ? "captain" : nth === 1 ? null : "divemaster";
-      return [
-        ...(captainId
-          ? [{ tripId: trip.id, personId: captainId, tripRole: captainRole } satisfies CrewRow]
-          : []),
-        ...(divemasterId
-          ? [
-              {
-                tripId: trip.id,
-                personId: divemasterId,
-                tripRole: divemasterRole,
-              } satisfies CrewRow,
-            ]
-          : []),
-        // Not on the DOM-M3 charter, whose point is that nobody aboard is
-        // supervising in the water.
-        ...(assistantId && nth !== DOM_M3_CHARTER
-          ? [
-              {
-                tripId: trip.id,
-                personId: assistantId,
-                tripRole: nth === 1 ? null : ("divemaster" as const),
-              } satisfies CrewRow,
-            ]
-          : []),
-      ];
-    }),
-  );
-
-  await seedCrewConditions(db, shopId, tripRows);
-
-  return { tripRows, captainId, divemasterId };
 }
 
 /**

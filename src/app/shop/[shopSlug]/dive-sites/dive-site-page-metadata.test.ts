@@ -9,10 +9,8 @@ const { getSite, getTemplate } = vi.hoisted(() => ({
   getSite: vi.fn(),
   getTemplate: vi.fn(),
 }));
-vi.mock("@/db/sites/dive-sites", () => ({
-  getDiveSite: getSite,
-  getGlobalDiveSiteTemplate: getTemplate,
-}));
+vi.mock("@/db/sites/dive-sites", () => ({ getDiveSite: getSite }));
+vi.mock("@/db/sites/dive-site-templates", () => ({ getGlobalDiveSiteTemplate: getTemplate }));
 
 import { catalogPageMetadata, librarySitePageMetadata } from "./dive-site-page-metadata";
 

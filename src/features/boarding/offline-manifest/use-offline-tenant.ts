@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { beginOfflineTenantVerificationRound } from "@/features/boarding/offline";
-import { fetchOfflineManifestIdentity } from "@/lib/boarding/offline-manifests";
+import { fetchOfflineManifestIdentity } from "@/lib/boarding/offline-manifest-identity";
 
 /** Which shop this browser is signed in as, asked once per round and shared by every caller. */
 export function useOfflineTenant() {

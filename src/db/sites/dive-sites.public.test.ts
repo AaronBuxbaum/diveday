@@ -4,18 +4,20 @@ import { describe, expect, it } from "vitest";
 import { bookings, diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { listUpcomingDeparturesForSite } from "./dive-site-departures";
+import { importGlobalDiveSiteTemplate } from "./dive-site-template-updates";
 import {
   countGlobalDiveSiteTemplates,
-  createDiveSite,
   currentGlobalDiveSiteVersions,
+  listGlobalDiveSiteTemplates,
+} from "./dive-site-templates";
+import {
+  createDiveSite,
   deleteDiveSite,
   editDiveSite,
   getDiveSiteBySlug,
-  importGlobalDiveSiteTemplate,
   listDiveSites,
   listDiveSitesForSitemap,
-  listGlobalDiveSiteTemplates,
-  listUpcomingDeparturesForSite,
 } from "./dive-sites";
 
 const ctx = fileScopedShopContext();

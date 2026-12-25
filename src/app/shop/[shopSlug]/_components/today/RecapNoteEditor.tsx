@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { AssistFillButton } from "@/components/assists/AssistFillButton";
-import { ImageUploadTile } from "@/components/ImageUploadTile";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
@@ -11,6 +10,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { ledgerKindColumnClass } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
+import { ImageUploadTile } from "./ImageUploadTile";
 import { RecapSendControl } from "./RecapSendControl";
 
 /** Thumbnails, not panels: a recap's photos are checked at a glance, not studied. */

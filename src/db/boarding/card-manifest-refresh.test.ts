@@ -1,10 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { cards, peopleWithRemoved } from "@/db/schema";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertPerson } from "@/test/rows";
+import { manifestOpenOn } from "@/test/open-manifest";
+import { insertBooking, insertCard, insertPerson } from "@/test/rows";
+import { deleteCard } from "./readiness";
 
 const ctx = fileScopedShopContext();
 
@@ -12,22 +15,8 @@ const ctx = fileScopedShopContext();
  * **A card's Delete and its Undo tell the open manifests**. Either
  * changes readiness on every departure the diver is on, and a roll call cached
  * on a crew device must not keep showing a deleted card as a cleared diver, or
- * keep blocking one that is back. Mocked at the seam, as the other writers'
- * announcements are (`manifest-publishers.test.ts`).
+ * keep blocking one that is back. Heard here as a manifest open on the diver's departure hears it.
  */
-// db-mock-ok: there when the rule was set
-vi.mock("./manifest-events", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./manifest-events")>();
-  return { ...actual, publishManifestEventsForPerson: vi.fn(async () => {}) };
-});
-
-const { publishManifestEventsForPerson } = await import("./manifest-events");
-const { deleteCard } = await import("./readiness");
-
-beforeEach(() => {
-  vi.mocked(publishManifestEventsForPerson).mockClear();
-});
-
 async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
   const { db, shop } = ctx;
   const diver = await insertPerson(db, shop.id, {
@@ -54,14 +43,18 @@ async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
       status: "verified",
     },
   );
-  return { db, shop, diver, staffId: staff.id, cardId: card.id };
+  const [trip] = await upcomingTripsWithCounts(db, shop.id);
+  if (!trip) throw new Error("expected a seeded departure");
+  await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: diver.id });
+  const manifest = manifestOpenOn(shop.id, trip.id);
+  return { db, shop, manifest, staffId: staff.id, cardId: card.id };
 }
 
 describe("card writes announce a manifest change", () => {
   it.each(["level", "specialty", "nitrox"] as const)(
     "announces a deleted %s card, and again when it is restored",
     async (kind) => {
-      const { db, shop, diver, staffId, cardId } = await diverWithCard(kind);
+      const { db, shop, manifest, staffId, cardId } = await diverWithCard(kind);
 
       expect(
         await deleteCard(db, {
@@ -71,9 +64,8 @@ describe("card writes announce a manifest change", () => {
           deletedByPersonId: staffId,
         }),
       ).toBe(true);
-      expect(publishManifestEventsForPerson).toHaveBeenCalledWith(db, shop.id, diver.id);
+      expect(manifest.refreshes()).toBe(1);
 
-      vi.mocked(publishManifestEventsForPerson).mockClear();
       expect(
         await restoreCard(db, {
           shopId: shop.id,
@@ -82,7 +74,7 @@ describe("card writes announce a manifest change", () => {
           restoredByPersonId: staffId,
         }),
       ).toBe("restored");
-      expect(publishManifestEventsForPerson).toHaveBeenCalledWith(db, shop.id, diver.id);
+      expect(manifest.refreshes()).toBe(2);
       const [back] = await db
         .select({ deletedAt: cards.deletedAt })
         .from(cards)
@@ -92,7 +84,7 @@ describe("card writes announce a manifest change", () => {
   );
 
   it("announces nothing for a delete that matched no card", async () => {
-    const { db, shop, staffId } = await diverWithCard("level");
+    const { db, shop, manifest, staffId } = await diverWithCard("level");
     expect(
       await deleteCard(db, {
         kind: "level",
@@ -101,6 +93,6 @@ describe("card writes announce a manifest change", () => {
         deletedByPersonId: staffId,
       }),
     ).toBe(false);
-    expect(publishManifestEventsForPerson).not.toHaveBeenCalled();
+    expect(manifest.refreshes()).toBe(0);
   });
 });

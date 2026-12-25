@@ -1,15 +1,11 @@
 /** Actual opposing marks stay visible on the live manifest and saved phone copy. */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { offlineCopySaved } from "./helpers";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
+import { liveRosterConfirmation } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 installVisualBuildGuard();

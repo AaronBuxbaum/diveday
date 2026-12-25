@@ -15,8 +15,8 @@ import {
   buildIncidentExport,
   type IncidentBuddyTeamInput,
   type IncidentExportInput,
-  incidentExportContentHash,
 } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 describe("buildIncidentExport", () => {
   it("assembles the recorded facts: roster, crew, timeline, and generation metadata", () => {

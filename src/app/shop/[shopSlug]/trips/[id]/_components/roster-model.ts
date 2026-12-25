@@ -5,7 +5,7 @@ import type {
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-state";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
-import type { listBookingNotes } from "@/db/platform/operations";
+import type { listBookingNotes } from "@/db/platform/internal-notes";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import type { RosterIssuedCard } from "@/features/certifications/agency-processing";
@@ -36,7 +36,7 @@ import {
   type SeatWaiverStanding,
   seatWaiverStanding,
   type WaiverStanding,
-} from "@/lib/waivers/waivers";
+} from "@/lib/waivers/waiver-records-standing";
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { PaymentStatus } from "./PaymentStatusControl";

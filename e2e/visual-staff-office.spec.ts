@@ -4,22 +4,22 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { monthLabel } from "../src/lib/time/calendar";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { e2eNow, seededTripId } from "./helpers";
+import { e2eNow } from "./helpers";
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
 import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { seededTripId } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import {
   capture,
   capturePrint,
   captureStickyFoot,
   diverCopy,
   installVisualBuildGuard,
-  REEF_TRIP,
   SPANISH,
-  SURFACE_TIMEOUT_MS,
   staffCopy,
-  VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+import { REEF_TRIP } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

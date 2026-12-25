@@ -10,7 +10,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { GroupLabel, groupLabelClass } from "@/components/ui/group-label";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
-import { WeekPager } from "@/components/ui/week-pager";
+import { WeekPager } from "@/components/WeekPager";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isUsualCrew, mostCommonCrew } from "@/lib/crew-and-boats/usual-crew";
 import type { WeekAsk } from "./builder-types";

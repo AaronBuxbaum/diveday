@@ -41,49 +41,16 @@ function toastMotionClass({ still, dismissing }: { still: boolean; dismissing: b
   return dismissing ? "toast-dismiss" : "rise-in";
 }
 
-/**
- * **The one toast**: pinned above the foot of the screen (and the phone's tab
- * bar), rising in and leaving through the shared exit animation. A null
- * `autoDismissMs` keeps an action-bearing toast available until dismissal or
- * navigation.
- *
- * `pausable`: on a timed toast, the countdown stops while a reader's mouse or
- * keyboard focus is anywhere in it, then resumes with the remaining time.
- */
-// length-ok: over the limit when the rule was set
-export function ToastShell({
+function useToastTimer({
   autoDismissMs,
-  pausable = false,
-  placement = "fixed",
-  role = "status",
-  still = false,
-  className,
-  onSwipeAway,
-  children,
+  still,
+  pausable,
 }: {
   autoDismissMs: number | null;
-  pausable?: boolean;
-  /** Action toasts attached to page content must not cover the controls they explain. */
-  placement?: "fixed" | "inline";
-  /** `alert` for an error toast, so it is announced as it arrives. */
-  role?: "status" | "alert";
-  still?: boolean;
-  /** The box's own layout and inset; the frame, fill and shadow are shared. */
-  className: string;
-  /**
-   * Swipe to dismiss: a sideways drag past
-   * {@link SWIPE_AWAY_DISTANCE_PX}, or a quick flick, calls this and nothing
-   * else. It only ever puts the toast away; whatever the toast offers (an
-   * Undo) is not touched, so the reversal's window is the same as after the
-   * Dismiss button.
-   */
-  onSwipeAway?: () => void;
-  children: ReactNode;
+  still: boolean;
+  pausable: boolean;
 }) {
   const [visible, setVisible] = useState(true);
-  const [dragX, setDragX] = useState(0);
-  const dragRef = useRef<{ x: number; y: number; at: number; sideways: boolean } | null>(null);
-  const justSwiped = useRef(false);
   const hovered = useRef(false);
   const focused = useRef(false);
   const [dismissing, setDismissing] = useState(false);
@@ -133,6 +100,35 @@ export function ToastShell({
     startedAtMsRef.current = Date.now();
     timerRef.current = setTimeout(leave, remainingMsRef.current);
   }
+
+  const rests: HTMLAttributes<HTMLDivElement> = pausable
+    ? {
+        onMouseEnter: () => {
+          hovered.current = true;
+          pause();
+        },
+        onMouseLeave: () => {
+          hovered.current = false;
+          if (!focused.current) resume();
+        },
+        onFocusCapture: () => {
+          focused.current = true;
+          pause();
+        },
+        onBlurCapture: (event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return;
+          focused.current = false;
+          if (!hovered.current) resume();
+        },
+      }
+    : {};
+  return { visible, dismissing, rests };
+}
+
+function useSwipeAway(onSwipeAway: (() => void) | undefined) {
+  const [dragX, setDragX] = useState(0);
+  const dragRef = useRef<{ x: number; y: number; at: number; sideways: boolean } | null>(null);
+  const justSwiped = useRef(false);
 
   function dragStart(event: ReactPointerEvent<HTMLDivElement>) {
     if (!onSwipeAway || (event.pointerType === "mouse" && event.button !== 0)) return;
@@ -184,27 +180,49 @@ export function ToastShell({
       },
     }),
   };
-  const rests: HTMLAttributes<HTMLDivElement> = pausable
-    ? {
-        onMouseEnter: () => {
-          hovered.current = true;
-          pause();
-        },
-        onMouseLeave: () => {
-          hovered.current = false;
-          if (!focused.current) resume();
-        },
-        onFocusCapture: () => {
-          focused.current = true;
-          pause();
-        },
-        onBlurCapture: (event) => {
-          if (event.currentTarget.contains(event.relatedTarget)) return;
-          focused.current = false;
-          if (!hovered.current) resume();
-        },
-      }
-    : {};
+  return { dragX, swipe };
+}
+
+/**
+ * **The one toast**: pinned above the foot of the screen (and the phone's tab
+ * bar), rising in and leaving through the shared exit animation. A null
+ * `autoDismissMs` keeps an action-bearing toast available until dismissal or
+ * navigation.
+ *
+ * `pausable`: on a timed toast, the countdown stops while a reader's mouse or
+ * keyboard focus is anywhere in it, then resumes with the remaining time.
+ */
+export function ToastShell({
+  autoDismissMs,
+  pausable = false,
+  placement = "fixed",
+  role = "status",
+  still = false,
+  className,
+  onSwipeAway,
+  children,
+}: {
+  autoDismissMs: number | null;
+  pausable?: boolean;
+  /** Action toasts attached to page content must not cover the controls they explain. */
+  placement?: "fixed" | "inline";
+  /** `alert` for an error toast, so it is announced as it arrives. */
+  role?: "status" | "alert";
+  still?: boolean;
+  /** The box's own layout and inset; the frame, fill and shadow are shared. */
+  className: string;
+  /**
+   * Swipe to dismiss: a sideways drag past
+   * {@link SWIPE_AWAY_DISTANCE_PX}, or a quick flick, calls this and nothing
+   * else. It only ever puts the toast away; whatever the toast offers (an
+   * Undo) is not touched, so the reversal's window is the same as after the
+   * Dismiss button.
+   */
+  onSwipeAway?: () => void;
+  children: ReactNode;
+}) {
+  const { visible, dismissing, rests } = useToastTimer({ autoDismissMs, still, pausable });
+  const { dragX, swipe } = useSwipeAway(onSwipeAway);
 
   if (!visible) return null;
   const toast = (

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getRentalFit, recordRentalFit, recordRentalFitNote } from "@/db/gear/rental-fit";
-import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/internal-notes";
 import { internalNotes, peopleWithRemoved, personRoles, rentalFitProfiles } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";

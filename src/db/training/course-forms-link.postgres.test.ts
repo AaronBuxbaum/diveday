@@ -1,9 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { moveBooking } from "@/db/bookings/bookings";
 import {
   bookingCapabilities,
@@ -24,11 +22,8 @@ import {
   insertTrip,
   insertTripAssignment,
 } from "@/test/rows";
-import {
-  courseFormDisplayDigest,
-  getCourseFormsForBooking,
-  signCourseFormForLink,
-} from "./course-forms";
+import { getCourseFormsForBooking } from "./course-forms-enrollment";
+import { courseFormDisplayDigest, signCourseFormForLink } from "./course-forms-sign";
 
 /** The same form on a course seat and a marked charter seat, on a real server. */
 async function fixture() {

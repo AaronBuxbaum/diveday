@@ -63,8 +63,8 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
       value: (row) => row.medicalAlert,
     },
     // The physician clearance that ends a medical hold.
-    // Its *document* is deliberately not here — see EXCLUDED_COLUMNS in
-    // src/db/export/index.test.ts — but the fact and its accountable staff
+    // Its *document* is deliberately not here — see `exportWithout` in
+    // src/db/schema/facts/waivers.ts — but the fact and its accountable staff
     // member are the shop's own evidence, and a restore that lost them
     // would re-block every cleared diver with no record of who cleared
     // them or when the physician evaluated them.

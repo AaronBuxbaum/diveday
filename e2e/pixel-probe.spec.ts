@@ -4,15 +4,12 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { z } from "zod";
-import {
-  analyzeSnapshot,
-  analyzeStates,
-  buildIndex,
-  elementMeta,
-} from "../scripts/pixel-probe/analyze.mjs";
+import { analyzeSnapshot } from "../scripts/pixel-probe/analyze.mjs";
 import { collectGeometry } from "../scripts/pixel-probe/collect.mjs";
 import { loadRaw, writeCrop } from "../scripts/pixel-probe/crop.mjs";
+import { buildIndex, elementMeta } from "../scripts/pixel-probe/page-index.mjs";
 import { probeViewport } from "../scripts/pixel-probe/probe.mjs";
+import { analyzeStates } from "../scripts/pixel-probe/state-checks.mjs";
 import { statePass } from "../scripts/pixel-probe/states.mjs";
 import { mustExist } from "../src/lib/platform/must-exist";
 import { expect, test } from "./fixtures";
