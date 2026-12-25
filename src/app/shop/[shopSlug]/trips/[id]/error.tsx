@@ -1,11 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /** A backstop for the boat surfaces (overview, guests, manifest, prep). */
 export default function TripError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage
       title={t("title")}

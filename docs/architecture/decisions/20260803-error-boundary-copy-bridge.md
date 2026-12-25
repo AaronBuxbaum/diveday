@@ -56,9 +56,10 @@ Three things about the shape, each load-bearing:
 
 **Staff boundaries read the same namespace.** The staff layout mounts `ErrorBoundaryIntlProvider`
 around its page, so `/shop/[shopSlug]/error.tsx` and `/shop/[shopSlug]/trips/[id]/error.tsx` are
-`useTranslations("errorBoundary")` consumers too, with one key of their own (`bodyUnsaved`: a tap
-that failed may not have saved). No staff bundle crosses to the client, and the layout stays
-synchronous, because that provider picks the language in the browser.
+consumers too, with one key of their own (`bodyUnsaved`: a tap that failed may not have saved). No
+staff bundle crosses to the client, and the layout stays synchronous, because that provider picks the
+language in the browser. All six boundaries read it through `useBoundaryTranslations("errorBoundary")`, a plain React
+context: the words take no values, and next-intl's formatter would add 14 KB to every staff page.
 
 `global-error.tsx` *replaces* the root layout, so nothing can render above it. Its four strings live
 in `src/i18n/crash-copy.ts` in every language, picked from the browser's own list, rather than in a

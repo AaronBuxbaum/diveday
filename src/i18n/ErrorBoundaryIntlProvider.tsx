@@ -1,8 +1,10 @@
 "use client";
 
-import { NextIntlClientProvider } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
-import type { ErrorBoundaryMessagesByLocale } from "./error-boundary-messages";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import type {
+  ErrorBoundaryMessages,
+  ErrorBoundaryMessagesByLocale,
+} from "./error-boundary-messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./settings";
 
 /**
@@ -32,15 +34,20 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, isDiverLocale } from "./setting
  * hydration-mismatches. In practice nothing under this provider reads copy
  * unless the boundary is showing, so the one-frame default is invisible.
  *
- * `timeZone` and `now` are fixed, and that is safe rather than sloppy: the
- * `errorBoundary` namespace holds no date, time, or money key, so nothing under
- * this provider formats against either. They are passed at all for the reason
- * `DiverIntlProvider`'s doc comment gives — leaving *any* config prop off
- * `NextIntlClientProvider` makes it reach for a `getRequestConfig` module
- * DiveDay does not install, which throws during the server render and degrades
- * the whole page to a blank client-only 200.
+ * The words go down a plain context rather than next-intl's own provider. They take no values, and
+ * this sits above every staff page: the message formatter is 14 KB of script on Today and the manifest.
  */
-const NO_TIME_REFERENCE = new Date(0);
+const ErrorBoundaryCopy = createContext<ErrorBoundaryMessages | null>(null);
+
+/**
+ * `useTranslations("errorBoundary")` for an `error.tsx`, without the formatter. It names the namespace
+ * so that every reader of a key can still be found by searching for it.
+ */
+export function useBoundaryTranslations(_namespace: "errorBoundary") {
+  const copy = useContext(ErrorBoundaryCopy);
+  if (!copy) throw new Error("useBoundaryTranslations needs an ErrorBoundaryIntlProvider above it");
+  return (key: keyof ErrorBoundaryMessages): string => copy[key];
+}
 
 export function ErrorBoundaryIntlProvider({
   messagesByLocale,
@@ -56,15 +63,5 @@ export function ErrorBoundaryIntlProvider({
     if (isDiverLocale(lang)) setLocale(lang);
   }, []);
 
-  return (
-    <NextIntlClientProvider
-      locale={locale}
-      messages={{ errorBoundary: messagesByLocale[locale] }}
-      timeZone="UTC"
-      now={NO_TIME_REFERENCE}
-      formats={{}}
-    >
-      {children}
-    </NextIntlClientProvider>
-  );
+  return <ErrorBoundaryCopy value={messagesByLocale[locale]}>{children}</ErrorBoundaryCopy>;
 }

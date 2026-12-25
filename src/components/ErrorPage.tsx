@@ -17,7 +17,7 @@ import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
  * goes unnoticed until a diver meets it.
  *
  * Words stay in the boundary, never here. Each `error.tsx` resolves its own —
- * through `useTranslations("errorBoundary")`, fed by the provider its
+ * through `useBoundaryTranslations("errorBoundary")`, fed by the provider its
  * `layout.tsx` mounts above the boundary (ADR
  * 20260803-error-boundary-copy-bridge). This component takes strings
  * and renders them, so it reads no translator and belongs to no bundle.

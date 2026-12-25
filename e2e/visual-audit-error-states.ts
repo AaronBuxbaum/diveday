@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { CRASH_COPY } from "../src/i18n/crash-copy";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openTripFromBoard, openTripTab } from "./helpers";
@@ -155,7 +156,9 @@ async function auditFallback(
     contentType: "application/json",
   });
   await reset.click();
-  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(originalHeading);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(originalHeading, {
+    useInnerText: true,
+  });
   await expect(reset).toHaveCount(0);
 }
 
@@ -212,9 +215,9 @@ export function registerErrorAuditCaptures(captureAudit: AuditCapture) {
         captureAudit,
         "error-global",
         {
-          title: "Something went sideways",
-          body: "That one's on us — it's already been reported. Try again, or write in directly if it keeps happening; reaching out is always welcome.",
-          reset: "Try again",
+          title: CRASH_COPY["en-US"].title,
+          body: CRASH_COPY["en-US"].body,
+          reset: CRASH_COPY["en-US"].tryAgain,
           minimumTarget: 44,
         },
         "global",

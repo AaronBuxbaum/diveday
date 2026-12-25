@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /**
  * The shop-wide backstop — catches a render error on Today and every other staff surface that
@@ -10,7 +10,7 @@ import { ErrorPage } from "@/components/ErrorPage";
  * rather than the screen.
  */
 export default function ShopError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage
       title={t("title")}

@@ -27,8 +27,7 @@ const SEGMENT_FILES = ["layout.tsx", "template.tsx", "page.tsx", "error.tsx"];
 
 /**
  * The bearer-token routes and the public shop namespace whose `error.tsx` reads
- * `errorBoundary` copy. Staff boundaries are deliberately absent: they have no
- * client provider (ADR 20260803-error-boundary-copy-bridge).
+ * `errorBoundary` copy, and the staff shell's two (ADR 20260803-error-boundary-copy-bridge).
  */
 export const ERROR_BOUNDARIES_WITH_COPY = [
   "(token)/error.tsx",
@@ -67,7 +66,8 @@ export function providedNamespaces(source) {
  */
 export function requiredNamespaces(source) {
   const needed = new Set();
-  for (const call of source.matchAll(/useTranslations\(\s*"([^"]+)"\s*\)/g)) needed.add(call[1]);
+  for (const call of source.matchAll(/use(?:Boundary)?Translations\(\s*"([^"]+)"\s*\)/g))
+    needed.add(call[1]);
   if (/useTranslations\(\s*\)/.test(source)) {
     for (const key of source.matchAll(/\bt\(\s*"([A-Za-z0-9_]+)\./g)) needed.add(key[1]);
   }
@@ -340,7 +340,7 @@ async function tsxFiles(directory, found = []) {
 }
 
 const isClientConsumer = (source) =>
-  /^\s*["']use client["']/m.test(source) && source.includes("useTranslations(");
+  /^\s*["']use client["']/m.test(source) && /\buse(?:Boundary)?Translations\(/.test(source);
 
 const isStaffConsumer = (file, source) =>
   !file.endsWith(".test.tsx") && source.includes("useStaffTranslations(");
@@ -433,7 +433,7 @@ export async function providerProblems(root = process.cwd()) {
       ([file, source]) =>
         path.basename(file) === "error.tsx" &&
         file.startsWith(app + path.sep) &&
-        source.includes('useTranslations("errorBoundary")'),
+        source.includes('useBoundaryTranslations("errorBoundary")'),
     )
     .map(([file]) => path.relative(app, file).replaceAll(path.sep, "/"))
     .sort();

@@ -154,7 +154,7 @@ The pick runs in an effect so the server render and the first client render agre
 `DEFAULT_DIVER_LOCALE` and nothing hydration-mismatches. Nothing under the provider reads copy
 unless the boundary is showing, so the one-frame default is invisible in the happy path.
 
-The `error.tsx` files are untouched: they still call `useTranslations("errorBoundary")`, and the
+The `error.tsx` files read the same words through `useBoundaryTranslations("errorBoundary")`, and those
 words still live in `src/i18n/locales/**` — which is what
 20260803-error-boundary-copy-bridge's rejection of "read `document.documentElement.lang` and pick
 from an inlined table" was protecting. Nothing is inlined here; only the *selection* is client-side.
