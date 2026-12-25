@@ -1,27 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyFormFields } from "@/components/apply-form-fields";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import { type CallDeparture, TookACallFields } from "./TookACallFields";
 
 afterEach(cleanup);
 
-const copy = {
-  outcomeHeading: "What they wanted",
+const shown = {
   outcome: {
     "date-request": "A day that isn’t on the board",
     waitlist: "A seat on a full departure",
   },
   departureLabel: "Which departure",
-  departureUnchosen: "Choose a departure",
   noDepartures: "No departure is full, so there is no wait list to join.",
   interestLabel: "What they asked about",
-  interestPlaceholder: "Two-tank reef in March",
-  preferredDateLabel: "Day they want",
-  diversLabel: "How many divers",
-  noteLabel: "Anything else they said",
-  optionalHint: "(optional)",
 };
 
 const departures: CallDeparture[] = [
@@ -30,7 +24,7 @@ const departures: CallDeparture[] = [
 ];
 
 function renderInForm(node: React.ReactNode) {
-  const { container } = render(<form>{node}</form>);
+  const { container } = renderStaff(<form>{node}</form>);
   const form = container.querySelector("form");
   if (!form) throw new Error("no form rendered");
   return form;
@@ -45,7 +39,7 @@ function submitted(form: HTMLFormElement): Record<string, string> {
 
 describe("TookACallFields", () => {
   it("submits nothing but the outcome until one is chosen", () => {
-    const form = renderInForm(<TookACallFields copy={copy} departures={departures} />);
+    const form = renderInForm(<TookACallFields departures={departures} />);
     expect(Object.keys(submitted(form))).toEqual([]);
   });
 
@@ -54,9 +48,9 @@ describe("TookACallFields", () => {
    * proves the reveal is what the form *submits*, not what is on screen.
    */
   it("submits the departure once a full boat is what the caller wanted, and never the request fields", () => {
-    const form = renderInForm(<TookACallFields copy={copy} departures={departures} />);
-    fireEvent.click(screen.getByLabelText(copy.outcome.waitlist));
-    fireEvent.change(screen.getByLabelText(copy.departureLabel), {
+    const form = renderInForm(<TookACallFields departures={departures} />);
+    fireEvent.click(screen.getByLabelText(shown.outcome.waitlist));
+    fireEvent.change(screen.getByLabelText(shown.departureLabel), {
       target: { value: departures[1]?.id },
     });
 
@@ -67,9 +61,9 @@ describe("TookACallFields", () => {
   });
 
   it("submits what the caller asked about, and no departure, for a date request", () => {
-    const form = renderInForm(<TookACallFields copy={copy} departures={departures} />);
-    fireEvent.click(screen.getByLabelText(copy.outcome["date-request"]));
-    fireEvent.change(screen.getByLabelText(copy.interestLabel), {
+    const form = renderInForm(<TookACallFields departures={departures} />);
+    fireEvent.click(screen.getByLabelText(shown.outcome["date-request"]));
+    fireEvent.change(screen.getByLabelText(shown.interestLabel), {
       target: { value: "A night dive in June" },
     });
 
@@ -84,7 +78,7 @@ describe("TookACallFields", () => {
    * mount, over the controls that exist at that moment (`applyFormFields`).
    */
   it("takes a kept draft back in one pass, departure and all", () => {
-    const form = renderInForm(<TookACallFields copy={copy} departures={departures} />);
+    const form = renderInForm(<TookACallFields departures={departures} />);
     applyFormFields(form, { outcome: "waitlist", tripId: departures[1]?.id ?? "" });
 
     expect(submitted(form)).toEqual({
@@ -94,20 +88,18 @@ describe("TookACallFields", () => {
   });
 
   it("says so rather than offering an empty picker when no boat is full", () => {
-    renderInForm(<TookACallFields copy={copy} departures={[]} />);
-    fireEvent.click(screen.getByLabelText(copy.outcome.waitlist));
+    renderInForm(<TookACallFields departures={[]} />);
+    fireEvent.click(screen.getByLabelText(shown.outcome.waitlist));
 
-    expect(screen.getByText(copy.noDepartures)).toBeTruthy();
-    expect(screen.queryByLabelText(copy.departureLabel)).toBeNull();
+    expect(screen.getByText(shown.noDepartures)).toBeTruthy();
+    expect(screen.queryByLabelText(shown.departureLabel)).toBeNull();
   });
 
   it("reopens on the branch a refusal came back from", () => {
-    renderInForm(
-      <TookACallFields copy={copy} departures={departures} defaultOutcome="date-request" />,
-    );
+    renderInForm(<TookACallFields departures={departures} defaultOutcome="date-request" />);
     expect(
-      instance(screen.getByLabelText(copy.outcome["date-request"]), HTMLInputElement).checked,
+      instance(screen.getByLabelText(shown.outcome["date-request"]), HTMLInputElement).checked,
     ).toBe(true);
-    expect(screen.getByLabelText(copy.interestLabel)).toBeTruthy();
+    expect(screen.getByLabelText(shown.interestLabel)).toBeTruthy();
   });
 });

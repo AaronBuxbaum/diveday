@@ -46,7 +46,7 @@ export function MonthDays({
       <YearStrip
         cells={summary.strip}
         row={{ days }}
-        words={{ t, locale, firstDay: summary.firstDay }}
+        titles={{ t, locale, firstDay: summary.firstDay }}
       />
       <StripLegend t={t} />
     </section>

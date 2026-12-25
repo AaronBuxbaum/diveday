@@ -69,22 +69,22 @@ describe("what a failed check carries back", () => {
     captcha: true,
   };
 
-  it("keeps a reason it knows and a shape that parses, and drops anything else", () => {
-    expect(extensionFailure({ reason: "captcha", pageShape: shape })).toEqual({
+  it("keeps a reason it knows and a shape that parses, and drops anything else", async () => {
+    expect(await extensionFailure({ reason: "captcha", pageShape: shape })).toEqual({
       ok: false,
       reason: "captcha",
       pageShape: shape,
     });
     expect(
-      extensionFailure({ reason: "page_changed", pageShape: { ...shape, title: "Ada" } }),
+      await extensionFailure({ reason: "page_changed", pageShape: { ...shape, title: "Ada" } }),
     ).toEqual({ ok: false, reason: "page_changed" });
-    expect(extensionFailure({ reason: "Ada Lovelace", pageText: "Ada" })).toEqual({
+    expect(await extensionFailure({ reason: "Ada Lovelace", pageText: "Ada" })).toEqual({
       ok: false,
       reason: "fill_failed",
     });
   });
 
-  it("reads a dry run as passed only when every box was found, typed and sent", () => {
+  it("reads a dry run as passed only when every box was found, typed and sent", async () => {
     const run = (fields: Record<string, unknown>) =>
       parseExtensionDryRun({
         ok: true,
@@ -94,18 +94,18 @@ describe("what a failed check carries back", () => {
         hostAccess: true,
         ...fields,
       });
-    expect(dryRunPassed(run({}))).toBe(true);
-    expect(dryRunPassed(run({ hostAccess: false }))).toBe(false);
-    expect(dryRunPassed(run({ hostAccess: undefined }))).toBe(false);
-    expect(dryRunPassed(run({ typed: false }))).toBe(false);
-    expect(dryRunPassed(run({ submitted: "yes" }))).toBe(false);
-    expect(dryRunPassed(parseExtensionDryRun({ ok: false, reason: "timeout" }))).toBe(false);
-    expect(dryRunPassed(run({ manual: true, submitted: false }))).toBe(true);
-    expect(dryRunPassed(run({ manual: true }))).toBe(false);
-    expect(run({ pageShape: shape })).toMatchObject({ pageShape: shape });
-    expect(run({ pageShape: { ...shape, title: "Ada" } })).not.toHaveProperty("pageShape");
-    expect(run({})).not.toHaveProperty("pageShape");
-    expect(run({ missing: ["name", "<b>", 3] })).toMatchObject({ missing: ["name"] });
+    expect(dryRunPassed(await run({}))).toBe(true);
+    expect(dryRunPassed(await run({ hostAccess: false }))).toBe(false);
+    expect(dryRunPassed(await run({ hostAccess: undefined }))).toBe(false);
+    expect(dryRunPassed(await run({ typed: false }))).toBe(false);
+    expect(dryRunPassed(await run({ submitted: "yes" }))).toBe(false);
+    expect(dryRunPassed(await parseExtensionDryRun({ ok: false, reason: "timeout" }))).toBe(false);
+    expect(dryRunPassed(await run({ manual: true, submitted: false }))).toBe(true);
+    expect(dryRunPassed(await run({ manual: true }))).toBe(false);
+    expect(await run({ pageShape: shape })).toMatchObject({ pageShape: shape });
+    expect(await run({ pageShape: { ...shape, title: "Ada" } })).not.toHaveProperty("pageShape");
+    expect(await run({})).not.toHaveProperty("pageShape");
+    expect(await run({ missing: ["name", "<b>", 3] })).toMatchObject({ missing: ["name"] });
     expect(parsePadiSession({ ok: true, padi: "signed_in" })).toBe("signed_in");
     expect(parsePadiSession({ ok: true, padi: "no_access" })).toBe("no_access");
     expect(parsePadiSession({ ok: true, padi: "Ada" })).toBeNull();
