@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimilarDeparture } from "@/lib/bookings/similar-departures";
-import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { HOUR_MS, MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   type NoShowGateInput,
   noShowClaim,
@@ -91,6 +91,19 @@ describe("noShowGate", () => {
     );
   });
 
+  it("never lets a diver missing after a dive be marked absent", () => {
+    for (const other of [
+      {},
+      { bookingStatus: "no_show" },
+      { tripStatus: "cancelled" },
+      { now: new Date(DEPARTURE.getTime() - 3 * HOUR_MS) },
+    ] as const) {
+      expect(gate({ onTheWater: "missing_after_dive", ...other })).toBe(
+        "already_missing_after_dive",
+      );
+    }
+  });
+
   it("refuses a seat that is already marked, or was given up", () => {
     expect(gate({ bookingStatus: "no_show" })).toBe("already_marked");
     expect(gate({ bookingStatus: "cancelled" })).toBe("not_booked");
@@ -156,6 +169,9 @@ describe("salvageOffer", () => {
       kind: "waitlist",
       count: 3,
     });
+    expect(salvageOffer({ waitlistCount: 1, alternatives: [alternative] })).toMatchObject({
+      kind: "waitlist",
+    });
   });
 
   // The second offer is about the diver, not the seat: nobody else can take a
@@ -187,5 +203,9 @@ describe("rowCanBeReactivated (#2484)", () => {
     expect(rowCanBeReactivated("no_show", behind)).toBe(false);
     expect(rowCanBeReactivated("booked", ahead)).toBe(false);
     expect(rowCanBeReactivated("booked", behind)).toBe(false);
+  });
+
+  it("refuses a no-show at the very start time", () => {
+    expect(rowCanBeReactivated("no_show", nowDate())).toBe(false);
   });
 });
