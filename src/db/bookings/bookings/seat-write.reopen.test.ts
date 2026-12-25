@@ -27,6 +27,23 @@ async function canceledSeat() {
   return { db, shop, trip, seat, book };
 }
 
+it("keeps the card a new diver said they hold", async () => {
+  const { db, shop } = ctx;
+  const trip = await insertTrip(db, shop.id);
+  const seat = await createBooking(db, {
+    actor: "staff",
+    shopId: shop.id,
+    tripId: trip.id,
+    fullName: "Ines Vidal",
+    email: "ines-vidal@example.com",
+    declared: { level: "open_water", agency: "padi", identifier: "OW-2" },
+  });
+  if (!seat.ok) throw new Error(`seat failed: ${seat.reason}`);
+  expect(
+    await db.select({ level: cards.level }).from(cards).where(eq(cards.personId, seat.personId)),
+  ).toEqual([{ level: "open_water" }]);
+});
+
 describe("a seat booked again after a cancel", () => {
   it("keeps the card the diver said they hold", async () => {
     const { db, shop, seat, book } = await canceledSeat();
