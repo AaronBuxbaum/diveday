@@ -31,7 +31,7 @@ export type BookkeeperFormState = {
     | "invalid"
     /** A confirm link went to the address; nothing is sent until it is used. */
     | "confirmation-sent"
-    /** Saved, but the link could not go now (rate limit, no origin, a failed send). */
+    /** Saved, but the link could not go now (rate limit, a failed send). */
     | "confirmation-not-sent";
 };
 
@@ -106,7 +106,6 @@ async function sendBookkeeperConfirmation(
   now: Date,
 ): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   const [byShop, byRecipient] = await Promise.all([
     checkRateLimit(
       rateLimitKey("bookkeeper-confirmation", "shop", shop.id),

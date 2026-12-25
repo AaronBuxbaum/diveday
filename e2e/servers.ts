@@ -120,12 +120,8 @@ export const E2E_FROZEN_CLOCK = process.env.DIVEDAY_CLOCK || "2026-07-21T13:30:0
 /**
  * The public origin the fleet's servers advertise (`APP_HOST`). `next start`
  * is a production runtime, and `checkPublicHost`
- * (src/lib/messages/notifications/index.ts) refuses a loopback origin there, so a
- * blank or `http://127.0.0.1:…` value leaves `publicAppUrl()` null and pins
- * every origin-dependent surface — the embed snippets, the first-run share
- * URL, canonical/OpenGraph links, and above all pay-at-booking, which the
- * diver-facing promo-code box hangs off — in its "hosting isn't configured"
- * branch.
+ * (src/lib/messages/notifications/index.ts) refuses a loopback origin there, so an
+ * `http://127.0.0.1:…` value fails the boot.
  *
  * Nothing has to resolve this hostname. The app only ever *prints* it;
  * outbound HTTP is disabled fleet-wide (DIVEDAY_DISABLE_EXTERNAL_HTTP) and

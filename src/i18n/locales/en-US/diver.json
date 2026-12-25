@@ -4715,7 +4715,6 @@
       "subject": "Your DiveDay password was changed",
       "body": "The password on this DiveDay account was just changed. If that was you, there’s nothing else to do.",
       "recoveryWithLink": "If it wasn’t, request a new password here right away",
-      "recoveryNoLink": "If it wasn’t, request a new password from the sign-in page right away.",
       "recoveryWithLinkHtml": "If it wasn’t, {link} right away.",
       "recoveryLinkText": "request a new password here"
     },

@@ -26,9 +26,8 @@ import { log } from "@/lib/platform/log";
 import { packsLogbook } from "@/lib/sites/diver-planning";
 import { readLearningMaterials } from "@/lib/training/courses";
 
-function emailUrl(path: string): string | undefined {
-  const origin = publicAppUrl();
-  return origin ? new URL(path, `${origin}/`).toString() : undefined;
+function emailUrl(path: string): string {
+  return new URL(path, `${publicAppUrl()}/`).toString();
 }
 
 /** Send the just-booked party's confirmation and any releases safely. */
@@ -78,7 +77,7 @@ export async function sendJoinMail(
             expectedTripId: trip.id,
             delivered: true,
           });
-          if (publicAppUrl() && !readiness) return null;
+          if (!readiness) return null;
           // No readiness link, no Sign step: it is that link's own page.
           const waiver = readiness
             ? (input.leadSignStep ?? (await openJoinSignStep(tx, shop.id, primaryBookingId)))

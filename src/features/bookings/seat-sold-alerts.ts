@@ -136,12 +136,11 @@ export async function setSeatSoldEmailChoice(
 
 export async function sendSeatSoldAlerts(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<SeatSoldSummary> {
   const now = input.now ?? nowDate();
   const summary: SeatSoldSummary = { shops: 0, sent: 0, failed: 0, seats: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const origin = input.origin ?? publicAppUrl();
   const candidates = await db
     .select({
       id: shops.id,

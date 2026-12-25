@@ -246,29 +246,6 @@ describe("sendBookingCancelledNotice", () => {
     expect(notificationIdempotencyKey(first)).toMatch(/^booking-cancelled\//);
     expect(notificationIdempotencyKey(first)).not.toBe(notificationIdempotencyKey(second));
   });
-
-  it("records the send as not configured when there is no public origin", async () => {
-    const { db, shop, bookingId } = await canceledBooking();
-    const seen: Notification[] = [];
-
-    const outcome = await sendBookingCancelledNotice(
-      db,
-      {
-        shopId: shop.id,
-        bookingId,
-        cancelledBy: "diver",
-        from: "booked",
-        refund: { status: "unpaid" },
-      },
-      { provider: capturingProvider(seen), origin: null },
-    );
-
-    expect(outcome).toBe("not_sent");
-    expect(seen).toHaveLength(0);
-    expect(await deliveryKinds(db, bookingId)).toEqual([
-      { kind: "booking_cancelled", status: "not_configured" },
-    ]);
-  });
 });
 
 describe("cancellationMoney", () => {

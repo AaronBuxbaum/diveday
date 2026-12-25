@@ -232,7 +232,7 @@ export async function isBookkeeperToken(
  */
 export async function consumeBookkeeperConfirmation(
   db: AppDb,
-  input: { token: string; now: Date; origin?: string | null; provider?: NotificationProvider },
+  input: { token: string; now: Date; origin?: string; provider?: NotificationProvider },
 ): Promise<{ shopId: string } | null> {
   const confirmed = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -257,7 +257,7 @@ export async function consumeBookkeeperConfirmation(
   return { shopId: confirmed.shopId };
 }
 
-function delivery(input: { origin?: string | null; provider?: NotificationProvider }) {
+function delivery(input: { origin?: string; provider?: NotificationProvider }) {
   return {
     ...(input.origin === undefined ? {} : { origin: input.origin }),
     ...(input.provider ? { provider: input.provider } : {}),
@@ -402,7 +402,7 @@ export async function recordBookkeeperDeliveryOutcome(
     recipient: string;
     outcome: BookkeeperDeliveryOutcome;
     at: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<"bounced" | "cleared" | "unchanged"> {
@@ -459,7 +459,7 @@ export async function resolveBookkeeperStopToken(
 /** The spent link stays, so a second click reads as stopped (H-20261014-stale-roll-call-recipients). */
 export async function stopBookkeeperByToken(
   db: AppDb,
-  input: { token: string; now?: Date; origin?: string | null; provider?: NotificationProvider },
+  input: { token: string; now?: Date; origin?: string; provider?: NotificationProvider },
 ): Promise<BookkeeperStopContext | null> {
   const now = input.now ?? nowDate();
   const stopped = await db.transaction(async (tx) => {
@@ -545,12 +545,11 @@ export async function tellOwnersAboutBookkeeper(
     at: Date;
     /** Who acted, left out of the managers' fallback. */
     actorPersonId?: string | null;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<void> {
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return;
+  const origin = input.origin ?? publicAppUrl();
   try {
     const [shop] = await db
       .select({

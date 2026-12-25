@@ -64,9 +64,7 @@ export const submitPasswordReset = defineTokenAction({
           to: account.email,
           locale: toDiverLocale(account.defaultLocale),
           ownerName: account.ownerName,
-          forgotPasswordUrl: origin
-            ? new URL("/forgot-password", `${origin}/`).toString()
-            : undefined,
+          forgotPasswordUrl: new URL("/forgot-password", `${origin}/`).toString(),
           changedAt: nowDate(),
         }),
       );

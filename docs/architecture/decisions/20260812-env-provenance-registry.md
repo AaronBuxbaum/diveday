@@ -139,6 +139,14 @@ Biome plugins hold the rest: `processEnv` keeps `process.env` out of the rest of
 types every `env` as `Environment`, and `harnessSwitch` keeps `DIVEDAY_E2E` and `DIVEDAY_CLOCK`
 inside `runtimeMode()`. They replaced the `env-reads` and `harness-env` guards.
 
+## Amendment, 2026-12-25: a blank `APP_HOST` is no override
+
+The app always knows its own address. `.env.example` prints `APP_HOST=`, so a pasted copy used to
+switch off every link the app sends, the roll-call alert included, with every check green. A blank or
+whitespace `APP_HOST` now means the compiled origin, as an absent one does, and `publicAppUrl()` is
+never null. A malformed one still fails the boot. Set and empty still means off for the SES sender,
+the Connect client id, the Sentry DSN and the inbound mail domain, which are optional features.
+
 ## Alternatives considered
 
 - **Add the minted credentials to `stackManaged` and keep the merge.** The one-line version of this
@@ -150,5 +158,5 @@ inside `runtimeMode()`. They replaced the `env-reads` and `harness-env` guards.
   Provenance, not emptiness, is the right discriminator.
 - **A third file for legitimate local overrides.** Considered and dropped — there is nothing to put
   in it. The repo already degrades without local values: no `DATABASE_URL` means embedded PGlite, no
-  `APP_HOST` means relative links. A file for developer preferences would have re-introduced
+  `APP_HOST` means the dev server's own port. A file for developer preferences would have re-introduced
   precedence for the sake of an empty set.

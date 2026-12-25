@@ -12,7 +12,7 @@ export type PackageGiftMessageInput = {
   packageName: string;
   diveCount: number;
   /** The shop's schedule, when there is a public origin to build it on. */
-  bookUrl?: string;
+  bookUrl: string;
 };
 
 /**
@@ -33,14 +33,10 @@ export function packageGiftEmail(input: PackageGiftMessageInput): NotificationEm
   };
   const body = t("notifications.packageGift.body", facts);
   const ready = t("notifications.packageGift.ready", facts);
-  const book = input.bookUrl ? t("notifications.packageGift.book", facts) : null;
+  const book = t("notifications.packageGift.book", facts);
   return {
     subject: t("notifications.packageGift.subject", facts),
-    text: `${body}\n\n${ready}${book && input.bookUrl ? `\n\n${book}\n${input.bookUrl}` : ""}\n`,
-    html: `<p>${escapeHtml(body)}</p><p>${escapeHtml(ready)}</p>${
-      book && input.bookUrl
-        ? `<p><a href="${escapeHtml(input.bookUrl)}">${escapeHtml(book)}</a></p>`
-        : ""
-    }`,
+    text: `${body}\n\n${ready}\n\n${book}\n${input.bookUrl}\n`,
+    html: `<p>${escapeHtml(body)}</p><p>${escapeHtml(ready)}</p><p><a href="${escapeHtml(input.bookUrl)}">${escapeHtml(book)}</a></p>`,
   };
 }

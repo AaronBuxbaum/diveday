@@ -19,7 +19,6 @@ export const GET = staffCallbackRoute({
     if (!state) return land("failed");
     const context = await consumeIntegrationOAuthState(db, { state, provider: "square" });
     const config = squareConfigFromEnvironment();
-    const appHost = publicAppUrl();
     if (
       !context ||
       context.shopId !== session.user.shopId ||
@@ -31,11 +30,11 @@ export const GET = staffCallbackRoute({
     const code = url.searchParams.get("code");
     if (!shop || shop.isDemo || !code || code.length > 191 || url.searchParams.has("error"))
       return land("failed");
-    if (!config || !appHost) return land("not-configured");
+    if (!config) return land("not-configured");
     const credentials = await exchangeSquareCode({
       config,
       code,
-      redirectUri: integrationCallbackUrl(appHost, "square"),
+      redirectUri: integrationCallbackUrl(publicAppUrl(), "square"),
     });
     if (!credentials) return land("failed");
     try {

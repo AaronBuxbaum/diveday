@@ -2,7 +2,6 @@ import type { AppDb } from "@/db/client";
 import { depositBalancesFor } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import type { bookings } from "@/db/schema/index";
-import { publicAppUrl } from "@/lib/messages/notifications";
 
 type PayingSeat = Pick<typeof bookings.$inferSelect, "identityUnconfirmedAt">;
 
@@ -11,9 +10,7 @@ export function mayPayBalanceOnline(
   email: string | null,
   account: Parameters<typeof canAcceptPayments>[0],
 ): boolean {
-  return Boolean(
-    email && seat.identityUnconfirmedAt === null && publicAppUrl() && canAcceptPayments(account),
-  );
+  return Boolean(email && seat.identityUnconfirmedAt === null && canAcceptPayments(account));
 }
 
 export async function payableBalancesFor(

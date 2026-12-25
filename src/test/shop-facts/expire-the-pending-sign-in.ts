@@ -7,7 +7,7 @@ import {
   readPendingHandle,
   signInOrigins,
 } from "@/lib/accounts/pending-sign-in";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications/index";
+import { publicAppUrl } from "@/lib/messages/notifications/index";
 import { liveEnvironment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FactRefused } from "./refusal";
@@ -26,7 +26,7 @@ export async function expireThePendingSignIn(
   now: Date,
 ) {
   const cookie = pendingCookie(
-    signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment())[0],
+    signInOrigins(publicAppUrl(), liveEnvironment())[0],
     runtimeMode().e2eHarness,
   );
   const handle = readPendingHandle(headers, cookie.name);

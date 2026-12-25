@@ -12,7 +12,6 @@ export async function sendMagicSignInMail(
   provider?: NotificationProvider,
 ) {
   const origin = publicAppUrl();
-  if (!origin) return;
   const issued = await issueMagicSignIn(db, email);
   if (!issued) return;
   const account = issued.contact;

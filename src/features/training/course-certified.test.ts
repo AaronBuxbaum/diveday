@@ -138,7 +138,7 @@ describe("tellCourseCertified", () => {
     ).toBe("not_sent");
   });
 
-  it("names no course, agency or next step on a departure that is not a course", async () => {
+  it("names no course or agency on a departure that is not a course", async () => {
     const seat = await courseSeat();
     await seat.db
       .update(peopleWithRemoved)
@@ -149,7 +149,6 @@ describe("tellCourseCertified", () => {
     expect(
       await tellCourseCertified(seat.db, input(seat), {
         emailProvider: email.provider,
-        appOrigin: null,
       }),
     ).toBe("sent");
     const [sent] = email.sent;
@@ -157,7 +156,6 @@ describe("tellCourseCertified", () => {
     expect(sent.courseTitle).toBeUndefined();
     expect(sent.agency).toBeUndefined();
     expect(sent.junior).toBeUndefined();
-    expect(sent.nextCourse).toBeUndefined();
   });
 
   it("never reaches another shop's departure", async () => {

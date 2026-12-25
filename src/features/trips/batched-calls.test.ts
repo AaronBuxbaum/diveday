@@ -254,7 +254,6 @@ describe("callers whose reads once hid a query per row", () => {
             return { status: "sent", providerMessageId: "em_1" };
           },
         },
-        appOrigin: null,
       });
       expect(beforeEachSend).toHaveLength(size);
       cost.push(beforeEachSend[0] ?? 0);

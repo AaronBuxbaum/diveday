@@ -1476,7 +1476,7 @@ export const ENV_GROUPS = /** @type {const} */ ([
   {
     seam: null,
     doc: [
-      "DiveDay's public origin. Compiled into src/lib/platform/configured.ts; the variable is",
+      "DiveDay's public origin. Compiled into src/lib/messages/notifications/app-url.ts; the variable is",
       "an override for a fork or a self-hosted instance.",
     ],
     keys: [
@@ -1484,7 +1484,8 @@ export const ENV_GROUPS = /** @type {const} */ ([
         key: "APP_HOST",
         from: "override",
         targets: NOWHERE,
-        absent: "links and redirects use the origin compiled into src/lib/platform/configured.ts",
+        absent:
+          "absent or blank, links and redirects use the origin compiled into src/lib/messages/notifications/app-url.ts",
       },
     ],
   },

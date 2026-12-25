@@ -265,26 +265,24 @@ export async function sendDepartureNote(
   // note's links one seat at a
   // time inside the send loop costs about sixty serial round trips before the last
   // diver heard. A failed mint costs the links, never the note: the message
-  // still goes, without the readiness link, as it does with no public origin.
+  // still goes, without the readiness link.
   let links = new Map<string, IssuedCapability>();
-  if (origin) {
-    try {
-      links = await issueBookingCapabilities(db, {
-        shopId: shop.id,
-        bookingIds: seats.map(({ booking }) => booking.id),
-        purpose: "readiness",
-        delivered: true,
-      });
-    } catch (error) {
-      log("departure_note.links_failed", "error", {
-        noteId: note.id,
-        errorCode: error instanceof Error ? error.name : "unknown_error",
-      });
-    }
+  try {
+    links = await issueBookingCapabilities(db, {
+      shopId: shop.id,
+      bookingIds: seats.map(({ booking }) => booking.id),
+      purpose: "readiness",
+      delivered: true,
+    });
+  } catch (error) {
+    log("departure_note.links_failed", "error", {
+      noteId: note.id,
+      errorCode: error instanceof Error ? error.name : "unknown_error",
+    });
   }
   const readinessUrlFor = (bookingId: string) => {
     const capability = links.get(bookingId);
-    return origin && capability
+    return capability
       ? new URL(readinessLinkPath(capability.token), `${origin}/`).toString()
       : undefined;
   };

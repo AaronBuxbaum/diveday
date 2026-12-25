@@ -212,12 +212,8 @@ function replyPathFor(
   shopSlug: string,
   { dateRequestsEnabled, contactEmail, contactPhone }: ReplyContact,
 ): string | null {
-  const publicOrigin = publicAppUrl();
-  return publicOrigin &&
-    dateRequestsEnabled &&
-    activity.status === "scheduled" &&
-    activity.startsAt > nowDate()
-    ? `${publicOrigin}${publicRecoveryActivityRequestPath(shopSlug, activity.id)}`
+  return dateRequestsEnabled && activity.status === "scheduled" && activity.startsAt > nowDate()
+    ? `${publicAppUrl()}${publicRecoveryActivityRequestPath(shopSlug, activity.id)}`
     : contactEmail
       ? mailtoHref(contactEmail)
       : contactPhone

@@ -33,7 +33,7 @@ export const issuePartyWaiverQrAction = defineAnswer({
     { tripId, leadBookingId, bookingId, guardianPresent },
   ): Promise<{ ok: true; qr: string } | { ok: false; guardianCheck?: true }> => {
     const origin = publicAppUrl();
-    if (!origin || !uuidParam(tripId) || !uuidParam(leadBookingId) || !uuidParam(bookingId))
+    if (!uuidParam(tripId) || !uuidParam(leadBookingId) || !uuidParam(bookingId))
       return { ok: false };
     const issued = await issuePartyWaiver(db, {
       shopId,

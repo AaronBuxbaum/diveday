@@ -19,11 +19,19 @@ describe("the development canonical origin", () => {
     expect(empty.APP_HOST).toBe("http://localhost:3000");
   });
 
-  it("preserves explicit origins, including a deliberately blank override", () => {
-    for (const configured of ["https://preview.example.com", "http://127.0.0.1:4321", ""]) {
+  it("preserves explicit origins", () => {
+    for (const configured of ["https://preview.example.com", "http://127.0.0.1:4321"]) {
       const env = { APP_HOST: configured, PORT: "3001" };
       applyDevOrigin(DEV, env);
       expect(env.APP_HOST).toBe(configured);
+    }
+  });
+
+  it("reads a blank override as no override", () => {
+    for (const APP_HOST of ["", "   "]) {
+      const env = { APP_HOST, PORT: "3001" };
+      applyDevOrigin(DEV, env);
+      expect(env.APP_HOST).toBe("http://localhost:3001");
     }
   });
 

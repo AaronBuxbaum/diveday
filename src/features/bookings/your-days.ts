@@ -200,7 +200,6 @@ async function planForDay(
     .limit(1);
   if (!context?.email) return { ok: false, reason: "unavailable" };
   const origin = givenOrigin ?? publicAppUrl();
-  if (!origin) return { ok: false, reason: "failed" };
 
   return {
     ok: true,

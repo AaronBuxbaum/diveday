@@ -72,7 +72,7 @@ async function shopWithBookkeeper({ confirm = true } = {}) {
       email: BOOKS,
       now: at,
     });
-    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at, origin: null });
+    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at });
   }
   return { db, shopId: shop.id, owner };
 }
@@ -320,19 +320,6 @@ describe("sendDueMonthEndEmails", () => {
     const [row] = await db.select().from(shops).where(eq(shops.id, shopId));
     expect(row?.bookkeeperEmail).toBe("new@example.com");
   });
-
-  it("sends nothing, and claims nothing, without an origin to build the stop link from", async () => {
-    const { db, shopId } = await shopWithBookkeeper();
-    const { sent, provider } = capturing();
-    expect(await sendDueMonthEndEmails(db, { now: SECOND, provider, origin: null })).toMatchObject({
-      due: 1,
-      sent: 0,
-      failed: 1,
-    });
-    expect(sent).toEqual([]);
-    const [row] = await db.select().from(shops).where(eq(shops.id, shopId));
-    expect(row?.bookkeeperSentMonth).toBe("2026-09");
-  });
 });
 
 describe("a month-end send that bounced (issue #2798)", () => {
@@ -470,7 +457,6 @@ describe("a month-end send that bounced (issue #2798)", () => {
     await consumeBookkeeperConfirmation(db, {
       token: issued?.token ?? "",
       now: setAt,
-      origin: null,
     });
 
     const { sent, provider } = capturing();

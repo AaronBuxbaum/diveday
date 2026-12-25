@@ -31,7 +31,7 @@ import {
   signInOrigins,
   trustedSignInOrigin,
 } from "@/lib/accounts/pending-sign-in";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { liveEnvironment } from "@/lib/platform/env";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { clientIp } from "@/lib/platform/request-ip";
@@ -50,7 +50,7 @@ async function ceremonyContext(ceremony: PasskeyCeremony) {
 
 async function trustedCeremony(ceremony: PasskeyCeremony) {
   const requestHeaders = await headers();
-  const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
+  const origins = signInOrigins(publicAppUrl(), liveEnvironment());
   const rp = passkeyRelyingParty(origins, requestHeaders.get("origin"));
   if (!rp || !trustedSignInOrigin(requestHeaders, false, origins)) return null;
   const cookie = passkeyCookie(ceremony, runtimeMode().secureSessionCookies);

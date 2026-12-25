@@ -167,13 +167,12 @@ async function nextDiveHandoffHref(
   return issued ? handoffHref(publicTripPath(shop.slug, tripId), issued.token) : null;
 }
 
-/** Null with no canonical origin: a path nobody can follow out of a message is no link. */
 export function recapBuddyLinkUrl(
   shop: { slug: string; buddyLinksEnabled: boolean },
   bookingId: string,
-  origin: string | null,
+  origin: string,
 ): string | null {
-  if (!shop.buddyLinksEnabled || !origin) return null;
+  if (!shop.buddyLinksEnabled) return null;
   const schedule = new URL(publicSchedulePath(shop.slug), `${origin}/`).toString();
   return `${schedule}?${BUDDY_PARAM}=${buddyReferralId(bookingId)}`;
 }

@@ -38,7 +38,7 @@ import {
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { toEmail } from "@/lib/people/email";
 import { trackEvent } from "@/lib/platform/analytics";
 import { liveEnvironment } from "@/lib/platform/env";
@@ -245,7 +245,7 @@ function secondFactorEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: Si
  * presence.
  */
 function diveDayCredentialsPlugin(db: DbExecutor) {
-  const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
+  const origins = signInOrigins(publicAppUrl(), liveEnvironment());
   const cookie = pendingCookie(origins[0], !runtimeMode().secureSessionCookies);
   return {
     id: "diveday-credentials",
@@ -332,10 +332,9 @@ function hashedSessionAdapter<O, A extends object>(factory: (options: O) => A) {
 export function createAuth(db: DbExecutor) {
   return betterAuth({
     secret: authSecret,
-    // Keep callbacks and redirects on DiveDay's server-owned origin. The
-    // fallback is the compiled-in production origin; APP_HOST still lets
+    // Keep callbacks and redirects on DiveDay's server-owned origin. APP_HOST lets
     // local, preview, and self-hosted deployments opt into their own host.
-    baseURL: publicAppUrl() ?? APP_ORIGIN,
+    baseURL: publicAppUrl(),
     // The session token is stored as its SHA-256 (src/lib/accounts/session-token-hash.ts);
     // better-auth and the cookie only ever see the raw token.
     database: hashedSessionAdapter(

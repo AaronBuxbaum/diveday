@@ -306,22 +306,8 @@ describe("sendStaleRollCallAlerts", () => {
     expect(row?.alertedAt).toBeNull();
   });
 
-  it("sends nothing while the site has no public address to link to", async () => {
-    const { db } = await departure(2 * HOUR);
-    const { sent, provider } = recorder();
-    expect(await sendStaleRollCallAlerts(db, { now: NOW, origin: null, provider })).toEqual({
-      checked: 0,
-      alerted: 0,
-      emails: 0,
-      shoreEmails: 0,
-      pushes: 0,
-      released: 0,
-    });
-    expect(sent).toEqual([]);
-  });
-
-  it("links to the site's own address and reads the clock when neither is passed", async () => {
-    vi.stubEnv("APP_HOST", "https://www.dive.day");
+  it("links to DiveDay's own address on a blank APP_HOST and reads the clock when neither is passed", async () => {
+    vi.stubEnv("APP_HOST", "");
     const { db, trip } = await departure(NOW.getTime() - nowMs() + 2 * HOUR);
     const { sent, provider } = recorder();
     await sendStaleRollCallAlerts(db, { provider });

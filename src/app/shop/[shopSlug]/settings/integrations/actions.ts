@@ -100,7 +100,7 @@ export const startShopifyConnectionAction = defineAction({
     const parsed = parseForm(shopifyDomainSchema, ctx.form);
     const config = shopifyConfigFromEnvironment();
     const appHost = publicAppUrl();
-    if (!parsed.ok || !config || !appHost || secureStorageNotice())
+    if (!parsed.ok || !config || secureStorageNotice())
       done(path, !parsed.ok ? "invalid" : "not-configured");
     // Normalized *before* the state row is minted.
     const shopDomain = normalizeShopifyDomain(parsed.data.shopDomain);
@@ -129,7 +129,7 @@ export const startQuickBooksConnectionAction = defineAction({
     const config = quickBooksConfigFromEnvironment();
     const appHost = publicAppUrl();
     const storageNotice = secureStorageNotice();
-    if (!config || !appHost || storageNotice) done(path, storageNotice ?? "not-configured");
+    if (!config || storageNotice) done(path, storageNotice ?? "not-configured");
     const state = await createIntegrationOAuthState(db, {
       shopId: session.user.shopId,
       personId: session.user.personId,
@@ -321,7 +321,7 @@ export const startSquareConnectionAction = defineAction({
     const config = squareConfigFromEnvironment();
     const appHost = publicAppUrl();
     const storageNotice = secureStorageNotice();
-    if (!config || !appHost || storageNotice) done(path, storageNotice ?? "not-configured");
+    if (!config || storageNotice) done(path, storageNotice ?? "not-configured");
     const state = await createIntegrationOAuthState(db, {
       shopId: session.user.shopId,
       personId: session.user.personId,
