@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useOpenRecordPaper } from "./RecordPaper";
 
 /**
@@ -14,12 +15,8 @@ export function PrintRecordButton({ label }: { label: string }) {
   const open = useOpenRecordPaper();
   if (!open) return null;
   return (
-    <button
-      type="button"
-      onClick={open}
-      className={buttonClass({ variant: "secondary", size: "sm" })}
-    >
+    <TapButton onClick={open} className={buttonClass({ variant: "secondary", size: "sm" })}>
       {label}
-    </button>
+    </TapButton>
   );
 }

@@ -1443,13 +1443,7 @@
       "plugins": ["./scripts/lint-rules/roleRules.grit"]
     },
     {
-      "includes": [
-        "src/features/boarding/**/*.tsx",
-        "src/components/**/*.tsx",
-        "src/app/shop/**/*.tsx",
-        "!**/*.test.tsx",
-        "!**/*.test-support.*"
-      ],
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!**/*.test-support.*"],
       "plugins": ["./scripts/lint-rules/rawTap.grit"]
     },
     {
