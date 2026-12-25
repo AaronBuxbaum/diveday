@@ -220,7 +220,13 @@ function useOverviewAndCamera({
     const settle = viewportStorageKey
       ? () => persistMapView(mapInstance, viewportStorageKey, lastFitRef, restoredViewRef)
       : undefined;
-    return keepOverviewFitted(mapInstance, allCoordinates, zoom, lastFitRef, markers, settle);
+    return keepOverviewFitted(mapInstance, {
+      coordinates: allCoordinates,
+      zoom,
+      lastFit: lastFitRef,
+      markers,
+      onFitted: settle,
+    });
   }, [allCoordinates, lastFitRef, mapInstance, markers, restoredViewRef, viewportStorageKey, zoom]);
 
   useEffect(() => {

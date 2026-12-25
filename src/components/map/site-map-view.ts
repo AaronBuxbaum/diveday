@@ -50,11 +50,19 @@ export function persistMapView(
 
 export function keepOverviewFitted(
   map: LeafletMap,
-  coordinates: [number, number][],
-  zoom: number,
-  lastFit: { current: FittedOverview | null },
-  markers: ReadonlyMap<string, LeafletMarker>,
-  onFitted?: () => void,
+  {
+    coordinates,
+    zoom,
+    lastFit,
+    markers,
+    onFitted,
+  }: {
+    coordinates: [number, number][];
+    zoom: number;
+    lastFit: { current: FittedOverview | null };
+    markers: ReadonlyMap<string, LeafletMarker>;
+    onFitted: (() => void) | undefined;
+  },
 ) {
   const coordinateKey = coordinates
     .map(([latitude, longitude]) => `${String(latitude)},${String(longitude)}`)

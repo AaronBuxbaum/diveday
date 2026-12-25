@@ -330,17 +330,15 @@ async function writeTicket(
     );
   }
 
-  await db
-    .insert(workOrderEvents)
-    .values(
-      ticketHistory(ticket, {
-        shopId,
-        workOrderId: row.id,
-        technicianPersonId,
-        receivedAt,
-        collectedAt,
-      }),
-    );
+  await db.insert(workOrderEvents).values(
+    ticketHistory(ticket, {
+      shopId,
+      workOrderId: row.id,
+      technicianPersonId,
+      receivedAt,
+      collectedAt,
+    }),
+  );
 }
 
 // The history a ticket would have grown on its way here: opened, then one
