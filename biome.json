@@ -1065,13 +1065,11 @@
     },
     {
       "includes": [
-        "src/app/shop/\\[shopSlug\\]/trips/**/actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/**/*-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/trips/**/*-action.ts",
-        "src/app/shop/\\[shopSlug\\]/orders/**/actions.ts",
-        "src/app/shop/\\[shopSlug\\]/orders/**/*-actions.ts",
-        "src/app/shop/\\[shopSlug\\]/orders/**/*-action.ts",
-        "src/app/actions/lost-items.ts"
+        "src/app/shop/\\[shopSlug\\]/**/actions.ts",
+        "src/app/shop/\\[shopSlug\\]/**/*-actions.ts",
+        "src/app/shop/\\[shopSlug\\]/**/*-action.ts",
+        "src/app/actions/**/*.ts",
+        "!**/*.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/actionGates.grit"]
     },

@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import { counterPaymentActivity, recordShopActivity } from "@/db/day/shop-activity";
 import type { WorkOrderLine } from "@/db/schema";
 import {
@@ -20,6 +19,7 @@ import { billLinesForWorkOrder } from "@/lib/gear/work-order-follow-up";
 import { workOrderQuantityInput } from "@/lib/gear/work-orders";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { workOrderBillGate } from "../gear-gates";
 import { BENCH_GATE } from "./bench-gate";
 
 /**
@@ -123,14 +123,12 @@ const BILL_REFUSAL = {
  */
 export const sendWorkOrderBillAction = defineAction({
   gate: [BENCH_GATE],
+  asks: workOrderBillGate,
   input: orderSchema,
   invalid: onBoard,
   async run(ctx, { workOrderId }) {
     const landing = ticket(ctx, workOrderId);
-    // Asked here rather than as a declared gate: the refusal lands on the ticket.
-    if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "manageOrders"))) {
-      return land(landing, "bill-not-authorized");
-    }
+    if (!(await ctx.allowed())) return ctx.refuse(landing);
     const bill = await billableTicket(ctx, workOrderId);
     if (!bill) return land(landing, "not-found");
     const outcome = await billWorkOrder(ctx.db, {

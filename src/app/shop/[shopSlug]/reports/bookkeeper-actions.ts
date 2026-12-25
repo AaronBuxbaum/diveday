@@ -21,6 +21,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
+import { BOOKKEEPER_GATES } from "../settings/action-gates";
 
 /** What the form says after a save; the words are the component's. */
 export type BookkeeperFormState = {
@@ -39,7 +40,7 @@ type SurfaceShop = ActionShop;
 
 /** **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). */
 export const saveBookkeeperAction = defineAnswer({
-  gate: [{ allow: "exportShopData", refusal: { notice: "reports-not-authorized" } }],
+  gate: BOOKKEEPER_GATES,
   takes: "state",
   input: z.object({ email: text() }),
   run: async (ctx, { email: raw }): Promise<BookkeeperFormState> => {

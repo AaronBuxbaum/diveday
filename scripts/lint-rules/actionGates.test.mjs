@@ -54,6 +54,14 @@ describe("actionGates", () => {
       "a gate list spelled at the top of a declaration",
       'export const a = defineAction({ gate: [{ allow, refusal }], run: async () => land("/") });',
     ],
+    [
+      "a gate spelled in a constant beside the actions",
+      "const SETTINGS_ONLY = { allow: async () => true, refusal: null };",
+    ],
+    [
+      "a gate spelled inside a named weighing",
+      'export const a = defineAction({ gate: "staff", weighsEach: { refund: { allow, refusal } }, run: async () => land("/") });',
+    ],
   ])("refuses %s", (_name, body) => {
     expect(lint(body).length).toBeGreaterThan(0);
   });
@@ -84,6 +92,14 @@ describe("actionGates", () => {
       'export const s = defineAction({ gate: tripConfigGate, run: async () => land("/") });',
     ],
     [
+      "a list of gates named from their module",
+      'export const s = defineAction({ gate: [SETTINGS_GATE, FEATURE_GATE], run: async () => land("/") });',
+    ],
+    [
+      "named weighings read in the body",
+      'export const s = defineAction({ gate: "staff", weighsEach: HELD_SEND_GATES, run: async (ctx) => ((await ctx.allows("discount")) ? land("/") : land("/", "invalid")) });',
+    ],
+    [
       "a domain reason mapped to its notice outside any declaration",
       'const NOTICE = { not_authorized: "not-authorized" } as const;',
     ],
@@ -99,9 +115,17 @@ describe("actionGates", () => {
     "orders/actions.ts",
     "orders/create-order-actions.ts",
     "orders/[id]/counter-actions.ts",
+    "divers/[personId]/record-actions.ts",
+    "settings/billing/actions.ts",
+    "_components/today/actions.ts",
   ])("reads %s, named by no list", (file) => {
     const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
     expect(lint(body, `src/app/shop/[shopSlug]/${file}`).length).toBeGreaterThan(0);
+  });
+
+  it("reads the actions shared between pages", () => {
+    const body = 'import { canPerson } from "@/db/accounts/authz";\nexport const g = canPerson;';
+    expect(lint(body, "src/app/actions/held-sends.ts").length).toBeGreaterThan(0);
   });
 
   it("leaves the gate modules alone", () => {

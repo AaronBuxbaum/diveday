@@ -1,13 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson, canPersonReadMedicalAlert } from "@/db/accounts/authz";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { recordMedicalAlertTrailLine } from "@/db/safety/medical-alerts";
 import { getSignedWaiverForDiver } from "@/db/waivers/waivers";
 import { defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
 import { type AnsweredMedicalQuestion, answeredMedicalQuestions } from "@/lib/waivers/medical";
+import { medicalAlertOnRecordGate, medicalAnswersGate } from "../../../diver-gates";
 
 /** The signed record a reveal is bound to; both ids narrowed to uuids in `run`. */
 const waiverBound = z.object({ personId: z.string(), recordId: z.string() });
@@ -34,6 +34,7 @@ export type ShowMedicalAnswersResult =
  */
 export const showMedicalAnswersAction = defineAnswer({
   gate: "staff",
+  weighs: medicalAnswersGate,
   bound: waiverBound,
   run: async (ctx, _input, { personId, recordId }): Promise<ShowMedicalAnswersResult> => {
     const { db, shopId } = ctx;
@@ -41,7 +42,7 @@ export const showMedicalAnswersAction = defineAnswer({
     const waiverId = uuidParam(recordId);
     if (!diverId || !waiverId) return { ok: false };
     const actor = ctx.personId;
-    if (!(await canPerson(db, shopId, actor, "readMedicalAnswers"))) return { ok: false };
+    if (!(await ctx.allowed())) return { ok: false };
     const waiver = await getSignedWaiverForDiver(db, {
       shopId: shopId,
       personId: diverId,
@@ -80,6 +81,7 @@ export type ShowMedicalAlertResult = { ok: true; text: string } | { ok: false };
  */
 export const showMedicalAlertOnRecordAction = defineAnswer({
   gate: "staff",
+  weighs: medicalAlertOnRecordGate,
   bound: waiverBound,
   run: async (ctx, _input, { personId, recordId }): Promise<ShowMedicalAlertResult> => {
     const { db, shopId } = ctx;
@@ -87,7 +89,7 @@ export const showMedicalAlertOnRecordAction = defineAnswer({
     const waiverId = uuidParam(recordId);
     if (!diverId || !waiverId) return { ok: false };
     const actor = ctx.personId;
-    if (!(await canPersonReadMedicalAlert(db, shopId, actor))) return { ok: false };
+    if (!(await ctx.allowed())) return { ok: false };
     const waiver = await getSignedWaiverForDiver(db, {
       shopId: shopId,
       personId: diverId,

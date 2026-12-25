@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import type { getShopById } from "@/db/shop-setup/shops";
@@ -18,7 +17,12 @@ import {
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import { parseForm } from "@/features/platform/form-parse";
-import { type ActionContext, arrive, defineAction, land } from "@/features/platform/server-action";
+import {
+  type ActionContext,
+  type AskingContext,
+  defineAction,
+  land,
+} from "@/features/platform/server-action";
 import { signScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import { getTripLens } from "@/features/trips/trip-lenses";
 import {
@@ -40,6 +44,7 @@ import { isValidWeekdaySet, MAX_INTERVAL_WEEKS } from "@/lib/trips/recurrence";
 import { laterHoursFromForm, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
 import { tripDetailsPatch } from "@/lib/trips/trip-details";
 import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
+import { boardAuthorGate } from "../schedule-gates";
 import { addRefusalLanding, landAfterAdd } from "./add-landing";
 import { attachRequestedInterests, requestsAskForCharter } from "./attach-interests";
 import { copyCrewIfAsked, duplicateSchema } from "./copy-departure";
@@ -60,10 +65,8 @@ const boardPath = (ctx: ActionContext) => ctx.path("schedule", "board");
  * 20260724-role-authorization) — re-checked against live roles, never trusted
  * from the session's JWT.
  */
-async function requireBoardAuthor(ctx: ActionContext) {
-  if (!(await canPerson(ctx.db, ctx.shopId, ctx.personId, "configureTrips"))) {
-    arrive(land(`${boardPath(ctx)}?builder=not-authorized`));
-  }
+async function requireBoardAuthor(ctx: ActionContext & AskingContext) {
+  if (!(await ctx.allowed())) ctx.refuse(`${boardPath(ctx)}?builder=not-authorized`);
   return { session: ctx.session, db: ctx.db, shop: await ctx.shop() };
 }
 
@@ -150,6 +153,7 @@ const addSchema = z.object({
 
 export const addDepartureAction = defineAction({
   gate: "staff",
+  asks: boardAuthorGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const back = `${boardPath(ctx)}?add=1`; // a refusal keeps the add panel open
@@ -505,6 +509,7 @@ const moveSchema = z.object({
 
 export const moveDepartureAction = defineAction({
   gate: "staff",
+  asks: boardAuthorGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const back = boardPath(ctx);
@@ -569,6 +574,7 @@ export const moveDepartureAction = defineAction({
 
 export const duplicateDepartureAction = defineAction({
   gate: "staff",
+  asks: boardAuthorGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const back = boardPath(ctx);
@@ -617,6 +623,7 @@ export const duplicateDepartureAction = defineAction({
 
 export const removeDepartureAction = defineAction({
   gate: "staff",
+  asks: boardAuthorGate,
   run: async (ctx) => {
     const formData = ctx.form;
     const back = boardPath(ctx);

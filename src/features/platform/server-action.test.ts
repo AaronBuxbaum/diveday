@@ -231,6 +231,30 @@ describe("defineAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/shop/reef%20life/orders/o-1");
   });
 
+  it("carries the form a refusal belongs to beside the gate's own notice", async () => {
+    const action = defineAction({
+      gate: "staff",
+      asks: () => GATE_SHUT,
+      run: async (ctx) => ctx.refuse(`${ctx.path("divers", "p-1")}#fit`, { form: "fit" }),
+    });
+
+    expect(await redirectedTo(() => action())).toBe(
+      "/shop/reef%20life/divers/p-1?notice=settings-not-authorized&form=fit#fit",
+    );
+  });
+
+  it("weighs each gate it declares by name", async () => {
+    const weighsEach = { payments: GATE_OPEN, team: GATE_SHUT };
+    const action = defineAnswer({
+      gate: "staff",
+      weighsEach,
+      run: async (ctx) => [await ctx.allows("payments"), await ctx.allows("team")],
+    });
+
+    expect(await action()).toEqual([true, false]);
+    expect(declarationOf(action)?.weighsEach).toBe(weighsEach);
+  });
+
   it("weighs a gate without refusing on it", async () => {
     const action = defineAction({
       gate: "staff",

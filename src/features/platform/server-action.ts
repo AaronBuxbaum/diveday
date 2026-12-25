@@ -120,12 +120,18 @@ export type GateOnBound<Bound extends BoundSchema> = (bound: BoundValue<Bound>) 
 
 export type WeighingContext = { readonly allowed: () => Promise<boolean> };
 export type AskingContext = WeighingContext & {
-  readonly refuse: (at?: string) => never;
+  readonly refuse: (at?: string, extra?: NoticeExtra) => never;
 };
 
-type ContextFor<Asks, Weighs> = ActionContext &
+export type NamedGates = Readonly<Record<string, ActionGate>>;
+export type NamedWeighing<Name extends string = string> = {
+  readonly allows: (name: Name) => Promise<boolean>;
+};
+
+type ContextFor<Asks, Weighs, Each> = ActionContext &
   (Asks extends GateOnBound<never> ? AskingContext : unknown) &
-  (Weighs extends GateOnBound<never> ? WeighingContext : unknown);
+  (Weighs extends GateOnBound<never> ? WeighingContext : unknown) &
+  (Each extends NamedGates ? NamedWeighing<keyof Each & string> : unknown);
 
 type GateOnAny = (bound: unknown) => ActionGate;
 
@@ -133,6 +139,7 @@ export type Declaration = {
   readonly gate: ActionGates | ((bound: unknown) => ActionGates);
   readonly asks: GateOnAny | undefined;
   readonly weighs: GateOnAny | undefined;
+  readonly weighsEach: NamedGates | undefined;
 };
 
 const DECLARATIONS = new WeakMap<object, Declaration>();
@@ -145,7 +152,8 @@ function declare<Action extends object>(
   action: Action,
   spec: Pick<Declaration, "gate"> & Partial<Declaration>,
 ): Action {
-  DECLARATIONS.set(action, { gate: spec.gate, asks: spec.asks, weighs: spec.weighs });
+  const { gate, asks, weighs, weighsEach } = spec;
+  DECLARATIONS.set(action, { gate, asks, weighs, weighsEach });
   return action;
 }
 
@@ -154,6 +162,7 @@ type PipelineSpec<
   Bound extends BoundSchema,
   Asks extends GateOnBound<Bound> | undefined = undefined,
   Weighs extends GateOnBound<Bound> | undefined = undefined,
+  Each extends NamedGates | undefined = undefined,
 > = {
   /** A gate reading the bound value is asked after it parses, so a refused bound value is a 404 first. */
   readonly gate: ActionGates | ((bound: BoundValue<Bound>) => ActionGates);
@@ -161,6 +170,7 @@ type PipelineSpec<
   readonly input?: Schema;
   readonly asks?: Asks;
   readonly weighs?: Weighs;
+  readonly weighsEach?: Each;
 };
 
 export type ActionSpec<
@@ -169,7 +179,8 @@ export type ActionSpec<
   Bound extends BoundSchema = undefined,
   Asks extends GateOnBound<Bound> | undefined = undefined,
   Weighs extends GateOnBound<Bound> | undefined = undefined,
-> = PipelineSpec<Schema, Bound, Asks, Weighs> & {
+  Each extends NamedGates | undefined = undefined,
+> = PipelineSpec<Schema, Bound, Asks, Weighs, Each> & {
   /** Absent, a refusal throws as `readForm` does. `refused` names the fields and carries the posted form. */
   readonly invalid?: (
     ctx: ActionContext,
@@ -177,7 +188,7 @@ export type ActionSpec<
     bound: BoundValue<Bound>,
   ) => Landing<Code>;
   readonly run: (
-    ctx: ContextFor<Asks, Weighs>,
+    ctx: ContextFor<Asks, Weighs, Each>,
     input: z.infer<Schema>,
     bound: BoundValue<Bound>,
   ) => Promise<Landing<Code>>;
@@ -189,21 +200,24 @@ const noFields = z.object({});
 
 type RunOn<Context, Answer> = (ctx: Context, input: unknown, bound: unknown) => Promise<Answer>;
 
+type OpenRun = ActionContext & NamedWeighing;
+
 type OpenSpec<Answer> = {
   readonly gate: ActionGates | ((bound: unknown) => ActionGates);
   readonly bound?: z.ZodType;
   readonly input?: z.ZodType;
+  readonly weighsEach?: NamedGates;
 } & (
-  | { readonly asks: GateOnAny; readonly run: RunOn<ActionContext & AskingContext, Answer> }
+  | { readonly asks: GateOnAny; readonly run: RunOn<OpenRun & AskingContext, Answer> }
   | {
       readonly asks?: undefined;
       readonly weighs: GateOnAny;
-      readonly run: RunOn<ActionContext & WeighingContext, Answer>;
+      readonly run: RunOn<OpenRun & WeighingContext, Answer>;
     }
   | {
       readonly asks?: undefined;
       readonly weighs?: undefined;
-      readonly run: RunOn<ActionContext, Answer>;
+      readonly run: RunOn<OpenRun, Answer>;
     }
 );
 
@@ -216,7 +230,8 @@ export function defineAction<
   Bound extends BoundSchema = undefined,
   Asks extends GateOnBound<Bound> | undefined = undefined,
   Weighs extends GateOnBound<Bound> | undefined = undefined,
->(spec: ActionSpec<Schema, Code, Bound, Asks, Weighs>): DeclaredAction<Code, Bound>;
+  Each extends NamedGates | undefined = undefined,
+>(spec: ActionSpec<Schema, Code, Bound, Asks, Weighs, Each>): DeclaredAction<Code, Bound>;
 export function defineAction(
   spec: OpenSpec<Landing<string>> & { readonly invalid?: Invalid<Landing<string>> },
 ): (...args: unknown[]) => Promise<never> {
@@ -259,13 +274,14 @@ export type AnswerSpec<
   T extends Takes = "form",
   Asks extends GateOnBound<Bound> | undefined = undefined,
   Weighs extends GateOnBound<Bound> | undefined = undefined,
-> = PipelineSpec<Schema, Bound, Asks, Weighs> & {
+  Each extends NamedGates | undefined = undefined,
+> = PipelineSpec<Schema, Bound, Asks, Weighs, Each> & {
   readonly takes?: T;
   /** Absent, a refusal throws as `readForm` does. */
   readonly invalid?: (ctx: ActionContext, refused: InvalidForm, bound: BoundValue<Bound>) => Answer;
   readonly failed?: FailedAnswer<Answer>;
   readonly run: (
-    ctx: ContextFor<Asks, Weighs>,
+    ctx: ContextFor<Asks, Weighs, Each>,
     input: z.infer<Schema>,
     bound: BoundValue<Bound>,
   ) => Promise<Answer>;
@@ -289,7 +305,10 @@ export function defineAnswer<
   T extends Takes = "form",
   Asks extends GateOnBound<Bound> | undefined = undefined,
   Weighs extends GateOnBound<Bound> | undefined = undefined,
->(spec: AnswerSpec<Schema, Answer, Bound, T, Asks, Weighs>): AnswerAction<Answer, Bound, T, Schema>;
+  Each extends NamedGates | undefined = undefined,
+>(
+  spec: AnswerSpec<Schema, Answer, Bound, T, Asks, Weighs, Each>,
+): AnswerAction<Answer, Bound, T, Schema>;
 export function defineAnswer<Answer>(
   spec: OpenSpec<Answer> & {
     readonly takes?: Takes;
@@ -365,17 +384,23 @@ async function openPipeline<Answer>(
 
 function gatedRun<Answer>(
   spec: OpenSpec<Answer>,
-  ctx: OpenContext,
+  opened: OpenContext,
   bound: unknown,
 ): (input: unknown) => Promise<Answer> {
   const passes = (gate: ActionGate) => () =>
-    passesGate(ctx.db, ctx.shopId, ctx.personId, gate.allow);
+    passesGate(opened.db, opened.shopId, opened.personId, gate.allow);
+  const allows = async (name: string) => {
+    const gate = spec.weighsEach?.[name];
+    if (!gate) throw new Error(`no gate declared as ${name}`);
+    return passes(gate)();
+  };
+  const ctx = { ...opened, allows };
   if (spec.asks) {
     const asked = spec.asks(bound);
     const asking = {
       ...ctx,
       allowed: passes(asked),
-      refuse: (at?: string) => ctx.refuseOn(asked, at),
+      refuse: (at?: string, extra?: NoticeExtra) => ctx.refuseOn(asked, at, extra),
     };
     return (input) => spec.run(asking, input, bound);
   }
@@ -394,7 +419,7 @@ export async function actionContext(gate: ActionGates): Promise<ActionContext> {
 type Stale = [path: string, type?: "layout" | "page"];
 type OpenContext = ActionContext & {
   readonly stale: Stale[];
-  readonly refuseOn: (gate: ActionGate, at?: string) => never;
+  readonly refuseOn: (gate: ActionGate, at?: string, extra?: NoticeExtra) => never;
 };
 
 async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<OpenContext> {
@@ -405,7 +430,8 @@ async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<
   const refuseOn = (
     { refusal }: ActionGate,
     at: string = path(...(refusal.landing ?? [])),
-  ): never => arrive({ path: at, notice: refusal.notice });
+    extra?: NoticeExtra,
+  ): never => arrive({ path: at, notice: refusal.notice, extra });
   if (gate !== "staff") {
     for (const each of gate)
       if (!(await passesGate(db, shopId, personId, each.allow))) refuseOn(each);
