@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { listUnfinished } from "@/db/platform/unfinished";
 import type { PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents, bookings, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -299,7 +300,7 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
           "a waiting payment is still listed whole after its refund": 39,
           "a waiting payment's failed refund is lost": 2,
         },
-        "states": 453,
+        "states": 462,
         "steps": 809,
       }
     `);
@@ -337,14 +338,14 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
       {
         "faults": {
           "a desk invoice misses the seat": 3,
-          "a desk invoice pays a seat its package paid": 6,
-          "a failed refund is lost once something else pays the seat": 6,
+          "a desk invoice pays a seat its package paid": 7,
+          "a failed refund is lost once something else pays the seat": 2,
           "a return by hand is dropped while a payment waits": 10,
           "a waiting payment is still listed whole after its refund": 6,
           "a waiting payment's failed refund is lost": 3,
         },
-        "states": 166,
-        "steps": 325,
+        "states": 169,
+        "steps": 330,
       }
     `);
   }, 120_000);
@@ -428,9 +429,9 @@ const SEAT_FAULTS: readonly {
     fault: "a failed refund is lost once something else pays the seat",
     package: "bought after booking",
     order: [
+      "cancel ana",
       "pay deposit",
       "refund deposit rest",
-      "cancel ana",
       "restore ana",
       "refund of deposit fails",
     ],
@@ -454,6 +455,7 @@ describe("known faults in one seat's money: a case fails here once its fault is 
 const SEATS_THAT_ADD_UP: readonly {
   order: readonly MoneyStep[];
   holds: number;
+  owedCents?: number;
   package?: PackageUse;
 }[] = [
   { order: ["pay deposit", "cash 2000 from ana", "pay invoice at the desk"], holds: 12_000 },
@@ -476,6 +478,23 @@ const SEATS_THAT_ADD_UP: readonly {
     holds: 2_000,
   },
   {
+    order: ["pay deposit", "cancel ana", "restore ana", "refund of deposit fails"],
+    holds: 0,
+    owedCents: DEPOSIT_CENTS,
+  },
+  {
+    package: "bought after booking",
+    order: [
+      "pay deposit",
+      "refund deposit rest",
+      "cancel ana",
+      "restore ana",
+      "refund of deposit fails",
+    ],
+    holds: 0,
+    owedCents: DEPOSIT_CENTS,
+  },
+  {
     package: "bought after booking",
     order: ["pay deposit", "pay invoice", "refund deposit rest", "cancel ana", "restore ana"],
     holds: 7_000,
@@ -483,12 +502,16 @@ const SEATS_THAT_ADD_UP: readonly {
 ];
 
 describe("orders of events the seat once lost money on", () => {
-  it.each(SEATS_THAT_ADD_UP)("adds up: $order", async ({ holds, ...input }) => {
+  it.each(SEATS_THAT_ADD_UP)("adds up: $order", async ({ holds, owedCents, ...input }) => {
     expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({
       fault: null,
       wrong: [],
       sourcesSay: holds,
     });
+    if (owedCents === undefined) return;
+    expect(await listUnfinished(ctx.db, ctx.shop.id, "failed_refund")).toMatchObject([
+      { amountCents: owedCents },
+    ]);
   });
 });
 

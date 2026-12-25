@@ -62,7 +62,7 @@ const hasLineTowardFare = sql`exists (select 1 from ${orderLineItems} where ${or
 
 const extrasInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and not ${hasLineTowardFare})`;
 
-const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare})`;
+const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare} and not ${handedBackSince(sql`${orders.id}`)})`;
 
 const packageDiveCoversSeat = sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`;
 
@@ -98,6 +98,17 @@ export async function heldForExtrasAlone(
     )
     .where(and(eq(bookingPayments.shopId, shopId), eq(bookingPayments.bookingId, bookingId)));
   return seat?.extrasAlone ?? false;
+}
+
+export async function receiptsPayOnlyExtras(
+  db: DbExecutor,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const [seat] = await db
+    .select({ receiptsHoldOnlyExtras })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
+  return seat?.receiptsHoldOnlyExtras ?? false;
 }
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "handHeldCents">;

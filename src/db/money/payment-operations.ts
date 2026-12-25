@@ -131,10 +131,10 @@ async function heldForTheDesk(
 
 export async function everWaitedForTheDesk(
   db: DbExecutor,
-  shopId: string,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
   source: HeldSource,
 ): Promise<boolean> {
-  return heldForTheDesk(db, shopId, source);
+  return heldForTheDesk(db, shopId, source, eq(paymentOperationIntents.bookingId, bookingId));
 }
 
 export async function waitsForTheDesk(

@@ -9,7 +9,8 @@ import {
   waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
+import { receiptsPayOnlyExtras } from "@/db/money/seat-fare";
+import { handedBackBeforeRebooking, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema/index";
@@ -230,6 +231,8 @@ async function restoreRefundedSeat(
     )
     .limit(1);
   if (!seat) return null;
+  const refunded = { shopId: checkout.shopId, bookingId: seat.bookingId };
+  if (await handedBackBeforeRebooking(tx, refunded, { checkoutId: checkout.id })) return null;
   // The newest entry is the refund itself: it is where the seat got this refund's id.
   const [, before] = await tx
     .select()
@@ -299,18 +302,23 @@ async function putFailedRefundBack(
   },
 ): Promise<void> {
   const { shopId, bookingId, from, cents, currency, provider, pointsAt } = back;
-  if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
+  if (await handedBackBeforeRebooking(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
   const { handHeldCents, method } = seat ?? { handHeldCents: 0, method: null };
+  const status = statusAfterFailedRefund(
+    await seatEntriesNewestFirst(tx, { shopId, bookingId }),
+    change,
+  );
+  const fareUnpaid =
+    status === "paid" &&
+    handHeldCents === 0 &&
+    (await receiptsPayOnlyExtras(tx, { shopId, bookingId }));
   await setSeatSource(tx, {
     source: change,
     shopId,
     bookingId,
-    status: statusAfterFailedRefund(
-      await seatEntriesNewestFirst(tx, { shopId, bookingId }),
-      change,
-    ),
+    status: fareUnpaid ? "deposit_paid" : status,
     method: handHeldCents > 0 ? method : null,
     currency,
     provider,

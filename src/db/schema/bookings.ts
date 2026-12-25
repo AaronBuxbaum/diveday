@@ -151,6 +151,7 @@ export const bookings = pgTable(
      * saved before it is refused (`offlineTapAboutAnotherSeatOrDay`). Null on a seat never reopened.
      */
     seatReopenedAt: timestamp("seat_reopened_at", { withTimezone: true }),
+    rebookedAt: timestamp("rebooked_at", { withTimezone: true }),
     /**
      * **The desk saw this diver and turned them away**, and why (`turnBookingAway`); set with
      * `status = 'no_show'`. A category only, never a medical answer. Erasure clears it and keeps
