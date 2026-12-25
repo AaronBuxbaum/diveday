@@ -164,6 +164,14 @@ describe("offlineCausalContext after a dive", () => {
     });
   });
 
+  it("says a day is unknown when any one standing mark names none", () => {
+    const undated = [evidence("server:undated", "not_boarded", -1)];
+    const context = afterDive(undated, { status: "boarded" });
+    expect(context.observedEvidenceIds).toEqual(["client:tap", "server:undated"]);
+    expect(context.unknownMeetingDay).toBe(true);
+    expect(afterDive([], {}).unknownMeetingDay).toBe(false);
+  });
+
   it("lets a mark replace the one it saw, whatever another day's list holds", () => {
     const saved = [evidence("server:later", "boarded", 1), evidence("server:a", "boarded")];
     const context = afterDive(saved, { observedEvidenceIds: ["server:a"] });
