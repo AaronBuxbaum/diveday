@@ -390,6 +390,38 @@ describe("undo and early release", () => {
   });
 });
 
+describe("a seat offer's own gates", () => {
+  async function heldOffer(discounted: boolean) {
+    const ctx = await context();
+    await signIn(ctx.owner);
+    const form = dealForm(ctx.seat.tripId, ctx.owner.personId);
+    if (!discounted) form.delete("discountPercent");
+    const ticket = await holdSendAction(form);
+    return { ...ctx, form, ticket };
+  }
+
+  async function asDesk(db: AppDb, shopId: string) {
+    await signInAsPerson((await insertStaff(db, shopId, ["desk"])).id);
+  }
+
+  it("keeps a discount from the desk, which may offer an ordinary seat", async () => {
+    const { db, shop, form, ticket } = await heldOffer(true);
+    await asDesk(db, shop.id);
+    await expect(holdSendAction(form)).rejects.toThrow("not_authorized");
+    await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    await expect(releaseHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    expect(await heldRows(db, { shopId: shop.id })).toHaveLength(1);
+  });
+
+  it("lets the desk take back an ordinary offer, and not a captain", async () => {
+    const { db, shop, captain, ticket } = await heldOffer(false);
+    await signIn(captain);
+    await expect(undoHeldSendAction(ticket.id)).rejects.toThrow("not_authorized");
+    await asDesk(db, shop.id);
+    expect(await undoHeldSendAction(ticket.id)).toBe(true);
+  });
+});
+
 describe("telling the divers a departure is back on", () => {
   async function reinstated() {
     const setup = await context();
