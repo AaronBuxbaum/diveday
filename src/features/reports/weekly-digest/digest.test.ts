@@ -547,7 +547,7 @@ describe("previewWeeklyDigest", () => {
     expect(ownerKinds.includes("gear_service")).toBe(facts.grades.reports.gearServiceDue > 0);
   });
 
-  it("counts no review or incident from a rehearsal", async () => {
+  it("counts a rehearsal's incident and not its review", async () => {
     const { db, shop, owner, monday } = await context();
     const lastWeek = new Date(monday.getTime() - 3 * 24 * 60 * 60 * 1000);
     const lastWeekOn = async (isRehearsal: boolean) => {
@@ -589,11 +589,11 @@ describe("previewWeeklyDigest", () => {
     };
     const before = await counted();
     await lastWeekOn(true);
-    expect(await counted()).toEqual(before);
+    expect(await counted()).toEqual({ ...before, incidents: before.incidents + 1 });
     await lastWeekOn(false);
     expect(await counted()).toEqual({
       reviews: before.reviews + 1,
-      incidents: before.incidents + 1,
+      incidents: before.incidents + 2,
     });
   });
 

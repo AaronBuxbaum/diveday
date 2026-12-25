@@ -701,8 +701,9 @@ may not add one ([excuses](../agents/repo-checks/excuses.md)). Logging calls, ty
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
-Before any break, the selected tests run once unbroken; a red baseline stops the run. A run tries
-at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
+Before any break, the selected tests run once unbroken; a red baseline stops the run. Those runs
+take at most half the time, files with the fewest tests first, and a file not reached is not
+broken. A run tries at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in
 `scripts/mutation/weekly-files.json` and fails a file with any survivor, or with a break it did not get
 to try. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).

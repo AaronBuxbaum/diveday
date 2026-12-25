@@ -100,7 +100,7 @@ describe.each(["diver", "crew"] as const)("a %s's evidence across meeting days",
     const undo = await mark({
       status: "cleared",
       meetingDay: -1,
-      observedEvidenceIds: [canonicalRollCallEvidenceId(undone)],
+      observedEvidenceIds: [],
       retractsEventId: undone.id,
     });
     const today = await mark({ meetingDay: 1, observedEvidenceIds: [] });

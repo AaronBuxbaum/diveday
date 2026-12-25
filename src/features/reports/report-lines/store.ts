@@ -252,79 +252,85 @@ async function moneyByLine(
 // a gear-bench job, and whether its booking's departure is a course session,
 // decide the line; each line's kept share is the order's own.
 function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return db
-    .select({
-      orderId: orders.id,
-      counterReceipt: orders.counterReceipt,
-      taxCents: orders.taxCents,
-      taxInclusive: orders.taxInclusive,
-      tipCents: orders.tipCents,
-      passThroughCents: orders.passThroughCents,
-      kind: orderLineItems.kind,
-      quantity: orderLineItems.quantity,
-      unitAmountCents: orderLineItems.unitAmountCents,
-      amountPaidCents: orders.amountPaidCents,
-      totalCents: orders.totalCents,
-      workOrder:
-        sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
-          asBoolean,
+  return includingRehearsals(
+    db
+      .select({
+        orderId: orders.id,
+        counterReceipt: orders.counterReceipt,
+        taxCents: orders.taxCents,
+        taxInclusive: orders.taxInclusive,
+        tipCents: orders.tipCents,
+        passThroughCents: orders.passThroughCents,
+        kind: orderLineItems.kind,
+        quantity: orderLineItems.quantity,
+        unitAmountCents: orderLineItems.unitAmountCents,
+        amountPaidCents: orders.amountPaidCents,
+        totalCents: orders.totalCents,
+        workOrder:
+          sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
+            asBoolean,
+          ),
+        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+      })
+      .from(orderLineItems)
+      .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
+      .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+      .leftJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
+      .where(
+        and(
+          eq(orderLineItems.shopId, shopId),
+          inArray(orders.status, [...KEPT_ORDER_STATUSES]),
+          gte(orders.paidAt, startUtc),
+          lt(orders.paidAt, endUtc),
         ),
-      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-    })
-    .from(orderLineItems)
-    .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
-    .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    .leftJoin(
-      includingRehearsals(includingDeleted(tripsWithDeleted), "a rehearsal seat is never invoiced"),
-      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .where(
-      and(
-        eq(orderLineItems.shopId, shopId),
-        inArray(orders.status, [...KEPT_ORDER_STATUSES]),
-        gte(orders.paidAt, startUtc),
-        lt(orders.paidAt, endUtc),
       ),
-    );
+    "a rehearsal seat is never invoiced",
+  );
 }
 
 // Every seat of every booking checkout completed in the window: its trip
 // ask goes to Courses or Fun dives by its departure, its gear to Rentals,
 // and its pass-through nowhere.
 function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return db
-    .select({
-      tripCents:
-        sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
-          asInteger,
+  return includingRehearsals(
+    db
+      .select({
+        tripCents:
+          sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
+            asInteger,
+          ),
+        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+        totalCents: fareCheckouts.totalCents,
+        settledTotalCents: fareCheckouts.settledTotalCents,
+        taxCents: fareCheckouts.taxCents,
+        refundedCents: fareCheckouts.refundedCents,
+        courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
+      })
+      .from(checkoutBookingsOfEitherPurpose)
+      .innerJoin(
+        fareCheckouts,
+        and(
+          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
         ),
-      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-      totalCents: fareCheckouts.totalCents,
-      settledTotalCents: fareCheckouts.settledTotalCents,
-      taxCents: fareCheckouts.taxCents,
-      refundedCents: fareCheckouts.refundedCents,
-      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
-    })
-    .from(checkoutBookingsOfEitherPurpose)
-    .innerJoin(
-      fareCheckouts,
-      and(
-        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-        eq(fareCheckouts.shopId, shopId),
+      )
+      .innerJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
+      .where(
+        and(
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          eq(fareCheckouts.status, "completed"),
+          gte(fareCheckouts.completedAt, startUtc),
+          lt(fareCheckouts.completedAt, endUtc),
+        ),
       ),
-    )
-    .innerJoin(
-      includingRehearsals(includingDeleted(tripsWithDeleted), "a rehearsal is never checked out"),
-      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(fareCheckouts.status, "completed"),
-        gte(fareCheckouts.completedAt, startUtc),
-        lt(fareCheckouts.completedAt, endUtc),
-      ),
-    );
+    "a rehearsal is never checked out",
+  );
 }
 
 // Every booking a staff member marked paid by hand (cash at the desk, a
@@ -489,45 +495,54 @@ export async function packageDivesOwedAt(
   shopId: string,
   asOf: Date,
 ): Promise<{ dives: number; valueCents: number }> {
-  const rows = await db
-    .select({
-      dives: countDistinct(divePackageEntitlements.id),
-      unitAmountCents: orderLineItems.unitAmountCents,
-      diveCount: divePackages.diveCount,
-    })
-    .from(includingRehearsals(divePackageEntitlements, "a rehearsal seat spends no package dive"))
-    .innerJoin(
-      orders,
-      and(eq(orders.id, divePackageEntitlements.orderId), eq(orders.shopId, shopId)),
-    )
-    .innerJoin(
-      divePackages,
-      and(eq(divePackages.id, divePackageEntitlements.packageId), eq(divePackages.shopId, shopId)),
-    )
-    .innerJoin(
-      orderLineItems,
-      and(
-        eq(orderLineItems.orderId, divePackageEntitlements.orderId),
-        eq(orderLineItems.packageId, divePackageEntitlements.packageId),
-        eq(orderLineItems.shopId, shopId),
-        eq(orderLineItems.kind, "dive_package"),
-      ),
-    )
-    .where(
-      and(
-        eq(divePackageEntitlements.shopId, shopId),
-        // What a diver can still spend is what the shop still owes: the same
-        // rule, so a refunded or lost-dispute package is owed by neither.
-        packageOrderStillBacks(),
-        lt(divePackageEntitlements.createdAt, asOf),
-        or(
-          isNull(divePackageEntitlements.consumedAt),
-          gte(divePackageEntitlements.consumedAt, asOf),
+  const rows = await includingRehearsals(
+    db
+      .select({
+        dives: countDistinct(divePackageEntitlements.id),
+        unitAmountCents: orderLineItems.unitAmountCents,
+        diveCount: divePackages.diveCount,
+      })
+      .from(divePackageEntitlements)
+      .innerJoin(
+        orders,
+        and(eq(orders.id, divePackageEntitlements.orderId), eq(orders.shopId, shopId)),
+      )
+      .innerJoin(
+        divePackages,
+        and(
+          eq(divePackages.id, divePackageEntitlements.packageId),
+          eq(divePackages.shopId, shopId),
         ),
-        or(isNull(divePackageEntitlements.expiresAt), gt(divePackageEntitlements.expiresAt, asOf)),
-      ),
-    )
-    .groupBy(orderLineItems.id, orderLineItems.unitAmountCents, divePackages.diveCount);
+      )
+      .innerJoin(
+        orderLineItems,
+        and(
+          eq(orderLineItems.orderId, divePackageEntitlements.orderId),
+          eq(orderLineItems.packageId, divePackageEntitlements.packageId),
+          eq(orderLineItems.shopId, shopId),
+          eq(orderLineItems.kind, "dive_package"),
+        ),
+      )
+      .where(
+        and(
+          eq(divePackageEntitlements.shopId, shopId),
+          // What a diver can still spend is what the shop still owes: the same
+          // rule, so a refunded or lost-dispute package is owed by neither.
+          packageOrderStillBacks(),
+          lt(divePackageEntitlements.createdAt, asOf),
+          or(
+            isNull(divePackageEntitlements.consumedAt),
+            gte(divePackageEntitlements.consumedAt, asOf),
+          ),
+          or(
+            isNull(divePackageEntitlements.expiresAt),
+            gt(divePackageEntitlements.expiresAt, asOf),
+          ),
+        ),
+      )
+      .groupBy(orderLineItems.id, orderLineItems.unitAmountCents, divePackages.diveCount),
+    "a rehearsal seat spends no package dive",
+  );
   let dives = 0;
   let valueCents = 0;
   for (const row of rows) {

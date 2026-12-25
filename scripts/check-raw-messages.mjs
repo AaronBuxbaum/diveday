@@ -93,6 +93,7 @@ const formattedKeys = (match) =>
 export function rawMessageProblems({ files, messages }) {
   const problems = [];
   const app = files.filter(([file]) => !TEST.test(file));
+  if (files.length === 0) problems.push("no source file was read, so nothing was checked");
   const english = messages[DEFAULT_LOCALE];
   const { sites, unmatched } = rawSites(app, english);
   for (const [head, where] of unmatched)

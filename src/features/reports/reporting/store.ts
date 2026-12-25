@@ -330,15 +330,18 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: Real
  */
 async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: RealDepartures) {
   // The biggest percent off any completed checkout gave this seat.
-  const percentOff = sql`(
+  const percentOff = includingRehearsals(
+    sql`(
     select max(${fareCheckouts.appliedDiscountPercent})
-    from ${includingRehearsals(checkoutBookingsOfEitherPurpose, "asked only of a seat `inWindow` kept")}
+    from ${checkoutBookingsOfEitherPurpose}
     join ${fareCheckouts} on ${fareCheckouts.id} = ${checkoutBookingsOfEitherPurpose.checkoutId}
     where ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id}
       and ${fareCheckouts.status} = 'completed'
   )`
-    .mapWith(asInteger)
-    .nullable();
+      .mapWith(asInteger)
+      .nullable(),
+    "asked only of a seat `inWindow` kept",
+  );
   const rows = await db
     .select({
       participantType: bookings.participantType,

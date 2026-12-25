@@ -33,6 +33,7 @@ import {
   type SeatSourceLine,
 } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import {
@@ -281,7 +282,7 @@ export async function setSeatSource(
     const source = await seatSourceLine(tx, stated, input.source);
     const next = source.seatCents === null ? stated : { ...stated, amountCents: source.seatCents };
     if (!source.moved && !paymentStateChanged(previous, next)) return previous;
-    const [entry] = await tx
+    const inserted = await tx
       .insert(bookingPaymentEvents)
       .values({
         ...next,
@@ -295,7 +296,7 @@ export async function setSeatSource(
         occurredAt: bookingPaymentEvents.occurredAt,
         createdAt: bookingPaymentEvents.createdAt,
       });
-    if (!entry) return null;
+    const entry = firstRow(inserted, "the seat's new payment entry");
     // The economic receipt is elsewhere for Stripe or a package. A mixed
     // deposit records only its explicitly separated external portion here.
     if (next.provider === null || next.provider === "mixed") {
@@ -319,9 +320,12 @@ export async function setSeatSource(
   });
 }
 
+function stripeRefOf({ providerRef }: SetPaymentInput): string {
+  return mustExist(providerRef, "the Stripe object a card receipt names");
+}
+
 /** A refund ID may replace the pointer, but its original receipt stays in the trail. */
-async function providerSourceWasApplied(tx: AppTransaction, input: SetPaymentInput) {
-  if (!input.providerRef) return false;
+async function providerSourceWasApplied(tx: AppTransaction, input: SeatReceiptInput) {
   const [row] = await tx
     .select({ id: bookingPaymentEvents.id })
     .from(bookingPaymentEvents)
@@ -329,7 +333,7 @@ async function providerSourceWasApplied(tx: AppTransaction, input: SetPaymentInp
       and(
         eq(bookingPaymentEvents.shopId, input.shopId),
         eq(bookingPaymentEvents.bookingId, input.bookingId),
-        eq(bookingPaymentEvents.providerRef, input.providerRef),
+        eq(bookingPaymentEvents.providerRef, stripeRefOf(input)),
         inArray(bookingPaymentEvents.provider, ["stripe", "mixed"]),
         inArray(bookingPaymentEvents.status, ["paid", "deposit_paid", "partly_refunded"]),
       ),
@@ -353,7 +357,7 @@ async function holdUnallocatedSettlement(
         eq(paymentOperationIntents.bookingId, input.bookingId),
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.errorMessage, reason),
-        eq(paymentOperationIntents.stripeObjectId, input.providerRef ?? ""),
+        eq(paymentOperationIntents.stripeObjectId, stripeRefOf(input)),
       ),
     )
     .limit(1);
@@ -581,7 +585,7 @@ export async function bookingPaymentsFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, BookingPayment>> {
-  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  if (bookingIds.length === 0) return new Map();
   const rows = await db
     .select()
     .from(bookingPayments)
