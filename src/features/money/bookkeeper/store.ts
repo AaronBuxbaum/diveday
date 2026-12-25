@@ -549,7 +549,7 @@ export async function tellOwnersAboutBookkeeper(
     provider?: NotificationProvider;
   },
 ): Promise<void> {
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   try {
     const [shop] = await db
       .select({

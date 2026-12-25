@@ -427,7 +427,7 @@ export async function sendMissingDiverAlerts(
     overdue: 0,
     allClearsRetried: 0,
   };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const due = await alertsDue(db, input.reportId, now);
   summary.checked = due.length;
   const pass: AlertPass = {
@@ -563,7 +563,7 @@ export async function sendMissingDiverAllClear(
     smsProvider?: SmsProvider;
   },
 ): Promise<MissingDiverAllClearOutcome> {
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
