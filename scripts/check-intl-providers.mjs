@@ -1,20 +1,20 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { loadMessages } from "./check-raw-messages.mjs";
-import { withoutComments } from "./source-tree.mjs";
+import { sourceFiles, withoutComments } from "./source-tree.mjs";
 
 /**
  * **Client copy has a provider above it.** Every Client Component that calls
  * `useTranslations` must sit under a `DiverIntlProvider` (or the
- * `ErrorBoundaryIntlProvider`) carrying the namespaces it reads, or it renders
- * a blank page in production. A text scan over segments, not the true render
- * tree: a provider in an ancestor directory is assumed to wrap the component,
- * so it under-reports rather than over-reports, which is the right way round
- * for a guard whose failure mode is a blank page.
+ * `ErrorBoundaryIntlProvider`) carrying the words it reads, or a diver reads the
+ * key instead. Outside production the provider throws on a word it does not carry
+ * (`src/i18n/DiverCopyBoundary.tsx`); this reads every route, rendered by a test or not.
  *
- * A second pass follows the import graph from each consumer back to every route that renders it,
- * and counts a server composition's provider only on a path that renders the consumer inside it.
+ * It follows the import graph from each consumer back to every route that renders it, and counts
+ * a provider only on a path that renders the consumer inside it. A key handed over as a prop is
+ * the render's to catch.
  *
  * Staff copy is held one key at a time (ADR 20260811-staff-copy-provider).
  *
@@ -22,8 +22,9 @@ import { withoutComments } from "./source-tree.mjs";
  * @rule i18n
  */
 
-/** Segment files that can hold a provider above a component in the same directory. */
-const SEGMENT_FILES = ["layout.tsx", "template.tsx", "page.tsx", "error.tsx"];
+/** The segment files that wrap what they do not name. */
+const WRAPPING_FILES = ["layout.tsx", "template.tsx"];
+const SEGMENT_FILES = [...WRAPPING_FILES, "page.tsx", "error.tsx"];
 
 /**
  * The bearer-token routes and the public shop namespace whose `error.tsx` reads
@@ -60,18 +61,12 @@ export function providedNamespaces(source) {
   return offered;
 }
 
-/**
- * The namespaces a Client Component needs: `useTranslations("x")` names one;
- * a bare `useTranslations()` addresses the root, so each key's first segment.
- */
-export function requiredNamespaces(source) {
+/** What a Client Component reads: the namespace a hook names, and every whole key spelled out. */
+export function requiredNamespaces(source, keys = new Set()) {
   const needed = new Set();
   for (const call of source.matchAll(/use(?:Boundary)?Translations\(\s*"([^"]+)"\s*\)/g))
     needed.add(call[1]);
-  if (/useTranslations\(\s*\)/.test(source)) {
-    for (const key of source.matchAll(/\bt\(\s*"([A-Za-z0-9_]+)\./g)) needed.add(key[1]);
-  }
-  return needed;
+  return needed.union(spelledKeys(source, keys));
 }
 
 export function providedStaffPaths(source) {
@@ -87,8 +82,8 @@ export function providedStaffPaths(source) {
   return offered;
 }
 
-/** Whole staff keys; one assembled at runtime needs the section it is assembled under. */
-export function requiredStaffPaths(source, keys) {
+/** Whole keys; one assembled at runtime needs the section it is assembled under. */
+export function spelledKeys(source, keys) {
   const needed = new Set();
   for (const literal of source.matchAll(/["']([A-Za-z]\w*(?:\.\w+)+)["']/g))
     if (keys.has(literal[1])) needed.add(literal[1]);
@@ -100,39 +95,30 @@ export function requiredStaffPaths(source, keys) {
 const underAny = (offered) => (path) =>
   [...offered].some((section) => path === section || path.startsWith(`${section}.`));
 
-const DIVER = {
+const diverCopy = (root, sources, keys) => ({
   tags: "DiverIntlProvider|ErrorBoundaryIntlProvider",
-  segmentFiles: SEGMENT_FILES,
   provided: providedNamespaces,
-  required: requiredNamespaces,
-  covered: (offered) => (namespace) => offered.has(namespace),
+  required: (file, source) =>
+    requiredNamespaces(withImportedCopy(root, file, source, sources), keys),
   hook: "useTranslations",
   provider: "diver copy provider",
-};
-const staffCopy = (keys, helpers) => ({
+});
+const staffCopy = (keys, source, helpers) => ({
   tags: "StaffIntlProvider",
-  // Only a layout wraps what it does not name; a page's provider is read around the component.
-  segmentFiles: ["layout.tsx", "template.tsx"],
   provided: providedStaffPaths,
-  required: (source) => requiredStaffPaths(`${source}\n${helpers}`, keys),
-  covered: underAny,
+  required: () => spelledKeys(`${source}\n${helpers}`, keys),
   hook: "useStaffTranslations",
   provider: "StaffIntlProvider",
 });
 
 function offeredAbove(app, file, sources, copy) {
-  const offered = new Set();
-  let sawProvider = false;
   for (let directory = path.dirname(file); ; directory = path.dirname(directory)) {
-    for (const name of copy.segmentFiles) {
-      const namespaces = copy.provided(sources.get(path.join(directory, name)) ?? "");
-      if (!namespaces) continue;
-      sawProvider = true;
-      for (const namespace of namespaces) offered.add(namespace);
+    for (const name of WRAPPING_FILES) {
+      const offered = copy.provided(sources.get(path.join(directory, name)) ?? "");
+      if (offered) return offered;
     }
-    if (directory === app || directory === path.dirname(directory)) break;
+    if (directory === app || directory === path.dirname(directory)) return null;
   }
-  return { sawProvider, offered };
 }
 
 function resolveImport(root, importer, specifier, sources) {
@@ -140,21 +126,19 @@ function resolveImport(root, importer, specifier, sources) {
   if (specifier.startsWith("@/")) base = path.join(root, "src", specifier.slice(2));
   else if (specifier.startsWith(".")) base = path.resolve(path.dirname(importer), specifier);
   if (!base) return null;
-  for (const candidate of [base, `${base}.tsx`, path.join(base, "index.tsx")]) {
+  for (const candidate of [base, `${base}.tsx`, `${base}.ts`, path.join(base, "index.ts")]) {
     if (sources.has(candidate)) return candidate;
   }
   return null;
 }
 
-/** Value-import edges, including the local component names rendered by a wrapper. */
-function importerGraph(root, sources) {
-  const graph = new Map();
-  for (const [file, source] of sources) {
-    if (file.endsWith(".test.tsx")) continue;
-    for (const match of source.matchAll(/\bimport\s+([^;]*?)\s+from\s+["']([^"']+)["']/g)) {
-      if (/^type\b/.test(match[1])) continue;
-      const clause = match[1].trim();
-      const bindings = clause
+/** What a file imports by value: the module, and each name there and here. */
+function valueImports(source) {
+  return [...source.matchAll(/\bimport\s+([^;]*?)\s+from\s+["']([^"']+)["']/g)]
+    .filter(([, clause]) => !/^type\b/.test(clause))
+    .map(([, clause, specifier]) => ({
+      specifier,
+      bindings: clause
         .replace(/[{}]/g, "")
         .split(",")
         .map((name) => name.trim())
@@ -162,9 +146,17 @@ function importerGraph(root, sources) {
         .map((name) => {
           const parts = name.split(/\s+as\s+/);
           return { imported: parts[0].trim(), local: parts.at(-1).trim() };
-        });
-      if (bindings.length === 0) continue;
-      const target = resolveImport(root, file, match[2], sources);
+        }),
+    }))
+    .filter(({ bindings }) => bindings.length > 0);
+}
+
+/** Value-import edges, including the local component names rendered by a wrapper. */
+function importerGraph(root, sources) {
+  const graph = new Map();
+  for (const [file, source] of sources) {
+    for (const { specifier, bindings } of valueImports(source)) {
+      const target = resolveImport(root, file, specifier, sources);
       if (!target) continue;
       const edges = graph.get(target) ?? [];
       edges.push({ importer: file, bindings });
@@ -174,176 +166,124 @@ function importerGraph(root, sources) {
   return graph;
 }
 
+const mentions = (source, name) => new RegExp(`\\b${name}\\b`).test(source);
+
 /**
- * A multi-export client file can render different subtrees: the cancelled
- * notice does not render the booking form merely because both share a file.
- * Resolve named function exports when possible, retaining the whole source for
- * shapes this deliberately small source guard cannot distinguish.
+ * The top-level declarations an import reaches: the named ones, and whatever in the file they use.
+ * The cancelled notice does not render the booking form merely because both share a file. A name
+ * this cannot find (a default import, a re-export) reaches the whole source.
  */
-function importedRenderSource(source, bindings) {
-  const declarations = [
-    ...source.matchAll(/\bexport\s+(?:default\s+)?(?:async\s+)?function\s+(\w+)\b/g),
-  ];
-  const selected = declarations.filter((declaration) =>
-    bindings.some((binding) => binding.imported === declaration[1]),
-  );
-  if (selected.length === 0) return source;
-  return selected
-    .map((declaration) => {
-      const next = declarations.find((candidate) => candidate.index > declaration.index);
-      return source.slice(declaration.index, next?.index ?? source.length);
-    })
-    .join("\n");
-}
-
-/** The unexported components above a file's first export, which any of its exports may render. */
-function helpersAboveExports(source) {
-  const first = source.search(/\bexport\s+(?:default\s+)?(?:async\s+)?function\s+\w+\b/);
-  return source.slice(0, Math.max(first, 0)).replace(/\bimport\s+[^;]*?;/g, "");
-}
-
-function combinedOffers(...proofs) {
-  const offered = new Set();
-  let sawProvider = false;
-  for (const proof of proofs) {
-    if (!proof) continue;
-    sawProvider ||= proof.sawProvider;
-    for (const namespace of proof.offered) offered.add(namespace);
+function importedSource(source, bindings) {
+  const declared = new Map();
+  for (const piece of source.split(
+    /^(?=(?:export|import|async|function|const|let|class|type|interface)\b)/m,
+  )) {
+    const name = piece.match(
+      /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|let|class)\s+(\w+)/,
+    )?.[1];
+    if (name) declared.set(name, piece);
   }
-  return { sawProvider, offered };
+  const reached = new Set(bindings.map((binding) => binding.imported));
+  if (![...reached].every((name) => declared.has(name))) return source;
+  for (const name of reached)
+    for (const other of declared.keys())
+      if (!reached.has(other) && mentions(declared.get(name), other)) reached.add(other);
+  return [...reached].map((name) => declared.get(name)).join("\n");
+}
+
+/** `source` with the tables and helpers it uses from other modules, which may hold its keys. */
+function withImportedCopy(root, file, source, sources, seen = new Set()) {
+  let text = source;
+  for (const { specifier, bindings } of valueImports(sources.get(file))) {
+    const target = resolveImport(root, file, specifier, sources);
+    if (!target || /^\s*["']use server["']/.test(sources.get(target))) continue;
+    for (const binding of bindings) {
+      const id = `${target}#${binding.imported}`;
+      if (seen.has(id) || !mentions(source, binding.local)) continue;
+      seen.add(id);
+      const reached = importedSource(sources.get(target), [binding]);
+      if (isDiverConsumer(reached)) continue;
+      text += `\n${withImportedCopy(root, target, reached, sources, seen)}`;
+    }
+  }
+  return text;
 }
 
 const providerBlocks = (copy) => new RegExp(`<(${copy.tags})\\b[\\s\\S]*?<\\/\\1\\s*>`, "g");
 
+const isClientFile = (source) => /^\s*["']use client["']/.test(source);
+
 /** A server wrapper supplies copy only to imported components inside its provider. */
 function renderedProvider(source, names, copy) {
-  if (/^\s*["']use client["']/m.test(source)) return null;
+  if (isClientFile(source)) return null;
   const offered = new Set();
   let sawProvider = false;
-  for (const match of source.matchAll(providerBlocks(copy))) {
-    const block = match[0];
-    if (!names.some((name) => new RegExp(`<${name.replace(/\*/g, "")}\\b`).test(block))) {
-      continue;
-    }
-    // Keep module-scope namespace lists available without borrowing another
-    // provider's inline list in the same component.
-    const constants = [...source.matchAll(/const\s+[A-Z_][A-Z0-9_]*\s*=\s*\[[^\]]*\]/g)]
-      .map((constant) => constant[0])
-      .join("\n");
-    const namespaces = copy.provided(`${constants}\n${block}`);
-    if (!namespaces) continue;
+  // Keep module-scope namespace lists available without borrowing another
+  // provider's inline list in the same component.
+  const constants = [...source.matchAll(/const\s+[A-Z_][A-Z0-9_]*\s*=\s*\[[^\]]*\]/g)].join("\n");
+  for (const [block] of source.matchAll(providerBlocks(copy))) {
+    if (!names.some((name) => new RegExp(`<${name.replace(/\*/g, "")}\\b`).test(block))) continue;
+    for (const namespace of copy.provided(`${constants}\n${block}`) ?? []) offered.add(namespace);
     sawProvider = true;
-    for (const namespace of namespaces) offered.add(namespace);
   }
-  return { sawProvider, offered };
+  return sawProvider ? offered : null;
 }
 
 /** A rendered server shell can put its own provider around the route's children. */
-function renderedShellProviders(file, sources, graph, copy) {
+function renderedShellProvider(file, sources, graph, copy) {
   const source = sources.get(file) ?? "";
-  const offered = new Set();
-  let sawProvider = false;
   for (const [target, edges] of graph) {
-    for (const edge of edges) {
-      if (edge.importer !== file) continue;
-      const shell = importedRenderSource(sources.get(target) ?? "", edge.bindings);
-      if (/^\s*["']use client["']/m.test(shell)) continue;
-      for (const { local } of edge.bindings) {
-        if (!new RegExp(`<${local}\\b[\\s\\S]*?<\\/${local}\\s*>`).test(source)) continue;
-        for (const match of shell.matchAll(providerBlocks(copy))) {
-          if (!/\{\s*children\s*\}/.test(match[0])) continue;
-          const namespaces = copy.provided(match[0]);
-          if (!namespaces) continue;
-          sawProvider = true;
-          for (const namespace of namespaces) offered.add(namespace);
-        }
+    for (const { importer, bindings } of edges) {
+      if (importer !== file) continue;
+      const shell = sources.get(target) ?? "";
+      const wraps = bindings.some(({ local }) =>
+        new RegExp(`<${local}\\b[\\s\\S]*?<\\/${local}\\s*>`).test(source),
+      );
+      if (!wraps || isClientFile(shell)) continue;
+      for (const [block] of importedSource(shell, bindings).matchAll(providerBlocks(copy))) {
+        const offered = /\{\s*children\s*\}/.test(block) && copy.provided(block);
+        if (offered) return offered;
       }
     }
   }
-  return { sawProvider, offered };
+  return null;
 }
 
-/** Every import route is checked separately, so a wrapped route cannot bless a bypass. */
+/**
+ * Every import route is checked separately, so a wrapped route cannot bless a bypass. The nearest
+ * provider is the only one heard: a nested one replaces the words above it.
+ */
 function compositionOffers(app, consumer, sources, graph, copy) {
   const results = [];
-  const walk = (file, inherited, seen, throughNames, needed) => {
-    const proof = combinedOffers(
-      inherited,
-      offeredAbove(app, file, sources, copy),
-      renderedShellProviders(file, sources, graph, copy),
-    );
+  const walk = (file, inner, seen, throughNames, needed) => {
+    const offered = inner ?? renderedShellProvider(file, sources, graph, copy);
     const isSegment =
       file.startsWith(app + path.sep) && SEGMENT_FILES.includes(path.basename(file));
     const parents = graph.get(file) ?? [];
     if (isSegment || parents.length === 0) {
-      results.push({ ...proof, file, needed });
+      results.push({ offered: offered ?? offeredAbove(app, file, sources, copy), file, needed });
       return;
     }
     for (const { importer, bindings } of parents) {
       if (seen.has(importer)) continue;
-      const rendered = importedRenderSource(sources.get(file) ?? "", bindings);
-      const reachable = `${helpersAboveExports(sources.get(file) ?? "")}\n${rendered}`;
-      if (throughNames && !throughNames.some((name) => new RegExp(`\\b${name}\\b`).test(reachable)))
-        continue;
+      const reached = importedSource(sources.get(file) ?? "", bindings);
+      if (throughNames && !throughNames.some((name) => mentions(reached, name))) continue;
       const names = bindings.map((binding) => binding.local);
       walk(
         importer,
-        combinedOffers(proof, renderedProvider(sources.get(importer) ?? "", names, copy)),
+        offered ?? renderedProvider(sources.get(importer) ?? "", names, copy),
         new Set([...seen, importer]),
         names,
-        file === consumer ? copy.required(rendered) : needed,
+        file === consumer ? copy.required(consumer, reached) : needed,
       );
     }
   };
-  walk(consumer, null, new Set([consumer]), null, copy.required(sources.get(consumer) ?? ""));
-  return results.length
-    ? results
-    : [{ ...offeredAbove(app, consumer, sources, copy), file: consumer }];
+  walk(consumer, null, new Set([consumer]), null, copy.required(consumer, sources.get(consumer)));
+  return results;
 }
 
-/** Every `src/app` file that imports `consumer`, through other shared components if need be. */
-function appImportersOf(root, app, consumer, sources) {
-  const importersOf = new Map();
-  for (const [file, source] of sources) {
-    // A type-only import renders nothing, so it is not a provider obligation.
-    const valueImports = source.replace(/import\s+type\b[^;]*;/g, "");
-    for (const match of valueImports.matchAll(/from\s+["']([^"']+)["']/g)) {
-      const target = resolveImport(root, file, match[1], sources);
-      if (!target) continue;
-      const list = importersOf.get(target) ?? [];
-      list.push(file);
-      importersOf.set(target, list);
-    }
-  }
-  const appFiles = new Set();
-  const seen = new Set([consumer]);
-  const queue = [consumer];
-  while (queue.length > 0) {
-    const current = queue.shift();
-    for (const importer of importersOf.get(current) ?? []) {
-      if (seen.has(importer)) continue;
-      seen.add(importer);
-      if (importer.startsWith(app + path.sep)) appFiles.add(importer);
-      else queue.push(importer);
-    }
-  }
-  return [...appFiles].sort();
-}
-
-async function tsxFiles(directory, found = []) {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const full = path.join(directory, entry.name);
-    if (entry.isDirectory()) await tsxFiles(full, found);
-    else if (entry.name.endsWith(".tsx")) found.push(full);
-  }
-  return found;
-}
-
-const isClientConsumer = (source) =>
-  /^\s*["']use client["']/m.test(source) && /\buse(?:Boundary)?Translations\(/.test(source);
-
-const isStaffConsumer = (file, source) =>
-  !file.endsWith(".test.tsx") && source.includes("useStaffTranslations(");
+const isDiverConsumer = (source) => /(?<!function )\buse(?:Boundary)?Translations\(/.test(source);
+const isStaffConsumer = (source) => /(?<!function )\buseStaffTranslations\(/.test(source);
 
 /** The modules handed a consumer's translator, whose keys its provider must carry too. */
 async function wordingHelpers(root, file, source) {
@@ -365,65 +305,62 @@ async function wordingHelpers(root, file, source) {
 /** Every problem under `root`. */
 export async function providerProblems(root = process.cwd()) {
   const app = path.join(root, "src/app");
-  const components = path.join(root, "src/components");
   const rel = (file) => path.relative(root, file).replaceAll(path.sep, "/");
-  const sources = new Map();
-  for (const directory of [app, components, path.join(root, "src/features")]) {
-    for (const file of await tsxFiles(directory)) {
-      sources.set(file, withoutComments(await readFile(file, "utf8")));
-    }
-  }
+  const sources = new Map(
+    sourceFiles(path.join(root, "src"))
+      .filter((file) => !/\.test-support\.tsx?$/.test(file))
+      .map((file) => [file, withoutComments(readFileSync(file, "utf8"))]),
+  );
+  const messages = (await loadMessages(root))["en-US"];
   const problems = [];
   const graph = importerGraph(root, sources);
-  const check = (where, needed, { sawProvider, offered }, consumer, copy = DIVER) => {
-    const via = consumer ? ` (rendering ${consumer})` : "";
-    if (!sawProvider) {
-      problems.push(
-        `${where}${via}: calls ${copy.hook} with no ${copy.provider} in any ancestor segment`,
-      );
-      return;
+  const check = (consumer, copy) => {
+    let routes = 0;
+    for (const { file, needed, offered } of compositionOffers(
+      app,
+      consumer,
+      sources,
+      graph,
+      copy,
+    )) {
+      if (!file.startsWith(app + path.sep)) continue;
+      routes++;
+      const where = file === consumer ? rel(file) : `${rel(file)} (rendering ${rel(consumer)})`;
+      if (!offered) {
+        problems.push(
+          `${where}: calls ${copy.hook} with no ${copy.provider} in any ancestor segment`,
+        );
+        continue;
+      }
+      const missing = [...needed].filter((path) => !underAny(offered)(path));
+      if (missing.length > 0)
+        problems.push(`${where}: provider is missing namespace(s) ${missing.join(", ")}`);
     }
-    const missing = [...needed].filter((path) => !copy.covered(offered)(path));
-    if (missing.length > 0) {
-      problems.push(`${where}${via}: provider is missing namespace(s) ${missing.join(", ")}`);
-    }
+    return routes;
   };
 
-  let consumers = 0;
-  for (const [file, source] of sources) {
-    if (!file.startsWith(app + path.sep) || !isClientConsumer(source)) continue;
-    consumers++;
-    for (const proof of compositionOffers(app, file, sources, graph, DIVER)) {
-      check(rel(file), proof.needed ?? requiredNamespaces(source), proof);
-    }
-  }
-  for (const [file, source] of sources) {
-    if (!file.startsWith(components + path.sep) || file.endsWith(".test.tsx")) continue;
-    if (!isClientConsumer(source)) continue;
-    for (const proof of compositionOffers(app, file, sources, graph, DIVER)) {
-      if (!proof.file.startsWith(app + path.sep)) continue;
-      check(rel(proof.file), proof.needed ?? requiredNamespaces(source), proof, rel(file));
-    }
-  }
+  const diverKeys = new Set(Object.keys(messages.diver));
+  const diver = diverCopy(root, sources, diverKeys);
+  const consumers = [...sources].filter(([, source]) => isDiverConsumer(source));
+  const routes = new Map(consumers.map(([file]) => [file, check(file, diver)]));
 
-  const staffConsumers = [...sources].filter(([file, source]) => isStaffConsumer(file, source));
-  if (staffConsumers.length > 0) {
-    const staffKeys = new Set(Object.keys((await loadMessages(root))["en-US"].staff));
-    for (const [file, source] of staffConsumers) {
-      const copy = staffCopy(staffKeys, await wordingHelpers(root, file, source));
-      for (const proof of compositionOffers(app, file, sources, graph, copy))
-        check(rel(proof.file), copy.required(source), proof, rel(file), copy);
-    }
-  }
+  const staffKeys = new Set(Object.keys(messages.staff));
+  const staffConsumers = [...sources].filter(([, source]) => isStaffConsumer(source));
+  for (const [file, source] of staffConsumers)
+    check(file, staffCopy(staffKeys, source, await wordingHelpers(root, file, source)));
 
   // Guards the guard: a shared consumer the graph must trace, and the error
   // boundaries that must keep reading copy, so a silent move cannot empty a pass.
-  const shared = path.join(components, "BookingPartyFields.tsx");
-  if (!sources.has(shared) || !requiredNamespaces(sources.get(shared)).has("party")) {
+  const shared = path.join(root, "src/components/BookingPartyFields.tsx");
+  if (
+    ![...requiredNamespaces(sources.get(shared) ?? "", diverKeys)].some((key) =>
+      /^party\b/.test(key),
+    )
+  ) {
     problems.push(
       "src/components/BookingPartyFields.tsx moved or stopped reading `party`; update this guard",
     );
-  } else if (appImportersOf(root, app, shared, sources).length === 0) {
+  } else if (!routes.get(shared)) {
     problems.push(
       "BookingPartyFields.tsx has no src/app importer; the shared-consumer pass is empty",
     );
@@ -442,7 +379,7 @@ export async function providerProblems(root = process.cwd()) {
       `the error boundaries reading errorBoundary copy changed: found ${withCopy.join(", ")}; update ERROR_BOUNDARIES_WITH_COPY on purpose`,
     );
   }
-  return { problems, consumers, staffConsumers: staffConsumers.length };
+  return { problems, consumers: consumers.length, staffConsumers: staffConsumers.length };
 }
 
 async function main() {
