@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripHelpRequests, tripRequirements } from "@/db/schema/index";
+import { addDiverNote, addInternalNote } from "@/db/platform/internal-notes";
+import { bookings, internalNotes, tripHelpRequests, tripRequirements } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -23,6 +25,14 @@ async function guestsFor(
   const guests = await getTripGuests(ctx.db, ctx.shop, ctx.tripId, filters);
   if (!guests) throw new Error("guests missing for the seeded trip");
   return guests;
+}
+
+async function firstDiver(ctx: Awaited<ReturnType<typeof context>>) {
+  const row = (await guestsFor(ctx)).roster.find(
+    (entry) => entry.booking.participantType === "diver",
+  );
+  if (!row) throw new Error("demo reef trip has no diver aboard");
+  return row;
 }
 
 describe("getTripGuests", () => {
@@ -50,10 +60,13 @@ describe("getTripGuests", () => {
     });
 
     it("carries a nitrox entry only for a diver who asked for it", async () => {
-      const guests = await guestsFor(await context());
-      for (const [, entry] of guests.byBooking.nitrox) {
-        expect(entry.requested).toBe(true);
-      }
+      const ctx = await context();
+      const { booking } = await firstDiver(ctx);
+      await ctx.db.update(bookings).set({ wantsNitrox: true }).where(eq(bookings.id, booking.id));
+      const { nitrox } = (await guestsFor(ctx)).byBooking;
+      expect([...nitrox]).toEqual([
+        [booking.id, { requested: true, approved: expect.any(Boolean) }],
+      ]);
     });
 
     /**
@@ -62,13 +75,30 @@ describe("getTripGuests", () => {
      * roster must not offer a delete that would silently do nothing.
      */
     it("merges both note scopes and marks only booking notes deletable", async () => {
-      const guests = await guestsFor(await context());
-      for (const rows of guests.notesByBooking.values()) {
-        expect(rows.length).toBeGreaterThan(0);
-        // Oldest first, so a thread reads top to bottom.
-        const times = rows.map((row) => row.note.createdAt.getTime());
-        expect([...times].sort((a, b) => a - b)).toEqual(times);
-      }
+      const ctx = await context();
+      const { booking, person } = await firstDiver(ctx);
+      const by = { shopId: ctx.shop.id, actorPersonId: person.id };
+      const older = await addDiverNote(ctx.db, {
+        ...by,
+        personId: person.id,
+        body: "On the diver record",
+      });
+      if (!older) throw new Error("the diver note was refused");
+      await ctx.db
+        .update(internalNotes)
+        .set({ createdAt: new Date("2020-01-01T00:00:00Z") })
+        .where(eq(internalNotes.id, older.id));
+      await addInternalNote(ctx.db, {
+        ...by,
+        tripId: ctx.tripId,
+        bookingId: booking.id,
+        body: "On this booking",
+      });
+      const rows = (await guestsFor(ctx)).notesByBooking.get(booking.id);
+      expect(rows?.map((row) => [row.note.body, row.deletable])).toEqual([
+        ["On the diver record", false],
+        ["On this booking", true],
+      ]);
     });
   });
 
