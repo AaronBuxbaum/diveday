@@ -78,6 +78,13 @@ const ROSTER_WORDS = [
   "divers.certifications.agencyCheck.noAccess",
   "divers.certifications.agencyCheck.extensionReloaded",
   "shared.forgiving",
+  "shared.paperWaiver",
+  "shared.guardian.relationshipOption",
+  "words.busy.recording",
+  "trips.notices.waiverMedicalAttestation",
+  "trips.notices.waiverGuardianName",
+  "trips.notices.waiverIdentityUnconfirmed",
+  "trips.notices.waiverError",
 ] as const;
 
 type FormAction = (formData: FormData) => void | Promise<void>;

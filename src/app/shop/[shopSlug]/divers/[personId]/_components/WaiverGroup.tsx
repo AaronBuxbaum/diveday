@@ -1,14 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { waiverSendCopy } from "@/app/actions/waiver-send-types";
-import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
-import { medicalClearanceCopy } from "@/components/medical-clearance-copy";
 import { FILE_ROW_INSET, WaiverStateRow } from "@/components/person/rows";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
 import { smsRecipient } from "@/lib/messages/notifications";
@@ -20,6 +19,7 @@ import { physicianAnswerDay } from "@/lib/waivers/physician-answer-day";
 import { recordMedicalClearanceAction, rejectDiverMedicalFormAction } from "../waiver-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { fileGap } from "./file-gap";
+import { MedicalClearanceControl } from "./MedicalClearanceControl";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import { PaperReleaseForm } from "./PaperReleaseForm";
 import type { DiverProfile } from "./shared";
@@ -44,6 +44,12 @@ import { WaiverDeliveryActions } from "./WaiverDeliveryActions";
  * own release is held still waits for a physician. Nothing is offered for a
  * diver already covered by a newer clean signature.
  */
+
+const CLEARANCE_WORDS = [
+  "shared.medicalClearance",
+  "words.busy.recording",
+  "words.dismiss.neverMind",
+] as const;
 
 /** The anchor the status ledger's "Send the waiver" lands on — the row of routes. */
 const SEND_ANCHOR = "waiver-send";
@@ -312,7 +318,7 @@ export function WaiverGroup({
     <PaperReleaseForm
       diver={diver}
       personId={personId}
-      t={t}
+      locale={locale}
       timezone={timezone}
       defaultOpen={!notCleared && Boolean(status) && status?.tone !== "success"}
     />
@@ -447,23 +453,23 @@ export function WaiverGroup({
           ) : null}
           {heldForMedical ? (
             <div className={FILE_ROW_INSET}>
-              <MedicalClearanceControl
-                action={recordMedicalClearanceAction.bind(null, personId)}
-                copy={medicalClearanceCopy(
-                  t,
-                  diver.medicalEarlierReferral
-                    ? formatCalendarDate(diver.medicalEarlierReferral.on, locale)
-                    : null,
-                  Boolean(diver.diverMedicalForm),
-                )}
-                diverFormRecordId={diver.diverMedicalForm?.recordId ?? null}
-                // The shop's own today, so the date box cannot offer tomorrow: a
-                // Key Largo evening is already tomorrow in UTC, and the reader's
-                // browser zone is nobody's business here.
-                today={calendarDateInTimezone(nowDate(), timezone)}
-                className=""
-                defaultOpen={Boolean(status) && status?.tone !== "success"}
-              />
+              <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={CLEARANCE_WORDS}>
+                <MedicalClearanceControl
+                  action={recordMedicalClearanceAction.bind(null, personId)}
+                  earlierReferralOn={
+                    diver.medicalEarlierReferral
+                      ? formatCalendarDate(diver.medicalEarlierReferral.on, locale)
+                      : null
+                  }
+                  diverFormRecordId={diver.diverMedicalForm?.recordId ?? null}
+                  // The shop's own today, so the date box cannot offer tomorrow: a
+                  // Key Largo evening is already tomorrow in UTC, and the reader's
+                  // browser zone is nobody's business here.
+                  today={calendarDateInTimezone(nowDate(), timezone)}
+                  className=""
+                  defaultOpen={Boolean(status) && status?.tone !== "success"}
+                />
+              </StaffIntlProvider>
             </div>
           ) : null}
           {status ? (

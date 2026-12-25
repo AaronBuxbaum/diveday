@@ -235,6 +235,10 @@ export function renderRoster(options: RosterFixtureOptions) {
         "shared.forgiving",
         "divers.certifications.agencyCheck.noAccess",
         "divers.certifications.agencyCheck.extensionReloaded",
+        "shared.paperWaiver",
+        "shared.guardian.relationshipOption",
+        "words.busy.recording",
+        "trips.notices",
       ]}
     >
       <RosterSection {...rosterProps(options)} />

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { MedicalClearanceCopy } from "@/components/medical-clearance-copy";
+import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -12,7 +11,9 @@ import {
   Field,
   FieldGrid,
 } from "@/components/ui/form";
+import { useOpenedBy } from "@/components/use-opened-by";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **"Here is what the physician said": the one door out of a medical hold, and
@@ -52,14 +53,14 @@ import { WaiverActionIcon } from "@/components/WaiverActionIcon";
  */
 export function MedicalClearanceControl({
   action,
-  copy,
+  earlierReferralOn,
   className = "mt-2",
   defaultOpen,
   today,
   diverFormRecordId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
-  copy: MedicalClearanceCopy;
+  earlierReferralOn: string | null;
   /**
    * The shop's own today, as an ISO calendar date, so the date box cannot
    * offer tomorrow. Passed in rather than read here: a Client Component reading
@@ -77,12 +78,9 @@ export function MedicalClearanceControl({
    */
   diverFormRecordId: string | null;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const t = useStaffTranslations();
+  const [open, setOpen] = useOpenedBy(defaultOpen);
   const [picked, setPicked] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (defaultOpen) setOpen(true);
-  }, [defaultOpen]);
 
   if (!open) {
     return (
@@ -96,7 +94,7 @@ export function MedicalClearanceControl({
         })}
       >
         <WaiverActionIcon name="paper" />
-        {copy.recordClearance}
+        {t("shared.medicalClearance.recordClearance")}
       </button>
     );
   }
@@ -114,15 +112,19 @@ export function MedicalClearanceControl({
             default here, on purpose — and `required` on the group draws the
             `*` that says so: without it the outcome would be the only
             mandatory control on this form not saying so. */}
-        <ChoiceFieldset legend={copy.outcomeLegend} required bodyClassName="flex flex-wrap gap-3">
+        <ChoiceFieldset
+          legend={t("shared.medicalClearance.outcomeLegend")}
+          required
+          bodyClassName="flex flex-wrap gap-3"
+        >
           <ChoicePill type="radio" name="outcome" value="cleared" required>
-            {copy.outcomeCleared}
+            {t("shared.medicalClearance.outcomeCleared")}
           </ChoicePill>
           <ChoicePill type="radio" name="outcome" value="not_cleared" required>
-            {copy.outcomeNotCleared}
+            {t("shared.medicalClearance.outcomeNotCleared")}
           </ChoicePill>
         </ChoiceFieldset>
-        <Field label={copy.evaluatedOnLabel} htmlFor="evaluatedOn">
+        <Field label={t("shared.medicalClearance.evaluatedOnLabel")} htmlFor="evaluatedOn">
           <DateField id="evaluatedOn" name="evaluatedOn" required max={today} />
         </Field>
         {/* `description`, not `hint`: `hint` renders inside the caption `<label>`,
@@ -131,9 +133,9 @@ export function MedicalClearanceControl({
             announced. `description` is the `aria-describedby` slot `Field`
             exists to wire (its own docblock). */}
         <Field
-          label={copy.physicianNameLabel}
-          description={copy.evidenceHint}
-          hint={copy.optionalHint}
+          label={t("shared.medicalClearance.physicianNameLabel")}
+          description={t("shared.medicalClearance.evidenceHint")}
+          hint={t("shared.medicalClearance.optionalHint")}
           htmlFor="physicianName"
         >
           <input
@@ -149,21 +151,21 @@ export function MedicalClearanceControl({
             the latest one could cover. Unticked by default: a
             letter dated after the latest referral needs nothing, and a letter
             that predates it is refused without the tick. */}
-        {copy.earlierLetterConfirm ? (
+        {earlierReferralOn ? (
           <ChoicePill type="checkbox" name="earlierLetterConfirmed">
-            {copy.earlierLetterConfirm}
+            {t("shared.medicalClearance.earlierLetterConfirm", { date: earlierReferralOn })}
           </ChoicePill>
         ) : null}
         {/* The diver's own copy, offered only when there is one. Unticked by
             default: the staffer says which evidence the answer rests on. */}
-        {copy.useDiverForm && diverFormRecordId ? (
+        {diverFormRecordId ? (
           <ChoicePill type="checkbox" name="diverFormRecordId" value={diverFormRecordId}>
-            {copy.useDiverForm}
+            {t("shared.medicalClearance.useDiverForm")}
           </ChoicePill>
         ) : null}
         <Field
-          label={copy.documentLabel}
-          description={copy.documentHint}
+          label={t("shared.medicalClearance.documentLabel")}
+          description={t("shared.medicalClearance.documentHint")}
           htmlFor="medicalClearanceDocument"
         >
           {/* `ImageFileInput`'s treatment, by hand because that component is
@@ -184,7 +186,9 @@ export function MedicalClearanceControl({
                 className: "cursor-pointer has-[:focus-visible]:focus-ring",
               })}
             >
-              {picked ? copy.documentChooseAnother : copy.documentChoose}
+              {picked
+                ? t("shared.medicalClearance.documentChooseAnother")
+                : t("shared.medicalClearance.documentChoose")}
               <input
                 id="medicalClearanceDocument"
                 type="file"
@@ -203,17 +207,17 @@ export function MedicalClearanceControl({
       </FieldGrid>
       <div className="mt-4 flex flex-wrap gap-2">
         <SubmitButton
-          pendingLabel={copy.recording}
+          pendingLabel={t("words.busy.recording")}
           className={buttonClass({ variant: "primary", size: "sm" })}
         >
-          {copy.confirm}
+          {t("shared.medicalClearance.confirm")}
         </SubmitButton>
         <button
           type="button"
           onClick={() => setOpen(false)}
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
-          {copy.neverMind}
+          {t("words.dismiss.neverMind")}
         </button>
       </div>
     </form>
