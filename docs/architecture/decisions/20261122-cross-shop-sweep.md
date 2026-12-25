@@ -22,7 +22,7 @@ caller to have checked an id takes the shop instead). Anything else fails.
 
 The fixture fills arguments by name and type. A function it cannot fill, or whose answer needs a
 state the demo shop is not in, gets a **scene** (`src/test/cross-shop/scenes/<folder>.ts`): it
-arranges rows in A, then lists typed calls, handed A's ids and made by both shops. An id of A's that only A's call carries fails.
+arranges rows in A, then lists typed calls, handed A's ids and made by both shops. Text that only A's call carries fails.
 
 Each call is made in a savepoint that is always rolled back:
 

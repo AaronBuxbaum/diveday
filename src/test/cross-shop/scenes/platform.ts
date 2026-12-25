@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { setSeatSource } from "@/db/money/payments";
 import {
   deleteDiverNote,
   deleteInternalNote,
@@ -26,6 +25,7 @@ import {
 import { listOwedSeatRefunds, listUnfinished, readUnfinished } from "@/db/platform/unfinished";
 import { internalNotes, tripsWithDeleted } from "@/db/schema";
 import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
+import { setBookingPayment } from "@/test/seat-payment";
 import type { ShopA } from "../fixture";
 import { call, type Scene, scene } from "../scene";
 
@@ -93,10 +93,9 @@ async function owed(db: AppDb, a: ShopA) {
     tripId: trip.id,
     personId: diver.id,
   });
-  await setSeatSource(db, {
+  await setBookingPayment(db, {
     shopId: a.shopId,
     bookingId: booking.id,
-    source: { from: "decision" },
     status: "paid",
     amountCents: 12_300,
     currency: "usd",

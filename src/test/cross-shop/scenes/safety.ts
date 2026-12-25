@@ -229,9 +229,9 @@ const medicalScene = scene(
       signatureMethod: "typed",
       medicalAlert: "Swept inhaler",
     });
-    return { trip, person, booking, record };
+    return { trip, person, booking, record, alertId: randomUUID() };
   },
-  ({ shopId, staffId }, { trip, person, booking, record }) => {
+  ({ shopId, staffId }, { trip, person, booking, record, alertId }) => {
     const seat = { shopId, tripId: trip.id, bookingId: booking.id };
     return [
       call(medicalAlertsForTrip, shopId, trip.id),
@@ -246,7 +246,7 @@ const medicalScene = scene(
       }),
       call(
         medicalAlertPrefill,
-        { id: randomUUID(), shopId, personId: person.id, bookingId: booking.id },
+        { id: alertId, shopId, personId: person.id, bookingId: booking.id },
         null,
       ),
       call(medicalAlertsForOfflineSave, {

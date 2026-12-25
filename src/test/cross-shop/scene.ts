@@ -11,6 +11,7 @@ export type SceneCall = {
   refusal?: string;
   namedLock?: true;
   run?: (db: AppDb) => unknown;
+  signed?: string;
 };
 
 export function call<F extends TakesDb>(fn: F, ...args: ArgumentsOf<F>): SceneCall {
@@ -27,6 +28,10 @@ export function refused<F extends TakesDb>(
 
 export function takesNamedLock<F extends TakesDb>(fn: F, ...args: ArgumentsOf<F>): SceneCall {
   return { fn, args, namedLock: true };
+}
+
+export function signedForCaller(signed: string, asked: SceneCall): SceneCall {
+  return { ...asked, signed };
 }
 
 export function read<Args extends unknown[], Answer>(

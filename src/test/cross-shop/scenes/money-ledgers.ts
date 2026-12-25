@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { setBookingPaymentIfNotFinal, setSeatSource } from "@/db/money/payments";
-import { seatSourceLine } from "@/db/money/seat-sources";
+import { seatAfter } from "@/db/money/seat-sources";
 import {
   demoShopBillingAddress,
   getShopCurrency,
@@ -34,7 +34,6 @@ async function creditSeat(db: AppDb, a: ShopA) {
     bookingId: seat.bookingId,
     source: { from: "trip_credit" },
     status: "paid",
-    amountCents: 0,
     currency: "usd",
     provider: "trip_credit",
     providerRef: redeemId,
@@ -62,7 +61,6 @@ export const MONEY_LEDGER_SCENES: readonly Scene[] = [
         bookingId: seat.bookingId,
         source: { from: "trip_credit" },
         status: "unpaid",
-        amountCents: null,
         currency: "usd",
         provider: "trip_credit_returned",
         providerRef: null,
@@ -79,7 +77,6 @@ export const MONEY_LEDGER_SCENES: readonly Scene[] = [
         bookingId: seat.bookingId,
         source: { from: { orderId: seat.orderId }, holds: PRICE },
         status: "paid",
-        amountCents: PRICE,
         currency: "usd",
         provider: "stripe",
         providerRef: "in_swept_open",
@@ -88,15 +85,10 @@ export const MONEY_LEDGER_SCENES: readonly Scene[] = [
     },
     ({ shopId }, seat) => [
       call(
-        seatSourceLine,
-        {
-          shopId,
-          bookingId: seat.bookingId,
-          status: "paid",
-          amountCents: PRICE,
-          manualHeldCents: 0,
-        },
+        seatAfter,
+        { shopId, bookingId: seat.bookingId },
         { from: { orderId: seat.orderId }, tookBack: 0 },
+        "paid",
       ),
       call(setBookingPaymentIfNotFinal, {
         shopId,

@@ -87,7 +87,7 @@ import { signRollCallWitness } from "@/lib/boarding/offline-roll-call-witness";
 import { nowDate } from "@/lib/time/clock";
 import { insertBooking, insertCourse, insertDiveSite, insertPerson, insertTrip } from "@/test/rows";
 import type { ShopA } from "../fixture";
-import { call, type Scene, scene, takesNamedLock } from "../scene";
+import { call, type Scene, scene, signedForCaller, takesNamedLock } from "../scene";
 
 const HOUR_MS = 3_600_000;
 
@@ -151,9 +151,14 @@ const afterDiveScene = scene(
       .onConflictDoNothing();
     const refusedId = randomUUID();
     await db.insert(offlineReviewRefusals).values({ shopId: a.shopId, clientEventId: refusedId });
-    return { clientEventId, refusedId, observationId: observation?.id ?? "" };
+    return {
+      clientEventId,
+      refusedId,
+      newRefusalId: randomUUID(),
+      observationId: observation?.id ?? "",
+    };
   },
-  ({ shopId, staffId }, { clientEventId, refusedId, observationId }, a) => {
+  ({ shopId, staffId }, { clientEventId, refusedId, newRefusalId, observationId }, a) => {
     const subject = {
       shopId,
       tripId: a.tripId,
@@ -189,7 +194,7 @@ const afterDiveScene = scene(
       call(subjectOnDeparture, onTrip),
       call(rollCallHasThemBack, { shopId, tripId: a.tripId, subjects: [missing] }),
       call(lockReviewConfirmation, shopId, refusedId),
-      call(refuseReviewConfirmation, shopId, randomUUID()),
+      call(refuseReviewConfirmation, shopId, newRefusalId),
       call(refreshCausalRollCall, subject),
       call(causalRetractionTarget, subject, { retractsClientEventId: clientEventId }),
       call(prepareCausalRollCall, subject, { status: "not_boarded" }),
@@ -319,36 +324,44 @@ const witnessScene = scene(
         originalPersonId: subjectKind === "seat" ? a.personId : a.staffId,
       }),
     });
+    const crewProof = proof("crew", a.staffId, crew);
+    const seatProof = proof("seat", a.bookingId, seat);
     return [
-      call(
-        liveCrewCaptureValid,
-        {
-          shopId,
-          tripId: a.tripId,
-          personId: a.staffId,
-          checkpoint: "departure",
-          meetingGeneration: 0,
-          incarnation: a.staffId,
-        },
-        proof("crew", a.staffId, crew),
-        meetingDay,
-      ),
-      call(
-        validateOfflineRollCallCapture,
-        {
-          shopId,
-          tripId: a.tripId,
-          bookingId: a.bookingId,
+      signedForCaller(
+        crewProof.witness,
+        call(
+          liveCrewCaptureValid,
+          {
+            shopId,
+            tripId: a.tripId,
+            personId: a.staffId,
+            checkpoint: "departure",
+            meetingGeneration: 0,
+            incarnation: a.staffId,
+          },
+          crewProof,
           meetingDay,
-          liveRecountProof: proof("seat", a.bookingId, seat),
-        },
-        "departure",
-        {
-          personId: a.personId,
-          identityUnconfirmedAt: null,
-          offlineMeetingGeneration: 0,
-          offlineAssignmentGeneration: 0,
-        },
+        ),
+      ),
+      signedForCaller(
+        seatProof.witness,
+        call(
+          validateOfflineRollCallCapture,
+          {
+            shopId,
+            tripId: a.tripId,
+            bookingId: a.bookingId,
+            meetingDay,
+            liveRecountProof: seatProof,
+          },
+          "departure",
+          {
+            personId: a.personId,
+            identityUnconfirmedAt: null,
+            offlineMeetingGeneration: 0,
+            offlineAssignmentGeneration: 0,
+          },
+        ),
       ),
     ];
   },
@@ -446,34 +459,40 @@ export const BOARDING_SCENES: readonly Scene[] = [
   ]),
   scene(
     async () => ({ snapshotId: randomUUID() }),
-    ({ shopId, staffId }, { snapshotId }, a) => [
-      call(withheldOfflineRollCallNoteDisposition, {
+    ({ shopId, staffId }, { snapshotId }, a) => {
+      const token = signOfflineErasureEpoch({
         shopId,
         tripId: a.tripId,
-        recordedByPersonId: staffId,
         snapshotId,
-        token: signOfflineErasureEpoch({
+        epoch: 999,
+        snapshotRevision: 1,
+      });
+      return [
+        signedForCaller(
+          token,
+          call(withheldOfflineRollCallNoteDisposition, {
+            shopId,
+            tripId: a.tripId,
+            recordedByPersonId: staffId,
+            snapshotId,
+            token,
+            note: "Swept note",
+            bookingId: a.bookingId,
+          }),
+        ),
+        call(createChecklistItem, { shopId, personId: a.staffId, label: "Swept line" }),
+        call(createChecklistItem, { shopId, personId: staffId, label: "Swept line" }),
+        call(deleteChecklistItem, { shopId, personId: staffId, itemId: a.itemId }),
+        call(reorderChecklistItems, { shopId, personId: staffId, orderedIds: [a.itemId] }),
+        call(recordPreDepartureCheck, {
           shopId,
           tripId: a.tripId,
-          snapshotId,
-          epoch: 999,
-          snapshotRevision: 1,
+          checklistItemId: a.itemId,
+          recordedByPersonId: staffId,
+          status: "checked",
         }),
-        note: "Swept note",
-        bookingId: a.bookingId,
-      }),
-      call(createChecklistItem, { shopId, personId: a.staffId, label: "Swept line" }),
-      call(createChecklistItem, { shopId, personId: staffId, label: "Swept line" }),
-      call(deleteChecklistItem, { shopId, personId: staffId, itemId: a.itemId }),
-      call(reorderChecklistItems, { shopId, personId: staffId, orderedIds: [a.itemId] }),
-      call(recordPreDepartureCheck, {
-        shopId,
-        tripId: a.tripId,
-        checklistItemId: a.itemId,
-        recordedByPersonId: staffId,
-        status: "checked",
-      }),
-    ],
+      ];
+    },
   ),
   scene(
     async (db, a) => {

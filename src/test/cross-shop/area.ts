@@ -5,7 +5,7 @@ import { mustExist } from "@/lib/platform/must-exist";
 import { appDb } from "@/test/app-db";
 import { record } from "@/test/narrow";
 import type { DbFunction } from "./discover";
-import { type Caller, FILLABLE_NAMES, type TwoShops } from "./fixture";
+import { FILLABLE_NAMES, type TwoShops } from "./fixture";
 import { stringsIn } from "./oracle";
 import { argumentsFor, classify, functionKey, type HandFill, type Perspective } from "./plan";
 import type { Scene } from "./scene";
@@ -36,9 +36,10 @@ const takesIdOfA = (fn: DbFunction, fixture: TwoShops) =>
     .flatMap((param) => param.fields ?? [param])
     .some(({ name }) => holdsIdOfA(fixture.asB.values[name], fixture));
 
-function idsWithheld(shopB: Asked, shopA: Asked, callerA: Caller, ids: ReadonlySet<string>) {
+function hidesFromB(shopB: Asked, shopA: Asked, { callerA, fingerprint }: TwoShops) {
   const given = stringsIn([shopB.args, callerA]);
-  return [...stringsIn(shopA.args)].filter((text) => ids.has(text) && !given.has(text));
+  const signed = fingerprint.ids.has(shopA.signed ?? "") ? undefined : shopA.signed;
+  return [...stringsIn(shopA.args)].some((text) => !given.has(text) && text !== signed);
 }
 
 export const areaOf = (fn: Pick<DbFunction, "file">) => fn.file.split("/")[0] ?? "";
@@ -65,6 +66,7 @@ type Asked = {
   refusal?: string;
   namedLock?: true;
   run?: (db: AppDb) => unknown;
+  signed?: string;
 };
 
 async function judge(
@@ -153,8 +155,7 @@ export async function sweepArea(
           staged.add(fn);
           if (takesIdOfA(fn, fixture)) (holdsIdOfA(callB.args, here) ? aimed : aimless).add(fn);
           const callA = mustExist(asA[at], "the same call as shop A");
-          if (idsWithheld(callB, callA, here.callerA, here.fingerprint.ids).length > 0)
-            report.withheld.push(functionKey(fn));
+          if (hidesFromB(callB, callA, here)) report.withheld.push(functionKey(fn));
           keep(await judge(tx, here, fn, callableOf(callB.fn, functionKey(fn)), callB, callA));
         }
         throw new SceneOver();

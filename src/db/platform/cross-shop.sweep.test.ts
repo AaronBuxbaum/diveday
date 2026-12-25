@@ -21,7 +21,7 @@ import {
 import { buildTwoShops, FILLABLE_NAMES, type TwoShops } from "@/test/cross-shop/fixture";
 import { HAND_FILLED } from "@/test/cross-shop/hand-filled";
 import { argumentsFor } from "@/test/cross-shop/plan";
-import { call, refused, type Scene, scene } from "@/test/cross-shop/scene";
+import { call, refused, type Scene, scene, signedForCaller } from "@/test/cross-shop/scene";
 import { SCENES } from "@/test/cross-shop/scenes/all";
 import { leaked, sweepCall } from "@/test/cross-shop/sweep";
 import { fileScopedShopContext } from "@/test/db";
@@ -224,17 +224,18 @@ describe("the cross-shop sweep", () => {
       [
         scene(
           async () => {},
-          ({ shopId }, _, a) => [
-            call(
-              getDiveSiteTemplateUpdate,
-              shopId,
-              shopId === a.shopId ? a.siteId : crypto.randomUUID(),
-            ),
-          ],
+          ({ shopId }, _, a) => {
+            const siteId = shopId === a.shopId ? a.siteId : crypto.randomUUID();
+            const asked = call(getDiveSiteTemplateUpdate, shopId, siteId);
+            return [asked, signedForCaller(siteId, asked)];
+          },
         ),
       ],
     );
-    expect(hiding.withheld).toEqual([expect.stringContaining("getDiveSiteTemplateUpdate")]);
+    expect(hiding.withheld).toEqual([
+      expect.stringContaining("getDiveSiteTemplateUpdate"),
+      expect.stringContaining("getDiveSiteTemplateUpdate"),
+    ]);
   });
 
   it.each(areas)(

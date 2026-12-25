@@ -323,6 +323,16 @@ describe("the oracle", () => {
     expect(findShopAValues(echoed, fingerprint, stringsIn(["shop-b", SHOP_A_TRIP]))).toEqual([]);
   });
 
+  it("finds an id a call carries in a list, a set, a map or a key", () => {
+    const hidden = [
+      [SHOP_A_TRIP],
+      new Set([SHOP_A_TRIP]),
+      new Map([[SHOP_A_TRIP, 1]]),
+      { [SHOP_A_TRIP]: 1 },
+    ];
+    for (const value of hidden) expect(stringsIn({ value })).toContain(SHOP_A_TRIP);
+  });
+
   it("shapes an answer so two shops' answers differ only when their data does", () => {
     const minted = "33333333-3333-4333-8333-333333333333";
     const asA = shapeOf({ shopId: "shop-a", id: minted, count: 2 }, "shop-a", fingerprint);
