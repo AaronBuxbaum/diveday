@@ -65,7 +65,7 @@ async function withBookingPaymentLock<T>(
   bookingId: string,
   fn: (
     tx: AppTransaction,
-    booking: Pick<typeof bookings.$inferSelect, "status" | "rebookedAt">,
+    booking: Pick<typeof bookings.$inferSelect, "status" | "seatReopenedAt">,
   ) => Promise<T | null>,
 ): Promise<T | null> {
   return db.transaction(async (tx) => {
@@ -75,7 +75,7 @@ async function withBookingPaymentLock<T>(
         .select({
           id: bookings.id,
           status: bookings.status,
-          rebookedAt: bookings.rebookedAt,
+          seatReopenedAt: bookings.seatReopenedAt,
         })
         .from(bookings)
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
@@ -354,12 +354,12 @@ function stripeReceiptOnCancelledSeat(bookingStatus: string, input: SetPaymentIn
   );
 }
 
-function rebookedSinceHandedBack(rebookedAt: Date | null, seat: BookingPayment | null) {
+function reopenedSinceHandedBack(seatReopenedAt: Date | null, seat: BookingPayment | null) {
   return (
     seat?.status === "refunded" &&
     seat.provider === null &&
-    rebookedAt !== null &&
-    rebookedAt >= seat.updatedAt
+    seatReopenedAt !== null &&
+    seatReopenedAt >= seat.updatedAt
   );
 }
 
@@ -446,7 +446,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
     }
     const newest = await currentPayment(tx, input.shopId, input.bookingId);
     const startsAgain =
-      rebookedSinceHandedBack(booking.rebookedAt, newest) &&
+      reopenedSinceHandedBack(booking.seatReopenedAt, newest) &&
       (await isFirstWordOfReceipt(tx, input));
     const current = startsAgain ? null : newest;
     const status = await statusTheFareAllows(tx, input, current);

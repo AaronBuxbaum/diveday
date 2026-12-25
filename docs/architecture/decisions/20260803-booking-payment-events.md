@@ -192,7 +192,9 @@ and most of December's money faults were that step missing one.
   seat stays as it was.
   The same holds when the money went back to the card, in one refund or several: once the seat held
   nothing and was booked again after a cancel, no refund from before then puts money on it
-  (`bookings.rebooked_at`). A day change, a move or a corrected name is not a new booking.
+  (`bookings.rebooked_at`). A day change, a move or a corrected name is not a new
+  booking for that check. New money is asked separately: after a return by hand, a new Stripe payment
+  also lands once the seat has been given a new day, departure or name (`bookings.seat_reopened_at`).
 - **A payment that ever waited for staff never pays a seat by itself.** That is asked of the seat's
   own share: one diver's share of a shared checkout waiting for staff holds back no other diver's. Marking it handled settles it
   with the diver, so a repeated message or a later check of the same payment changes no seat.

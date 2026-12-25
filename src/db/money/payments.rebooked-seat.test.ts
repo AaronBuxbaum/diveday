@@ -2,13 +2,13 @@ import "@/test/harness";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
-import { splitBookingIdentity } from "@/db/bookings/bookings";
+import { moveBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import { recheckCollectionReview } from "@/db/money/checkouts/settle";
 import { markReconciliationHoldHandled } from "@/db/money/payment-operations";
 import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { bookingPayments, bookings, paymentOperationIntents } from "@/db/schema";
-import { moveTrip } from "@/db/trips/trips";
+import { createTrip, moveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -16,6 +16,7 @@ import { fakeCheckout } from "@/test/fakes";
 import {
   type ChargeName,
   DEPOSIT_CENTS,
+  FARE_CENTS,
   type MoneyWorld,
   openMoneyWorld,
   REST_CENTS,
@@ -34,10 +35,10 @@ async function fareTakenOn({ seatIds }: MoneyWorld) {
   return seat?.cents;
 }
 
-async function paymentBlockers(world: MoneyWorld) {
+async function paymentBlockers(world: MoneyWorld, tripId = world.tripId) {
   await upsertTripRequirements(ctx.db, {
     shopId: world.shopId,
-    tripId: world.tripId,
+    tripId,
     requiresWaiver: false,
     minimumCertificationLevel: null,
     requiredSpecialties: [],
@@ -57,7 +58,46 @@ const newDay = async (world: MoneyWorld) => {
     { now: nowDate() },
   );
   expect(moved).toMatchObject({ ok: true });
+  return world.tripId;
 };
+
+const otherDeparture = async (world: MoneyWorld) => {
+  const startsAt = new Date("2031-08-06T12:00:00Z");
+  const target = await createTrip(ctx.db, {
+    shopId: world.shopId,
+    title: "Another departure",
+    startsAt,
+    endsAt: new Date("2031-08-06T16:00:00Z"),
+    capacity: 6,
+    priceCents: FARE_CENTS,
+  });
+  if (!target) throw new Error("departure not created");
+  const moved = await moveBooking(ctx.db, {
+    shopId: world.shopId,
+    fromTripId: world.tripId,
+    toTripId: target.id,
+    bookingId: world.seatIds.ana,
+    now: nowDate(),
+  });
+  expect(moved).toMatchObject({ ok: true });
+  return target.id;
+};
+
+it.each([
+  ["the departure moves to another day", newDay],
+  ["the seat moves to another departure", otherDeparture],
+])("lands a new invoice payment once cash was handed back and %s", async (_why, change) => {
+  const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+  await world.takeCash(ctx.db, "ana", "paid", FARE_CENTS);
+  expect(await world.handBack(ctx.db, "ana", FARE_CENTS)).toBe(true);
+  advanceClock();
+  const tripId = await change(world);
+  await world.payOnline(ctx.db, "invoice", REST_CENTS);
+  const books = await world.books(ctx.db);
+  expect(books.seats.ana).toMatchObject({ status: "deposit_paid", heldCents: REST_CENTS });
+  expect(books.waitingForDesk).toEqual({});
+  expect(await paymentBlockers(world, tripId)).toEqual([]);
+});
 
 describe("an old refund that fails after its seat was handed back by hand", () => {
   async function handedBack(name: ChargeName) {
