@@ -531,3 +531,16 @@ describe("a later attempt after a failure", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
+
+it("offers no confirmation until an answer is chosen", async () => {
+  routes();
+  review();
+  load();
+  await screen.findByText(/This seat is now Priya Shah/);
+  const confirm = screen.getByRole("button", {
+    name: staff("shared.offlineManifest.single.reviewConfirm"),
+  });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Boarded"));
+  expect(confirm).toBeEnabled();
+});

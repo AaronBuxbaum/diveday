@@ -194,7 +194,7 @@ function openTrip({
   const nothingToLose =
     pendingOfflineEventCount(envelope) === 0 &&
     writes.active === 0 &&
-    !Object.values(noteDrafts).some((note) => note.length > 0);
+    !Object.values(noteDrafts).some(Boolean);
   const controls: OfflineTripControls = {
     t,
     locale,

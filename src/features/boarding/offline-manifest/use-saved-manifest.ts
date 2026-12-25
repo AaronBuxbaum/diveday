@@ -3,6 +3,7 @@ import {
   type Dispatch,
   type SetStateAction,
   useCallback,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -100,8 +101,9 @@ function useHeldManifests(
       // Best-effort: an unreadable store is already reported by the read that found it.
       .catch(() => {});
   }, []);
+  const trip = searchParams.get("trip");
   return {
-    tripId: searchParams.get("trip") ?? "",
+    tripId: trip === null ? "" : trip,
     envelope,
     envelopeRef,
     removedForOtherShop,
@@ -155,7 +157,7 @@ type Tenant = ReturnType<typeof useVerifiedTenant>;
 /** The two answers about the signed-in shop: another one has taken over, or this one is confirmed. */
 function useTenantAnswers({
   t,
-  held: { tripId, envelopeRef, listRef, setList, dispatchSaved, setMessage },
+  held: { setList, dispatchSaved, setMessage },
   tenant: { invalidateTenantLookup, verifiedTenantSlugRef, dispatchVerification },
   selectedTripStorageRef,
   lastTripSyncRef,
@@ -196,20 +198,10 @@ function useTenantAnswers({
   const onTenantVerified = useCallback(
     (currentShopSlug: string) => {
       verifiedTenantSlugRef.current = currentShopSlug;
-      if (tripId) {
-        const envelope = envelopeRef.current;
-        const visible = envelope?.snapshot.shop.slug === currentShopSlug ? envelope : null;
-        setMessage(
-          visible && !tripNoteLossMessage(visible, t)
-            ? t("shared.offlineManifest.reconcile.ready")
-            : "",
-        );
-      } else {
-        setMessage(initialListMessage(listRef.current ?? [], t, currentShopSlug));
-      }
+      setMessage("");
       dispatchVerification("verified");
     },
-    [t, tripId, envelopeRef, listRef, verifiedTenantSlugRef, setMessage, dispatchVerification],
+    [verifiedTenantSlugRef, setMessage, dispatchVerification],
   );
   return { handleTenantChanged, onTenantVerified };
 }
@@ -219,13 +211,11 @@ function useDeviceList({
   t,
   held: { tripId, setList, setMessage, dispatchReading, refreshDiscarded },
   tenant,
-  tripPurgedRef,
   handleTenantChanged,
 }: {
   t: OfflineManifestTranslator;
   held: Held;
   tenant: Tenant;
-  tripPurgedRef: { current: boolean };
   handleTenantChanged: () => void;
 }) {
   const { resolveTenant, verifiedTenantRevision, verifiedTenantSlugRef } = tenant;
@@ -249,41 +239,38 @@ function useDeviceList({
     onRoundSuperseded: tenant.onRoundSuperseded,
     onRoundLanded: tenant.onRoundLanded,
   });
-  const readList = useCallback(
-    (_overtaken: AbortSignal, first: boolean) => {
-      if (first) {
-        if (verifiedTenantRevision > 0) dispatchReading("retrying");
-        tripPurgedRef.current = false;
-      }
-      void listOfflineManifests()
-        .then(async (saved) => {
-          // Paint from storage alone, before anything touches the network.
-          setList(saved);
-          // The empty page's heading already says it.
-          setMessage(initialListMessage(saved, t, verifiedTenantSlugRef.current));
-          dispatchReading("opened");
-          void reconcileList(saved, await resolveTenant());
-        })
-        .catch(() => {
-          dispatchReading("failed");
-          setMessage(t("shared.offlineManifest.reconcile.listLoadError"));
-        })
-        // The read decrypts every record, so the retention ceiling can fire here too.
-        .finally(refreshDiscarded);
-    },
-    [
-      t,
-      verifiedTenantRevision,
-      verifiedTenantSlugRef,
-      tripPurgedRef,
-      setList,
-      setMessage,
-      dispatchReading,
-      refreshDiscarded,
-      reconcileList,
-      resolveTenant,
-    ],
+  // A new object for each verification, so the list is read again under the shop it confirmed.
+  const verified = useMemo(
+    () => ({ revision: verifiedTenantRevision, shopSlugRef: verifiedTenantSlugRef }),
+    [verifiedTenantRevision, verifiedTenantSlugRef],
   );
+  const readList = useCallback(() => {
+    dispatchReading("retrying");
+    void listOfflineManifests()
+      .then(async (saved) => {
+        // Paint from storage alone, before anything touches the network.
+        setList(saved);
+        // The empty page's heading already says it.
+        setMessage(initialListMessage(saved, t, verified.shopSlugRef.current));
+        dispatchReading("opened");
+        void reconcileList(saved, await resolveTenant());
+      })
+      .catch(() => {
+        dispatchReading("failed");
+        setMessage(t("shared.offlineManifest.reconcile.listLoadError"));
+      })
+      // The read decrypts every record, so the retention ceiling can fire here too.
+      .finally(refreshDiscarded);
+  }, [
+    t,
+    verified,
+    setList,
+    setMessage,
+    dispatchReading,
+    refreshDiscarded,
+    reconcileList,
+    resolveTenant,
+  ]);
   useLatestRead(tripId ? null : readList, onReconnect);
 }
 
@@ -373,8 +360,8 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const { tripPurgedRef, onTripPurged } = useSelectedTripPurgeState(setMessage, dispatchReading);
   const copyCaveat = useCopyCaveat(searchParams);
   // A copy ages while the page sits open.
-  const [, redrawAges] = useReducer((tick: number) => tick + 1, 0);
-  useInterval(redrawAges, MINUTE_MS);
+  const [, setDrawn] = useState<symbol>();
+  useInterval(() => setDrawn(Symbol()), MINUTE_MS);
 
   const tenant = useVerifiedTenant();
   const { tenantSlugRef, verifiedTenantSlugRef, verifiedTenantRevision } = tenant;
@@ -445,7 +432,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     tripPurgedRef,
     reconcile,
   });
-  useDeviceList({ t, held, tenant, tripPurgedRef, handleTenantChanged });
+  useDeviceList({ t, held, tenant, handleTenantChanged });
 
   const verifiedTenantSlug = verifiedTenantRevision > 0 ? verifiedTenantSlugRef.current : null;
   return {

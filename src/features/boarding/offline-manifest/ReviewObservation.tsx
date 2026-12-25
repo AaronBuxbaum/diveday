@@ -208,6 +208,7 @@ function ReviewChoice({
       ),
     },
   ] as const;
+  const confirm = status ? () => onConfirm(status) : undefined;
   return (
     <>
       <fieldset className="space-y-2">
@@ -231,8 +232,8 @@ function ReviewChoice({
       <button
         type="button"
         className={buttonClass({ size: "boat" })}
-        disabled={busy || !status}
-        onClick={status ? () => onConfirm(status) : undefined}
+        disabled={busy || !confirm}
+        onClick={confirm}
       >
         {t("shared.offlineManifest.single.reviewConfirm")}
       </button>

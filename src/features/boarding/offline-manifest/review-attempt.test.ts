@@ -7,6 +7,17 @@ import {
 } from "./review-attempt";
 import { richPayload } from "./view-fixtures.test-support";
 
+it("starts with nothing read, chosen, sending, failed or being discarded", () => {
+  expect(REVIEW_NOT_STARTED).toEqual({
+    current: null,
+    original: null,
+    status: null,
+    busy: false,
+    failed: false,
+    discarding: false,
+  });
+});
+
 const current = richPayload("trip-1");
 const OPEN: ReviewAttempt = {
   current,

@@ -68,9 +68,6 @@ export function useTripPendingManifestInventory({
     (overtaken: AbortSignal) => {
       // Until this tenant's latest read settles, the pending queue may hold another shop's work.
       inventoryReadyRef.current = false;
-      overtaken.addEventListener("abort", () => {
-        inventoryReadyRef.current = false;
-      });
       void listOfflineManifests()
         .then((saved) => {
           if (overtaken.aborted) return;

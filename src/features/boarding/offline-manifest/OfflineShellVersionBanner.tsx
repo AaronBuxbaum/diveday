@@ -14,15 +14,14 @@ function watchOfflineShell() {
   return {
     read: () => standing,
     subscribe(onChange: () => void) {
-      let left = false;
       void getActiveOfflineShellVersion().then((version) => {
         // A ready update outranks the stale-on-load warning: a reload resolves both.
-        if (left || standing === "updateReady") return;
+        if (standing === "updateReady") return;
         if (!version || version === OFFLINE_MANIFEST_SHELL_VERSION) return;
         standing = "stale";
         onChange();
       });
-      const serviceWorker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+      const { serviceWorker }: { serviceWorker?: ServiceWorkerContainer } = navigator;
       const controlled = () => Boolean(serviceWorker?.controller);
       // The first worker taking control is an install, not an update.
       let hadController = controlled();
@@ -35,7 +34,6 @@ function watchOfflineShell() {
       };
       serviceWorker?.addEventListener("controllerchange", onControllerChange);
       return () => {
-        left = true;
         serviceWorker?.removeEventListener("controllerchange", onControllerChange);
       };
     },
