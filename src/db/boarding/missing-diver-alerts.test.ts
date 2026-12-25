@@ -332,11 +332,11 @@ describe("filing a report of a missing diver", () => {
     });
     const { provider } = recorder("failed");
     await fileIncidentReport(db, { ...target, provider });
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
     await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15)), provider });
-    expect(push.calls).toBe(2);
+    expect(push.sent).toHaveLength(2);
     await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15) + 1), provider });
-    expect(push.calls).toBe(2);
+    expect(push.sent).toHaveLength(2);
   });
 
   it("carries the incident time and the emergency reference link in the mail", async () => {
