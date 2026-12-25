@@ -179,7 +179,7 @@ async function sendNotice(
         .limit(1);
       if (row?.booking.status !== "cancelled") return "not_sent" as const;
       if (!row.person.email) return "no_address" as const;
-      const origin = options.origin ?? publicAppUrl();
+      const { origin = publicAppUrl() } = options;
       const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
       const delivery = await sendAndRecordNotification(
         tx,

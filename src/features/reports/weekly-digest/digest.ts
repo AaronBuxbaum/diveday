@@ -769,7 +769,7 @@ export async function sendDueWeeklyDigests(
     quietShops: 0,
     shopErrors: 0,
   };
-  const origin = options.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = options;
   const candidates = await db
     .select({
       id: shops.id,
