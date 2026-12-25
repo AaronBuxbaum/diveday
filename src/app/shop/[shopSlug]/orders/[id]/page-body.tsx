@@ -126,6 +126,7 @@ export async function OrderDetailPageBody({
               shopSlug={shopSlug}
               orderId={order.order.id}
               canDisputeSheet={canDisputeSheet}
+              canVoid={page.can.voidInvoice}
               stripeOpen={stripeOpen}
               demo={demo}
             />

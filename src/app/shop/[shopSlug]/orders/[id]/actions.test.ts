@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { shops } from "@/db/schema";
+import { personRoles, shops } from "@/db/schema";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import { anOrder } from "@/test/diver-money";
@@ -118,6 +119,27 @@ describe("refunding", () => {
       noticeUrl(back, "refund-in-progress"),
     );
   });
+});
+
+describe("voiding an open invoice", () => {
+  it.each(ALL_ROLES.filter((role) => role !== "diver"))(
+    "answers a %s by the rule for raising one, before the step-up",
+    async (role) => {
+      const { back } = await as(SEEDED_CAPTAIN_EMAIL, { demo: false });
+      const captain = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
+      await ctx.db.update(personRoles).set({ role }).where(eq(personRoles.personId, captain));
+      vi.mocked(hasRequiredStepUp).mockClear();
+      vi.mocked(voidOrder).mockClear();
+      vi.mocked(voidOrder).mockResolvedValueOnce(anOrder({ id: ORDER_ID, status: "void" }));
+      const admitted = ["owner", "manager", "desk"].includes(role);
+      expect(await redirectedTo(() => voidAction(form({ orderId: ORDER_ID })))).toBe(
+        noticeUrl(back, admitted ? "voided" : "void-failed"),
+      );
+      expect(voidOrder).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      expect(hasRequiredStepUp).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      vi.mocked(voidOrder).mockReset();
+    },
+  );
 });
 
 describe("the integrations outbox after an order write", () => {

@@ -32,6 +32,7 @@ export const LANDED_REFUSAL_NOTICES = [
   "dispute-not-authorized",
   "refund-not-authorized",
   "not-authorized-merge",
+  "void-failed",
 ] as const;
 export type LandedRefusalNotice = (typeof LANDED_REFUSAL_NOTICES)[number];
 

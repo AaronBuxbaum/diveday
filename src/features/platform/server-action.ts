@@ -119,7 +119,9 @@ export type ActionGates = "staff" | readonly [ActionGate, ...ActionGate[]];
 export type GateOnBound<Bound extends BoundSchema> = (bound: BoundValue<Bound>) => ActionGate;
 
 export type WeighingContext = { readonly allowed: () => Promise<boolean> };
-export type AskingContext = WeighingContext & { readonly refuse: () => never };
+export type AskingContext = WeighingContext & {
+  readonly refuse: (at?: string) => never;
+};
 
 type ContextFor<Asks, Weighs> = ActionContext &
   (Asks extends GateOnBound<never> ? AskingContext : unknown) &
@@ -369,7 +371,11 @@ function gatedRun<Answer>(
     passesGate(ctx.db, ctx.shopId, ctx.personId, gate.allow);
   if (spec.asks) {
     const asked = spec.asks(bound);
-    const asking = { ...ctx, allowed: passes(asked), refuse: () => ctx.refuseOn(asked) };
+    const asking = {
+      ...ctx,
+      allowed: passes(asked),
+      refuse: (at?: string) => ctx.refuseOn(asked, at),
+    };
     return (input) => spec.run(asking, input, bound);
   }
   if (spec.weighs) {
@@ -387,7 +393,7 @@ export async function actionContext(gate: ActionGates): Promise<ActionContext> {
 type Stale = [path: string, type?: "layout" | "page"];
 type OpenContext = ActionContext & {
   readonly stale: Stale[];
-  readonly refuseOn: (gate: ActionGate) => never;
+  readonly refuseOn: (gate: ActionGate, at?: string) => never;
 };
 
 async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<OpenContext> {
@@ -395,13 +401,10 @@ async function openContext(gate: ActionGates, signedIn?: StaffSession): Promise<
   const db = await getDb();
   const { shopId, personId, shopSlug } = session.user;
   const path = (...segments: (string | number)[]) => shopPath(shopSlug, ...segments);
-  const refuseOn = ({ refusal }: ActionGate): never => {
-    const to = path(...(refusal.landing ?? []));
-    return revalidateAndRedirect(
-      to,
-      refusal.notice === undefined ? to : noticeUrl(to, refusal.notice),
-    );
-  };
+  const refuseOn = (
+    { refusal }: ActionGate,
+    at: string = path(...(refusal.landing ?? [])),
+  ): never => arrive({ path: at, notice: refusal.notice });
   if (gate !== "staff") {
     for (const each of gate)
       if (!(await passesGate(db, shopId, personId, each.allow))) refuseOn(each);

@@ -40,6 +40,7 @@ const LANDED_ON: Record<LandedRefusalNotice, Record<string, { key?: StaffMessage
   "not-authorized": TRIP_NOTICE_KEYS,
   "dispute-not-authorized": ORDER_DETAIL_NOTICES,
   "refund-not-authorized": BLOWOUT_NOTICES,
+  "void-failed": ORDER_DETAIL_NOTICES,
   "not-authorized-merge": DIVER_NOTICE_KEYS,
 };
 

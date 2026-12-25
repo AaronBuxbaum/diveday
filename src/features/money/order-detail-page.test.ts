@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders } from "@/db/schema";
+import { orders, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -59,6 +59,17 @@ describe("getOrderDetailPage — what the order page offers", () => {
       personId: owner,
     });
     expect(page?.can).toMatchObject({ disputeSheet: false, voidCounter: true });
+  });
+
+  it("offers an open invoice's void to the front desk and an owner, never to a captain", async () => {
+    const { db, shop, owner, captain, bookedInvoice } = await fixtures();
+    const mayVoid = async (personId: string) =>
+      (await getOrderDetailPage(db, { shopId: shop.id, orderId: bookedInvoice.id, personId }))?.can
+        .voidInvoice;
+    expect(await mayVoid(owner)).toBe(true);
+    expect(await mayVoid(captain)).toBe(false);
+    await db.update(personRoles).set({ role: "desk" }).where(eq(personRoles.personId, captain));
+    expect(await mayVoid(captain)).toBe(true);
   });
 
   it("offers neither to a captain, whatever the order", async () => {

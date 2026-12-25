@@ -18,6 +18,10 @@ export function tripConfigGate(bound: TripBound): ActionGates {
   return [onTrip("configureTrips", bound)];
 }
 
+export function certifyStudentGate(bound: TripBound): ActionGates {
+  return [onTrip("certifyStudent", bound)];
+}
+
 type TripBound = string | { readonly tripId: string };
 
 function onTrip(allow: ActionGate["allow"], bound: TripBound): ActionGate {

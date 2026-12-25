@@ -8,6 +8,7 @@ import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { defineAction, land } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { majorToMinor } from "@/lib/money/money";
+import { voidInvoiceGate } from "../_lib/order-gates";
 import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 
@@ -35,10 +36,12 @@ export const refreshAction = defineAction({
 
 export const voidAction = defineAction({
   gate: "staff",
+  asks: voidInvoiceGate,
   run: async (ctx) => {
     const { session, db, form: formData } = ctx;
     const orderId = postedOrderId(formData);
     const back = ctx.path("orders", orderId);
+    if (!(await ctx.allowed())) return ctx.refuse(back);
     if (await isDemoShop(db, session.user.shopId)) {
       return land(back, "demo-disabled");
     }

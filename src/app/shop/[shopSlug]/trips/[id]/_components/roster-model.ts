@@ -254,9 +254,7 @@ export type RosterActions = {
   markTrainingDiveAction?: (formData: FormData) => void;
   clearTrainingDiveAction?: (formData: FormData) => void;
   /**
-   * What this student does next, in the instructor's own words — present under exactly the same
-   * condition as `certifyDiverAction`, because both are acts of teaching a course session and a
-   * roster that offered one without the other would be a roster that half-taught.
+   * What this student does next, in the instructor's own words, on every course session.
    */
   saveCourseNextStepAction?: (formData: FormData) => void;
   /** Tick a card this session issued processed with its agency, or take it back. */
