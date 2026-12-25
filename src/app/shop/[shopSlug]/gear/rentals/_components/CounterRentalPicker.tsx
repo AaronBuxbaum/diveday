@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { GearItemKind } from "@/lib/gear/gear";
@@ -57,8 +58,7 @@ export function CounterRentalPicker({
           />
         </Field>
         {query ? (
-          <button
-            type="button"
+          <TapButton
             onClick={() => {
               setQuery("");
               searchInput.current?.focus();
@@ -66,7 +66,7 @@ export function CounterRentalPicker({
             className={buttonClass({ variant: "secondary" })}
           >
             {t("counterRentals.new.clearFilter")}
-          </button>
+          </TapButton>
         ) : null}
       </div>
       {shown ? (
@@ -117,9 +117,8 @@ function KindPills({
         const chosen = group.kind === shownKind;
         const taken = group.units.filter((unit) => pickedIds.includes(unit.id)).length;
         return (
-          <button
+          <TapButton
             key={group.kind}
-            type="button"
             aria-pressed={chosen}
             onClick={() => choose(group.kind)}
             className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-base font-medium transition-colors ${
@@ -138,7 +137,7 @@ function KindPills({
                 {taken}
               </span>
             ) : null}
-          </button>
+          </TapButton>
         );
       })}
     </fieldset>
@@ -148,8 +147,7 @@ function KindPills({
 function UnitChoice({ unit, on, toggle }: { unit: PickerUnit; on: boolean; toggle: () => void }) {
   return (
     <li>
-      <button
-        type="button"
+      <TapButton
         aria-pressed={on}
         disabled={unit.blocked !== null}
         onClick={toggle}
@@ -196,7 +194,7 @@ function UnitChoice({ unit, on, toggle }: { unit: PickerUnit; on: boolean; toggl
             </span>
           ) : null}
         </span>
-      </button>
+      </TapButton>
     </li>
   );
 }

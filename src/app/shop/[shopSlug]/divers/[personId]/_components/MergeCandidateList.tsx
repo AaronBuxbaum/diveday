@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** Keep both the initial list and each deliberate continuation to five records. */
 const CANDIDATES_PER_BATCH = 5;
@@ -59,14 +60,13 @@ export function MergeCandidateList({
         ))}
       </ul>
       {shownCount < candidates.length ? (
-        <button
-          type="button"
+        <TapButton
           aria-controls={listId}
           className={buttonClass({ variant: "ghost", className: "mt-2" })}
           onClick={revealMore}
         >
           {showMore}
-        </button>
+        </TapButton>
       ) : null}
     </>
   );

@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
+import { TapButton } from "@/components/ui/TapButton";
 import { useNewestAnswer } from "@/components/use-newest-answer";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -68,14 +69,13 @@ function RemovePanel({
         >
           {t("schedule.builder.removeConfirmButton")}
         </SubmitButton>
-        <button
-          type="button"
+        <TapButton
           ref={focusOnMount}
           onClick={onCancel}
           className={buttonClass({ variant: "ghost" })}
         >
           {t("words.dismiss.neverMind")}
-        </button>
+        </TapButton>
       </div>
     </form>
   );
@@ -289,9 +289,9 @@ function MovePanel({
         <SubmitButton pendingLabel={t("schedule.builder.moving")} className={buttonClass()}>
           {t("schedule.builder.moveIt")}
         </SubmitButton>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
+        <TapButton onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
           {t("schedule.builder.cancel")}
-        </button>
+        </TapButton>
       </div>
     </FieldGrid>
   );
@@ -350,9 +350,9 @@ function CopyPanel({
         <SubmitButton pendingLabel={t("schedule.builder.copying")} className={buttonClass()}>
           {t("schedule.builder.copyIt")}
         </SubmitButton>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
+        <TapButton onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
           {t("schedule.builder.cancel")}
-        </button>
+        </TapButton>
       </div>
     </FieldGrid>
   );

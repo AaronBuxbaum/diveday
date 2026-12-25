@@ -15,6 +15,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
@@ -265,14 +266,13 @@ export function PatternCrew({
             >
               <input type="hidden" name="crewPersonIds" value={member.id} />
               {member.name}
-              <button
-                type="button"
+              <TapButton
                 aria-label={`${t("schedule.builder.remove")}: ${member.name}`}
                 onClick={() => removeCrew(member.id)}
                 className="ms-1 rounded-full px-1 text-muted hover:text-foreground"
               >
                 <DiveDayIcon name="close" className="size-3.5" />
-              </button>
+              </TapButton>
             </li>
           ))}
         </ul>
@@ -308,13 +308,12 @@ export function PatternNote({
           weekday: weekdayNames[pattern.weekday] ?? "",
         })}
       </span>
-      <button
-        type="button"
+      <TapButton
         onClick={startBlank}
         className={buttonClass({ variant: "link", size: "sm", flush: true })}
       >
         {t("schedule.builder.patternStartBlank")}
-      </button>
+      </TapButton>
     </p>
   );
 }
@@ -580,15 +579,14 @@ export function PanelFooter({
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-        <button
-          type="button"
+        <TapButton
           onClick={toggleExpanded}
           aria-expanded={expanded}
           className={buttonClass({ variant: "link", size: "sm", flush: true })}
         >
           <DisclosureCaret className={expanded ? "rotate-90" : ""} />{" "}
           {expanded ? t("schedule.builder.fewerOptions") : t("schedule.builder.moreOptions")}
-        </button>
+        </TapButton>
         {expanded ? null : (
           <span className="text-sm text-muted">{t("schedule.builder.moreOptionsDescription")}</span>
         )}
@@ -597,9 +595,9 @@ export function PanelFooter({
         <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
           {t("schedule.builder.putOnBoard")}
         </SubmitButton>
-        <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
+        <TapButton onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
           {t("schedule.builder.cancel")}
-        </button>
+        </TapButton>
       </div>
     </>
   );

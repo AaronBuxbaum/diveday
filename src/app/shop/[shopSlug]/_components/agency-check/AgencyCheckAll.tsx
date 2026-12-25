@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -47,22 +48,20 @@ export function AgencyCheckAll({
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
       {queue.phase === "running" ? (
-        <button
-          type="button"
+        <TapButton
           onClick={host.stopAll}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("trips.roster.agencyCheckAll.stop")}
-        </button>
+        </TapButton>
       ) : toRun.length >= CHECK_ALL_FROM ? (
-        <button
-          type="button"
+        <TapButton
           onClick={() => host.runAll(cards)}
           disabled={host.busy}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {startLabel}
-        </button>
+        </TapButton>
       ) : null}
       <p
         role="status"

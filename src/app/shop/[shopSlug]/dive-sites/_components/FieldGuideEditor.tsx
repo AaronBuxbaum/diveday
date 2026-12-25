@@ -7,6 +7,7 @@ import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
@@ -130,14 +131,13 @@ export function FieldGuideEditor({
             </option>
           ))}
         </datalist>
-        <button
-          type="button"
+        <TapButton
           onClick={addFromQuery}
           disabled={full || query.trim() === ""}
           className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })}
         >
           {t("diveSites.form.fieldGuide.add")}
-        </button>
+        </TapButton>
       </div>
       {missed ? (
         <RequestSpecies
@@ -206,8 +206,7 @@ function RequestSpecies({
       {/* A plain button, never a nested `<form>`: this editor renders
               inside the dive-site form, and a form inside a form is invalid
               HTML that browsers resolve by dropping the inner one. */}
-      <button
-        type="button"
+      <TapButton
         disabled={sending}
         onClick={() => {
           const asked = query.trim();
@@ -220,7 +219,7 @@ function RequestSpecies({
         className={buttonClass({ variant: "secondary", size: "sm" })}
       >
         {t("diveSites.form.fieldGuide.requestSpecies")}
-      </button>
+      </TapButton>
     </div>
   );
 }
@@ -259,8 +258,7 @@ function FieldGuideCard({
         </div>
       }
       remove={
-        <button
-          type="button"
+        <TapButton
           aria-label={t("diveSites.form.fieldGuide.removeAriaLabel", {
             name: entry.name,
           })}
@@ -268,13 +266,12 @@ function FieldGuideCard({
           className={repeatingItemRemoveClass}
         >
           {t("diveSites.form.fieldGuide.remove")}
-        </button>
+        </TapButton>
       }
     >
       <p className="text-sm leading-relaxed text-muted">{entry.description}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
+        <TapButton
           aria-label={t("diveSites.form.fieldGuide.moveUpAriaLabel", {
             name: entry.name,
           })}
@@ -283,9 +280,8 @@ function FieldGuideCard({
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("diveSites.form.fieldGuide.moveUp")}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           aria-label={t("diveSites.form.fieldGuide.moveDownAriaLabel", {
             name: entry.name,
           })}
@@ -294,7 +290,7 @@ function FieldGuideCard({
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {t("diveSites.form.fieldGuide.moveDown")}
-        </button>
+        </TapButton>
       </div>
     </RepeatingItemCard>
   );

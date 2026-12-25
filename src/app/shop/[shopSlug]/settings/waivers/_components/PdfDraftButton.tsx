@@ -6,6 +6,7 @@ import { callAction } from "@/components/call-action";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
@@ -82,15 +83,14 @@ export function PdfDraftButton({
           className="text-sm"
           onChange={() => setFailed(null)}
         />
-        <button
-          type="button"
+        <TapButton
           onClick={run}
           disabled={pending}
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
           {pending ? t("assistsFront.waiver.drafting") : t("assistsFront.waiver.draft")}
-        </button>
+        </TapButton>
       </div>
       {leftOut.length > 0 ? (
         <div className="text-sm">

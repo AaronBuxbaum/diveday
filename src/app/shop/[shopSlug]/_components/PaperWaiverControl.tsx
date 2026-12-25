@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceClass, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -162,8 +163,7 @@ function PaperWaiverForm({
   // line there, and reads as the plain `max-w-md` box everywhere else.
   if (!open) {
     return (
-      <button
-        type="button"
+      <TapButton
         onClick={() => setOpen(true)}
         data-hydrated={hydrated ? "true" : undefined}
         className={buttonClass({
@@ -175,7 +175,7 @@ function PaperWaiverForm({
       >
         <WaiverActionIcon name="paper" />
         {t("shared.paperWaiver.markSignedOnPaper")}
-      </button>
+      </TapButton>
     );
   }
 
@@ -281,8 +281,7 @@ function PaperWaiverForm({
         >
           {t("shared.paperWaiver.recordPaperSignature")}
         </SubmitButton>
-        <button
-          type="button"
+        <TapButton
           onClick={() => {
             setDismissed(state);
             setOpen(false);
@@ -290,7 +289,7 @@ function PaperWaiverForm({
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
           {t("words.dismiss.neverMind")}
-        </button>
+        </TapButton>
       </div>
       {/* Beside the button that was just pressed, not in a banner at the top of
           a roster that can run a boat long (`.claude/rules/surfaces.md`). */}

@@ -1,6 +1,7 @@
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PurchaseRow } from "./purchase-rows";
 
@@ -88,9 +89,9 @@ export function PurchaseLineFields({
         </Field>
       </FieldGrid>
       {removable ? (
-        <button type="button" className={buttonClass({ variant: "ghost" })} onClick={remove}>
+        <TapButton className={buttonClass({ variant: "ghost" })} onClick={remove}>
           {t("orders.new.removeItem")}
-        </button>
+        </TapButton>
       ) : null}
     </ChoiceFieldset>
   );

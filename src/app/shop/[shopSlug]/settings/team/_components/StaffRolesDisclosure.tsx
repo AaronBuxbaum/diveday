@@ -4,6 +4,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { choiceGridClass } from "@/components/ui/choice-grid";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoicePill, FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFormAnswered } from "@/components/use-form-answered";
 import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
 
@@ -156,9 +157,8 @@ export function StaffRolesDisclosure({
 
   return (
     <div ref={rootRef}>
-      <button
+      <TapButton
         ref={toggleRef}
-        type="button"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={editLabel}
@@ -169,7 +169,7 @@ export function StaffRolesDisclosure({
       >
         <DisclosureCaret className={open ? "rotate-90" : ""} />
         <span className="hover:underline">{summary}</span>
-      </button>
+      </TapButton>
       <form ref={formRef} action={action}>
         <SaveSettled onSettled={reopenRefused} />
         <input type="hidden" name="personId" value={personId} />

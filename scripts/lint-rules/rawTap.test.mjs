@@ -27,6 +27,7 @@ describe("rawTap", () => {
     "src/features/boarding/medical-alert-reveal.tsx",
     "src/components/RollCallMarkTap.tsx",
     "src/components/search/PaletteTrigger.tsx",
+    "src/app/shop/[shopSlug]/orders/_components/OrderEditor.tsx",
     "src/components/ui/InlineConfirm.tsx",
   ])("holds in %s", (file) => {
     expect(lint(RAW, file)).toEqual([`${file}:1`]);

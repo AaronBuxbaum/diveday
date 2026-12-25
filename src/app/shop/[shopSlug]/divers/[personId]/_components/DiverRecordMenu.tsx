@@ -8,6 +8,7 @@ import { ErrorToast, Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/layer";
 import { menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * **The two acts nobody wants by accident, behind one "⋯"**: download the record, and delete the
@@ -59,8 +60,7 @@ export function DiverRecordMenu({
               </a>
             ) : null}
             {photo ? (
-              <button
-                type="button"
+              <TapButton
                 className={menuRowClass("quiet", { gutter: false })}
                 onClick={() => {
                   close();
@@ -68,7 +68,7 @@ export function DiverRecordMenu({
                 }}
               >
                 {photo.label}
-              </button>
+              </TapButton>
             ) : null}
             {remove ? (
               <form action={remove.action}>
@@ -87,13 +87,12 @@ export function DiverRecordMenu({
       {photo ? (
         <Dialog open={confirming} onClose={() => setConfirming(false)} title={photo.confirm}>
           <div className="flex gap-3">
-            <button
-              type="button"
+            <TapButton
               className={buttonClass({ variant: "secondary" })}
               onClick={() => setConfirming(false)}
             >
               {photo.cancel}
-            </button>
+            </TapButton>
             <form
               action={async () => {
                 const data = new FormData();

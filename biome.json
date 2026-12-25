@@ -1448,7 +1448,7 @@
       "includes": [
         "src/features/boarding/**/*.tsx",
         "src/components/**/*.tsx",
-        "src/app/shop/\\[shopSlug\\]/trips/**/*.tsx",
+        "src/app/shop/**/*.tsx",
         "!**/*.test.tsx",
         "!**/*.test-support.*"
       ],

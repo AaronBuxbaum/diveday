@@ -8,6 +8,7 @@ import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffHas, useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -352,17 +353,15 @@ function ReviewActions({
   const t = useStaffTranslations();
   return (
     <div className="flex flex-wrap gap-3">
-      <button
-        type="button"
+      <TapButton
         className={buttonClass({ variant: "secondary" })}
         disabled={!valid || pending || reading}
         onClick={() => run(false)}
       >
         {pending ? t("words.busy.importing") : t("gear.import.existing.review")}
-      </button>
+      </TapButton>
       {result?.rows && !result.error ? (
-        <button
-          type="button"
+        <TapButton
           className={buttonClass({})}
           disabled={pending || !valid}
           onClick={() => run(true)}
@@ -370,7 +369,7 @@ function ReviewActions({
           {pending
             ? t("words.busy.importing")
             : `${t("gear.import.existing.submit")} (${result.rows.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0)})`}
-        </button>
+        </TapButton>
       ) : null}
     </div>
   );
