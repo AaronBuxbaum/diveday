@@ -33,7 +33,7 @@ const waiverContext = waiverContextFor(fileScopedShopContext());
 
 const contact = { name: "Marisol Quinn", phone: "+1 305 555 0144" };
 const draft = { acknowledged: false, medicalAnswers: clearAnswers, now };
-const LOCK = / for update/;
+const LOCK = / for (no key )?update/;
 const SEAT_READ = /from "waiver_records" inner join "bookings"/;
 const RECORD_WRITE = /^update "waiver_records"/;
 
