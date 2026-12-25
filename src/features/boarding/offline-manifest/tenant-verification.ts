@@ -1,4 +1,3 @@
-/** How often this mount has learned which shop is signed in, and how often it had to ask again. */
 export type TenantVerification = {
   verifiedRevision: number;
   changeRevision: number;

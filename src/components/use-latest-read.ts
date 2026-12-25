@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Calls `again` on every reconnect. */
 export function onReconnect(again: () => void): () => void {
   window.addEventListener("online", again);
   return () => window.removeEventListener("online", again);

@@ -11,7 +11,6 @@ type DeckScreen = "home" | "person" | "receipt" | "find" | "attention";
 type DeckScreens = {
   screen: DeckScreen;
   selected: string | null;
-  /** The chosen person's own sheet is open under them. */
   exception: boolean;
   receipt: DeckReceipt | null;
   /** The next record waits, so a double tap cannot land on somebody else. */
@@ -60,7 +59,6 @@ export function deckScreens(state: DeckScreens, event: DeckScreenEvent): DeckScr
   }
 }
 
-/** The next person still to record after `selected`, in list order and around the end. */
 export function nextOutstanding(
   people: readonly { id: string; outstanding: boolean }[],
   selected: string | null,

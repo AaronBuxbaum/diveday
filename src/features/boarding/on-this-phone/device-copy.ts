@@ -16,7 +16,6 @@ const FRESHNESS_KEY = {
   stale: "trips.offlineManifestManager.freshnessStale",
 } as const;
 
-/** What the card says of the copy on this phone: what waits, what was refused, and how old it is. */
 export function deviceCopyFacts(
   saved: OfflineManifestEnvelope | null,
   expiryPassed: boolean,
@@ -86,7 +85,6 @@ function notePlace(event: OfflineRollCallEvent | OfflineChecklistEvent, t: Staff
       });
 }
 
-/** One line for each mark whose offline note was taken off. */
 export function removedNoteEntries(saved: OfflineManifestEnvelope | null, t: StaffTranslator) {
   return [...(saved?.events ?? []), ...(saved?.checklistEvents ?? [])]
     .filter((event) => event.noteDisposition !== undefined)

@@ -78,7 +78,6 @@ function useSyncCard(payload: OfflineManifestPayload, t: StaffTranslator) {
   return { card, saved, message, busy };
 }
 
-/** The save, the pending-event reconcile, and the four refresh triggers. The component keeps the render. */
 export function useOfflineManifestSync(payload: OfflineManifestPayload, t: StaffTranslator) {
   const { card, saved, message, busy } = useSyncCard(payload, t);
   const { tripId, router } = card;
@@ -98,7 +97,6 @@ export function useOfflineManifestSync(payload: OfflineManifestPayload, t: Staff
       const envelope = await loadOfflineManifest(tripId).catch(() => null);
       if (replaced()) return;
       const accepted = setSaved(envelope, initialRevision);
-      // The pills take over once there is an envelope.
       if (accepted && envelope) setMessage("");
       // Kept current even offline, so the first reconcile does not compare against a stale 0.
       if (accepted) counters.current = queueCounts(envelope);
@@ -139,7 +137,6 @@ export function useOfflineManifestSync(payload: OfflineManifestPayload, t: Staff
     },
     [card, router, send, tripId],
   );
-  // Offline, `refresh` does nothing unless it was asked for by hand.
   const refreshQuietly = useCallback(() => refresh({ manual: false }), [refresh]);
   const onReconnect = useCallback(() => {
     resetManifestRereadBudget(tripId);

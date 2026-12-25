@@ -10,7 +10,6 @@ import {
 
 type Current<T> = { readonly current: T };
 
-/** What a save turn and a send turn both read and write on the "On this phone" card. */
 export type SyncCard = {
   tripId: string;
   t: StaffTranslator;
@@ -59,7 +58,6 @@ export function failureMessage(error: unknown, otherwise: string, t: StaffTransl
   return otherwise;
 }
 
-/** What the card says of the copy it holds while there is no signal. */
 export function offlineCopyMessage(
   t: StaffTranslator,
   envelope: OfflineManifestEnvelope | null,

@@ -20,7 +20,6 @@ import { seenGroupView } from "./seen-group-view";
 import { TripPlanSection } from "./TripPlanSection";
 import { tripPlanRows } from "./trip-plan-rows";
 
-/** Everything behind the Deck's Details: the stage, the boat, the plan, what was seen and this phone. */
 export function DeckDetails({
   view,
   shop,

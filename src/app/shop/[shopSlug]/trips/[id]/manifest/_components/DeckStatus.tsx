@@ -6,7 +6,6 @@ import type { ReadyManifestView } from "./manifest-view";
 import { PreDepartureCheckList } from "./PreDepartureCheckList";
 import { RosterFreshness } from "./RosterFreshness";
 
-/** Under the Deck's progress line: whether this roster is still the shop's, and the dock's checks. */
 export function DeckStatus({
   view,
   surface: { shop, session },

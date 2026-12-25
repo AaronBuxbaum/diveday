@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Calls `onMessage` with each message of this `type` the service worker posts to the page. */
 export function useWorkerMessage(
   type: string,
   onMessage: (message: Readonly<Record<string, unknown>>) => void,

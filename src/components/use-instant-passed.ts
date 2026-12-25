@@ -5,7 +5,6 @@ import { nowMs } from "@/lib/time/clock";
 
 const LONGEST_TIMER_MS = 2_147_483_647;
 
-/** Whether the clock has reached `instant`, drawn again at the moment it does. */
 export function useInstantPassed(instant: number): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {

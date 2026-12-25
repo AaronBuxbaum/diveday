@@ -197,7 +197,6 @@ export function OfflineManifestManager({
 }: {
   payload: OfflineManifestPayload;
   t: StaffTranslator;
-  /** Negotiated request locale, never hard-coded. */
   locale: string;
   /**
    * The rest of the "On this phone" group (push opt-in, device toggles), passed in because they are

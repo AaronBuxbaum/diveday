@@ -2,7 +2,6 @@
 
 import { useEffect, useEffectEvent } from "react";
 
-/** `onReturn` when the window is focused or the tab shown again, `onSignal` when the device reconnects. */
 export function usePickedUpAgain(
   listening: boolean,
   { onReturn, onSignal }: { onReturn: () => void; onSignal: () => void },

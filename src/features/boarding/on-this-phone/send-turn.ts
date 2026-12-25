@@ -55,7 +55,6 @@ async function sendOnce(card: SyncCard): Promise<void> {
     }
   } catch (error) {
     setMessage(failureMessage(error, t("trips.offlineManifestManager.reconcileErrorFallback"), t));
-    // Not awaited, as above.
     void requestBackgroundFlush();
   }
 }

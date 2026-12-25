@@ -125,7 +125,6 @@ export function useSaveTurns(card: SyncCard): (request: SaveRequest) => Promise<
       }
       const run = (async () => {
         let current: SaveRequest | undefined = request;
-        // Always against the freshest payload.
         while (current) {
           await saveOnce(card, current);
           current = queued.current ?? undefined;

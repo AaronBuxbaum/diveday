@@ -1,6 +1,5 @@
 import { offlineStoragePersistence } from "@/features/boarding/offline";
 
-/** Whether the device refused to keep the saved boats, asked once a screen shows the answer. */
 export function storageRefusal() {
   let refused = false;
   return {

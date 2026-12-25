@@ -4,7 +4,6 @@
  */
 export type StoreReading = "unopened" | "read" | "failed";
 
-/** `retrying` takes back a failure while the store is read again; `settled` ends the opening and keeps it. */
 export type StoreReadingEvent = "opened" | "failed" | "retrying" | "settled";
 
 export function storeReadingReducer(state: StoreReading, event: StoreReadingEvent): StoreReading {

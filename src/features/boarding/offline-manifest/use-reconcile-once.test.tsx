@@ -35,7 +35,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** The status line as the crew reads it, with every seam the hook reports through. */
 function mount({
   tripId = "trip-1",
   slug = SHOP,

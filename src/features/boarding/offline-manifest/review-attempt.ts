@@ -2,7 +2,6 @@ import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 
 export type ReviewStatus = "boarded" | "not_boarded";
 
-/** One held observation being looked at again: the roster it is read against, and the answer chosen. */
 export type ReviewAttempt = {
   current: OfflineManifestPayload | null;
   original: { name: string | null; sameAssignment: boolean } | null;
