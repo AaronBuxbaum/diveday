@@ -37,14 +37,14 @@ const harbour =
   async (db: AppDb): Promise<World> => {
     const shop = await raceShop(db);
     const staff = await insertStaff(db, shop.id, ["owner"]);
-    const boat = async (title: string) => {
+    const boat = async (title: string, requiresWaiver: boolean) => {
       const startsAt = new Date(nowMs() + startsInMs);
       const endsAt = new Date(startsAt.getTime() + 4 * HOUR_MS);
       const trip = await insertTrip(db, shop.id, { title, startsAt, endsAt, capacity: PLACES });
       await db.insert(tripRequirements).values({
         shopId: shop.id,
         tripId: trip.id,
-        requiresWaiver: false,
+        requiresWaiver,
         requiresPayment: false,
       });
       return trip.id;
@@ -56,7 +56,7 @@ const harbour =
       });
       return person.id;
     };
-    const trips = { reef: await boat("Reef"), wreck: await boat("Wreck") };
+    const trips = { reef: await boat("Reef", true), wreck: await boat("Wreck", false) };
     const people = { ana: await diver("ana"), ben: await diver("ben"), cleo: await diver("cleo") };
     const seats: World["seats"] = {};
     for (const name of ["ana", "ben", "cleo"] as const) {
@@ -127,6 +127,11 @@ async function oversold(db: AppDb, world: World): Promise<string | null> {
   return `the ${boat} boat has ${PLACES} place and holds ${over.seats}`;
 }
 
+const LOCKS_CROSSING_A_MOVE = "try to move Ben, already removed, to the reef";
+const landed = (answer: unknown) =>
+  answer === "restored" ||
+  (typeof answer === "object" && answer !== null && "ok" in answer && answer.ok === true);
+
 const DOORS = {
   "sell the wreck to Cleo": sell("cleo", "wreck"),
   "sell the reef to Cleo": sell("cleo", "reef"),
@@ -134,7 +139,7 @@ const DOORS = {
   "remove Ana": remove("ana"),
   "Ana cancels": giveUp("ana"),
   "move Ana to the wreck": move("ana", "reef", "wreck"),
-  "move Ben to the reef": move("ben", "wreck", "reef"),
+  [LOCKS_CROSSING_A_MOVE]: move("ben", "wreck", "reef"),
   "Ana is a no-show": noShow("ana"),
   "the desk turns Ana away": (db: AppDb, world: World) =>
     turnBookingAway(db, {
@@ -198,6 +203,7 @@ describePostgres("seat sales, each interrupted before every database statement",
       if (!paused) throw new Error(`no door ${name}`);
       const broken: string[] = [];
       let waited = 0;
+      let everLanded = false;
       for (const [other, meanwhile] of Object.entries(DOORS)) {
         const walk = await interruptAtEveryStatement(pg, {
           makeWorld: harbour(
@@ -206,13 +212,17 @@ describePostgres("seat sales, each interrupted before every database statement",
           ),
           paused,
           meanwhile: [meanwhile],
-          check: oversold,
+          check: (db, world, answers) => {
+            everLanded ||= landed(answers.paused);
+            return oversold(db, world);
+          },
         });
         broken.push(...walk.broken.map((line) => `${other}, ${line}`));
         waited += walk.waited;
       }
       expect(broken).toEqual([]);
       expect(waited).toBeGreaterThan(0);
+      expect(everLanded).toBe(name !== LOCKS_CROSSING_A_MOVE);
     },
   );
 });
