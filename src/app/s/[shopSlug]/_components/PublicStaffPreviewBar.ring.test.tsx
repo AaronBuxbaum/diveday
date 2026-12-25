@@ -16,11 +16,15 @@ afterEach(cleanup);
  * from `sm` the ring's top band sat off the page and its bottom band crossed the bar's border into
  * the sticky chrome under it.
  */
-const WORDS = { short: "[short]", long: "[long]", board: "[board]", manage: "[manage]" };
+const WORDS = {
+  short: "Divers see this page.",
+  long: "You work here. This is the page divers see.",
+  board: "Open the board",
+};
 
 function staffBar() {
   cleanup();
-  render(<PublicStaffPreviewBar shopSlug="blue-mantis" words={WORDS} />);
+  render(<PublicStaffPreviewBar shopSlug="blue-mantis" manage="Manage this trip" {...WORDS} />);
   const link = screen.getByRole("link", { name: WORDS.board });
   const row = instance(link.parentElement, HTMLElement);
   const sentence = instance(screen.getByText(WORDS.short).parentElement, HTMLElement);

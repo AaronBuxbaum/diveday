@@ -1,3 +1,4 @@
+import { setTimeout as pause } from "node:timers/promises";
 import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
@@ -123,8 +124,7 @@ export async function summarizeStripePayout(
   db: DbExecutor,
   lookup: PayoutSummaryLookup,
   payout: { stripeAccountId: string; payoutId: string; automatic: boolean },
-  // effect-ok: over the limit when the rule was set
-  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep: (ms: number) => Promise<void> = (ms) => pause(ms),
 ): Promise<PayoutSummaryRun> {
   let answer = await lookup.summarize(payout.stripeAccountId, payout.payoutId, {
     automatic: payout.automatic,

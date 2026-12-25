@@ -98,7 +98,141 @@ function FactRow({
   );
 }
 
-// length-ok: over the limit when the rule was set
+type EmergencyContact = { name: string | null; phone: string | null };
+
+function sizesOnFile(fit: DiverRentalFit | null, locale: string, t: DiverTranslator): ReactNode {
+  // What the shop is holding, item by item — never a summary the page composed. Each item is set
+  // whole and the list breaks only between them: joined into one string, a narrow line ended on
+  // "Weights 16" and began the next with "lb".
+  const sizes = SIZED_RENTAL_KINDS.map((kind) => {
+    const size = sizeForRentalItem(fit, kind);
+    return size
+      ? t("ready.changesItemWithSize", { item: t(DIVER_SIZED_ITEM_KEYS[kind]), size })
+      : null;
+  }).filter((part): part is string => part !== null);
+  return sizes.length > 0
+    ? cachedListFormat(locale, { style: "long", type: "unit" })
+        .formatToParts(sizes)
+        .map((part) =>
+          part.type === "element" ? (
+            <span key={part.value} className="whitespace-nowrap">
+              {part.value}
+            </span>
+          ) : (
+            part.value
+          ),
+        )
+    : t("rental.ownGear");
+}
+
+function contactOnFile(emergencyContact: EmergencyContact, t: DiverTranslator): ReactNode {
+  // The phone is set whole — it broke after its last hyphen at 390 (K-471) —
+  // and the dot keeps to the name before it, so no line starts with "·".
+  const { name: contactName, phone: contactPhone } = emergencyContact;
+  return contactName || contactPhone ? (
+    <>
+      {contactName}
+      {contactName && contactPhone ? "\u00a0· " : null}
+      {contactPhone ? <span className="whitespace-nowrap">{contactPhone}</span> : null}
+    </>
+  ) : (
+    t("ready.contactNotOnFile")
+  );
+}
+
+function SaveChange({ t }: { t: DiverTranslator }) {
+  return (
+    <SubmitButton
+      pendingLabel={t("words.busy.saving")}
+      className={buttonClass({ variant: "secondary", size: "sm" })}
+    >
+      {t("ready.saveChange")}
+    </SubmitButton>
+  );
+}
+
+function TanksForm({
+  wantsNitrox,
+  action,
+  t,
+}: {
+  wantsNitrox: boolean;
+  action: (formData: FormData) => void;
+  t: DiverTranslator;
+}) {
+  return (
+    <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <Field label={t("ready.tanksLegend")} htmlFor="changed-tanks" className="flex-1">
+        <select
+          id="changed-tanks"
+          name="nitrox"
+          defaultValue={wantsNitrox ? "on" : "air"}
+          className={controlClass}
+        >
+          <option value="air">{t("ready.tanksAir")}</option>
+          <option value="on">{t("ready.tanksNitrox")}</option>
+        </select>
+      </Field>
+      <div>
+        <SaveChange t={t} />
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The waiver's own two fields and its own bounds, deliberately: this writes through the same `recordBookingEmergencyContact`, which never lets a blank overwrite what is on file and takes the two boxes only as a pair (`readEmergencyContact`).
+ */
+function ContactForm({
+  contact,
+  action,
+  t,
+}: {
+  contact: EmergencyContact;
+  action: (formData: FormData) => void;
+  t: DiverTranslator;
+}) {
+  return (
+    <form action={action}>
+      <FieldGrid columns={2}>
+        <Field
+          hint={t("common.optional")}
+          label={t("waiver.contactName")}
+          htmlFor="changed-contact-name"
+        >
+          <input
+            id="changed-contact-name"
+            name="emergencyContactName"
+            autoComplete="name"
+            maxLength={120}
+            defaultValue={contact.name ?? ""}
+            className={controlClass}
+          />
+        </Field>
+        <Field
+          hint={t("common.optional")}
+          label={t("waiver.contactPhone")}
+          htmlFor="changed-contact-phone"
+        >
+          <input
+            id="changed-contact-phone"
+            name="emergencyContactPhone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={40}
+            defaultValue={contact.phone ?? ""}
+            className={controlClass}
+          />
+        </Field>
+      </FieldGrid>
+      <div className="mt-3">
+        <SaveChange t={t} />
+      </div>
+    </form>
+  );
+}
+
 export function ChangedFacts({
   t,
   locale,
@@ -120,7 +254,7 @@ export function ChangedFacts({
    * page).
    */
   offerNitrox: boolean;
-  emergencyContact: { name: string | null; phone: string | null };
+  emergencyContact: EmergencyContact;
   /** D14's recall, or null. Null unless the staffer, the item and the size are all on file. */
   fitRecall: FitRecall | null;
   /** The page's own `<RentalFitForm>` node, already bound to `saveFitFromReady`. */
@@ -132,51 +266,11 @@ export function ChangedFacts({
   };
 }) {
   const changeWord = t("ready.changeThis");
-  const saveButton = buttonClass({ variant: "secondary", size: "sm" });
-
-  // What the shop is holding, item by item — never a summary the page composed. Each item is set
-  // whole and the list breaks only between them: joined into one string, a narrow line ended on
-  // "Weights 16" and began the next with "lb".
-  const sizes = SIZED_RENTAL_KINDS.map((kind) => {
-    const size = sizeForRentalItem(fit, kind);
-    return size
-      ? t("ready.changesItemWithSize", { item: t(DIVER_SIZED_ITEM_KEYS[kind]), size })
-      : null;
-  }).filter((part): part is string => part !== null);
-  const sizesValue: ReactNode =
-    sizes.length > 0
-      ? cachedListFormat(locale, { style: "long", type: "unit" })
-          .formatToParts(sizes)
-          .map((part) =>
-            part.type === "element" ? (
-              <span key={part.value} className="whitespace-nowrap">
-                {part.value}
-              </span>
-            ) : (
-              part.value
-            ),
-          )
-      : t("rental.ownGear");
-
-  // The phone is set whole — it broke after its last hyphen at 390 (K-471) —
-  // and the dot keeps to the name before it, so no line starts with "·".
-  const { name: contactName, phone: contactPhone } = emergencyContact;
-  const contactValue: ReactNode =
-    contactName || contactPhone ? (
-      <>
-        {contactName}
-        {contactName && contactPhone ? "\u00a0· " : null}
-        {contactPhone ? <span className="whitespace-nowrap">{contactPhone}</span> : null}
-      </>
-    ) : (
-      t("ready.contactNotOnFile")
-    );
-
   return (
     <div className="divide-y divide-border">
       <FactRow
         label={t("ready.changesSizesLabel")}
-        value={sizesValue}
+        value={sizesOnFile(fit, locale, t)}
         changeWord={changeWord}
         footnote={
           fitRecall
@@ -196,70 +290,15 @@ export function ChangedFacts({
           value={wantsNitrox ? t("ready.tanksNitrox") : t("ready.tanksAir")}
           changeWord={changeWord}
         >
-          <form action={actions.saveTanks} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <Field label={t("ready.tanksLegend")} htmlFor="changed-tanks" className="flex-1">
-              <select
-                id="changed-tanks"
-                name="nitrox"
-                defaultValue={wantsNitrox ? "on" : "air"}
-                className={controlClass}
-              >
-                <option value="air">{t("ready.tanksAir")}</option>
-                <option value="on">{t("ready.tanksNitrox")}</option>
-              </select>
-            </Field>
-            <div>
-              <SubmitButton pendingLabel={t("words.busy.saving")} className={saveButton}>
-                {t("ready.saveChange")}
-              </SubmitButton>
-            </div>
-          </form>
+          <TanksForm wantsNitrox={wantsNitrox} action={actions.saveTanks} t={t} />
         </FactRow>
       ) : null}
-      <FactRow label={t("waiver.emergencyContact")} value={contactValue} changeWord={changeWord}>
-        {/* The waiver's own two fields and its own bounds, deliberately: this
-            writes through the same `recordBookingEmergencyContact`, which never
-            lets a blank overwrite what is on file and takes the two boxes only
-            as a pair (`readEmergencyContact`). */}
-        <form action={actions.saveContact}>
-          <FieldGrid columns={2}>
-            <Field
-              hint={t("common.optional")}
-              label={t("waiver.contactName")}
-              htmlFor="changed-contact-name"
-            >
-              <input
-                id="changed-contact-name"
-                name="emergencyContactName"
-                autoComplete="name"
-                maxLength={120}
-                defaultValue={emergencyContact.name ?? ""}
-                className={controlClass}
-              />
-            </Field>
-            <Field
-              hint={t("common.optional")}
-              label={t("waiver.contactPhone")}
-              htmlFor="changed-contact-phone"
-            >
-              <input
-                id="changed-contact-phone"
-                name="emergencyContactPhone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                maxLength={40}
-                defaultValue={emergencyContact.phone ?? ""}
-                className={controlClass}
-              />
-            </Field>
-          </FieldGrid>
-          <div className="mt-3">
-            <SubmitButton pendingLabel={t("words.busy.saving")} className={saveButton}>
-              {t("ready.saveChange")}
-            </SubmitButton>
-          </div>
-        </form>
+      <FactRow
+        label={t("waiver.emergencyContact")}
+        value={contactOnFile(emergencyContact, t)}
+        changeWord={changeWord}
+      >
+        <ContactForm contact={emergencyContact} action={actions.saveContact} t={t} />
       </FactRow>
       <form action={actions.confirm} className="pt-4">
         <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass({ size: "sm" })}>

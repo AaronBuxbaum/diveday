@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { partySeatAnchor } from "@/features/bookings/party-seat-anchor";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
@@ -37,6 +37,141 @@ export type PartyClaimSeat = {
   payableBalance?: boolean;
 };
 
+function SeatClaimLink({ claimUrl, t }: { claimUrl: string; t: DiverTranslator }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Copyable
+        layout="inline"
+        flush
+        value={claimUrl}
+        copyLabel={t("seatClaim.copyReminder")}
+        copiedLabel={t("words.did.copied")}
+        failedLabel={t("seatClaim.copyFailedLabel")}
+      />
+      <details className="group/showlink text-sm text-muted">
+        {/* The app's disclosure, not the browser's: `list-none` and
+                      the WebKit marker rule drop the black triangle, the shared
+                      caret says "this opens", and `min-h-11` gives the summary
+                      the 44px of the Copyable beside it (it was 20px). */}
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
+          <DisclosureCaret className="group-open/showlink:rotate-90" />
+          {t("seatClaim.showLink")}
+        </summary>
+        <p className="mt-1 font-mono text-xs break-all text-foreground">{claimUrl}</p>
+      </details>
+    </div>
+  );
+}
+
+type SeatAction = (formData: FormData) => Promise<void>;
+
+function PartySeatRow({
+  seat,
+  locale,
+  timeZone,
+  readOnly,
+  paymentsAtShop,
+  signWaiverAction,
+  payAction,
+  t,
+}: {
+  seat: PartyClaimSeat;
+  locale: string;
+  timeZone?: string;
+  readOnly: boolean;
+  paymentsAtShop: boolean;
+  signWaiverAction?: SeatAction;
+  payAction: SeatAction | null;
+  t: DiverTranslator;
+}) {
+  return (
+    <li
+      id={partySeatAnchor(seat.bookingId)}
+      tabIndex={-1}
+      className="scroll-mt-8 rounded-inset border border-border bg-surface/70 p-4"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-semibold">{seat.seatName}</span>
+        {seat.claimed ? (
+          <span className="text-base font-semibold text-success">
+            {t("seatClaim.claimedBadge")}
+          </span>
+        ) : (
+          <span className="text-base font-medium text-muted">{t("seatClaim.awaitingBadge")}</span>
+        )}
+      </div>
+      {seat.paymentStatus !== undefined &&
+      (seat.seatPriceCents === undefined || (seat.seatPriceCents ?? 0) > 0) ? (
+        <p className="mt-1 text-base text-muted">
+          {t(
+            seat.groupHoldExpired
+              ? "seatClaim.holdExpired"
+              : groupSeatSettled(seat.paymentStatus)
+                ? "seatClaim.paymentReceived"
+                : paymentsAtShop && !seat.groupHoldUntil
+                  ? "seatClaim.paysAtShop"
+                  : "seatClaim.paymentNeeded",
+          )}
+        </p>
+      ) : null}
+      {seat.groupHoldUntil && timeZone ? (
+        <p className="mt-1 text-base text-muted">
+          {t("seatClaim.holdUntil", {
+            when: formatPlannedDateTimeTz(seat.groupHoldUntil, locale, timeZone),
+          })}
+        </p>
+      ) : null}
+      {!readOnly && !seat.groupHoldExpired ? (
+        <p className="mt-1 text-base text-muted">
+          {seat.waiverSigned ? t("seatClaim.waiverComplete") : t("seatClaim.waiverNeeded")}
+        </p>
+      ) : null}
+      {!seat.claimed && seat.claimUrl ? <SeatClaimLink claimUrl={seat.claimUrl} t={t} /> : null}
+      {/* **A parent signs a child's release** (H-20261014-parent-signs-minor-release): "Sign Mia's
+                waiver" opens her release on this device, with the guardian's
+                card. Only the seat's id is posted; the server re-checks it. */}
+      {seat.signForMinor && signWaiverAction ? (
+        <form action={signWaiverAction} className="mt-3 flex flex-col items-start gap-2">
+          <p className="text-sm text-muted">
+            {t("seatClaim.minorSignBody", { name: seat.seatName })}
+          </p>
+          <input type="hidden" name="bookingId" value={seat.bookingId} />
+          <SubmitButton
+            pendingLabel={t("words.busy.opening")}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("seatClaim.minorSign", { name: seat.seatName })}
+          </SubmitButton>
+        </form>
+      ) : null}
+      {seat.minorNote === "send_link" ? (
+        <p className="mt-2 text-sm text-muted">
+          {t("seatClaim.minorSendLink", { name: seat.seatName })}
+        </p>
+      ) : seat.minorNote === "physician" ? (
+        <p className="mt-2 text-sm text-muted">
+          {t("seatClaim.minorPhysician", { name: seat.seatName })}
+        </p>
+      ) : null}
+      {payAction && seat.payable && !seat.claimed ? (
+        <form action={payAction} className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <input type="hidden" name="seatBookingId" value={seat.bookingId} />
+          <SubmitButton
+            pendingLabel={t("seatClaim.payingSeat")}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {seat.payableBalance ? t("seatClaim.payRestForSeat") : t("seatClaim.payForSeat")}
+          </SubmitButton>
+          <span className="text-sm text-muted">{t("seatClaim.payForSeatNote")}</span>
+        </form>
+      ) : null}
+      {seat.claimed && !seat.waiverSigned ? (
+        <p className="mt-2 text-sm text-muted">{t("seatClaim.claimedNeedsWaiver")}</p>
+      ) : null}
+    </li>
+  );
+}
+
 /**
  * The organizer's claim panel (docs ADR 20260804-seat-claim-links): one row
  * per seat they booked beyond their own — a shareable link while the seat is
@@ -48,7 +183,6 @@ export type PartyClaimSeat = {
  * Server component; `Copyable` carries its words in as props, so no
  * `DiverIntlProvider` namespace is required for this subtree.
  */
-// length-ok: over the limit when the rule was set
 export function PartyClaimPanel({
   locale,
   readOnly = false,
@@ -74,11 +208,11 @@ export function PartyClaimPanel({
    * Opens a minor seat's release for the organizer to sign as its parent
    * (H-20261014-parent-signs-minor-release), bound to the organizer's own link. Without it no seat offers to.
    */
-  signWaiverAction?: (formData: FormData) => Promise<void>;
+  signWaiverAction?: SeatAction;
   /**
    * Bound to the page's token where the lead may pay for a seat they added; null draws no pay form.
    */
-  payAction?: ((formData: FormData) => Promise<void>) | null;
+  payAction?: SeatAction | null;
 }) {
   if (seats.length === 0) return null;
   const t = diverTranslator(locale);
@@ -127,117 +261,17 @@ export function PartyClaimPanel({
             inside a `rounded-panel bg-surface` panel at the same radius, which
             reads as a rendering bug rather than as structure. */}
         {seats.map((seat) => (
-          <li
+          <PartySeatRow
             key={seat.bookingId}
-            id={partySeatAnchor(seat.bookingId)}
-            tabIndex={-1}
-            className="scroll-mt-8 rounded-inset border border-border bg-surface/70 p-4"
-          >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold">{seat.seatName}</span>
-              {seat.claimed ? (
-                <span className="text-base font-semibold text-success">
-                  {t("seatClaim.claimedBadge")}
-                </span>
-              ) : (
-                <span className="text-base font-medium text-muted">
-                  {t("seatClaim.awaitingBadge")}
-                </span>
-              )}
-            </div>
-            {seat.paymentStatus !== undefined &&
-            (seat.seatPriceCents === undefined || (seat.seatPriceCents ?? 0) > 0) ? (
-              <p className="mt-1 text-base text-muted">
-                {t(
-                  seat.groupHoldExpired
-                    ? "seatClaim.holdExpired"
-                    : groupSeatSettled(seat.paymentStatus)
-                      ? "seatClaim.paymentReceived"
-                      : paymentsAtShop && !seat.groupHoldUntil
-                        ? "seatClaim.paysAtShop"
-                        : "seatClaim.paymentNeeded",
-                )}
-              </p>
-            ) : null}
-            {seat.groupHoldUntil && timeZone ? (
-              <p className="mt-1 text-base text-muted">
-                {t("seatClaim.holdUntil", {
-                  when: formatPlannedDateTimeTz(seat.groupHoldUntil, locale, timeZone),
-                })}
-              </p>
-            ) : null}
-            {!readOnly && !seat.groupHoldExpired ? (
-              <p className="mt-1 text-base text-muted">
-                {seat.waiverSigned ? t("seatClaim.waiverComplete") : t("seatClaim.waiverNeeded")}
-              </p>
-            ) : null}
-            {!seat.claimed && seat.claimUrl ? (
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <Copyable
-                  layout="inline"
-                  flush
-                  value={seat.claimUrl}
-                  copyLabel={t("seatClaim.copyReminder")}
-                  copiedLabel={t("words.did.copied")}
-                  failedLabel={t("seatClaim.copyFailedLabel")}
-                />
-                <details className="group/showlink text-sm text-muted">
-                  {/* The app's disclosure, not the browser's: `list-none` and
-                      the WebKit marker rule drop the black triangle, the shared
-                      caret says "this opens", and `min-h-11` gives the summary
-                      the 44px of the Copyable beside it (it was 20px). */}
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
-                    <DisclosureCaret className="group-open/showlink:rotate-90" />
-                    {t("seatClaim.showLink")}
-                  </summary>
-                  <p className="mt-1 font-mono text-xs break-all text-foreground">
-                    {seat.claimUrl}
-                  </p>
-                </details>
-              </div>
-            ) : null}
-            {/* **A parent signs a child's release** (H-20261014-parent-signs-minor-release): "Sign Mia's
-                waiver" opens her release on this device, with the guardian's
-                card. Only the seat's id is posted; the server re-checks it. */}
-            {seat.signForMinor && signWaiverAction ? (
-              <form action={signWaiverAction} className="mt-3 flex flex-col items-start gap-2">
-                <p className="text-sm text-muted">
-                  {t("seatClaim.minorSignBody", { name: seat.seatName })}
-                </p>
-                <input type="hidden" name="bookingId" value={seat.bookingId} />
-                <SubmitButton
-                  pendingLabel={t("words.busy.opening")}
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
-                >
-                  {t("seatClaim.minorSign", { name: seat.seatName })}
-                </SubmitButton>
-              </form>
-            ) : null}
-            {seat.minorNote === "send_link" ? (
-              <p className="mt-2 text-sm text-muted">
-                {t("seatClaim.minorSendLink", { name: seat.seatName })}
-              </p>
-            ) : seat.minorNote === "physician" ? (
-              <p className="mt-2 text-sm text-muted">
-                {t("seatClaim.minorPhysician", { name: seat.seatName })}
-              </p>
-            ) : null}
-            {payAction && seat.payable && !seat.claimed ? (
-              <form action={payAction} className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <input type="hidden" name="seatBookingId" value={seat.bookingId} />
-                <SubmitButton
-                  pendingLabel={t("seatClaim.payingSeat")}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  {seat.payableBalance ? t("seatClaim.payRestForSeat") : t("seatClaim.payForSeat")}
-                </SubmitButton>
-                <span className="text-sm text-muted">{t("seatClaim.payForSeatNote")}</span>
-              </form>
-            ) : null}
-            {seat.claimed && !seat.waiverSigned ? (
-              <p className="mt-2 text-sm text-muted">{t("seatClaim.claimedNeedsWaiver")}</p>
-            ) : null}
-          </li>
+            seat={seat}
+            locale={locale}
+            timeZone={timeZone}
+            readOnly={readOnly}
+            paymentsAtShop={paymentsAtShop}
+            signWaiverAction={signWaiverAction}
+            payAction={payAction}
+            t={t}
+          />
         ))}
       </ul>
     </SectionCard>

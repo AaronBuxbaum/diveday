@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useActionState } from "react";
 import { DetectTimezone } from "@/components/DetectTimezone";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -9,77 +10,47 @@ import { controlClass, DateField, Field, FieldGrid, FormStatus } from "@/compone
 import { GROUP_PLACE_MAX, GROUP_TEXT_MAX, type StartField } from "@/features/groups/group-forms";
 import { type GroupStartState, startGroupListAction } from "../actions";
 
-/** Every word the form shows, resolved on the server in the reader's language. */
-export type GroupStartWords = {
-  // copy-type-ok: there when the rule was set
-  name: string;
-  // copy-type-ok: there when the rule was set
-  namePlaceholder: string;
-  // copy-type-ok: there when the rule was set
-  leaderName: string;
-  // copy-type-ok: there when the rule was set
-  leaderEmail: string;
-  // copy-type-ok: there when the rule was set
-  tripDate: string;
-  // copy-type-ok: there when the rule was set
-  timeZone: string;
-  // copy-type-ok: there when the rule was set
-  place: string;
-  // copy-type-ok: there when the rule was set
-  placePlaceholder: string;
-  // copy-type-ok: there when the rule was set
-  boatName: string;
-  // copy-type-ok: there when the rule was set
-  optional: string;
-  // copy-type-ok: there when the rule was set
-  submit: string;
-  // copy-type-ok: there when the rule was set
-  sending: string;
-  // copy-type-ok: there when the rule was set
-  errors: { required: string; invalid: string; email: string; past: string };
-  // copy-type-ok: there when the rule was set
-  rateLimited: string;
-};
-
 /** The trip leader's start form. */
 export function GroupStartForm({
-  words,
   timezoneOptions,
   defaultTimeZone,
   minDate,
 }: {
-  words: GroupStartWords;
   /** The picker's `<optgroup>`s, drawn on the server. */
   timezoneOptions: ReactNode;
   defaultTimeZone: string;
   /** Today, so the date picker starts at the first day a trip can be. */
   minDate: string;
 }) {
+  const t = useTranslations("groupList.start");
+  const tAll = useTranslations();
+  const tCommon = useTranslations("common");
+  const tWords = useTranslations("words");
   const [state, formAction] = useActionState<GroupStartState, FormData>(startGroupListAction, {});
   const values = state.values ?? {};
   const errorFor = (field: StartField) => {
     const code = state.errors?.[field];
-    return code ? words.errors[code] : undefined;
+    return code ? tAll(`groupList.errors.${code}`) : undefined;
   };
   const formKey = JSON.stringify(state);
   return (
     <form key={formKey} action={formAction} className="flex flex-col gap-5">
       {state.errors ? <FieldErrorFocus key={formKey} /> : null}
       <FormStatus occurrenceKey={formKey}>
-        {state.rateLimited ? words.rateLimited : null}
+        {state.rateLimited ? tCommon("rateLimited") : null}
       </FormStatus>
       <FieldGrid columns={1} className="gap-y-5">
-        <Field label={words.name} error={errorFor("name")}>
+        <Field label={t("name")} error={errorFor("name")}>
           <input
             name="name"
             required
             maxLength={GROUP_TEXT_MAX}
-            placeholder={words.namePlaceholder}
+            placeholder={t("namePlaceholder")}
             defaultValue={values.name}
             className={controlClass}
           />
         </Field>
-        <Field label={words.leaderName} error={errorFor("leaderName")}>
+        <Field label={t("leaderName")} error={errorFor("leaderName")}>
           <input
             name="leaderName"
             required
@@ -89,7 +60,7 @@ export function GroupStartForm({
             className={controlClass}
           />
         </Field>
-        <Field label={words.leaderEmail} error={errorFor("leaderEmail")}>
+        <Field label={t("leaderEmail")} error={errorFor("leaderEmail")}>
           <input
             name="leaderEmail"
             type="email"
@@ -99,10 +70,10 @@ export function GroupStartForm({
             className={controlClass}
           />
         </Field>
-        <Field label={words.tripDate} error={errorFor("tripDate")}>
+        <Field label={t("tripDate")} error={errorFor("tripDate")}>
           <DateField name="tripDate" required min={minDate} defaultValue={values.tripDate} />
         </Field>
-        <Field label={words.timeZone} error={errorFor("timeZone")}>
+        <Field label={t("timeZone")} error={errorFor("timeZone")}>
           <select
             id="group-timezone"
             name="timeZone"
@@ -118,17 +89,17 @@ export function GroupStartForm({
           detect={!values.timeZone}
           untouchedValue={values.timeZone || defaultTimeZone}
         />
-        <Field label={words.place} error={errorFor("place")}>
+        <Field label={t("place")} error={errorFor("place")}>
           <input
             name="place"
             required
             maxLength={GROUP_PLACE_MAX}
-            placeholder={words.placePlaceholder}
+            placeholder={t("placePlaceholder")}
             defaultValue={values.place}
             className={controlClass}
           />
         </Field>
-        <Field label={words.boatName} hint={words.optional}>
+        <Field label={t("boatName")} hint={tCommon("optional")}>
           <input
             name="boatName"
             maxLength={GROUP_TEXT_MAX}
@@ -137,8 +108,11 @@ export function GroupStartForm({
           />
         </Field>
       </FieldGrid>
-      <SubmitButton pendingLabel={words.sending} className={buttonClass({ variant: "primary" })}>
-        {words.submit}
+      <SubmitButton
+        pendingLabel={tWords("busy.sending")}
+        className={buttonClass({ variant: "primary" })}
+      >
+        {t("submit")}
       </SubmitButton>
     </form>
   );

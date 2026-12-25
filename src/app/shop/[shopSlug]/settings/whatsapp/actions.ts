@@ -12,6 +12,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   completeWhatsAppSignup,
+  courtesyTemplateCopy,
   type WhatsAppSignupOutcome,
   whatsAppSignupConfigFromEnvironment,
 } from "@/features/messages/whatsapp-signup";
@@ -115,14 +116,7 @@ export const completeWhatsAppSignupAction = defineAction({
     // The template is submitted in the shop's own diver-facing language, with its
     // words coming from the diver bundle — a diver is who eventually reads them.
     const templateLocale = toDiverLocale(shop?.defaultLocale);
-    const templateCopy = (locale: DiverLocale) => {
-      const diverT = diverTranslator(locale);
-      return {
-        body: diverT("notifications.whatsappTemplate.body"),
-        exampleShopName: diverT("notifications.whatsappTemplate.exampleShopName"),
-        exampleMessage: diverT("notifications.whatsappTemplate.exampleMessage"),
-      };
-    };
+    const templateCopy = (locale: DiverLocale) => courtesyTemplateCopy(diverTranslator(locale));
 
     // Exchange and confirm the number is in the WABA first, then claim the shop, the WABA and the
     // number, then register: the one order in which a junk code learns nothing about other shops
