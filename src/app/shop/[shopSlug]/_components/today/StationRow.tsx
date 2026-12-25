@@ -13,7 +13,6 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
 import { helpRequestControl } from "./help-request-row";
-import { LazyWaiverSendControl } from "./LazyWaiverSendControl";
 import { PaymentActionControl, type PaymentActionCopy } from "./PaymentActionControl";
 import { paymentActionCopy } from "./payment-action-copy";
 import { RentalFitKeepControl } from "./RentalFitKeepControl";
@@ -25,6 +24,7 @@ import { quietIcon, RowGlyph } from "./row-glyph";
 import { rowKey } from "./row-key";
 import { SpineRow } from "./SpineRow";
 import { rowLine } from "./spine-reading";
+import { WaiverSendControl } from "./WaiverSendControl";
 
 const SEND_WORDS = [
   "shared.waiverSend",
@@ -147,7 +147,7 @@ export function StationRow({
       timeZone={controls.timeZone}
       namespaces={SEND_WORDS}
     >
-      <LazyWaiverSendControl
+      <WaiverSendControl
         surface="today"
         bookingIds={action.waiver.bookingIds}
         label={action.actionLabel}
