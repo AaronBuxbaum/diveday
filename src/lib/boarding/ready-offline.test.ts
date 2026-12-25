@@ -142,6 +142,14 @@ describe("forgetReadyPageCopy", () => {
     expect(deleted).toEqual([READY_CACHE_NAME, READY_FORGOTTEN_CACHE_NAME]);
   });
 
+  it("answers true when there was no worker to unregister", async () => {
+    vi.stubGlobal("caches", { delete: async () => true });
+    vi.stubGlobal("navigator", {});
+    expect(await forgetReadyPageCopy()).toBe(true);
+    vi.stubGlobal("navigator", undefined);
+    expect(await forgetReadyPageCopy()).toBe(true);
+  });
+
   it("answers false, and throws nothing, in a browser with no Cache Storage", async () => {
     vi.stubGlobal("caches", undefined);
     vi.stubGlobal("navigator", {});
@@ -287,6 +295,15 @@ describe("forgetThisReadyPage", () => {
     expect(await forgetThisReadyPage()).toBe(true);
     expect(entries.size).toBe(0);
     expect(deletedCaches).toEqual([]);
+  });
+
+  it("answers false with no worker and no Cache Storage, since nothing was removed", async () => {
+    stubPage("/ready/mine");
+    vi.stubGlobal("caches", undefined);
+    vi.stubGlobal("navigator", undefined);
+    expect(await forgetThisReadyPage()).toBe(false);
+    vi.stubGlobal("caches", null);
+    expect(await forgetThisReadyPage()).toBe(false);
   });
 
   it("answers false when neither the worker nor the page could remove the copy", async () => {
