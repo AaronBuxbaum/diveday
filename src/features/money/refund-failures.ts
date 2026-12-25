@@ -304,7 +304,7 @@ async function putFailedRefundBack(
   if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
-  const manualHeldCents = seat?.manualHeldCents ?? 0;
+  const { manualHeldCents, method } = seat ?? { manualHeldCents: 0, method: null };
   await setSeatSource(tx, {
     source: change,
     shopId,
@@ -314,7 +314,7 @@ async function putFailedRefundBack(
       change,
     ),
     manualHeldCents,
-    method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
+    method: manualHeldCents > 0 ? method : null,
     currency,
     provider: providerOfMoneyHeld({ provider }, manualHeldCents),
     providerRef: pointsAt,
