@@ -40,7 +40,6 @@ export async function sendDiverSignInMail(
   provider?: NotificationProvider,
 ): Promise<void> {
   const origin = publicAppUrl();
-  if (!origin) return;
   const issued = await issueDiverSignIn(db, { shopId: input.shop.id, email: input.email });
   if (!issued) return;
   await sendNotification(

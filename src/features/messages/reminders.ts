@@ -87,7 +87,7 @@ export type SendDueRemindersOptions = {
   smsProvider?: SmsProvider;
   /** Keyed by shop id; defaults to what the scanned shops have connected. */
   whatsAppProviders?: Map<string, CourtesyProvider>;
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 function remindersWithIssuedLinks<T extends { row: { booking: { id: string } } }>(
@@ -502,7 +502,7 @@ export async function sendDueReminders(
 ): Promise<ReminderRunSummary> {
   const { now, emailProvider } = await reminderClockAndCorrections(db, options);
   const smsProvider = options.smsProvider ?? smsProviderFromEnvironment();
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const origin = options.appOrigin ?? publicAppUrl();
   // Without a receiving domain, replies go to the shop's front desk, so a line
   // offering `C` would be a promise the app cannot keep.
   const inboundEmailOn = Boolean(inboundEmailDomain());

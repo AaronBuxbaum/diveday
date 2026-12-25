@@ -27,7 +27,6 @@ import { siteSightings } from "@/features/sites/trip-sightings";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { offerableWelcomeCue } from "@/lib/day/welcome-cue";
-import { publicAppUrl } from "@/lib/messages/notifications/index";
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/money/deposits";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
@@ -287,7 +286,7 @@ async function seatStanding(db: AppDb, page: ReadyPageReads, bookingId: string, 
         bookingIds: [bookingId],
       })
     ).has(bookingId);
-  const chargesOnline = canAcceptPayments(page.stripeAccount) && Boolean(publicAppUrl());
+  const chargesOnline = canAcceptPayments(page.stripeAccount);
   return { settled, cancelPreview, canCancelBooking, chargesOnline };
 }
 

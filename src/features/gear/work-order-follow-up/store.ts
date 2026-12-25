@@ -434,7 +434,7 @@ export type ServiceReminderRunSummary = {
 export type SendServiceRemindersOptions = FollowUpProviders & {
   now?: Date;
   /** Origin for the unsubscribe link; defaults to the configured public app URL. */
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 async function serviceDuePieces(db: AppDb, now: Date) {
@@ -589,7 +589,7 @@ export async function sendDueServiceReminders(
   options: SendServiceRemindersOptions = {},
 ): Promise<ServiceReminderRunSummary> {
   const now = options.now ?? nowDate();
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const origin = options.appOrigin ?? publicAppUrl();
   const summary: ServiceReminderRunSummary = {
     scanned: 0,
     sent: 0,
@@ -642,7 +642,7 @@ export async function sendDueServiceReminders(
 
     const phone = smsRecipient(person.phone);
     const reach: ServiceReach | null =
-      person.email && !person.courtesyEmailOptOutAt && origin
+      person.email && !person.courtesyEmailOptOutAt
         ? { by: "email", to: person.email, origin }
         : phone
           ? { by: "phone", to: phone }

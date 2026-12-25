@@ -158,7 +158,7 @@ async function releasePing(db: DbExecutor, accountId: string, claimedAt: Date): 
 }
 
 export type DeskPingOutcome =
-  | { status: "in_hours" | "demo" | "no_origin" | "no_shop" | "nobody_waiting" }
+  | { status: "in_hours" | "demo" | "no_shop" | "nobody_waiting" }
   | { status: "pinged"; sent: number; failed: number; batched: number };
 
 /**
@@ -175,7 +175,7 @@ export async function pingDeskAfterHours(
     shopId: string;
     receivedAt: Date;
     now?: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<DeskPingOutcome> {
@@ -204,8 +204,7 @@ export async function pingDeskAfterHours(
   }
   // A demo shop's "divers" are seeded, and its staff addresses are anybody's.
   if (shop.isDemo) return { status: "demo" };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return { status: "no_origin" };
+  const origin = input.origin ?? publicAppUrl();
 
   const waiting = await countWaitingSince(db, shop.id, deskClosedSince(now, shop.timezone, hours));
   if (waiting === 0) return { status: "nobody_waiting" };
@@ -300,12 +299,11 @@ async function pingRecipients(
  */
 export async function sendTrailingDeskPings(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<{ shops: number; sent: number; failed: number }> {
   const now = input.now ?? nowDate();
   const summary = { shops: 0, sent: 0, failed: 0 };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const origin = input.origin ?? publicAppUrl();
   // Candidates only: which shops have a staffer whose clock ran out within a
   // day with something ping-worthy received after it. Each shop then checks
   // its own closed stretch, in its own zone (`trailingPingForShop`).

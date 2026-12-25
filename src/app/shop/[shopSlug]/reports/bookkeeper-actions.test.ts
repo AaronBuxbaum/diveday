@@ -178,7 +178,8 @@ describe("saveBookkeeperAction", () => {
       now: at,
     });
     const issued = await issueBookkeeperConfirmation(db, { shopId: shop.id, email, now: at });
-    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at, origin: null });
+    await consumeBookkeeperConfirmation(db, { token: issued?.token ?? "", now: at });
+    sent.list = [];
     expect(await canPerson(db, shop.id, gone.id, "exportShopData")).toBe(false);
 
     await expect(saveBookkeeperAction(idle, form(email))).resolves.toEqual({

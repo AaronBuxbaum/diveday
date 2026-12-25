@@ -248,7 +248,7 @@ export const passwordChangedSchema = z.object({
   to: emailSchema,
   locale: localeSchema,
   ownerName: z.string().trim().min(1).max(120),
-  forgotPasswordUrl: z.url().max(2_000).optional(),
+  forgotPasswordUrl: z.url().max(2_000),
   /** Distinguishes each change as its own send — a second reset is a fresh event, not a duplicate. */
   changedAt: z.date(),
 });

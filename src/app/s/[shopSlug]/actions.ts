@@ -129,7 +129,7 @@ async function answerFindMyBooking(
   // Always scheduled, matched or not, throttled or not — only what happens
   // inside varies, and that happens after the response is already sent.
   after(async () => {
-    if (!send || !shop || !origin) return;
+    if (!send || !shop) return;
     await recovered({ action: "find_my_booking_links", shopId: shop.id }, undefined, () =>
       sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }),
     );

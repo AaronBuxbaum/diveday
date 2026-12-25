@@ -91,16 +91,13 @@ async function deliverCourseFormsLink(
   });
   if (!issued) return null;
   const path = courseFormsLinkPath(issued.token);
-  const origin = publicAppUrl();
-  const url = origin ? new URL(path, `${origin}/`).toString() : null;
+  const url = new URL(path, `${publicAppUrl()}/`).toString();
   // A rehearsal sends nothing (ADR 20261012-rehearsal-departures): the link is
   // still issued, for the staffer to hand over in person.
   const channel = ctx.trip.isRehearsal ? "link" : (options.channel ?? "email");
   const locale = recipientLocale(ctx.person.locale, ctx.shop.defaultLocale);
-  let delivery: WaiverDelivery = "no_app_origin";
-  if (!url) {
-    delivery = "no_app_origin";
-  } else if (channel === "link") {
+  let delivery: WaiverDelivery;
+  if (channel === "link") {
     delivery = "link_only";
   } else if (channel === "sms") {
     delivery = (
@@ -190,7 +187,6 @@ async function deliverThreadLink(
     });
     return delivery;
   };
-  if (!origin) return record("no_app_origin");
   if (channel === "sms" && !smsRecipient(ctx.person.phone)) return record("no_phone");
   const email = ctx.person.email;
   if (channel === "email" && !email) return record("no_email");

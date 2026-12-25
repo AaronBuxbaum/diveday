@@ -25,14 +25,8 @@ export type JsonLdObject = { [key: string]: JsonLdValue | undefined };
 
 const SCHEMA_CONTEXT = "https://schema.org";
 
-/** Absolute URL for a path, or null when no canonical origin is configured. */
-export function absoluteUrl(origin: string | null, path: string): string | null {
-  if (!origin) return null;
-  try {
-    return new URL(path, `${origin}/`).toString();
-  } catch {
-    return null;
-  }
+export function absoluteUrl(origin: string, path: string): string {
+  return new URL(path, `${origin}/`).toString();
 }
 
 /** Drop null/undefined keys recursively: consumers read a null as a claim. */
@@ -135,7 +129,7 @@ export function shopAddressOf(shop: ShopForStructuredData): JsonLdObject | undef
 /** The shop as a `SportsActivityLocation`, which carries an address. */
 export function shopJsonLd(
   shop: ShopForStructuredData,
-  origin: string | null,
+  origin: string,
   aggregate: ReviewAggregate | null = null,
   reviews: readonly ReviewForStructuredData[] = [],
 ): JsonLdObject {
@@ -172,7 +166,7 @@ export type TripForStructuredData = {
 function tripJsonLd(
   shop: ShopForStructuredData,
   trip: TripForStructuredData,
-  origin: string | null,
+  origin: string,
   aggregate: ReviewAggregate | null = null,
 ): JsonLdObject | null {
   // No address, no Event: Google rejects an offline Event without `location.address`.
@@ -219,7 +213,7 @@ function tripJsonLd(
 export function tripPageJsonLd(
   shop: ShopForStructuredData,
   trip: TripForStructuredData,
-  origin: string | null,
+  origin: string,
   aggregate: ReviewAggregate | null = null,
 ): JsonLdObject | null {
   const event = tripJsonLd(shop, trip, origin, aggregate);
@@ -241,7 +235,7 @@ export function scheduleJsonLd({
 }: {
   shop: ShopForStructuredData;
   trips: readonly TripForStructuredData[];
-  origin: string | null;
+  origin: string;
   aggregate?: ReviewAggregate | null;
   reviews?: readonly ReviewForStructuredData[];
   /** The shop's availability document when listed, published as `subjectOf` (a `DataFeed`). */
@@ -293,7 +287,7 @@ export type CourseForStructuredData = {
 export function coursePageJsonLd(
   shop: ShopForStructuredData,
   course: CourseForStructuredData,
-  origin: string | null,
+  origin: string,
   aggregate: ReviewAggregate | null = null,
 ): JsonLdObject {
   const url = absoluteUrl(origin, publicCoursePath(shop.slug, course.slug));
@@ -337,7 +331,7 @@ export type DiveSiteForStructuredData = {
 export function diveSitePageJsonLd(
   shop: ShopForStructuredData,
   site: DiveSiteForStructuredData,
-  origin: string | null,
+  origin: string,
 ): JsonLdObject {
   const hasCoordinates = site.forecastLatitude !== null && site.forecastLongitude !== null;
   return {

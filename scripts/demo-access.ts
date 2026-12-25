@@ -127,10 +127,8 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
     } else {
       const found = await demoCredentials(client, options.slug ?? "");
       const origin = publicAppUrl();
-      if (!found || !origin) {
-        console.error(
-          "No eligible demo owner found, or public origin is not configured. No credentials emitted.",
-        );
+      if (!found) {
+        console.error("No eligible demo owner found. No credentials emitted.");
         return 1;
       }
       console.log(

@@ -284,7 +284,7 @@ async function alertDeparture(
 
 export async function sendStaleRollCallAlerts(
   db: AppDb,
-  input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
+  input: { now?: Date; origin?: string; provider?: NotificationProvider } = {},
 ): Promise<StaleRollCallSummary> {
   const now = input.now ?? nowDate();
   const summary: StaleRollCallSummary = {
@@ -295,8 +295,7 @@ export async function sendStaleRollCallAlerts(
     pushes: 0,
     released: 0,
   };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return summary;
+  const origin = input.origin ?? publicAppUrl();
   const failures: unknown[] = [];
   const dueFrom = new Date(now.getTime() - STALE_ROLL_CALL_LOOKBACK_MS);
   const dueTo = new Date(now.getTime() - STALE_ROLL_CALL_AFTER_MS);

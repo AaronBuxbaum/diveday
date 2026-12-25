@@ -1433,7 +1433,6 @@
   "embed": {
     "title": "Inserción en tu web",
     "description": "Pon tu calendario, una salida o un botón de reserva en tu propia web.",
-    "notConfigured": "Los enlaces de inserción necesitan una dirección pública configurada para esta instancia de DiveDay; escribe a {email} para activarla.",
     "what": "Qué insertar",
     "shows": "Qué muestra",
     "showEverything": "Todo lo que hay en el tablón",

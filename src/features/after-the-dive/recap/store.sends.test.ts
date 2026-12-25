@@ -508,18 +508,6 @@ describe("sendDueRecaps", () => {
     expect(await rowsFor(db, bookingId)).toHaveLength(0);
   });
 
-  it("records not_configured when there is no app origin to build the link", async () => {
-    const { db, bookingId, afterTrip } = await recapContext();
-    await sendDueRecaps(db, {
-      now: afterTrip,
-      emailProvider: fakeEmail().provider,
-      smsProvider: fakeSms().provider,
-      appOrigin: null,
-    });
-    const rows = await rowsFor(db, bookingId);
-    expect(rows[0]?.status).toBe("not_configured");
-  });
-
   it("carries a working per-send unsubscribe link (Leo — self-serve email unsubscribe)", async () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const email = fakeEmail();

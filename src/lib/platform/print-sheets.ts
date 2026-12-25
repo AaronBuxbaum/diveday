@@ -68,13 +68,12 @@ export function passCodePayload(bookingId: string): string {
   return bookingId;
 }
 
-/** The storefront's address without a scheme, or the path alone when no public origin is configured. */
-export function storefrontAddress(shopSlug: string, origin: string | null): string {
+/** The storefront's address without a scheme. */
+export function storefrontAddress(shopSlug: string, origin: string): string {
   return paperAddress(publicSchedulePath(shopSlug), origin);
 }
 
-export function paperAddress(path: string, origin: string | null): string {
-  if (!origin) return path;
+export function paperAddress(path: string, origin: string): string {
   return `${origin.replace(/^https?:\/\//, "").replace(/\/+$/, "")}${path}`;
 }
 

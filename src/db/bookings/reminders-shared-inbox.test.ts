@@ -35,7 +35,6 @@ describe("sendDueReminders on a shared inbox", () => {
       now: new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000),
       emailProvider: email.provider,
       smsProvider: fakeSms().provider,
-      appOrigin: null,
     });
 
     const toBo = email.sent.filter((n) => "bookingId" in n && n.bookingId === bo.bookingId);

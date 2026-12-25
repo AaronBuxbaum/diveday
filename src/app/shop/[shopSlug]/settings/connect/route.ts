@@ -19,13 +19,8 @@ export const GET = staffCallbackRoute({
   refusal: "not-authorized",
   landing: ["settings"],
   run: async ({ land }) => {
-    const appHost = publicAppUrl();
-    if (!appHost) {
-      return land("not-configured");
-    }
-
     const provider = connectProviderFromEnvironment();
-    const redirectUri = stripeConnectCallbackUrl(appHost);
+    const redirectUri = stripeConnectCallbackUrl(publicAppUrl());
     const state = crypto.randomUUID();
     const authorizeUrl = provider.authorizeUrl({ redirectUri, state });
     if (!authorizeUrl) {

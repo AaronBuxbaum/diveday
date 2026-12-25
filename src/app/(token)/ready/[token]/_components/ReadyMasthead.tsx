@@ -123,13 +123,12 @@ export function mastheadArrivalLine(
  * `shareUrl` is the **public trip page**, never this one: this URL *is* a
  * bearer capability that can cancel the booking and move its refund, and
  * "share with a buddy" must not hand that to a group chat
- * (docs/engineering/capability-telemetry-runbook.md). Absolute where a
- * canonical origin is configured, since it exists to be pasted somewhere.
+ * (docs/engineering/capability-telemetry-runbook.md). Absolute, since
+ * it exists to be pasted somewhere.
  */
 export function MastheadDoors({ facts, t }: { facts: MastheadFacts; t: DiverTranslator }) {
   const tripPath = publicTripPath(facts.shop.slug, facts.trip.id);
-  const origin = publicAppUrl();
-  const shareUrl = origin ? new URL(tripPath, `${origin}/`).toString() : tripPath;
+  const shareUrl = new URL(tripPath, `${publicAppUrl()}/`).toString();
   return (
     <>
       <TripActions

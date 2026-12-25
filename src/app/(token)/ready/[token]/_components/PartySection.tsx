@@ -47,9 +47,7 @@ export function PartySection({
 }) {
   if (seats.length === 0 && !addSeatAction) return null;
   const groupUrl = groupClaim
-    ? publicAppUrl()
-      ? new URL(groupClaimLinkPath(groupClaim.token), `${publicAppUrl()}/`).toString()
-      : groupClaimLinkPath(groupClaim.token)
+    ? new URL(groupClaimLinkPath(groupClaim.token), `${publicAppUrl()}/`).toString()
     : null;
   return (
     <div id="party-seats" tabIndex={-1} className="scroll-mt-8 space-y-3">
@@ -94,8 +92,8 @@ export function PartySection({
 }
 
 /**
- * The organizer's issued claims as the panel renders them: each unclaimed seat's shareable link,
- * absolute where the app knows its origin.
+ * The organizer's issued claims as the panel renders them: each unclaimed seat's shareable,
+ * absolute link.
  */
 export function partyClaimSeats(
   claims: Awaited<ReturnType<typeof issuePartySeatClaims>>,
@@ -114,9 +112,7 @@ export function partyClaimSeats(
     minorNote: seat.minorNote,
     payable: seat.payable,
     claimUrl: seat.claim
-      ? claimOrigin
-        ? new URL(claimLinkPath(seat.claim.token), `${claimOrigin}/`).toString()
-        : claimLinkPath(seat.claim.token)
+      ? new URL(claimLinkPath(seat.claim.token), `${claimOrigin}/`).toString()
       : null,
   }));
 }

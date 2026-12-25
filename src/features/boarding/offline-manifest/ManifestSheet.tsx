@@ -261,7 +261,7 @@ export function OfflineManifestSheet({
 }: {
   view: OfflineTripView;
   controls: SheetControls;
-  origin: string | null;
+  origin: string;
   onBack: () => void;
 }) {
   const { t, locale } = controls;

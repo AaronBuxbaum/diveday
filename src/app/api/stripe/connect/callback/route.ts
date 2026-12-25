@@ -43,13 +43,8 @@ export const GET = staffCallbackRoute({
       return land("connect-failed");
     }
 
-    const appHost = publicAppUrl();
-    if (!appHost) {
-      return land("not-configured");
-    }
-
     const provider = connectProviderFromEnvironment();
-    const result = await provider.exchangeCode(code, stripeConnectCallbackUrl(appHost));
+    const result = await provider.exchangeCode(code, stripeConnectCallbackUrl(publicAppUrl()));
     if (result.status !== "connected") {
       return land("connect-failed");
     }

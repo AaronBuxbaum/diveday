@@ -21,7 +21,7 @@ import { Observability } from "./observability-client";
 export const metadata: Metadata = {
   // The canonical origin comes from APP_HOST (the same source bearer-token
   // links use); localhost keeps relative-URL resolution working in dev/e2e.
-  metadataBase: new URL(publicAppUrl() ?? "http://localhost:3000"),
+  metadataBase: new URL(publicAppUrl()),
   title: "DiveDay — a calmer way to run a dive day",
   description:
     "Bookings, waivers, cert checks, trip prep, and boat manifests in one calm place for the dive shop.",

@@ -5,7 +5,6 @@ import type { NotificationProvider } from "@/lib/messages/notifications";
 import type { CourtesyProviders } from "@/lib/messages/notifications/courtesy";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
-import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 
 const ctx = fileScopedShopContext({ realShop: true });
@@ -67,16 +66,6 @@ it.each([
   expect(result).toMatchObject({ ok: true, delivery: "sent" });
   expect(links).toHaveLength(1);
   expect(releases).toMatchObject([{ deliveryProviderMessageId: id }]);
-});
-
-it("says there is no address to link to when the app's own is unknown", async () => {
-  vi.stubEnv("APP_HOST", "");
-  const staff = await shopStaffer(ctx.db, ctx.shop.id);
-  const mailed = await send(EMAIL_ONLY, { channel: "email" });
-  expect(mailed.result).toMatchObject({ ok: true, token: null, delivery: "no_app_origin" });
-  expect(mailed.links).toEqual([]);
-  const copied = await send(PHONE_ONLY, { channel: "link", actorPersonId: staff });
-  expect(copied.result).toMatchObject({ ok: true, delivery: "no_app_origin" });
 });
 
 it("refuses Copy link that names nobody", async () => {

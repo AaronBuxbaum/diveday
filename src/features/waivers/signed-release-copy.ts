@@ -55,7 +55,7 @@ async function holdsUpcomingSeatHeldToMedical(
 export async function sendSignedReleaseCopy(
   db: AppDb,
   input: { shopId: string; recordId: string },
-  options: { provider?: NotificationProvider; appOrigin?: string | null } = {},
+  options: { provider?: NotificationProvider; appOrigin?: string } = {},
 ): Promise<SignedReleaseCopyOutcome> {
   const [observed] = await db
     .select({ personId: waiverRecords.personId })
@@ -117,9 +117,9 @@ export async function sendSignedReleaseCopy(
         (!seat ||
           isHeldToMedical(seat.participantType) ||
           (await holdsUpcomingSeatHeldToMedical(tx, input.shopId, record.personId)));
-      const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+      const origin = options.appOrigin ?? publicAppUrl();
       const capability =
-        medicalReviewPending && origin && record.bookingId && (await doctorPageOpen(tx, record))
+        medicalReviewPending && record.bookingId && (await doctorPageOpen(tx, record))
           ? await issueBookingCapability(tx, {
               shopId: input.shopId,
               bookingId: record.bookingId,

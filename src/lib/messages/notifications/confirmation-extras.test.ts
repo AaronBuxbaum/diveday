@@ -57,7 +57,7 @@ describe("confirmationExtras", () => {
         course: null,
         participantType: "diver",
         chargesOnline: true,
-        origin: null,
+        origin: "https://diveday.example",
         partyPaid: { amountCents: 63_180, currency: "usd", seats: 4 },
       }),
     ).toMatchObject({
@@ -74,7 +74,7 @@ describe("confirmationExtras", () => {
         course: null,
         participantType: "diver",
         chargesOnline: false,
-        origin: null,
+        origin: "https://diveday.example",
       }),
     ).toMatchObject({ money: { due: "at_shop", amountCents: 15_000 } });
   });
@@ -87,7 +87,7 @@ describe("confirmationExtras", () => {
       course: null,
       participantType: "diver",
       chargesOnline: false,
-      origin: null,
+      origin: "https://diveday.example",
     });
     expect(atShop).toMatchObject({ money: { due: "at_shop", deskPayment: "cash" } });
     const online = confirmationExtras({
@@ -96,7 +96,7 @@ describe("confirmationExtras", () => {
       course: null,
       participantType: "diver",
       chargesOnline: true,
-      origin: null,
+      origin: "https://diveday.example",
     });
     expect(online.money).not.toHaveProperty("deskPayment");
     const unsaid = confirmationExtras({
@@ -105,7 +105,7 @@ describe("confirmationExtras", () => {
       course: null,
       participantType: "diver",
       chargesOnline: false,
-      origin: null,
+      origin: "https://diveday.example",
     });
     expect(unsaid.money).not.toHaveProperty("deskPayment");
   });
@@ -119,20 +119,20 @@ describe("confirmationExtras", () => {
         participantType: "diver",
         partyTypes: ["diver", "diver"],
         chargesOnline: false,
-        origin: null,
+        origin: "https://diveday.example",
       }),
     ).toMatchObject({ money: { due: "at_shop", amountCents: 45_000, seats: 3 } });
   });
 
-  it("says nothing of money, window or calendar for a free seat with no policy and no origin", () => {
+  it("says nothing of money or window for a free seat with no policy", () => {
     const extras = confirmationExtras({
       shop,
       trip: { ...trip, priceCents: null, depositCents: null, cancellationWindowHours: null },
       course: null,
       participantType: "diver",
       chargesOnline: false,
-      origin: null,
+      origin: "https://diveday.example",
     });
-    expect(Object.keys(extras)).toEqual(["meetingPoint"]);
+    expect(Object.keys(extras)).toEqual(["meetingPoint", "calendarUrl"]);
   });
 });

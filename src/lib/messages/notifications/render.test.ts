@@ -84,6 +84,7 @@ describe("messageFor", () => {
       to: "owner@bluemantis.dive",
       locale: "en-US",
       ownerName: "Marisol Vega",
+      forgotPasswordUrl: "https://dive.day/forgot-password",
       changedAt: new Date("2026-08-01T13:00:00.000Z"),
     });
     expect(email.html).not.toContain("Bookings by DiveDay");
@@ -97,6 +98,7 @@ describe("messageFor", () => {
       to: "owner@bluemantis.dive",
       locale: "es-ES",
       ownerName: "Marisol Vega",
+      forgotPasswordUrl: "https://dive.day/forgot-password",
       changedAt: new Date("2026-08-01T13:00:00.000Z"),
     });
     expect(email.html.startsWith('<!doctype html><html lang="es-ES">')).toBe(true);

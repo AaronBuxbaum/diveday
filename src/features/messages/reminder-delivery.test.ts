@@ -39,7 +39,6 @@ async function dueReminder() {
         now,
         emailProvider: ses.provider,
         smsProvider: sms.provider,
-        appOrigin: null,
       }),
     rows: () =>
       db
