@@ -43,6 +43,9 @@ describe("offline manifest policy", () => {
     expect(at("2026-07-20T15:00:00.000Z")).toEqual({ unit: "hour", value: 4 });
     // 1h59m floors down to one hour, never up to two.
     expect(at("2026-07-20T12:59:00.000Z")).toEqual({ unit: "hour", value: 1 });
+    expect(at("2026-07-20T12:00:00.000Z")).toEqual({ unit: "hour", value: 1 });
+    expect(at("2026-07-21T10:59:59.000Z")).toEqual({ unit: "hour", value: 23 });
+    expect(at("2026-07-21T11:00:00.000Z")).toEqual({ unit: "day", value: 1 });
     expect(at("2026-07-23T11:00:00.000Z")).toEqual({ unit: "day", value: 3 });
     // A clock that has gone backwards on the device reports no age at all
     // rather than a negative one the formatter would render as the future.
