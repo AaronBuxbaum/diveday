@@ -69,6 +69,34 @@ describe("offline manifest erasure epochs", () => {
 
   const scope = () => ({ shopId: randomUUID(), tripId: randomUUID(), snapshotId: randomUUID() });
 
+  it("refuses a properly signed token whose numbers were rewritten, or a copy with no real id", () => {
+    const ids = scope();
+    const token = signOfflineErasureEpoch({ ...ids, epoch: 4, snapshotRevision: 9 });
+    expect(verifyOfflineErasureEpoch({ ...ids, token })).toBe(4);
+    const signed = token.slice("4.9.".length);
+    for (const numbers of ["04.9", "4.09", "4.0x9", "+4.9", "4.9 ", " 4.9", "4.", ".9"])
+      expect(verifyOfflineErasureEpoch({ ...ids, token: `${numbers}.${signed}` })).toBeNull();
+    expect(verifyOfflineErasureEpoch({ ...ids, token: `${token}.` })).toBeNull();
+    expect(verifyOfflineErasureEpoch({ ...ids, token: "4.9." })).toBeNull();
+
+    for (const snapshotId of ["copy-1", `x${ids.snapshotId}`, `${ids.snapshotId}x`]) {
+      const named = { ...ids, snapshotId };
+      const forNamed = signOfflineErasureEpoch({ ...named, epoch: 4, snapshotRevision: 9 });
+      expect(verifyOfflineErasureEpoch({ ...named, token: forNamed })).toBeNull();
+    }
+    expect(verifyOfflineErasureEpoch({ ...ids, snapshotId: null, token })).toBeNull();
+  });
+
+  it("carries the largest whole numbers there are", () => {
+    const ids = scope();
+    const largest = Number.MAX_SAFE_INTEGER;
+    const token = signOfflineErasureEpoch({ ...ids, epoch: largest, snapshotRevision: largest });
+    expect(verifyOfflineErasureEpoch({ ...ids, token })).toBe(largest);
+    const signed = token.split(".")[2];
+    const past = `${largest + 1}`;
+    expect(verifyOfflineErasureEpoch({ ...ids, token: `${past}.${largest}.${signed}` })).toBeNull();
+  });
+
   it.each([
     ["a negative epoch", { epoch: -1, snapshotRevision: 1 }, /erasure epoch/],
     ["a fractional epoch", { epoch: 1.5, snapshotRevision: 1 }, /erasure epoch/],
