@@ -80,7 +80,7 @@ const cases: Array<{
       paidTowardFareCents: null,
     },
   },
-  ...["paid", "waived", "refunded"].map((paymentStatus) => ({
+  ...(["paid", "waived", "refunded"] as const).map((paymentStatus) => ({
     name: `${paymentStatus} payment returns no balance`,
     input: {
       trip,
@@ -114,18 +114,6 @@ const cases: Array<{
       courseELearningPriceCents: null,
       paymentStatus: "deposit_paid",
       paidTowardFareCents: 12_000,
-    },
-  },
-  {
-    name: "falsy payment status retains missing-payment behavior",
-    input: {
-      trip,
-      participantType: "diver",
-      courseTitle: null,
-      coursePriceCents: null,
-      courseELearningPriceCents: null,
-      paymentStatus: "",
-      paidTowardFareCents: 2_000,
     },
   },
 ];

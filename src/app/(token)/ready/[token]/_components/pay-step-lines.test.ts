@@ -150,11 +150,11 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
     const guest = {
       claimed: false,
       participantType: "diver" as const,
-      paymentStatus: "unpaid",
+      paymentStatus: "unpaid" as const,
       seatHeld: true,
       differentDeparture: false,
     };
-    const paid = { ...guest, paymentStatus: "paid" };
+    const paid = { ...guest, paymentStatus: "paid" as const };
     expect(
       atShopMoneyLine({
         t,
@@ -171,7 +171,7 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
     const guest = {
       claimed: false,
       participantType: "diver" as const,
-      paymentStatus: "refunded",
+      paymentStatus: "refunded" as const,
       seatHeld: true,
       differentDeparture: false,
     };
@@ -191,7 +191,7 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
     const guest = {
       claimed: false,
       participantType: "diver" as const,
-      paymentStatus: "deposit_paid",
+      paymentStatus: "deposit_paid" as const,
       seatHeld: true,
       differentDeparture: false,
     };
