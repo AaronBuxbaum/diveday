@@ -41,9 +41,7 @@ async function scene(startsAt = new Date("2027-06-12T14:00:00Z")) {
   const trip = await insertTrip(db, shop.id, { startsAt });
   const staff = await insertStaff(db, shop.id, ["owner"]);
   const site = await insertDiveSite(db, { shopId: shop.id, maxDepthMeters: 30 });
-  await db
-    .insert(tripDives)
-    .values({ shopId: shop.id, tripId: trip.id, diveNumber: 1, diveSiteId: site.id });
+  await db.insert(tripDives).values({ tripId: trip.id, diveNumber: 1, diveSiteId: site.id });
   const diver = async (dateOfBirth = "1985-04-02") => {
     const person = await insertPerson(db, shop.id, { dateOfBirth });
     const seat = await insertBooking(db, {

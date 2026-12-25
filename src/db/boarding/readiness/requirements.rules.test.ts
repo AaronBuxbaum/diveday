@@ -26,9 +26,7 @@ async function scene() {
         name: `Site ${tripId} ${index}`,
         ...columns,
       });
-      await db
-        .insert(tripDives)
-        .values({ shopId: shop.id, tripId, diveNumber: index + 1, diveSiteId: site.id });
+      await db.insert(tripDives).values({ tripId, diveNumber: index + 1, diveSiteId: site.id });
     }
   };
   const nothing = {

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { asInteger } from "@/db/platform/sql-values";
-import { bookings, buddyTeamEvents, people, trips } from "@/db/schema";
+import { bookings, buddyTeamEvents, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { manifestOpenOn } from "@/test/open-manifest";
@@ -175,7 +175,10 @@ describe("changing a team that stands", () => {
     const teamId = await formed();
     const third = { ...at, teamId, member: diver(c.booking.id) };
     expect(await addBuddyTeamMember(db, third)).toEqual({ ok: true });
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, at.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, at.tripId));
     expect(await removeBuddyTeamMember(db, third)).toEqual({ ok: true });
     expect(await addBuddyTeamMember(db, third)).toEqual({ ok: false, reason: "trip_unavailable" });
     expect(await removeBuddyTeamMember(db, { ...third, member: diver(b.booking.id) })).toEqual({
@@ -206,15 +209,24 @@ describe("changing a team that stands", () => {
 
   it("writes two divers of one name on the trail, never one", async () => {
     const { db, a, b, formed, state } = await scene();
-    await db.update(people).set({ fullName: "Sam Reyes" }).where(eq(people.id, a.person.id));
-    await db.update(people).set({ fullName: "Sam Reyes" }).where(eq(people.id, b.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Sam Reyes" })
+      .where(eq(peopleWithRemoved.id, a.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Sam Reyes" })
+      .where(eq(peopleWithRemoved.id, b.person.id));
     await formed();
     expect((await state()).trail[0]?.memberNames).toEqual(["Sam Reyes", "Sam Reyes"]);
   });
 
   it("forms nothing when one member has no name for the trail", async () => {
     const { db, b, formed, state } = await scene();
-    await db.update(people).set({ fullName: "" }).where(eq(people.id, b.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "" })
+      .where(eq(peopleWithRemoved.id, b.person.id));
     await expect(formed()).rejects.toThrow("no name");
     expect(await state()).toEqual({ teams: [], trail: [] });
   });
@@ -239,8 +251,12 @@ it("takes an erased name off every act that carries it, and says how many", asyn
   const teamId = await formed();
   await addBuddyTeamMember(db, { ...at, teamId, member: diver(c.booking.id) });
   const input = { shopId: at.shopId, namePattern: c.person.fullName, replacement: "Erased diver" };
-  expect(await redactBuddyTeamNames(db, { ...input, shopId: crypto.randomUUID() })).toBe(0);
-  expect(await redactBuddyTeamNames(db, input)).toBe(1);
+  expect(
+    await db.transaction((tx) =>
+      redactBuddyTeamNames(tx, { ...input, shopId: crypto.randomUUID() }),
+    ),
+  ).toBe(0);
+  expect(await db.transaction((tx) => redactBuddyTeamNames(tx, input))).toBe(1);
   const { trail } = await state();
   const pair = [a.person.fullName, b.person.fullName];
   expect(trail.map((event) => event.memberNames.toSorted())).toEqual([
