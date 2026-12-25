@@ -4,8 +4,10 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { DoorChevron, LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
-import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
-import { shopPath } from "@/lib/platform/staff-notices";
+import type { Shop } from "@/db/schema";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
+import { type FirstRunProgress, type FirstRunStep, firstRunSteps } from "./first-run-steps";
 
 /**
  * A new, real shop's Today is otherwise an empty work queue. Each completion state comes from a
@@ -13,116 +15,6 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * (ADR 20260827-first-light, decision 6, in the grammar ADR 20260827-clearwater-surface-language
  * gives every other surface).
  */
-
-export type FirstRunChecklistCopy = {
-  // copy-type-ok: there when the rule was set
-  groupLabel: string;
-  // copy-type-ok: there when the rule was set
-  subtitle: string;
-  // copy-type-ok: there when the rule was set
-  progress: string;
-  // copy-type-ok: there when the rule was set
-  contactTitle: string;
-  // copy-type-ok: there when the rule was set
-  contactBody: string;
-  // copy-type-ok: there when the rule was set
-  contactAction: string;
-  // copy-type-ok: there when the rule was set
-  contactDone: string;
-  // copy-type-ok: there when the rule was set
-  profileTitle: string;
-  // copy-type-ok: there when the rule was set
-  profileBody: string;
-  // copy-type-ok: there when the rule was set
-  profileAction: string;
-  // copy-type-ok: there when the rule was set
-  profileDone: string;
-  // copy-type-ok: there when the rule was set
-  unitsTitle: string;
-  // copy-type-ok: there when the rule was set
-  unitsBody: string;
-  // copy-type-ok: there when the rule was set
-  unitsAction: string;
-  // copy-type-ok: there when the rule was set
-  unitsDone: string;
-  // copy-type-ok: there when the rule was set
-  siteTitle: string;
-  // copy-type-ok: there when the rule was set
-  siteBody: string;
-  // copy-type-ok: there when the rule was set
-  siteAction: string;
-  // copy-type-ok: there when the rule was set
-  siteDone: string;
-  // copy-type-ok: there when the rule was set
-  releaseTitle: string;
-  // copy-type-ok: there when the rule was set
-  releaseBody: string;
-  // copy-type-ok: there when the rule was set
-  releaseAction: string;
-  // copy-type-ok: there when the rule was set
-  releaseDone: string;
-  // copy-type-ok: there when the rule was set
-  emergencyTitle: string;
-  // copy-type-ok: there when the rule was set
-  emergencyBody: string;
-  // copy-type-ok: there when the rule was set
-  emergencyAction: string;
-  // copy-type-ok: there when the rule was set
-  emergencyDone: string;
-  // copy-type-ok: there when the rule was set
-  tripTitle: string;
-  // copy-type-ok: there when the rule was set
-  tripBody: string;
-  // copy-type-ok: there when the rule was set
-  tripAction: string;
-  // copy-type-ok: there when the rule was set
-  tripDone: string;
-  /** The private departure sign-up made: its own title, body and door. */
-  // copy-type-ok: there when the rule was set
-  tripPrivateTitle: string;
-  // copy-type-ok: there when the rule was set
-  tripPrivateBody: string;
-  // copy-type-ok: there when the rule was set
-  tripPrivateAction: string;
-  // copy-type-ok: there when the rule was set
-  diversTitle: string;
-  // copy-type-ok: there when the rule was set
-  diversBody: string;
-  // copy-type-ok: there when the rule was set
-  diversAction: string;
-  // copy-type-ok: there when the rule was set
-  diversDone: string;
-  // copy-type-ok: there when the rule was set
-  teamTitle: string;
-  // copy-type-ok: there when the rule was set
-  teamBody: string;
-  // copy-type-ok: there when the rule was set
-  teamAction: string;
-  // copy-type-ok: there when the rule was set
-  teamDone: string;
-  // copy-type-ok: there when the rule was set
-  hide: string;
-  // copy-type-ok: there when the rule was set
-  scheduleTitle: string;
-  // copy-type-ok: there when the rule was set
-  scheduleBody: string;
-  // copy-type-ok: there when the rule was set
-  scheduleCopy: string;
-  // copy-type-ok: there when the rule was set
-  scheduleCopied: string;
-  // copy-type-ok: there when the rule was set
-  scheduleCopyFailed: string;
-  // copy-type-ok: there when the rule was set
-  stripeTitle: string;
-  // copy-type-ok: there when the rule was set
-  stripeBody: string;
-  // copy-type-ok: there when the rule was set
-  stripeAction: string;
-  // copy-type-ok: there when the rule was set
-  stripeDone: string;
-  // copy-type-ok: there when the rule was set
-  doneBadge: string;
-};
 
 /**
  * The fix on the **one** step that cannot be the row itself: Stripe's, whose anchor has to do a
@@ -139,28 +31,19 @@ function StepDoorLabel({ label }: { label: string }) {
 }
 
 function ChecklistStep({
-  title,
-  body,
-  done,
-  doneLabel,
+  step,
   doneBadge,
-  href,
-  actionLabel,
   primary,
 }: {
-  title: string;
-  body: string;
-  done: boolean;
-  doneLabel: string;
+  step: FirstRunStep;
   doneBadge: string;
-  href: string;
-  actionLabel: string;
   /** This is the one open step carrying the page's primary. */
   primary: boolean;
 }) {
+  const { title, body, done, href, action } = step;
   // One object, not two props: `LedgerRow`'s door is a union, so a row can never reach a reader as
   // a link with no accessible name.
-  const door = done || primary ? {} : { href, linkLabel: actionLabel };
+  const door = done || primary ? {} : { href, linkLabel: action };
   return (
     <LedgerRow
       // A settled step says so in words as well as in the mark — `SettledCheck`
@@ -175,7 +58,7 @@ function ChecklistStep({
             data-first-run-primary="true"
             className={buttonClass({ size: "sm", variant: "primary" })}
           >
-            {actionLabel}
+            {action}
           </Link>
         ) : // **Nothing: the row is the door**.
         null
@@ -184,7 +67,7 @@ function ChecklistStep({
     >
       <div className="min-w-0">
         <p className="font-medium">{title}</p>
-        <p className="mt-0.5 text-sm text-muted">{done ? doneLabel : body}</p>
+        <p className="mt-0.5 text-sm text-muted">{body}</p>
       </div>
     </LedgerRow>
   );
@@ -200,186 +83,59 @@ export function schedulePathOf(url: string): string {
   }
 }
 
-// length-ok: over the limit when the rule was set
 export function FirstRunChecklist({
+  shop,
   shopSlug,
   scheduleUrl,
-  contactDone,
-  profileDone,
-  diveSiteCount,
-  unitsDone,
-  releaseDone,
-  emergencyDone,
-  tripDone = false,
-  privateTrip = null,
-  diversDone = false,
-  teamDone = false,
-  switchingFrom = null,
+  doneCount,
   stripeDone,
   hideAction,
-  copy,
-}: {
+  t,
+  ...progress
+}: FirstRunProgress & {
+  shop: Shop;
   shopSlug: string;
   scheduleUrl: string;
-  contactDone: boolean;
-  profileDone: boolean;
-  diveSiteCount: number;
-  /** The shop has saved its units at least once — see the step below. */
-  unitsDone: boolean;
-  /** The live release is no longer DiveDay's sample text (`isSampleRelease`). */
-  releaseDone: boolean;
-  /** The emergency card carries a number to dial (`emergencyCardHasNumbers`). */
-  emergencyDone: boolean;
-  /** A public departure exists. */
-  tripDone?: boolean;
-  /** The private departure sign-up made, while nothing is on sale. */
-  privateTrip?: { id: string; title: string } | null;
-  /** Any diver is on file. */
-  diversDone?: boolean;
-  /** Anyone besides the owner has been invited. */
-  teamDone?: boolean;
-  /** The switching guide the set-up request named: the import opens on it. */
-  switchingFrom?: string | null;
+  doneCount: number;
   stripeDone: boolean;
   /** Hides the group for the whole shop; absent for a reader who may not. */
   hideAction?: () => Promise<void>;
-  copy: FirstRunChecklistCopy;
+  t: StaffTranslator;
 }) {
-  const siteDone = diveSiteCount > 0;
+  const { beforeSchedule, afterSchedule } = firstRunSteps(t, shop, shopSlug, progress);
   // The one primary walks the steps in the order they are listed; Stripe's row
   // is a plain link of its own and never carries it.
-  const order = [
-    ["contact", contactDone],
-    ["profile", profileDone],
-    ["units", unitsDone],
-    ["site", siteDone],
-    ["release", releaseDone],
-    ["emergency", emergencyDone],
-    ["trip", tripDone],
-    ["divers", diversDone],
-    ["team", teamDone],
-  ] as const;
-  const nextStep = order.find(([, done]) => !done)?.[0] ?? null;
-  // The departure sign-up made is private until the shop prices it, so the step
-  // opens that departure's edit rather than a blank one beside it.
-  const tripStep = privateTrip
-    ? {
-        title: copy.tripPrivateTitle,
-        body: copy.tripPrivateBody,
-        href: `${shopPath(shopSlug, "trips", privateTrip.id)}?view=edit`,
-        action: copy.tripPrivateAction,
-      }
-    : {
-        title: copy.tripTitle,
-        body: copy.tripBody,
-        href: `/shop/${shopSlug}/schedule/board?add=1`,
-        action: copy.tripAction,
-      };
-  const importHref = `${shopPath(shopSlug, "settings", "import")}${
-    switchingFrom ? `?from=${encodeURIComponent(switchingFrom)}` : ""
-  }`;
+  const nextStep = [...beforeSchedule, ...afterSchedule].find((step) => !step.done);
+  const doneBadge = t("shopHome.firstRun.doneBadge");
+  const stepRow = (step: FirstRunStep) => (
+    <ChecklistStep key={step.id} step={step} doneBadge={doneBadge} primary={step === nextStep} />
+  );
 
   return (
-    <LedgerGroup as="h2" id="first-run-heading" label={copy.groupLabel} meta={copy.progress}>
-      <p className="text-sm text-muted">{copy.subtitle}</p>
+    <LedgerGroup
+      as="h2"
+      id="first-run-heading"
+      label={t("shopHome.firstRun.groupLabel")}
+      meta={t("shopHome.firstRun.progress", { done: doneCount, total: FIRST_RUN_STEP_COUNT })}
+    >
+      <p className="text-sm text-muted">{t("shopHome.firstRun.subtitle")}</p>
       <ol className="mt-3">
-        <ChecklistStep
-          title={copy.contactTitle}
-          body={copy.contactBody}
-          done={contactDone}
-          doneLabel={copy.contactDone}
-          doneBadge={copy.doneBadge}
-          // Straight to the open contact row — the settings hub keeps its forms behind summary
-          // rows, and a link that promises a form must land on it open.
-          href={settingsFragmentHref(shopSlug, "contact")}
-          actionLabel={copy.contactAction}
-          primary={nextStep === "contact"}
-        />
-        <ChecklistStep
-          title={copy.profileTitle}
-          body={copy.profileBody}
-          done={profileDone}
-          doneLabel={copy.profileDone}
-          doneBadge={copy.doneBadge}
-          href={`/shop/${shopSlug}/settings/profile`}
-          actionLabel={copy.profileAction}
-          primary={nextStep === "profile"}
-        />
-        <ChecklistStep
-          title={copy.unitsTitle}
-          body={copy.unitsBody}
-          done={unitsDone}
-          doneLabel={copy.unitsDone}
-          doneBadge={copy.doneBadge}
-          href={settingsFragmentHref(shopSlug, "units")}
-          actionLabel={copy.unitsAction}
-          primary={nextStep === "units"}
-        />
-        <ChecklistStep
-          title={copy.siteTitle}
-          body={copy.siteBody}
-          done={siteDone}
-          doneLabel={copy.siteDone}
-          doneBadge={copy.doneBadge}
-          // The **library**, not its blank form (slice 10d). A shop with no sites is offered two
-          // doors there — write one, or take one of the 34 published Florida templates — and a link
-          // that lands straight on an empty form has quietly made that choice for them (ADR
-          // 20260827-the-shops-shelves).
-          href={`/shop/${shopSlug}/dive-sites`}
-          actionLabel={copy.siteAction}
-          primary={nextStep === "site"}
-        />
-        {/* **The one legal document, read before anyone can sign it.** Sign-up
-            publishes DiveDay's sample release as version 1, so the first
-            departure saved below lists a trip whose divers sign words nobody at
-            the shop has read. Placed before the departure for that reason, and
-            done only when the live text is the shop's own (third UX review,
-            item 30). The door lands on the editor open (`#release`). */}
-        <ChecklistStep
-          title={copy.releaseTitle}
-          body={copy.releaseBody}
-          done={releaseDone}
-          doneLabel={copy.releaseDone}
-          doneBadge={copy.doneBadge}
-          href={`${shopPath(shopSlug, "settings", "waivers")}#release`}
-          actionLabel={copy.releaseAction}
-          primary={nextStep === "release"}
-        />
-        <ChecklistStep
-          title={copy.emergencyTitle}
-          body={copy.emergencyBody}
-          done={emergencyDone}
-          doneLabel={copy.emergencyDone}
-          doneBadge={copy.doneBadge}
-          href={shopPath(shopSlug, "settings", "emergency-reference")}
-          actionLabel={copy.emergencyAction}
-          primary={nextStep === "emergency"}
-        />
-        <ChecklistStep
-          title={tripStep.title}
-          body={tripStep.body}
-          done={tripDone}
-          doneLabel={copy.tripDone}
-          doneBadge={copy.doneBadge}
-          href={tripStep.href}
-          actionLabel={tripStep.action}
-          primary={nextStep === "trip"}
-        />
+        {beforeSchedule.map(stepRow)}
         <LedgerRow
           trailing={
             <Copyable
               layout="inline"
               flush
               value={scheduleUrl}
-              copyLabel={copy.scheduleCopy}
-              copiedLabel={copy.scheduleCopied}
-              failedLabel={copy.scheduleCopyFailed}
+              copyLabel={t("shopHome.firstRun.scheduleCopy")}
+              copiedLabel={t("words.did.copied")}
+              failedLabel={t("shopHome.firstRun.scheduleCopyFailed")}
             />
           }
         >
           <div className="min-w-0">
-            <p className="font-medium">{copy.scheduleTitle}</p>
-            <p className="mt-0.5 text-sm text-muted">{copy.scheduleBody}</p>
+            <p className="font-medium">{t("shopHome.firstRun.scheduleTitle")}</p>
+            <p className="mt-0.5 text-sm text-muted">{t("shopHome.firstRun.scheduleBody")}</p>
             <a
               href={scheduleUrl}
               target="_blank"
@@ -390,44 +146,25 @@ export function FirstRunChecklist({
             </a>
           </div>
         </LedgerRow>
-        <ChecklistStep
-          title={copy.diversTitle}
-          body={copy.diversBody}
-          done={diversDone}
-          doneLabel={copy.diversDone}
-          doneBadge={copy.doneBadge}
-          href={importHref}
-          actionLabel={copy.diversAction}
-          primary={nextStep === "divers"}
-        />
-        <ChecklistStep
-          title={copy.teamTitle}
-          body={copy.teamBody}
-          done={teamDone}
-          doneLabel={copy.teamDone}
-          doneBadge={copy.doneBadge}
-          href={shopPath(shopSlug, "settings", "team")}
-          actionLabel={copy.teamAction}
-          primary={nextStep === "team"}
-        />
+        {afterSchedule.map(stepRow)}
         <LedgerRow
           trailing={
             stripeDone ? (
-              <SettledCheck settled label={copy.doneBadge} />
+              <SettledCheck settled label={doneBadge} />
             ) : (
               <a
                 href={`/shop/${shopSlug}/settings/connect`}
                 className={`${tapTargetLinkClass} hover:underline`}
               >
-                <StepDoorLabel label={copy.stripeAction} />
+                <StepDoorLabel label={t("shopHome.firstRun.stripeAction")} />
               </a>
             )
           }
         >
           <div className="min-w-0">
-            <p className="font-medium">{copy.stripeTitle}</p>
+            <p className="font-medium">{t("shopHome.firstRun.stripeTitle")}</p>
             <p className="mt-0.5 text-sm text-muted">
-              {stripeDone ? copy.stripeDone : copy.stripeBody}
+              {stripeDone ? t("shopHome.firstRun.stripeDone") : t("shopHome.firstRun.stripeBody")}
             </p>
           </div>
         </LedgerRow>
@@ -435,10 +172,10 @@ export function FirstRunChecklist({
       {hideAction ? (
         <form action={hideAction} className="mt-2 flex justify-end">
           <SubmitButton
-            pendingLabel={copy.hide}
+            pendingLabel={t("shopHome.firstRun.hide")}
             className={buttonClass({ size: "sm", variant: "ghost" })}
           >
-            {copy.hide}
+            {t("shopHome.firstRun.hide")}
           </SubmitButton>
         </form>
       ) : null}

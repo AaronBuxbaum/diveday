@@ -29,7 +29,6 @@ import { WorkOrdersGroup } from "./WorkOrdersGroup";
 /**
  * **The diver's file**: every group on the record between the masthead and the story, as one list.
  */
-// length-ok: over the limit when the rule was set
 export function DiverFile({
   diver,
   shop,
@@ -77,47 +76,38 @@ export function DiverFile({
   computerDiveCount: number;
   creditGroup: ReactNode;
 }) {
+  const on = { personId, locale, t, timezone: shop.timezone };
   return (
     <div>
       <WaiverGroup
+        {...on}
         diver={diver}
         shopSlug={shopSlug}
-        personId={personId}
-        locale={locale}
-        t={t}
-        timezone={shop.timezone}
         canOpenClearance={gates.canOpenClearance}
         status={noticeForForm(notice, "waiver")}
         gap={gaps.file.waiver}
       />
       <CertificationsGroup
+        {...on}
         diver={diver}
         shop={shop}
         shopSlug={shopSlug}
-        personId={personId}
-        locale={locale}
-        t={t}
         status={statuses.cards}
         gap={gaps.file.certification}
         canAssist={gear.canAssist}
       />
       <LastDiveGroup
+        {...on}
         diver={diver}
         known={lastDive}
-        personId={personId}
         today={calendarDateInTimezone(now, shop.timezone)}
         timezoneDay={(date) => calendarDateInTimezone(date, shop.timezone)}
-        locale={locale}
-        t={t}
         removed={removed}
         status={noticeForForm(notice, "last-dive")}
       />
       <DiverDetailsGroup
+        {...on}
         diver={diver}
-        personId={personId}
-        t={t}
-        locale={locale}
-        timezone={shop.timezone}
         country={shop.addressCountry}
         status={statuses.details}
         gap={gaps.file.contact}
@@ -127,78 +117,69 @@ export function DiverFile({
         open={edit === "1" || statuses.details?.tone === "danger"}
       />
       <ConversationWithAssists
+        {...on}
         entries={thread}
         diverName={diver.person.fullName}
-        personId={personId}
-        locale={locale}
-        timezone={shop.timezone}
         now={now}
         // `removed` alone, never `removed || anonymizedAt`: the CHECK
         // `people_anonymized_stays_removed` makes an anonymized person removed
         // by construction, so the second term could never add a case.
         removed={removed}
-        t={t}
         status={noticeForForm(notice, "reply")}
       />
       <SentMessagesSection messages={sent} locale={locale} timezone={shop.timezone} t={t} />
       <GearAndSizes
+        {...on}
         diver={diver}
         shopSlug={shopSlug}
-        personId={personId}
         rentalItems={shop.rentalItems}
         counterRentals={gear.counterRentals}
         rentGearHref={gear.hasFleet ? counterRentalFormPath(shopSlug, { personId }) : undefined}
         canOverride={gates.canOverrideFit}
-        locale={locale}
-        t={t}
         status={noticeForForm(notice, "fit")}
         canAssist={gear.canAssist}
       />
       {creditGroup}
       <WorkOrdersGroup
+        {...on}
         shopSlug={shop.slug}
-        timezone={shop.timezone}
-        personId={personId}
         gear={gear}
-        locale={locale}
-        t={t}
         status={noticeForForm(notice, "work-orders")}
       />
       {!removed && shop.computerDivesEnabled ? (
-        <DiverFileGroupDisclosure
-          id="computer-dives"
-          label={t("computerDives.title")}
-          summary={
-            computerDiveCount > 0
-              ? t("divers.file.computerDiveCount", { count: computerDiveCount })
-              : t("divers.file.noneOnFile")
-          }
-        >
-          <Link
-            href={`/shop/${shopSlug}/divers/${personId}/computer-dives`}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
-          >
-            {t("computerDives.title")}
-          </Link>
-        </DiverFileGroupDisclosure>
+        <ComputerDivesDoor {...{ shopSlug, personId, t }} count={computerDiveCount} />
       ) : null}
-      <DiverNotesSection
-        notes={notes}
-        shopSlug={shopSlug}
-        personId={personId}
-        locale={locale}
-        timezone={shop.timezone}
-        t={t}
-        status={statuses.notes}
-      />
-      <ActivitySection
-        page={activityPage}
-        shopSlug={shopSlug}
-        personId={personId}
-        locale={locale}
-        timezone={shop.timezone}
-        t={t}
-      />
+      <DiverNotesSection {...on} notes={notes} shopSlug={shopSlug} status={statuses.notes} />
+      <ActivitySection {...on} page={activityPage} shopSlug={shopSlug} />
     </div>
+  );
+}
+
+function ComputerDivesDoor({
+  shopSlug,
+  personId,
+  count,
+  t,
+}: {
+  shopSlug: string;
+  personId: string;
+  count: number;
+  t: StaffTranslator;
+}) {
+  return (
+    <DiverFileGroupDisclosure
+      id="computer-dives"
+      label={t("computerDives.title")}
+      summary={
+        count > 0 ? t("divers.file.computerDiveCount", { count }) : t("divers.file.noneOnFile")
+      }
+    >
+      <Link
+        href={`/shop/${shopSlug}/divers/${personId}/computer-dives`}
+        className={buttonClass({ variant: "secondary", size: "sm" })}
+      >
+        {t("computerDives.title")}
+      </Link>
+    </DiverFileGroupDisclosure>
   );
 }

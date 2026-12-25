@@ -1,31 +1,26 @@
 "use client";
 
-import { type InputEvent, useEffect, useRef } from "react";
+import { type InputEvent, useRef } from "react";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import { useHydrated } from "@/components/use-hydrated";
+import { useOnArrival } from "@/components/use-on-arrival";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SHOP_MAIN_ID } from "../RouteFocus";
 
 /**
  * **Today's arrival lookup**: "which boat is this diver on?", for the staffer at the desk with
  * somebody in front of them and no idea which departure they booked.
  */
-export function ArrivalSearch({
-  query,
-  copy,
-}: {
-  query: string;
-  // copy-type-ok: there when the rule was set
-  copy: { label: string; placeholder: string };
-}) {
+export function ArrivalSearch({ query }: { query: string }) {
+  const t = useStaffTranslations();
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const search = useDebouncedCall(300);
   const hydrated = useHydrated();
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
+  useOnArrival(() => {
     const active = document.activeElement;
     const initialFocus =
       active === document.body ||
@@ -39,7 +34,7 @@ export function ArrivalSearch({
     ) {
       searchRef.current?.focus({ preventScroll: true });
     }
-  }, []);
+  });
 
   /** Apply after a short pause, so a typed no-match never leaves stale results on screen. */
   function applySearchOnInput(event: InputEvent<HTMLInputElement>) {
@@ -61,9 +56,9 @@ export function ArrivalSearch({
         ref={searchRef}
         id="arrival-search"
         name="q"
-        label={copy.label}
+        label={t("shopHome.arrivals.label")}
         defaultValue={query}
-        placeholder={copy.placeholder}
+        placeholder={t("shopHome.arrivals.placeholder")}
         onInput={applySearchOnInput}
         // The e2e suite waits on this before relying on clear-to-apply — the
         // deterministic signal that the handler above is live.

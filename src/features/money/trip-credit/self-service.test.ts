@@ -5,7 +5,8 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { bookings } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { countQueries } from "@/test/query-count";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { tripCreditBookingOptions } from "./options";
 import { redeemOwnTripCredit } from "./self-service";
@@ -168,4 +169,28 @@ it("refuses an undelivered, revoked, or held link without spending credit", asyn
   await revokeBookingCapabilities(f.db, { shopId: f.shop.id, bookingId: f.booking.id });
   expect(await spend(delivered.token)).toMatchObject({ ok: false });
   expect((await readTripCredit(f.db, f.shop.id, f.diver.id, "usd")).balanceCents).toBe(10_000);
+});
+
+it("holds every link of the seat while it spends credit through one of them", async () => {
+  const f = await tripCreditTestFixture(await unseededTestDb());
+  await grantTripCredit(f.db, f.grant);
+  const link = await issueBookingCapability(f.db, {
+    shopId: f.shop.id,
+    bookingId: f.booking.id,
+    purpose: "readiness",
+    delivered: true,
+  });
+  if (!link) throw new Error("missing delivered link");
+  const log = countQueries(f.db);
+  expect(
+    await redeemOwnTripCredit(log.db, {
+      token: link.token,
+      attemptId: randomUUID(),
+      currency: "usd",
+      expectedFareCents: 10_000,
+    }),
+  ).toMatchObject({ ok: true });
+  expect(log.statements).toContainEqual(
+    expect.stringMatching(/from "booking_capabilities" .*"booking_id" = \$\d+\)+ for update$/),
+  );
 });

@@ -6,26 +6,15 @@ import { resendConfirmationAction } from "@/app/actions/notifications";
 import { ActionResultNotice } from "@/app/shop/[shopSlug]/_components/today/ActionResultNotice";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
-export type ResendConfirmationCopy = {
-  // copy-type-ok: there when the rule was set
-  resending: string;
-  // copy-type-ok: there when the rule was set
-  confirmationResent: string;
-  /** The same, for a batched row that resent several. */
-  // copy-type-ok: there when the rule was set
-  confirmationsResent: string;
-  errors: {
-    // copy-type-ok: there when the rule was set
-    invalid: string;
-    // copy-type-ok: there when the rule was set
-    noEmail: string;
-    // copy-type-ok: there when the rule was set
-    notConfigured: string;
-    // copy-type-ok: there when the rule was set
-    failed: string;
-  };
-};
+/** A resend that could not go out, by why. */
+const ERROR_KEYS = {
+  invalid: "today.resendConfirmation.errors.invalid",
+  no_email: "today.resendConfirmation.errors.noEmail",
+  not_configured: "today.resendConfirmation.errors.notConfigured",
+  failed: "today.resendConfirmation.errors.failed",
+} as const;
 
 /**
  * One-tap re-send of a failed booking confirmation on the Today queue. Falls back to a plain form
@@ -34,20 +23,13 @@ export type ResendConfirmationCopy = {
 export function ResendConfirmationControl({
   bookingIds,
   label,
-  copy,
 }: {
   /** One booking, or every one a batched row stands for. */
   bookingIds: readonly string[];
   label: string;
-  copy: ResendConfirmationCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(resendConfirmationAction, IDLE_RESEND_STATE);
-  const errorCopy = {
-    invalid: copy.errors.invalid,
-    no_email: copy.errors.noEmail,
-    not_configured: copy.errors.notConfigured,
-    failed: copy.errors.failed,
-  } as const;
 
   return (
     <div className="sm:text-end">
@@ -56,7 +38,7 @@ export function ResendConfirmationControl({
           <input key={id} type="hidden" name="bookingId" value={id} />
         ))}
         <SubmitButton
-          pendingLabel={copy.resending}
+          pendingLabel={t("today.resendConfirmation.resending")}
           className={buttonClass({
             variant: "secondary",
             size: "sm",
@@ -68,8 +50,12 @@ export function ResendConfirmationControl({
       </form>
       <ActionResultNotice
         status={state.status}
-        sentMessage={bookingIds.length > 1 ? copy.confirmationsResent : copy.confirmationResent}
-        errorMessage={state.status === "error" ? errorCopy[state.reason] : undefined}
+        sentMessage={t(
+          bookingIds.length > 1
+            ? "today.resendConfirmation.confirmationsResent"
+            : "today.resendConfirmation.confirmationResent",
+        )}
+        errorMessage={state.status === "error" ? t(ERROR_KEYS[state.reason]) : undefined}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import { recordTripActivity } from "@/db/platform/operations";
 import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { createBookingRecord, openPartyTripGate } from "./seat-write";
@@ -40,7 +41,8 @@ export async function createBookingParty(
   requests: BookingRequest[],
   options: { holdUntil?: Date } = {},
 ): Promise<BookingPartyOutcome> {
-  if (requests.length === 0) return { ok: false, reason: "trip_unavailable", failedIndex: -1 };
+  const [lead] = requests;
+  if (!lead) return { ok: false, reason: "trip_unavailable", failedIndex: -1 };
   return db
     .transaction(async (tx) => {
       const created: Array<{
@@ -54,16 +56,15 @@ export async function createBookingParty(
       // A party is one departure's seats: a seat naming another shop's or
       // another departure is refused, and a group hold (one deadline over one
       // departure) has no member to point at.
-      const [lead] = requests;
       const stray = requests.findIndex(
-        (request) => request.shopId !== lead?.shopId || request.tripId !== lead?.tripId,
+        (request) => request.shopId !== lead.shopId || request.tripId !== lead.tripId,
       );
       if (stray >= 0)
         throw new PartyBookingError(
           { ok: false, reason: "trip_unavailable" },
           options.holdUntil ? -1 : stray,
         );
-      const gate = await openPartyTripGate(tx, requests);
+      const gate = await openPartyTripGate(tx, lead);
       for (const [index, request] of requests.entries()) {
         const outcome = await createBookingRecord(tx, request, pending, gate ?? undefined);
         if (!outcome.ok) throw new PartyBookingError(outcome, index);
@@ -73,30 +74,21 @@ export async function createBookingParty(
         created.push(outcome);
       }
       if (options.holdUntil) {
-        const first = requests[0];
-        if (
-          !first ||
-          requests.length < 2 ||
-          requests.some(
-            (request) =>
-              request.actor !== "public" ||
-              request.shopId !== first.shopId ||
-              request.tripId !== first.tripId,
-          )
-        )
+        if (requests.length < 2 || requests.some((request) => request.actor !== "public"))
           throw new PartyBookingError({ ok: false, reason: "trip_unavailable" }, -1);
-        const [trip] = await tx
+        const departure = await tx
           .select({ startsAt: trips.startsAt })
           .from(trips)
-          .where(and(eq(trips.id, first.tripId), eq(trips.shopId, first.shopId)));
-        const until = trip ? groupHoldDeadline(nowDate(), trip.startsAt, options.holdUntil) : null;
+          .where(and(eq(trips.id, lead.tripId), eq(trips.shopId, lead.shopId)));
+        const { startsAt } = firstRow(departure, "the departure these seats were just written on");
+        const until = groupHoldDeadline(nowDate(), startsAt, options.holdUntil);
         if (!until) throw new PartyBookingError({ ok: false, reason: "trip_unavailable" }, -1);
         await tx
           .update(bookings)
           .set({ groupHoldUntil: until, groupHoldExpiredAt: null })
           .where(
             and(
-              eq(bookings.shopId, first.shopId),
+              eq(bookings.shopId, lead.shopId),
               inArray(
                 bookings.id,
                 created.map((seat) => seat.bookingId),
@@ -309,12 +301,11 @@ async function flushDeclarations(tx: DbExecutor, pending: PendingDeclaration[]):
   // concurrent submission agrees on the sequence, and a collation that depends
   // on the reader's locale is the one thing that could make two of them
   // disagree about the same pair of ids.
-  const ordered = [...pending].sort((a, b) =>
-    a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0,
-  );
+  const byPerson = new Map(pending.map((entry) => [entry.personId, entry]));
   // Sequential on purpose: a drizzle transaction is one checked-out client, so
   // a fan-out here would be queued rather than parallel (`check:db-concurrency`).
-  for (const entry of ordered) {
+  for (const personId of [...byPerson.keys()].sort()) {
+    const entry = mustExist(byPerson.get(personId), "the declaration queued for this diver");
     await persistDeclaration(tx, entry.req, entry.personId, entry.identityUnconfirmed);
   }
 }
@@ -345,11 +336,10 @@ async function persistDeclaration(
 ): Promise<void> {
   const declared = req.declared;
   if (!declared || identityUnconfirmed) return;
-  if (!declared.level && !declared.nitrox && !declared.noCertification) return;
   await recordSelfDeclaredCards(tx, {
     shopId: req.shopId,
     personId,
-    level: declared.level ?? undefined,
+    level: declared.level,
     agency: declared.agency,
     identifier: declared.identifier,
     nitrox: declared.nitrox,

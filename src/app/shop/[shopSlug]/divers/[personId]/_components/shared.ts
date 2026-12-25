@@ -1,4 +1,3 @@
-import type { CertificationAgency } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import {
@@ -20,23 +19,6 @@ export type Shop = NonNullable<Awaited<ReturnType<typeof getShopById>>>;
 export type UpcomingTrip = Awaited<
   ReturnType<typeof pagedUpcomingTripsWithCounts>
 >["trips"][number];
-
-/** Every value resolves to a `StaffMessageKey`, not a rendered word — see `divers.shared.*`. */
-export const AGENCY_KEYS: Record<CertificationAgency, StaffMessageKey> = {
-  padi: "divers.shared.agencies.padi",
-  ssi: "divers.shared.agencies.ssi",
-  naui: "divers.shared.agencies.naui",
-  sdi: "divers.shared.agencies.sdi",
-  tdi: "divers.shared.agencies.tdi",
-  cmas: "divers.shared.agencies.cmas",
-  raid: "divers.shared.agencies.raid",
-  gue: "divers.shared.agencies.gue",
-  bsac: "divers.shared.agencies.bsac",
-  nss_cds: "divers.shared.agencies.nss_cds",
-  nacd: "divers.shared.agencies.nacd",
-  iantd: "divers.shared.agencies.iantd",
-  other: "divers.shared.agencies.other",
-};
 
 /**
  * The one status word a booking's money wears: the order's if an order exists

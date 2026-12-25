@@ -31,6 +31,7 @@ import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/paymen
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import { discountOffCents, type PromoDiscount, promoDiscountOf } from "@/lib/money/promo-codes";
 import { log } from "@/lib/platform/log";
+import { mustExist, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { latestCheckoutForBookingIds } from "./reads";
@@ -126,11 +127,13 @@ const NO_CHARGE = { amountCents: 0, isDeposit: false, balanceDueCents: 0 } as co
 type CheckoutSeat = Awaited<ReturnType<typeof checkoutSeats>>[number];
 type SeatCharges = Map<string, ReturnType<typeof seatCheckoutCharge>>;
 
-async function uncoveredTripCents(
+type TripAsk = { cents: number; isDeposit: boolean };
+
+async function tripAsks(
   db: AppDb,
   input: Pick<StartCheckoutInput, "shopId" | "bookingIds">,
   seats: { rows: CheckoutSeat[]; charges: SeatCharges; plannedDives: number },
-): Promise<Map<string, number>> {
+): Promise<Map<string, TripAsk>> {
   const consumedByBooking = await countConsumedEntitlementsForBookings(
     db,
     input.shopId,
@@ -142,8 +145,8 @@ async function uncoveredTripCents(
       // Only a diver's seat ever consumes a prepaid dive (`settlePackageCoverage`).
       const consumed = consumedByBooking.get(row.id) ?? 0;
       const uncovered = Math.max(0, seats.plannedDives - consumed);
-      const tripCents = Math.ceil((seatCharge.amountCents * uncovered) / seats.plannedDives);
-      return [row.id, tripCents] as const;
+      const cents = Math.ceil((seatCharge.amountCents * uncovered) / seats.plannedDives);
+      return [row.id, { cents, isDeposit: seatCharge.isDeposit }] as const;
     }),
   );
 }
@@ -166,9 +169,9 @@ async function anySeatAlreadySettled(
   return settledRows.length > 0;
 }
 
-function promoToApply(input: StartCheckoutInput) {
+function promoToApply(input: StartCheckoutInput, promotionCode: string | undefined) {
   // The promo actually applied, gated on `promotionCode` (PAY-M3); trip deal first; a check keeps them exclusive.
-  const resolvedPromo = input.promotionCode
+  const resolvedPromo = promotionCode
     ? input.tripPromo
       ? ({ source: "trip", ...input.tripPromo } as const)
       : input.shopPromo
@@ -197,16 +200,11 @@ type TripLine = {
 
 // One Stripe line per (amount, kind of seat, deposit-or-fare): two divers at
 // the same figure share a line, a snorkeler at the same figure does not.
-function groupTripLines(
-  rows: CheckoutSeat[],
-  tripCentsByBooking: Map<string, number>,
-  seatCharges: SeatCharges,
-): TripLine[] {
+function groupTripLines(rows: CheckoutSeat[], tripAskOf: Map<string, TripAsk>): TripLine[] {
   const tripLines = new Map<string, TripLine>();
   for (const row of rows) {
-    const cents = tripCentsByBooking.get(row.id) ?? 0;
+    const { cents, isDeposit } = mustExist(tripAskOf.get(row.id), "this seat's price");
     if (cents <= 0) continue;
-    const isDeposit = (seatCharges.get(row.id) ?? NO_CHARGE).isDeposit;
     const key = `${cents}:${row.participantType}:${isDeposit}`;
     const line = tripLines.get(key);
     if (line) line.quantity += 1;
@@ -408,7 +406,7 @@ export async function startBookingCheckout(
   const currency = await getShopCurrency(db, input.shopId);
   const tax = await getShopTax(db, input.shopId);
 
-  const tripCentsByBooking = await uncoveredTripCents(db, input, {
+  const tripAskOf = await tripAsks(db, input, {
     rows: bookingRows,
     charges: seatCharges,
     plannedDives: tripRow.trip.plannedDives,
@@ -421,16 +419,17 @@ export async function startBookingCheckout(
   const gearCentsByBooking = new Map(gearLines.map((line) => [line.bookingId, line.amountCents]));
   const gearTotalCents = gearLines.reduce((sum, line) => sum + line.amountCents, 0);
 
-  const appliedPromo = promoToApply(input);
-
   const passThroughCents = passThroughTotalCents(passThroughFee, input.bookingIds.length);
   const totalCents =
-    [...tripCentsByBooking.values()].reduce((sum, cents) => sum + cents, 0) +
+    [...tripAskOf.values()].reduce((sum, { cents }) => sum + cents, 0) +
     gearTotalCents +
     passThroughCents;
   if (totalCents === 0) return { ok: false, reason: "already_paid" };
   // Everything but the third-party fee, which no promotion may touch.
   const discountableCents = totalCents - passThroughCents;
+  const promotionCode = discountableCents === 0 ? undefined : input.promotionCode;
+  const appliedPromo = promoToApply(input, promotionCode);
+
   // What this attempt's discount is worth, as the two snapshot columns hold
   // it: a percent as itself, a fixed amount as the minor units it actually
   // takes off — capped at the discountable lines, so it never exceeds them.
@@ -438,7 +437,7 @@ export async function startBookingCheckout(
     appliedPromo?.promoDiscount ?? null,
     discountableCents,
   );
-  const tripLines = groupTripLines(bookingRows, tripCentsByBooking, seatCharges);
+  const tripLines = groupTripLines(bookingRows, tripAskOf);
 
   const reusable = await reusableCheckout(db, input, {
     amountPerDiverCents,
@@ -446,9 +445,7 @@ export async function startBookingCheckout(
     isDeposit: charge.isDeposit,
     ...tax,
     passThroughCents,
-    appliedDiscountPercent,
-    appliedDiscountCents,
-    promoResolved: input.promotionCode !== undefined,
+    promo: promotionCode ? { appliedDiscountPercent, appliedDiscountCents } : undefined,
   });
   if (reusable) return { ok: true, checkout: reusable, reused: true };
 
@@ -459,7 +456,7 @@ export async function startBookingCheckout(
   const { intentId } = claim;
 
   // A promotion never discounts the pass-through fee: computed here as a fixed amount over the discountable lines.
-  const guardsPassThrough = passThroughCents > 0 && discountableCents > 0;
+  const guardsPassThrough = passThroughCents !== 0;
   // The local ledger owns a capped code's uses on every path: reserve one under the code's lock before Stripe
   // (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
@@ -500,7 +497,7 @@ export async function startBookingCheckout(
       expiresAt: cappedSessionExpiresAt,
       // One or the other, never both: Stripe reads a session's `discounts` as a
       // list and would happily apply two.
-      promotionCode: promotionCouponId ? undefined : input.promotionCode,
+      promotionCode: promotionCouponId ? undefined : promotionCode,
       ...tax,
     },
     quote: {
@@ -513,15 +510,15 @@ export async function startBookingCheckout(
       // One deal is ever recorded: if a trip deal is what Stripe applied,
       // the shop-wide code was not spent and has no redemption to record
       // against it.
-      dealId: appliedPromo?.source === "trip" ? appliedPromo.id : (input.shopPromo?.id ?? null),
-      promoCode: appliedPromo?.code ?? input.shopPromo?.code ?? null,
+      dealId: orNull(appliedPromo?.id),
+      promoCode: orNull(appliedPromo?.code),
       appliedDiscountPercent,
       appliedDiscountCents,
       discountOffCents: discountOff,
     },
     seats: input.bookingIds.map((bookingId) => ({
       bookingId,
-      tripCents: tripCentsByBooking.get(bookingId) ?? 0,
+      tripCents: mustExist(tripAskOf.get(bookingId), "this seat's price").cents,
       gearCents: gearCentsByBooking.get(bookingId) ?? 0,
       passThroughCents: passThroughFee?.amountCents ?? 0,
     })),
@@ -533,11 +530,11 @@ function discountSnapshot(discount: PromoDiscount | null, discountableCents: num
   return {
     appliedDiscountPercent: discount?.kind === "percent" ? discount.percent : null,
     appliedDiscountCents:
-      discount?.kind === "amount" ? discountOffCents(discountableCents, discount) || null : null,
+      discount?.kind === "amount" ? discountOffCents(discountableCents, discount) : null,
   };
 }
 
 /** What the promotion takes off `base`, or null. */
 function takenOff(discount: PromoDiscount | null, base: number): number | null {
-  return discount ? discountOffCents(base, discount) || null : null;
+  return discount ? discountOffCents(base, discount) : null;
 }

@@ -27,6 +27,7 @@ import {
 } from "@/lib/bookings/participant-types";
 import { toEmailOrNull } from "@/lib/people/email";
 import { personNamesMatch } from "@/lib/people/person-name";
+import { firstRow, mustExist, mustSucceed } from "@/lib/platform/must-exist";
 import { partnerReferralSlug } from "@/lib/public-site/referrals";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
@@ -135,12 +136,10 @@ async function readTripOccupancy(tx: DbExecutor, trip: typeof tripsWithDeleted.$
 /** Lock the party's departure and read what every seat is measured against; null when missing. */
 export async function openPartyTripGate(
   tx: DbExecutor,
-  requests: BookingRequest[],
+  lead: BookingRequest,
 ): Promise<PartyTripGate | null> {
-  const first = requests[0];
-  if (!first) return null;
   await boundLockWaits(tx);
-  const trip = await lockTripForSeat(tx, first);
+  const trip = await lockTripForSeat(tx, lead);
   if (!trip) return null;
   const held = await readTripOccupancy(tx, trip);
   const capacity = await sellableCapacity(tx, trip);
@@ -200,8 +199,7 @@ export async function createBookingRecord(
 
   const resolved = await resolveBookingPerson(tx, req);
   if (!resolved.ok) return resolved;
-  let { person, identityUnconfirmed, identityClaim } = resolved;
-  const { pendingInsert } = resolved;
+  const { person: known, pendingInsert, identityUnconfirmed, identityClaim } = resolved;
 
   // `seatHeld`: an absent seat is the shop's to resell. Both limits read under the trip lock, never pre-checked
   // (ADR 20261007-participant-types): every body against the boat, divers against `diver_capacity`, all capped by
@@ -219,7 +217,7 @@ export async function createBookingRecord(
   const courseRefusal = await courseSeatRefusal(tx, {
     trip,
     actor: req.actor,
-    personId: person?.id,
+    personId: known?.id,
     student: isDiver(participantType),
     studentsHeld: held.divers,
     session: gate?.courseSession,
@@ -232,7 +230,7 @@ export async function createBookingRecord(
   const admission = await tripAdmissionFor(tx, {
     shopId: req.shopId,
     trip,
-    person,
+    person: known,
     identityUnconfirmed,
     declared: req.declared,
     participantType,
@@ -245,18 +243,9 @@ export async function createBookingRecord(
 
   // A seat with no email of its own inserts a fresh person (`noEmailPersonRow`),
   // which this booking then stamps as its own.
-  let madeByThisSeat = false;
-  let deliveryEmail: string | null = null;
-  if (!person && pendingInsert) {
-    ({
-      person,
-      addressless: madeByThisSeat,
-      deliveryEmail,
-    } = await writeWalkIn(tx, req, pendingInsert));
-  }
-  // Only reachable on the identity path if the row vanished mid-transaction;
-  // the walk-in path always has a pendingInsert. Guards the non-null uses below.
-  if (!person) return { ok: false, reason: "person_not_found" };
+  const { person, addressless, deliveryEmail } = known
+    ? { person: known, addressless: false, deliveryEmail: null }
+    : await writeWalkIn(tx, req, mustExist(pendingInsert, "the new diver's details"));
 
   const outcome = await writeSeat(tx, {
     req,
@@ -278,7 +267,7 @@ export async function createBookingRecord(
       bookingId: outcome.bookingId,
       partySize: dateOffer.partySize,
     });
-    if (!linked) throw new Error("locked date request offer could not accept its booking");
+    mustSucceed(linked, "the locked date request offer to take its seat");
     dateRequestPartyComplete = await completeDateRequestOfferParty(tx, {
       shopId: req.shopId,
       requestId: dateOffer.requestId,
@@ -287,7 +276,7 @@ export async function createBookingRecord(
       now: nowDate(),
     });
   }
-  if (madeByThisSeat && outcome.ok) {
+  if (addressless && outcome.ok) {
     await tx
       .update(peopleWithRemoved)
       .set({ createdByBookingId: outcome.bookingId })
@@ -472,7 +461,7 @@ async function reopenSeat(
 async function insertSeat(tx: DbExecutor, input: SeatWrite): Promise<BookingOutcome> {
   const { req, trip, person, participantType, identityUnconfirmed, identityClaim } = input;
   const partyColumns = partySeatColumns(input.gate, req);
-  const [created] = await tx
+  const inserted = await tx
     .insert(bookings)
     .values({
       shopId: req.shopId,
@@ -494,7 +483,7 @@ async function insertSeat(tx: DbExecutor, input: SeatWrite): Promise<BookingOutc
       createdAt: nowDate(),
     })
     .returning();
-  if (!created) throw new Error("createBooking: booking insert returned no row");
+  const created = firstRow(inserted, "the seat just written");
   input.pending.push({ req, personId: person.id, identityUnconfirmed });
   if (input.gate) {
     input.gate.held = {
