@@ -429,6 +429,11 @@ describe("returnedCents", () => {
     orderId: null,
     sourceHeldCents: 0,
   });
+  const cash = (status: Entry["status"], sourceHeldCents: number): Entry => ({
+    ...decided(status),
+    sourceKind: "hand",
+    sourceHeldCents,
+  });
   const refund = { operation: "cancellation_refund" } as const;
   const deposit = checkout("deposit", 3_000, { status: "deposit_paid" });
   const balance = checkout("balance", 7_000, {});
@@ -462,6 +467,11 @@ describe("returnedCents", () => {
       [balance, checkout("balance", 0, { operation })],
       7_000,
     ]),
+    [
+      "counts the part of the cash staff hand back",
+      [cash("paid", 5_000), cash("partly_refunded", 2_000)],
+      3_000,
+    ],
     [
       "counts all the seat held when staff hand it back",
       [deposit, balance, decided("refunded")],

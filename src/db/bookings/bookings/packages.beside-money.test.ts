@@ -193,6 +193,17 @@ describe("package dives and a refunded seat", () => {
     );
   });
 
+  it("names the invoice that still holds part of the gear money", async () => {
+    const { world, payment } = await gearPaidUnderThePackage();
+    await world.refundGear(ctx.db, 1_000);
+    expect(await payment()).toMatchObject({
+      status: "partly_refunded",
+      amountCents: GEAR_CENTS - 1_000,
+      provider: "stripe",
+    });
+    expect(await paymentBlockers(world)).toEqual([]);
+  });
+
   it("holds the gear money again when its refund fails, and still boards", async () => {
     const { world, seat, payment } = await gearRefundedUnderThePackage();
     await world.gearRefundFailed(ctx.db);

@@ -172,15 +172,18 @@ describe("an old refund that fails after the rest went back to the card", () => 
   });
 });
 
-it("does not read a fare handed back by hand under gear paid for the new booking", async () => {
-  const world = await openMoneyWorld(ctx, { seats: ["ana"] });
-  await world.payOnline(ctx.db, "balance", REST_CENTS);
-  await world.cancel(ctx.db, "ana", () => "refused");
-  await world.returnAfterCancel(ctx.db, "ana");
-  await world.restore(ctx.db, "ana");
-  await world.payForGear(ctx.db);
-  expect(await paymentBlockers(world)).toEqual(["payment_due"]);
-});
+it.each(["balance", "invoice"] as const)(
+  "does not read a fare from the %s, handed back by hand, under gear paid for the new booking",
+  async (name) => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.payOnline(ctx.db, name, REST_CENTS);
+    await world.cancel(ctx.db, "ana", () => "refused");
+    await world.returnAfterCancel(ctx.db, "ana");
+    await world.restore(ctx.db, "ana");
+    await world.payForGear(ctx.db);
+    expect(await paymentBlockers(world)).toEqual(["payment_due"]);
+  },
+);
 
 describe("a shared deposit paid after one diver's cash was handed back", () => {
   it.each([
