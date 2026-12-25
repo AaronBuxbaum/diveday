@@ -11,7 +11,8 @@ type SelectProps = Omit<ComponentProps<"select">, "multiple" | "value" | "defaul
  * A `<select>` that still shows its own choice after a form action. React resets the form when the
  * action ends, and a native reset returns to the `selected` attribute, which React writes once: a
  * raw select falls back to its first option, or to the value it had before the save. A choice made
- * before hydration stands, as it does in a raw select.
+ * before hydration stands, and a holder hears of it. A choice withdrawn from the list gives way to
+ * the default, where a browser would move to the next one.
  */
 export function Select({ ref, children, ...props }: SelectProps) {
   const element = useRef<HTMLSelectElement>(null);
@@ -19,25 +20,40 @@ export function Select({ ref, children, ...props }: SelectProps) {
     if (!element.current) throw new Error("the select is mounted with its ref");
     return element.current;
   });
-  const drawn = useRef(false);
-  const { value, defaultValue } = props;
+  const lastShown = useRef<string | null>(null);
+  const { value, defaultValue, onChange } = props;
   useLayoutEffect(() => {
     const select = element.current;
     if (!select) return;
-    const chosen = (value ?? defaultValue)?.toString();
-    if (chosen === undefined) return;
     const options = [...select.options];
+    const offers = (answer: string) => options.some((option) => option.value === answer);
+    const start = (options.find((option) => option.defaultSelected) ?? options[0])?.value;
+    const chosen = (value ?? defaultValue)?.toString() ?? start;
+    if (chosen === undefined) return;
     const shown = select.value;
-    const untouched =
-      shown === (options.find((option) => option.defaultSelected) ?? options[0])?.value;
-    for (const option of options) option.defaultSelected = option.value === chosen;
-    const held = value !== undefined && drawn.current;
-    drawn.current = true;
-    const wanted = held || untouched ? chosen : shown;
-    if (options.some((option) => option.value === wanted)) select.value = wanted;
+    const waking = lastShown.current === null;
+    const withdrawn = lastShown.current !== null && !offers(lastShown.current);
+    if (value !== undefined || defaultValue !== undefined) {
+      for (const option of options) option.defaultSelected = option.value === chosen;
+    }
+    const keepsPick = value === undefined ? shown !== start && !withdrawn : waking;
+    const wanted = keepsPick ? shown : chosen;
+    if (offers(wanted)) select.value = wanted;
+    else if (withdrawn && start !== undefined) select.value = start;
+    lastShown.current = select.value;
+    if (waking && value !== undefined && offers(chosen) && shown !== chosen) {
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
   return (
-    <select ref={element} {...props}>
+    <select
+      ref={element}
+      {...props}
+      onChange={(event) => {
+        lastShown.current = event.currentTarget.value;
+        onChange?.(event);
+      }}
+    >
       {children}
     </select>
   );

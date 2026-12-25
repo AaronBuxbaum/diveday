@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, useRef } from "react";
-import { Field } from "@/components/ui/form";
+import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useFormReading } from "@/components/use-form-reading";
 import { fill } from "@/i18n/fill";
 
@@ -10,6 +11,7 @@ export function BoatCapacityField({
   label,
   hint,
   children,
+  picker,
   boats,
   initialMode,
   assignedBoatId,
@@ -18,8 +20,10 @@ export function BoatCapacityField({
 }: {
   label: string;
   hint?: string;
-  children: ReactNode;
-  boats: { id: string; capacity: number }[];
+  /** The seats box. The boat picker is `picker`, drawn here so its label reaches it. */
+  children?: ReactNode;
+  picker?: { assigned: string | null; unassigned: string };
+  boats: { id: string; name: string; capacity: number }[];
   initialMode: string;
   /** The persisted assignment when this editor does not submit a boat. */
   assignedBoatId?: string | null;
@@ -48,7 +52,18 @@ export function BoatCapacityField({
           )
         }
       >
-        {children}
+        {picker ? (
+          <Select name="boatId" defaultValue={picker.assigned ?? ""} className={controlClass}>
+            <option value="">{picker.unassigned}</option>
+            {boats.map((boat) => (
+              <option key={boat.id} value={boat.id}>
+                {boat.name}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          children
+        )}
       </Field>
     </div>
   );

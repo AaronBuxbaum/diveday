@@ -1,3 +1,4 @@
+import { KeepAnswers } from "@/components/KeepAnswers";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
@@ -48,6 +49,7 @@ export function CardSightingForm({
         columns={1}
         className={sectionCardClass({ className: "mt-2 gap-y-3 sm:w-72" })}
       >
+        <KeepAnswers />
         <input type="hidden" name="certificationId" value={certificationId} />
         {cardType ? <input type="hidden" name="cardType" value={cardType} /> : null}
         <Field

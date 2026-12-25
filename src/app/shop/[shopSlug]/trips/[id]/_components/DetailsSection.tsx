@@ -461,16 +461,8 @@ function BoatFields({ context, t }: { context: DetailsSectionContext; t: StaffTr
             assignedBoatId={trip.boatId}
             currentCapacity={trip.capacity}
             copy={t.raw("schedule.builder.boatCapacityWarning")}
-          >
-            <Select name="boatId" defaultValue={trip.boatId ?? ""} className={controlClass}>
-              <option value="">{t("boats.unassignedBoat")}</option>
-              {boats.map((boat) => (
-                <option key={boat.id} value={boat.id}>
-                  {boat.name}
-                </option>
-              ))}
-            </Select>
-          </BoatCapacityField>
+            picker={{ assigned: trip.boatId, unassigned: t("boats.unassignedBoat") }}
+          />
         ) : null}
       </FieldGrid>
       {trip.courseId ? null : <SelfGuidedField t={t} checked={trip.selfGuided} />}

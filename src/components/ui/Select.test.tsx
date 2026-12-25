@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useActionState, useState } from "react";
+import { type ChangeEvent, useActionState, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
@@ -123,24 +123,62 @@ describe("Select outside a save", () => {
     expect(seen[0]).toBe(box());
   });
 
+  it.each([true, false])(
+    "keeps a choice made before the page woke up (held: %s)",
+    async (holds) => {
+      function Early() {
+        const [held, setHeld] = useState("cash");
+        const [, redraw] = useState(0);
+        const choice = holds
+          ? {
+              value: held,
+              onChange: (event: ChangeEvent<HTMLSelectElement>) => setHeld(event.target.value),
+            }
+          : { defaultValue: "cash" };
+        return (
+          <>
+            <Select aria-label="Early" {...choice}>
+              {OPTIONS}
+            </Select>
+            <button type="button" onClick={() => redraw((times) => times + 1)}>
+              Redraw
+            </button>
+          </>
+        );
+      }
+      const page = document.createElement("div");
+      document.body.append(page);
+      page.innerHTML = renderToString(<Early />);
+      const early = screen.getByRole("combobox", { name: "Early" });
+      fireEvent.change(early, { target: { value: "card" } });
+      const root = await act(async () => hydrateRoot(page, <Early />));
+      fireEvent.click(screen.getByRole("button", { name: "Redraw" }));
+      const shown = early instanceof HTMLSelectElement ? early.value : null;
+      act(() => root.unmount());
+      page.remove();
+      expect(shown).toBe("card");
+    },
+  );
+
   it.each([
-    ["held", { value: "cash", onChange: () => {} }],
-    ["saved", { defaultValue: "cash" }],
-  ])("keeps a choice made before the page woke up, over a %s one", async (_name, props) => {
-    const drawn = (
-      <Select aria-label="Early" {...props}>
-        <option value="cash">Cash</option>
-        <option value="card">Card</option>
+    ["held", { value: "ben", onChange: () => {} }],
+    ["picked", {}],
+  ])("asks again when a %s choice leaves the list", (_name, props) => {
+    const crew = (names: string[]) => (
+      <Select aria-label="Crew" {...props}>
+        <option value="" disabled>
+          Choose
+        </option>
+        {names.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
       </Select>
     );
-    const page = document.createElement("div");
-    document.body.append(page);
-    page.innerHTML = renderToString(drawn);
-    const early = screen.getByRole("combobox", { name: "Early" });
-    fireEvent.change(early, { target: { value: "card" } });
-    const root = await act(async () => hydrateRoot(page, drawn));
-    expect(early).toHaveValue("card");
-    act(() => root.unmount());
-    page.remove();
+    const { rerender } = render(crew(["ana", "ben"]));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "ben" } });
+    rerender(crew(["ana"]));
+    expect(screen.getByRole("combobox")).toHaveValue("");
   });
 });
