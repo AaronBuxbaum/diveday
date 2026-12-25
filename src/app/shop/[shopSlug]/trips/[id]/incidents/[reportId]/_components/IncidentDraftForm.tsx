@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
@@ -80,14 +81,14 @@ function WhenAndWhere({
           />
         </Field>
         <Field label={t("incidents.form.diveSite")}>
-          <select name="diveSiteId" defaultValue={fields.diveSiteId ?? ""} className={controlClass}>
+          <Select name="diveSiteId" defaultValue={fields.diveSiteId ?? ""} className={controlClass}>
             <option value="">{t("incidents.form.diveSiteNone")}</option>
             {diveSites.map((site) => (
               <option key={site.id} value={site.id}>
                 {site.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label={t("incidents.form.locationText")}
@@ -118,24 +119,24 @@ function WhenAndWhere({
       </Field>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label={t("incidents.form.kind")}>
-          <select name="kind" defaultValue={fields.kind ?? ""} className={controlClass}>
+          <Select name="kind" defaultValue={fields.kind ?? ""} className={controlClass}>
             <option value="" />
             {INCIDENT_KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {t(`incidents.kind.${kind}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("incidents.form.severity")}>
-          <select name="severity" defaultValue={fields.severity ?? ""} className={controlClass}>
+          <Select name="severity" defaultValue={fields.severity ?? ""} className={controlClass}>
             <option value="" />
             {INCIDENT_SEVERITIES.map((severity) => (
               <option key={severity} value={severity}>
                 {t(`incidents.severity.${severity}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
     </SectionCard>
@@ -195,7 +196,7 @@ function Handover({
     <SectionCard title={t("incidents.form.handover")}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("incidents.form.handoverKind")}>
-          <select
+          <Select
             name="handoverKind"
             defaultValue={fields.handoverKind ?? ""}
             className={controlClass}
@@ -206,7 +207,7 @@ function Handover({
                 {t(HANDOVER_KIND_KEYS[kind])}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label={t("incidents.form.handoverDetail")}

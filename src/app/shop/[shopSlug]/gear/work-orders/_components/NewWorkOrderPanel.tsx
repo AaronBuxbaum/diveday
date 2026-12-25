@@ -19,6 +19,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { LedgerRow } from "@/components/ui/ledger";
+import { Select } from "@/components/ui/Select";
 import type { ShopSurface } from "@/features/accounts/session";
 import { getWorkOrderNewPage } from "@/features/gear/work-order-new-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
@@ -161,14 +162,14 @@ export async function NewWorkOrderPanel({
               htmlFor="technician"
               error={fieldError("technician")}
             >
-              <select id="technician" name="technicianPersonId" className={controlClass}>
+              <Select id="technician" name="technicianPersonId" className={controlClass}>
                 <option value="">{t("workOrders.form.technicianNone")}</option>
                 {staff.map((member) => (
                   <option key={member.person.id} value={member.person.id}>
                     {member.person.fullName}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
 
             <FieldActions>
@@ -213,13 +214,13 @@ function AddPieceForm({
         <input type="hidden" name="personId" value={personId} />
         <input type="hidden" name="returnTo" value="add" />
         <Field label={t("workOrders.form.kind")} htmlFor="piece-kind" required>
-          <select id="piece-kind" name="kind" className={controlClass} required>
+          <Select id="piece-kind" name="kind" className={controlClass} required>
             {GEAR_KIND_ORDER.map((kind) => (
               <option key={kind} value={kind}>
                 {gearItemKindLabel(t, kind)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label={t("workOrders.form.brandModel")}
@@ -329,13 +330,13 @@ function WhoseGearCard({
           <input type="hidden" name={ADD_PARAM} value={ADD_ONE} />
           <FieldGrid columns={2}>
             <Field label={t("workOrders.new.unitHeading")} htmlFor="work-order-unit">
-              <select id="work-order-unit" name="unitId" className={controlClass}>
+              <Select id="work-order-unit" name="unitId" className={controlClass}>
                 {units.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.label} · {gearItemKindLabel(t, row.kind)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <FieldActions>
               <button type="submit" className={buttonClass({ variant: "secondary" })}>

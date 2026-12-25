@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import { Select } from "@/components/ui/Select";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffHas, useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -235,7 +236,7 @@ function PickedFileReview({
       <h3 className="break-words font-medium">{file.file.name}</h3>
       {choosesType ? (
         <Field label={t("gear.import.existing.fileType")}>
-          <select
+          <Select
             className={controlClass}
             value={file.type}
             onChange={(event) => {
@@ -252,7 +253,7 @@ function PickedFileReview({
           >
             <option value="sites">{t("gear.import.existing.sites")}</option>
             <option value="creatures">{t("gear.import.existing.creatures")}</option>
-          </select>
+          </Select>
         </Field>
       ) : null}
       <ChoiceFieldset
@@ -261,7 +262,7 @@ function PickedFileReview({
       >
         {byPlace(file.grid[0] ?? [], (header, column) => (
           <Field label={`${column + 1}. ${header}`}>
-            <select
+            <Select
               className={controlClass}
               value={file.mapping[column] ?? ""}
               onChange={(event) => {
@@ -276,7 +277,7 @@ function PickedFileReview({
                   {field}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         ))}
       </ChoiceFieldset>

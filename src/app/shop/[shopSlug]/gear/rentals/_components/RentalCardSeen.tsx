@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
@@ -68,7 +69,7 @@ export function RentalCardSeen({
             <input type="hidden" name="from" value={from} />
             <input type="hidden" name="until" value={until} />
             <Field label={t("divers.certifications.cardLabel")}>
-              <select
+              <Select
                 name="card"
                 className={controlClass}
                 defaultValue={summary.verifiedLevel ? "specialty:drysuit" : "level:open_water"}
@@ -81,16 +82,16 @@ export function RentalCardSeen({
                 <option value="specialty:drysuit">
                   {t("shared.readiness.specialties.drysuit")}
                 </option>
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.agency")}>
-              <select name="agency" className={controlClass}>
+              <Select name="agency" className={controlClass}>
                 {Object.entries(AGENCY_KEYS).map(([value, key]) => (
                   <option key={value} value={value}>
                     {t(key)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t("divers.certifications.cardNumber")}>
               <input name="identifier" required maxLength={120} className={controlClass} />

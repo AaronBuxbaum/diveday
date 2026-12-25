@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, DateField, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { GROUP_PLACE_MAX, GROUP_TEXT_MAX, type StartField } from "@/features/groups/group-forms";
 import { type GroupStartState, startGroupListAction } from "../actions";
 
@@ -74,7 +75,7 @@ export function GroupStartForm({
           <DateField name="tripDate" required min={minDate} defaultValue={values.tripDate} />
         </Field>
         <Field label={t("timeZone")} error={errorFor("timeZone")}>
-          <select
+          <Select
             id="group-timezone"
             name="timeZone"
             required
@@ -82,7 +83,7 @@ export function GroupStartForm({
             className={controlClass}
           >
             {timezoneOptions}
-          </select>
+          </Select>
         </Field>
         <DetectTimezone
           selectId="group-timezone"

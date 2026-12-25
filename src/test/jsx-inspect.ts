@@ -3,6 +3,7 @@ import { ImportedHistoryTable } from "@/app/shop/[shopSlug]/orders/_components/I
 import { ImageFileInput } from "@/components/ImageFileInput";
 import { RemovablePhoto } from "@/components/RemovablePhoto";
 import { ChoicePill, ChoiceRow } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 
 /**
  * Depth-first readers for the element tree a Server Component returns.
@@ -57,7 +58,7 @@ export function hrefsIn(node: unknown, found: string[] = []): string[] {
   return found;
 }
 
-/** Every `name` on a `<select>` anywhere in a tree, in render order. */
+/** Every `name` on a `<Select>` anywhere in a tree, in render order. */
 export function selectNamesIn(node: unknown, found: string[] = []): string[] {
   if (node === null || typeof node !== "object") return found;
   if (Array.isArray(node)) {
@@ -66,7 +67,7 @@ export function selectNamesIn(node: unknown, found: string[] = []): string[] {
   }
   if (isValidElement<Drawn>(node)) {
     const element = node;
-    if (element.type === "select" && typeof element.props?.name === "string") {
+    if (element.type === Select && typeof element.props?.name === "string") {
       found.push(element.props.name);
     }
     selectNamesIn(element.props?.children, found);

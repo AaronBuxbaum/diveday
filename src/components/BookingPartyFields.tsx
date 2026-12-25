@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SMS_CONSENT_ONCE_FILLED, SmsConsentNote } from "@/components/SmsConsentNote";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { suggestEmailTypo } from "@/lib/people/email-typo";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
@@ -321,7 +322,7 @@ function JoiningAsField({
   const t = useTranslations();
   return (
     <Field label={t("participants.joiningAs")} className="text-base" error={error}>
-      <select
+      <Select
         name={`participantType-${index}`}
         value={type}
         ref={(select) => {
@@ -336,7 +337,7 @@ function JoiningAsField({
             {choice.label}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

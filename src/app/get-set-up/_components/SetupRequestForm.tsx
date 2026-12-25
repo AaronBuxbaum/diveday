@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { ChoicePill, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import {
   asksWhichSystem,
   SETUP_CURRENT_SYSTEM_KEYS,
@@ -122,7 +123,7 @@ export function SetupRequestForm({
           hint={tCommon("optional")}
           error={errorFor("currentSystem")}
         >
-          <select
+          <Select
             name="currentSystem"
             defaultValue={values.currentSystem ?? ""}
             onChange={(event) => setPicked(event.target.value)}
@@ -134,7 +135,7 @@ export function SetupRequestForm({
                 {t(SETUP_CURRENT_SYSTEM_KEYS[system])}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {asksWhich ? (
           <Field label={t("whichSystem")} group>

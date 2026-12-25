@@ -3,6 +3,7 @@
 import { TripDiveFields } from "@/app/shop/[shopSlug]/_components/TripDiveFields";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
 import { GROUP_FRAME } from "./add-panel-groups";
@@ -75,7 +76,7 @@ export function DiveSiteSelect({
       description={tideLine}
       className={expanded ? "hidden" : undefined}
     >
-      <select
+      <Select
         name="diveSiteId"
         value={diveSiteId}
         disabled={expanded}
@@ -92,7 +93,7 @@ export function DiveSiteSelect({
             {site.title}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

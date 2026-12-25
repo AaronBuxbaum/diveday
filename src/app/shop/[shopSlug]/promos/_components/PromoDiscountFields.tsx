@@ -1,4 +1,5 @@
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { currencySymbol } from "@/lib/money/money";
 import { promoDiscountOf } from "@/lib/money/promo-codes";
@@ -37,12 +38,12 @@ export function PromoDiscountFields({
   return (
     <>
       <Field label={t("promos.fields.discountKind")}>
-        <select name="discountKind" defaultValue="percent" className={controlClass}>
+        <Select name="discountKind" defaultValue="percent" className={controlClass}>
           <option value="percent">{t("promos.fields.discountKindPercent")}</option>
           <option value="amount">
             {t("promos.fields.discountKindAmount", { currency: currencySymbol(currency, locale) })}
           </option>
-        </select>
+        </Select>
       </Field>
       <Field label={t("promos.fields.discount")} error={error}>
         <input

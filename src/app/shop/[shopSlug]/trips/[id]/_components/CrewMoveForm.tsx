@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
@@ -36,7 +37,7 @@ export function CrewMoveForm({
       </summary>
       <form action={action} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label={t("trips.crew.move.who")} htmlFor={`crew-move-who-${tripId}`}>
-          <select
+          <Select
             id={`crew-move-who-${tripId}`}
             name="personId"
             required
@@ -49,10 +50,10 @@ export function CrewMoveForm({
                 {entry.fullName}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("trips.crew.move.to")} htmlFor={`crew-move-to-${tripId}`}>
-          <select
+          <Select
             id={`crew-move-to-${tripId}`}
             name="toTripId"
             required
@@ -65,7 +66,7 @@ export function CrewMoveForm({
                 {target.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <SubmitButton
           pendingLabel={t("trips.crew.move.pending")}

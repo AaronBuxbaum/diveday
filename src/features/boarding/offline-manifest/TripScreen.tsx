@@ -6,6 +6,7 @@ import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import {
   DeckRollCall,
@@ -90,7 +91,7 @@ function MeetingDayField({
   if (!rollCallMeetingDays || rollCallMeetingDays.length <= 1) return null;
   return (
     <Field label={t("manifest.conflicts.meetingDay")} htmlFor="offline-meeting-day">
-      <select
+      <Select
         id="offline-meeting-day"
         className={controlClass}
         value={controls.selectedMeetingDay}
@@ -104,7 +105,7 @@ function MeetingDayField({
             }).format(new Date(day.startsAt))}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }

@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
@@ -31,7 +32,7 @@ export function SeatComingAs({
       <form action={setParticipantTypeAction} className="flex max-w-md flex-wrap items-end gap-2">
         <input type="hidden" name="bookingId" value={booking.id} />
         <Field label={t("participants.roster.typeLabel")}>
-          <select
+          <Select
             name="participantType"
             defaultValue={booking.participantType}
             className={controlClass}
@@ -41,7 +42,7 @@ export function SeatComingAs({
                 {staffParticipantTypeLabel(t, typeOption)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <SubmitButton
           pendingLabel={t("words.busy.saving")}

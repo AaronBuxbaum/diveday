@@ -8,6 +8,7 @@ import {
   FieldActions,
   FieldGrid,
 } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { formatMonthDay, monthNames } from "@/lib/time/format";
 import { saveReopensOnAction, saveSeasonStartAction } from "../../shop-actions";
 import { saveSearchListingAction } from "../../website-actions";
@@ -36,7 +37,7 @@ export function seasonRow(view: SettingsView) {
       <SectionNotice banner={banner} section="season" active={activeSection} />
       <FieldGrid as="form" action={saveSeasonStartAction} columns={2} className="mt-4">
         <Field label={t("settings.main.season.monthLabel")}>
-          <select
+          <Select
             name="seasonStartMonth"
             required
             defaultValue={shop.seasonStartMonth}
@@ -47,7 +48,7 @@ export function seasonRow(view: SettingsView) {
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label={t("settings.main.season.dayLabel")}>
           <input

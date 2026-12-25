@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
@@ -33,13 +34,13 @@ export function DayAdd({
   const [mode, setMode] = useState<"shift" | "off">("shift");
   const person = people ? (
     <Field label={t("staffing.addShift.person")}>
-      <select name="personId" required defaultValue={selfId} className={controlClass}>
+      <Select name="personId" required defaultValue={selfId} className={controlClass}>
         {people.map((member) => (
           <option key={member.id} value={member.id}>
             {member.name}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   ) : (
     <input type="hidden" name="personId" value={selfId} />

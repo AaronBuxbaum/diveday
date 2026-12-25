@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { Select } from "@/components/ui/Select";
 import type { ReferralPaper } from "@/features/training/referral-student";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
@@ -268,7 +269,7 @@ function CertifyDiver({
           label={t("trips.roster.certifyLevel")}
           description={t("trips.roster.certifyLevelHint")}
         >
-          <select name="award" required className={controlClass} defaultValue={defaultLevel ?? ""}>
+          <Select name="award" required className={controlClass} defaultValue={defaultLevel ?? ""}>
             <option value="" disabled>
               {t("trips.roster.certifyChoose")}
             </option>
@@ -287,7 +288,7 @@ function CertifyDiver({
               ))}
               <option value="nitrox">{t("trips.roster.certifyNitrox")}</option>
             </optgroup>
-          </select>
+          </Select>
         </Field>
         <SubmitButton
           pendingLabel={t("trips.roster.certifying")}

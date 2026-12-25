@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { controlClass, Field } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
+import { Select } from "@/components/ui/Select";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { NO_CERTIFICATION_ANSWER } from "@/lib/certifications/certification-options";
 
@@ -21,7 +22,7 @@ export function DiveCertificationField() {
         />
       }
     >
-      <select name="certificationLevel" defaultValue="" className={controlClass}>
+      <Select name="certificationLevel" defaultValue="" className={controlClass}>
         <option value="">{t("common.certification.levelUnsaid")}</option>
         <option value={NO_CERTIFICATION_ANSWER}>{t("common.certification.levelNone")}</option>
         {CERTIFICATION_LEVELS.map((value) => (
@@ -29,7 +30,7 @@ export function DiveCertificationField() {
             {t(`course.certificationLevels.${value}`)}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }
