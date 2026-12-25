@@ -239,6 +239,7 @@ describe("filing a report of a missing diver", () => {
     const retry = recorder();
     expect(await sendMissingDiverAlerts(db, { provider: retry.provider })).toMatchObject({
       alerted: 1,
+      pushes: 1,
     });
     expect(retry.sent.length).toBeGreaterThan(0);
   });
@@ -339,6 +340,17 @@ describe("filing a report of a missing diver", () => {
     expect(push.sent).toHaveLength(2);
   });
 
+  it("sends no push a moment past six hours after the incident", async () => {
+    const { db, target } = await draft({
+      ...missing,
+      occurredAt: new Date(nowDate().getTime() - 6 * 60 * 60 * 1000 - 1),
+    });
+    const { sent, provider } = recorder();
+    await fileIncidentReport(db, { ...target, provider });
+    expect(sent.length).toBeGreaterThan(0);
+    expect(push.sent).toHaveLength(0);
+  });
+
   it("carries the incident time and the emergency reference link in the mail", async () => {
     const { db, target } = await draft(missing);
     const { sent, provider } = recorder();
@@ -358,6 +370,7 @@ describe("filing a report of a missing diver", () => {
     expect(
       await sendMissingDiverAlerts(db, { now: soon, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 0 });
+    expect(MISSING_DIVER_OVERDUE_MS).toBe(1_800_000);
     const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS);
     expect(
       await sendMissingDiverAlerts(db, { now: later, provider: recorder("failed").provider }),

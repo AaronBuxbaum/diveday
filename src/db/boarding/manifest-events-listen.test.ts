@@ -263,6 +263,28 @@ describe("a connection that drops more than once, or while it is being closed", 
     expect(quiet.events()).toEqual([]);
   });
 
+  it("waits twice as long after each refusal, and never more than half a minute", async () => {
+    await connectAndListen(2000, () => {
+      const refused = new FakeClient();
+      refused.connectError = new Error("connection refused");
+      return asNotifyClient(refused);
+    });
+    await vi.advanceTimersByTimeAsync(120_000);
+    const waits = quiet.events().map((line) => line.retryInMs);
+    expect(waits).toEqual([2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000, 30_000]);
+  });
+
+  it("reconnects when the connection ends without an error", async () => {
+    const clients: FakeClient[] = [];
+    await connectAndListen(2000, () => {
+      clients.push(new FakeClient());
+      return asNotifyClient(clients[clients.length - 1]);
+    });
+    clients[0]?.emit("end", undefined);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clients).toHaveLength(2);
+  });
+
   it("reconnects once when the driver reports one drop twice", async () => {
     const clients: FakeClient[] = [];
     const createClient = () => {
@@ -368,6 +390,19 @@ describe("the shared LISTEN connection's lifetime", () => {
     expect(quiet.events()).toContainEqual(
       expect.objectContaining({ event: "manifest_events.listen_closed", reason: "idle" }),
     );
+  });
+
+  it("keeps the connection for a viewer who stays after another leaves", async () => {
+    const client = new FakeClient();
+    await connectAndListen(2000, () => asNotifyClient(client));
+    const first = subscribeManifestEvents("shop-a", "trip-1", () => {});
+    const second = subscribeManifestEvents("shop-a", "trip-2", () => {});
+    first();
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS * 3);
+    expect(client.ended).toBe(false);
+    second();
+    await vi.advanceTimersByTimeAsync(LISTEN_IDLE_CLOSE_MS);
+    expect(client.ended).toBe(true);
   });
 
   it("keeps the connection when a viewer reconnects inside the idle window", async () => {

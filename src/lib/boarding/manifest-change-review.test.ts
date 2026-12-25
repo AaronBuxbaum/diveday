@@ -15,6 +15,40 @@ describe("reviewManifestChange", () => {
     ]);
   });
 
+  it("lets capacity match the roster and dives match what was counted, but not one fewer", () => {
+    const codes = (input: Parameters<typeof reviewManifestChange>[0]) =>
+      reviewManifestChange(input).risks.map((risk) => risk.code);
+    const roster = { currentBookingIds: ["a", "b"] };
+    expect(codes({ ...roster, proposedCapacity: 2 })).toEqual([]);
+    expect(codes({ ...roster, proposedCapacity: 1 })).toEqual(["capacity_below_roster"]);
+    expect(codes({ ...roster, proposedBookingIds: ["a", "b", "c"], proposedCapacity: 2 })).toEqual([
+      "capacity_below_roster",
+    ]);
+    expect(codes({ recordedDiveCount: 2, proposedDiveCount: 2 })).toEqual([]);
+    expect(codes({ recordedDiveCount: 2 })).toEqual([]);
+    expect(codes({ proposedDiveCount: 0 })).toEqual([]);
+    expect(codes({ proposedCrew: [{ shopRoles: ["captain"] }] })).toEqual([]);
+  });
+
+  it.each([
+    ["roster_member_dropped", { currentBookingIds: ["a", "b"], proposedBookingIds: ["a"] }],
+    ["capacity_below_roster", { currentBookingIds: ["a", "b"], proposedCapacity: 1 }],
+    ["checkpoint_history_orphaned", { recordedDiveCount: 2, proposedDiveCount: 1 }],
+    ["course_without_instructor", { courseRequiresInstructor: true }],
+  ])("blocks on %s alone", (code, input) => {
+    expect(reviewManifestChange(input)).toMatchObject({ blocking: true, risks: [{ code }] });
+  });
+
+  it("does not block on a changed boarding gate, or a roster that keeps everyone", () => {
+    expect(reviewManifestChange({ boardingGateChanged: true })).toMatchObject({
+      blocking: false,
+      risks: [{ code: "boarding_gate_changed" }],
+    });
+    expect(
+      reviewManifestChange({ currentBookingIds: ["a"], proposedBookingIds: ["b", "a"] }).risks,
+    ).toEqual([]);
+  });
+
   it("enumerates the course, checkpoint, and gate-change failure modes", () => {
     const review = reviewManifestChange({
       recordedDiveCount: 2,

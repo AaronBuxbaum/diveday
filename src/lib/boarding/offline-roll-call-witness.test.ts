@@ -195,6 +195,68 @@ describe("offline roll-call witness", () => {
     expect(verifyRollCallWitness(signed(witness), scope)).toBeNull();
   });
 
+  it("signs nothing about a dive past the fifth, a person who is no id, or a broken generation", () => {
+    const said = {
+      ...signer().scope,
+      meetingGeneration: 0,
+      assignmentGeneration: 0,
+      frontier: [],
+      originalPersonId: randomUUID(),
+    };
+    expect(() => signRollCallWitness({ ...said, checkpoint: "after_dive_5" })).not.toThrow();
+    for (const wrong of [
+      { checkpoint: "after_dive_6" },
+      { checkpoint: "after_dive_0" },
+      { checkpoint: "xdeparture" },
+      { checkpoint: "departurex" },
+      { originalPersonId: "Dana" },
+      { originalPersonId: "" },
+      { assignmentGeneration: -1 },
+      { assignmentGeneration: 0.5 },
+      { meetingDay: Number.NaN },
+      { frontier: ["Dana"] },
+      { subjectId: `x${randomUUID()}` },
+      { subjectId: `${randomUUID()}x` },
+    ])
+      expect(() => signRollCallWitness({ ...said, ...wrong })).toThrow("Invalid roll-call witness");
+  });
+
+  it("holds a witness to its shop and to the kind of person it names", () => {
+    const { scope } = signer();
+    const observed = { meetingGeneration: 0, assignmentGeneration: 0, frontier: [] };
+    const token = signRollCallWitness({ ...scope, ...observed });
+    expect(verifyRollCallWitness(token, scope)).not.toBeNull();
+    expect(verifyRollCallWitness(token, { ...scope, shopId: randomUUID() })).toBeNull();
+    expect(verifyRollCallWitness(token, { ...scope, subjectKind: "crew" })).toBeNull();
+    const crew = { ...scope, subjectKind: "crew" as const };
+    expect(
+      verifyRollCallWitness(signRollCallWitness({ ...crew, ...observed }), crew),
+    ).not.toBeNull();
+  });
+
+  it("reads the same ids in capitals as the same people", () => {
+    const { scope } = signer();
+    const person = randomUUID();
+    const capitals = {
+      ...scope,
+      shopId: scope.shopId.toUpperCase(),
+      tripId: scope.tripId.toUpperCase(),
+      snapshotId: scope.snapshotId.toUpperCase(),
+      subjectId: scope.subjectId.toUpperCase(),
+    };
+    const token = signRollCallWitness({
+      ...capitals,
+      meetingGeneration: 0,
+      assignmentGeneration: 0,
+      frontier: [evidence("2").toUpperCase().replace("CLIENT", "client"), evidence("1")],
+      originalPersonId: person.toUpperCase(),
+    });
+    expect(verifyRollCallWitness(token, scope)).toMatchObject({
+      originalPersonId: person,
+      frontier: [evidence("1"), evidence("2")],
+    });
+  });
+
   it("carries at most 200 observed statements", () => {
     const { scope, signed } = signer();
     const many = (count: number) =>
