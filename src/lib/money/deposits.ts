@@ -237,40 +237,18 @@ export function withinCancellationWindow(trip: CancellationTrip, now: Date): boo
   return deadline !== null && now < deadline;
 }
 
-export type RefundDecision = {
-  /** Cents to return to the diver now; 0 means nothing is refunded automatically. */
-  refundCents: number;
-  /**
-   * - `refund`: inside a stated window — return what was paid.
-   * - `forfeit`: past a stated window's deadline — the seat is non-refundable.
-   * - `no_policy`: the trip states no window, so automation stays out of it and
-   *   any goodwill refund is a staff decision (pre-automation behavior).
-   */
-  outcome: "refund" | "forfeit" | "no_policy";
-};
-
 /**
- * What an automated cancellation refund returns, framework-free. Automation is
- * gated on the shop having *stated* a cancellation window: with none, this
- * declines to move money (`no_policy`) and refunds stay staff-run exactly as
- * before. Inside the window the full amount paid comes back; past the deadline
- * the seat is forfeit. Never returns more than was paid, and a non-positive
- * `paidCents` always yields a zero refund (docs H-20260724-payment-deposit-cancellation-refund automated-refund slice).
+ * - `refund`: inside a stated window, so what was paid goes back.
+ * - `forfeit`: past a stated window's deadline, so the seat is non-refundable.
+ * - `no_policy`: the trip states no window, so automation stays out of it and
+ *   any goodwill refund is a staff decision.
  */
-export function refundOnCancellation(
-  trip: CancellationTrip,
-  paidCents: number,
-  now: Date,
-): RefundDecision {
-  const outcome = cancellationWindowOutcome(trip, now);
-  if (outcome !== "refund") return { refundCents: 0, outcome };
-  return { refundCents: Math.max(0, Math.trunc(paidCents)), outcome };
-}
+export type CancellationWindowOutcome = "refund" | "forfeit" | "no_policy";
 
 export function cancellationWindowOutcome(
   trip: CancellationTrip,
   now: Date,
-): RefundDecision["outcome"] {
+): CancellationWindowOutcome {
   const deadline = cancellationDeadline(trip);
   if (deadline === null) return "no_policy";
   return now >= deadline ? "forfeit" : "refund";

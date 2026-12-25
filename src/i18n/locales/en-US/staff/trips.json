@@ -110,6 +110,10 @@
     "cancelled": "Trip canceled. It’s off the public schedule.",
     "cancelUnderway": "This departure is underway or has left, so it wasn’t canceled.",
     "reinstated": "The trip is back on the schedule.",
+    "backOnTold": "Told the divers it’s back on.",
+    "backOnToldCount": "{count, plural, one {Told # diver it’s back on.} other {Told # divers it’s back on.}}",
+    "backOnMissed": "Some divers couldn’t be reached. Call them to say it’s back on.",
+    "backOnMissedCount": "{count, plural, one {# diver couldn’t be reached. Call them to say it’s back on.} other {# divers couldn’t be reached. Call them to say it’s back on.}}",
     "reinstateBoatOutOfService": "Still canceled: its boat is in the yard on a day it would sail. Move the trip or pick another boat first.",
     "reinstateBoatOutOfServiceOn": "Still canceled: its boat is in the yard on {date}. Move the trip or pick another boat first.",
     "crew": "Crew updated",
@@ -120,7 +124,7 @@
     "noteDeleted": "Private staff note deleted",
     "bookingRemoved": "Booking canceled. The seat is open again.",
     "bookingRemovedRefunded": "Booking canceled and the payment refunded. The seat is open again.",
-    "bookingRemovedForfeit": "Booking canceled. The seat is open again. It was past the cancellation window, so it was non-refundable.",
+    "bookingRemovedForfeit": "Booking canceled and the payment kept. The seat is open again.",
     "seatMovedFlySafeUnreached": "Moved. Contact the diver to confirm the new trip and flying advice.",
     "seatMovedOwedFlySafeUnreached": "Moved; the price difference is owed. Contact the diver to confirm the new trip and flying advice.",
     "seatMoved": "Moved. The diver has the new time.",
@@ -293,6 +297,13 @@
     "overIntroRatio": "Over intro ratio: add an instructor",
     "noRequirements": "Set the requirements before anyone can board",
     "boatClash": "{boat} is also on {departure}"
+  },
+  "backOn": {
+    "untold": "{count, plural, one {# booked diver may still think this trip is off.} other {# booked divers may still think this trip is off.}}",
+    "refunded": "{count, plural, one {# diver already got their money back, so they won’t get a message. Call them if you want them aboard.} other {# divers already got their money back, so they won’t get a message. Call them if you want them aboard.}}",
+    "unconfirmed": "{count, plural, one {# diver still needs their name confirmed, so they won’t get a message. Call them to say it’s back on.} other {# divers still need their names confirmed, so they won’t get a message. Call them to say it’s back on.}}",
+    "tell": "{count, plural, one {Tell # diver it’s back on} other {Tell # divers it’s back on}}",
+    "telling": "Telling divers it’s back on…"
   },
   "detail": {
     "copyBookingLink": "Copy link",
@@ -658,6 +669,12 @@
       "refundCard": "Removes {name} and refunds {amount} to their card.",
       "refundCounter": "Removes {name}. They paid {amount} at the counter, so it goes on Orders for you to give back.",
       "forfeit": "Removes {name}. Past the refund window, nothing is refunded.",
+      "late": "Removes {name}. It’s past the refund window.",
+      "owner": "Removes {name}, and {amount} goes on Orders for an owner or manager to refund or keep.",
+      "choiceLegend": "What they paid",
+      "choiceCard": "Refund {amount} to their card",
+      "choiceCounter": "Give back {amount} (it goes on Orders)",
+      "choiceKeep": "Keep the payment",
       "noWindow": "Removes {name}. This trip has no refund window, so {amount} goes on Orders for you to decide.",
       "whatTheyPaid": "what they paid"
     },

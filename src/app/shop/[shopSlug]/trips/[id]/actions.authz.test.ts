@@ -398,9 +398,48 @@ describe("removing a paid diver from the manifest", () => {
       `/shop/${shop.slug}/trips/${tripId}?notice=booking-removed-refunded&bid=${bookingId}`,
     );
     const [, input, provider] = vi.mocked(refundBookingOnCancellation).mock.calls[0] ?? [];
-    expect([input, provider]).toEqual([{ shopId: shop.id, bookingId }, undefined]);
+    expect([input, provider]).toEqual([
+      { shopId: shop.id, bookingId, afterDeadline: "refund" },
+      undefined,
+    ]);
     // And the activity log names who sent the money back (D5).
     expect(await activityLines(db, bookingId, "seat_refunded")).toEqual([
+      expect.objectContaining({ actorPersonId: owner, bookingId }),
+    ]);
+  });
+
+  it("leaves a diver's own late cancel alone when a stale page removes them again", async () => {
+    const { db, shop, tripId, owner } = await context();
+    const bookingId = await paidBookingId(db, shop.id, tripId);
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
+    vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "forfeit" });
+    await signInAsPerson(owner);
+    const formData = new FormData();
+    formData.set("bookingId", bookingId);
+
+    await redirectedTo(() => removeBookingAction(tripId, formData));
+
+    expect(vi.mocked(refundBookingOnCancellation).mock.calls[0]?.[1].afterDeadline).toBeUndefined();
+  });
+
+  it("passes on a choice to keep the payment, and names who made it", async () => {
+    const { db, shop, tripId, owner } = await context();
+    const bookingId = await paidBookingId(db, shop.id, tripId);
+    vi.mocked(refundBookingOnCancellation).mockResolvedValue({ status: "forfeit" });
+    await signInAsPerson(owner);
+    const formData = new FormData();
+    formData.set("bookingId", bookingId);
+    formData.set("afterDeadline", "keep");
+
+    const to = await redirectedTo(() => removeBookingAction(tripId, formData));
+
+    expect(to).toBe(
+      `/shop/${shop.slug}/trips/${tripId}?notice=booking-removed-forfeit&bid=${bookingId}`,
+    );
+    expect(vi.mocked(refundBookingOnCancellation).mock.calls[0]?.[1]).toMatchObject({
+      afterDeadline: "keep",
+    });
+    expect(await activityLines(db, bookingId, "seat_payment_kept")).toEqual([
       expect.objectContaining({ actorPersonId: owner, bookingId }),
     ]);
   });

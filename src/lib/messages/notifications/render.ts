@@ -69,6 +69,7 @@ import { setupRequestReceiptEmail } from "./setup-request-receipt";
 import { shopVoiceOf } from "./shop-voice";
 import {
   bookingCancelledEmail,
+  tripBackOnEmail,
   tripBlowoutEmail,
   tripConditionsHoldEmail,
   tripGoingEmail,
@@ -247,6 +248,7 @@ function rawMessageFor(notification: Notification): NotificationEmail {
     return diverStateEmail({ ...notification, state: "home" });
   if (notification.kind === "trip_conditions_hold") return tripConditionsHoldEmail(notification);
   if (notification.kind === "trip_going") return tripGoingEmail(notification);
+  if (notification.kind === "trip_back_on") return tripBackOnEmail(notification);
   if (notification.kind === "trip_blowout") return tripBlowoutEmail(notification);
   if (notification.kind === "trip_minimum_not_met") return tripMinimumNotMetEmail(notification);
   if (notification.kind === "booking_cancelled") return bookingCancelledEmail(notification);

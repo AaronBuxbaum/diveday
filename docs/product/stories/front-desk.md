@@ -102,11 +102,11 @@ As Chloe, I can record a payment and undo it inside a short hold, so a slip does
 ### PAY-06 Cancelling a paid counter booking flags the refund
 
 As Chloe, cancelling a paid counter booking inside the free window flags a refund for the shop to
-return, and past the deadline says the money is forfeit.
+return, and past the deadline asks me whether to give the money back or keep it.
 
 **Done when**
 - Inside the window, the booking is flagged for a manual refund.
-- Past the deadline, the refund is forfeited and the page says so.
+- Past the deadline, giving it back is already chosen, and the page says when the payment was kept.
 
 ### DESK-10 Offer an existing shore or pool departure after a weather call
 

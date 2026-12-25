@@ -68,8 +68,12 @@ describePostgres("offline evidence across trip cancellation", () => {
       ).toMatchObject({
         status: "cancelled",
       });
-      expect(await reinstateTrip(pg.db, shop.id, trip.id)).toMatchObject({ ok: true });
-      expect(await reinstateTrip(pg.db, shop.id, trip.id)).toMatchObject({ ok: true });
+      expect(
+        await reinstateTrip(pg.db, { shopId: shop.id, tripId: trip.id, actorPersonId: null }),
+      ).toMatchObject({ ok: true });
+      expect(
+        await reinstateTrip(pg.db, { shopId: shop.id, tripId: trip.id, actorPersonId: null }),
+      ).toMatchObject({ ok: true });
       if (order === "cancel first")
         expect(await recordRollCall(pg.db, input)).toMatchObject({
           ok: false,
