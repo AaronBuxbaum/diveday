@@ -12,6 +12,7 @@ import {
 } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { navigateTo } from "@/test/client-navigation";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import type { useCrossShopPurge } from "./use-cross-shop-purge";
@@ -250,5 +251,47 @@ describe("useSavedManifest when something changes during a sync", () => {
     }));
     const result = await openTrip(saved);
     expect(result.current.tripNoteLossMessage).toContain(line("noteMarkNeedsReview"));
+  });
+});
+
+describe("useSavedManifest once a shop is confirmed, and as time passes", () => {
+  it("reads the list again for each shop it confirms, taking back an earlier failure", async () => {
+    list.mockRejectedValueOnce(new Error("store unreadable"));
+    const { result } = at("");
+    await waitFor(() => expect(result.current.storeReadFailed).toBe(true));
+    expect(result.current.tripId).toBe("");
+    list.mockReturnValue(new Promise(() => {}));
+    act(() => purgeState.latest?.onTenantVerified("blue-mantis"));
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(result.current.storeReadFailed).toBe(false);
+    expect(result.current.message).toBe("");
+  });
+
+  it("draws itself again each minute, so a copy's age stays true", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      let draws = 0;
+      renderHook(() => {
+        draws += 1;
+        return useSavedManifest(t);
+      });
+      await act(async () => {});
+      const before = draws;
+      act(() => {
+        vi.advanceTimersByTime(MINUTE_MS);
+      });
+      expect(draws).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says a copy is ready again each time its shop is confirmed", async () => {
+    load.mockResolvedValue(envelope("trip-1", "Morning Two-Tank"));
+    const { result } = at("trip=trip-1");
+    await waitFor(() => expect(result.current.storeRead).toBe(true));
+    act(() => result.current.setMessage("Something else"));
+    act(() => purgeState.latest?.onTenantVerified("blue-mantis"));
+    expect(result.current.message).toBe(t("shared.offlineManifest.reconcile.ready"));
   });
 });
