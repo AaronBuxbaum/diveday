@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { diveNotMadeEvents, people, tripScheduleDays } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -613,6 +613,53 @@ describe("a weekend course that numbers its dives across the run", () => {
     }
     expect(await c.gaps("2026-08-15T19:00:00.000Z")).toEqual([]);
   });
+
+  it.each([
+    ["diver", "after_dive_uncounted"],
+    ["crew member", "crew_uncounted"],
+  ] as const)(
+    "reads none of day two's dives from day one for a %s due a recount",
+    async (who, reason) => {
+      vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+      });
+      const { db, shop } = ctx;
+      const c = await course();
+      const [counted, unsure] = c.bookingIds;
+      const [staff] = await listStaff(db, shop.id);
+      if (!counted || !unsure || !staff) throw new Error("fixture people missing");
+      await insertTripAssignment(db, {
+        shopId: shop.id,
+        tripId: c.trip.id,
+        personId: staff.person.id,
+      });
+      const isDiver = who === "diver";
+      await c.countDay(SAT_ONE, isDiver ? [counted] : c.bookingIds);
+      const aboard = (checkpoint: RollCallCheckpoint, source: "live" | "offline") => ({
+        shopId: shop.id,
+        tripId: c.trip.id,
+        ...(isDiver ? { bookingId: unsure } : crewSubject(staff.person.id)),
+        recordedByPersonId: staff.person.id,
+        status: "boarded" as const,
+        checkpoint,
+        source,
+        occurredAt: at(SAT_ONE.end),
+        meetingDay: 0,
+      });
+      await seedRollCallEvidence(db, [
+        aboard("departure", "live"),
+        aboard("after_dive_1", "live"),
+        aboard("after_dive_2", "offline"),
+      ]);
+      await c.say(counted, "after_dive_2", "boarded", "2026-08-15T16:00:00.000Z", {
+        meetingDay: 1,
+        observesPrevious: true,
+      });
+      const today = (await c.gaps("2026-08-15T19:00:00.000Z")).filter((gap) => gap.dayNumber === 2);
+      expect(today.find((gap) => gap.reason === reason)).toMatchObject({ diveNumber: 1 });
+    },
+  );
 });
 
 describe("oneRowPerHalf, for a reader drawn once per departure", () => {
