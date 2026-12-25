@@ -348,7 +348,7 @@ describe("filing a report of a missing diver", () => {
     const { sent, provider } = recorder();
     await fileIncidentReport(db, { ...target, provider });
     expect(sent.length).toBeGreaterThan(0);
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("carries the incident time and the emergency reference link in the mail", async () => {

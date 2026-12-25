@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { aManifestCrewMember, aManifestDiver, aTripManifest } from "@/test/manifest";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 import type { RollCallCausalContext } from "./roll-call-causality";
 
 const shop = {
@@ -46,7 +47,6 @@ const contextOn = (meetingDay: number): RollCallCausalContext => ({
   evidence: [],
 });
 
-/** A saved copy is all a crew has offshore: each fact is there when true, and absent when not. */
 describe("what a saved copy carries about a diver", () => {
   it("is only the plain facts for a diver with nothing to flag", () => {
     const saved = savedDiver({ readiness: { status: "ready", blockers: [] } });
@@ -166,8 +166,9 @@ describe("what a saved copy carries about the boat", () => {
   it("is the day its first person was counted on, crew when there are no divers", () => {
     const diver = (day: number) => aManifestDiver({ rollCallContext: contextOn(day) });
     const crew = (day: number) => aManifestCrewMember({ rollCallContext: contextOn(day) });
-    const dayOf = (...manifests: Parameters<typeof aTripManifest>[0][]) =>
-      save({ manifests: manifests.map(aTripManifest) }).rollCallMeetingDay;
+    const dayOf = (...manifests: NonEmptyList<Parameters<typeof aTripManifest>[0]>) =>
+      save({ manifests: mapNonEmpty(manifests, (manifest) => aTripManifest(manifest)) })
+        .rollCallMeetingDay;
     expect(dayOf({ divers: [diver(2), diver(3)], crew: [crew(4)] }, { divers: [diver(5)] })).toBe(
       2,
     );

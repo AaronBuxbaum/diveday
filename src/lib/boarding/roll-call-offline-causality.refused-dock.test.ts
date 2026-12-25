@@ -107,7 +107,6 @@ describe("offlineCausalContext — a refused dock statement", () => {
   });
 });
 
-/** After a dive, a refused alarm still stands, but it proves nothing about what it had seen. */
 describe("offlineCausalContext after a dive", () => {
   const evidence = (id: string, status: "boarded" | "not_boarded", meetingDay = 0) => ({
     id,

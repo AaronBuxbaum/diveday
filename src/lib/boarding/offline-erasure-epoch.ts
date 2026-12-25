@@ -39,7 +39,6 @@ export function signOfflineErasureEpoch(input: {
   )}`;
 }
 
-/** The number `text` spells exactly as this file would write it, or null. */
 function wholeNumber(text: string, least: number): number | null {
   const value = Number(text);
   return Number.isSafeInteger(value) && value >= least && String(value) === text ? value : null;

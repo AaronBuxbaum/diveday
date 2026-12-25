@@ -82,7 +82,9 @@ for (const role of ["diver", "crew"] as const) {
 
   it(`settles carried ${role} missing with a return after a dive the copy does not list`, () => {
     const { copy, tap, read } = scenario(role);
-    copy.manifests = copy.manifests.filter((item) => item.checkpoint !== "after_dive_2");
+    const [first, ...rest] = copy.manifests.filter((item) => item.checkpoint !== "after_dive_2");
+    if (!first) throw new Error("fixture checkpoints missing");
+    copy.manifests = [first, ...rest];
     expect(read([tap("after_dive_2", "boarded", 0)])).toBeUndefined();
   });
 

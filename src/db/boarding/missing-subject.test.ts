@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
+import { startMissingDiverReport } from "@/db/safety/missing-diver-report";
 import { incidentReportPeople } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTripAssignment } from "@/test/rows";
 import { fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
-import { startMissingDiverReport } from "../safety/incident-reports";
 import { affectedSubjects, rollCallHasThemBack } from "./missing-subject";
 
 const ctx = fileScopedShopContext();

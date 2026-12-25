@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import {
   anOfflineChecklistEvent,
   anOfflineDiver,
@@ -6,22 +7,24 @@ import {
   anOfflineManifestEnvelope,
 } from "@/test/offline-manifest";
 import {
+  latestOfflineArrival,
+  latestOfflineChecklistCheck,
+  refusedOfflineArrival,
+} from "./offline-manifest-latest-records";
+import {
   canRecordOfflineArrival,
   canRecordOfflineChecklistCheck,
   canRecordOfflineCrewStatus,
   canRecordOfflineStatus,
-  latestOfflineArrival,
-  latestOfflineChecklistCheck,
   type OfflineArrivalEvent,
-  refusedOfflineArrival,
 } from "./offline-manifests";
 
 type Diver = Parameters<typeof anOfflineDiver>[0];
 const crewMember = (id: string) => ({ id, fullName: id, roles: [] });
 
-function copyOf(...manifests: Parameters<typeof anOfflineManifest>[0][]) {
-  return anOfflineManifestEnvelope({ snapshot: { manifests: manifests.map(anOfflineManifest) } })
-    .snapshot;
+function copyOf(...manifests: NonEmptyList<Parameters<typeof anOfflineManifest>[0]>) {
+  const saved = mapNonEmpty(manifests, (manifest) => anOfflineManifest(manifest));
+  return anOfflineManifestEnvelope({ snapshot: { manifests: saved } }).snapshot;
 }
 const dockCopy = (diver: Diver) =>
   copyOf({ checkpoint: "departure", crew: [], divers: [anOfflineDiver(diver)] });

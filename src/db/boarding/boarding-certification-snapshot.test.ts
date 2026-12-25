@@ -62,7 +62,9 @@ it("bounds how long either side waits for the evidence lock", async () => {
   for (const mode of ["boarding", "rewrite"] as const) {
     await ctx.db.execute(sql`set local lock_timeout = '0'`);
     await lockBoardingCertificationEvidence(ctx.db, boat.shopId, mode);
-    const { rows } = await ctx.db.execute(sql`select current_setting('lock_timeout') as bound`);
+    const { rows } = await ctx.db.execute<{ bound: string }>(
+      sql`select current_setting('lock_timeout') as bound`,
+    );
     expect(rows).toEqual([{ bound: "5s" }]);
   }
 });

@@ -44,7 +44,6 @@ describe("offlineEventInCopy", () => {
   });
 });
 
-/** A mark that waits for a person holds back every mark made because of it. */
 describe("heldOfflineRollCallIds", () => {
   const event = anOfflineRollCallEvent;
   const held = (events: ReturnType<typeof event>[]) => [...heldOfflineRollCallIds(events)].sort();

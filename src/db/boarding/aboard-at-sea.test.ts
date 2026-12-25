@@ -18,7 +18,6 @@ import {
   tripAssignments,
   tripScheduleDays,
   tripStageEvents,
-  trips,
   tripsWithDeleted,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -812,7 +811,10 @@ describe("a boat nobody can say is empty", () => {
   it("is not at sea while it is still tied up, though the dock has counted its crew", async () => {
     await mark(crew(boat.mate), "boarded");
     const soon = new Date(nowMs() + 3_600_000);
-    await ctx.db.update(trips).set({ startsAt: soon }).where(eq(trips.id, boat.tripId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ startsAt: soon })
+      .where(eq(tripsWithDeleted.id, boat.tripId));
     const ask = { shopId: boat.shopId, tripId: boat.tripId, startsAt: soon, now: nowDate() };
     expect(await departureMayBeAtSea(ctx.db, ask)).toBe(false);
   });

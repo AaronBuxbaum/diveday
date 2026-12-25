@@ -53,7 +53,6 @@ describe("sendableOfflineEventCount", () => {
   });
 });
 
-/** Each queue holds a different number, so a queue left out or subtracted shows. */
 describe("the counts over a boat's three queues", () => {
   const marks = [
     anOfflineRollCallEvent({ clientEventId: "Sent", syncStatus: "applied" }),

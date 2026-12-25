@@ -334,7 +334,6 @@ describe("keepReadyPageOnDevice", () => {
     vi.stubGlobal("navigator", { serviceWorker: { register } });
     return register;
   };
-  /** A worker still starting, which reports each state it is given. */
   function startingWorker(ok: unknown) {
     const worker = Object.assign(new EventTarget(), answering(ok), { state: "installing" });
     const reach = (state: string) => {
