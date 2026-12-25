@@ -6,7 +6,9 @@ import {
   SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import type { ManifestDiverInput } from "./manifest-types";
 import {
+  blockedAtDock,
   buildTripManifest,
   crewIsAccountedFor,
   crewRollCallCounts,
@@ -500,5 +502,85 @@ describe("rollCallRecordedTone", () => {
     expect(carried.notBackAboard).toBe(false);
     expect(carried.recordedHere).toBe(false);
     expect(rollCallRecordedTone(carried)).toBe("notBoardedImplied");
+  });
+});
+
+describe("a diver whose marks disagree", () => {
+  const counts = (
+    checkpoint: "departure" | "after_dive_1",
+    marks: Partial<ManifestDiverInput> = {
+      rollCall: { ...notBoardedAt(), evidenceConflict: true },
+    },
+  ) =>
+    buildTripManifest({
+      trip,
+      checkpoint,
+      crew: [
+        crewMember({
+          id: "cap",
+          fullName: "Dana Reyes",
+          roles: ["captain"],
+          rollCall: boardedAt(),
+        }),
+      ],
+      divers: [
+        {
+          ...SOLD_AS_DIVER,
+          bookingId: "booking-torn",
+          fullName: "Tom Okafor",
+          email: null,
+          emergencyContactName: null,
+          emergencyContactPhone: null,
+          readiness: { status: "ready", blockers: [] },
+          rentalFit: { state: "own_kit" },
+          nitroxRequested: false,
+          checkedIn: false,
+          ...marks,
+        },
+      ],
+    });
+
+  it("keeps the count open while an old mark of theirs still needs a review", () => {
+    const aboard = { rollCall: boardedAt() };
+    expect(counts("after_dive_1", aboard).completeness.complete).toBe(true);
+    const { summary, completeness } = counts("after_dive_1", {
+      ...aboard,
+      historicalReviewRequired: true,
+    });
+    expect(summary).toMatchObject({ unaccountedFor: 0, historicalReviewRequired: 1 });
+    expect(completeness.complete).toBe(false);
+  });
+
+  it("is still awaited at the dock, where not boarded would otherwise settle them", () => {
+    const { summary, completeness } = counts("departure");
+    expect(summary).toMatchObject({ awaiting: 1, notBackAboard: 0, unaccountedFor: 1 });
+    expect(completeness.complete).toBe(false);
+  });
+
+  it("is missing after a dive, and counted once", () => {
+    const { summary, completeness } = counts("after_dive_1");
+    expect(summary).toMatchObject({ awaiting: 0, notBackAboard: 1, unaccountedFor: 1 });
+    expect(completeness.complete).toBe(false);
+  });
+});
+
+describe("blockedAtDock", () => {
+  const blocked: Parameters<typeof blockedAtDock>[0][number] = {
+    readiness: { status: "blocked", blockers: [{ code: "waiver_not_sent" }] },
+    notHere: false,
+    rollCall: undefined,
+  };
+
+  it("counts a blocked diver as undecided or aboard, and one the desk released as neither", () => {
+    expect(
+      blockedAtDock([
+        blocked,
+        blocked,
+        { ...blocked, notHere: true },
+        { ...blocked, rollCall: boardedAt() },
+        { ...blocked, rollCall: notBoardedAt() },
+        { ...blocked, readiness: { status: "ready", blockers: [] } },
+      ]),
+    ).toEqual({ undecided: 2, aboard: 1 });
   });
 });

@@ -116,6 +116,10 @@ describe("partyLeftReason", () => {
     expect(partyLeftReason(FUN_DIVE, [adult(), child(null)])).toBe("minor_age_unknown");
   });
 
+  it("lets an adult of exactly eighteen team up beside one with no date of birth", () => {
+    expect(partyLeftReason(FUN_DIVE, [adult({ age: 18 }), adult({ age: null })])).toBeNull();
+  });
+
   it("leaves known teens with an unknown-age diver instead of asking to confirm everyone is adult", () => {
     for (const age of [15, 17]) {
       for (const requireAdultForTeens of [false, true]) {
@@ -153,6 +157,7 @@ describe("partyLeftReason", () => {
     it("leaves the party: which one is wrong decides who its adult is", () => {
       expect(partyLeftReason(FUN_DIVE, [adult(), child(40)])).toBe("minor_age_conflict");
       expect(partyLeftReason(FUN_DIVE, [child(13), child(19)])).toBe("minor_age_conflict");
+      expect(partyLeftReason(FUN_DIVE, [adult(), child(18)])).toBe("minor_age_conflict");
     });
 
     it("is not raised by a minor whose date of birth agrees", () => {
@@ -278,6 +283,23 @@ describe("agency-specific junior safeguards", () => {
     expect(partyLeftReason(FUN_DIVE, [adult(), diver])).toBe("junior_requirements_unconfirmed");
   });
 
+  it("asks about cards nobody has read only under fifteen", () => {
+    for (const certifications of [undefined, []]) {
+      const aged = (age: number) => [adult(), child(age, { certifications })];
+      expect(partyLeftReason(FUN_DIVE, aged(14))).toBe("junior_requirements_unconfirmed");
+      expect(partyLeftReason(FUN_DIVE, aged(15))).toBeNull();
+    }
+  });
+
+  it("takes another agency's full card from fifteen, never younger", () => {
+    expect(partyLeftReason(FUN_DIVE, [adult(), sighted(14, "naui", "full")])).toBe(
+      "junior_requirements_unconfirmed",
+    );
+    expect(partyLeftReason(FUN_DIVE, [adult(), sighted(15, "naui", "full")])).toBeNull();
+    const undated = { ...sighted(40, "naui", "full"), age: null, declaredMinor: false };
+    expect(partyLeftReason(FUN_DIVE, [adult(), undated])).toBeNull();
+  });
+
   it("does not let another agency's full card hide an unconfirmed junior card", () => {
     const diver = {
       ...child(13),
@@ -300,5 +322,11 @@ describe("agency-specific junior safeguards", () => {
     expect(partyLeftReason(FUN_DIVE, party)).toBeNull();
     expect(partyLeftReason(withTeenPolicy, party)).toBe("junior_without_adult");
     expect(partyLeftReason(withTeenPolicy, [adult(), ...party])).toBeNull();
+    const uncarded = (age: number) => adult({ age, verifiedCard: false });
+    expect(partyLeftReason(withTeenPolicy, [uncarded(40), sighted(16, "padi", "full")])).toBe(
+      "junior_without_adult",
+    );
+    expect(partyLeftReason(withTeenPolicy, [child(15), child(15)])).toBe("junior_without_adult");
+    expect(partyLeftReason(withTeenPolicy, [uncarded(18), uncarded(40)])).toBeNull();
   });
 });
