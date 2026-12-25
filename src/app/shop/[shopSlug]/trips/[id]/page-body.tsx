@@ -3,6 +3,7 @@ import { FlashParams } from "@/components/FlashParams";
 import { PageBodyHydrated } from "@/components/PageBodyHydrated";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
+import { BackOnOffer } from "./_components/BackOnOffer";
 import { departureStateOf } from "./_components/departure-states";
 import { EditTrip } from "./_components/phases/EditTrip";
 import { PhaseHeading } from "./_components/phases/PhaseHeading";
@@ -201,6 +202,9 @@ export async function ManageTripPageBody(
           {...{ cancelledAt: trip.cancelledAt, scheduledFor: frame.sentence.sub, locale }}
           timeZone={shop.timezone}
         />
+        {canConfigure && trip.backOnUntoldAt ? (
+          <BackOnOffer {...{ db, tripId, locale, t }} shopId={shop.id} timeZone={shop.timezone} />
+        ) : null}
 
         {details
           ? await editTripOf(page, details, asked)

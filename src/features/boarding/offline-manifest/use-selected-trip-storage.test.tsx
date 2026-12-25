@@ -322,4 +322,38 @@ describe("selected-trip storage invalidation", () => {
     expect(TestBroadcastChannel.channels).toHaveLength(1);
     peer.close();
   });
+
+  it.each([
+    ["tells an open page that its saved copy could not be read", false],
+    ["says nothing about a failed read once the page has closed", true],
+  ])("%s", async (_what, closed) => {
+    vi.spyOn(indexedDB, "open").mockImplementation(() => {
+      throw new Error("storage refused");
+    });
+    const setMessage = vi.fn();
+    const setStoreReadFailed = vi.fn();
+    const mounted = renderHook(() =>
+      useSelectedTripStorage({
+        tripId,
+        verifiedTenantRevision: 0,
+        tripPurgedRef: useRef(false),
+        storageStateRef: useRef({ changeRevision: 0, readRequest: 0, reload: () => {} }),
+        onEnvelope: () => {},
+        onReadStarted: () => {},
+        onOnline: () => {},
+        setMessage,
+        t,
+        setStoreRead: () => {},
+        setStoreReadFailed,
+        refreshDiscarded: () => {},
+      }),
+    );
+    if (closed) mounted.unmount();
+    await act(async () => {
+      await expect(loadOfflineManifest(tripId)).rejects.toThrow("storage refused");
+    });
+    const reports = closed ? 0 : 1;
+    expect(setStoreReadFailed.mock.calls.filter(([failed]) => failed)).toHaveLength(reports);
+    expect(setMessage).toHaveBeenCalledTimes(reports);
+  });
 });

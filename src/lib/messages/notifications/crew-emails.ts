@@ -32,6 +32,7 @@ const LINE_KEY = {
   request_refused: "notifications.crewSchedule.refused",
   role_changed: "notifications.crewSchedule.roleChanged",
   called_off: "notifications.crewSchedule.calledOff",
+  back_on: "notifications.crewSchedule.backOn",
   time_moved: "notifications.crewSchedule.timeMoved",
 } as const satisfies Record<CrewNoticeChange, string>;
 
@@ -43,6 +44,7 @@ const SUBJECT_KEY = {
   request_refused: "notifications.crewSchedule.subjectRefused",
   role_changed: "notifications.crewSchedule.subjectRoleChanged",
   called_off: "notifications.crewSchedule.subjectCalledOff",
+  back_on: "notifications.crewSchedule.subjectBackOn",
   time_moved: "notifications.crewSchedule.subjectTimeMoved",
 } as const satisfies Record<CrewNoticeChange, string>;
 
@@ -54,7 +56,7 @@ const ROLE_KEY = {
 } as const satisfies Record<TripCrewRole, string>;
 
 /** The changes that leave somebody aboard, and so can say in what role. */
-const ABOARD: ReadonlySet<CrewNoticeChange> = new Set(["assigned", "request_approved"]);
+const ABOARD: ReadonlySet<CrewNoticeChange> = new Set(["assigned", "request_approved", "back_on"]);
 
 function line(
   t: DiverTranslator,
