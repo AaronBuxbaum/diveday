@@ -114,6 +114,17 @@ describe("a card this shop issues", () => {
   });
 });
 
+it("issues a specialty and a nitrox card once each, though neither is reviewed yet", async () => {
+  const { db, issue, onFile } = await session();
+  const deep = () => issueShopCard(db, { ...issue, kind: "specialty", specialty: "deep" });
+  const nitrox = () => issueShopCard(db, { ...issue, kind: "nitrox" });
+  for (const again of [deep, nitrox]) {
+    expect(await again()).toMatchObject({ status: "pending" });
+    expect(await again()).toBeNull();
+  }
+  expect(await onFile()).toHaveLength(2);
+});
+
 describe("who a class may certify", () => {
   it.each([
     ["a rider", { participantType: "rider" }],

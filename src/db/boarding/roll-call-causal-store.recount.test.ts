@@ -146,6 +146,12 @@ describe.each(["diver", "crew"] as const)("what a live count of a %s settles", (
     expect((await project(({ verified }) => ({ live: { ...later, ...verified } }))).open).toBe(
       false,
     );
+    const onDayOne = await project(({ verified }) => ({
+      live: { ...later, ...verified },
+      staleDay: 0,
+      liveDay: 0,
+    }));
+    expect(onDayOne.open).toBe(false);
   });
 
   it("never settles from an earlier checkpoint that day", async () => {
@@ -195,6 +201,14 @@ describe.each(["diver", "crew"] as const)("what a live count of a %s settles", (
       },
     }));
     expect(open).toBe(true);
+  });
+
+  it("opens a count for an offline mark that names only a place on the boat", async () => {
+    const { recount } = await project(() => ({
+      stale: { offlineMeetingGeneration: null },
+      live: { statementStatus: "cleared" },
+    }));
+    expect(recount.size).toBe(1);
   });
 
   it("opens no count for a mark that left nobody at sea", async () => {
