@@ -160,6 +160,30 @@ describe("Select outside a save", () => {
     },
   );
 
+  it("shows the held choice when a refusal draws the box afresh", async () => {
+    const heard: string[] = [];
+    function Refused() {
+      const [tries, action] = useActionState(async (count: number) => count + 1, 0);
+      return (
+        <form action={action}>
+          <Select
+            key={tries}
+            aria-label="Method"
+            value="transfer"
+            onChange={(event) => heard.push(event.target.value)}
+          >
+            {OPTIONS}
+          </Select>
+          <button type="submit">Send</button>
+        </form>
+      );
+    }
+    render(<Refused />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Send" }));
+    expect(screen.getByRole("combobox")).toHaveValue("transfer");
+    expect(heard).toEqual([]);
+  });
+
   it.each([
     ["held", { value: "ben", onChange: () => {} }],
     ["picked", {}],
@@ -178,6 +202,8 @@ describe("Select outside a save", () => {
     );
     const { rerender } = render(crew(["ana", "ben"]));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "ben" } });
+    rerender(crew(["ana"]));
+    expect(screen.getByRole("combobox")).toHaveValue("");
     rerender(crew(["ana"]));
     expect(screen.getByRole("combobox")).toHaveValue("");
   });

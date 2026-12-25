@@ -1,6 +1,7 @@
 "use client";
 
 import { type ComponentProps, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { useHydrated } from "@/components/use-hydrated";
 
 type SelectProps = Omit<ComponentProps<"select">, "multiple" | "value" | "defaultValue"> & {
   value?: string | number;
@@ -20,6 +21,7 @@ export function Select({ ref, children, ...props }: SelectProps) {
     if (!element.current) throw new Error("the select is mounted with its ref");
     return element.current;
   });
+  const hydrated = useHydrated();
   const lastShown = useRef<string | null>(null);
   const { value, defaultValue, onChange } = props;
   useLayoutEffect(() => {
@@ -31,7 +33,7 @@ export function Select({ ref, children, ...props }: SelectProps) {
     const chosen = (value ?? defaultValue)?.toString() ?? start;
     if (chosen === undefined) return;
     const shown = select.value;
-    const waking = lastShown.current === null;
+    const waking = lastShown.current === null && !hydrated;
     const withdrawn = lastShown.current !== null && !offers(lastShown.current);
     if (value !== undefined || defaultValue !== undefined) {
       for (const option of options) option.defaultSelected = option.value === chosen;
@@ -40,7 +42,7 @@ export function Select({ ref, children, ...props }: SelectProps) {
     const wanted = keepsPick ? shown : chosen;
     if (offers(wanted)) select.value = wanted;
     else if (withdrawn && start !== undefined) select.value = start;
-    lastShown.current = select.value;
+    if (!withdrawn || value === undefined) lastShown.current = select.value;
     if (waking && value !== undefined && offers(chosen) && shown !== chosen) {
       select.dispatchEvent(new Event("change", { bubbles: true }));
     }
