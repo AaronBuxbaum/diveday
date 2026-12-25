@@ -22,6 +22,7 @@ import {
   isTurnedAwaySeat,
   rollCallCheckpoints,
 } from "@/lib/boarding/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { type DayMark, seenAfter, standingByDay } from "@/lib/boarding/roll-call-days";
 import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import {
@@ -360,7 +361,7 @@ type GapStanding = ReadonlyMap<number, ReadonlyMap<string, GapMark>>;
 type HalfReading = {
   states: (subject: string) => RollCallState[];
   atRisk: (subject: string) => boolean;
-  isProtected: (subject: string, checkpoint: string) => boolean;
+  isProtected: (subject: string, checkpoint: RollCallCheckpoint) => boolean;
   seenLater: (subject: string, checkpoint: string) => boolean;
 };
 
@@ -376,7 +377,7 @@ function stateOf(mark: GapMark | undefined): RollCallState {
 function halfReader(input: {
   shopId: string;
   tripId: string;
-  checkpoints: readonly string[];
+  checkpoints: readonly RollCallCheckpoint[];
   standings: readonly GapStanding[];
   standing: GapStanding;
   raw: readonly GapRawEvent[];
@@ -387,7 +388,7 @@ function halfReader(input: {
   const unknownDay = standing.get(-1);
   return (day) => {
     const first = firstCheckpointOf(day, checkpoints, input.standings);
-    const mustRecount = (subject: string, checkpoint: string) =>
+    const mustRecount = (subject: string, checkpoint: RollCallCheckpoint) =>
       recountApplies(recount, {
         shopId,
         tripId,
@@ -433,7 +434,7 @@ function halfReader(input: {
  */
 function firstCheckpointOf(
   day: number,
-  checkpoints: readonly string[],
+  checkpoints: readonly RollCallCheckpoint[],
   standings: readonly GapStanding[],
 ): number {
   const counted = new Set(
@@ -496,7 +497,7 @@ export function oneRowPerHalf<G extends Pick<OpenRollCall, "tripId" | "reason" |
 /** What one after-dive checkpoint's count came to, for divers or for crew. */
 type DiveTally = {
   dive: number;
-  checkpoint: string;
+  checkpoint: RollCallCheckpoint;
   population: number;
   recorded: boolean;
   unaccounted: number;
@@ -512,7 +513,7 @@ type HalfCount = {
 
 function countAfterDives(
   half: HalfReading & { ids: readonly string[] },
-  checkpoints: readonly string[],
+  checkpoints: readonly RollCallCheckpoint[],
   options: { missingIsNotAlsoAwaited: boolean },
 ): HalfCount {
   // Index 0 is `departure`; an after-dive index is its dive number.
@@ -573,7 +574,7 @@ function dayGaps(input: {
   dayNumber: number;
   now: Date;
   historical: boolean;
-  checkpoints: readonly string[];
+  checkpoints: readonly RollCallCheckpoint[];
   turnedAwayIds: ReadonlySet<string>;
   notMade: (dive: number) => boolean;
   divers: HalfReading & { ids: readonly string[] };
