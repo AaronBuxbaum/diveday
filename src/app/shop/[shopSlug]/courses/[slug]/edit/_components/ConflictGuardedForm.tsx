@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { ShopNotice } from "@/components/ui/outcome";
+import { useFormPutBack } from "@/components/use-form-put-back";
 import {
+  controlsWithSnapshots,
   type FormControlSnapshot,
-  isFormControl,
   snapshotFormControls,
+  writeSnapshot,
 } from "./form-control-snapshot";
 
 export type SaveResult = { ok: false; reason: "conflict" } | null;
@@ -31,30 +33,11 @@ export function ConflictGuardedForm({
     null,
   );
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (result?.reason !== "conflict") return;
-    const form = formRef.current;
-    const saved = typed.current;
-    if (!form || !saved) return;
-    // Addressed by name *and* position, because a repeated name is how the day-by-day plan and the
-    // FAQ are posted — restoring by name alone would put every day's title in the first day's box.
-    const seen = new Map<string, number>();
-    for (const field of Array.from(form.elements)) {
-      if (!isFormControl(field) || !field.name) continue;
-      if (field instanceof HTMLInputElement && field.type === "file") continue;
-      const index = seen.get(field.name) ?? 0;
-      seen.set(field.name, index + 1);
-      const was = saved.find((item) => item.name === field.name && item.index === index);
-      if (!was) continue;
-      if (
-        field instanceof HTMLInputElement &&
-        (field.type === "checkbox" || field.type === "radio")
-      )
-        field.checked = was.checked;
-      else field.value = was.value;
+  useFormPutBack(formRef, result?.reason === "conflict" ? result : null, (form) => {
+    for (const { field, was } of controlsWithSnapshots(form, typed.current ?? [])) {
+      writeSnapshot(field, was);
     }
-  }, [result]);
+  });
 
   return (
     <form

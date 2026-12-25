@@ -22,7 +22,6 @@ export type ReviewReasonWords = Record<ReviewModerationReason, StaffMessageKey>;
 
 export type ReviewGroup = "waiting" | "published" | "hidden";
 
-// length-ok: over the limit when the rule was set
 export function ReviewLedgerRow({
   review,
   group,
@@ -94,19 +93,7 @@ export function ReviewLedgerRow({
             {review.comment}
           </p>
         ) : null}
-        {review.crewThanksFor ? (
-          <p className="mt-1 break-words text-xs text-muted text-pretty">
-            {t(
-              review.crewThanksRuling === "passed"
-                ? "reviews.crewThanks"
-                : review.crewThanksRuling === "held"
-                  ? "reviews.crewThanksHeld"
-                  : "reviews.crewThanksWaiting",
-              { name: review.crewThanksFor },
-            )}
-            {review.crewThanks ? <q className="block">{review.crewThanks}</q> : null}
-          </p>
-        ) : null}
+        <CrewThanks review={review} t={t} />
         {flags.length > 0 ? (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {flags.map((flag) => (
@@ -128,45 +115,21 @@ export function ReviewLedgerRow({
             </Link>
           </p>
         ) : null}
-        <p className={ratingOnly ? "mt-1 text-sm text-muted" : "mt-1 text-xs text-muted"}>
-          {t.rich(ratingOnly ? "reviews.reviewTripMeta" : "reviews.reviewMeta", {
-            diverName: review.diverName,
-            tripTitle: review.tripTitle,
-            date: formatShortDate(review.divedAt, locale, timezone),
-            diver: (chunks) => (
-              <Link
-                href={`/shop/${shopSlug}/divers/${review.personId}`}
-                className="font-medium text-primary hover:underline"
-              >
-                {chunks}
-              </Link>
-            ),
-            trip: (chunks) => (
-              <Link
-                href={`/shop/${shopSlug}/trips/${review.tripId}`}
-                className="font-medium text-primary hover:underline"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-        {review.isHidden && review.hiddenReason ? (
-          <p className="mt-1 text-xs text-muted">
-            {review.hiddenReasonNote
-              ? t("reviews.hiddenReasonWithNote", {
-                  reason: t(reasonKeys[review.hiddenReason]),
-                  note: review.hiddenReasonNote,
-                })
-              : t("reviews.hiddenReason", { reason: t(reasonKeys[review.hiddenReason]) })}
-            {review.hiddenAt && review.hiddenBy
-              ? ` · ${t("reviews.hiddenMeta", {
-                  date: formatDateTimeTz(review.hiddenAt, locale, timezone),
-                  name: review.hiddenBy,
-                })}`
-              : null}
-          </p>
-        ) : null}
+        <ReviewMeta
+          review={review}
+          ratingOnly={ratingOnly}
+          shopSlug={shopSlug}
+          locale={locale}
+          timezone={timezone}
+          t={t}
+        />
+        <HiddenReason
+          review={review}
+          reasonKeys={reasonKeys}
+          locale={locale}
+          timezone={timezone}
+          t={t}
+        />
         {reply && review.isPublished && review.comment ? (
           <ReviewReply
             reviewId={review.id}
@@ -177,5 +140,96 @@ export function ReviewLedgerRow({
         ) : null}
       </div>
     </LedgerRow>
+  );
+}
+
+function CrewThanks({ review, t }: { review: StaffReview; t: StaffTranslator }) {
+  if (!review.crewThanksFor) return null;
+  return (
+    <p className="mt-1 break-words text-xs text-muted text-pretty">
+      {t(
+        review.crewThanksRuling === "passed"
+          ? "reviews.crewThanks"
+          : review.crewThanksRuling === "held"
+            ? "reviews.crewThanksHeld"
+            : "reviews.crewThanksWaiting",
+        { name: review.crewThanksFor },
+      )}
+      {review.crewThanks ? <q className="block">{review.crewThanks}</q> : null}
+    </p>
+  );
+}
+
+function ReviewMeta({
+  review,
+  ratingOnly,
+  shopSlug,
+  locale,
+  timezone,
+  t,
+}: {
+  review: StaffReview;
+  ratingOnly: boolean;
+  shopSlug: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <p className={ratingOnly ? "mt-1 text-sm text-muted" : "mt-1 text-xs text-muted"}>
+      {t.rich(ratingOnly ? "reviews.reviewTripMeta" : "reviews.reviewMeta", {
+        diverName: review.diverName,
+        tripTitle: review.tripTitle,
+        date: formatShortDate(review.divedAt, locale, timezone),
+        diver: (chunks) => (
+          <Link
+            href={`/shop/${shopSlug}/divers/${review.personId}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {chunks}
+          </Link>
+        ),
+        trip: (chunks) => (
+          <Link
+            href={`/shop/${shopSlug}/trips/${review.tripId}`}
+            className="font-medium text-primary hover:underline"
+          >
+            {chunks}
+          </Link>
+        ),
+      })}
+    </p>
+  );
+}
+
+function HiddenReason({
+  review,
+  reasonKeys,
+  locale,
+  timezone,
+  t,
+}: {
+  review: StaffReview;
+  reasonKeys: ReviewReasonWords;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  if (!review.isHidden || !review.hiddenReason) return null;
+  return (
+    <p className="mt-1 text-xs text-muted">
+      {review.hiddenReasonNote
+        ? t("reviews.hiddenReasonWithNote", {
+            reason: t(reasonKeys[review.hiddenReason]),
+            note: review.hiddenReasonNote,
+          })
+        : t("reviews.hiddenReason", { reason: t(reasonKeys[review.hiddenReason]) })}
+      {review.hiddenAt && review.hiddenBy
+        ? ` · ${t("reviews.hiddenMeta", {
+            date: formatDateTimeTz(review.hiddenAt, locale, timezone),
+            name: review.hiddenBy,
+          })}`
+        : null}
+    </p>
   );
 }

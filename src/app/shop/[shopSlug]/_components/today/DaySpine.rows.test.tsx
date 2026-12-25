@@ -27,7 +27,6 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { DayTakings as DayTakingsReading } from "@/features/day/today";
-import { DaySpine } from "./DaySpine";
 import {
   action,
   boat,
@@ -37,8 +36,9 @@ import {
   hoursFromNow,
   NOW,
   renderSpine,
+  spineElement,
   stationStage,
-} from "./day-spine-test-fixtures";
+} from "./day-spine.test-support";
 import "@/test/client-navigation";
 import { staffTranslator } from "@/i18n/staff-messages";
 
@@ -175,30 +175,28 @@ describe("a row that performs keeps its place", () => {
 
     // The same booking, one state later: what the server hands back after the send lands.
     rerender(
-      <DaySpine
-        context={{
-          spine: assembleDaySpine(
-            {
-              departures: [departure()],
-              actions: [
-                action({
-                  ...missing,
-                  id: "blocker:booking-1:waiver_pending",
-                  detail: "Waiver not signed. Link sent.",
-                  actionLabel: "Nudge waiver",
-                }),
-              ],
-            },
-            { departures: [], actions: [] },
-          ),
-          shopSlug: "blue-mantis",
-          mailShopName: "Blue Mantis",
-          locale: "en-US",
-          timeZone: "America/New_York",
-          currency: "usd",
-          now: NOW,
-        }}
-      />,
+      spineElement({
+        spine: assembleDaySpine(
+          {
+            departures: [departure()],
+            actions: [
+              action({
+                ...missing,
+                id: "blocker:booking-1:waiver_pending",
+                detail: "Waiver not signed. Link sent.",
+                actionLabel: "Nudge waiver",
+              }),
+            ],
+          },
+          { departures: [], actions: [] },
+        ),
+        shopSlug: "blue-mantis",
+        mailShopName: "Blue Mantis",
+        locale: "en-US",
+        timeZone: "America/New_York",
+        currency: "usd",
+        now: NOW,
+      }),
     );
 
     // The *same DOM node*, relabelled — not a new one.

@@ -49,11 +49,47 @@ export type ConversationAssist = {
   diverLanguage: string | null;
 };
 
+type InboundEntry = Extract<ThreadEntry, { direction: "inbound" }>;
+
+function conversationStanding(entries: ThreadEntry[], removed: boolean, now: Date) {
+  const inbound = entries.filter((entry) => entry.direction === "inbound");
+  const unanswered = inbound.filter((entry) => entry.message.answeredAt === null).length;
+  // An "Ask to move" from the booking page (H-20261014-ask-to-move) sits in the thread but is
+  // nothing to answer *on*: the composer answers the last thing they wrote.
+  const latest = inbound.filter((entry) => entry.message.channel !== "page").at(-1);
+  const latestWhatsApp = inbound.filter((entry) => entry.message.channel === "whatsapp").at(-1);
+  // A typed WhatsApp reply is only accepted for 24 hours after the diver's own last WhatsApp
+  // message — measured from that message, not from the one being answered, which may be older.
+  const whatsAppOpen = whatsAppReplyWindowOpen(latestWhatsApp?.message.receivedAt ?? null, now);
+  // Named positively, over the channels that can actually be answered.
+  const answerable =
+    !removed &&
+    (latest?.message.channel === "email" ||
+      (latest?.message.channel === "whatsapp" && whatsAppOpen));
+  const replyTo = answerable ? latest : undefined;
+  // Nothing to answer *on*: SMS is recorded and cannot be answered yet, and a
+  // closed WhatsApp window is the case worth a sentence.
+  const closedWhatsApp =
+    latest?.message.channel === "whatsapp" && !whatsAppOpen ? latest : undefined;
+  const reopenSentAt = closedWhatsApp
+    ? whatsAppReopenSentAt(
+        latestWhatsApp?.message.receivedAt ?? null,
+        entries.flatMap((entry) =>
+          entry.direction === "outbound" &&
+          entry.reply.channel === "whatsapp" &&
+          entry.reply.status === "sent"
+            ? [entry.reply.sentAt]
+            : [],
+        ),
+      )
+    : null;
+  return { unanswered, replyTo, closedWhatsApp, reopenSentAt };
+}
+
 /**
  * **The conversation** — what this diver wrote to the shop and what the shop wrote back, in one
  * column, oldest first (ADR 20260907-two-way-inbox).
  */
-// length-ok: over the limit when the rule was set
 export function ConversationSection({
   entries,
   diverName,
@@ -86,38 +122,8 @@ export function ConversationSection({
 }) {
   if (entries.length === 0) return null;
 
-  const inbound = entries.filter((entry) => entry.direction === "inbound");
-  const unanswered = inbound.filter((entry) => entry.message.answeredAt === null).length;
-  // An "Ask to move" from the booking page (H-20261014-ask-to-move) sits in the thread but is
-  // nothing to answer *on*: the composer answers the last thing they wrote.
-  const latest = inbound.filter((entry) => entry.message.channel !== "page").at(-1);
-  const latestWhatsApp = inbound.filter((entry) => entry.message.channel === "whatsapp").at(-1);
-  // A typed WhatsApp reply is only accepted for 24 hours after the diver's own last WhatsApp
-  // message — measured from that message, not from the one being answered, which may be older.
-  const whatsAppOpen = whatsAppReplyWindowOpen(latestWhatsApp?.message.receivedAt ?? null, now);
-  // Named positively, over the channels that can actually be answered.
-  const answerable =
-    !removed &&
-    (latest?.message.channel === "email" ||
-      (latest?.message.channel === "whatsapp" && whatsAppOpen));
-  const replyTo = answerable ? latest : undefined;
-  // Nothing to answer *on*: SMS is recorded and cannot be answered yet, and a
-  // closed WhatsApp window is the case worth a sentence.
-  const closedWhatsApp = Boolean(latest && latest.message.channel === "whatsapp" && !whatsAppOpen);
-  const reopenSentAt = closedWhatsApp
-    ? whatsAppReopenSentAt(
-        latestWhatsApp?.message.receivedAt ?? null,
-        entries.flatMap((entry) =>
-          entry.direction === "outbound" &&
-          entry.reply.channel === "whatsapp" &&
-          entry.reply.status === "sent"
-            ? [entry.reply.sentAt]
-            : [],
-        ),
-      )
-    : null;
-  // The asks read in the staffer's language; the diver gets the same sentence in theirs.
-  const reopenWords = diverTranslator(locale);
+  const standing = conversationStanding(entries, removed, now);
+  const { unanswered } = standing;
 
   return (
     <DiverFileGroupDisclosure
@@ -133,177 +139,26 @@ export function ConversationSection({
       open={Boolean(status) || unanswered > 0}
     >
       <InsetGroup>
-        {entries.map((entry) => {
-          const key = entry.direction === "inbound" ? entry.message.id : `reply-${entry.reply.id}`;
-          const meta =
-            entry.direction === "inbound"
-              ? t(
-                  // An "Ask to move" (H-20261014-ask-to-move) is a button, not words: the
-                  // line says what was asked, and a note follows if any.
-                  entry.message.channel === "page"
-                    ? "inbox.thread.askedToMove"
-                    : "inbox.thread.received",
-                  {
-                    name: diverName,
-                    date: formatDateTimeTz(entry.message.receivedAt, locale, timezone),
-                  },
-                )
-              : // A reply with no staffer behind it is one DiveDay sent on the
-                // shop's behalf — a reply-keyword confirmation (ADR 20260909-reply-keywords).
-                entry.reply.sentByPersonId === null
-                ? t("inbox.thread.sentAutomatically", {
-                    date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),
-                  })
-                : t("inbox.thread.sent", {
-                    name: entry.sentByName ?? t("inbox.thread.unknownStaff"),
-                    date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),
-                  });
-          const body = entry.direction === "inbound" ? entry.message.body : entry.reply.body;
-          // Claude's translation sits under the diver's own words, never in
-          // place of them, and only while the shop's assists are on.
-          const translation =
-            assist && entry.direction === "inbound" ? entry.message.assistTranslation : null;
-          const translatedFrom =
-            translation && entry.direction === "inbound"
-              ? languageName(entry.message.assistLanguage, locale)
-              : null;
-          return (
-            // An inbound message answers to its own fragment, so the inbox's door lands on it
-            // (`inboxMessageAnchor`) rather than on the top of a long conversation.
-            <div
-              key={key}
-              id={entry.direction === "inbound" ? inboxMessageAnchor(entry.message.id) : undefined}
-              className="scroll-mt-24 px-5 py-4 sm:px-6"
-            >
-              <p className="text-sm text-muted">{meta}</p>
-              {body.trim() ? (
-                <p
-                  className={`mt-1 whitespace-pre-wrap ${entry.direction === "outbound" ? "text-muted" : ""}`.trim()}
-                >
-                  {body}
-                </p>
-              ) : null}
-              {translation && translatedFrom ? (
-                <div className="mt-2 border-s-2 border-border ps-3">
-                  <p className="text-sm text-muted">
-                    {t("assistsFront.conversation.translatedFrom", { language: translatedFrom })}
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-wrap">{translation}</p>
-                </div>
-              ) : null}
-              {entry.direction === "outbound" && entry.reply.status !== "sent" ? (
-                <p className="mt-1 text-sm text-danger">{t("inbox.thread.sendFailed")}</p>
-              ) : null}
-            </div>
-          );
-        })}
+        {entries.map((entry) => (
+          <ThreadMessage
+            key={entry.direction === "inbound" ? entry.message.id : `reply-${entry.reply.id}`}
+            {...{ entry, diverName, locale, timezone, t }}
+            translated={Boolean(assist)}
+          />
+        ))}
         <div className="px-5 py-4 sm:px-6">
-          {replyTo ? (
-            <form action={replyToDiverAction.bind(null, personId)} className="grid gap-3">
-              <input type="hidden" name="messageId" value={replyTo.message.id} />
-              {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
-              <Field
-                label={t(
-                  replyTo.message.channel === "whatsapp"
-                    ? "inbox.reply.whatsapp"
-                    : "inbox.reply.email",
-                  {
-                    address: replyDestination(
-                      replyTo.message.channel === "whatsapp" ? "whatsapp" : "email",
-                      replyTo.message.fromAddress,
-                    ),
-                  },
-                )}
-              >
-                <textarea
-                  id={REPLY_FIELD_ID}
-                  name="body"
-                  required
-                  rows={4}
-                  maxLength={REPLY_BODY_MAX_LENGTH}
-                  placeholder={t("inbox.reply.placeholder")}
-                  className={textareaClassFor(4)}
-                />
-              </Field>
-              <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton
-                  pendingLabel={t("words.busy.sending")}
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
-                >
-                  {t("inbox.reply.send")}
-                </SubmitButton>
-                {assist ? (
-                  <>
-                    <AssistConversationButton
-                      run={assist.run}
-                      fieldId={REPLY_FIELD_ID}
-                      label={t("assistsFront.conversation.draft")}
-                      pendingLabel={t("assistsFront.conversation.drafting")}
-                      followUpLabel={t("assistsFront.conversation.followUp")}
-                      failures={{
-                        unavailable: t("assistsFront.conversation.unavailable"),
-                        declined: t("assistsFront.conversation.declined"),
-                        "nothing-to-answer": t("assistsFront.conversation.answered"),
-                        "draft-exists": t("assistsFront.inbox.requestDraftExists"),
-                      }}
-                    />
-                    {assist.translate && assist.diverLanguage ? (
-                      <TranslateReplyButton
-                        fieldId={REPLY_FIELD_ID}
-                        translate={assist.translate}
-                        label={t("assistsFront.conversation.translate", {
-                          language: assist.diverLanguage,
-                        })}
-                        pendingLabel={t("assistsFront.conversation.translating")}
-                        yourWords={t.raw("assistsFront.conversation.yourWords")}
-                      />
-                    ) : null}
-                  </>
-                ) : assistPausedUntil ? (
-                  <AssistPaused
-                    label={t("assistsFront.conversation.draft")}
-                    line={assistPausedUntil}
-                  />
-                ) : null}
-              </div>
-            </form>
+          {standing.replyTo ? (
+            <ReplyForm replyTo={standing.replyTo} {...{ personId, assist, assistPausedUntil, t }} />
           ) : removed ? (
             // Before the WhatsApp arm on purpose: a removed diver on a stale
             // thread gets the removal sentence, which is the truer of the two.
             <p className="text-sm text-muted">{t("inbox.reply.diverRemoved")}</p>
-          ) : closedWhatsApp && latest ? (
-            <div className="grid gap-3">
-              {reopenSentAt ? (
-                <p className="text-sm">
-                  {t("inbox.reply.reopenSent", {
-                    name: diverName,
-                    date: formatDateTimeTz(reopenSentAt, locale, timezone),
-                  })}
-                </p>
-              ) : (
-                <form action={reopenWhatsAppAction.bind(null, personId)} className="grid gap-2">
-                  <input type="hidden" name="messageId" value={latest.message.id} />
-                  <p className="text-sm text-muted">
-                    {t("inbox.reply.windowClosed", { name: diverName })}
-                  </p>
-                  {WHATSAPP_REOPEN_MESSAGES.map((message) => (
-                    <SubmitButton
-                      key={message}
-                      name="message"
-                      value={message}
-                      pendingLabel={t("words.busy.sending")}
-                      className={buttonClass({
-                        variant: "secondary",
-                        size: "sm",
-                        className: "justify-self-start text-start",
-                      })}
-                    >
-                      {reopenWords(REOPEN_MESSAGE_KEY[message])}
-                    </SubmitButton>
-                  ))}
-                </form>
-              )}
-            </div>
+          ) : standing.closedWhatsApp ? (
+            <WhatsAppReopen
+              latest={standing.closedWhatsApp}
+              sentAt={standing.reopenSentAt}
+              {...{ diverName, personId, locale, timezone, t }}
+            />
           ) : null}
           <FieldActions>
             <DiverFormStatus status={status} />
@@ -311,5 +166,213 @@ export function ConversationSection({
         </div>
       </InsetGroup>
     </DiverFileGroupDisclosure>
+  );
+}
+
+function ThreadMessage({
+  entry,
+  diverName,
+  locale,
+  timezone,
+  t,
+  translated,
+}: {
+  entry: ThreadEntry;
+  diverName: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+  translated: boolean;
+}) {
+  const meta =
+    entry.direction === "inbound"
+      ? t(
+          // An "Ask to move" (H-20261014-ask-to-move) is a button, not words: the
+          // line says what was asked, and a note follows if any.
+          entry.message.channel === "page" ? "inbox.thread.askedToMove" : "inbox.thread.received",
+          {
+            name: diverName,
+            date: formatDateTimeTz(entry.message.receivedAt, locale, timezone),
+          },
+        )
+      : // A reply with no staffer behind it is one DiveDay sent on the
+        // shop's behalf — a reply-keyword confirmation (ADR 20260909-reply-keywords).
+        entry.reply.sentByPersonId === null
+        ? t("inbox.thread.sentAutomatically", {
+            date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),
+          })
+        : t("inbox.thread.sent", {
+            name: entry.sentByName ?? t("inbox.thread.unknownStaff"),
+            date: formatDateTimeTz(entry.reply.sentAt, locale, timezone),
+          });
+  const body = entry.direction === "inbound" ? entry.message.body : entry.reply.body;
+  // Claude's translation sits under the diver's own words, never in
+  // place of them, and only while the shop's assists are on.
+  const translation =
+    translated && entry.direction === "inbound" ? entry.message.assistTranslation : null;
+  const translatedFrom =
+    translation && entry.direction === "inbound"
+      ? languageName(entry.message.assistLanguage, locale)
+      : null;
+  return (
+    // An inbound message answers to its own fragment, so the inbox's door lands on it
+    // (`inboxMessageAnchor`) rather than on the top of a long conversation.
+    <div
+      id={entry.direction === "inbound" ? inboxMessageAnchor(entry.message.id) : undefined}
+      className="scroll-mt-24 px-5 py-4 sm:px-6"
+    >
+      <p className="text-sm text-muted">{meta}</p>
+      {body.trim() ? (
+        <p
+          className={`mt-1 whitespace-pre-wrap ${entry.direction === "outbound" ? "text-muted" : ""}`.trim()}
+        >
+          {body}
+        </p>
+      ) : null}
+      {translation && translatedFrom ? (
+        <div className="mt-2 border-s-2 border-border ps-3">
+          <p className="text-sm text-muted">
+            {t("assistsFront.conversation.translatedFrom", { language: translatedFrom })}
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap">{translation}</p>
+        </div>
+      ) : null}
+      {entry.direction === "outbound" && entry.reply.status !== "sent" ? (
+        <p className="mt-1 text-sm text-danger">{t("inbox.thread.sendFailed")}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function ReplyForm({
+  replyTo,
+  personId,
+  assist,
+  assistPausedUntil,
+  t,
+}: {
+  replyTo: InboundEntry;
+  personId: string;
+  assist: ConversationAssist | undefined;
+  assistPausedUntil: string | undefined;
+  t: StaffTranslator;
+}) {
+  return (
+    <form action={replyToDiverAction.bind(null, personId)} className="grid gap-3">
+      <input type="hidden" name="messageId" value={replyTo.message.id} />
+      {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
+      <Field
+        label={t(
+          replyTo.message.channel === "whatsapp" ? "inbox.reply.whatsapp" : "inbox.reply.email",
+          {
+            address: replyDestination(
+              replyTo.message.channel === "whatsapp" ? "whatsapp" : "email",
+              replyTo.message.fromAddress,
+            ),
+          },
+        )}
+      >
+        <textarea
+          id={REPLY_FIELD_ID}
+          name="body"
+          required
+          rows={4}
+          maxLength={REPLY_BODY_MAX_LENGTH}
+          placeholder={t("inbox.reply.placeholder")}
+          className={textareaClassFor(4)}
+        />
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmitButton
+          pendingLabel={t("words.busy.sending")}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          {t("inbox.reply.send")}
+        </SubmitButton>
+        {assist ? (
+          <>
+            <AssistConversationButton
+              run={assist.run}
+              fieldId={REPLY_FIELD_ID}
+              label={t("assistsFront.conversation.draft")}
+              pendingLabel={t("assistsFront.conversation.drafting")}
+              followUpLabel={t("assistsFront.conversation.followUp")}
+              failures={{
+                unavailable: t("assistsFront.conversation.unavailable"),
+                declined: t("assistsFront.conversation.declined"),
+                "nothing-to-answer": t("assistsFront.conversation.answered"),
+                "draft-exists": t("assistsFront.inbox.requestDraftExists"),
+              }}
+            />
+            {assist.translate && assist.diverLanguage ? (
+              <TranslateReplyButton
+                fieldId={REPLY_FIELD_ID}
+                translate={assist.translate}
+                label={t("assistsFront.conversation.translate", {
+                  language: assist.diverLanguage,
+                })}
+                pendingLabel={t("assistsFront.conversation.translating")}
+                yourWords={t.raw("assistsFront.conversation.yourWords")}
+              />
+            ) : null}
+          </>
+        ) : assistPausedUntil ? (
+          <AssistPaused label={t("assistsFront.conversation.draft")} line={assistPausedUntil} />
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function WhatsAppReopen({
+  latest,
+  sentAt,
+  diverName,
+  personId,
+  locale,
+  timezone,
+  t,
+}: {
+  latest: InboundEntry;
+  sentAt: Date | null;
+  diverName: string;
+  personId: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  // The asks read in the staffer's language; the diver gets the same sentence in theirs.
+  const reopenWords = diverTranslator(locale);
+  return (
+    <div className="grid gap-3">
+      {sentAt ? (
+        <p className="text-sm">
+          {t("inbox.reply.reopenSent", {
+            name: diverName,
+            date: formatDateTimeTz(sentAt, locale, timezone),
+          })}
+        </p>
+      ) : (
+        <form action={reopenWhatsAppAction.bind(null, personId)} className="grid gap-2">
+          <input type="hidden" name="messageId" value={latest.message.id} />
+          <p className="text-sm text-muted">{t("inbox.reply.windowClosed", { name: diverName })}</p>
+          {WHATSAPP_REOPEN_MESSAGES.map((message) => (
+            <SubmitButton
+              key={message}
+              name="message"
+              value={message}
+              pendingLabel={t("words.busy.sending")}
+              className={buttonClass({
+                variant: "secondary",
+                size: "sm",
+                className: "justify-self-start text-start",
+              })}
+            >
+              {reopenWords(REOPEN_MESSAGE_KEY[message])}
+            </SubmitButton>
+          ))}
+        </form>
+      )}
+    </div>
   );
 }

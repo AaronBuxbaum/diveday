@@ -6,8 +6,7 @@ import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { getShopById } from "@/db/shop-setup/shops";
-import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
-import { checkbox, formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
+import { readForm } from "@/features/platform/form-parse";
 import {
   type ActionContext,
   arrive,
@@ -17,97 +16,32 @@ import {
   type StaffSession,
 } from "@/features/platform/server-action";
 import {
-  editCourse,
   editCourseContent,
   getCourseBySlug,
   pullCourseTemplateUpdates,
   setCourseVisibility,
 } from "@/features/training/courses";
-import { toIncludedRentalKinds } from "@/lib/gear/rentals";
-import { majorToMinor, maxPriceMajor, toShopCurrency } from "@/lib/money/money";
+import { toShopCurrency } from "@/lib/money/money";
 import { MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION } from "@/lib/platform/image-limits";
-import { safeJson } from "@/lib/platform/safe-json";
 import { noticeUrl } from "@/lib/platform/staff-notices";
-import { storeCourseImage } from "@/lib/platform/storage";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
-import { parseElearningCodes } from "@/lib/training/course-codes";
-import { toCoursePersonalGear } from "@/lib/training/course-personal-gear";
-import {
-  COURSE_CONTENT_LIMITS,
-  courseDepthPlaceholderIssues,
-  parseLines,
-  readLearningMaterials,
-  sanitizeFaqs,
-  sanitizeLearningMaterials,
-  sanitizeScheduleDays,
-  splitCourseImageUrls,
-} from "@/lib/training/courses";
+import { parseLines } from "@/lib/training/courses";
 import { planSpanishBoxes, writeSpanishBoxes } from "../../../dive-sites/spanish-boxes";
+import { readCoursePhotos, readCourseSections, refuseBrokenDepths } from "./course-content-checks";
+import {
+  type CourseContentValue,
+  type CourseExtras,
+  contentSchemaFor,
+  courseExtrasForm,
+  type EditedCourse,
+  type SavedImage,
+  uploadImage,
+} from "./course-content-form";
+import { dropSupersededPhotos, saveCourseCodes, saveCourseTerms } from "./course-content-writes";
 import {
   planCourseFormRequirements,
   writeCourseFormRequirements,
 } from "./course-form-requirements";
-
-/** A typed price, empty meaning "not priced". */
-const moneyFor = (currency: string) =>
-  z.union([z.literal(""), z.coerce.number().nonnegative().max(maxPriceMajor(currency))]);
-/** A price a shop typed → stored minor units, empty meaning "not priced". */
-const centsFromAmount = (value: number | "", currency: string) =>
-  value === "" ? null : majorToMinor(value, currency);
-
-/**
- * The course page saves as one document: the prose a diver reads, the photos, and the two prices.
- */
-const contentSchemaFor = (currency: string) =>
-  z.object({
-    // Lengths come from COURSE_CONTENT_LIMITS, which the published templates
-    // are tested against — a ceiling the seeded content violates is one that
-    // only ever fires on words the shop never wrote (ADR 20260814-course-depth-markers's
-    // sibling lesson: Wreck Diver's 510-character note could not be saved at all).
-    summary: z.string().trim().max(COURSE_CONTENT_LIMITS.summary),
-    overview: z.string().trim().max(COURSE_CONTENT_LIMITS.overview),
-    durationText: z.string().trim().max(COURSE_CONTENT_LIMITS.durationText),
-    groupSizeText: z.string().trim().max(COURSE_CONTENT_LIMITS.groupSizeText),
-    prerequisiteNote: z.string().trim().max(COURSE_CONTENT_LIMITS.prerequisiteNote),
-    includes: z.string().max(COURSE_CONTENT_LIMITS.includes),
-    excludes: z.string().max(COURSE_CONTENT_LIMITS.excludes),
-    scheduleDaysJson: z.string().max(COURSE_CONTENT_LIMITS.scheduleDaysJson),
-    faqsJson: z.string().max(COURSE_CONTENT_LIMITS.faqsJson),
-    // Optional on the wire: a page rendered by the release before this section existed posts no
-    // field, and that is "no materials typed", never a refusal (AGENTS.md's expand/contract rule).
-    learningMaterialsJson: z.string().max(COURSE_CONTENT_LIMITS.learningMaterialsJson).optional(),
-    // The eLearning codes pasted this time (ADR 20261120-course-elearning-codes); absent or blank adds none.
-    newElearningCodes: z.string().max(20_000).optional(),
-    // Remove the unused codes first (a mistaken paste); handed-out codes stay.
-    removeUnusedElearningCodes: z.string().optional(),
-    price: moneyFor(currency),
-    eLearningPrice: moneyFor(currency),
-    privatePrice: moneyFor(currency),
-  });
-
-/**
- * The course form's photo, concurrency and nitrox fields, read as
- * `FormData.get` read them; `contentSchemaFor` holds the words and prices.
- */
-const courseExtrasForm = z.object({
-  heroImageFile: formValue(),
-  removeHero: checkbox("true"),
-  heroImageAlt: trimmedText(),
-  expectedVersion: text(),
-  nitroxCompatible: checkbox("true"),
-  gearIncluded: checkbox("true"),
-});
-
-/** Upload one picked file; an empty file input is "no change", not a failure. */
-async function uploadImage(file: FormDataEntryValue | null) {
-  if (!(file instanceof File) || file.size === 0) return { url: undefined };
-  const stored = await storeCourseImage({
-    filename: file.name,
-    contentType: file.type,
-    bytes: await file.arrayBuffer(),
-  });
-  return stored.status === "stored" ? { url: stored.url } : { failed: true as const };
-}
 
 export const saveCourseContentAction = defineAnswer({
   gate: "staff",
@@ -181,22 +115,19 @@ export const saveCourseContentAction = defineAnswer({
   },
 });
 
-type SavedImage = Awaited<ReturnType<typeof uploadImage>>;
-
 /**
  * Everything after the photos are stored: the checks that can still refuse the save and the writes.
  */
-// length-ok: over the limit when the rule was set
 async function persistCourseContent(input: {
   ctx: ActionContext;
   db: AppDb;
   staff: StaffSession;
   base: string;
-  course: NonNullable<Awaited<ReturnType<typeof getCourseBySlug>>>;
-  value: z.infer<ReturnType<typeof contentSchemaFor>>;
+  course: EditedCourse;
+  value: CourseContentValue;
   currency: ReturnType<typeof toShopCurrency>;
   formData: FormData;
-  extras: z.infer<typeof courseExtrasForm>;
+  extras: CourseExtras;
   hero: SavedImage;
   gallery: SavedImage[];
   progress: { landed: boolean };
@@ -215,95 +146,9 @@ async function persistCourseContent(input: {
     gallery,
     progress,
   } = input;
-  if (hero.failed || gallery.some((image) => image.failed)) redirect(`${base}?error=upload`);
-
-  // Photos are managed by upload now: new files append to the gallery, and the
-  // remove checkboxes drop existing ones. No pasted URLs to parse.
-  const removedGallery = new Set(formData.getAll("removeGalleryUrls").map(String));
-  const keptGallery = course.galleryPhotos
-    .map((photo) => photo.url)
-    .filter((url) => !removedGallery.has(url));
-  const addedGallery = gallery
-    .map((image) => image.url)
-    .filter((url): url is string => Boolean(url));
-  const imageUrls = splitCourseImageUrls([...keptGallery, ...addedGallery].join("\n"));
-  if (imageUrls === null) redirect(`${base}?error=images`);
-
-  // On the wire the captions still arrive as two same-length lists (one hidden
-  // input per existing photo's URL, one text input for its caption) rather than
-  // one input keyed by the URL, so a URL never has to survive being an HTML
-  // attribute value. They are paired back up *here*, by URL and not by index,
-  // and stored as one object per photo — a browser that posts the two lists
-  // out of step can no longer put a caption under someone else's photo
-  // (DATA-L4). A freshly-uploaded photo has no caption input yet: it starts
-  // blank and falls back to the generated "{title} — photo {n}" until edited.
-  const altUrls = formData.getAll("galleryAltUrls").map(String);
-  const altValues = formData.getAll("galleryAltValues").map(String);
-  const altByUrl = new Map(altUrls.map((url, index) => [url, altValues[index]?.trim() ?? ""]));
-  const galleryPhotos = imageUrls.map((url) => ({ url, alt: altByUrl.get(url) ?? "" }));
-
-  const removeHero = extras.removeHero;
-  const heroImageUrl = hero.url ?? (removeHero ? "" : (course.heroImageUrl ?? ""));
-  // A freshly-uploaded or removed hero has no caption input on screen yet —
-  // starts blank rather than carrying over the previous photo's caption.
-  const heroImageAlt = hero.url || removeHero ? "" : extras.heroImageAlt;
-
-  const scheduleDays = sanitizeScheduleDays(safeJson(value.scheduleDaysJson));
-  if (scheduleDays === null) redirect(`${base}?error=invalid&field=scheduleDaysJson`);
-
-  const faqs = sanitizeFaqs(safeJson(value.faqsJson));
-  if (faqs === null) redirect(`${base}?error=faq-incomplete&field=faqsJson`);
-
-  // What students work through before day 1 (ADR 20261008-course-learning-materials).
-  let learningMaterials = readLearningMaterials(course.learningMaterials);
-  if (value.learningMaterialsJson !== undefined) {
-    const materials = sanitizeLearningMaterials(safeJson(value.learningMaterialsJson));
-    if (!materials.ok) {
-      redirect(
-        `${base}?error=${materials.reason === "link" ? "materials-link" : "materials-incomplete"}&field=learningMaterialsJson`,
-      );
-    }
-    learningMaterials = materials.materials;
-  }
-
-  // The pasted eLearning codes, read before anything is written: a paste with a code no agency
-  // issues, or far more than one order holds, is refused whole and the form keeps what was typed.
-  const pastedCodes = parseElearningCodes(value.newElearningCodes ?? "");
-  if (!pastedCodes.ok) {
-    redirect(
-      `${base}?error=${pastedCodes.reason === "too_many" ? "codes-too-many" : "codes-too-long"}&field=newElearningCodes`,
-    );
-  }
-
-  // Depth markers, checked before anything is written.
-  const depthChecked: Array<[field: string, text: string]> = [
-    ["summary", value.summary],
-    ["overview", value.overview],
-    ["durationText", value.durationText],
-    ["groupSizeText", value.groupSizeText],
-    ["prerequisiteNote", value.prerequisiteNote],
-    ["includes", value.includes],
-    ["excludes", value.excludes],
-    ...faqs.flatMap<[string, string]>((faq) =>
-      [faq.question, faq.answer].map((faqText): [string, string] => ["faqsJson", faqText]),
-    ),
-    ...scheduleDays.flatMap<[string, string]>((day) =>
-      [day.title, ...day.items].map((scheduleText): [string, string] => [
-        "scheduleDaysJson",
-        scheduleText,
-      ]),
-    ),
-    ...learningMaterials.flatMap<[string, string]>((material) =>
-      [material.name, material.note ?? ""].map((materialText): [string, string] => [
-        "learningMaterialsJson",
-        materialText,
-      ]),
-    ),
-  ];
-  const broken = depthChecked.find(
-    ([, depthText]) => courseDepthPlaceholderIssues(depthText).length > 0,
-  );
-  if (broken) redirect(`${base}?error=depth-placeholder&field=${broken[0]}`);
+  const photos = readCoursePhotos({ base, course, formData, extras, hero, gallery });
+  const sections = readCourseSections({ base, course, value });
+  refuseBrokenDepths(base, value, sections);
 
   // **The course page's one Save writes its forms and its Spanish too**.
   const formsPlan = formData.has("formsSection")
@@ -331,17 +176,17 @@ async function persistCourseContent(input: {
     {
       summary: value.summary,
       overview: value.overview,
-      heroImageUrl,
-      heroImageAlt,
-      galleryPhotos,
+      heroImageUrl: photos.heroImageUrl,
+      heroImageAlt: photos.heroImageAlt,
+      galleryPhotos: photos.galleryPhotos,
       durationText: value.durationText,
       groupSizeText: value.groupSizeText,
       prerequisiteNote: value.prerequisiteNote,
       includes: parseLines(value.includes),
       excludes: parseLines(value.excludes),
-      scheduleDays,
-      faqs,
-      learningMaterials,
+      scheduleDays: sections.scheduleDays,
+      faqs: sections.faqs,
+      learningMaterials: sections.learningMaterials,
     },
     { expectedVersion: Number.isNaN(expectedVersion) ? null : expectedVersion },
   );
@@ -355,33 +200,8 @@ async function persistCourseContent(input: {
   // and nothing to revalidate, and carrying on would tell the staffer their edit saved.
   if (!saved.ok) notFound();
   progress.landed = true;
-  if (value.removeUnusedElearningCodes === "true") {
-    await cancelUnusedCourseCodes(db, { shopId: staff.user.shopId, courseId: course.id });
-  }
-  if (pastedCodes.codes.length > 0) {
-    await recordCourseCodes(db, {
-      shopId: staff.user.shopId,
-      courseId: course.id,
-      text: pastedCodes.codes.join("\n"),
-    });
-  }
-  // Pricing, the nitrox answer and the included gear are the shop's own decisions rather than
-  // marketing copy, but the editor saves everything in one submit, so they land
-  // together with the page.
-  await editCourse(db, staff.user.shopId, course.id, {
-    priceCents: centsFromAmount(value.price, currency),
-    eLearningPriceCents: centsFromAmount(value.eLearningPrice, currency),
-    privatePriceCents: centsFromAmount(value.privatePrice, currency),
-    nitroxCompatible: extras.nitroxCompatible,
-    // The kinds only count while "gear included" is ticked: unticking it
-    // hides the boxes, and a hidden tick is not the shop's answer.
-    includedRentalKinds: extras.gearIncluded
-      ? toIncludedRentalKinds(formData.getAll("includedRentalKind"))
-      : [],
-    includedPersonalGear: extras.gearIncluded
-      ? toCoursePersonalGear(formData.getAll("includedPersonalGear"))
-      : [],
-  });
+  await saveCourseCodes(db, staff.user.shopId, course, value, sections.codes);
+  await saveCourseTerms(db, staff.user.shopId, course, { value, currency, extras, formData });
 
   if (formsPlan?.ok) {
     const refused = await writeCourseFormRequirements(db, formsPlan.write);
@@ -391,22 +211,7 @@ async function persistCourseContent(input: {
   }
   await writeSpanishBoxes(db, staff.user.shopId, { kind: "course", id: course.id }, spanish.boxes);
 
-  // Once the content row is durably saved, any photo it no longer references
-  // (replaced hero, removed gallery photo) is queued for provider deletion —
-  // never blocked on storage, retried/owner-visible if it fails (CR-012).
-  {
-    const supersededUrls = [
-      ...(course.heroImageUrl && course.heroImageUrl !== heroImageUrl ? [course.heroImageUrl] : []),
-      ...course.galleryPhotos.map((photo) => photo.url).filter((url) => !imageUrls.includes(url)),
-    ];
-    for (const url of supersededUrls) {
-      await queueAndAttemptMediaDeletion(db, {
-        shopId: staff.user.shopId,
-        kind: "course_photo",
-        url,
-      });
-    }
-  }
+  await dropSupersededPhotos(db, staff.user.shopId, course, photos);
 
   // The page the diver reads is a different route from the one staff just
   // saved; both have to go stale or the edit looks like it did not take.

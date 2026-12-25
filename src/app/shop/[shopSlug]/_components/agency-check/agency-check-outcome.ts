@@ -1,12 +1,14 @@
 import type { AgencyCheckResult } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
-import { fill } from "@/i18n/fill";
+import type { CertificationAgency } from "@/db/schema";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckLast } from "@/lib/certifications/agency-check";
 import type { AgencyCheckOutcome } from "@/lib/certifications/agency-check-queue";
 import {
   type ExtensionFailureReason,
   extensionVersion,
 } from "@/lib/certifications/cert-check-extension";
-import type { AgencyCheckCopy } from "./agency-check-copy";
+import { agencyCheckIdentity } from "./agency-check-words";
 
 /**
  * Why a check came back with no verdict, or null when it has one:
@@ -71,9 +73,11 @@ export const PADI_SIGN_IN_URL = "https://pro.padi.com/";
 export function agencyCheckLink(
   failure: AgencyCheckFailure,
   agencyLink: { href: string; label: string },
-  copy: Pick<AgencyCheckCopy, "signIn">,
+  t: StaffTranslator,
 ): { href: string; label: string } {
-  return failure === "signed_out" ? { href: PADI_SIGN_IN_URL, label: copy.signIn } : agencyLink;
+  return failure === "signed_out"
+    ? { href: PADI_SIGN_IN_URL, label: t("divers.certifications.agencyCheck.signIn") }
+    : agencyLink;
 }
 
 /**
@@ -115,60 +119,83 @@ export function agencyCheckOutcome(
 /** What a match says: a pending card certified, or an imported one confirmed. */
 export function agencyCheckMatchedText(
   result: Extract<AgencyCheckResult, { verdict: "match" }>,
-  copy: Pick<AgencyCheckCopy, "matched" | "matchedConfirmed">,
+  t: StaffTranslator,
+  agency: CertificationAgency,
 ): string {
-  return result.effect === "confirmed" ? copy.matchedConfirmed : copy.matched;
+  return t(
+    result.effect === "confirmed"
+      ? "divers.certifications.agencyCheck.matchedConfirmed"
+      : "divers.certifications.agencyCheck.matched",
+    { agency: t(AGENCY_KEYS[agency]) },
+  );
 }
 
 function verdictText(
+  t: StaffTranslator,
+  agency: CertificationAgency,
   verdict: Extract<AgencyCheckResult, { ok: true }>["verdict"],
   listedCard: boolean | undefined,
-  copy: AgencyCheckCopy,
   name: string,
 ): string | null {
+  const values = { agency: t(AGENCY_KEYS[agency]) };
+  const identity = agencyCheckIdentity(agency);
   switch (verdict) {
     case "level_unconfirmed":
-      return listedCard ? copy.cardUnconfirmed : copy.levelUnconfirmed;
+      return t(
+        listedCard
+          ? "divers.certifications.agencyCheck.cardUnconfirmed"
+          : "divers.certifications.agencyCheck.levelUnconfirmed",
+        values,
+      );
     case "limited_card":
-      return copy.limitedCard;
+      return t("divers.certifications.agencyCheck.limitedCard", values);
     case "junior_under_15":
-      return copy.juniorUnder15;
+      return t("divers.certifications.agencyCheck.juniorUnder15", values);
     case "namesake":
-      return copy.namesake;
+      return t("divers.certifications.agencyCheck.namesake", { ...values, identity });
     case "no_record":
-      return copy.noRecord;
+      // CMAS federations fill the portal one by one: a gap is no sign the card is wrong.
+      return agency === "cmas"
+        ? t("divers.certifications.agencyCheck.noRecordCmas")
+        : t("divers.certifications.agencyCheck.noRecord", { ...values, identity });
     case "several_records":
-      return copy.severalRecords;
+      return t("divers.certifications.agencyCheck.severalRecords", values);
     case "unreadable":
-      return fill(copy.notFoundOnPage, { name });
+      return t("divers.certifications.agencyCheck.notFoundOnPage", { ...values, name });
     case "match":
     case "undone":
       return null;
   }
 }
 
-/**
- * The sentence beside the card, or null when the card says it itself (a match certifies it; an Undo
- * puts it back).
- */
+const FAILURE_KEYS = {
+  page: "divers.certifications.agencyCheck.unreadable",
+  signed_out: "divers.certifications.agencyCheck.signedOut",
+  captcha: "divers.certifications.agencyCheck.captcha",
+  page_changed: "divers.certifications.agencyCheck.pageChanged",
+  manual_opened: "divers.certifications.agencyCheck.manualOpened",
+  unsupported: "divers.certifications.agencyCheck.unsupported",
+  transport: "divers.certifications.agencyCheck.noAnswer",
+  no_access: "divers.certifications.agencyCheck.noAccess",
+  extension_reloaded: "divers.certifications.agencyCheck.extensionReloaded",
+} as const satisfies Record<NonNullable<AgencyCheckFailure>, StaffMessageKey>;
+
+/** The sentence beside the card, or null when the card says it (a match certifies it, an Undo not). */
 export function agencyCheckOutcomeText(
+  t: StaffTranslator,
+  agency: CertificationAgency,
   result: AgencyCheckResult,
   failure: AgencyCheckFailure,
-  copy: AgencyCheckCopy,
   name: string,
 ): string | null {
-  if (failure === "signed_out") return copy.signedOut;
-  if (failure === "captcha") return copy.captcha;
-  if (failure === "page_changed") return copy.pageChanged;
-  if (failure === "manual_opened") return copy.manualOpened;
-  if (failure === "unsupported") return copy.unsupported;
-  if (failure === "transport") return copy.noAnswer;
-  if (failure === "no_access") return copy.noAccess;
-  if (failure === "extension_reloaded") return copy.extensionReloaded;
-  if (failure) return copy.unreadable;
+  if (failure) return t(FAILURE_KEYS[failure], { agency: t(AGENCY_KEYS[agency]) });
   if (!result) return null;
-  if (!result.ok) return result.reason === "not-undoable" ? copy.undoFailed : copy.invalid;
-  return verdictText(result.verdict, "listedCard" in result && result.listedCard, copy, name);
+  if (!result.ok) {
+    return t(
+      result.reason === "not-undoable" ? "divers.notices.cardUndoFailed" : "divers.notices.invalid",
+    );
+  }
+  return verdictText(t, agency, result.verdict, "listedCard" in result && result.listedCard, name);
 }
 
 /**
@@ -235,15 +262,17 @@ export function agencyCheckMissedName(result: AgencyCheckResult): boolean {
  * came to, in the words the check said at the time.
  */
 export function agencyCheckLastText(
+  t: StaffTranslator,
+  agency: CertificationAgency,
   last: AgencyCheckLast,
   when: string,
-  copy: AgencyCheckCopy,
   name: string,
 ): string {
+  const values = { agency: t(AGENCY_KEYS[agency]), when };
   const who = last.byName
-    ? fill(copy.lastChecked, { when, name: last.byName })
-    : fill(copy.lastCheckedNoName, { when });
+    ? t("divers.certifications.agencyCheck.lastChecked", { ...values, name: last.byName })
+    : t("divers.certifications.agencyCheck.lastCheckedNoName", values);
   // The page's words are never kept, so a verdict that showed them says its sentence alone.
-  const said = verdictText(last.verdict, false, copy, name);
+  const said = verdictText(t, agency, last.verdict, false, name);
   return said ? `${who} ${said}` : who;
 }
