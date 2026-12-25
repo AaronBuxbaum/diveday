@@ -126,11 +126,11 @@ export async function tellCourseCertified(
     ...(issuing?.title ? { courseTitle: issuing.title } : {}),
     ...(junior ? { junior: true as const } : {}),
   };
-  const origin = providers.appOrigin ?? publicAppUrl();
+  const { appOrigin = publicAppUrl() } = providers;
   const nextCourse = next
     ? {
         title: next.title,
-        url: new URL(publicCoursePath(shop.slug, next.slug), `${origin}/`).toString(),
+        url: new URL(publicCoursePath(shop.slug, next.slug), `${appOrigin}/`).toString(),
       }
     : undefined;
 

@@ -33,4 +33,5 @@ it("waits for an erasure under way only when the check carries a note", async ()
   expect(await fences("bulb replaced")).toBe(1);
   expect(await fences("  ")).toBe(0);
   expect(await fences(undefined)).toBe(0);
+  expect(log.statements.some((sql) => sql.includes("lock_timeout"))).toBe(true);
 });
