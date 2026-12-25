@@ -9,8 +9,7 @@ import { recordRollCall } from "./manifests";
 
 const ctx = fileScopedShopContext();
 
-// Not `cards`: the event insert reads that itself, so it would refuse even an unchecked boarding.
-async function breakReadiness(): Promise<void> {
+async function breakOnlyTheReadinessRead(): Promise<void> {
   await ctx.db.execute(sql`alter table ${tripRequirements} rename to trip_requirements_missing`);
 }
 
@@ -45,7 +44,7 @@ describe("a readiness read that throws at an after-dive count", () => {
       occurredAt: new Date(trip.startsAt),
     });
 
-    await breakReadiness();
+    await breakOnlyTheReadinessRead();
     const recorded = await recordRollCall(db, {
       ...base,
       status: "boarded",
@@ -81,7 +80,7 @@ describe("a readiness read that throws at an after-dive count", () => {
     const [staff] = await listStaff(db, shop.id);
     const booking = roster[0]?.booking;
     if (!booking || !staff) throw new Error("fixture missing a booking or a staffer");
-    await breakReadiness();
+    await breakOnlyTheReadinessRead();
     await expect(
       recordRollCall(db, {
         shopId: shop.id,
