@@ -46,6 +46,17 @@ describe("a booking party's gear", () => {
     expect(partyGearCents(rider, start)).toBe(0);
   });
 
+  it("charges nitrox by the dive on a course that includes the gear", () => {
+    const onCourse: GearStart = {
+      ...start,
+      terms: {
+        ...start.terms,
+        course: { nitroxCompatible: true, includedRentalKinds: ["bcd", "fins"] },
+      },
+    };
+    expect(partyGearCents(party(["diver"]), onCourse)).toBe(2 * 1_200);
+  });
+
   it("keeps the others' picks when a seat joins, and forgets a seat that leaves", () => {
     const joined = following(party(["rider", "diver"]), withFins, {
       type: "typesChanged",

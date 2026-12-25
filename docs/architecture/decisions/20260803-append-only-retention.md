@@ -70,7 +70,7 @@ see the [2026-10-12 amendment](#amendment-2026-10-12--retention_days-is-the-list
 
 ### Kept for ever, by decision
 
-Every event-like trail without a window, one line each (the same list heads `src/features/records/retention/rules.ts`):
+Every event-like trail without a window, one line each (each table says why in its `retention` fact under `src/db/schema/facts/`):
 
 - `roll_call_events`, `roll_call_crew_events`, `booking_arrival_events`, `buddy_team_events`: safety records of who was on a boat and with whom ([20260804-buddy-teams](20260804-buddy-teams.md)).
 - `trip_stage_events`: the crew's taps through a departure's day, kept as incident evidence (product owner, 2026-09-10, issue #1397).
