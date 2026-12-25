@@ -14,6 +14,7 @@ import {
 import { recovered } from "@/features/platform/action-failure";
 import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import { uuidParam } from "@/lib/platform/uuid";
+import { exportComputerDivesGate } from "../../diver-gates";
 import { diverBound } from "../action-helpers";
 
 async function context(ctx: ActionContext, personId: string) {
@@ -129,9 +130,11 @@ export const changeAction = defineAnswer({
 
 export const exportAction = defineAnswer({
   gate: "staff",
+  weighs: exportComputerDivesGate,
   bound: diverBound,
   run: async (ctx, _input, personId) => {
     const { db, scope } = await context(ctx, personId);
+    if (!(await ctx.allowed())) return { ok: false as const };
     return refusable("computer_dives_export", ctx.shopId, async () => {
       return { ok: true as const, value: await exportComputerDives(db, scope) };
     });
@@ -140,9 +143,11 @@ export const exportAction = defineAnswer({
 
 export const exportCsvAction = defineAnswer({
   gate: "staff",
+  weighs: exportComputerDivesGate,
   bound: diverBound,
   run: async (ctx, _input, personId) => {
     const { db, scope } = await context(ctx, personId);
+    if (!(await ctx.allowed())) return { ok: false as const };
     return refusable("computer_dives_export_csv", ctx.shopId, async () => {
       return { ok: true as const, value: await exportComputerDiveSummaryCsv(db, scope) };
     });

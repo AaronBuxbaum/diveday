@@ -9,7 +9,6 @@ const fakeStorage = vi.hoisted((): { uploads: { contentType: string; bytes: numb
   uploads: [],
 }));
 
-vi.mock("../register-block", () => ({ registerBlock: vi.fn() }));
 vi.mock("@/lib/platform/storage", async (original) => {
   const actual = await original<typeof import("@/lib/platform/storage")>();
   return {

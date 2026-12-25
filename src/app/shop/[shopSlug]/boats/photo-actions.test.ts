@@ -9,10 +9,9 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   upload: vi.fn(),
   queue: vi.fn(),
-  block: vi.fn(),
+  can: vi.fn(),
 }));
-vi.mock("../register-block", () => ({ registerBlock: mocks.block }));
-vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: mocks.can }));
 vi.mock("@/db/shop-setup/shops", () => ({ getShopById: async () => ({ timezone: "UTC" }) }));
 vi.mock("@/features/crew-and-boats/boats/store", () => ({
   createBoat: vi.fn(),
@@ -40,7 +39,7 @@ beforeEach(() => {
   signInAtFakeGate("captain", { personId: "staff", shop: { id: "our-shop", slug: "blue-mantis" } });
   vi.clearAllMocks();
   vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
-  mocks.block.mockResolvedValue(undefined);
+  mocks.can.mockResolvedValue(true);
   mocks.save.mockResolvedValue({ ok: true, boat: { photoUrl: "old" } });
   mocks.replace.mockResolvedValue(true);
   mocks.upload.mockResolvedValue({ status: "stored", url: "new" });
@@ -54,7 +53,7 @@ describe("boat photo save", () => {
     expect(await redirectedTo(() => updateBoatAction(data))).toBe(
       "/shop/blue-mantis/boats?notice=boat-updated",
     );
-    expect(mocks.block).toHaveBeenCalledWith(expect.anything(), "manageBoats");
+    expect(mocks.can).toHaveBeenCalledWith(EMPTY_DB, "our-shop", "staff", "manageBoats");
     expect(mocks.replace).toHaveBeenCalledWith(expect.anything(), "our-shop", id, "old", "new");
   });
 

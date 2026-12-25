@@ -15,6 +15,7 @@ import type { AppDb } from "@/db/client";
 import { getShopPersonName } from "@/db/people/people";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
 import { recordJuniorCardStatus } from "@/features/certifications/certification-junior";
+import { isDiverRemoved } from "@/features/people/divers";
 import { formValue, readForm } from "@/features/platform/form-parse";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { undoParams } from "@/features/platform/undo";
@@ -27,6 +28,7 @@ import { unreviewedCardState } from "@/lib/boarding/readiness";
 import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import { noticeUrl } from "@/lib/platform/staff-notices";
+import { recordDrysuitGate } from "../diver-gates";
 import { backTo, diverBound, requireDiverActionContext, successUrl } from "./action-helpers";
 import { cardForm, cardIdFromForm } from "./card-form";
 
@@ -251,11 +253,16 @@ const drysuitExperienceForm = z.object({ note: formValue() });
 
 export const recordDrysuitExperienceAction = defineAction({
   gate: "staff",
+  asks: recordDrysuitGate,
   bound: diverBound,
   input: drysuitExperienceForm,
   run: async (ctx, { note }, rawPersonId) => {
     const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff, personId } = context;
+    if (await isDiverRemoved(db, staff.user.shopId, personId)) {
+      return land(backTo(base, "drysuit-experience-not-recordable"));
+    }
+    if (!(await ctx.allowed())) return ctx.refuse(base);
     const outcome = await recordDrysuitExperienceSeen(db, {
       shopId: staff.user.shopId,
       personId,

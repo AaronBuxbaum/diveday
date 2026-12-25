@@ -45,6 +45,17 @@ export function overrideFitGate(): ActionGate {
   };
 }
 
+export function recordDrysuitGate(): ActionGate {
+  return {
+    allow: "recordDrysuitExperience",
+    refusal: { notice: "drysuit-experience-not-authorized", landing: DIVERS },
+  };
+}
+
+export function exportComputerDivesGate(): ActionGate {
+  return { allow: "exportShopData", refusal: { landing: DIVERS } };
+}
+
 export function medicalAnswersGate(): ActionGate {
   return { allow: "readMedicalAnswers", refusal: { landing: DIVERS } };
 }
