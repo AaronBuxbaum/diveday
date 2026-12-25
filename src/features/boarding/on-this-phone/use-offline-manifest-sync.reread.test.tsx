@@ -18,6 +18,7 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   fetchOfflineManifestShopSlug,
   type OfflineManifestEnvelope,
@@ -25,11 +26,8 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { router } from "@/test/client-navigation";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  __resetForTests as forgetSavedOfflineReads,
-  type OfflineManifestSyncCopy,
-  useOfflineManifestSync,
-} from "./use-offline-manifest-sync";
+import { __resetForTests as forgetSavedOfflineReads } from "./save-turn";
+import { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/boarding/offline")>();
@@ -61,19 +59,11 @@ vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => {
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
 
-const copy: OfflineManifestSyncCopy = {
-  checkingDevice: "checking",
-  reconcilePendingOne: "one pending",
-  reconcilePendingOther: "{count} pending",
-  reconcileCaughtUp: "caught up",
-  reconcileErrorFallback: "could not reach",
-  reconcileSignIn: "signed out; sign in again",
-  reconcilePaused: "sync paused",
-  savingMessage: "saving",
-  saveErrorFallback: "save failed",
-  offlineWithSavedCopy: "offline with copy",
-  offlineNoSavedCopy: "offline no copy",
-  refreshNoSignal: "no signal",
+const t = staffTranslator("en-US");
+const words = {
+  saveErrorFallback: t("trips.offlineManifestManager.saveErrorFallback"),
+  offlineNoSavedCopy: t("trips.offlineManifestManager.offlineNoSavedCopy"),
+  refreshNoSignal: t("trips.offlineManifestManager.refreshNoSignal"),
 };
 
 const payload: OfflineManifestPayload = {
@@ -174,7 +164,7 @@ describe("repeated stale roster reads", () => {
       erasureEpochToken: "4.10.signed",
     });
   function renderPage(initial: OfflineManifestPayload) {
-    return renderHook(({ page }) => useOfflineManifestSync(page, copy), {
+    return renderHook(({ page }) => useOfflineManifestSync(page, t), {
       initialProps: { page: initial },
     });
   }
@@ -423,7 +413,7 @@ describe("repeated stale roster reads", () => {
 describe("useOfflineManifestSync when a save is refused", () => {
   it("says nothing when a newer verification round took the write", async () => {
     vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("round_superseded"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalled());
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(result.current.message).toBe("");
@@ -431,21 +421,21 @@ describe("useOfflineManifestSync when a save is refused", () => {
 
   it("never shows a refusal's code as words", async () => {
     vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("not_allowed"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("save failed"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
+    await waitFor(() => expect(result.current.message).toBe(words.saveErrorFallback));
   });
 
   it("never shows a storage error's own text", async () => {
     vi.mocked(saveOfflineManifest).mockRejectedValue(new Error("QuotaExceededError: disk"));
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("save failed"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
+    await waitFor(() => expect(result.current.message).toBe(words.saveErrorFallback));
   });
 });
 
 describe("what makes the open manifest ask the server again", () => {
   const settledHook = async () => {
     vi.mocked(syncOfflineManifest).mockResolvedValue(null);
-    const hook = renderHook(() => useOfflineManifestSync(payload, copy));
+    const hook = renderHook(() => useOfflineManifestSync(payload, t));
     await waitFor(() => expect(hook.result.current.settled).toBe(true));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     router.refresh.mockClear();
@@ -545,9 +535,9 @@ describe("what makes the open manifest ask the server again", () => {
     const { result } = await settledHook();
     goOffline();
     act(() => result.current.refresh({ manual: false }));
-    expect(result.current.message).not.toBe("no signal");
+    expect(result.current.message).not.toBe(words.refreshNoSignal);
     act(() => result.current.refresh({ manual: true }));
-    expect(result.current.message).toBe("no signal");
+    expect(result.current.message).toBe(words.refreshNoSignal);
     expect(result.current.busy).toBe(false);
     expect(router.refresh).not.toHaveBeenCalled();
   });
@@ -555,8 +545,8 @@ describe("what makes the open manifest ask the server again", () => {
   it("says there is no copy on this phone when it opens offline without one", async () => {
     goOffline();
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
-    const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
-    await waitFor(() => expect(result.current.message).toBe("offline no copy"));
+    const { result } = renderHook(() => useOfflineManifestSync(payload, t));
+    await waitFor(() => expect(result.current.message).toBe(words.offlineNoSavedCopy));
     expect(result.current.saved).toBeNull();
   });
 });

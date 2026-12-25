@@ -20,6 +20,8 @@ export type OfflineRecordReceipt = {
 
 export type RollCallRefusal = { ok: false; message: ReactNode };
 
+export type RecordOutcome = OfflineRecordReceipt | RollCallRefusal | false;
+
 export type LivePerson = {
   photoPath?: string | null;
   alerted?: boolean;
@@ -68,8 +70,7 @@ export type OfflineTripControls = {
     subject: { bookingId: string } | { crewPersonId: string },
     statement: OfflineStatement,
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
-    // biome-ignore lint/suspicious/noConfusingVoidType: A callback without a confirmed outcome must never produce a receipt.
-  ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | void>;
+  ) => Promise<RecordOutcome> | Promise<void>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
   reviewTenant?: () => Promise<{ shopSlug: string; round: number }>;

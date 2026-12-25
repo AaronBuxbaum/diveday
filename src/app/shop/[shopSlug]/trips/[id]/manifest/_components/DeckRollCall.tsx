@@ -4,9 +4,7 @@ import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { livePeople } from "./live-people";
-import type { readManifestView } from "./manifest-view";
-
-type ManifestView = Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
+import type { ReadyManifestView } from "./manifest-view";
 
 /** The live page's half of the one Deck: this departure's rows and everything only the server can draw. */
 export function DeckRollCall({
@@ -19,7 +17,7 @@ export function DeckRollCall({
   buddiesEnabled,
   exit,
 }: {
-  view: ManifestView;
+  view: ReadyManifestView;
   /** The same rows this page hands the phone to keep. */
   payload: OfflineManifestPayload;
   checkpoint: ReactNode;

@@ -176,3 +176,8 @@ export async function readManifestView({
     paperIdentity,
   };
 }
+
+export type ReadyManifestView = Extract<
+  Awaited<ReturnType<typeof readManifestView>>,
+  { status: "ready" }
+>;

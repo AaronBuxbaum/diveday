@@ -3,16 +3,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { instance } from "@/test/narrow";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { diverBlockerText } from "./DiverFacts";
 import { DiverRowPanel } from "./DiverRowPanel";
-import {
-  dangerToned,
-  diver,
-  diverContext,
-  notBackAt,
-  renderOnDeck,
-  t,
-} from "./diver-roll-call.test-support";
+import { dangerToned, diver, diverContext, notBackAt, t } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 import type { MissingReportAction } from "./MissingReportButton";
 

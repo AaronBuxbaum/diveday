@@ -1,5 +1,4 @@
 import type { TripCatchUp } from "@/db/trips/trip-read-marks";
-import type { OfflineManifestManagerCopy } from "@/features/boarding/manifest-deck";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { groupCatchUp } from "@/lib/day/catch-up";
@@ -18,56 +17,6 @@ export function emergencyReferenceCopy(t: StaffTranslator) {
     distressChannel: t("manifest.emergency.distressChannel"),
     shoreContactLabel: t("manifest.emergency.shoreContactLabel"),
     planLabel: t("manifest.emergency.planLabel"),
-  };
-}
-
-/** The offline copy's words: its states, its freshness and its reconcile lines. */
-export function offlineManifestManagerCopy(t: StaffTranslator): OfflineManifestManagerCopy {
-  return {
-    checkingDevice: t("trips.offlineManifestManager.checkingDevice"),
-    reconcileRejectedOne: t("trips.offlineManifestManager.reconcileRejectedOne"),
-    reconcileRejectedOther: t.raw("trips.offlineManifestManager.reconcileRejectedOther"),
-    reconcilePendingOne: t("trips.offlineManifestManager.reconcilePendingOne"),
-    reconcilePendingOther: t.raw("trips.offlineManifestManager.reconcilePendingOther"),
-    reconcileCaughtUp: t("trips.offlineManifestManager.reconcileCaughtUp"),
-    reconcileNoteRemoved: t("shared.offlineManifest.reconcile.noteRemoved"),
-    reconcileNoteEntry: t.raw("shared.offlineManifest.reconcile.noteEntry"),
-    reconcileNoteDiverReference: t.raw("shared.offlineManifest.reconcile.noteDiverReference"),
-    reconcileNoteCrewReference: t.raw("shared.offlineManifest.reconcile.noteCrewReference"),
-    reconcileNoteChecklistReference: t.raw(
-      "shared.offlineManifest.reconcile.noteChecklistReference",
-    ),
-    reconcileNoteMarkKept: t("shared.offlineManifest.reconcile.noteMarkKept"),
-    reconcileNoteMarkNeedsReview: t("shared.offlineManifest.reconcile.noteMarkNeedsReview"),
-    reconcileCheckpointDeparture: t("shared.rollCallCheckpoint.departure"),
-    reconcileCheckpointAfterDive: t.raw("shared.rollCallCheckpoint.afterDive"),
-    reconcileChecklistLocation: t("shared.offlineManifest.reconcile.checklistLocation"),
-    reconcileErrorFallback: t("trips.offlineManifestManager.reconcileErrorFallback"),
-    reconcileSignIn: t("trips.offlineManifestManager.reconcileSignIn"),
-    reconcilePaused: t("shared.offlineManifest.reconcile.syncPaused"),
-    savingMessage: t("trips.offlineManifestManager.savingMessage"),
-    saveErrorFallback: t("trips.offlineManifestManager.saveErrorFallback"),
-    offlineWithSavedCopy: t("trips.offlineManifestManager.offlineWithSavedCopy"),
-    offlineNoSavedCopy: t("trips.offlineManifestManager.offlineNoSavedCopy"),
-    refreshNoSignal: t("trips.offlineManifestManager.refreshNoSignal"),
-    heading: t("trips.offlineManifestManager.heading"),
-    body: t("trips.offlineManifestManager.body"),
-    connectivityOfflineWithCopy: t("trips.offlineManifestManager.connectivityOfflineWithCopy"),
-    connectivityOffline: t("trips.offlineManifestManager.connectivityOffline"),
-    connectivityOnline: t("trips.offlineManifestManager.connectivityOnline"),
-    connectivityOnlineTitle: t("trips.offlineManifestManager.connectivityOnlineTitle"),
-    connectivityOfflineTitle: t("trips.offlineManifestManager.connectivityOfflineTitle"),
-    freshnessCurrent: t("trips.offlineManifestManager.freshnessCurrent"),
-    freshnessAging: t("trips.offlineManifestManager.freshnessAging"),
-    freshnessStale: t("trips.offlineManifestManager.freshnessStale"),
-    freshnessExpired: t("trips.offlineManifestManager.freshnessExpired"),
-    pendingSummaryOne: t("trips.offlineManifestManager.pendingSummaryOne"),
-    pendingSummaryOther: t.raw("trips.offlineManifestManager.pendingSummaryOther"),
-    savedSummary: t.raw("trips.offlineManifestManager.savedSummary"),
-    refreshingLabel: t("trips.offlineManifestManager.refreshingLabel"),
-    refreshNowLabel: t("trips.offlineManifestManager.refreshNowLabel"),
-    openOfflineRollCall: t("trips.offlineManifestManager.openOfflineRollCall"),
-    groupHeading: t("manifest.onThisPhone"),
   };
 }
 

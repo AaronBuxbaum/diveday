@@ -22,7 +22,7 @@ beforeEach(async () => {
   vi.stubEnv("APPLE_PASS_CERTIFICATE_PEM", credentials.certificate);
   vi.stubEnv("APPLE_PASS_KEY_PEM", credentials.key);
   server = createServer();
-  server.on("stream", (stream, headers) => {
+  server.on("stream", (stream: ServerHttp2Stream, headers) => {
     asked = headers;
     stream.on("error", () => {});
     answer(stream);

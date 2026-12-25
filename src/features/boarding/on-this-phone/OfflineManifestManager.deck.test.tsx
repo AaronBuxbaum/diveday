@@ -2,11 +2,10 @@
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { offlineManifestManagerCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
+import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
-import { DeckFlow } from "./DeckFlow";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 import type { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
@@ -41,13 +40,7 @@ function setup({ pending = false, message = "" } = {}) {
       complete={false}
       locale="en-US"
       timeZone="America/New_York"
-      details={
-        <OfflineManifestManager
-          payload={saved.snapshot}
-          locale="en-US"
-          copy={offlineManifestManagerCopy(t)}
-        />
-      }
+      details={<OfflineManifestManager t={t} payload={saved.snapshot} locale="en-US" />}
     />,
   );
 }

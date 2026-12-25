@@ -4,55 +4,24 @@ import { useRef, useState, useTransition } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { loadOfflineManifest } from "@/features/boarding/offline";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { failAfter } from "@/lib/platform/deadline";
 
 export type MedicalAlertResult =
   | { ok: true; text: string }
   /** `reason` only on the emergency read: the trip's days are not open yet, or are over. */
   | { ok: false; reason?: "not_yet" | "closed" };
 
-export type MedicalAlertRevealCopy = {
-  // copy-type-ok: there when the rule was set
-  show: string;
-  // copy-type-ok: there when the rule was set
-  showing: string;
-  // copy-type-ok: there when the rule was set
-  showHint: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-  /** The diver's words, unreviewed, never a gate. */
-  // copy-type-ok: there when the rule was set
-  notReviewed: string;
-  // copy-type-ok: there when the rule was set
-  noSignal?: string;
-  // copy-type-ok: there when the rule was set
-  fromSavedCopy?: string;
-};
-
-/** Offered under `unreadable` to a staffer the crew rule refuses, until the trip's days are over. */
-export type MedicalAlertEmergencyCopy = {
-  // copy-type-ok: there when the rule was set
-  offer: string;
-  // copy-type-ok: there when the rule was set
-  confirmBody: string;
-  // copy-type-ok: there when the rule was set
-  confirm: string;
-  // copy-type-ok: there when the rule was set
-  cancel: string;
-  /**
-   * No signal right now, offline or after {@link EMERGENCY_READ_TIMEOUT_MS}:
-   * try again, or the printed sheet or a crew phone with the alerts saved.
-   */
-  // copy-type-ok: there when the rule was set
-  noSignal: string;
-  // copy-type-ok: there when the rule was set
-  notYet: string;
-  // copy-type-ok: there when the rule was set
-  closed: string;
-};
-
 /** A server action on a stalled cell link can otherwise hang for a minute at the rail. */
 const EMERGENCY_READ_TIMEOUT_MS = 15_000;
+
+export type AlertSeat = { tripId: string; bookingId: string };
+
+const EMERGENCY_PROBLEM_KEY = {
+  no_signal: "manifest.medicalAlertEmergencyNoSignal",
+  not_yet: "manifest.medicalAlertEmergencyNotYet",
+  closed: "manifest.medicalAlertEmergencyClosed",
+} as const;
 
 type Revealed = { text: string; savedBy?: string };
 
@@ -67,7 +36,7 @@ export function forgetRevealedMedicalAlerts(): void {
 }
 
 /** Words from a copy this device saved with them, or null. Never throws: the no-signal path. */
-async function savedWords(seat: { tripId: string; bookingId: string }): Promise<Revealed | null> {
+async function savedWords(seat: AlertSeat): Promise<Revealed | null> {
   // No IndexedDB, or an unreadable record: nothing saved to show.
   const envelope = await loadOfflineManifest(seat.tripId).catch(() => null);
   if (!envelope) return null;
@@ -87,21 +56,20 @@ async function savedWords(seat: { tripId: string; bookingId: string }): Promise<
  * takes the page down: a failure falls back to a copy saved with the words, or says there is no signal.
  */
 export function MedicalAlertReveal({
+  t,
   show,
   unreadable,
-  copy,
   keepAs,
-  savedCopy,
+  savedSeat,
   emergency,
 }: {
+  t: StaffTranslator;
   show?: () => Promise<MedicalAlertResult>;
   unreadable: string;
-  copy: MedicalAlertRevealCopy;
   keepAs?: string;
-  // copy-type-ok: there when the rule was set
-  savedCopy?: { tripId: string; bookingId: string };
+  savedSeat?: AlertSeat;
   /** Bound only for a staffer the crew rule refuses. Its words are never kept: every reopen records again. */
-  emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
+  emergency?: () => Promise<MedicalAlertResult>;
 }) {
   const [revealed, setRevealed] = useState(() => revealedThisVisit.get(keepAs));
   const [problems, setProblems] = useState<("failed" | "no_signal")[]>([]);
@@ -113,12 +81,12 @@ export function MedicalAlertReveal({
     return (
       <div className="flex flex-col gap-1">
         <p className="text-base whitespace-pre-wrap [overflow-wrap:anywhere]">{revealed.text}</p>
-        {revealed.savedBy && copy.fromSavedCopy ? (
+        {revealed.savedBy ? (
           <p className="text-xs text-muted">
-            {fill(copy.fromSavedCopy, { name: revealed.savedBy })}
+            {t("manifest.medicalAlertFromSavedCopy", { name: revealed.savedBy })}
           </p>
         ) : null}
-        <p className="text-xs text-muted">{copy.notReviewed}</p>
+        <p className="text-xs text-muted">{t("manifest.medicalAlertNotReviewed")}</p>
       </div>
     );
   }
@@ -127,12 +95,7 @@ export function MedicalAlertReveal({
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted">{unreadable}</p>
         {emergency ? (
-          <EmergencyRead
-            show={emergency.show}
-            copy={emergency.copy}
-            showing={copy.showing}
-            onRead={(text) => setRevealed({ text })}
-          />
+          <EmergencyRead t={t} show={emergency} onRead={(text) => setRevealed({ text })} />
         ) : null}
       </div>
     );
@@ -143,13 +106,13 @@ export function MedicalAlertReveal({
     setRevealed(words);
   };
   const fromThisPhone = async () => {
-    if (!savedCopy) {
+    if (!savedSeat) {
       reportProblem("failed");
       return;
     }
-    const saved = await savedWords(savedCopy);
+    const saved = await savedWords(savedSeat);
     if (saved) keep(saved);
-    else reportProblem(copy.noSignal ? "no_signal" : "failed");
+    else reportProblem("no_signal");
   };
   const reveal = () =>
     startTransition(async () => {
@@ -175,13 +138,17 @@ export function MedicalAlertReveal({
         aria-busy={pending}
         className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
       >
-        {pending ? copy.showing : copy.show}
+        {t(pending ? "manifest.medicalAlertShowing" : "manifest.medicalAlertShow")}
       </button>
-      <p className="text-xs text-muted">{copy.showHint}</p>
+      <p className="text-xs text-muted">{t("manifest.medicalAlertShowHint")}</p>
       {problem ? (
         <ErrorToast
           occurrenceKey={problems.length}
-          message={problem === "no_signal" ? copy.noSignal : copy.failed}
+          message={t(
+            problem === "no_signal"
+              ? "manifest.medicalAlertNoSignal"
+              : "manifest.medicalAlertShowFailed",
+          )}
           durationMs={SAFETY_TOAST_MS}
         />
       ) : null}
@@ -195,14 +162,12 @@ export function MedicalAlertReveal({
  * after cancel or timeout is dropped. Never offline. Nothing is thrown to the page.
  */
 function EmergencyRead({
+  t,
   show,
-  copy,
-  showing,
   onRead,
 }: {
+  t: StaffTranslator;
   show: () => Promise<MedicalAlertResult>;
-  copy: MedicalAlertEmergencyCopy;
-  showing: string;
   onRead: (text: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -228,15 +193,17 @@ function EmergencyRead({
     const mine = Symbol();
     attempt.current = mine;
     setPending(true);
-    // effect-ok: over the limit when the rule was set
-    setTimeout(() => settle(mine, () => reportProblem("no_signal")), EMERGENCY_READ_TIMEOUT_MS);
-    void show().then(
+    void failAfter(
+      EMERGENCY_READ_TIMEOUT_MS,
+      () => new Error("medical_alert_read_timeout"),
+      show,
+    ).then(
       (result) =>
         settle(mine, () => {
           if (result.ok) onRead(result.text);
           else reportProblem(result.reason === "not_yet" ? "not_yet" : "closed");
         }),
-      // A server-action fetch that never reached the server.
+      // A server-action fetch that never reached the server, or did not answer in time.
       () => settle(mine, () => reportProblem("no_signal")),
     );
   };
@@ -247,19 +214,12 @@ function EmergencyRead({
     reportProblem(null);
   };
   const problem = problems.at(-1);
-  const problemText =
-    problem === "no_signal"
-      ? copy.noSignal
-      : problem === "not_yet"
-        ? copy.notYet
-        : problem === "closed"
-          ? copy.closed
-          : null;
+  const problemText = problem ? t(EMERGENCY_PROBLEM_KEY[problem]) : null;
   return (
     <div className="flex flex-col items-start gap-2">
       {confirming ? (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-          <p className="text-sm font-medium">{copy.confirmBody}</p>
+          <p className="text-sm font-medium">{t("manifest.medicalAlertEmergencyConfirmBody")}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -268,7 +228,9 @@ function EmergencyRead({
               aria-busy={pending}
               className={buttonClass({ variant: "primary", size: "sm", busy: true })}
             >
-              {pending ? showing : copy.confirm}
+              {t(
+                pending ? "manifest.medicalAlertShowing" : "manifest.medicalAlertEmergencyConfirm",
+              )}
             </button>
             {/* Enabled while it waits: on one bar the staffer must be able to back out. */}
             <button
@@ -276,7 +238,7 @@ function EmergencyRead({
               onClick={cancel}
               className={buttonClass({ variant: "ghost", size: "sm" })}
             >
-              {copy.cancel}
+              {t("manifest.medicalAlertEmergencyCancel")}
             </button>
           </div>
         </div>
@@ -286,7 +248,7 @@ function EmergencyRead({
           onClick={() => setConfirming(true)}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.offer}
+          {t("manifest.medicalAlertEmergencyOffer")}
         </button>
       )}
       {problemText ? (
