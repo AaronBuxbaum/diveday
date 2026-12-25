@@ -5,6 +5,7 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSecurity,
   accountSignInChallenges,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -227,6 +228,12 @@ export async function finishFirstFactor<T>(
     .where(lte(accountSignInChallenges.expiresAt, nowDate()))
     .limit(50);
   await tx.delete(accountSignInChallenges).where(inArray(accountSignInChallenges.id, expired));
+  const [account] = await tx
+    .select({ id: userAccounts.id })
+    .from(userAccounts)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(and(eq(userAccounts.id, verified.id), eq(peopleWithRemoved.shopId, verified.shopId)));
+  if (!account) throw new Error("the account signing in belongs to another shop");
   const handle = createPendingHandle();
   await tx.insert(accountSignInChallenges).values({
     shopId: verified.shopId,

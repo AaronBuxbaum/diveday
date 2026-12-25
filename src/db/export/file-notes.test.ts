@@ -43,7 +43,6 @@ describe("a file's note says what its rows say", () => {
       bookingId: two.bookingId,
       status: "deposit_paid",
       amountCents: 4_000,
-      manualHeldCents: 4_000,
       method: "cash",
       currency: "usd",
       recordedByPersonId: staffer.id,
@@ -54,7 +53,7 @@ describe("a file's note says what its rows say", () => {
       (row) => row.booking_id === two.bookingId && row.operation === "checkout_settled",
     );
     expect(settled).toMatchObject({
-      provider: "mixed",
+      provider: "stripe",
       source_held_cents: DEPOSIT_CENTS,
       recorded_by_name: "Keiko Counter",
     });

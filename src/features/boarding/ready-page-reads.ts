@@ -116,7 +116,7 @@ async function seatMoney(db: AppDb, shopId: string, bookingId: string) {
     payment,
     depositBalance: depositPaid ? await depositBalanceOf(db, shopId, bookingId) : null,
     deskBalanceCents:
-      depositPaid && payment.provider === "mixed"
+      depositPaid && payment.alsoByHand
         ? ((await getOrderBookingContext(db, shopId, bookingId))?.balanceOwedCents ?? null)
         : null,
   };

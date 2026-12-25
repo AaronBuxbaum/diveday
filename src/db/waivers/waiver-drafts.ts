@@ -13,6 +13,7 @@ import {
   type WaiverDraft,
   type WaiverDraftDoor,
   waiverDrafts,
+  waiverRecords,
 } from "@/db/schema";
 import type { DraftShopAnswers } from "@/lib/waivers/waiver-questions";
 
@@ -61,6 +62,11 @@ export async function recordDoorDraft(
     now: Date;
   },
 ): Promise<void> {
+  const [release] = await db
+    .select({ id: waiverRecords.id })
+    .from(waiverRecords)
+    .where(and(eq(waiverRecords.id, door.recordId), eq(waiverRecords.shopId, door.shopId)));
+  if (!release) return;
   const set = {
     signerName: fields.signerName,
     acknowledged: fields.acknowledged,

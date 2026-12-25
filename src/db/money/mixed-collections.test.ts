@@ -12,14 +12,13 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
-import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { advanceClock } from "@/test/clock";
 import { unseededTestDb } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import { recordCheckoutCollection } from "./collection-ledger";
-import { getBookingPayment } from "./payments";
+import { getBookingPayment, setSeatSource } from "./payments";
 import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
@@ -91,13 +90,16 @@ async function fixture({ onlineSettled = true } = {}) {
     const previous = await getBookingPayment(db, shop.id, booking.id);
     if (!previous) throw new Error("payment missing");
     advanceClock();
-    return setBookingPayment(db, {
+    return setSeatSource(db, {
       shopId: shop.id,
       bookingId: booking.id,
       currency: "usd" as const,
       status,
       expectedPaymentEntryId: previous.id,
-      ...heldAfterDepositReceipt(previous, { kind: "money", amountCents, method: "cash" }),
+      source: { from: "hand", holds: previous.handHeldCents + amountCents },
+      method: "cash",
+      provider: previous.provider,
+      providerRef: previous.providerRef,
     });
   }
   return { db, shop, booking, checkout, cash };
@@ -108,10 +110,10 @@ describe("mixed Stripe deposit and external balance", () => {
     const f = await fixture();
     const paid = await f.cash(7_000, "paid");
     expect(paid).toMatchObject({
-      provider: "mixed",
+      alsoByHand: true,
       providerRef: "cs_mixed",
       amountCents: 12_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
     });
     expect(
       (await f.db.select().from(collectionEntries)).map((row) => [row.sourceType, row.amountCents]),
@@ -131,9 +133,9 @@ describe("mixed Stripe deposit and external balance", () => {
       }),
     );
     expect(replay).toMatchObject({
-      provider: "mixed",
+      alsoByHand: true,
       amountCents: 12_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
     });
     expect(await f.db.select().from(collectionEntries)).toHaveLength(2);
   });
@@ -143,7 +145,7 @@ describe("mixed Stripe deposit and external balance", () => {
     await f.cash(2_000, "deposit_paid");
     expect(await f.cash(5_000, "paid")).toMatchObject({
       amountCents: 12_000,
-      manualHeldCents: 7_000,
+      handHeldCents: 7_000,
     });
     expect((await f.db.select().from(collectionEntries)).map((row) => row.amountCents)).toEqual([
       5_000, 2_000, 5_000,
@@ -185,8 +187,8 @@ describe("mixed Stripe deposit and external balance", () => {
     ).toMatchObject({ status: "checkout_refunded" });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       amountCents: 7_000,
-      manualHeldCents: 7_000,
-      provider: "mixed",
+      handHeldCents: 7_000,
+      alsoByHand: true,
       providerRef: "cs_mixed",
     });
     advanceClock();
@@ -206,8 +208,8 @@ describe("mixed Stripe deposit and external balance", () => {
     ).toMatchObject({ status: "reversed" });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       amountCents: 12_000,
-      manualHeldCents: 7_000,
-      provider: "mixed",
+      handHeldCents: 7_000,
+      alsoByHand: true,
     });
     const manual = await f.db
       .select()
@@ -236,8 +238,8 @@ describe("mixed Stripe deposit and external balance", () => {
     });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       amountCents: 12_000,
-      manualHeldCents: 7_000,
-      provider: "mixed",
+      handHeldCents: 7_000,
+      alsoByHand: true,
       providerRef: "cs_mixed",
       method: "cash",
     });
@@ -291,7 +293,7 @@ describe("mixed Stripe deposit and external balance", () => {
     expect(await refund).toMatchObject({ status: "refunded", amountCents: 5_000 });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "refunded",
-      manualHeldCents: 0,
+      handHeldCents: 0,
     });
     expect(
       (await f.db.select().from(collectionEntries)).reduce(
@@ -319,8 +321,8 @@ describe("mixed Stripe deposit and external balance", () => {
       status: "refunded",
       currency: "usd" as const,
       amountCents: 7_000,
-      manualHeldCents: 0,
-      provider: "mixed",
+      handHeldCents: 0,
+      provider: "stripe",
       providerRef: "cs_mixed",
       method: "cash",
     });
@@ -340,7 +342,7 @@ describe("mixed Stripe deposit and external balance", () => {
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "partly_refunded",
       amountCents: 5_000,
-      manualHeldCents: 0,
+      handHeldCents: 0,
       provider: "stripe",
       providerRef: "cs_mixed",
     });
@@ -362,8 +364,8 @@ describe("mixed Stripe deposit and external balance", () => {
       status: "partly_refunded",
       currency: "usd" as const,
       amountCents: 5_000,
-      manualHeldCents: 0,
-      provider: "mixed",
+      handHeldCents: 0,
+      provider: "stripe",
       providerRef: "cs_mixed",
       method: "cash",
     });
@@ -391,7 +393,7 @@ describe("mixed Stripe deposit and external balance", () => {
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "partly_refunded",
       amountCents: 5_000,
-      manualHeldCents: 0,
+      handHeldCents: 0,
       provider: "stripe",
       providerRef: "cs_mixed",
     });
@@ -457,8 +459,8 @@ describe("mixed Stripe deposit and external balance", () => {
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "partly_refunded",
       amountCents: 9_000,
-      manualHeldCents: 4_000,
-      provider: "mixed",
+      handHeldCents: 4_000,
+      alsoByHand: true,
     });
   });
 
@@ -491,7 +493,7 @@ describe("mixed Stripe deposit and external balance", () => {
     });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "refunded",
-      manualHeldCents: 0,
+      handHeldCents: 0,
       provider: null,
     });
     expect(await listUnfinished(f.db, f.shop.id, "payment_operation")).toContainEqual(
@@ -528,8 +530,8 @@ describe("mixed Stripe deposit and external balance", () => {
           currency: "usd" as const,
           status: "refunded",
           amountCents: 0,
-          manualHeldCents: 0,
-          provider: "mixed",
+          handHeldCents: 0,
+          provider: "stripe",
           providerRef: "cs_mixed",
           method: "cash",
         });
@@ -565,7 +567,7 @@ describe("mixed Stripe deposit and external balance", () => {
       expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
         id: before.id,
         amountCents: before.amountCents,
-        manualHeldCents: before.manualHeldCents,
+        handHeldCents: before.handHeldCents,
         providerRef: before.providerRef,
       });
       expect(await listUnfinished(f.db, f.shop.id, "payment_operation")).toContainEqual(
@@ -667,10 +669,13 @@ describe("mixed Stripe deposit and external balance", () => {
       currency: "usd" as const,
       status: "paid" as const,
       expectedPaymentEntryId: previous.id,
-      ...heldAfterDepositReceipt(previous, { kind: "money", amountCents: 7_000, method: "cash" }),
+      source: { from: "hand" as const, holds: 7_000 },
+      method: "cash" as const,
+      provider: previous.provider,
+      providerRef: previous.providerRef,
     };
-    await setBookingPayment(f.db, input);
-    expect(await setBookingPayment(f.db, input)).toBeNull();
+    await setSeatSource(f.db, input);
+    expect(await setSeatSource(f.db, input)).toBeNull();
     expect(await f.db.select().from(collectionEntries)).toHaveLength(2);
   });
 });

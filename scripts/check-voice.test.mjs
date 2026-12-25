@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
-
 import {
-  addOxfordCommas,
-  BRITISH_SPELLINGS,
-  ENCRYPTION_ALLOWLIST,
   EXCLAMATION_ALLOWLIST,
   exclamations,
   findTells,
-  housePhrases,
   inAPlaceName,
   judgeVoice,
   metadataStrings,
-  mirroredPairs,
-  oxfordCommas,
-  pageOf,
   proseDashes,
   RULES,
   scanBundles,
@@ -22,6 +14,9 @@ import {
   stringLiterals,
   threeDots,
 } from "./check-voice.mjs";
+import { addOxfordCommas, oxfordCommas } from "./voice/oxford.mjs";
+import { ENCRYPTION_ALLOWLIST, housePhrases, mirroredPairs, pageOf } from "./voice/shapes.mjs";
+import { BRITISH_SPELLINGS } from "./voice/spelling.mjs";
 
 const rules = (value, locale = "en-US") => findTells(value, locale).map((hit) => hit.rule);
 

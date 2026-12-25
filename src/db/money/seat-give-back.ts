@@ -1,16 +1,8 @@
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { heldOnSeat } from "@/db/money/seat-sources";
-import type { BookingPayment, PaymentEventOperation } from "@/db/schema";
+import type { PaymentEventOperation } from "@/db/schema";
 import { type ReceiptSource, receiptId, totalCents } from "@/lib/money/seat-source";
-
-export function providerOfMoneyHeld(
-  seat: Pick<BookingPayment, "provider">,
-  manualHeldCents: number,
-): string | null {
-  if (manualHeldCents > 0) return "mixed";
-  return seat.provider === "mixed" ? "stripe" : seat.provider;
-}
 
 type RefundOffSeat = {
   shopId: string;
@@ -31,17 +23,14 @@ export async function takeRefundOffSeat(
   const heldCents = held.get(receiptId(from)) ?? 0;
   if (!seat || heldCents === 0) return false;
   const keptCents = totalCents(held) - Math.min(heldCents, cents);
-  const { manualHeldCents, currency } = seat;
   await setSeatSource(tx, {
     source: { from, gaveBack: cents },
     shopId,
     bookingId,
     status: keptCents > 0 ? "partly_refunded" : "refunded",
-    amountCents: keptCents,
-    manualHeldCents,
-    method: manualHeldCents > 0 ? seat.method : null,
-    currency,
-    provider: providerOfMoneyHeld(pointsAt ?? seat, manualHeldCents),
+    method: seat.handHeldCents > 0 ? seat.method : null,
+    currency: seat.currency,
+    provider: (pointsAt ?? seat).provider,
     providerRef: pointsAt ? pointsAt.providerRef : seat.providerRef,
     note,
     operation,

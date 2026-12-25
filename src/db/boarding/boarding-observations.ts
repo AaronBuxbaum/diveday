@@ -360,7 +360,7 @@ async function settleOne(
   // another. This loop runs earliest first, so each one seated here is held
   // when the next is measured.
   const others = await heldSeatCounts(tx, observation.shopId, trip.id, { awaited: false });
-  const capacity = await sellableCapacity(tx, trip);
+  const capacity = await sellableCapacity(tx, trip.id, trip);
   const full = seatRefusal(seat.participantType, { ...trip, capacity }, others);
   const courseRefusal: CourseAdmissionRefusal | null = full
     ? null

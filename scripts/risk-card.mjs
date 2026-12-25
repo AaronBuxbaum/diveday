@@ -294,11 +294,11 @@ export function buildRiskCard(input) {
   } else if (mutation.notRun) {
     protects.push(`Breakage drills: ${mutation.notRun}`);
   } else {
-    const { killed, survived, accepted, notTried } = mutation.totals;
+    const { killed, survived, notTried } = mutation.totals;
     const policy = mutation.policy ?? {};
     protects.push(
       `Breakage drills: broke ${plural(mutation.tried, "changed line")} on purpose; the tests caught ${killed}` +
-        `${survived > 0 ? `, missed ${survived}` : ""}${accepted > 0 ? `, ${accepted} waved through with a reason` : ""}.`,
+        `${survived > 0 ? `, missed ${survived}` : ""}.`,
     );
     if (mutation.capped || notTried > 0) {
       gaps.push(
@@ -312,11 +312,6 @@ export function buildRiskCard(input) {
           what: `${file.path}:${survivor.line}: I ${survivor.operator} (\`${survivor.was}\` to \`${survivor.became}\`) and no test failed${blocks ? "; CI blocks this" : ""}.`,
           ask: "That line is not really protected. The thread should add a test that fails when it is wrong.",
         });
-      }
-      for (const accept of file.accepted ?? []) {
-        watch.push(
-          `${file.path}:${accept.line} excused from the breakage drills: ${escapeHtml(accept.reason)}.`,
-        );
       }
     }
   }
