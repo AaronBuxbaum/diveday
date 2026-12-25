@@ -332,9 +332,13 @@ async function walkPayments(firstMoves: readonly Door[], maxDepth: number) {
 }
 
 const SLICES = [
-  { slice: 0, states: 296, steps: 1995, refused: 1296, mostHeldOnTheSeatCents: 29_000 },
-  { slice: 1, states: 96, steps: 567, refused: 369, mostHeldOnTheSeatCents: 24_000 },
-  { slice: 2, states: 223, steps: 1161, refused: 758, mostHeldOnTheSeatCents: 27_000 },
+  { slice: 0, states: 110, steps: 615, refused: 424, mostHeldOnTheSeatCents: 24_000 },
+  { slice: 1, states: 42, steps: 309, refused: 250, mostHeldOnTheSeatCents: 21_000 },
+  { slice: 2, states: 176, steps: 887, refused: 560, mostHeldOnTheSeatCents: 27_000 },
+  { slice: 3, states: 139, steps: 648, refused: 414, mostHeldOnTheSeatCents: 29_000 },
+  { slice: 4, states: 96, steps: 546, refused: 360, mostHeldOnTheSeatCents: 24_000 },
+  { slice: 5, states: 85, steps: 342, refused: 214, mostHeldOnTheSeatCents: 24_000 },
+  { slice: 6, states: 85, steps: 342, refused: 214, mostHeldOnTheSeatCents: 24_000 },
 ];
 
 describe("a seat's payment, checked in every state four moves deep", () => {
