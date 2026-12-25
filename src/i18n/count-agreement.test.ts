@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { fill, pluralForm } from "./fill";
 import { diverTranslator } from "./messages";
 import { DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
@@ -69,18 +68,7 @@ describe("the day spine's counts", () => {
 describe("counts a diver reads", () => {
   it.each(DIVER_LOCALES)("inflects the waiver progress line in %s", (locale) => {
     const t = diverTranslator(locale);
-    const line = (total: number) =>
-      fill(
-        pluralForm(
-          total,
-          {
-            one: t.raw("waiver.questionsAnsweredOne"),
-            other: t.raw("waiver.questionsAnsweredOther"),
-          },
-          locale,
-        ),
-        { answered: 1, total },
-      );
+    const line = (total: number) => t("waiver.questionnaire.answered", { answered: 1, total });
     expect(line(1)).not.toContain("{");
     // The singular and the plural are genuinely different sentences in Spanish
     // ("1 respondida" / "2 respondidas"); asserting only "no braces left" would

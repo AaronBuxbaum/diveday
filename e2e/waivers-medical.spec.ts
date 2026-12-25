@@ -290,7 +290,7 @@ test("a shop question is published, answered by the diver and shown on the signe
   ).toBeVisible();
   // Its own step on the rail, between Medical and Sign.
   await expect(
-    page.getByTestId("waiver-step-rail").getByText(diver("waiver.railQuestions"), { exact: true }),
+    page.getByTestId("waiver-step-rail").getByText(diver("waiver.rail.questions"), { exact: true }),
   ).toBeVisible();
   // Nothing is pre-selected in the shop's section.
   await expect(section.getByRole("radio", { checked: true })).toHaveCount(0);

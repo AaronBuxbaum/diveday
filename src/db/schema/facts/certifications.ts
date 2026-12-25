@@ -37,7 +37,10 @@ export const certificationsFacts = {
     },
   },
   certificationJuniorReviews: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Corrections stay with the card; requested erasure removes the person's evidence, and deleting the card cascades it.",
+    },
     export: "file",
     people: {
       personId: {

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SQL } from "drizzle-orm";
+import { eq, type SQL } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
@@ -16,6 +16,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import { computeWaiverIntegrityHash } from "@/lib/waivers/waiver-integrity";
 
 export { otherShop } from "./other-shop";
 
@@ -274,4 +275,24 @@ export async function insertWaiverRecord(
       .values({ templateTitle: "Test waiver", templateVersion: 1, templateBody: "Text", ...row })
       .returning(),
   );
+}
+
+export async function sealAsImportedWaiver(
+  db: DbExecutor,
+  recordId: string,
+  imported: Pick<
+    typeof waiverRecords.$inferInsert,
+    "importedFromLabel" | "importSourceDocumentUrl" | "importSourceMedicalDocumentUrl"
+  >,
+) {
+  const [record] = await db
+    .update(waiverRecords)
+    .set(imported)
+    .where(eq(waiverRecords.id, recordId))
+    .returning();
+  if (!record) throw new Error("waiver record missing");
+  await db
+    .update(waiverRecords)
+    .set({ integrityHash: computeWaiverIntegrityHash(record), integrityVersion: 1 })
+    .where(eq(waiverRecords.id, recordId));
 }

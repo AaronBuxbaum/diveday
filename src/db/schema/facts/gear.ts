@@ -10,7 +10,10 @@ export const gearFacts = {
     },
   },
   gearServiceEvents: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Service, hydro-test and inspection history is equipment evidence; retiring a unit keeps its history, while deleting the unit cascades it. Chosen over a five-year post-retirement window (product owner).",
+    },
     export: "file",
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who serviced the unit" },

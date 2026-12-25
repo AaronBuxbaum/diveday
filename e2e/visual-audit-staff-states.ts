@@ -211,7 +211,7 @@ globalThis.Date = new Proxy(__RealDate, {
         )
         .toBeGreaterThan(0);
       await page
-        .getByRole("button", { name: diverCopy("ready.offlineRemove"), exact: true })
+        .getByRole("button", { name: diverCopy("ready.keptCopy.remove"), exact: true })
         .waitFor();
       await context.setOffline(true);
       try {

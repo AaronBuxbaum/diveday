@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
 import { PaperWaiverControl } from "@/components/PaperWaiverControl";
 import { paperWaiverCopy } from "@/components/paper-waiver-copy";
@@ -298,7 +297,6 @@ export function rowOutstanding(
             }
             className={buttonClass({ variant: waiverControl.variant, size: "sm" })}
             wrapperClassName=""
-            copy={waiverSendCopy(t)}
           />
         ) : null}
         {waiverControl.action || paperOverRefusal ? (

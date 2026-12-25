@@ -6,23 +6,19 @@ import { DiverDoor } from "@/app/_components/DiverDoor";
 import { ClosingCta, FunnelCtas } from "@/app/_components/FunnelCtas";
 import { HomeBodySkeleton } from "@/app/_components/HomeBodySkeleton";
 import { HomeHeroChat } from "@/app/_components/HomeHeroChat";
-import { HomeWalkthrough, type WalkBeat } from "@/app/_components/HomeWalkthrough";
-import { HomeWalkthroughDoors } from "@/app/_components/HomeWalkthroughDoors";
+import { HomeWalkSection } from "@/app/_components/HomeWalkSection";
 import { HomeWhyBand } from "@/app/_components/HomeWhyBand";
 import { homeSoftwareJsonLd } from "@/app/_components/home-json-ld";
-import { STEPS, WALK_CLASSES } from "@/app/_components/home-steps";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingFooter, MarketingFooterFallback } from "@/components/MarketingFooter";
 import { MarketingReveal } from "@/components/MarketingReveal";
-import { MarketingMockup } from "@/components/MarketingSections";
 import { buttonClass } from "@/components/ui/button";
-import { BANNER_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
+import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { publicPageMetadata } from "@/features/public-site/page-metadata";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { featurePagePath, getFeaturePage } from "@/lib/public-site/feature-pages";
 import { midSeasonCutover } from "@/lib/public-site/marketing";
 import { switchingHref } from "@/lib/reports/funnel";
 
@@ -90,7 +86,6 @@ async function LocalizedHomeBody() {
  * steps follow one booking to the boat and home again, then the compact origin account gives the
  * roll call its context.
  */
-// length-ok: over the limit when the rule was set
 async function HomeBody({ locale }: { locale: DiverLocale }) {
   "use cache";
   cacheLife("max");
@@ -98,116 +93,8 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
 
   return (
     <main className="flex-1">
-      <section className="relative overflow-hidden border-b border-border">
-        <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-12 lg:py-16">
-          <div className="max-w-2xl">
-            <h1 className="text-5xl font-semibold tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl">
-              {t("marketing.home.heroTitle")}
-            </h1>
-            <p className="mt-4 max-w-xl text-lg leading-8 text-muted sm:text-xl">
-              {t("marketing.home.heroDescription")}
-            </p>
-            <FunnelCtas locale={locale} source="home-hero" hero footnotes={{}} className="mt-6" />
-            <DiverDoor t={t} />
-          </div>
-          <HomeHeroChat locale={locale} />
-        </div>
-      </section>
-
-      <MarketingReveal>
-        <section className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-28">
-          <div className="max-w-3xl">
-            <h2 className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>
-              {t("marketing.home.stepsTitle")}
-            </h2>
-          </div>
-
-          <HomeWalkthrough
-            beats={STEPS.map(
-              (step): WalkBeat => ({
-                step: step.id,
-                frame: step.id,
-                caption: t(`marketing.home.steps.${step.id}.title`),
-                lead: step.lead,
-                hold: step.hold,
-                tapMs: step.tapMs,
-              }),
-            )}
-            labels={{
-              label: t("marketing.home.walk.label"),
-              position: t("marketing.home.walk.position", { n: "{n}", total: "{total}" }),
-              pause: t("marketing.home.walk.pause"),
-              play: t("marketing.home.walk.play"),
-              previous: t("marketing.home.walk.previous"),
-              next: t("marketing.home.walk.next"),
-              goTo: t("marketing.home.walk.goTo", { n: "{n}" }),
-              hint: t("marketing.home.walk.hint"),
-            }}
-          >
-            <ol data-walk-list className={`mt-6 space-y-16 lg:mt-8 lg:space-y-20 ${WALK_CLASSES}`}>
-              {STEPS.map((step) => {
-                const page = step.feature ? getFeaturePage(step.feature) : undefined;
-                return (
-                  // One list item per step, so a screen reader hears the booking as the sequence it
-                  // is; the step's `<h3>` names it in the outline.
-                  <li
-                    key={step.id}
-                    data-walk-step={step.id}
-                    data-walk-listed={step.listed ? "" : undefined}
-                    className="grid items-start gap-5 lg:grid-cols-11 lg:gap-14"
-                  >
-                    <div className="contents lg:col-span-5 lg:flex lg:flex-col">
-                      <h3 className={`${LEAD_TITLE_CLASS} text-balance sm:text-3xl`}>
-                        {t(`marketing.home.steps.${step.id}.title`)}
-                      </h3>
-                      <p className="order-2 mt-3 max-w-lg text-lg leading-7 text-muted lg:order-none">
-                        {t(step.note)}
-                      </p>
-                      {page ? (
-                        <Link
-                          href={featurePagePath(page.slug)}
-                          className={buttonClass({
-                            variant: "link",
-                            arrow: true,
-                            flush: true,
-                            className:
-                              "order-3 self-start justify-self-start text-start lg:order-none lg:mt-4",
-                          })}
-                        >
-                          {t("marketing.home.stepLink", {
-                            name: t(`marketing.featurePages.${page.key}.name`),
-                          })}
-                        </Link>
-                      ) : null}
-                    </div>
-                    <div className="order-1 lg:order-none lg:col-span-6">
-                      <div data-walk-frame={step.id} data-walk-primary="">
-                        <MarketingMockup label={t(step.label)}>
-                          <div className="grid">
-                            <div
-                              data-walk-before
-                              className="col-start-1 row-start-1 flex flex-col [&>*]:flex-1"
-                            >
-                              {step.before(locale)}
-                            </div>
-                            <div
-                              data-walk-after
-                              className="col-start-1 row-start-1 flex flex-col [&>*]:flex-1"
-                            >
-                              {step.screen(locale)}
-                            </div>
-                          </div>
-                        </MarketingMockup>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </HomeWalkthrough>
-          <HomeWalkthroughDoors locale={locale} />
-        </section>
-      </MarketingReveal>
+      <HomeHero locale={locale} t={t} />
+      <HomeWalkSection locale={locale} t={t} />
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-12">
         <Link
@@ -220,52 +107,7 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
 
       <HomeWhyBand t={t} />
 
-      <MarketingReveal>
-        <section className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-28">
-          <h2 className={`max-w-3xl ${BANNER_TITLE_CLASS} sm:text-4xl`}>
-            {t("marketing.home.exportTitle")}
-          </h2>
-          <div className="mt-6 max-w-2xl space-y-5 leading-7 text-muted">
-            <p>{t("marketing.home.exportDescription1")}</p>
-            <p>{t(midSeasonCutover.claimKey)}</p>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-            <Link
-              href={switchingHref("/switching", "home-records")}
-              className={buttonClass({
-                variant: "link",
-                arrow: true,
-                flush: true,
-                className: "text-start",
-              })}
-            >
-              {t("marketing.home.guidesLink")}
-            </Link>
-            <Link
-              href={switchingHref("/switching/spreadsheet", "home-records-arriving", "columns")}
-              className={buttonClass({
-                variant: "link",
-                arrow: true,
-                flush: true,
-                className: "text-start",
-              })}
-            >
-              {t("marketing.home.spreadsheetLink")}
-            </Link>
-            <Link
-              href="/pricing#export"
-              className={buttonClass({
-                variant: "link",
-                arrow: true,
-                flush: true,
-                className: "text-start",
-              })}
-            >
-              {t("marketing.common.recordsLink")}
-            </Link>
-          </div>
-        </section>
-      </MarketingReveal>
+      <HomeExportBand t={t} />
 
       {/* The one close (B15): what the shop gets, who reads a request, and
           the pair. Commercial details remain available through Pricing. */}
@@ -273,5 +115,76 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
         <ClosingCta locale={locale} source="home-closing" title={t("marketing.home.tryTitle")} />
       </MarketingReveal>
     </main>
+  );
+}
+
+function HomeHero({ locale, t }: { locale: DiverLocale; t: DiverTranslator }) {
+  return (
+    <section className="relative overflow-hidden border-b border-border">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-12 lg:py-16">
+        <div className="max-w-2xl">
+          <h1 className="text-5xl font-semibold tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl">
+            {t("marketing.home.heroTitle")}
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-8 text-muted sm:text-xl">
+            {t("marketing.home.heroDescription")}
+          </p>
+          <FunnelCtas locale={locale} source="home-hero" hero footnotes={{}} className="mt-6" />
+          <DiverDoor t={t} />
+        </div>
+        <HomeHeroChat locale={locale} />
+      </div>
+    </section>
+  );
+}
+
+function HomeExportBand({ t }: { t: DiverTranslator }) {
+  return (
+    <MarketingReveal>
+      <section className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-28">
+        <h2 className={`max-w-3xl ${BANNER_TITLE_CLASS} sm:text-4xl`}>
+          {t("marketing.home.exportTitle")}
+        </h2>
+        <div className="mt-6 max-w-2xl space-y-5 leading-7 text-muted">
+          <p>{t("marketing.home.exportDescription1")}</p>
+          <p>{t(midSeasonCutover.claimKey)}</p>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+          <Link
+            href={switchingHref("/switching", "home-records")}
+            className={buttonClass({
+              variant: "link",
+              arrow: true,
+              flush: true,
+              className: "text-start",
+            })}
+          >
+            {t("marketing.home.guidesLink")}
+          </Link>
+          <Link
+            href={switchingHref("/switching/spreadsheet", "home-records-arriving", "columns")}
+            className={buttonClass({
+              variant: "link",
+              arrow: true,
+              flush: true,
+              className: "text-start",
+            })}
+          >
+            {t("marketing.home.spreadsheetLink")}
+          </Link>
+          <Link
+            href="/pricing#export"
+            className={buttonClass({
+              variant: "link",
+              arrow: true,
+              flush: true,
+              className: "text-start",
+            })}
+          >
+            {t("marketing.common.recordsLink")}
+          </Link>
+        </div>
+      </section>
+    </MarketingReveal>
   );
 }

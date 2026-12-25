@@ -3,6 +3,7 @@ import { FlashParams } from "@/components/FlashParams";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
 import type { AppDb } from "@/db/client";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { isDiveDay } from "@/lib/boarding/thread-steps";
@@ -11,13 +12,12 @@ import { terminalCardIn } from "../terminal-card";
 import { releasedSeat } from "./AfterDiveDoors";
 import { cancelledNoticeForReady } from "./CancelledNotice";
 import { UnavailableReadyLink } from "./ExpiredLink";
-import { OwnPhotoAndDays } from "./OwnPhoto";
+import { OwnPhotoAndDays } from "./OwnPhotoAndDays";
 import * as ReadyCards from "./ReadyBookedShell";
 import { ReadyThreadPage } from "./ReadyMasthead";
 import { ReadyOfflineCopy } from "./ReadyOfflineCopy";
 import { type ReadyActionReads, readyDateActions } from "./ready-date-actions";
 import { READY_NOTICES } from "./ready-notices";
-import { readyOfflineWords } from "./ready-offline-words";
 import { readyThreadBody } from "./ready-thread-body";
 
 /**
@@ -124,7 +124,13 @@ export async function DiverReadinessPage({
           </ShopNotice>
         </div>
       ) : null}
-      <ReadyOfflineCopy copy={readyOfflineWords(t)} />
+      <DiverIntlProvider
+        locale={locale}
+        timeZone={detail.shop.timezone}
+        namespaces={["ready.keptCopy"]}
+      >
+        <ReadyOfflineCopy />
+      </DiverIntlProvider>
       <Suspense fallback={<ReadyCards.ReadyThreadFallback />}>{threadBody}</Suspense>
     </>
   );

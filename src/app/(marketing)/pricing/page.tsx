@@ -1,35 +1,29 @@
 import { cacheLife } from "next/cache";
-import Link from "next/link";
 import { Suspense } from "react";
-import { Eyebrow } from "@/app/_components/Eyebrow";
-import { ClosingCta, FunnelCtas } from "@/app/_components/FunnelCtas";
+import { ClosingCta } from "@/app/_components/FunnelCtas";
 import { JsonLd } from "@/components/JsonLd";
 import { MarketingFooter, MarketingFooterFallback } from "@/components/MarketingFooter";
 import { MarketingSectionMotion } from "@/components/MarketingReveal";
-import { MarginNotes } from "@/components/MarketingSections";
-import { buttonClass } from "@/components/ui/button";
-import { BANNER_TITLE_CLASS, DISPLAY_TITLE_CLASS } from "@/components/ui/typography";
-import { FEE_ASSUMPTIONS } from "@/features/money/fee-comparison";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
-import { earlyAccessPrice } from "@/lib/public-site/marketing";
-import { getMigrationGuide, MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
-import { formatMoneyScanned } from "@/lib/time/format";
+import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import { cachedListFormat } from "@/lib/time/intl-cache";
-import { FeeComparison } from "./_components/FeeComparison";
 import { PricingExportBand } from "./_components/PricingExportBand";
-import { offerFigure, pricingFaq } from "./faq";
+import {
+  PricingCompare,
+  PricingFaq,
+  PricingHero,
+  PricingNotes,
+} from "./_components/PricingSections";
+import { pricingFaq } from "./faq";
 
 // `instant = true`: navigating here paints immediately. See ADR 20260804-instant-navigation.
 export const instant = true;
 
 export { generateMetadata } from "./metadata";
-
-/** The marketing shell's container, the nav's and the footer's: one left edge (B12). */
-const CONTAINER = "mx-auto w-full max-w-7xl px-6";
 
 /**
  * The body renders **once**, in the reader's own language — see `ProductPage` for why.
@@ -51,44 +45,15 @@ export default async function PricingPage() {
  * the configured offer and its numbers (ADR 20261108-configured-pricing), so a changed
  * `PRICING_*` value is a new cache entry. No session-scoped content.
  */
-// length-ok: over the limit when the rule was set
 async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: PlanTerms }) {
   "use cache";
   cacheLife("max");
   const t = diverTranslator(locale);
-  const { figure, cadence, params } = offerFigure(t, offer, locale);
   // Generated from the migration-guides registry, never hand-listed, so a new
   // guide can't be silently omitted from this answer.
   const competitors = cachedListFormat(locale, { type: "conjunction" }).format(
     MIGRATION_GUIDES.map((guide) => guide.competitor),
   );
-
-  /**
-   * The comparison against FareHarbor, counted the same way, software fee plus card processing, off
-   * `src/lib/fee-comparison.ts`.
-   */
-  const fareHarborGuide = getMigrationGuide("fareharbor");
-  const comparison = {
-    sliderLabel: t("marketing.pricing.compare.sliderLabel"),
-    subscription: t("marketing.pricing.compare.lines.subscription"),
-    free: t("marketing.pricing.compare.lines.free"),
-    bookingFee: t("marketing.pricing.compare.lines.bookingFee"),
-    otaFee: t("marketing.pricing.compare.lines.otaFee"),
-    processing: t("marketing.pricing.compare.lines.processing"),
-    total: t("marketing.pricing.compare.lines.total"),
-    otaFootnote: t("marketing.pricing.compare.otaFootnote", { share: "{share}" }),
-    otaSource: t("marketing.pricing.compare.otaSource"),
-    totalNote: t("marketing.pricing.compare.totalNote", { percent: "{percent}" }),
-    systems: {
-      fareharbor: {
-        name: fareHarborGuide?.competitor ?? "FareHarbor",
-        estimated: t("marketing.pricing.compare.systems.fareharbor.estimated"),
-      },
-      diveday: {
-        name: "DiveDay",
-      },
-    },
-  };
 
   const faq = pricingFaq(t, competitors, offer, locale);
 
@@ -107,126 +72,13 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
       <JsonLd data={faqJsonLd} />
       <main className="flex-1">
         <MarketingSectionMotion />
-        <section className="border-b border-border">
-          <div className={`${CONTAINER} pt-20 pb-16 lg:pt-28 lg:pb-20`}>
-            <Eyebrow>
-              {t(earlyAccessPrice.nameKey)}{" "}
-              <span aria-hidden="true" className="mx-1 text-border-strong">
-                ·
-              </span>{" "}
-              {t("marketing.pricing.earlyAccessBadge")}
-            </Eyebrow>
-            <h1 className={`mt-5 ${DISPLAY_TITLE_CLASS} sm:text-5xl`}>
-              {t("marketing.pricing.heroTitle")}
-            </h1>
-            <p className="mt-10 text-7xl leading-none font-semibold tracking-[-0.06em] sm:text-8xl">
-              {figure}
-            </p>
-            <p className="mt-4 text-base text-muted">{cadence}</p>
-            {/* The one-year lock, under the figure it is about (H-20260724-public-founding-shop-price). It
-                names its subject so a burned reader cannot read "I am" into
-                it. */}
-            <p className="mt-2 text-sm leading-6 text-pretty text-muted">
-              {t("marketing.pricing.lockNote")}
-            </p>
-
-            <FunnelCtas locale={locale} source="pricing" footnotes={{}} className="mt-10" />
-          </div>
-        </section>
-
-        <section className="border-b border-border" aria-labelledby="compare-fees">
-          <div className={`${CONTAINER} py-16 lg:py-24`}>
-            <h2 id="compare-fees" className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>
-              {t("marketing.pricing.compare.title")}
-            </h2>
-            <p className="mt-4 max-w-2xl leading-7 text-muted">
-              {t("marketing.pricing.compare.lede")}
-            </p>
-            <FeeComparison locale={locale} diveDay={offer} labels={comparison} />
-            <details className="mt-5 max-w-3xl text-sm">
-              <summary className="cursor-pointer font-medium">
-                {t("marketing.pricing.compare.assumptionsTitle")}
-              </summary>
-              <p className="mt-2 text-xs leading-5 text-muted">
-                {t("marketing.pricing.compare.assumptions", {
-                  sale: formatMoneyScanned(FEE_ASSUMPTIONS.averageSaleCents, "usd", locale),
-                })}
-              </p>
-            </details>
-            {fareHarborGuide ? (
-              <Link
-                href={`/switching/${fareHarborGuide.slug}`}
-                className={buttonClass({
-                  variant: "link",
-                  arrow: true,
-                  flush: true,
-                  className: "mt-4 text-start",
-                })}
-              >
-                {t("marketing.pricing.compare.guideLink", {
-                  competitor: fareHarborGuide.competitor,
-                })}
-              </Link>
-            ) : null}
-          </div>
-        </section>
-
-        <section className="border-b border-border" aria-label={t("marketing.pricing.notes.title")}>
-          <div className={`${CONTAINER} py-12 lg:py-16`}>
-            <div className="max-w-2xl">
-              <Eyebrow as="h2">{t("marketing.pricing.notes.title")}</Eyebrow>
-              <MarginNotes
-                className="mt-4"
-                notes={[
-                  t("marketing.pricing.notes.note1"),
-                  t("marketing.pricing.notes.note2"),
-                  ...earlyAccessPrice.includedKeys.map((key) => t(key)),
-                  // The try-it-on-one-trip line: its fee comes from the configured offer, never a
-                  // figure in the bundle (ADR 20261124-free-shops-no-trial).
-                  t("marketing.pricing.priceNote", params),
-                ]}
-              />
-              <Link
-                href="/product"
-                className={buttonClass({
-                  variant: "link",
-                  arrow: true,
-                  flush: true,
-                  className: "mt-4",
-                })}
-              >
-                {t("marketing.pricing.seeFullList")}
-              </Link>
-            </div>
-          </div>
-        </section>
+        <PricingHero locale={locale} offer={offer} t={t} />
+        <PricingCompare locale={locale} offer={offer} t={t} />
+        <PricingNotes locale={locale} offer={offer} t={t} />
 
         <PricingExportBand locale={locale} />
 
-        <section className={`${CONTAINER} py-16 lg:py-24`}>
-          <h2 className={`${BANNER_TITLE_CLASS} sm:text-4xl`}>{t("marketing.pricing.faqTitle")}</h2>
-          <div className="mt-10 grid gap-x-14 gap-y-10 md:grid-cols-2">
-            {faq.map((item) => (
-              <article key={item.question}>
-                <h3 className="font-semibold leading-6">{item.question}</h3>
-                <p className="mt-2 leading-7 text-muted">{item.answer}</p>
-                {item.link ? (
-                  <Link
-                    href={item.link.href}
-                    className={buttonClass({
-                      variant: "link",
-                      arrow: true,
-                      flush: true,
-                      className: "mt-1 text-start",
-                    })}
-                  >
-                    {item.link.label}
-                  </Link>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        </section>
+        <PricingFaq faq={faq} t={t} />
 
         <ClosingCta
           locale={locale}
