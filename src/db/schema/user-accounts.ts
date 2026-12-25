@@ -15,6 +15,7 @@ import { emailCheck } from "./email-check";
 
 /** `invited` cannot sign in, like `disabled`, until `/invite/[token]` (ADR 20260726-staff-invite-accounts). */
 export const accountStatus = pgEnum("account_status", ["invited", "active", "disabled"]);
+export type AccountStatus = (typeof accountStatus.enumValues)[number];
 
 /**
  * A login method attached to a person, not an identity; roles stay on `person_roles` (ADR 20260824-migrate-staff-auth-to-better-auth).

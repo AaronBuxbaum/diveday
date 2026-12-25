@@ -14,6 +14,7 @@ import {
   normalizeInterestReply,
 } from "@/features/bookings/interest-reply";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
+import type { MessageChannel } from "@/lib/messages/channels";
 import {
   type CourtesyProvider,
   charterQuoteLine,
@@ -51,11 +52,11 @@ type InterestReplyRefusal =
   | "quote_not_allowed";
 
 export type InterestReplyResult =
-  | { status: "sent"; channel: "email" | "sms" | "whatsapp"; replyId: string }
+  | { status: "sent"; channel: MessageChannel; replyId: string }
   | { status: "refused"; reason: InterestReplyRefusal }
   | {
       status: "failed";
-      channel: "email" | "sms" | "whatsapp";
+      channel: MessageChannel;
       replyId: string;
       reason: "not_configured" | "send_failed";
     };
@@ -152,7 +153,7 @@ async function transportReply(
   input: ReplySend,
   providers: InterestReplyProviders,
 ): Promise<{
-  channel: "email" | "sms" | "whatsapp";
+  channel: MessageChannel;
   delivery: Delivery | "cannot_be_sent";
 }> {
   const { replyId, route, locale, body, sentBody } = input;
@@ -195,7 +196,7 @@ async function transportReply(
 async function settleReply(
   db: AppDb,
   thisReply: SQL | undefined,
-  channel: "email" | "sms" | "whatsapp",
+  channel: MessageChannel,
   delivery: Delivery,
 ) {
   await db

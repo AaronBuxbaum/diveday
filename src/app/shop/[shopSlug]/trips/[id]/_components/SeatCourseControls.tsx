@@ -4,6 +4,7 @@ import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/u
 import { Select } from "@/components/ui/Select";
 import type { ReferralPaper } from "@/features/training/referral-student";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
 import {
   CERTIFICATION_LEVELS,
@@ -23,7 +24,7 @@ export type ReferralControls = {
 type CourseStep = { title: string; doneLine: string | null };
 
 type ProcessedCard = {
-  kind: "level" | "nitrox" | "specialty";
+  kind: CardKind;
   certificationId: string;
   agency: string;
   doneLine: string | null;

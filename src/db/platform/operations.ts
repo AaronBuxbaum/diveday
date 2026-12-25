@@ -14,6 +14,7 @@ import {
 import { startReadMark } from "@/db/trips/trip-read-marks";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { isUuid } from "@/lib/platform/uuid";
 import {
   catchUpKind,
@@ -365,8 +366,8 @@ type OtherTripActivityEntry =
   | {
       code: "participant_type_changed";
       diver: string;
-      from: "diver" | "snorkeler" | "rider";
-      type: "diver" | "snorkeler" | "rider";
+      from: ParticipantType;
+      type: ParticipantType;
       /** Whether the change cleared, or was written past, a certification check. */
       certCheck: "none" | "cleared" | "overridden";
       /** The certification blocker codes the seat stopped facing, comma-joined; empty for none. */

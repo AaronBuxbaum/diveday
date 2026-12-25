@@ -1,3 +1,4 @@
+import type { MessageChannel } from "@/lib/messages/channels";
 import { type Email, toEmail } from "@/lib/people/email";
 import { phoneDigits } from "@/lib/people/person-fields";
 import { toE164 } from "@/lib/people/phone";
@@ -8,7 +9,7 @@ import { hasSailed } from "@/lib/trips/trips";
 /** The shop inbox's rules (ADR 20260907-two-way-inbox), codes and values only; words in `staff/inbox.json`. */
 
 /** A channel a diver can write in on, and a webhook files. */
-export type InboundChannel = "email" | "sms" | "whatsapp";
+export type InboundChannel = MessageChannel;
 
 /** Every source an Inbox row can have; a `page` row (H-20261014-ask-to-move) has no address and is never a reply target. */
 export type InboxChannel = InboundChannel | "page";

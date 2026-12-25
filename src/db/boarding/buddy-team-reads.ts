@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import type { BuddyTeamEventAction } from "@/db/schema";
 import {
   bookings,
   buddyTeamEvents,
@@ -189,7 +190,7 @@ export function sortBuddyMemberRowsByTeam<
 /** One entry of the append-only pairing trail, oldest first. */
 export type TripBuddyTeamEvent = {
   teamId: string;
-  action: "formed" | "dissolved" | "member_added" | "member_removed";
+  action: BuddyTeamEventAction;
   memberNames: string[];
   recordedByName: string;
   /** The recorder said everyone on the team is 18 or over. */

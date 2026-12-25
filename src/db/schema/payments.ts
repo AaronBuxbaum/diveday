@@ -185,6 +185,7 @@ export const bookingPayments = pgView("booking_payments", {
  * `completed` is set only from Stripe's own evidence, never a return-URL claim.
  */
 export const checkoutStatus = pgEnum("checkout_status", ["pending", "completed", "expired"]);
+export type CheckoutStatus = (typeof checkoutStatus.enumValues)[number];
 
 /**
  * `fare` settles the covered bookings; `tip` is one booking's post-trip tip and settles only

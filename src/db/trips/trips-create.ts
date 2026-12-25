@@ -12,6 +12,7 @@ import {
   tripScheduleDays,
   tripsWithDeleted,
 } from "@/db/schema";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
@@ -54,7 +55,7 @@ export type NewTrip = {
   selfGuided?: boolean;
   /** The dives went past no-decompression limits (H-20260916-may-diveday-assert-about); the recap says nothing about flying. */
   exceedsNoDecoLimits?: boolean;
-  diveMode?: "boat" | "shore" | "pool";
+  diveMode?: DiveMode;
   boatId?: string | null;
   /** The shop's own word for this kind of day (ADR 20260904-reef-all-the-way-down). */
   lensId?: string | null;
@@ -230,7 +231,7 @@ export type TripInstanceParams = {
   /** The shop's own divemaster target does not apply to this departure. */
   selfGuided?: boolean;
   exceedsNoDecoLimits?: boolean;
-  diveMode?: "boat" | "shore" | "pool";
+  diveMode?: DiveMode;
   boatId?: string | null;
   lensId?: string | null;
   /** A practice departure (ADR 20261012-rehearsal-departures). Never part of a series. */

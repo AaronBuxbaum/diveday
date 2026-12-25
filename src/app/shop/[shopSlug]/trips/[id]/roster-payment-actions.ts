@@ -8,6 +8,7 @@ import type { PaymentStatus } from "@/db/schema";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
 import { single, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
+import type { ManualPaymentMethodCode } from "@/lib/money/payment-marks";
 import {
   addsToHeldMoney,
   HAND_MARK_STATUSES,
@@ -192,7 +193,7 @@ export const markPaymentAction = defineAction({
       manualHeldCents: number;
       provider: string | null;
       providerRef: string | null;
-      method: "cash" | "card" | "other" | null;
+      method: ManualPaymentMethodCode | null;
     } | null = null;
     if (externalRefund && current) {
       if (ctx.form.has("refundAmount") && version === null)

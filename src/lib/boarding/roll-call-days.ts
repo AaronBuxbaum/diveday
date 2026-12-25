@@ -5,7 +5,9 @@
  *   `cleared` takes back its own day's mark.
  */
 
-export type RollCallStatus = "boarded" | "not_boarded" | "cleared";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
+
+export type RollCallStatus = RollCallEventStatus;
 
 /** One result, with the subject it is about and its meeting day (0-based). */
 export type DayMark = {

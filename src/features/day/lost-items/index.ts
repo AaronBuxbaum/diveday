@@ -1,5 +1,5 @@
 export { foundItemsText } from "./labels";
-
+export type { LostItemResolution } from "./store";
 export {
   countOpenLostItems,
   listOpenLostItems,

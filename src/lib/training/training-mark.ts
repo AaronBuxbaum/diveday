@@ -1,3 +1,4 @@
+import type { BookingStatus } from "@/db/schema";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { isDiver } from "@/lib/bookings/participant-types";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
@@ -32,7 +33,7 @@ export type TrainingMarkSeat = {
  */
 export type TrainingMarkEnrollment = {
   personId: string;
-  status: "booked" | "no_show" | "cancelled";
+  status: BookingStatus;
   identityHeld: boolean;
   participantType: ParticipantType;
   courseId: string | null;

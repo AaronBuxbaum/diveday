@@ -6,6 +6,7 @@ import { diveSites, tripDives, tripRequirements, trips, tripsWithDeleted } from 
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import { combineSiteRequirements } from "@/lib/boarding/readiness";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -23,7 +24,7 @@ export async function getTripRequirements(db: DbExecutor, shopId: string, tripId
   return requirement ?? null;
 }
 
-type CertLevel = "open_water" | "advanced_open_water" | "rescue" | "divemaster" | "instructor";
+type CertLevel = CertificationLevel;
 
 export async function upsertTripRequirements(
   db: DbExecutor,
