@@ -559,13 +559,4 @@ describe("what makes the open manifest ask the server again", () => {
     await waitFor(() => expect(result.current.message).toBe("offline no copy"));
     expect(result.current.saved).toBeNull();
   });
-
-  it("does nothing for a payload that names no trip", async () => {
-    const empty = { ...payload, manifests: [] };
-    const { result } = renderHook(() => useOfflineManifestSync(empty, copy));
-    await act(async () => result.current.refresh({ manual: false }));
-    expect(result.current.tripId).toBe("");
-    expect(syncOfflineManifest).not.toHaveBeenCalled();
-    expect(saveOfflineManifest).not.toHaveBeenCalled();
-  });
 });

@@ -119,4 +119,11 @@ describe("OfflineCounter rows", () => {
     expect(line.textContent).toBe("Waiver not signed");
     expect(screen.queryByText(/Not here/)).toBeNull();
   });
+
+  it("dims a seat already checked in, and only that one", () => {
+    const view = counter((copy) => copy.arrivalEvents.push(arrival("applied")));
+    render(<OfflineCounter view={view} controls={controls()} />);
+    expect(priya().className.split(" ")).toContain("opacity-70");
+    expect(marcus().className.split(" ")).not.toContain("opacity-70");
+  });
 });

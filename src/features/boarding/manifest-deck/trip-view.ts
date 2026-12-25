@@ -38,14 +38,13 @@ export function liveManifestHref(
 
 /**
  * What the saved copy says at this checkpoint: every count, seat and crew reading, derived from the copy
- * and the checkpoint alone. Pure. Null when the copy carries no manifest.
+ * and the checkpoint alone. Pure.
  */
 // length-ok: over the limit when the rule was set
 export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: RollCallCheckpoint) {
   const manifest =
     envelope.snapshot.manifests.find((entry) => entry.checkpoint === checkpoint) ??
     envelope.snapshot.manifests[0];
-  if (!manifest) return null;
   // The counter reads the departure's roster at any checkpoint: checking in happens once.
   const counterManifest =
     envelope.snapshot.manifests.find((entry) => entry.checkpoint === "departure") ?? manifest;

@@ -51,13 +51,14 @@ export function offlineReviewControls({
     async reviewTenant() {
       const shopSlug = await resolveTenant();
       const round = getTenantRound();
-      if (!shopSlug || round === null || shopSlug !== verifiedTenantSlugRef.current) return null;
+      if (!shopSlug || round === null || shopSlug !== verifiedTenantSlugRef.current)
+        throw new Error("no verified tenant");
       return { shopSlug, round };
     },
     onReviewEnvelope(next: OfflineManifestEnvelope) {
       if (
         next.snapshot.shop.slug !== verifiedTenantSlugRef.current ||
-        next.snapshot.manifests[0]?.trip.id !== tripId
+        next.snapshot.manifests[0].trip.id !== tripId
       )
         return;
       selectedTripStorageRef.current.changeRevision += 1;

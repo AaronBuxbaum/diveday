@@ -39,6 +39,14 @@ import {
   withManifestLock,
 } from "./storage";
 
+/** An expired copy kept only for unsynced evidence records nothing new (H-20260724-product-now-uses-explicit). */
+async function recordableManifest(tripId: string): Promise<OfflineManifestEnvelope> {
+  const envelope = await loadOfflineManifest(tripId);
+  if (!envelope) throw new OfflineManifestError("unavailable");
+  if (isOfflineManifestExpired(envelope.snapshot)) throw new OfflineManifestError("expired");
+  return envelope;
+}
+
 /**
  * Queue one roll-call result for a diver or crew member, the subject read once through
  * `offlineRollCallSubject`. An input naming neither or both is refused: an unattributable event survives,
@@ -67,7 +75,7 @@ export async function appendOfflineRollCall(
     >,
 ): Promise<OfflineManifestEnvelope> {
   const capturedAt = nowDate().toISOString();
-  const occurredAt = input.occurredAt ?? capturedAt;
+  const { occurredAt = capturedAt, clientEventId = crypto.randomUUID() } = input;
   // A delayed entry is an audit instant, never causal observation.
   if (
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(occurredAt) ||
@@ -77,14 +85,8 @@ export async function appendOfflineRollCall(
   ) {
     throw new OfflineManifestError("not_allowed");
   }
-  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // mutation-ok: a replayed tap keeps its id, and the button never sends an empty one
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    // An expired copy kept only for unsynced evidence records no new roll call (H-20260724-product-now-uses-explicit).
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     const subject = offlineRollCallSubject(input);
     if (!subject) throw new OfflineManifestError("not_allowed");
     if (
@@ -132,7 +134,7 @@ export async function appendOfflineRollCall(
             meetingDay: input.meetingDay ?? envelope.snapshot.rollCallMeetingDay ?? 0,
           }
         : {}),
-      clientEventId: eventIdentity,
+      clientEventId,
       snapshotId: input.snapshotId ?? envelope.snapshot.snapshotId,
       snapshotSavedAt: input.snapshotSavedAt ?? envelope.snapshot.savedAt,
       erasureEpochToken: input.snapshotId
@@ -182,11 +184,7 @@ export async function appendOfflineChecklistCheck(
   >,
 ): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     if (!canRecordOfflineChecklistCheck(envelope.snapshot, input.checklistItemId)) {
       throw new OfflineManifestError("not_allowed");
     }
@@ -214,11 +212,7 @@ export async function appendOfflineArrival(
   input: Pick<OfflineArrivalEvent, "bookingId" | "status" | "retractsClientEventId">,
 ): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     if (!canRecordOfflineArrival(envelope.snapshot, input.bookingId)) {
       throw new OfflineManifestError("not_allowed");
     }
@@ -244,9 +238,8 @@ export const SYNC_TIMEOUT_MS = 10_000;
 
 const SETTLED_STATUSES = ["applied", "duplicate", "rejected"] as const;
 
-function syncResponse(body: unknown): OfflineSyncResponse | null {
+export function syncResponse(body: unknown): OfflineSyncResponse | null {
   const results = fieldOf(body, "results");
-  // mutation-ok: reading results that are no list throws, and a throw is sync_unreachable too
   if (!Array.isArray(results)) return null;
   return {
     results: results.flatMap(syncResult),
@@ -257,7 +250,6 @@ function syncResponse(body: unknown): OfflineSyncResponse | null {
 
 function syncResult(result: unknown): OfflineSyncResult[] {
   const clientEventId = fieldOf(result, "clientEventId");
-  // mutation-ok: an answer with no id matches no queued tap, kept or dropped
   if (typeof clientEventId !== "string") return [];
   const status = fieldOf(result, "status");
   const storedOccurredAt = fieldOf(result, "storedOccurredAt");
@@ -415,7 +407,7 @@ export async function syncOfflineManifest(
   );
   const refreshed = body.refreshedManifests;
   const payload = offlineManifestPayloads(refreshed).find(
-    (item) => item.manifests[0]?.trip.id === tripId,
+    (item) => item.manifests[0].trip.id === tripId,
   );
   if (!refreshed || !payload) throw new OfflineManifestError("sync_unreachable");
   if (
@@ -437,10 +429,7 @@ export async function syncOfflineManifest(
     throw new OfflineManifestError("sync_unreachable");
   }
   // Never settle success against an old frontier.
-  await wipeOfflineMedicalAlerts(
-    offlineManifestViewerPersonId(refreshed) ?? undefined,
-    tenantRound,
-  );
+  await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(refreshed), tenantRound);
   await saveOfflineManifest(payload, {
     keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(refreshed, tripId),
     tenantRound,

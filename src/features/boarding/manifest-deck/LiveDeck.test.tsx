@@ -167,11 +167,6 @@ describe("the live Deck", () => {
     expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
   });
 
-  it("draws nothing without a departure to count", () => {
-    render(live(refused("error"), { payload: { ...payload, manifests: [] } }));
-    expect(document.querySelector("#deck-flow")).toBeNull();
-  });
-
   it("sends a crew member's tap to the crew's own record", async () => {
     const settled = vi.fn();
     const hear = (event: Event) => settled(instance(event, CustomEvent).detail);
@@ -215,7 +210,10 @@ describe("the live Deck", () => {
     const [manifest] = payload.manifests;
     const [diver] = manifest.divers;
     const buddy = { ...diver, bookingId: crypto.randomUUID(), fullName: "Omar Haddad" };
-    const withBuddy = { ...payload, manifests: [{ ...manifest, divers: [diver, buddy] }] };
+    const withBuddy: typeof payload = {
+      ...payload,
+      manifests: [{ ...manifest, divers: [diver, buddy] }],
+    };
     render(live(refused("not_ready"), { payload: withBuddy }));
     openNora();
     await click("Record Nora Quinn aboard");

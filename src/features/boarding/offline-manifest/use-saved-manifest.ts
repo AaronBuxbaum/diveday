@@ -23,6 +23,7 @@ import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type { OfflineChecklistEvent, OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import {
   type OfflineManifestEnvelope,
+  offlineRollCallReference,
   pendingOfflineEventCount,
   rejectedOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
@@ -69,9 +70,7 @@ function describeDiscardedNoteEvent(
   includeTripReference = false,
 ) {
   const isChecklist = "checklistItemId" in event;
-  const subjectId = isChecklist
-    ? event.checklistItemId
-    : (event.bookingId ?? event.crewPersonId ?? "unknown");
+  const subjectId = isChecklist ? event.checklistItemId : offlineRollCallReference(event);
   const subject = isChecklist
     ? t("shared.offlineManifest.reconcile.noteChecklistReference", {
         reference: subjectId.slice(-8),
@@ -296,7 +295,7 @@ function pendingEventsNotSettledIn(
   const current = inventory.find(
     (envelope) =>
       envelope.snapshot.shop.slug === shopSlug &&
-      envelope.snapshot.manifests[0]?.trip.id === synced.snapshot.manifests[0]?.trip.id,
+      envelope.snapshot.manifests[0].trip.id === synced.snapshot.manifests[0].trip.id,
   );
   if (!current) return 0;
   const settledIds = new Set(

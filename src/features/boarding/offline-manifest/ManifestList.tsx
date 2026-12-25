@@ -51,21 +51,14 @@ export function OfflineManifestList({
   const online = useOnline();
   const unanswered = fallback !== null && online;
   const savedTrips = list ?? [];
-  // Derived once so the count, the shop name and the rows answer about the same set; a record with no
-  // manifest is dropped here.
-  const savedRows = savedTrips.flatMap((saved) => {
-    const tripManifest = saved.snapshot.manifests[0];
-    if (!tripManifest) return [];
-    return [
-      {
-        saved,
-        tripManifest,
-        freshness: offlineManifestFreshness(new Date(saved.snapshot.savedAt)),
-        // An expired-but-kept record is not a boarding source: its own label rather than an age.
-        expired: isOfflineManifestExpired(saved.snapshot),
-      },
-    ];
-  });
+  // Derived once so the count, the shop name and the rows answer about the same set.
+  const savedRows = savedTrips.map((saved) => ({
+    saved,
+    tripManifest: saved.snapshot.manifests[0],
+    freshness: offlineManifestFreshness(new Date(saved.snapshot.savedAt)),
+    // An expired-but-kept record is not a boarding source: its own label rather than an age.
+    expired: isOfflineManifestExpired(saved.snapshot),
+  }));
   const needRefreshCount = savedRows.filter(
     (row) => row.expired || row.freshness !== "current",
   ).length;

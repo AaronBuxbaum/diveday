@@ -370,7 +370,7 @@ describe("refreshSavedManifests (the push event)", () => {
     );
     // Medical alert words go before the board is written (H-20261023-medical-alert-for-the): this body
     // names nobody, so all of them.
-    expect(wipeOfflineMedicalAlerts).toHaveBeenCalledWith(undefined, 1);
+    expect(wipeOfflineMedicalAlerts).toHaveBeenCalledWith(null, 1);
     expect(vi.mocked(wipeOfflineMedicalAlerts).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(saveOfflineManifest).mock.invocationCallOrder[0],
     );

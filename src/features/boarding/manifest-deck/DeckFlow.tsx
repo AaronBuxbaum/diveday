@@ -227,7 +227,6 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
           photoPath={person.photoPath}
           size="lg"
           // Once the receipt says who, a short phone gives the face's room to Next person.
-          // mutation-ok: a media-query class only; jsdom has no viewport height
           className={receipt ? "[@media(max-height:640px)]:hidden" : ""}
         />
       ) : null}
@@ -298,16 +297,14 @@ function DeckHome({
   t,
   complete,
   hasAttention,
-  empty,
   onAttention,
   onStart,
 }: {
   t: OfflineManifestTranslator;
   complete: boolean;
   hasAttention: boolean;
-  empty: boolean;
   onAttention: () => void;
-  onStart: () => void;
+  onStart: (() => void) | undefined;
 }) {
   const primaryClass = buttonClass({ size: "deck", className: "w-full" });
   return (
@@ -325,12 +322,11 @@ function DeckHome({
       <button
         type="button"
         className={
-          // mutation-ok: which of two button styles; the Review button above takes the lead
           hasAttention
             ? buttonClass({ variant: "secondary", size: "boat", className: "w-full" })
             : primaryClass
         }
-        disabled={empty}
+        disabled={!onStart}
         onClick={onStart}
       >
         {t("manifest.deck.start")}
@@ -408,6 +404,7 @@ export function DeckFlow({
     setHeld(true);
     next();
   };
+  const first = people.find((item) => item.outstanding) || people.at(0);
   const last = receipt ? people.find((item) => item.id === receipt.id) : undefined;
   const lastStands =
     last && (screen === "home" || (screen === "person" && selected !== last.id)) ? last : null;
@@ -476,10 +473,7 @@ export function DeckFlow({
               type="button"
               data-deck-device-status
               className={buttonClass({ variant: "danger", className: "mt-2 w-full text-start" })}
-              onClick={() => {
-                // mutation-ok: the footer's details is always drawn, so the ref is always set
-                detailsRef.current?.setAttribute("open", "");
-              }}
+              onClick={() => detailsRef.current?.toggleAttribute("open", true)}
             >
               {deviceNotice}
             </button>
@@ -511,13 +505,8 @@ export function DeckFlow({
           {screen === "home" ? (
             <DeckHome
               {...{ t, complete, hasAttention }}
-              empty={!people.length}
               onAttention={() => setScreen("attention")}
-              onStart={() => {
-                const first = people.find((item) => item.outstanding) || people[0];
-                // mutation-ok: the button is disabled with nobody on the list, so first is set
-                if (first) openPerson(first.id);
-              }}
+              onStart={first && (() => openPerson(first.id))}
             />
           ) : null}
           {(screen === "person" || screen === "receipt") && person ? (
@@ -526,11 +515,7 @@ export function DeckFlow({
               key={person.id}
               data-deck-receipt={screen === "receipt" ? person.id : undefined}
             >
-              <DeckPersonHeading
-                person={person}
-                // mutation-ok: the receipt flag only hides the face on a short viewport
-                receipt={screen === "receipt"}
-              />
+              <DeckPersonHeading person={person} receipt={screen === "receipt"} />
               {screen === "receipt" && receipt ? (
                 <>
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3">

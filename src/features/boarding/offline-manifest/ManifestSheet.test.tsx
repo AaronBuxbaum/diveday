@@ -292,7 +292,11 @@ describe("OfflineManifestSheet", () => {
     );
     clock.now = new Date("2026-08-01T12:32:00.000Z");
     act(() => {
-      vi.advanceTimersByTime(SHEET_EXPIRY_CHECK_MS);
+      vi.advanceTimersByTime(14_999);
+    });
+    expect(onBack).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     expect(onBack).toHaveBeenCalled();
   });
@@ -364,6 +368,9 @@ describe("what each row puts on paper", () => {
       };
     });
     renderSheet(blocked);
+    const inked = (row: string) =>
+      document.querySelector(`[data-sheet-row="${row}"] .font-semibold.text-danger`) !== null;
+    expect([inked("b-marcus"), inked("b-priya")]).toEqual([true, false]);
     expect(
       document.querySelector('[data-sheet-row="b-marcus"]')?.hasAttribute("data-print-critical"),
     ).toBe(true);

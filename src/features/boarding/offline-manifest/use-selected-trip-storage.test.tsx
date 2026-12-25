@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { record } from "@/test/narrow";
 import "fake-indexeddb/auto";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
@@ -283,7 +284,7 @@ describe("selected-trip storage invalidation", () => {
         const erased = tripPayload(2);
         await saveOfflineManifest({
           ...erased,
-          manifests: erased.manifests.map((manifest) => ({
+          manifests: mapNonEmpty(erased.manifests, (manifest) => ({
             ...manifest,
             divers: manifest.divers.map((diver) =>
               diver.bookingId === bookingId ? { ...diver, fullName: OFFLINE_ERASED_NAME } : diver,

@@ -10,39 +10,37 @@ export function useOfflineManifestSaved(
   standsAlone = false,
 ) {
   const [savedState, setSavedState] = useState<OfflineManifestEnvelope | null>(null);
-  // mutation-ok: only a change of revision is read, never its value
-  const savedRevision = useRef(0);
+  const savedRevision = useRef(Symbol());
   const reloadRef = useRef<() => void>(() => {});
   const currentTrip = useRef(tripId);
   const onReloadRef = useRef(onReload);
   onReloadRef.current = onReload;
   currentTrip.current = tripId;
   const setSaved = useCallback(
-    (envelope: OfflineManifestEnvelope | null, expectedRevision?: number) => {
+    (envelope: OfflineManifestEnvelope | null, expectedRevision?: symbol) => {
       if (currentTrip.current !== tripId) return false;
-      if (envelope && envelope.snapshot.manifests[0]?.trip.id !== tripId) return false;
+      if (envelope && envelope.snapshot.manifests[0].trip.id !== tripId) return false;
       if (expectedRevision !== undefined && expectedRevision !== savedRevision.current) {
         reloadRef.current();
         return false;
       }
-      // mutation-ok: only a change of revision is read, never its value
-      savedRevision.current += 1;
+      savedRevision.current = Symbol();
       setSavedState(envelope);
       return true;
     },
     [tripId],
   );
-  const saved = savedState?.snapshot.manifests[0]?.trip.id === tripId ? savedState : null;
+  const saved = savedState?.snapshot.manifests[0].trip.id === tripId ? savedState : null;
 
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;
-    // mutation-ok: only a change of request number is read, never its value
-    let request = 0;
+    let request = Symbol();
     let externalSync = false;
     const reload = () => {
-      const currentRequest = ++request;
+      const currentRequest = Symbol();
+      request = currentRequest;
       const revision = savedRevision.current;
       void loadOfflineManifest(tripId)
         .then((envelope) => {
@@ -62,8 +60,7 @@ export function useOfflineManifestSaved(
     reloadRef.current = reload;
     if (standsAlone) reload();
     const invalidateAndReload = () => {
-      // mutation-ok: only a change of revision is read, never its value
-      savedRevision.current += 1;
+      savedRevision.current = Symbol();
       reload();
     };
     const unsubscribe = subscribeOfflineManifestChanges((changedTripId, source) => {

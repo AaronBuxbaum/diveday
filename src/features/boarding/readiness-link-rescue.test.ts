@@ -38,9 +38,10 @@ async function emailFreshReadinessLink(db: AppDb, token: string, now: Date = now
  */
 
 const APP_ORIGIN = "https://diveday.test";
+const site = vi.hoisted((): { origin: string | null } => ({ origin: null }));
 
 vi.mock("@/lib/messages/notifications/app-url", () => ({
-  publicAppUrl: () => APP_ORIGIN,
+  publicAppUrl: () => site.origin,
 }));
 
 const sent = vi.fn();
@@ -73,6 +74,7 @@ const ctx = fileScopedShopContext();
 beforeEach(() => {
   sent.mockClear();
   delivery.status = "sent";
+  site.origin = APP_ORIGIN;
 });
 
 async function bookedDiver(db: AppDb, shopId: string, tripId: string, email?: string) {
@@ -258,6 +260,34 @@ describe("emailFreshReadinessLink", () => {
     expect(await sendPlannedReadinessLink(db, plan, now)).toBe("sent");
     expect(await sendPlannedReadinessLink(db, plan, now)).toBe("current_link_live");
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails rather than mailing a link with no site to point at", async () => {
+    const { db, token } = await bookingWithDeadLink();
+    site.origin = null;
+    expect(await emailFreshReadinessLink(db, token)).toBe("failed");
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("mails nothing when the booking is canceled between the plan and the send", async () => {
+    const { db, shop, bookingId, token } = await bookingWithDeadLink();
+    const plan = await planReadinessLinkRescue(db, token);
+    if (!plan.ok) throw new Error("expected a plan");
+    await cancelBooking(db, shop.id, bookingId);
+    expect(await sendPlannedReadinessLink(db, plan)).toBe("unavailable");
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("mails nothing when a party lead turns out to have typed a minor's address", async () => {
+    const { db, bookingId, token } = await bookingWithDeadLink();
+    const plan = await planReadinessLinkRescue(db, token);
+    if (!plan.ok) throw new Error("expected a plan");
+    await db
+      .update(bookings)
+      .set({ contactTypedByLeadAt: nowDate(), claimedAt: null })
+      .where(eq(bookings.id, bookingId));
+    expect(await sendPlannedReadinessLink(db, plan)).toBe("unavailable");
+    expect(sent).not.toHaveBeenCalled();
   });
 
   /** The action rate-limits between the plan and the send, so a refusal the plan reaches costs nothing. */

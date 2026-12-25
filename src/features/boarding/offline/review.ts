@@ -11,6 +11,15 @@ import {
   withManifestLock,
 } from "./storage";
 
+async function reviewedEvent(tripId: string, eventId: string, shopSlug: string) {
+  const envelope = await loadOfflineManifest(tripId);
+  if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
+    throw new OfflineManifestError("shop_changed");
+  const event = envelope.events.find((item) => item.clientEventId === eventId);
+  if (!event) throw new OfflineManifestError("not_allowed");
+  return { envelope, event };
+}
+
 /** Reserve the live confirmation identity durably before any request is sent. */
 export async function prepareOfflineRollCallConfirmation({
   tripId,
@@ -32,11 +41,7 @@ export async function prepareOfflineRollCallConfirmation({
   context: { snapshotId: string; meetingDay: number; witness: string };
 }> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
-      throw new OfflineManifestError("shop_changed");
-    const event = envelope.events.find((item) => item.clientEventId === eventId);
-    if (!event) throw new OfflineManifestError("not_allowed");
+    const { envelope, event } = await reviewedEvent(tripId, eventId, shopSlug);
     if (
       event.syncStatus !== "pending" ||
       !event.reviewRequired ||
@@ -71,11 +76,7 @@ export async function completeOfflineRollCallConfirmation({
   tenantRound: number;
 }): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
-      throw new OfflineManifestError("shop_changed");
-    const event = envelope.events.find((item) => item.clientEventId === eventId);
-    if (!event) throw new OfflineManifestError("not_allowed");
+    const { envelope, event } = await reviewedEvent(tripId, eventId, shopSlug);
     if (!event.reviewRequired || event.reviewConfirmation?.clientEventId !== confirmationId)
       throw new OfflineManifestError("not_allowed");
     event.reviewResolution = "confirmed";
@@ -100,12 +101,9 @@ export async function releaseOfflineRollCallConfirmation({
   tenantRound: number;
 }): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
-      throw new OfflineManifestError("shop_changed");
-    const event = envelope.events.find((item) => item.clientEventId === eventId);
+    const { envelope, event } = await reviewedEvent(tripId, eventId, shopSlug);
     if (
-      !event?.reviewRequired ||
+      !event.reviewRequired ||
       event.reviewResolution ||
       event.reviewConfirmation?.clientEventId !== confirmationId
     )
@@ -125,12 +123,9 @@ export async function discardOfflineRollCallReview(
   tenantRound: number,
 ): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
-      throw new OfflineManifestError("shop_changed");
-    const event = envelope.events.find((item) => item.clientEventId === eventId);
+    const { envelope, event } = await reviewedEvent(tripId, eventId, shopSlug);
     // A confirmation request may have committed even if its response was lost.
-    if (!event?.reviewRequired || event.reviewConfirmation)
+    if (!event.reviewRequired || event.reviewConfirmation)
       throw new OfflineManifestError("not_allowed");
     const held = heldOfflineRollCallIds(envelope.events);
     envelope.events = envelope.events
