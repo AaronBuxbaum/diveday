@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import type { ReadinessBlocker } from "./readiness";
 import {
   isTurnAwayReason,
@@ -66,6 +67,7 @@ describe("turnAwayReasons", () => {
 
   it("offers nothing for a ready row", () => {
     expect(turnAwayReasons({ status: "ready", blockers: [] })).toEqual([]);
+    expect(turnAwayReasons({ ...blocked("payment_due"), status: "ready" })).toEqual([]);
   });
 
   /** Shop setup and a failed lookup say nothing about the person at the desk. */
@@ -114,6 +116,16 @@ describe("turnAwayGate", () => {
     expect(gate({ now: new Date(DEPARTURE.getTime() + 6 * HOUR_MS + MINUTE_MS) })).toBe(
       "outside_window",
     );
+    const { from, to } = arrivalsWindow(DEPARTURE);
+    for (const [startsAt, outside, answer] of [
+      [from, new Date(from.getTime() - 1), "sailed"],
+      [to, new Date(to.getTime() + 1), "eligible"],
+    ] as const) {
+      const opened = { now: DEPARTURE, checkedIn: false };
+      expect(gate({ ...opened, startsAt })).toBe("eligible");
+      expect(gate({ ...opened, startsAt: outside })).toBe("outside_window");
+      expect(gate({ ...opened, checkedIn: true, startsAt })).toBe(answer);
+    }
   });
 
   /** H-20261015-who-may-turn-someone: blocked rows only. Readiness clears this diver, so nothing to refuse. */
