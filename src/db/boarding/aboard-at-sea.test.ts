@@ -18,6 +18,7 @@ import {
   tripAssignments,
   tripScheduleDays,
   tripStageEvents,
+  trips,
   tripsWithDeleted,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -555,6 +556,15 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
     });
     expect(held.get(seat.bookingId)).toBe("on_the_water");
     expect(held.get(other.bookingId)).toBe("uncounted");
+    const only = (bookingIds: string[]) =>
+      aboardAtSeaBookingIds(db, {
+        shopId: seat.shopId,
+        tripId: open.id,
+        now: nowDate(),
+        bookingIds,
+      });
+    expect(await only([other.bookingId])).toEqual(new Map([[other.bookingId, "uncounted"]]));
+    expect(await only([])).toEqual(new Map());
     expect(await cancelBooking(db, seat.shopId, other.bookingId)).toEqual({
       ok: false,
       reason: "aboard_at_sea",
@@ -773,6 +783,14 @@ describe("a boat nobody can say is empty", () => {
     expect(await atSea()).toBe(true);
     await mark(crew(boat.deckhand), "not_boarded");
     expect(await atSea()).toBe(false);
+  });
+
+  it("is not at sea while it is still tied up, though the dock has counted its crew", async () => {
+    await mark(crew(boat.mate), "boarded");
+    const soon = new Date(nowMs() + 3_600_000);
+    await ctx.db.update(trips).set({ startsAt: soon }).where(eq(trips.id, boat.tripId));
+    const ask = { shopId: boat.shopId, tripId: boat.tripId, startsAt: soon, now: nowDate() };
+    expect(await departureMayBeAtSea(ctx.db, ask)).toBe(false);
   });
 
   it("is not at sea with no crew and every seat marked ashore", async () => {
