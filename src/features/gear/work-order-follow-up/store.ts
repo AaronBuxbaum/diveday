@@ -588,7 +588,7 @@ export async function sendDueServiceReminders(
   options: SendServiceRemindersOptions = {},
 ): Promise<ServiceReminderRunSummary> {
   const now = options.now ?? nowDate();
-  const origin = options.appOrigin ?? publicAppUrl();
+  const { appOrigin: origin = publicAppUrl() } = options;
   const summary: ServiceReminderRunSummary = {
     scanned: 0,
     sent: 0,

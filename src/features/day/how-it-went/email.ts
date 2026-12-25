@@ -82,7 +82,7 @@ export async function sendDueHowItWentEmails(
 ): Promise<HowItWentEmailSummary> {
   const now = input.now ?? nowDate();
   const summary: HowItWentEmailSummary = { checked: 0, sent: 0, emails: 0, released: 0 };
-  const origin = input.origin ?? publicAppUrl();
+  const { origin = publicAppUrl() } = input;
   const dueTo = new Date(now.getTime() - rungOffsetMs("recap_due"));
   const dueFrom = new Date(dueTo.getTime() - HOW_IT_WENT_LOOKBACK_MS);
   const due = await db
