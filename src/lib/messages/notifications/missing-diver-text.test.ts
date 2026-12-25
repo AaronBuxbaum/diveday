@@ -106,4 +106,18 @@ describe("textOwnersOnce", () => {
     expect(inner.sent.map((message) => message.to)).toEqual(["+13055550103"]);
     expect(result).toEqual({ sent: 1, failed: 2 });
   });
+
+  it("keeps texting when it cannot read whether the diver was found", async () => {
+    const inner = fakeSms();
+    const result = await textOwnersOnce({
+      owners: [owner("a", "+13055550101"), owner("b", "+13055550102")],
+      sms: openDoor(inner.provider),
+      claim: async () => true,
+      body,
+      stop: async () => {
+        throw new Error("connection terminated");
+      },
+    });
+    expect(result).toEqual({ sent: 2, failed: 0 });
+  });
 });
