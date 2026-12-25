@@ -8,6 +8,7 @@ describe("dockCallAt", () => {
   it("is the departure minus the shop's lead time", () => {
     expect(dockCallAt(sails, 30)).toEqual(new Date("2030-08-01T12:30:00.000Z"));
     expect(dockCallAt(sails, 75)).toEqual(new Date("2030-08-01T11:45:00.000Z"));
+    expect(dockCallAt(sails, 1)).toEqual(new Date("2030-08-01T12:59:00.000Z"));
   });
 
   it("is nothing when the shop asks for no lead time, or the setting is not a number", () => {
@@ -100,6 +101,21 @@ describe("crewCallAt", () => {
     expect(crewCallAt(sails, unset(0), [shift("06:00", "18:00")])).toEqual({
       at: at("06:00"),
       source: "shift",
+    });
+  });
+
+  it("counts a shift that ends right at the call, and not one that starts as the boat leaves", () => {
+    expect(crewCallAt(sails, unset(30), [shift("06:00", "12:30")])).toEqual({
+      at: at("06:00"),
+      source: "shift",
+    });
+    expect(crewCallAt(sails, unset(0), [shift("13:00", "18:00")])).toBeNull();
+  });
+
+  it("keeps the divers' time when a shift starts at the same minute", () => {
+    expect(crewCallAt(sails, unset(30), [shift("12:30", "18:00")])).toEqual({
+      at: at("12:30"),
+      source: "divers",
     });
   });
 
