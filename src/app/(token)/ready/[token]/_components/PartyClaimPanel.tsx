@@ -6,11 +6,12 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { partySeatAnchor } from "@/features/bookings/party-seat-anchor";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
+import type { PaymentStanding } from "@/lib/money/payment-status";
 import { formatPlannedDateTimeTz } from "@/lib/time/format";
 
 /** One party seat as the organizer's surfaces render it. */
 export type PartyClaimSeat = {
-  paymentStatus?: string | null;
+  paymentStatus?: PaymentStanding | null;
   seatPriceCents?: number | null;
   groupHoldUntil?: Date | null;
   groupHoldExpired?: boolean;

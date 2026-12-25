@@ -1,3 +1,4 @@
+import type { PaymentStatus } from "@/db/schema";
 import type { ParticipantPricing, ParticipantType } from "@/lib/bookings/participant-types";
 import { seatBalanceOwedCents, seatListPriceCents } from "@/lib/money/deposits";
 import type { CoursePricing } from "@/lib/training/courses";
@@ -28,7 +29,10 @@ export function seatListPriceCentsFromJoinedRow(input: JoinedSeatPrice): number 
  * remain independently nullable. Callers keep their joins and tenant scope.
  */
 export function seatBalanceOwedCentsFromJoinedRow(
-  input: JoinedSeatPrice & { paymentStatus: string | null; paidTowardFareCents: number | null },
+  input: JoinedSeatPrice & {
+    paymentStatus: PaymentStatus | null;
+    paidTowardFareCents: number | null;
+  },
 ): number | null {
   return seatBalanceOwedCents(
     seatListPriceCentsFromJoinedRow(input),
