@@ -32,8 +32,11 @@ or {
     $asked <: r"(?s).*Gate(?:\(.*\))?\.allow",
     register_diagnostic(span=$asked, message="actionGates: an action asks no gate by hand. Declare it (asks: or weighs: a gate from the area's gate module (trip-config.ts, order-gates.ts)) and read it through ctx.allowed() and ctx.refuse(), so action-gates.test.ts reads the rule off the declaration.", severity="error")
   },
-  JsPropertyObjectMember() as $gates where {
-    $gates <: r"(?s)(?:gate\s*:\s*\[\s*\{|allow\s*:).*",
+  or {
+    JsPropertyObjectMember(),
+    JsShorthandPropertyObjectMember()
+  } as $gates where {
+    $gates <: r"(?s)(?:gate\s*:\s*\[\s*\{.*|allow\s*:.*|allow)",
     register_diagnostic(span=$gates, message="actionGates: an action takes its gate from the area's gate module (trip-config.ts, order-gates.ts, action-gates.ts), never one spelled in the action file, so action-gates.test.ts can name the rule each declaration carries.", severity="error")
   }
 }
