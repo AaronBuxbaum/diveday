@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, lte, sql } from "drizzle-orm";
 import type { SeatOffersOutcome } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
@@ -143,7 +143,7 @@ export type HeldSendClaim =
   | { status: "pending" | "gone" };
 
 /** The one compare-and-swap that starts a held send: `queued` → `processing`. */
-export async function claimRow(db: AppDb, where: SQL | undefined) {
+export async function claimRow(db: AppDb, shopId: string, sendId: string) {
   return db
     .update(notificationSendQueue)
     .set({
@@ -152,7 +152,7 @@ export async function claimRow(db: AppDb, where: SQL | undefined) {
       ...leaseClaim(notificationQueueLease, nowDate(), HELD_SEND_CLAIM_MS).set,
       updatedAt: nowDate(),
     })
-    .where(and(where, eq(notificationSendQueue.status, "queued")))
+    .where(and(heldRowOf(shopId, sendId), eq(notificationSendQueue.status, "queued")))
     .returning();
 }
 
@@ -181,18 +181,19 @@ export async function claimHeldSend(
     .where(heldRowOf(shopId, sendId));
   if (row?.status !== "queued") return { status: "gone" };
   if (!options.early && !isHeldSendDue(row.runAt, now)) return { status: "pending" };
-  const [claimed] = await claimRow(db, heldRowOf(shopId, sendId));
+  const [claimed] = await claimRow(db, shopId, sendId);
   if (!claimed) return { status: "gone" };
   const readable = toRow(claimed);
   if (readable) return { status: "claimed", row: readable };
-  await settleHeldSend(db, claimed.id, "failed", "held_intent_unreadable");
+  await settleHeldSend(db, claimed, "failed", "held_intent_unreadable");
   return { status: "gone" };
 }
 
 /** Every held row of every shop whose hold has drained, oldest first. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export function dueHeldIds(db: AppDb, now: Date) {
   return db
-    .select({ id: notificationSendQueue.id })
+    .select({ shopId: notificationSendQueue.shopId, id: notificationSendQueue.id })
     .from(notificationSendQueue)
     .where(
       and(
@@ -207,6 +208,7 @@ export function dueHeldIds(db: AppDb, now: Date) {
 }
 
 /** A claim whose lock lapsed died mid-send. It may have reached some divers, so it is not sent again. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<void> {
   const lapsed = await db
     .update(notificationSendQueue)
@@ -232,7 +234,7 @@ export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<
 /** The row's last write: settled, with no ids left on it. */
 export async function settleHeldSend(
   db: AppDb,
-  id: string,
+  send: { shopId: string; id: string },
   status: "sent" | "failed",
   errorCode: string | null = null,
 ): Promise<void> {
@@ -246,7 +248,13 @@ export async function settleHeldSend(
       errorCode,
       updatedAt: nowDate(),
     })
-    .where(and(eq(notificationSendQueue.id, id), eq(notificationSendQueue.status, "processing")));
+    .where(
+      and(
+        eq(notificationSendQueue.id, send.id),
+        eq(notificationSendQueue.shopId, send.shopId),
+        eq(notificationSendQueue.status, "processing"),
+      ),
+    );
 }
 
 /** The row as this release reads it, or null (logged) for a payload it cannot read. */
@@ -277,10 +285,10 @@ export async function executeHeldSend(db: AppDb, row: HeldSendRow): Promise<Held
   try {
     outcome = await runHeldSend(db, row);
   } catch (error) {
-    await settleHeldSend(db, row.id, "failed", "held_send_failed");
+    await settleHeldSend(db, row, "failed", "held_send_failed");
     throw error;
   }
-  await settleHeldSend(db, row.id, "sent");
+  await settleHeldSend(db, row, "sent");
   return outcome;
 }
 
@@ -362,6 +370,7 @@ async function shopSlugOf(db: AppDb, shopId: string): Promise<string> {
  * leaves on the next pass. Failures are counted, never rethrown, so one broken
  * send cannot hold the rest.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function drainHeldQueueRows(
   db: AppDb,
   now = nowDate(),
@@ -371,15 +380,12 @@ export async function drainHeldQueueRows(
   // One row claimed, sent and settled before the next is claimed: a worker
   // that dies mid-pass leaves only the row it was sending interrupted, and the
   // rest still queued for the next pass.
-  for (const { id } of await dueHeldIds(db, now)) {
-    const [claimed] = await claimRow(
-      db,
-      and(eq(notificationSendQueue.id, id), isNotNull(notificationSendQueue.intent)),
-    );
+  for (const { shopId, id } of await dueHeldIds(db, now)) {
+    const [claimed] = await claimRow(db, shopId, id);
     if (!claimed) continue;
     const row = toRow(claimed);
     if (!row) {
-      await settleHeldSend(db, claimed.id, "failed", "held_intent_unreadable");
+      await settleHeldSend(db, claimed, "failed", "held_intent_unreadable");
       summary.failed += 1;
       continue;
     }

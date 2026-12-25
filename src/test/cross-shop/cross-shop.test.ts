@@ -12,6 +12,8 @@ const SHOP_A_TRIP = "11111111-1111-4111-8111-111111111111";
 const SHOP_A_PERSON = "22222222-2222-4222-8222-222222222222";
 const fingerprint = { ids: new Set([SHOP_A_TRIP, SHOP_A_PERSON]) };
 
+const [LINE, BLOCK, END] = ["//", "/**", "*/"];
+
 const SOURCE = `
 import type { Imported } from "./elsewhere";
 type Lookup = { shopId: string; tripId: string; limit?: number };
@@ -29,9 +31,22 @@ export async function partlySeen(db: AppDb, input: Imported & { shopId: string }
 export async function party(db: AppDb, requests: Lookup[], options: { holdUntil?: Date } = {}) {}
 export async function notices(tx: AppTransaction, notices: readonly Edit[], now: Date = new Date()) {}
 export async function generic(db: AppDb, requests: Array<Lookup>, more: ReadonlyArray<Scoped>) {}
+type Email = string & Brand<"Email">;
+export async function branded(db: AppDb, shopId: string, email: Email) {}
 export async function plainList(db: AppDb, shopId: string, tripIds: string[]) {}
 export async function inferred(db: AppDb, notification: Inferred) {}
 export async function noShop(db: AppDb, token: string) {}
+${LINE} no-shop-ok: a token names its own shop
+export async function tagged(db: AppDb, token: string) {}
+${BLOCK}
+  Says more first.
+  no-shop-ok: runs for every shop
+${END}
+export const taggedArrow = async (db: AppDb, id: string) => {};
+${LINE} no-shop-ok:
+export async function noReason(db: AppDb, token: string) {}
+${LINE} no-shop-ok: stale
+export async function gained(db: AppDb, shopId: string) {}
 export function pure(value: number) {}
 `;
 
@@ -102,6 +117,7 @@ describe("discovery reads parameter names", () => {
       optional: false,
       fields: undefined,
     });
+    expect(fns.branded?.params[2]?.fields).toBeUndefined();
   });
 
   it("follows an import, and marks a type it cannot see", () => {
@@ -133,14 +149,14 @@ describe("classification", () => {
     for (const name of ["positional", "destructured", "byShopRow", "arrow", "extended", "either"]) {
       const fn = fns[name];
       if (!fn) throw new Error(`no ${name}`);
-      expect(classify(fn, fillable, new Map()).kind, name).toBe("swept");
+      expect(classify(fn, fillable).kind, name).toBe("swept");
     }
   });
 
   it("fills a list parameter with one request carrying the caller's shop", () => {
     const fn = fns.party;
     if (!fn) throw new Error("no party");
-    expect(classify(fn, fillable, new Map()).kind).toBe("swept");
+    expect(classify(fn, fillable).kind).toBe("swept");
     expect(argumentsFor(fn, { shop: { id: "shop-b" }, values: { tripId: SHOP_A_TRIP } })).toEqual([
       [{ shopId: "shop-b", tripId: SHOP_A_TRIP }],
     ]);
@@ -150,40 +166,41 @@ describe("classification", () => {
     const fn = fns.inferred;
     if (!fn) throw new Error("no inferred");
     expect(takesShop(fn)).toBe(false);
-    expect(classify(fn, fillable, new Map()).kind).toBe("unclassified");
-    const byHand = new Map([["sample.ts:inferred", () => [{ shopId: "shop-b" }]]]);
-    expect(classify(fn, fillable, new Map(), byHand)).toMatchObject({ kind: "swept" });
+    expect(classify(fn, fillable).kind).toBe("unclassified");
+    expect(classify(fn, fillable, () => [{ shopId: "shop-b" }])).toMatchObject({ kind: "swept" });
     // Swept by hand and excused at once is a contradiction, and fails.
-    const excused = new Map([["sample.ts:inferred", "stale"]]);
-    expect(classify(fn, fillable, excused, byHand).kind).toBe("staleAllowlist");
+    const excused = { ...fn, tag: { why: "stale" } };
+    expect(classify(excused, fillable, () => []).kind).toBe("staleTag");
   });
 
   it("names what it cannot fill, never guesses it", () => {
     const fn = fns.picked;
     if (!fn) throw new Error("no picked");
-    expect(classify(fn, fillable, new Map())).toMatchObject({
+    expect(classify(fn, fillable)).toMatchObject({
       kind: "notFillable",
       missing: ["input.kind"],
     });
     const partly = fns.partlySeen;
     if (!partly) throw new Error("no partlySeen");
-    expect(classify(partly, fillable, new Map())).toMatchObject({ missing: [`input.${UNSEEN}`] });
+    expect(classify(partly, fillable)).toMatchObject({ missing: [`input.${UNSEEN}`] });
   });
 
-  it("fails a new function that takes no shop until the allowlist says why", () => {
-    const fn = fns.noShop;
-    if (!fn) throw new Error("no noShop");
-    expect(classify(fn, fillable, new Map()).kind).toBe("unclassified");
-    const allowed = new Map([["sample.ts:noShop", "a token names its own shop"]]);
-    expect(classify(fn, fillable, allowed).kind).toBe("notShopScoped");
+  it("fails a new function that takes no shop until a tag above it says why", () => {
+    const kind = (name: string) => {
+      const fn = fns[name];
+      if (!fn) throw new Error(`no ${name}`);
+      return classify(fn, fillable);
+    };
+    expect(kind("noShop").kind).toBe("unclassified");
+    expect(kind("noReason").kind).toBe("unclassified");
+    expect(kind("tagged")).toMatchObject({ reason: "a token names its own shop" });
+    expect(kind("taggedArrow").fn.tag).toEqual({ why: "runs for every shop" });
   });
 
-  it("fails an allowlisted function that has since gained a shop", () => {
-    const fn = fns.positional;
-    if (!fn) throw new Error("no positional");
-    expect(classify(fn, fillable, new Map([["sample.ts:positional", "stale"]])).kind).toBe(
-      "staleAllowlist",
-    );
+  it("fails a tagged function that has since gained a shop", () => {
+    const fn = fns.gained;
+    if (!fn) throw new Error("no gained");
+    expect(classify(fn, fillable).kind).toBe("staleTag");
   });
 
   it("fills each argument by name from the caller's perspective", () => {
@@ -259,7 +276,7 @@ export async function partial(db: AppDb, input: { shopId: string } & Partial<{ s
   it("sweeps a typed function and calls it with the typed values", () => {
     const fn = fns.literals;
     if (!fn) throw new Error("no literals");
-    expect(classify(fn, new Set(), new Map()).kind).toBe("swept");
+    expect(classify(fn, new Set()).kind).toBe("swept");
     expect(argumentsFor(fn, { shop: { id: "shop-b" }, values: {} })).toEqual([
       "shop-b",
       "boarded",
@@ -268,7 +285,7 @@ export async function partial(db: AppDb, input: { shopId: string } & Partial<{ s
     ]);
     const scalars = fns.scalars;
     if (!scalars) throw new Error("no scalars");
-    expect(classify(scalars, new Set(), new Map())).toMatchObject({
+    expect(classify(scalars, new Set())).toMatchObject({
       kind: "notFillable",
       missing: ["subject"],
     });
@@ -281,8 +298,8 @@ export async function partial(db: AppDb, input: { shopId: string } & Partial<{ s
   it("fills a row's id from the id named after the row", () => {
     const fn = fns.rowId;
     if (!fn) throw new Error("no rowId");
-    expect(classify(fn, new Set(), new Map())).toMatchObject({ missing: ["trip.id"] });
-    expect(classify(fn, new Set(["tripId"]), new Map()).kind).toBe("swept");
+    expect(classify(fn, new Set())).toMatchObject({ missing: ["trip.id"] });
+    expect(classify(fn, new Set(["tripId"])).kind).toBe("swept");
     expect(argumentsFor(fn, { shop: { id: "shop-b" }, values: { tripId: SHOP_A_TRIP } })).toEqual([
       "shop-b",
       { id: SHOP_A_TRIP },

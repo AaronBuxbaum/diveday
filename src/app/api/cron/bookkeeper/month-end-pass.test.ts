@@ -11,6 +11,7 @@ import {
 } from "@/features/money/bookkeeper/store";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { messageFor } from "@/lib/messages/notifications/render";
+import { toEmail } from "@/lib/people/email";
 import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
@@ -61,7 +62,7 @@ async function shopWithBookkeeper({ confirm = true } = {}) {
   await setBookkeeper(db, {
     shopId: shop.id,
     timeZone: "America/New_York",
-    email: BOOKS,
+    email: toEmail(BOOKS),
     personId: owner,
     now: at,
   });
@@ -306,7 +307,7 @@ describe("sendDueMonthEndEmails", () => {
       await setBookkeeper(db, {
         shopId,
         timeZone: "America/New_York",
-        email: "new@example.com",
+        email: toEmail("new@example.com"),
         personId: owner,
         now: SECOND,
       });
@@ -413,7 +414,7 @@ describe("a month-end send that bounced (issue #2798)", () => {
     await setBookkeeper(db, {
       shopId,
       timeZone: "America/New_York",
-      email: "fixed@example.com",
+      email: toEmail("fixed@example.com"),
       personId: owner,
       now: new Date("2026-11-03T15:00:00Z"),
     });
@@ -432,7 +433,7 @@ describe("a month-end send that bounced (issue #2798)", () => {
     const saved = await setBookkeeper(db, {
       shopId,
       timeZone: "America/New_York",
-      email: BOOKS,
+      email: toEmail(BOOKS),
       personId: owner,
       now: new Date("2026-11-03T15:00:00Z"),
     });
@@ -457,7 +458,7 @@ describe("a month-end send that bounced (issue #2798)", () => {
     await setBookkeeper(db, {
       shopId: other.id,
       timeZone: "America/New_York",
-      email: BOOKS,
+      email: toEmail(BOOKS),
       personId: otherOwner.id,
       now: setAt,
     });

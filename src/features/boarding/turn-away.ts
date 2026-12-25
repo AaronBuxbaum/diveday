@@ -1,8 +1,7 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeat } from "@/db/bookings/seat-locks";
@@ -119,7 +118,6 @@ export async function turnBookingAway(
         status: "no_show",
         turnedAwayReason: input.reason,
         turnedAwayAt: now,
-        offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       })
       .where(and(eq(bookings.id, seat.id), seatHeld))
       .returning({ id: bookings.id });

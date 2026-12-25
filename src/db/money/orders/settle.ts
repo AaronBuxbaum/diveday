@@ -281,6 +281,7 @@ export type InvoicePaidOutcome =
   | { status: "not_found" };
 
 /** Called from the Stripe webhook: marks the order that owns this invoice paid and cascades to its booking. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function applyInvoicePaid(
   db: DbExecutor,
   input: {
@@ -347,6 +348,7 @@ export async function applyInvoicePaid(
 }
 
 /** Record which PaymentIntent paid the invoice, the handle later reversal events carry (ADR 20261009-stripe-reversals-reach-diveday); write-once. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordOrderPaymentIntent(
   db: DbExecutor,
   input: { stripeInvoiceId: string; paymentIntentId: string; expectedAccountId?: string },
@@ -388,6 +390,7 @@ async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date):
 }
 
 /** Raise the refunded total to Stripe's through `applyOrderUpdate`, so balance, seat, Reports and integrations move together. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function applyStripeRefundedTotalToOrder(
   db: DbExecutor,
   order: Order,
@@ -412,6 +415,7 @@ export async function applyStripeRefundedTotalToOrder(
   return { status: "refunded", order: updated };
 }
 
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markOrderVoidedByInvoiceId(
   db: DbExecutor,
   stripeInvoiceId: string,

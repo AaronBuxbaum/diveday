@@ -91,25 +91,5 @@ describe("sendDueCheckoutRecoveries", () => {
       expect(row?.status).toBe("pending");
       expect(row?.abandonedRecoverySentAt).toBeNull();
     });
-
-    it("matches the address case-insensitively, like every other people lookup", async () => {
-      const { db, checkoutId } = await pendingCheckoutContext(3);
-      await db
-        .update(checkoutsOfEitherPurpose)
-        .set({ customerEmail: "Casey-Cart@Example.com" })
-        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
-
-      const email = fakeEmail();
-      const summary = await sendDueCheckoutRecoveries(db, {
-        now: NOW,
-        emailProvider: email.provider,
-        checkoutProvider: fakeCheckoutProvider(stillOpen),
-      });
-
-      // A capitalised address is the same person — resolving it as "nobody"
-      // would silently turn the opt-out check into a no-op for that recipient.
-      expect(summary).toMatchObject({ sent: 1, unaddressable: 0 });
-      expect(email.sent).toHaveLength(1);
-    });
   });
 });

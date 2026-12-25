@@ -10,7 +10,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { settleConfirmedPackageCoverage } from "@/db/bookings/bookings";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
@@ -90,6 +89,7 @@ export type MinimumSeatsSweepResult = {
  * `minimumSeatsDecisionAt` — the two definitions are asserted against each
  * other in this file's tests rather than merely written to look alike.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function listDeparturesAwaitingMinimumDecision(
   db: AppDb,
   { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
@@ -199,6 +199,7 @@ export async function listDeparturesAwaitingMinimumDecision(
  * transaction — to protect a once-an-hour sweep is the wrong trade. One
  * conditional statement needs no lock at all.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function cancelDeparturesBelowMinimum(
   db: AppDb,
   { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
@@ -230,7 +231,6 @@ export async function cancelDeparturesBelowMinimum(
         .set({
           status: "cancelled",
           cancelledAt: now,
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
         })
         .where(
           and(
@@ -358,7 +358,6 @@ export async function reinstateTrip(
         status: "scheduled",
         cancelledAt: null,
         backOnUntoldAt: now,
-        offlineMeetingGeneration: sql`case when ${tripsWithDeleted.status} is distinct from 'scheduled' then ${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)} else ${tripsWithDeleted.offlineMeetingGeneration} end`,
         minimumBookings: null,
         minimumDecisionHours: null,
       })

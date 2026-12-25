@@ -25,6 +25,7 @@ import { verifyAccountSecondFactor } from "./account-security";
 
 type PersistSession<T> = (tx: AppTransaction, verified: VerifiedUser) => Promise<T>;
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function cancelPendingSignIn(db: DbExecutor, handle: string | null): Promise<void> {
   if (handle)
     await db
@@ -33,6 +34,7 @@ export async function cancelPendingSignIn(db: DbExecutor, handle: string | null)
 }
 
 /** Read-only render lookup. Expiry ends validity immediately, regardless of cleanup. */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function hasPendingSignIn(db: DbExecutor, handle: string | null): Promise<boolean> {
   if (!handle) return false;
   const [row] = await db
@@ -57,6 +59,7 @@ export async function hasPendingSignIn(db: DbExecutor, handle: string | null): P
 }
 
 /** Account -> person -> security -> challenge is the completion lock order. */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function lockAccount(tx: AppTransaction, accountId: string) {
   const [account] = await tx
     .select()
@@ -77,6 +80,7 @@ export async function lockAccount(tx: AppTransaction, accountId: string) {
   return { account, person, security };
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function startCredentialSignIn<T>(
   db: DbExecutor,
   input: { email: string; password: string; previousHandle: string | null },
@@ -135,6 +139,7 @@ export async function startCredentialSignIn<T>(
   });
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function completePendingSignIn<T>(
   db: DbExecutor,
   handle: string | null,

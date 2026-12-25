@@ -33,13 +33,14 @@ export function activityMessageNameMatch(fullName: string) {
 
 /** Escaped, any whitespace run between words, anchored with `\y` only where its end is a word character. */
 export function wholeWordPattern(handle: string): string | undefined {
-  const trimmed = handle.trim();
-  const wordChars = [...trimmed].filter((char) => WORD_CHAR.test(char)).length;
-  if (wordChars < MIN_NAME_MATCH_CHARS) return undefined;
-  const escaped = trimmed.replace(REGEX_METACHARACTERS, "\\$&").replace(/\s+/g, "\\s+");
-  const first = trimmed[0] ?? "";
-  const last = trimmed[trimmed.length - 1] ?? "";
-  return `${WORD_CHAR.test(first) ? "\\y" : ""}${escaped}${WORD_CHAR.test(last) ? "\\y" : ""}`;
+  const wordChars = [...handle].filter((char) => WORD_CHAR.test(char)).length;
+  return wordChars < MIN_NAME_MATCH_CHARS ? undefined : anchoredPattern(handle.trim());
+}
+
+function anchoredPattern(text: string): string {
+  const escaped = text.replace(REGEX_METACHARACTERS, "\\$&").replace(/\s+/g, "\\s+");
+  const anchorAt = (end: string) => (WORD_CHAR.test(end) ? "\\y" : "");
+  return `${anchorAt(text.charAt(0))}${escaped}${anchorAt(text.charAt(text.length - 1))}`;
 }
 
 /**
@@ -53,11 +54,11 @@ export function buddyMemberNameMatch(fullName: string): string | undefined {
   const alternatives = [full];
   if (words.length > 1) {
     const edges = /^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu;
-    const family = (words[words.length - 1] ?? "").replace(edges, "");
+    const family = words.slice(-1).join("").replace(edges, "");
     const given = words.slice(0, -1).join(" ").replace(edges, "");
-    const reversed = wholeWordPattern(`${family} ${given}`);
+    const reversed = anchoredPattern(`${family} ${given}`.trim());
     // The first gap of the family-first form may carry a comma: "Lee, Dana".
-    if (reversed) alternatives.push(reversed.replace(/^(\\y)?(.+?)\\s\+/, "$1$2,?\\s+"));
+    alternatives.push(reversed.replace(/^(\\y)?(.+?)\\s\+/, "$1$2,?\\s+"));
   }
   return alternatives.join("|");
 }

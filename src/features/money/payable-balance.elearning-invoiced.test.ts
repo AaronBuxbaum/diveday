@@ -5,12 +5,12 @@ import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-suppor
 import { createOrder } from "@/db/money/orders";
 import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { bookings, courses, tripsWithDeleted } from "@/db/schema/index";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -43,7 +43,7 @@ it("does not ask a student online for the e-learning the desk has already invoic
     settledTotalCents: DEPOSIT,
   });
   advanceClock();
-  expect(liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents).toBe(
+  expect(liveSeat(await readyPageOf(ctx.db, seat)).payableBalanceCents).toBe(
     TUITION + E_LEARNING - DEPOSIT,
   );
 
@@ -69,6 +69,6 @@ it("does not ask a student online for the e-learning the desk has already invoic
   );
   expect(invoiced).toMatchObject({ ok: true });
 
-  const online = liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents ?? 0;
+  const online = liveSeat(await readyPageOf(ctx.db, seat)).payableBalanceCents ?? 0;
   expect(DEPOSIT + E_LEARNING + online).toBeLessThanOrEqual(TUITION + E_LEARNING);
 });

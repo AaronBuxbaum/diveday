@@ -14,6 +14,7 @@ import type { PlainTextProvider } from "@/lib/messages/notifications";
  * `keywordAt`. A reply older than the one already recorded is ignored, so a
  * redelivered or late START never undoes a newer STOP.
  */
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function recordSmsKeyword(
   db: AppDb,
   input: { phone: string; optedOut: boolean; keywordAt: Date },
@@ -28,6 +29,7 @@ export async function recordSmsKeyword(
     });
 }
 
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function isSmsOptedOut(db: DbExecutor, phone: string): Promise<boolean> {
   const rows = await db
     .select({ phone: smsOptOuts.phone })
@@ -41,6 +43,7 @@ export async function isSmsOptedOut(db: DbExecutor, phone: string): Promise<bool
  * Which of these numbers are on the STOP list, in one read. For a caller that
  * would otherwise mint something for a text the wrapper below will refuse.
  */
+// no-shop-ok: a phone's STOP belongs to the person at every shop, and the row names no shop
 export async function optedOutPhones(
   db: DbExecutor,
   phones: readonly string[],
@@ -62,6 +65,7 @@ export async function optedOutPhones(
  * of looking like the channel was never set up. AWS refuses the same number on
  * its side too; this check is what makes the refusal ours and immediate.
  */
+// no-shop-ok: machinery that holds no shop's data
 export function stopListedSmsProvider(db: DbExecutor, inner: PlainTextProvider): PlainTextProvider {
   return {
     configured: inner.configured,

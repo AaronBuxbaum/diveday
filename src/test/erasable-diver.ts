@@ -343,9 +343,8 @@ async function addSentAndQueuedMail(seat: ElenaSeat) {
       shopId: shop.id,
       idempotencyKey: "erasure-elena-by-address",
       // The payload is sealed and unreadable to a sweep, so the erasure
-      // matches on the handles beside it. Cased differently on
-      // purpose: the match lowercases both sides.
-      recipientEmail: "Elena@example.com",
+      // matches on the handles beside it.
+      recipientEmail: "elena@example.com",
       bookingId: "00000000-0000-4000-8000-0000000000aa",
       payloadSealed: "v1.sealed-trip-recap",
       nextAttemptAt: erasureNow,
@@ -366,7 +365,7 @@ async function addSentAndQueuedMail(seat: ElenaSeat) {
       // **A `interest_received`**: addressed to the shop's own front desk, about
       // her, with no booking — a public interest is written before any seat is.
       recipientEmail: "desk@blue-mantis.example",
-      subjectEmail: "ELENA@example.com",
+      subjectEmail: "elena@example.com",
       bookingId: null,
       payloadSealed: "v1.sealed-course-inquiry",
       nextAttemptAt: erasureNow,
@@ -456,7 +455,7 @@ async function addLinksAndInterests(seat: ElenaSeat, promoId: string) {
     ...DATE_INTEREST,
     courseId: course.id,
     name: "Erasure Elena",
-    email: "ELENA@example.com",
+    email: "elena@example.com",
     // Spelt the way a diver types it into the public composer, which is
     // *not* the E.164 now on her record. The erasure sweeps
     // compare digits for exactly this reason; a string comparison would

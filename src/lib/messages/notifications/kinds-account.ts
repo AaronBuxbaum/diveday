@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEMO_ROLE_IDS } from "@/lib/demo/demo-roles";
+import { emailSchema } from "@/lib/people/person-fields";
 import { ALERTING_LEVELS, CEILING_UNITS, COST_PROVIDERS } from "@/lib/platform/cost-guardrails";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import {
@@ -9,14 +10,14 @@ import {
   SETUP_TEXT_MAX,
 } from "@/lib/shop-setup/setup-requests";
 import { COURSE_INQUIRY_EXPERIENCE } from "@/lib/training/course-inquiry";
-import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
+import { calendarDateSchema, localeSchema } from "./kind-fields";
 
 // Account-lifecycle mail (ADR 20260725-account-lifecycle-emails): no bookingId, so never tracked.
 export const welcomeSchema = z.object({
   kind: z.literal("welcome"),
   userAccountId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   ownerName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -32,7 +33,7 @@ const addressConfirmationBase = {
   kind: z.literal("address_confirmation"),
   shopId: z.uuid(),
   tokenId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   confirmUrl: z.url().max(2_000),
   expiresAt: z.date(),
@@ -58,7 +59,7 @@ export const magicSignInRequestSchema = z.object({
   userAccountId: z.uuid(),
   tokenId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   ownerName: z.string().trim().min(1).max(120),
   signInUrl: z.url().max(2_000),
@@ -72,7 +73,7 @@ export const diverSignInRequestSchema = z.object({
   personId: z.uuid(),
   tokenId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -86,7 +87,7 @@ export const passwordResetRequestSchema = z.object({
   userAccountId: z.uuid(),
   tokenId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   ownerName: z.string().trim().min(1).max(120),
   resetUrl: z.url().max(2_000),
@@ -100,7 +101,7 @@ export const staffInviteSchema = z.object({
   userAccountId: z.uuid(),
   tokenId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   inviteeName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -117,9 +118,9 @@ export const newAccountAlertSchema = z.object({
   event: z.literal("new_account"),
   userAccountId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   ownerName: z.string().trim().min(1).max(120),
-  ownerEmail: emailAddressSchema,
+  ownerEmail: emailSchema,
   shopName: z.string().trim().min(1).max(120),
   shopSlug: z.string().trim().min(1).max(120),
   /** The name matched the brand and trust-word list: its mail is sent as plain DiveDay until cleared. */
@@ -134,7 +135,7 @@ export const demoStartedAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("demo_started"),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   /** The minted demo shop's slug — unique per entry, which is what keys the send. */
   shopSlug: z.string().trim().min(1).max(120),
   role: z.enum(DEMO_ROLE_IDS),
@@ -150,7 +151,7 @@ export const previewActiveAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("preview_active"),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   /** The preview's row id, which is what keys the send. */
   previewId: z.uuid(),
   prospectName: z.string().trim().min(1).max(120),
@@ -168,7 +169,7 @@ export const previewActiveAlertSchema = z.object({
 export const usageCeilingAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("usage_ceiling"),
-  to: emailAddressSchema,
+  to: emailSchema,
   /** `CostCeiling.id` from `@/lib/platform/cost-guardrails` — also what keys the alert. */
   ceilingId: z.string().trim().min(1).max(60),
   provider: z.enum(COST_PROVIDERS),
@@ -197,7 +198,7 @@ export const setupRequestAlertSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("setup_request"),
   setupRequestId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   shopName: setupAnswerSchema(SETUP_TEXT_MAX),
   region: setupAnswerSchema(SETUP_TEXT_MAX),
   currentSystem: z.enum(SETUP_CURRENT_SYSTEMS).optional(),
@@ -207,7 +208,7 @@ export const setupRequestAlertSchema = z.object({
     .refine((slug) => getMigrationGuide(slug) !== null, "unknown guide")
     .optional(),
   contactName: setupAnswerSchema(SETUP_TEXT_MAX),
-  contactEmail: emailAddressSchema,
+  contactEmail: emailSchema,
   contactPhone: setupAnswerSchema(SETUP_PHONE_MAX).optional(),
   /** A `FunnelSource` clamped by `eventSource`, or "unknown". */
   source: z.string().trim().min(1).max(60),
@@ -223,12 +224,12 @@ export const interestReceivedSchema = z.object({
   kind: z.literal("interest_received"),
   interestId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   courseTitle: z.string().trim().min(1).max(200),
   inquirerName: z.string().trim().min(1).max(120).optional(),
-  inquirerEmail: emailAddressSchema.optional(),
+  inquirerEmail: emailSchema.optional(),
   inquirerPhone: z.string().trim().min(1).max(30).optional(),
   experience: z.enum(COURSE_INQUIRY_EXPERIENCE).optional(),
   timing: z.string().trim().min(1).max(200).optional(),
@@ -244,7 +245,7 @@ export const passwordChangedSchema = z.object({
   kind: z.literal("password_changed"),
   userAccountId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   ownerName: z.string().trim().min(1).max(120),
   forgotPasswordUrl: z.url().max(2_000).optional(),

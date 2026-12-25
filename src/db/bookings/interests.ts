@@ -954,6 +954,7 @@ export type InterestUnsubscribeContext = {
 };
 
 /** Token to interest, or null; an already-closed interest still resolves, to show "already unsubscribed". */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function resolveInterestUnsubscribeToken(
   db: DbExecutor,
   token: string,
@@ -980,6 +981,7 @@ export async function resolveInterestUnsubscribeToken(
 }
 
 /** Close the token's interest as `unsubscribed`, kept as history; idempotent, never rewriting the first close. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function unsubscribeAnytimeInterestByToken(
   db: AppDb,
   input: { token: string; now?: Date },

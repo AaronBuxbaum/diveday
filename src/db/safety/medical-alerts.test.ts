@@ -18,7 +18,9 @@ import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
 import { insertPerson, insertUserAccount, insertWaiverRecord } from "@/test/rows";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   clearAnswers,
   now,
@@ -622,5 +624,28 @@ describe("emergencyReadMedicalAlert", () => {
       }),
     ).resolves.toEqual({ ok: false });
     expect(await trailLines(db, person.id, "medical_alert_emergency_read")).toEqual([]);
+  });
+});
+
+describe("a reader removed between the permission check and the read", () => {
+  it.each(["offline save", "print"] as const)("gets no words for the %s", async (door) => {
+    const { db, shop, trip, booking } = await signedWith(alert);
+    const readerId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+    const racing = withRacingStatement(db, /^select "full_name" from /, (executor) =>
+      executor
+        .update(peopleWithRemoved)
+        .set({ deletedAt: now })
+        .where(eq(peopleWithRemoved.id, readerId)),
+    );
+    const where = { shopId: shop.id, tripId: trip.id };
+    expect(
+      door === "print"
+        ? await readMedicalAlertsForPrint(racing, { ...where, printerId: readerId })
+        : await medicalAlertsForOfflineSave(racing, {
+            ...where,
+            readerId,
+            bookingIds: [booking.id],
+          }),
+    ).toEqual({ ok: false, reason: "forbidden" });
   });
 });

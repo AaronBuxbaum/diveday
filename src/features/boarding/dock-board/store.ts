@@ -59,7 +59,7 @@ export async function openDockBoard(
 ): Promise<string | null> {
   const live = await openCapability(db, { purpose: PURPOSE, token: input.token, now: input.now });
   if (!live) return null;
-  await touchCapability(db, { id: live.id, now: input.now });
+  await touchCapability(db, { shopId: live.shopId, id: live.id, now: input.now });
   return live.shopId;
 }
 

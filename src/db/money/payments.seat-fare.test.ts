@@ -20,7 +20,6 @@ import {
   tripRequirements,
   tripsWithDeleted,
 } from "@/db/schema";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { getOrderBookingContext } from "@/features/money/order-booking";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { firstRow, mustExist } from "@/lib/platform/must-exist";
@@ -30,6 +29,7 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -146,7 +146,7 @@ const payment = () => getBookingPayment(ctx.db, ctx.shop.id, seat);
 const balance = () => depositBalanceOf(ctx.db, ctx.shop.id, seat);
 const deskOwed = async () =>
   (await getOrderBookingContext(ctx.db, ctx.shop.id, seat))?.balanceOwedCents ?? null;
-const online = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;
+const online = async () => liveSeat(await readyPageOf(ctx.db, seat)).payableBalanceCents;
 
 async function payRestOnline() {
   const started = await startBalanceCheckout(
@@ -253,8 +253,8 @@ describe("an invoice paid on a seat that owes the rest of its fare", () => {
       .values({ shopId: ctx.shop.id, tripId: ctx.reef.id, requiresPayment: true })
       .onConflictDoUpdate({ target: tripRequirements.tripId, set: { requiresPayment: true } });
     const gate = async () =>
-      (await getBookingReadinessDetail(ctx.db, seat))?.readiness.blockers.filter((blocker) =>
-        blocker.code.startsWith("payment"),
+      (await getBookingReadinessDetail(ctx.db, ctx.shop.id, seat))?.readiness.blockers.filter(
+        (blocker) => blocker.code.startsWith("payment"),
       );
     expect(await gate()).toHaveLength(1);
     await payDeposit();

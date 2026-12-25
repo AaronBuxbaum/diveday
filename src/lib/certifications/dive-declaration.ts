@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CertificationAgency } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isPlausibleCardNumber, MAX_CARD_NUMBER_LENGTH } from "./card-number";
 import { CERTIFICATION_AGENCIES, NO_CERTIFICATION_ANSWER } from "./certification-options";
@@ -213,7 +214,7 @@ export async function declarationWithinPersonBudget(
   { shopId, email }: { shopId: string; email: string },
 ): Promise<DiveDeclaration | undefined> {
   if (!declaration) return undefined;
-  const key = rateLimitKey("declaration", shopId, email.trim().toLowerCase());
+  const key = rateLimitKey("declaration", shopId, toEmail(email));
   return (await checkRateLimit(key, RATE_LIMITS.declarationByPerson)).allowed
     ? declaration
     : undefined;

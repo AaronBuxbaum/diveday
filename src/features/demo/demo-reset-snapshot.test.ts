@@ -63,6 +63,8 @@ const NONDETERMINISTIC: Record<string, string> = {
   // database; everything else about both records agrees.
   "course_form_records.signed_at": "a diver with two forms gets the two stamps in either order",
   "course_form_records.consented_at": "the same stamp as signed_at",
+  "bookings.offline_assignment_generation": "drawn at random when a seat changes",
+  "trips.offline_meeting_generation": "drawn at random when the seed gives a departure its boat",
 };
 
 /**
