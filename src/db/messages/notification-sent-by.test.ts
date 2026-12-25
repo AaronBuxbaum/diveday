@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { auth } from "@/db/accounts/auth";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -83,6 +84,7 @@ describe("the staff member who sent it", () => {
     const { seen, provider } = recorder(signOut);
     await sendNotificationBatch(db, [held(shop.id), held(shop.id)], provider);
     expect(seen.map((sent) => sent.sender?.sentByPersonId)).toEqual([personId, personId]);
+    expect(auth).toHaveBeenCalledTimes(1);
   });
 
   it("is absent when a staffer from another shop sends this shop's mail, booking as a diver", async () => {

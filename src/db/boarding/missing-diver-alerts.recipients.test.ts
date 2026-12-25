@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
@@ -31,13 +31,6 @@ import {
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
 } from "./missing-diver-alerts";
-
-// The push goes to web-push, never sent here.
-// db-mock-ok: the push half is a provider call, and these tests count emails and texts
-vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/messages/push-subscriptions")>()),
-  pushTripAlert: async () => 0,
-}));
 
 /** What the alarm writes down about each owner, and what each written fact makes the next pass do. */
 const ctx = fileScopedShopContext();

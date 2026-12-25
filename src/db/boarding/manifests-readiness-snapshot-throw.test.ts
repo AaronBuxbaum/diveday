@@ -1,6 +1,6 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, rollCallEventsBothSubjects } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripRequirements } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -9,8 +9,9 @@ import { recordRollCall } from "./manifests";
 
 const ctx = fileScopedShopContext();
 
+// Not `cards`: the event insert reads that itself, so it would refuse even an unchecked boarding.
 async function breakReadiness(): Promise<void> {
-  await ctx.db.execute(sql`alter table ${cards} rename to cards_missing`);
+  await ctx.db.execute(sql`alter table ${tripRequirements} rename to trip_requirements_missing`);
 }
 
 /**
@@ -89,6 +90,12 @@ describe("a readiness read that throws at an after-dive count", () => {
         recordedByPersonId: staff.person.id,
         status: "boarded",
       }),
-    ).rejects.toThrow(/"cards"/);
+    ).rejects.toThrow(/"trip_requirements"/);
+    expect(
+      await db
+        .select({ id: rollCallEventsBothSubjects.id })
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, booking.id)),
+    ).toEqual([]);
   });
 });
