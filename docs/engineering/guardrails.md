@@ -29,7 +29,7 @@ Read down the left column: *if this goes wrong*, the guardrail in the middle is 
 | A rule breaks (who may board, what a refund pays, who may sign in) | The tests for that rule go red. Every rule with a branch has a test, and the refusal case is mandatory | every pull request |
 | The tests are too thin to notice | **Breakage drills**: CI breaks the money and safety lines a pull request changed (flips a `<` to `<=`, drops a condition) and demands a test fail. A break that survives is named on the card and blocks the merge. A weekly run breaks every line of fifteen whole files and fails on one no test catches | every pull request that changes money or safety code; weekly |
 | A rule is only right for the examples someone thought of | **Rule tests** (property tests): the computer generates thousands of divers, trips, payments and roll-call taps and checks statements like "booking never refuses someone boarding would clear", "a refund never exceeds what was paid", "replaying roll-call taps in any order gives the same answer" | every pull request |
-| One shop sees another shop's data | **Cross-shop sweep**: every database function that takes a shop is called as a second shop with the demo shop's ids, and fails if any of the demo shop's rows or marked names come back or change. A function that takes no shop is named with its reason, or the sweep fails. A scan of every staff page checks it asks whether the shop in the address is the signed-in shop. The risk card names any change that makes a query mention the shop in fewer places | every pull request |
+| One shop sees another shop's data | **Cross-shop sweep**: every database function that takes a shop is called as a second shop with the demo shop's ids, and fails if any of the demo shop's rows or marked names come back or change. The same call made as the demo shop must reach the demo shop's rows, so a call that proves nothing fails too. A function that takes no shop is named with its reason, or the sweep fails. A scan of every staff page checks it asks whether the shop in the address is the signed-in shop. The risk card names any change that makes a query mention the shop in fewer places | every pull request |
 | Two things happen at once (the last seat, two sign-ins, two payments) | Real-Postgres tests race real database transactions; for seats and offline roll call they stop the code at every database step, and `pnpm formal` checks every order in a model | every pull request that touches the database; nightly |
 | A safety file loses test coverage | A changed line may not leave a branch untested, and every safety file keeps 80% of its branches tested | every pull request |
 | A diver's or shop's data survives an erasure, or is missing from an export | Erasure and export coverage tests: every table and column is exported, folded in or excluded on purpose | every pull request |
@@ -90,8 +90,9 @@ These are the holes. Each is something a person would otherwise have to catch.
    moves forward" left that group: `src/lib/money/payment-transition.ts` states it, and the locked writer
    is checked against it for every pair.)
 6. **The sweep covers a known shape.** It calls the database functions that take a shop and checks
-   their answers for another shop's ids and marked names. It does not call a function whose
-   parameters it cannot fill yet (the count is banked and can only fall). A function that takes no shop says why above it (`grep -rn no-shop-ok src/db`); "its caller checked the id" is not a reason, so that one takes the shop. A list of requests is read (the public booking write
+   their answers for another shop's ids and marked names. All of them are called: one the sweep
+   cannot fill by name gets a written scene (`src/test/cross-shop/scenes/`), and a new one without
+   either fails. A scene tries the states someone thought to arrange, not every state. A function that takes no shop says why above it (`grep -rn no-shop-ok src/db`); "its caller checked the id" is not a reason, so that one takes the shop. A list of requests is read (the public booking write
    is swept), and a function whose type cannot be read is called with arguments written by hand
    (`src/test/cross-shop/hand-filled.ts`, the notification senders). After a write as the second
    shop it also counts that shop's rows whose foreign key points at the first shop's (a leak by
@@ -109,7 +110,7 @@ These are the holes. Each is something a person would otherwise have to catch.
    things narrow it: the referee and the risk card run from the base branch's copy of their
    scripts, so a pull request cannot edit the rule that reads it, and an edit to the card, the CI
    verdict, the drill block-or-warn setting, a new `no-shop-ok` tag or a hand-written sweep call (`src/test/cross-shop/hand-filled*.ts`) always asks a person. A line
-   only added to the workflow, the verdict or the drills is shown as something to watch and never
+   only added to the workflow, the verdict, the drills or the sweep and its scenes is shown as something to watch and never
    as protection, because `continue-on-error` is an added line. The CI workflow file itself runs from the
    pull request, so one that deletes a guard's step silences that guard for its own run, and
    nothing in the repository stops it. A GitHub ruleset that requires the workflow from `main`
@@ -153,7 +154,7 @@ The tests, floors and checks decide whether a change is fine, so they are the mo
 agent could quietly weaken. In a pull request:
 
 - Deleting or skipping a test, removing assertions from a safety or money test, adding an
-  excuse, raising an allowance, editing a `check:*` script, the CI workflow, the lint rules or
+  excuse, removing a call the cross-shop sweep makes, editing a `check:*` script, the CI workflow, the lint rules or
   the agent rules all count as **rule changes**.
 - A version that only moved forward in place (Dependabot updating a GitHub Action) is listed on the
   risk card and is not a rule change, once GitHub confirms the new commit is the one that release

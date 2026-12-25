@@ -5,7 +5,6 @@ import {
   excuses,
   parseExpect,
   parseHunks,
-  raisedAllowances,
   refereeProblems,
   refereeReport,
   statementOf,
@@ -118,18 +117,6 @@ describe("reading tests", () => {
   });
 });
 
-describe("reading allowances", () => {
-  it("finds a ratchet allowance that rose or appeared", () => {
-    const before = { architecture: { "src/a.ts": 1 }, copy: { "//": "x" } };
-    const after = { architecture: { "src/a.ts": 3, "src/b.ts": 2 }, copy: { "//": "x" } };
-    expect(raisedAllowances(before, after)).toEqual([
-      { key: "architecture.src/a.ts", was: 1, now: 3 },
-      { key: "architecture.src/b.ts", was: 0, now: 2 },
-    ]);
-    expect(raisedAllowances(after, before)).toEqual([]);
-  });
-});
-
 describe("rule files and the author's statement", () => {
   it("names the files that judge a change and leaves tests and product code alone", () => {
     expect(ruleFileKind("scripts/check-tenant-gates.mjs")?.kind).toBe("check");
@@ -144,7 +131,10 @@ describe("rule files and the author's statement", () => {
       expect(ruleFileKind(`scripts/${judge}.mjs`)?.kind).toBe("verdict");
     }
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
-    expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
+    for (const part of ["sweep", "scene", "scenes/waivers"]) {
+      expect(ruleFileKind(`src/test/cross-shop/${part}.ts`)?.kind).toBe("sweep");
+    }
+    expect(ruleFileKind("src/test/cross-shop/hand-filled.ts")?.kind).toBe("allowlist");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");
     expect(ruleFileKind("src/features/money/README.md")?.kind).toBe("agent-rules");
     expect(ruleFileKind("src/lib/refunds.ts")).toBeNull();
@@ -238,26 +228,15 @@ describe("the referee's report", () => {
     expect(result.needsEyes[0].ask).toContain("rounded down to the cent");
   });
 
-  it("raises a rise in what the sweep cannot check", () => {
-    const sweep = (count) => JSON.stringify({ "//": "x", notFillable: count });
-    const worse = report({
-      changes: [change("scripts/cross-shop-coverage.json")],
-      before: () => sweep(399),
-      after: () => sweep(420),
-    });
-    expect(worse.needsEyes[0].what).toContain("399 to 420");
-    const better = report({
-      changes: [change("scripts/cross-shop-coverage.json")],
-      before: () => sweep(399),
-      after: () => sweep(350),
-    });
-    expect(better.loosens).toBe(0);
-    const added = report({
-      changes: [change("scripts/cross-shop-coverage.json", "A")],
-      before: () => null,
-      after: () => sweep(399),
-    });
-    expect(added.loosens).toBe(0);
+  it("says so when a call the leak test makes is taken away, and never calls an added one protection", () => {
+    const scenes = "src/test/cross-shop/scenes/waivers.ts";
+    const cut = report({ changes: [change(scenes, "M", 0, 4)] });
+    expect(cut.loosens).toBe(1);
+    expect(cut.watch[0]).toContain("4 lines removed");
+    const more = report({ changes: [change(scenes, "M", 4, 0)] });
+    expect(more.loosens).toBe(0);
+    expect(more.watch[0]).toContain(scenes);
+    expect(more.protects.join(" ")).not.toContain(scenes);
   });
 
   it("asks a person when the card, the verdict or the sweep's hand calls are edited", () => {
