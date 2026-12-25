@@ -33,22 +33,18 @@ export function textsFor(
   shopId: string,
   inner: SmsProvider = smsProviderFromEnvironment(),
 ): ShopTexts {
-  let asked: ReturnType<typeof textsWithheld> | undefined;
-  const withheld = () => {
-    asked ??= textsWithheld(db, shopId);
-    return asked;
-  };
   const isStopListed = (phone: string) => isSmsOptedOut(db, phone);
   return {
     [shopTexts]: true,
     configured: inner.configured,
     isStopListed,
-    mayNotReach: async (phone) => (await withheld()) !== null || (await isStopListed(phone)),
+    mayNotReach: async (phone) =>
+      (await textsWithheld(db, shopId)) !== null || (await isStopListed(phone)),
     async send(message, options) {
       if (await isStopListed(message.to)) {
         return { status: "failed", retryable: false, errorCode: "opted_out" };
       }
-      const hold = inner.configured === false ? null : await withheld();
+      const hold = inner.configured === false ? null : await textsWithheld(db, shopId);
       return hold ?? inner.send(message, options);
     },
   };
