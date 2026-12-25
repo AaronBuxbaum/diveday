@@ -1,6 +1,7 @@
 "use client";
 
 import { proseLinkClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { OfferFallback } from "./offer-fallback";
 
@@ -32,13 +33,13 @@ export function OfferFallbacks({
                   {t("trips.whoWantsIn.writeTo", { name })}
                 </a>
               ) : (
-                <button type="button" onClick={() => onCopy(fallback)} className={proseLinkClass}>
+                <TapButton onClick={() => onCopy(fallback)} className={proseLinkClass}>
                   {copied?.interestId !== interestId
                     ? t("trips.whoWantsIn.copyFor", { name })
                     : copied.ok
                       ? t("words.did.copied")
                       : t("trips.whoWantsIn.copyFailed")}
-                </button>
+                </TapButton>
               )}
             </li>
           );

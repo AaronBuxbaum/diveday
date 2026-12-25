@@ -22,6 +22,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { telHref } from "@/lib/messages/contact-links";
 import {
@@ -152,15 +153,14 @@ export function DateRequestForm({
         <MoreDetails copy={copy} aboutActivity={recoveryActivity !== undefined} />
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+          <TapButton
             disabled={pending}
             aria-busy={pending}
             onClick={sendRequest}
             className={buttonClass()}
           >
             {pending ? copy.sending : copy.send}
-          </button>
+          </TapButton>
         </div>
         {contactLine}
       </form>

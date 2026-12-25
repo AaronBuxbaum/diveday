@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFocusWhen } from "@/components/use-focus-when";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -137,16 +138,15 @@ export function HelpRequestControl({
   const { success, error } = outcomeKeys(ownResult);
 
   const openButton = (
-    <button
+    <TapButton
       ref={trigger}
-      type="button"
       aria-expanded={open}
       aria-controls={open ? editorId : undefined}
       onClick={() => setOpen(!open)}
       className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
     >
       {open ? t("today.helpRequest.cancel") : label}
-    </button>
+    </TapButton>
   );
   const actions =
     status === "acknowledged" && assigned ? (

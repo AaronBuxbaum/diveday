@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { useFacebookSdk } from "@/components/use-facebook-sdk";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SignupAction } from "./signup-types";
@@ -82,9 +83,9 @@ export function EmbeddedSignupButton({
           {connectLabel}
         </SubmitButton>
       </form>
-      <button type="button" onClick={launch} disabled={!ready} className={buttonClass()}>
+      <TapButton onClick={launch} disabled={!ready} className={buttonClass()}>
         {connectLabel}
-      </button>
+      </TapButton>
       {notice ? (
         <p className="mt-2 text-sm text-muted" role="status">
           {notice}

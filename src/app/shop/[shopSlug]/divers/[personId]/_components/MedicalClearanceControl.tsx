@@ -11,6 +11,7 @@ import {
   Field,
   FieldGrid,
 } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useOpenedBy } from "@/components/use-opened-by";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -84,8 +85,7 @@ export function MedicalClearanceControl({
 
   if (!open) {
     return (
-      <button
-        type="button"
+      <TapButton
         onClick={() => setOpen(true)}
         className={buttonClass({
           variant: "secondary",
@@ -95,7 +95,7 @@ export function MedicalClearanceControl({
       >
         <WaiverActionIcon name="paper" />
         {t("shared.medicalClearance.recordClearance")}
-      </button>
+      </TapButton>
     );
   }
 
@@ -212,13 +212,12 @@ export function MedicalClearanceControl({
         >
           {t("shared.medicalClearance.confirm")}
         </SubmitButton>
-        <button
-          type="button"
+        <TapButton
           onClick={() => setOpen(false)}
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
           {t("words.dismiss.neverMind")}
-        </button>
+        </TapButton>
       </div>
     </form>
   );

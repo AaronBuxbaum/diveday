@@ -12,6 +12,7 @@ import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, textareaClassFor } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import { isOneOf } from "@/lib/platform/is-one-of";
@@ -70,8 +71,7 @@ export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSit
       )}
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <button
-          type="button"
+        <TapButton
           disabled={full}
           onClick={() => {
             setLandmarks((current) => [
@@ -83,7 +83,7 @@ export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSit
           className={repeatingItemAddClass}
         >
           {t("diveSites.form.landmarks.add")}
-        </button>
+        </TapButton>
         {full ? (
           <p className="text-sm text-muted">
             {t("diveSites.form.landmarks.full", { max: MAX_SITE_LANDMARKS })}
@@ -112,8 +112,7 @@ function LandmarkCard({
     <RepeatingItemCard
       as="li"
       remove={
-        <button
-          type="button"
+        <TapButton
           aria-label={t("diveSites.form.landmarks.removeAriaLabel", {
             name: landmark.name,
           })}
@@ -121,7 +120,7 @@ function LandmarkCard({
           className={repeatingItemRemoveClass}
         >
           {t("diveSites.form.landmarks.remove")}
-        </button>
+        </TapButton>
       }
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
@@ -183,13 +182,12 @@ function LandmarkCard({
               className="h-24 w-36 rounded-inset border border-border"
               sizes="144px"
             />
-            <button
-              type="button"
+            <TapButton
               onClick={() => onChange({ photoUrl: undefined })}
               className={buttonClass({ variant: "secondary", size: "sm" })}
             >
               {t("diveSites.form.landmarks.removePhoto")}
-            </button>
+            </TapButton>
           </div>
         ) : (
           <div className="w-36">

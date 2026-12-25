@@ -4,6 +4,7 @@ import { useId } from "react";
 import { copyToClipboard } from "@/components/Copyable";
 import { buttonClass } from "@/components/ui/button";
 import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDismissAfter } from "@/components/use-dismiss-after";
 
 /** A labeled, read-only, select-on-focus snippet box with a copy button. */
@@ -42,8 +43,7 @@ export function SnippetField({
           onFocus={(event) => event.currentTarget.select()}
           className={`${textareaClassFor(rows)} pe-24 font-mono text-xs`}
         />
-        <button
-          type="button"
+        <TapButton
           onClick={copy}
           className={buttonClass({
             variant: "secondary",
@@ -54,7 +54,7 @@ export function SnippetField({
           <span aria-live="polite" className={status === "failed" ? "text-danger" : undefined}>
             {status === "copied" ? copiedLabel : status === "failed" ? failedLabel : copyLabel}
           </span>
-        </button>
+        </TapButton>
       </div>
     </Field>
   );

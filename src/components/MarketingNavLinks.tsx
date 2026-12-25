@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL, menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
+import { useHydrated } from "@/components/use-hydrated";
 import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
 
 /** One set of destinations: inline on desktop, disclosed in the phone header. */
@@ -17,8 +19,7 @@ export function MarketingNavLinks({
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   const close = useCallback(() => setOpen(false), []);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -26,10 +27,9 @@ export function MarketingNavLinks({
   useMenuDismissalEvents({ open, close, inside: [trigger, panel], returnFocus: trigger });
   return (
     <div>
-      <button
+      <TapButton
         ref={trigger}
-        type="button"
-        disabled={pending || !hydrated}
+        disabled={pending}
         data-hydrated={!pending && hydrated ? "true" : undefined}
         aria-expanded={open}
         aria-controls={id}
@@ -37,7 +37,7 @@ export function MarketingNavLinks({
         className={buttonClass({ variant: "ghost", className: "lg:hidden" })}
       >
         {menuLabel}
-      </button>
+      </TapButton>
       <div
         ref={panel}
         id={id}

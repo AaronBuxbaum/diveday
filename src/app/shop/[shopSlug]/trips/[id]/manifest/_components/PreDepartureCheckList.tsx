@@ -4,6 +4,7 @@ import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { TapButton } from "@/components/ui/TapButton";
 import { useClearConfirmation } from "@/components/useClearConfirmation";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { scopedId } from "@/lib/trips/element-id";
@@ -59,7 +60,7 @@ function PreDepartureCheckRow({
       <form action={formAction}>
         <input type="hidden" name="checklistItemId" value={item.id} />
         <input type="hidden" name="status" value={checked ? "cleared" : "checked"} />
-        <button
+        <TapButton
           data-device-text-check-row=""
           // Only the second tap on a checked item is a submit.
           type={checked && !armed ? "button" : "submit"}
@@ -91,7 +92,7 @@ function PreDepartureCheckRow({
               </span>
             )}
           </span>
-        </button>
+        </TapButton>
         <span role="status" className="sr-only">
           {armed ? t("trips.preDepartureCheck.confirmClear") : ""}
         </span>

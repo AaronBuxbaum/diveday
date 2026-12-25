@@ -8,6 +8,7 @@ import { ErrorToast } from "@/components/Toast";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import type { DiverMessages } from "@/i18n/messages";
 import { log } from "@/lib/platform/log";
@@ -131,8 +132,7 @@ export function DemoBanner({
               per role: its name, the sample person, and Switch; the role in
               force reads "Current" and is not a control. */}
           <div ref={rootRef} className="relative min-w-0 max-w-full">
-            <button
-              type="button"
+            <TapButton
               ref={triggerRef}
               onClick={() => setIsExpanded((open) => !open)}
               aria-expanded={isExpanded}
@@ -144,7 +144,7 @@ export function DemoBanner({
                 name="arrow-down"
                 className={`size-3 ${isExpanded ? "rotate-180" : ""}`}
               />
-            </button>
+            </TapButton>
             {isExpanded ? (
               <div
                 id="demo-role-picker"
@@ -281,8 +281,7 @@ function RoleList({
             {isActive ? (
               <span className="shrink-0 text-sm text-muted">{copy.current}</span>
             ) : (
-              <button
-                type="button"
+              <TapButton
                 disabled={disabled}
                 aria-label={role.switchAriaLabel}
                 aria-busy={switchingTo === role.id || undefined}
@@ -295,7 +294,7 @@ function RoleList({
                 })}
               >
                 {copy.switchAction}
-              </button>
+              </TapButton>
             )}
           </li>
         );

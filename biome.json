@@ -1445,12 +1445,8 @@
     {
       "includes": [
         "src/features/boarding/**/*.tsx",
-        "src/components/RollCallMarkTap.tsx",
-        "src/components/PrintButton.tsx",
-        "src/components/RowMenu.tsx",
-        "src/components/MoreMenu.tsx",
-        "src/components/Copyable.tsx",
-        "src/components/ui/InlineConfirm.tsx",
+        "src/components/**/*.tsx",
+        "src/app/shop/**/*.tsx",
         "!**/*.test.tsx",
         "!**/*.test-support.*"
       ],

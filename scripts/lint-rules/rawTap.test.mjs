@@ -26,10 +26,8 @@ describe("rawTap", () => {
   it.each([
     "src/features/boarding/medical-alert-reveal.tsx",
     "src/components/RollCallMarkTap.tsx",
-    "src/components/PrintButton.tsx",
-    "src/components/RowMenu.tsx",
-    "src/components/MoreMenu.tsx",
-    "src/components/Copyable.tsx",
+    "src/components/search/PaletteTrigger.tsx",
+    "src/app/shop/[shopSlug]/orders/_components/OrderEditor.tsx",
     "src/components/ui/InlineConfirm.tsx",
   ])("holds in %s", (file) => {
     expect(lint(RAW, file)).toEqual([`${file}:1`]);
@@ -58,7 +56,7 @@ describe("rawTap", () => {
   });
 
   it.each([
-    "src/components/ui/TapButton.tsx",
+    "src/components/RowMenu.test.tsx",
     "src/features/boarding/manifest-deck/X.test.tsx",
     "src/features/boarding/manifest-deck/x.test-support.tsx",
   ])("leaves %s alone", (file) => {

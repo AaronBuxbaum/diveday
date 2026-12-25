@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { usePushSubscribed } from "@/components/use-push-subscribed";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { applicationServerKey } from "@/lib/messages/web-push-key";
@@ -123,8 +124,7 @@ export function PushOptIn({
       </p>
       {support === "supported" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+          <TapButton
             disabled={busy}
             onClick={() => void (subscribed ? disable() : enable())}
             className={buttonClass({ variant: "secondary" })}
@@ -134,7 +134,7 @@ export function PushOptIn({
               : subscribed
                 ? t("trips.offlineManifestManager.pushDisable")
                 : t("trips.offlineManifestManager.pushEnable")}
-          </button>
+          </TapButton>
           {subscribed ? (
             <span className="text-muted text-sm">{t("trips.offlineManifestManager.pushOn")}</span>
           ) : null}

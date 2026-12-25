@@ -14,6 +14,7 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
 import { TapButton } from "@/components/ui/TapButton";
+import { useHydrated } from "@/components/use-hydrated";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
 /**
@@ -149,14 +150,15 @@ export function RowMenu({
 
   // The first act takes focus as the list opens, so a keyboard reader lands in
   // the list they opened, and Escape hands it back to the "⋯".
+  const live = useHydrated();
   useEffect(() => {
-    if (!open) return;
+    if (!open || !live) return;
     panelRef.current
       ?.querySelector<HTMLElement>(
         "button:not(:disabled), a[href], select:not(:disabled), input:not([type='hidden']):not(:disabled), textarea:not(:disabled)",
       )
       ?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, live]);
 
   return (
     // The trigger and the panel share one root, so a tap on the "⋯" counts as

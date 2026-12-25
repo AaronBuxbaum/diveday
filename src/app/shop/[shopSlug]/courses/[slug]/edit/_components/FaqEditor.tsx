@@ -7,6 +7,7 @@ import {
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDraftRows } from "@/components/use-draft-rows";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_FAQS } from "@/lib/training/course-limits";
@@ -75,13 +76,12 @@ export function FaqEditor({
         <RepeatingItemCard
           key={row.key}
           remove={
-            <button
-              type="button"
+            <TapButton
               onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               className={repeatingItemRemoveClass}
             >
               {t("courses.faq.removeFaq", { number: index + 1 })}
-            </button>
+            </TapButton>
           }
         >
           <FieldGrid columns={1}>
@@ -114,8 +114,7 @@ export function FaqEditor({
         <p className="text-sm text-muted">{t("courses.faq.faqsMax", { max: MAX_FAQS })}</p>
       ) : (
         <div>
-          <button
-            type="button"
+          <TapButton
             onClick={() => {
               setRows((current) => [...current, { question: "", answer: "", key: nextKey }]);
               setNextKey((key) => key + 1);
@@ -123,7 +122,7 @@ export function FaqEditor({
             className={repeatingItemAddClass}
           >
             {t("courses.faq.addFaq")}
-          </button>
+          </TapButton>
         </div>
       )}
       <input ref={hidden} type="hidden" name="faqsJson" value={postedFaqs(rows)} />

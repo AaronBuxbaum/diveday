@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 import { LAYER_LOCK_CLASS } from "@/components/ui/layer";
+import { TapButton } from "@/components/ui/TapButton";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useFocusTrap } from "@/components/useFocusTrap";
 import type { StaffMessages } from "@/i18n/staff-messages";
@@ -199,13 +200,12 @@ export function StaffActivity({
               </h1>
               <p id="staff-session-description">{copy.body}</p>
               <div className="flex justify-center gap-3">
-                <button
-                  type="button"
+                <TapButton
                   className={buttonClass({ variant: "secondary" })}
                   onClick={() => retry?.()}
                 >
                   {copy.retry}
-                </button>
+                </TapButton>
                 <a className={buttonClass()} href="/sign-in?session=ended">
                   {copy.signIn}
                 </a>

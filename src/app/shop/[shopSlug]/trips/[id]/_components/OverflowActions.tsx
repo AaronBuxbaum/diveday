@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useRowOverflow } from "@/components/use-row-overflow";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
@@ -46,9 +47,8 @@ export function OverflowActions({
         {primary}
       </div>
       {overflow ? (
-        <button
+        <TapButton
           ref={trigger}
-          type="button"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           onClick={toggle}
@@ -56,7 +56,7 @@ export function OverflowActions({
         >
           {label}
           <DisclosureCaret direction="down" className={open ? "rotate-180" : ""} />
-        </button>
+        </TapButton>
       ) : null}
       <div
         ref={rest}

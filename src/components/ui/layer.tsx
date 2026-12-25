@@ -2,6 +2,7 @@
 
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { TapButton } from "@/components/ui/TapButton";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import { motionMs } from "@/lib/platform/motion";
@@ -34,8 +35,7 @@ export function LayerScrim({
     <div
       className={`fixed inset-0 z-50 flex ${SCRIM_CLASS[anchor]} ${closing ? "animate-fade-out" : "animate-fade-in"}`}
     >
-      <button
-        type="button"
+      <TapButton
         aria-hidden="true"
         tabIndex={-1}
         onClick={onDismiss}

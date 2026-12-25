@@ -10,6 +10,7 @@ import {
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useHydrated } from "@/components/use-hydrated";
 import { browserSupportsPasskeys } from "@/features/accounts/passkeys";
 
@@ -83,20 +84,18 @@ export function PasskeySettings({
                 >
                   {words.save}
                 </button>
-                <button
-                  type="button"
+                <TapButton
                   disabled={pending || locked}
                   className={buttonClass({ variant: "link" })}
                   onClick={() => setDeleting(key.id)}
                 >
                   {words.delete}
-                </button>
+                </TapButton>
               </form>
               <p className="text-sm text-muted">{key.lastUsed}</p>
               {deleting === key.id ? (
                 <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
+                  <TapButton
                     disabled={pending}
                     className={buttonClass({ variant: "danger" })}
                     onClick={() =>
@@ -108,14 +107,13 @@ export function PasskeySettings({
                     }
                   >
                     {words.confirmDelete}
-                  </button>
-                  <button
-                    type="button"
+                  </TapButton>
+                  <TapButton
                     className={buttonClass({ variant: "link" })}
                     onClick={() => setDeleting(null)}
                   >
                     {words.cancel}
-                  </button>
+                  </TapButton>
                 </div>
               ) : null}
             </li>

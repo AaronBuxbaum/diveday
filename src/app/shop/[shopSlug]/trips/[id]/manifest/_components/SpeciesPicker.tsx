@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { filterChipClass } from "@/components/ui/FilterChips";
 import { controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import type { ExecutedDive } from "@/db/schema";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SPECIES_SHOWN_FIELD } from "./species-shown";
@@ -90,8 +91,7 @@ export function SpeciesPicker({
         <ul className="mb-3 flex flex-wrap gap-2 empty:hidden">
           {guide.map((entry) => (
             <li key={entry.slug}>
-              <button
-                type="button"
+              <TapButton
                 aria-pressed={picked(entry.slug)}
                 disabled={full && !picked(entry.slug)}
                 className={`${filterChipClass(picked(entry.slug))} gap-1.5 disabled:opacity-60`}
@@ -99,20 +99,19 @@ export function SpeciesPicker({
               >
                 {picked(entry.slug) ? <DiveDayIcon name="check" className="size-4" /> : null}
                 {entry.name}
-              </button>
+              </TapButton>
             </li>
           ))}
           {others.map((entry) => (
             <li key={entry.slug ?? entry.name}>
-              <button
-                type="button"
+              <TapButton
                 aria-pressed
                 className={`${filterChipClass(true)} gap-1.5`}
                 onClick={() => setSpecies(species.filter((item) => item !== entry))}
               >
                 <DiveDayIcon name="check" className="size-4" />
                 {nameOf(entry)}
-              </button>
+              </TapButton>
             </li>
           ))}
         </ul>
@@ -134,24 +133,22 @@ export function SpeciesPicker({
         <ul data-species-matches="" className="empty:hidden">
           {matches.map((entry) => (
             <li key={entry.slug}>
-              <button
-                type="button"
+              <TapButton
                 className="flex min-h-11 w-full items-center px-3 text-start text-sm hover:bg-surface-sunken"
                 onClick={() => add({ slug: entry.slug, name: null })}
               >
                 {entry.name}
-              </button>
+              </TapButton>
             </li>
           ))}
           {typedIsNew ? (
             <li>
-              <button
-                type="button"
+              <TapButton
                 className="flex min-h-11 w-full items-center px-3 text-start text-sm font-medium text-primary hover:bg-surface-sunken"
                 onClick={addTyped}
               >
                 {t("manifest.executedDive.speciesAddTyped", { name: typed })}
-              </button>
+              </TapButton>
             </li>
           ) : null}
         </ul>

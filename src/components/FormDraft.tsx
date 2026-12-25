@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 import { fill } from "@/i18n/fill";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/platform/form-drafts";
@@ -305,14 +306,13 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
           className={`col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 ${INSET_NOTE_BOX} bg-surface-sunken`}
         >
           <span>{fill(copy.pickedUp, { time: openingDraft.savedAtLabel })}</span>
-          <button
-            type="button"
+          <TapButton
             onClick={startOver}
             disabled={discardPending}
             className={buttonClass({ variant: "link", size: "sm", flush: true })}
           >
             {copy.startOver}
-          </button>
+          </TapButton>
         </p>
       ) : null}
     </span>

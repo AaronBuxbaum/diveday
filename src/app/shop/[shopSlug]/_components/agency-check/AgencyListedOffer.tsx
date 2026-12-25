@@ -8,6 +8,7 @@ import type {
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AgencyListedKind } from "@/lib/certifications/agency-check";
 
@@ -99,8 +100,7 @@ export function AgencyListedOffer({
           {offer.words}
         </ChoiceRow>
       ))}
-      <button
-        type="button"
+      <TapButton
         onClick={submit}
         disabled={phase === "adding" || ticked.size === 0}
         aria-busy={phase === "adding"}
@@ -109,7 +109,7 @@ export function AgencyListedOffer({
         {phase === "adding"
           ? t("words.busy.adding")
           : t("divers.certifications.agencyCheck.listed.add")}
-      </button>
+      </TapButton>
       {phase === "failed" ? (
         <div className="mt-1">
           <FormStatus tone="danger">

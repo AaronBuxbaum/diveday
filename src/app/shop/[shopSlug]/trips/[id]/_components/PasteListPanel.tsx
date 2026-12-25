@@ -12,6 +12,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import type { SeatDiverRefusal } from "@/features/bookings/seat-diver";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PasteListState } from "../paste-list-actions";
@@ -220,9 +221,9 @@ function SeatedResult({
         </>
       ) : null}
       <FieldActions>
-        <button type="button" className={buttonClass({ variant: "secondary" })} onClick={onDone}>
+        <TapButton className={buttonClass({ variant: "secondary" })} onClick={onDone}>
           {t("trips.pasteList.done")}
-        </button>
+        </TapButton>
       </FieldActions>
     </div>
   );
@@ -280,9 +281,9 @@ function PreviewForm({
         <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
           {t("trips.pasteList.seat", { count: preview.rows.length })}
         </SubmitButton>
-        <button type="button" className={buttonClass({ variant: "secondary" })} onClick={restart}>
+        <TapButton className={buttonClass({ variant: "secondary" })} onClick={restart}>
           {t("trips.pasteList.startOver")}
-        </button>
+        </TapButton>
       </FieldActions>
     </form>
   );

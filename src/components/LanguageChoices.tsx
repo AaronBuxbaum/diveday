@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { MENU_TICK, menuRowClass } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 
 /** One language on offer: its tag, and its own name for itself. */
 export type LanguageChoice = { locale: string; label: string };
@@ -42,9 +43,8 @@ export function LanguageChoices({
       {choices.map((choice) => {
         const active = choice.locale === current;
         return (
-          <button
+          <TapButton
             key={choice.locale}
-            type="button"
             lang={choice.locale}
             // Never `disabled` for being the current one: a disabled control
             // is skipped by some screen-reader navigation modes, so the one
@@ -70,7 +70,7 @@ export function LanguageChoices({
               </span>
             ) : null}
             {choice.label}
-          </button>
+          </TapButton>
         );
       })}
     </div>

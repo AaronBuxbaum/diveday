@@ -1,4 +1,5 @@
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import type { CommandPaletteCopy, PaletteGroup } from "./CommandPalette";
 import type { SearchStatus } from "./palette-hooks";
 
@@ -56,13 +57,9 @@ export function PaletteSearchStatus({
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
       <p className="text-sm text-muted">{message}</p>
       {status === "error" ? (
-        <button
-          type="button"
-          onClick={retry}
-          className={buttonClass({ variant: "secondary", size: "sm" })}
-        >
+        <TapButton onClick={retry} className={buttonClass({ variant: "secondary", size: "sm" })}>
           {copy.retry}
-        </button>
+        </TapButton>
       ) : status === "unauthorized" ? (
         <a href="/sign-in" className={buttonClass({ variant: "secondary", size: "sm" })}>
           {copy.signInAgain}

@@ -3,6 +3,7 @@
 import { useActionState, useId, useReducer, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
@@ -331,8 +332,7 @@ function CurrentAddress({
         <p className="mt-1 text-sm text-muted">{t("settings.main.address.noneSet")}</p>
       )}
       {isSet(address) ? (
-        <button
-          type="button"
+        <TapButton
           onClick={remove}
           disabled={saving !== "none"}
           // `flush` lines the label up with the address above it rather than
@@ -346,7 +346,7 @@ function CurrentAddress({
           })}
         >
           {saving === "removing" ? t("words.busy.removing") : t("settings.main.address.remove")}
-        </button>
+        </TapButton>
       ) : null}
     </div>
   );

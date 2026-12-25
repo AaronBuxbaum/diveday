@@ -6,6 +6,7 @@ import { callAction } from "@/components/call-action";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import {
   requestDryRun,
   requestExtensionHello,
@@ -144,15 +145,14 @@ export function CertCheckTry({
 
   return (
     <div>
-      <button
-        type="button"
+      <TapButton
         onClick={run}
         disabled={running || presence.state !== "current"}
         aria-busy={running}
         className={buttonClass({ variant: "secondary" })}
       >
         {running ? t("settings.certChecks.running") : t("settings.certChecks.run")}
-      </button>
+      </TapButton>
       <ul className="mt-4 divide-y divide-border">
         <Step heading={t("settings.certChecks.samples")}>
           <ul className="space-y-2" aria-label={t("settings.certChecks.samples")}>
@@ -210,15 +210,14 @@ export function CertCheckTry({
           {sent === "sent" ? (
             <span className="text-success-strong">{t("settings.certChecks.sent")}</span>
           ) : (
-            <button
-              type="button"
+            <TapButton
               onClick={() => void send(session)}
               disabled={sent === "sending"}
               aria-busy={sent === "sending"}
               className={buttonClass({ variant: "secondary", size: "sm" })}
             >
               {sent === "sending" ? t("words.busy.sending") : t("settings.certChecks.send")}
-            </button>
+            </TapButton>
           )}
           {sent === "failed" ? (
             <FormStatus tone="danger">{t("settings.certChecks.sendFailed")}</FormStatus>

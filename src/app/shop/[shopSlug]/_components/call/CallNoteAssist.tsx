@@ -6,6 +6,7 @@ import { CALL_NOTE_MAX, type CallNoteReading } from "@/components/assists/call-n
 import { fillCallFields } from "@/components/assists/fill-call-fields";
 import { buttonClass } from "@/components/ui/button";
 import { Field, textareaClassFor } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { fill } from "@/i18n/fill";
 import type { StaffMessages } from "@/i18n/staff-messages";
 
@@ -67,15 +68,14 @@ export function CallNoteAssist({
         />
       </Field>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
+        <TapButton
           onClick={run}
           disabled={pending}
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
           {pending ? words.filling : words.fill}
-        </button>
+        </TapButton>
         <p className="text-sm text-muted" aria-live="polite">
           {result === "nothing" ? (
             words.nothing

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 
@@ -102,14 +103,13 @@ export function CrewMemberRow({
             ))}
           </Select>
         </span>
-        <button
-          type="button"
+        <TapButton
           onClick={onUnassign}
           className={buttonClass({ variant: "danger-ghost", size: "icon" })}
           aria-label={t("trips.crew.unassignAria", { name: member.fullName })}
         >
           <DiveDayIcon name="close" className="size-4" />
-        </button>
+        </TapButton>
       </span>
     </li>
   );

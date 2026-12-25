@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Select } from "@/components/ui/Select";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { SeatMove } from "./roster-model";
 
@@ -90,8 +91,7 @@ export function MoveSeatControl({
           {t("trips.roster.moveSeatSubmit")}
         </SubmitButton>
         {dismiss ?? (
-          <button
-            type="button"
+          <TapButton
             className={buttonClass({ variant: "ghost", size: "sm" })}
             onClick={(event) => {
               setSelected("");
@@ -103,7 +103,7 @@ export function MoveSeatControl({
             }}
           >
             {t("words.dismiss.neverMind")}
-          </button>
+          </TapButton>
         )}
       </div>
     </form>

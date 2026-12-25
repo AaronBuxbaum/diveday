@@ -2,6 +2,7 @@
 
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import { heldSendSecondsLeft } from "./send-hold-seconds";
 
@@ -163,14 +164,13 @@ export function SendHold<Outcome>({
           {copy.sendingNow}
           {note ? <span className="text-muted"> {note}</span> : null}
         </span>
-        <button
-          type="button"
+        <TapButton
           onClick={onUndo}
           disabled={releasing}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {copy.undo}
-        </button>
+        </TapButton>
       </div>
     );
   }

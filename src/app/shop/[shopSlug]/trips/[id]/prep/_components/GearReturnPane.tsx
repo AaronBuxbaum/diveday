@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /** Return one rental set with one outcome. */
@@ -81,14 +82,13 @@ export function GearReturnPane({
               {labels.fitAdjusted}
             </SubmitButton>
           ) : null}
-          <button
+          <TapButton
             ref={openerRef}
-            type="button"
             onClick={openConcern}
             className={buttonClass({ variant: "ghost", size: "sm" })}
           >
             {labels.serviceConcern}
-          </button>
+          </TapButton>
         </div>
       )}
       {concernOpen ? (
@@ -131,13 +131,12 @@ export function GearReturnPane({
             >
               {labels.serviceConcern}
             </SubmitButton>
-            <button
-              type="button"
+            <TapButton
               onClick={cancelConcern}
               className={buttonClass({ variant: "ghost", size: "sm" })}
             >
               {t("gear.prep.returnCancelConcern")}
-            </button>
+            </TapButton>
           </div>
         </div>
       ) : null}
