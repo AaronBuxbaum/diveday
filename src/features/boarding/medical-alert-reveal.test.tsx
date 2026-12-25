@@ -211,6 +211,18 @@ describe("MedicalAlertReveal", () => {
     expect(screen.queryByText(/EpiPen/)).toBeNull();
   });
 
+  it("keeps no words for a sheet that names no diver", async () => {
+    const show = vi.fn(async () => ({ ok: true as const, text: ALERT }));
+    const sheet = <MedicalAlertReveal show={show} unreadable={UNREADABLE} copy={copy} />;
+    const first = render(sheet);
+    fireEvent.click(screen.getByRole("button", { name: copy.show }));
+    await waitFor(() => expect(screen.getByText(/EpiPen/)).toBeInTheDocument());
+    first.unmount();
+    render(sheet);
+    expect(screen.queryByText(/EpiPen/)).toBeNull();
+    expect(screen.getByRole("button", { name: copy.show })).toBeVisible();
+  });
+
   it("offers no tap to a reader who may not read it, and names who can", () => {
     render(<MedicalAlertReveal unreadable={UNREADABLE} copy={copy} />);
     expect(screen.queryByRole("button")).toBeNull();

@@ -1,6 +1,8 @@
 // file-length-ok: over the limit when the rule was set
+
 import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
@@ -121,7 +123,7 @@ export type OfflineManifestPayload = {
       stillThere?: string;
     }>;
   };
-  manifests: Array<
+  manifests: NonEmptyList<
     Omit<TripManifest, "trip" | "divers" | "crew" | "completeness"> & {
       trip: Omit<TripManifest["trip"], "startsAt" | "endsAt"> & {
         startsAt: string;
@@ -317,6 +319,12 @@ export type OfflineRollCallEvent = {
   /** The snapshot revision DiveDay answered at (`offlineEventInCopy`); absent until synced. */
   syncedAtRevision?: number;
 };
+
+export function offlineRollCallReference(
+  event: Pick<OfflineRollCallEvent, "bookingId" | "crewPersonId" | "clientEventId">,
+): string {
+  return event.bookingId ?? event.crewPersonId ?? event.clientEventId;
+}
 
 /**
  * Who one queued event is about, or null for neither or both: guessing would record a result
@@ -632,9 +640,9 @@ export async function claimOfflineManifestSnapshot(
 ): Promise<OfflineManifestPayload | typeof OFFLINE_MANIFEST_STALE_READ | null> {
   const { readAt, ...rest } = payload;
   if (readAt === undefined) return payload;
-  const trip = payload.manifests[0]?.trip;
-  const tripId = trip?.id;
-  if (!tripId) return null;
+  const {
+    manifests: [{ trip }],
+  } = payload;
   if (readAt.coherentSchedule !== true) return null;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
   const controller = new AbortController();
@@ -649,7 +657,7 @@ export async function claimOfflineManifestSnapshot(
         meetingWindows: payload.rollCallMeetingDays ?? [],
       },
     };
-    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(trip.id)}/snapshot`, {
       method: "POST",
       credentials: "same-origin",
       headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },
@@ -683,7 +691,7 @@ export function serializeManifests({
   snags,
   resolveJuniorAdvisory,
 }: {
-  manifests: readonly TripManifest[];
+  manifests: Readonly<NonEmptyList<TripManifest>>;
   shop: OfflineManifestShop;
   /** The crew's sentence for a blocker (`crewBlockerText`). */
   resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string;
@@ -696,14 +704,18 @@ export function serializeManifests({
   snags?: OfflineManifestPayload["snags"];
   /** One resolved sentence per depth advisory, for confirmed seats only; never gates. */
   resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string;
-}): OfflineManifestPayload {
+}): OfflineManifestPayload & { rollCallMeetingDay: number } {
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
+  const [
+    {
+      divers: [firstDiver],
+      crew: [firstCrew],
+    },
+  ] = manifests;
   return {
     rollCallMeetingDay:
-      manifests[0]?.divers[0]?.rollCallContext?.meetingDay ??
-      manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
-      0,
+      firstDiver?.rollCallContext?.meetingDay ?? firstCrew?.rollCallContext?.meetingDay ?? 0,
     shop: savedShop,
     ...(boatSafety ? { boatSafety } : {}),
     ...(snags && snags.items.length > 0 ? { snags } : {}),
@@ -721,7 +733,7 @@ export function serializeManifests({
           : undefined,
       })),
     },
-    manifests: manifests.map(({ completeness: _completeness, ...manifest }) => ({
+    manifests: mapNonEmpty(manifests, ({ completeness: _completeness, ...manifest }) => ({
       ...manifest,
       trip: {
         ...manifest.trip,

@@ -243,7 +243,7 @@ describe("useOfflineManifestSaved's reads", () => {
     window.dispatchEvent(new Event("focus"));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     document.dispatchEvent(new Event("visibilitychange"));
-    setSaved(copyFor("trip-1"), -1);
+    setSaved(copyFor("trip-1"), Symbol());
     expect(load).toHaveBeenCalledTimes(1);
   });
 

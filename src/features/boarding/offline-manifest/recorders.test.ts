@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appendOfflineRollCall, OfflineManifestError } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import { offlineRecorders } from "./recorders";
 import { savedCopy } from "./section-fixtures.test-support";
 
@@ -13,6 +14,11 @@ vi.mock("@/features/boarding/offline", async (original) => ({
 
 const t = offlineManifestTranslator("en-US");
 const append = vi.mocked(appendOfflineRollCall);
+
+const tapped = () => ({
+  ...savedCopy(),
+  events: [anOfflineRollCallEvent({ bookingId: "b-priya" })],
+});
 
 function recorders({
   expired = false,
@@ -64,7 +70,7 @@ describe("offlineRecorders' roll-call tap", () => {
   });
 
   it("carries the row's sentence on a not-aboard after a dive, and clears the draft once it went", async () => {
-    append.mockResolvedValue(savedCopy());
+    append.mockResolvedValue(tapped());
     const { taps, spies } = recorders();
     await taps.record({ bookingId: "b-priya" }, { status: "not_boarded" });
     expect(append).toHaveBeenCalledWith(
@@ -101,7 +107,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
   beforeEach(() => vi.stubGlobal("navigator", { onLine: true }));
 
   it("frees the row once the tap is on the phone, without waiting for the sync", async () => {
-    append.mockResolvedValue(savedCopy());
+    append.mockResolvedValue(tapped());
     const { taps, spies } = recorders();
     spies.reconcile.mockImplementation(() => new Promise<void>(() => {}));
 
@@ -115,7 +121,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
   });
 
   it("clears only its own row, never the one tapped after it", async () => {
-    append.mockResolvedValue(savedCopy());
+    append.mockResolvedValue(tapped());
     const { taps, spies } = recorders();
 
     await taps.record({ bookingId: "b-priya" }, { status: "boarded" });

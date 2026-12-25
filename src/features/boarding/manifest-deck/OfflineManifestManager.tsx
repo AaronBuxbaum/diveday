@@ -13,6 +13,7 @@ import {
   type OfflineManifestPayload,
   type OfflineRollCallEvent,
   offlineManifestFreshness,
+  offlineRollCallReference,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
@@ -108,15 +109,13 @@ export function OfflineManifestManager({
   const deck = useDeckMutation();
   const { tripId, saved, message, busy, settled, refresh } = useOfflineManifestSync(payload, copy);
   // Which copy's expiry has passed while this card was open: setting it redraws the card.
-  const [, setExpiredCopy] = useState<string | null>(null);
-  const expiresAt = saved?.snapshot.expiresAt;
+  const [, setExpiredCopy] = useState<number | null>(null);
+  const expiresAt = saved ? Date.parse(saved.snapshot.expiresAt) : Number.NaN;
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
-    // mutation-ok: with no copy the unreadable-expiry return below stops it the same
-    if (!expiresAt) return;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
-      const remaining = new Date(expiresAt).getTime() - nowMs();
+      const remaining = expiresAt - nowMs();
       if (!Number.isFinite(remaining)) return;
       if (remaining <= 0) setExpiredCopy(expiresAt);
       // effect-ok: over the limit when the rule was set
@@ -135,9 +134,7 @@ export function OfflineManifestManager({
   const removedNoteEvents = noteEvents.filter((event) => event.noteDisposition !== undefined);
   const noteEntry = (event: OfflineRollCallEvent | OfflineChecklistEvent) => {
     const isChecklist = "checklistItemId" in event;
-    const subjectId = isChecklist
-      ? event.checklistItemId
-      : (event.bookingId ?? event.crewPersonId ?? "");
+    const subjectId = isChecklist ? event.checklistItemId : offlineRollCallReference(event);
     const subject = isChecklist
       ? fill(copy.reconcileNoteChecklistReference, { reference: subjectId.slice(-8) })
       : event.bookingId
@@ -295,11 +292,7 @@ export function OfflineManifestManager({
                 <h3 className="font-semibold">{copy.heading}</h3>
                 <p className="mt-1 text-sm leading-6 text-muted">{copy.body}</p>
                 {/* The live region stays mounted, so an announcement is heard when one arrives. */}
-                <p
-                  // mutation-ok: spacing and weight only; the words are the same
-                  className={message ? "mt-2 text-sm font-medium" : ""}
-                  aria-live="polite"
-                >
+                <p className="mt-2 text-sm font-medium empty:mt-0" aria-live="polite">
                   {message}
                 </p>
                 {saved ? (

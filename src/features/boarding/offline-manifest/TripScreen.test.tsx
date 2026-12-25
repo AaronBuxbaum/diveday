@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/features/boarding/offline";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
 import { navigateTo } from "@/test/client-navigation";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
@@ -83,7 +85,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
       snapshot: {
         ...envelope.snapshot,
         checklist: { items: [{ id: "item-o2", label: "Emergency oxygen aboard" }] },
-        manifests: envelope.snapshot.manifests.map((manifest) => ({
+        manifests: mapNonEmpty(envelope.snapshot.manifests, (manifest) => ({
           ...manifest,
           crew: manifest.crew.map((member, index) =>
             index === 0 ? { ...member, buddyTeamNames: ["Diego Alvarez", "June Park"] } : member,

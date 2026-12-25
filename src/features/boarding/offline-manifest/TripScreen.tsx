@@ -155,10 +155,7 @@ export function OfflineTripScreen({
                       <select
                         id="offline-meeting-day"
                         className={controlClass}
-                        value={
-                          // mutation-ok: no day chosen and the first day are both 0
-                          controls.selectedMeetingDay ?? 0
-                        }
+                        value={controls.selectedMeetingDay}
                         onChange={(event) => controls.setMeetingDay?.(Number(event.target.value))}
                       >
                         {envelope.snapshot.rollCallMeetingDays?.map((day, index) => (
@@ -183,7 +180,6 @@ export function OfflineTripScreen({
                   ) : null}
                   <a
                     href="#offline-roll-call-context"
-                    // mutation-ok: padding only; the link goes to the same place
                     className={buttonClass({ variant: "link", flush: true, className: "mt-2" })}
                   >
                     {t("shared.offlineManifest.single.rollCallJump")}

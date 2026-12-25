@@ -30,10 +30,8 @@ export function foreignPendingTrip(
   currentShopSlug: string | null,
 ): boolean {
   if (!selected) return hasForeignPendingManifestChanges(inventory, currentShopSlug);
-  const tripId = selected.snapshot.manifests[0]?.trip.id;
-  const latest = tripId
-    ? inventory.filter((envelope) => envelope.snapshot.manifests[0]?.trip.id !== tripId)
-    : inventory;
+  const tripId = selected.snapshot.manifests[0].trip.id;
+  const latest = inventory.filter((envelope) => envelope.snapshot.manifests[0].trip.id !== tripId);
   return hasForeignPendingManifestChanges([...latest, selected], currentShopSlug);
 }
 
@@ -59,10 +57,10 @@ export function useTripPendingManifestInventory({
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
-    // mutation-ok: only a change of request number is read, never its value
-    let latestRequest = 0;
+    let latestRequest = Symbol();
     const refresh = () => {
-      const request = ++latestRequest;
+      const request = Symbol();
+      latestRequest = request;
       // Until this tenant's latest read settles, the pending queue may hold another shop's work.
       inventoryReadyRef.current = false;
       void listOfflineManifests()
@@ -87,8 +85,7 @@ export function useTripPendingManifestInventory({
     const unsubscribe = subscribeOfflineManifestChanges(() => refresh());
     window.addEventListener("online", refresh);
     return () => {
-      // mutation-ok: only a change of request number is read, never its value
-      latestRequest += 1;
+      latestRequest = Symbol();
       inventoryReadyRef.current = false;
       unsubscribe();
       window.removeEventListener("online", refresh);
@@ -149,22 +146,23 @@ export function useSavedManifestList({
       let superseded = false;
       const syncRound = getTenantRound();
       const results = await Promise.all(
-        reconcilable.map((envelope) => {
-          const id = envelope.snapshot.manifests[0]?.trip.id;
-          return id
-            ? syncOfflineManifest(id, currentShopSlug, syncRound ?? undefined).catch((error) => {
-                const code = errorCode(error);
-                if (code === "sync_paused") syncPaused = true;
-                if (code === "round_superseded") superseded = true;
-                if (code === "shop_changed" && !shopChanged) {
-                  shopChanged = true;
-                  // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
-                  handleTenantChanged();
-                }
-                return null;
-              })
-            : Promise.resolve(null);
-        }),
+        reconcilable.map((envelope) =>
+          syncOfflineManifest(
+            envelope.snapshot.manifests[0].trip.id,
+            currentShopSlug,
+            syncRound ?? undefined,
+          ).catch((error) => {
+            const code = errorCode(error);
+            if (code === "sync_paused") syncPaused = true;
+            if (code === "round_superseded") superseded = true;
+            if (code === "shop_changed" && !shopChanged) {
+              shopChanged = true;
+              // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
+              handleTenantChanged();
+            }
+            return null;
+          }),
+        ),
       );
       if (shopChanged) return;
       if (tenantSlugRef.current !== currentShopSlug) return;
@@ -173,15 +171,15 @@ export function useSavedManifestList({
       } else if (results.some(Boolean)) {
         onRoundLanded();
       }
-      const byId = new Map(
-        results
-          .filter((envelope): envelope is OfflineManifestEnvelope => envelope !== null)
-          .map((envelope) => [envelope.snapshot.manifests[0]?.trip.id ?? "", envelope] as const),
+      const answered = results.filter(
+        (envelope): envelope is OfflineManifestEnvelope => envelope !== null,
       );
-      const merged = saved.map((envelope) => {
-        const id = envelope.snapshot.manifests[0]?.trip.id;
-        return (id && byId.get(id)) || envelope;
-      });
+      const byId = new Map(
+        [...saved, ...answered].map(
+          (envelope) => [envelope.snapshot.manifests[0].trip.id, envelope] as const,
+        ),
+      );
+      const merged = [...byId.values()];
       setList(merged);
       setMessage(syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug));
     },

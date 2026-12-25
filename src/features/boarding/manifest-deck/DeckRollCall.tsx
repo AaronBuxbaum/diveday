@@ -38,11 +38,11 @@ type Subject = { bookingId: string } | { crewPersonId: string };
 /** The crew's observation time rides every statement but a retraction; a refusal raises the safety toast. */
 function useDeckRecord(controls: OfflineTripControls) {
   const deck = useDeckMutation();
-  const [failure, setFailure] = useState<{ count: number; message?: ReactNode }>({ count: 0 });
+  const [failures, setFailures] = useState<{ message?: ReactNode }[]>([]);
+  const failure = failures.at(-1);
   const refuse = (message?: ReactNode) => {
     vibrate([40, 40, 40]);
-    // mutation-ok: any count above zero draws the toast; the step size is not shown
-    setFailure((value) => ({ count: value.count + 1, message }));
+    setFailures((all) => [...all, { message }]);
   };
   const record = async (
     subject: Subject,
@@ -72,14 +72,13 @@ function useDeckRecord(controls: OfflineTripControls) {
       deck?.setBusy(false);
     }
   };
-  const toast =
-    failure.count > 0 ? (
-      <ErrorToast
-        occurrenceKey={failure.count}
-        durationMs={SAFETY_TOAST_MS}
-        message={failure.message || controls.t("shared.offlineManifest.single.record.genericError")}
-      />
-    ) : null;
+  const toast = failure ? (
+    <ErrorToast
+      occurrenceKey={failures.length}
+      durationMs={SAFETY_TOAST_MS}
+      message={failure.message || controls.t("shared.offlineManifest.single.record.genericError")}
+    />
+  ) : null;
   return { deck, record, toast };
 }
 

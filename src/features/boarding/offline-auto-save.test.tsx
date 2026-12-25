@@ -354,7 +354,7 @@ describe("OfflineManifestAutoSave", () => {
     vi.mocked(fetch).mockResolvedValue(upcomingResponse([payloadFor("trip-1")]));
     render(<OfflineManifestAutoSave />);
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(2));
-    expect(wipeOfflineMedicalAlerts).toHaveBeenLastCalledWith(undefined, 1);
+    expect(wipeOfflineMedicalAlerts).toHaveBeenLastCalledWith(null, 1);
   });
 
   it("tells each save whether this viewer may still hold that departure's words (security review 2, L3)", async () => {

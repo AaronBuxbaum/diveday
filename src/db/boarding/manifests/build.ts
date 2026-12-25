@@ -40,6 +40,7 @@ import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { log } from "@/lib/platform/log";
 import { mustExist } from "@/lib/platform/must-exist";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { medicalWaiverMark } from "@/lib/waivers/waivers";
@@ -52,7 +53,7 @@ export async function getTripManifests(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<TripManifest[] | null> {
+): Promise<NonEmptyList<TripManifest> | null> {
   const trip = await getTripWithBooked(db, shopId, tripId);
   if (!trip) return null;
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
@@ -404,7 +405,7 @@ export async function getTripManifests(
   );
   const historical = (subjectId: string) =>
     recountHasUnknownDay(recount, { shopId, tripId, subjectId });
-  return checkpoints.map((checkpoint, index) =>
+  return mapNonEmpty(checkpoints, (checkpoint, index) =>
     buildTripManifest({
       trip: tripInput,
       checkpoint,

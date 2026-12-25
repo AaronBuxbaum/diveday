@@ -11,7 +11,7 @@ export type OfflineHeaderChip =
 
 export function offlineHeaderChip(input: {
   online: boolean;
-  servedWithoutAnswer: boolean;
+  servedWithoutAnswer?: boolean;
   freshness: OfflineManifestFreshness;
 }): OfflineHeaderChip {
   if (input.servedWithoutAnswer || !input.online) return { kind: "connectivity" };

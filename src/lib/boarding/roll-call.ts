@@ -54,7 +54,9 @@ export const RETRACTION_SUPERSEDED = "retraction_superseded";
 
 export type RollCallCheckpoint = "departure" | `after_dive_${number}`;
 
-export function rollCallCheckpoints(plannedDives: number): RollCallCheckpoint[] {
+export function rollCallCheckpoints(
+  plannedDives: number,
+): [RollCallCheckpoint, ...RollCallCheckpoint[]] {
   const safeCount = Math.max(1, Math.min(5, Math.trunc(plannedDives)));
   return [
     "departure",

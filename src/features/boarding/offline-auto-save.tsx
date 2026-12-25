@@ -104,12 +104,9 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
         await purgeOfflineManifestsExceptShop(shopSlug, tenantRound);
         // Medical alert words saved by another person on this device are
         // wiped before saving. An unnamed viewer wipes all of them (fail closed).
-        await wipeOfflineMedicalAlerts(
-          offlineManifestViewerPersonId(body) ?? undefined,
-          tenantRound,
-        );
+        await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(body), tenantRound);
         const mayHoldWords = (payload: OfflineManifestPayload) =>
-          offlineManifestMayHoldMedicalAlertWords(body, payload.manifests[0]?.trip.id);
+          offlineManifestMayHoldMedicalAlertWords(body, payload.manifests[0].trip.id);
         const copies = await Promise.all(
           offlineManifestPayloads(body).map(async (payload) => {
             const saved = saveOfflineManifest(payload, {

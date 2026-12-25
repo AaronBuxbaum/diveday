@@ -71,7 +71,7 @@ export function DeckCrewRows({
         <ul id="offline-crew-roll-call" className="divide-y divide-border border-t border-border">
           {crewWithKeys.map((member) => {
             // Hoisted so the guard narrows it for both handlers.
-            const crewPersonId = member.id;
+            const { id: crewPersonId, clashDepartures = [], buddyTeamNames = [] } = member;
             const live = controls.live?.people[crewPersonId];
             const closed = expired || !crewPersonId || controls.live?.closed;
             const crewRowState = rollCallRowState(checkpoint, member.state);
@@ -107,11 +107,11 @@ export function DeckCrewRows({
                       Printed aboard another boat too: departure only, and only while untapped. After a dive it would be a
                       pre-written excuse for an unaccounted body. It gates nothing.
                     */}
-                    {isDeparture && !member.state && (member.clashDepartures ?? []).length > 0 ? (
+                    {isDeparture && !member.state && clashDepartures.length > 0 ? (
                       <p className="mt-1 text-sm text-warning-strong">
                         {t("manifest.crewClashDetail", {
                           departures: cachedListFormat(locale, { type: "conjunction" }).format(
-                            member.clashDepartures ?? [],
+                            clashDepartures,
                           ),
                         })}
                       </p>
@@ -120,10 +120,10 @@ export function DeckCrewRows({
                       <p className="mt-1 max-w-xl text-base break-words">{member.state.note}</p>
                     ) : null}
                     {/* In the open: a divemaster leading three groups needs this line at the rail. */}
-                    {(member.buddyTeamNames ?? []).length > 0 ? (
+                    {buddyTeamNames.length > 0 ? (
                       <p className={`mt-1 text-sm text-muted ${BUDDY_NAMES_WRAP}`}>
                         {t("shared.buddyTeam.with", {
-                          names: buddyNamesList(locale, member.buddyTeamNames ?? []),
+                          names: buddyNamesList(locale, buddyTeamNames),
                         })}
                       </p>
                     ) : null}

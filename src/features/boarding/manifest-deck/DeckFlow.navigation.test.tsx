@@ -94,7 +94,16 @@ describe("the Deck's home screen", () => {
   it("puts a report ahead of the complete line, and leads with Review", () => {
     deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.queryByText(t("manifest.deck.complete"))).toBeNull();
-    expect(screen.getByRole("button", { name: t("manifest.deck.review") })).toBeVisible();
+    const review = screen.getByRole("button", { name: t("manifest.deck.review") });
+    const start = screen.getByRole("button", { name: t("manifest.deck.start") });
+    expect(review).toBeVisible();
+    expect(start.className).not.toBe(review.className);
+    const lead = review.className;
+    cleanup();
+    deck([maya()]);
+    expect(screen.getByRole("button", { name: t("manifest.deck.start") }).className).toBe(lead);
+    cleanup();
+    deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
     expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 
@@ -271,6 +280,17 @@ describe("what a recorder tells the Deck", () => {
     saveFor([withSaving("boarded"), jordan()]);
     click("Save maya boarded");
     expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedAboard"));
+  });
+
+  it("gives the face's room on a short phone to Next person, only once the receipt says who", () => {
+    const { container } = saveFor([
+      withSaving("boarded", undefined, { photoPath: "/photo/maya" }),
+      jordan(),
+    ]);
+    const gaveWay = () => container.querySelector('[class*="max-height:640px)]:hidden"]');
+    expect(gaveWay()).toBeNull();
+    click("Save maya boarded");
+    expect(gaveWay()).not.toBeNull();
   });
 
   it("says not back aboard after a dive, and staying ashore at the dock", () => {
