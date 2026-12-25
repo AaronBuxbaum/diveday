@@ -18,7 +18,7 @@ import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { DAY_MS } from "@/lib/time/clock";
 import { seedArrivals } from "./arrivals";
 import { at, withinDeskHours } from "./clock";
-import { salesTaxCents } from "./history";
+import { salesTaxCents } from "./history-money";
 import { paperRelease } from "./paper-release";
 import { seedRollCallEvidence } from "./roll-call-evidence";
 
