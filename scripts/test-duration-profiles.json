@@ -2032,7 +2032,6 @@
         "src/db/records/anonymize-refusals.test.ts": 906,
         "src/db/records/anonymize-retry.test.ts": 1162,
         "src/db/records/anonymize-staff-actor-lines.test.ts": 960,
-        "src/db/records/erasure-coverage.keep-disjoint.test.ts": 80,
         "src/db/records/erasure-coverage.test.ts": 2172,
         "src/db/records/retention-account-tokens.test.ts": 953,
         "src/db/records/retention-backup-delivery-claims.test.ts": 1043,

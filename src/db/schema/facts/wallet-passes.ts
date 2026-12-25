@@ -10,9 +10,11 @@ export const walletPassesFacts = {
     export: {
       excluded: "provider object ids and pass-authentication hashes are infrastructure credentials",
     },
+    erasure: "swept",
   },
   walletPassRegistrations: {
     retention: "window",
     export: { excluded: "device delivery credentials cannot be transferred to another issuer" },
+    erasure: "swept",
   },
 } satisfies TableFactsOf<typeof tables>;

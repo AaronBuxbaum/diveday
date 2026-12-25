@@ -5,6 +5,9 @@ export const recoveryActivitiesFacts = {
   recoveryActivities: {
     retention: { outside: "stays with its cancellation record, like the follow-up on it" },
     export: "file",
+    erasure: {
+      kept: "non-diving activity arrangements; staff names resolve live to anonymized people",
+    },
     people: {
       createdByPersonId: {
         kind: "actor",
@@ -29,6 +32,9 @@ export const recoveryActivitiesFacts = {
   recoveryActivityOffers: {
     retention: { outside: "stays with its cancellation record, like the follow-up on it" },
     export: "file",
+    erasure: {
+      kept: "immutable nonpersonal prepared facts and source IDs; no contact payload or recipient name",
+    },
     people: {
       actorPersonId: {
         kind: "actor",
@@ -40,6 +46,9 @@ export const recoveryActivitiesFacts = {
   recoveryActivityParticipants: {
     retention: { outside: "stays with its cancellation record, like the follow-up on it" },
     export: "file",
+    erasure: {
+      kept: "id-only allocation evidence; anonymized subjects cannot be newly confirmed; promised places remain held until explicit cancellation",
+    },
     people: {
       confirmedByPersonId: {
         kind: "actor",
@@ -59,6 +68,11 @@ export const recoveryActivitiesFacts = {
   recoveryActivityEvents: {
     retention: { outside: "stays with its cancellation record, like the follow-up on it" },
     export: "file",
+    exportWithout: {
+      requestHash: "retry machinery, not evidence of the activity",
+      resultRevision: "retry machinery, not evidence of the activity",
+    },
+    erasure: { kept: "immutable id-only transitions and staff attribution; names resolve live" },
     people: {
       actorPersonId: {
         kind: "actor",

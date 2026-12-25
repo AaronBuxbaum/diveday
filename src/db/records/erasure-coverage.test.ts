@@ -19,9 +19,7 @@ import { passContentHash } from "@/features/boarding/wallet-pass";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf, schemaTablesByName } from "@/test/schema-tables";
-import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
-import { OUTSIDE_CLOSURE_REASONS } from "@/test/substrate-fixtures/db/erasure-outside-closure-classification.test-support";
+import { schemaTableNameOf, schemaTablesByName, tablesByErasure } from "@/test/schema-tables";
 import { PROCESSOR_OBJECT_COLUMNS } from "@/test/substrate-fixtures/db/erasure-processor-columns.test-support";
 import {
   inRegistryDeleteFunction,
@@ -52,9 +50,8 @@ const ctx = fileScopedShopContext({ history: true });
  * reports success.
  *
  * Every table a foreign key connects to `people` must therefore be **either**
- * written by the erasure **or** carry a written reason below for why it is
- * left standing. Adding a table without deciding fails, and the failure names
- * the table.
+ * written by the erasure **or** say in its facts (`src/db/schema/facts/`) why it
+ * is left standing. A table with no answer does not compile.
  *
  * ## Three limits, stated rather than papered over
  *
@@ -82,9 +79,8 @@ const ctx = fileScopedShopContext({ history: true });
  * the delete-path guard for as long as it did. No pattern over column names
  * fixes that: this file tried one, and it missed both a bare `person_id` with
  * no foreign key and anything holding a person under a column named something
- * else. So the support file's `OUTSIDE_CLOSURE_REASONS` is the **whole**
- * complement — every outside table carries a written reason, and a new table
- * lands in one list or the other on the day it is added. What is left
+ * else. So the `outside` tables are the **whole** complement: every one
+ * carries a written reason in its facts. What is left
  * outside is judgement, not coverage: this guard makes someone answer for every
  * table, and a `security-reviewer` pass is what checks the answer.
  */
@@ -366,14 +362,15 @@ describe("erasure coverage", () => {
     expect(written.size).toBeGreaterThan(30);
   });
 
-  it("writes or deliberately keeps every table a foreign key connects to a diver", () => {
+  it("sweeps exactly the person-reachable tables whose facts say so", () => {
     const { written } = erasureWriteSites();
-    const undecided = personScopedTableNames(tables)
-      .filter(
-        (name) => !written.has(name) && !(name in ERASURE_KEEPS) && !(name in WRITTEN_VIA_HELPER),
-      )
+    const outside = tablesByErasure("outside");
+    const kept = tablesByErasure("kept");
+    expect([...written].filter((name) => kept.has(name))).toEqual([]);
+    const swept = [...new Set([...written, ...Object.keys(WRITTEN_VIA_HELPER)])]
+      .filter((name) => !outside.has(name) && !kept.has(name))
       .sort();
-    expect(undecided).toEqual([]);
+    expect(swept).toEqual([...tablesByErasure("swept")].sort());
   });
 
   /**
@@ -385,18 +382,12 @@ describe("erasure coverage", () => {
    * the closure cannot see.
    */
   it("decides every table a diver's own export reads as theirs", () => {
-    const { written } = erasureWriteSites();
     const diverScoped = exportReads
       .filter(({ scope }) => scope.personColumn || scope.bookingColumn)
       .map(({ table }) => getTableName(table));
     expect(diverScoped.length).toBeGreaterThan(15);
-    expect(
-      diverScoped
-        .filter(
-          (name) => !written.has(name) && !(name in ERASURE_KEEPS) && !(name in WRITTEN_VIA_HELPER),
-        )
-        .sort(),
-    ).toEqual([]);
+    const outside = tablesByErasure("outside");
+    expect(diverScoped.filter((name) => outside.has(name))).toEqual([]);
   });
 
   it("scopes a diver's export reads only through a foreign key to people or bookings", () => {
@@ -420,15 +411,6 @@ describe("erasure coverage", () => {
       }
     }
     expect(misdeclared).toEqual([]);
-  });
-
-  it("has no keep-reason for a table the erasure does write", () => {
-    const { written } = erasureWriteSites();
-    expect(
-      Object.keys(ERASURE_KEEPS)
-        .filter((name) => written.has(name))
-        .sort(),
-    ).toEqual([]);
   });
 
   /**
@@ -599,7 +581,7 @@ describe("erasure coverage", () => {
   it("decides every table outside the closure, not only the ones a pattern asks about", () => {
     const scoped = new Set(personScopedTableNames(tables));
     expect([...tables.keys()].filter((name) => !scoped.has(name)).sort()).toEqual(
-      Object.keys(OUTSIDE_CLOSURE_REASONS).sort(),
+      [...tablesByErasure("outside")].sort(),
     );
   });
 

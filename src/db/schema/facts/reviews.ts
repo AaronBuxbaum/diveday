@@ -5,10 +5,14 @@ export const reviewsFacts = {
   recapPhotos: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    erasure: "swept",
   },
   tripRecapPhotos: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    erasure: {
+      kept: "the shop’s photographs of a departure, uploaded by a staff member and attached to the trip rather than to anyone on it. A photo *of* a diver is `recap_photos`, which the erasure deletes and queues for blob deletion",
+    },
     people: {
       uploadedByPersonId: { kind: "actor", merge: "leave", why: "who uploaded the photo" },
     },
@@ -16,6 +20,7 @@ export const reviewsFacts = {
   tripReviews: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -50,6 +55,7 @@ export const reviewsFacts = {
       outside: "lives as long as the review it answers, and goes the way the review goes",
     },
     export: { foldedInto: "trip_reviews.csv `shop_reply`, the one live reply per review" },
+    erasure: "swept",
     people: {
       writtenByPersonId: {
         kind: "actor",
@@ -64,6 +70,7 @@ export const reviewsFacts = {
         "The shop activity log reads it as the record of moderation; a note on the diver's own review is redacted on erasure, a mention is not, and staff identities resolve live. Chosen over the activity window (ADR 20260813-review-moderation-has-a-floor).",
     },
     export: "file",
+    erasure: "swept",
     people: {
       recordedByPersonId: {
         kind: "actor",
@@ -75,6 +82,7 @@ export const reviewsFacts = {
   recapPulses: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    erasure: "swept",
     // Private recap feedback moves like the review (ADR 20260904-reef-all-the-way-down, D40); unique per booking.
     people: {
       personId: {

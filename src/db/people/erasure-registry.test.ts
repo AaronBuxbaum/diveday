@@ -10,8 +10,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
-import { schemaTableNameOf, schemaTablesByName } from "@/test/schema-tables";
-import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
+import { schemaTableNameOf, schemaTablesByName, tablesByErasure } from "@/test/schema-tables";
 import {
   ERASURE_DIR,
   erasureSweepText,
@@ -136,12 +135,13 @@ describe("the registry's erase fates", () => {
     // A subject column always says why in its own words: a keep-listed table can
     // gain a column holding the diver's own data, and the table's reason was
     // written before it existed.
+    const kept = tablesByErasure("kept");
     const unexplained = PERSON_COLUMNS.filter(
       (row) =>
         eraseFate(row) === "keep" &&
         row.kind !== "actor" &&
         !row.eraseWhy &&
-        (row.kind === "subject" || !(row.table in ERASURE_KEEPS)),
+        (row.kind === "subject" || !kept.has(row.table)),
     ).map(personColumnKey);
     expect(unexplained).toEqual([]);
     expect(
@@ -153,7 +153,7 @@ describe("the registry's erase fates", () => {
     // the column-level half: a table the keep-list answers for is one no row
     // claims the erasure deletes, scrubs or clears.
     expect(
-      PERSON_COLUMNS.filter((row) => row.table in ERASURE_KEEPS && eraseFate(row) !== "keep").map(
+      PERSON_COLUMNS.filter((row) => kept.has(row.table) && eraseFate(row) !== "keep").map(
         personColumnKey,
       ),
     ).toEqual([]);

@@ -1992,7 +1992,6 @@
   "src/db/records/anonymize-refusals.test.ts": 944,
   "src/db/records/anonymize-retry.test.ts": 950,
   "src/db/records/anonymize-staff-actor-lines.test.ts": 1295,
-  "src/db/records/erasure-coverage.keep-disjoint.test.ts": 95,
   "src/db/records/erasure-coverage.test.ts": 2392,
   "src/db/records/retention-account-tokens.test.ts": 861,
   "src/db/records/retention-backup-delivery-claims.test.ts": 966,
