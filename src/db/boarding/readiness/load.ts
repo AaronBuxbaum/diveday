@@ -644,6 +644,7 @@ export async function listTripsReadiness(
       nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
       paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
       paymentProvider: paymentByBooking.get(row.booking.id)?.provider ?? null,
+      paidByHandToo: paymentByBooking.get(row.booking.id)?.alsoByHand ?? false,
       paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
       readiness: calculateReadiness({
         requirement,

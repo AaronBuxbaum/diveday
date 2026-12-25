@@ -201,8 +201,9 @@ const PAYS_THE_SEAT_BY_CARD = ["stripe", null];
 
 function mayWait({ books }: State): boolean {
   return seatsOf(books).some(
-    ({ seat, status, provider }) =>
+    ({ seat, status, provider, alsoByHand }) =>
       seat === "cancelled" ||
+      alsoByHand ||
       status === "refunded" ||
       status === "partly_refunded" ||
       !PAYS_THE_SEAT_BY_CARD.includes(provider),

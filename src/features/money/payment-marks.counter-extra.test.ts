@@ -90,7 +90,7 @@ it("still takes a party's payment when one of them already paid cash for a renta
   expect(await getBookingPayment(db, shop.id, lead.bookingId)).toMatchObject({
     status: "paid",
     amountCents: FARE + 1_500,
-    manualHeldCents: FARE,
+    handHeldCents: FARE,
   });
 });
 

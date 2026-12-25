@@ -114,7 +114,8 @@ describe("RosterRow", () => {
   it("lets staff record cash returned after the online part of a mixed payment was refunded", () => {
     const context = contextFor(BLOCKED, {
       paymentStatus: "partly_refunded",
-      paymentProvider: "mixed",
+      paymentProvider: "stripe",
+      paidByHandToo: true,
     });
     context.trip.mayWriteOffPayment = true;
     context.trip.requiresPayment = true;

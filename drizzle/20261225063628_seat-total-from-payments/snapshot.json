@@ -1,0 +1,103 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7f02952b-7efb-4220-80b6-092fa7e3982a",
+  "prevIds": [
+    "ceefbd49-ebf4-40bd-ab6a-041f0909b3ef",
+    "6d255577-53ed-4d29-993e-370c22645cdf"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "booking_payments"
+      ],
+      "writes": [
+        "s|view|public.booking_payments",
+        "n|view|public.booking_payments",
+        "e|view|public.booking_payments",
+        "n|rel|public.booking_payments",
+        "n|type|public.booking_payments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|ck|public.booking_payment_events.booking_payment_events_manual_held_check",
+        "n|ck|public.booking_payment_events.booking_payment_events_manual_held_check",
+        "e|ck|public.booking_payment_events.booking_payment_events_manual_held_check",
+        "n|con|public.booking_payment_events.booking_payment_events_manual_held_check"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "e|col|public.booking_payment_events.manual_held_cents",
+        "e|col|public.booking_payment_events.amount_cents"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_payment_events",
+        "manual_held_cents"
+      ],
+      "writes": [
+        "s|col|public.booking_payment_events.manual_held_cents",
+        "n|col|public.booking_payment_events.manual_held_cents",
+        "e|col|public.booking_payment_events.manual_held_cents"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "booking_payments"
+      ],
+      "writes": [
+        "s|view|public.booking_payments",
+        "n|view|public.booking_payments",
+        "e|view|public.booking_payments",
+        "n|rel|public.booking_payments",
+        "n|type|public.booking_payments"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"booking_payment_events\",\"manual_held_cents\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"booking_payment_events\",\"booking_payment_events_manual_held_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "views\u0000[\"public\",\"booking_payments\"]",
+      "set": {
+        "definition": "select id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, updated_at, created_at, hand_held_cents, coalesce(provider is not null and (hand_held_cents > 0 or (operation = 'manual_mark' and source_kind in ('hand', 'decision') and (provider = 'stripe' or status <> 'paid'))), false) as also_by_hand from (select newest.*, coalesce((select hand.source_held_cents from booking_payment_events hand where hand.shop_id = newest.shop_id and hand.booking_id = newest.booking_id and hand.source_kind in ('hand', 'decision') order by hand.occurred_at desc, hand.seq desc limit 1), 0) as hand_held_cents from (select distinct on (shop_id, booking_id) id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, occurred_at as updated_at, created_at, operation, source_kind from booking_payment_events order by shop_id, booking_id, occurred_at desc, seq desc) newest) seat"
+      }
+    }
+  ]
+}

@@ -28,8 +28,9 @@ export function isFinalPaymentStatus(status: PaymentStatus): boolean {
 /** The part of a booking's current payment the rule reads. */
 export type CurrentPayment = {
   status: PaymentStatus;
-  /** `"stripe"`, `"mixed"`, or null for money taken by hand. */
+  /** Who took the payment the seat names; null for money taken by hand. */
   provider: string | null;
+  alsoByHand: boolean;
 };
 
 /**
@@ -90,7 +91,7 @@ export function paymentTransitionRefusal(
   if (
     by === "provider" &&
     current.status === "partly_refunded" &&
-    (current.provider === "stripe" || current.provider === "mixed")
+    (current.provider === "stripe" || current.alsoByHand)
   )
     return "partly_refunded";
   return null;

@@ -26,6 +26,7 @@ import {
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
@@ -85,6 +86,7 @@ export type SeatBooks = {
   heldCents: number;
   byHandCents: number;
   provider: string | null;
+  alsoByHand: boolean;
   pointsAt: ChargeName | "refund" | null;
   everPaid: boolean;
   divesSpent: number;
@@ -471,8 +473,9 @@ async function readSeat(on: AppDb, world: WorldRows, name: SeatName): Promise<Se
     seat: seat?.status === "cancelled" ? "cancelled" : "held",
     status: now?.status ?? null,
     heldCents: heldBy(now),
-    byHandCents: now?.manualHeldCents ?? 0,
+    byHandCents: heldBySeatSource(trail.toReversed()).get("hand") ?? 0,
     provider: now?.provider ?? null,
+    alsoByHand: (await getBookingPayment(on, world.shopId, bookingId))?.alsoByHand === true,
     pointsAt: chargeNamed(now?.providerRef ?? null) ?? (now?.providerRef ? "refund" : null),
     everPaid: trail.some((entry) => entry.status === "paid"),
     divesSpent: await countDivesSpentOnBooking(on, world.shopId, bookingId),

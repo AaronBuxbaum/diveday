@@ -14,11 +14,12 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { packageOrderStillBacks } from "@/db/money/dive-packages";
+import { handMoneyOnSeat } from "@/db/money/seat-sources";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
 import {
-  bookingPayments,
+  bookingPaymentEvents,
   bookings,
   checkoutBookingsOfEitherPurpose,
   divePackageEntitlements,
@@ -93,9 +94,6 @@ export type MonthMoneyDetail = {
 const ACTIVE_BOOKING_STATUSES = ["booked"] as const;
 /** An order the shop still holds money on; a fully refunded one holds none. */
 const KEPT_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
-
-/** Money a staff member marked by hand: what the booking holds now, not a refunded or waived one. */
-const MARKED_PAYMENT_STATUSES = ["paid", "deposit_paid", "partly_refunded"] as const;
 
 /** A month's UTC calendar bounds, or the given window when no month is named. */
 function payoutWindow(
@@ -334,25 +332,20 @@ function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, 
   );
 }
 
-// Every booking a staff member marked paid by hand (cash at the desk, a
-// transfer), on its departure's line, by the day the mark was last set
-//. Only rows no provider wrote: a Stripe-settled seat is
-// counted through its checkout or invoice above, and a prepaid package dive
-// was money on the day the package sold. `amount_cents` is what the booking
-// still holds, so a part refund is already off it.
+// Money a staff member took by hand and the seat still holds (cash at the
+// desk, a transfer), on its departure's line, by the day the mark was last
+// set. Card money on the same seat is counted through its checkout or invoice
+// above, and never moves the cash to another month.
 function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
   return db
     .select({
-      amountCents:
-        sql`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`.mapWith(
-          asInteger,
-        ),
+      amountCents: bookingPaymentEvents.sourceHeldCents,
       courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
     })
-    .from(bookingPayments)
+    .from(bookingPaymentEvents)
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
+      and(eq(bookings.id, bookingPaymentEvents.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
       includingDeleted(tripsWithDeleted),
@@ -364,12 +357,10 @@ function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc:
     )
     .where(
       and(
-        eq(bookingPayments.shopId, shopId),
-        or(isNull(bookingPayments.provider), eq(bookingPayments.provider, "mixed")),
-        inArray(bookingPayments.status, [...MARKED_PAYMENT_STATUSES]),
-        isNotNull(bookingPayments.amountCents),
-        gte(bookingPayments.updatedAt, startUtc),
-        lt(bookingPayments.updatedAt, endUtc),
+        eq(bookingPaymentEvents.shopId, shopId),
+        handMoneyOnSeat,
+        gte(bookingPaymentEvents.occurredAt, startUtc),
+        lt(bookingPaymentEvents.occurredAt, endUtc),
       ),
     );
 }

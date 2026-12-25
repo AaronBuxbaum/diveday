@@ -163,10 +163,10 @@ describe("markPartyPaid", () => {
       ).kind,
     ).toBe("split");
     expect(await getBookingPayment(db, shop.id, seat)).toMatchObject({
-      provider: "mixed",
+      alsoByHand: true,
       providerRef: "cs_party_mixed",
       amountCents: FARE,
-      manualHeldCents: FARE - 2_000,
+      handHeldCents: FARE - 2_000,
     });
     expect(await held(leadId)).toEqual({ status: "paid", amountCents: FARE });
   });

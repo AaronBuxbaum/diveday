@@ -301,8 +301,6 @@ export const bookingPaymentEvents = pgTable(
      * amount was stated, which is not zero.
      */
     amountCents: integer("amount_cents"),
-    /** Retained money received outside Stripe, separate from the original capture pointer. */
-    manualHeldCents: integer("manual_held_cents").notNull().default(0),
     /**
      * ISO 4217, lowercase. No default: a guessed currency is not evidence (ADR 20260731-shop-currency).
      */
@@ -362,10 +360,11 @@ export const bookingPayments = pgView("booking_payments", {
   method: manualPaymentMethod("method"),
   recordedByPersonId: uuid("recorded_by_person_id"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-  manualHeldCents: integer("manual_held_cents").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  handHeldCents: integer("hand_held_cents").notNull(),
+  alsoByHand: boolean("also_by_hand").notNull(),
 }).as(
-  sql`select distinct on (shop_id, booking_id) id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, occurred_at as updated_at, created_at, manual_held_cents from booking_payment_events order by shop_id, booking_id, occurred_at desc, seq desc`,
+  sql`select id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, updated_at, created_at, hand_held_cents, coalesce(provider is not null and (hand_held_cents > 0 or (operation = 'manual_mark' and source_kind in ('hand', 'decision') and (provider = 'stripe' or status <> 'paid'))), false) as also_by_hand from (select newest.*, coalesce((select hand.source_held_cents from booking_payment_events hand where hand.shop_id = newest.shop_id and hand.booking_id = newest.booking_id and hand.source_kind in ('hand', 'decision') order by hand.occurred_at desc, hand.seq desc limit 1), 0) as hand_held_cents from (select distinct on (shop_id, booking_id) id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, occurred_at as updated_at, created_at, operation, source_kind from booking_payment_events order by shop_id, booking_id, occurred_at desc, seq desc) newest) seat`,
 );
 
 /**

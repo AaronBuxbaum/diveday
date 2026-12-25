@@ -442,7 +442,7 @@ function expectEveryMoveAllowed(before: number, trail: readonly TrailEvent[], co
     const by = to.operation === "manual_mark" ? "hand" : "provider";
     expect(
       paymentTransitionAllowed(
-        { status: from.status, provider: "stripe" },
+        { status: from.status, provider: "stripe", alsoByHand: false },
         { status: to.status },
         by,
       ),

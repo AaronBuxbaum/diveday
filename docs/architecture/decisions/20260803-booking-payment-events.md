@@ -2,7 +2,8 @@
 
 - **Status:** Accepted; amended 2026-11-03 (issue #2716): the entries are now the only store, and
   `booking_payments` is a view that folds them. See "Amendment 2026-11-03" below. Amended
-  2026-12-23: each entry also names the payment it is about. See "Amendment 2026-12-23".
+  2026-12-23: each entry also names the payment it is about. See "Amendment 2026-12-23". Amended
+  2026-12-25: every total and every report is read from those payments. See "Amendment 2026-12-25".
 - **Date:** 2026-08-03
 
 ## Context
@@ -198,3 +199,28 @@ and most of December's money faults were that step missing one.
   other database with older entries needs a reset or a backfill first.
 - **DiveDay's own seat refund now locks the seat, then the checkout, before it writes.** Naming the
   checkout takes a share lock on it, and two seats of one party refunded together would deadlock.
+
+## Amendment 2026-12-25: the payments are the only account of the money
+
+The amendment above left three older ways of saying what a seat holds: hand money, packages and trip
+credit wrote a total their caller worked out, `manual_held_cents` repeated what the hand payment's own
+entry says, and a seat paid both ways had the made-up provider `mixed`. Reports still found a payment
+by matching the seat's one Stripe reference.
+
+- **No caller states a total.** `setSeatSource` adds up the seat's payments on every entry. Staff
+  marking money by hand state only what the shop holds by hand after the mark.
+- **`manual_held_cents` is gone.** The `booking_payments` view reads `hand_held_cents` from the newest
+  hand entry since the last `decision`.
+- **`mixed` is gone.** `provider` names who took the newest receipt, and the view's `also_by_hand` says
+  staff also took or settled money beside it. Screens show the same words as before.
+- **Reports takes off a payment's tax and pass-through fee while the seat still holds money from that
+  payment.** It asks the payment's own newest entry. Matching the reference missed one of two payments
+  whose refunds both failed after cash was taken, so its tax was counted as revenue.
+- **Cash stays in the month it was taken.** The money lines read the hand entry's own time; they used
+  the seat's newest entry, so a card payment in July moved June's cash into July.
+- **Weather refunds compare each payment with its own previous entry,** and a refund that failed is
+  taken off again even when the seat stays partly refunded.
+- **A seat paid by hand with no amount** still reads "not recorded", never $0.
+
+This replaces two sentences above: that hand money, packages and trip credit write a total their caller
+worked out, and that a receipt is what makes the total a sum.

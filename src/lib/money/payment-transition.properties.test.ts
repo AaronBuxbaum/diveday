@@ -19,11 +19,12 @@ import {
 } from "./payment-transition";
 
 const arbStatus = fc.constantFrom<PaymentStatus>(...paymentStatus.enumValues);
-const arbProvider = fc.constantFrom<string | null>(null, "stripe", "mixed");
+const arbProvider = fc.constantFrom<string | null>(null, "stripe", "cash");
 const arbWriter = fc.constantFrom<PaymentWriter>("provider", "hand");
 const arbCurrent: fc.Arbitrary<CurrentPayment> = fc.record({
   status: arbStatus,
   provider: arbProvider,
+  alsoByHand: fc.boolean(),
 });
 const arbMove: fc.Arbitrary<PaymentMove> = fc.record({
   status: arbStatus,
@@ -64,14 +65,24 @@ describe("paymentTransitionRefusal", () => {
     [arbProvider, arbMove],
     (provider, next) => {
       fc.pre(!isFinalPaymentStatus(next.status));
-      const allowed = paymentTransitionAllowed({ status: "refunded", provider }, next, "hand");
+      const allowed = paymentTransitionAllowed(
+        { status: "refunded", provider, alsoByHand: false },
+        next,
+        "hand",
+      );
       expect(allowed).toBe(
         next.takesNewMoney === true && (next.status === "paid" || next.status === "deposit_paid"),
       );
-      expect(paymentTransitionAllowed({ status: "waived", provider }, next, "hand")).toBe(false);
-      expect(paymentTransitionAllowed({ status: "refunded", provider }, next, "provider")).toBe(
-        false,
-      );
+      expect(
+        paymentTransitionAllowed({ status: "waived", provider, alsoByHand: false }, next, "hand"),
+      ).toBe(false);
+      expect(
+        paymentTransitionAllowed(
+          { status: "refunded", provider, alsoByHand: false },
+          next,
+          "provider",
+        ),
+      ).toBe(false);
     },
   );
 
@@ -92,12 +103,13 @@ describe("paymentTransitionRefusal", () => {
    */
   property(
     "a partly refunded provider payment refuses every non-final status a provider writes",
-    [arbProvider, arbMove, arbWriter],
-    (provider, next, by) => {
+    [arbProvider, fc.boolean(), arbMove, arbWriter],
+    (provider, alsoByHand, next, by) => {
       fc.pre(!isFinalPaymentStatus(next.status));
-      expect(paymentTransitionRefusal({ status: "partly_refunded", provider }, next, by)).toBe(
-        provider === null || by === "hand" ? null : "partly_refunded",
-      );
+      const heldByAReceipt = provider === "stripe" || alsoByHand;
+      expect(
+        paymentTransitionRefusal({ status: "partly_refunded", provider, alsoByHand }, next, by),
+      ).toBe(heldByAReceipt && by === "provider" ? "partly_refunded" : null);
     },
   );
 
@@ -107,7 +119,9 @@ describe("paymentTransitionRefusal", () => {
     [arbProvider, arbMove, arbWriter],
     (provider, next, by) => {
       for (const status of ["unpaid", "deposit_paid", "paid"] as const) {
-        expect(paymentTransitionAllowed({ status, provider }, next, by)).toBe(true);
+        expect(paymentTransitionAllowed({ status, provider, alsoByHand: false }, next, by)).toBe(
+          true,
+        );
       }
     },
   );

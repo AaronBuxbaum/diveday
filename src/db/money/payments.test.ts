@@ -110,7 +110,7 @@ describe("setBookingPaymentIfNotFinal", () => {
       .where(eq(tripsWithDeleted.id, reef.id));
     const rollback = new Error("rollback one pair");
     const disagreements: string[] = [];
-    for (const provider of [null, "stripe", "mixed"]) {
+    for (const provider of [null, "stripe"]) {
       for (const currentStatus of paymentStatus.enumValues) {
         for (const next of paymentStatus.enumValues) {
           let after: PaymentStatus | undefined;
@@ -122,7 +122,7 @@ describe("setBookingPaymentIfNotFinal", () => {
                 bookingId: entry.booking.id,
                 currency: "usd" as const,
                 amountCents: 10_000,
-                manualHeldCents: 0,
+                handHeldCents: 0,
                 provider,
                 // One source throughout, so only the status rule can decide.
                 providerRef: "pi_same_source",
@@ -137,7 +137,7 @@ describe("setBookingPaymentIfNotFinal", () => {
               if (error !== rollback) throw error;
             });
           const refusal = paymentTransitionRefusal(
-            { status: currentStatus, provider },
+            { status: currentStatus, provider, alsoByHand: false },
             { status: next, takesNewMoney: true },
             "provider",
           );
@@ -192,7 +192,7 @@ describe("setBookingPaymentIfNotFinal", () => {
           ...shared,
           status: "paid",
           amountCents: 18_000,
-          provider: "mixed",
+          provider: "stripe",
           providerRef: "pi_original",
         });
         const row = await settleReceipt(tx, {

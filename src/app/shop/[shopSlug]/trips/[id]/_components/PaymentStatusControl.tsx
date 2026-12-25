@@ -43,7 +43,7 @@ const MONEY_STATUSES: readonly PaymentStatus[] = ["paid", "deposit_paid"];
  */
 export type PaymentMarkDefaults = {
   paymentEntryId?: string | null;
-  manualHeldCents?: number;
+  handHeldCents?: number;
   amountCents: number | null;
   owedCents?: number | null;
   currency: string;
@@ -121,9 +121,7 @@ export function PaymentStatusControl({
     MONEY_STATUSES.includes(picked) &&
     (picked !== status || (status === "deposit_paid" && !mark.handMarkRefused));
   const asksForExternalRefund =
-    picked === "refunded" &&
-    (mark.manualHeldCents ?? 0) > 0 &&
-    allowedStatuses.includes("refunded");
+    picked === "refunded" && (mark.handHeldCents ?? 0) > 0 && allowedStatuses.includes("refunded");
   const showRefund =
     (optimisticStatus === "paid" ||
       optimisticStatus === "deposit_paid" ||
@@ -194,6 +192,7 @@ export function PaymentStatusControl({
                       {
                         status: status === "extras_paid" ? "deposit_paid" : status,
                         provider: null,
+                        alsoByHand: false,
                       },
                       {
                         status: value === "extras_paid" ? "deposit_paid" : value,
@@ -202,7 +201,7 @@ export function PaymentStatusControl({
                       "hand",
                     ) &&
                     (!mark.handMarkRefused ||
-                      (value === "refunded" && (mark.manualHeldCents ?? 0) > 0))),
+                      (value === "refunded" && (mark.handHeldCents ?? 0) > 0))),
               )
               .map((value) => (
                 <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
@@ -227,7 +226,7 @@ export function PaymentStatusControl({
             name="refundAmount"
             label={t("trips.roster.paymentRefundAmountLabel")}
             hint={t("trips.roster.paymentRefundHint")}
-            cents={mark.manualHeldCents ?? 0}
+            cents={mark.handHeldCents ?? 0}
             currency={mark.currency}
             locale={mark.locale}
             copy={forgivingCopy(t)}

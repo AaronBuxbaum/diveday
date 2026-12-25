@@ -66,8 +66,9 @@ const DOORS: readonly Door[] = [
 type Row = {
   status: string;
   amountCents: number | null;
-  manualHeldCents: number;
+  handHeldCents: number;
   provider: string | null;
+  alsoByHand: boolean;
 } | null;
 
 type Ledger = { capturedCents: number; returnedCents: number };
@@ -91,9 +92,9 @@ function expectMoneyAddsUp(state: State, trail: string) {
   expect(ledger.returnedCents, trail).toBeLessThanOrEqual(ledger.capturedCents);
   if (!row) return;
   expect(row.amountCents ?? 0, trail).toBeGreaterThanOrEqual(0);
-  expect(row.manualHeldCents, trail).toBeGreaterThanOrEqual(0);
+  expect(row.handHeldCents, trail).toBeGreaterThanOrEqual(0);
   if (row.amountCents !== null) {
-    expect(row.manualHeldCents, trail).toBeLessThanOrEqual(row.amountCents);
+    expect(row.handHeldCents, trail).toBeLessThanOrEqual(row.amountCents);
   }
   expect(held(row), trail).toBeLessThanOrEqual(ledger.capturedCents - ledger.returnedCents);
 }
@@ -109,7 +110,7 @@ function tableAllows(from: Row, to: string, door: Door): boolean {
   return !(
     by === "provider" &&
     from.status === "partly_refunded" &&
-    (from.provider === "stripe" || from.provider === "mixed")
+    (from.provider === "stripe" || from.alsoByHand)
   );
 }
 
@@ -121,8 +122,9 @@ async function rowOf(db: AppDb, world: World) {
     row: {
       status: payment.status,
       amountCents: payment.amountCents,
-      manualHeldCents: payment.manualHeldCents,
+      handHeldCents: payment.handHeldCents,
       provider: payment.provider,
+      alsoByHand: payment.alsoByHand,
     },
   };
 }
@@ -221,8 +223,8 @@ function ledgerAfter(before: State, after: Row, door: Door, accepted: boolean): 
     return { capturedCents: capturedCents + gained, returnedCents };
   }
   const returned =
-    door.status === "refunded" && before.row?.provider !== "stripe"
-      ? Math.max(0, (before.row?.manualHeldCents ?? 0) - (after?.manualHeldCents ?? 0))
+    door.status === "refunded" && (before.row?.provider !== "stripe" || before.row.alsoByHand)
+      ? Math.max(0, (before.row?.handHeldCents ?? 0) - (after?.handHeldCents ?? 0))
       : 0;
   return {
     capturedCents: capturedCents + (door.receiptCents ?? 0),
@@ -247,7 +249,7 @@ function expectHandRules(
         !newMoneyAfterRefund(before.row, door),
       trail,
     ).toBe(false);
-    expect(after.manualHeldCents, trail).toBeGreaterThanOrEqual(before.row?.manualHeldCents ?? 0);
+    expect(after.handHeldCents, trail).toBeGreaterThanOrEqual(before.row?.handHeldCents ?? 0);
   }
 }
 

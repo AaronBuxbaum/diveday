@@ -13,7 +13,7 @@ import {
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { type PaymentEntrySeed, paymentEntries } from "./payments";
+import { type PaymentEntrySeed, paymentEntries, setSeatSource } from "./payments";
 
 /**
  * **A departure's net is the month figure's own money**.
@@ -67,10 +67,7 @@ async function pay(
   shopId: string,
   bookingId: string,
   amountCents: number,
-  source: Pick<
-    PaymentEntrySeed,
-    "provider" | "providerRef" | "receiptSource" | "manualHeldCents"
-  > = {},
+  source: Pick<PaymentEntrySeed, "provider" | "providerRef" | "receiptSource"> = {},
 ): Promise<void> {
   await db.insert(bookingPaymentEvents).values(
     paymentEntries({
@@ -168,7 +165,16 @@ describe("each departure's net", () => {
       providerRef: "cs_ledger_deposit",
       receiptSource: { checkoutId: depositCheckout.id },
     });
-    await pay(db, shop.id, deposit, 5_000 + 10_000, { manualHeldCents: 10_000 });
+    await setSeatSource(db, {
+      shopId: shop.id,
+      bookingId: deposit,
+      status: "paid",
+      currency: "usd",
+      source: { from: "hand", holds: 10_000 },
+      method: "cash",
+      provider: "stripe",
+      providerRef: "cs_ledger_deposit",
+    });
     // A staff mark with no checkout or order behind it.
     await pay(db, shop.id, manual, 7_500);
     // An invoice taken in cash at the counter for a seat, with no payment mirror.

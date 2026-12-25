@@ -192,7 +192,7 @@ export async function refundBookingOnCancellation(
       // here; a counter/cash mark (provider not "stripe", commonly with no
       // recorded amount) is owed a refund too but staff must issue it — never
       // silently drop it as "unpaid" just because the amount wasn't recorded.
-      if (payment.provider !== "stripe" || !payment.providerRef) {
+      if (payment.provider !== "stripe" || payment.alsoByHand || !payment.providerRef) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
       if (!payment.amountCents) {

@@ -103,8 +103,8 @@ async function seatPaidThroughOneCheckout(isDeposit = false) {
       status: "paid",
       currency: "usd",
       amountCents: PRICE + cents,
-      manualHeldCents: cents,
-      provider: "mixed",
+      handHeldCents: cents,
+      provider: "stripe",
       providerRef: started.checkout.stripeSessionId,
       method: "cash",
     });
@@ -162,7 +162,7 @@ describe("a refund made in the Stripe dashboard that later fails", () => {
     expect(await seat()).toMatchObject({
       status: "paid",
       amountCents: PRICE + 5_000,
-      manualHeldCents: 5_000,
+      handHeldCents: 5_000,
     });
   });
 });

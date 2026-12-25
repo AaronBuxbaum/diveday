@@ -1,25 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   handedBackAt,
-  lineWithoutReceipt,
   namesReceipt,
   receiptColumns,
   receiptHeldCents,
   receiptId,
+  returnedCents,
   type SeatSourceLine,
+  seatAmountCents,
   seatHeldCents,
+  sourceId,
+  sourceLine,
   statusAfterFailedRefund,
   totalCents,
 } from "./seat-source";
 
 const CHECKOUT = { checkoutId: "checkout-1" };
 const ORDER = { orderId: "order-1" };
-const seat = (status: string, amountCents: number | null, manualHeldCents = amountCents ?? 0) => ({
-  status,
-  amountCents,
-  manualHeldCents,
-});
-
 describe("receiptHeldCents", () => {
   it.each([
     ["a settlement states the figure, whatever was held", { holds: 7_000 }, 3_000, 7_000],
@@ -55,21 +52,29 @@ describe("receiptColumns", () => {
 describe("namesReceipt", () => {
   it("tells a receipt from a source that has none", () => {
     expect(namesReceipt({ from: ORDER, holds: 1 })).toBe(true);
-    expect(namesReceipt({ from: "hand" })).toBe(false);
+    expect(namesReceipt({ from: "hand", holds: 1 })).toBe(false);
   });
 });
 
-describe("lineWithoutReceipt", () => {
+describe("sourceLine", () => {
   const none = { checkoutId: null, orderId: null };
 
+  it("takes a receipt's change off what it held before", () => {
+    expect(sourceLine({ from: ORDER, gaveBack: 2_000 }, "partly_refunded", 7_000)).toEqual({
+      ...receiptColumns(ORDER),
+      sourceHeldCents: 5_000,
+    });
+  });
+
   it.each([
-    ["cash that settles the seat", seat("paid", 9_000), 9_000],
-    ["cash beside a card payment", seat("paid", 9_000, 2_000), 2_000],
-    ["cash all handed back", seat("refunded", 0), 0],
-    ["a deposit of a stated amount", seat("deposit_paid", 2_000), 2_000],
-    ["a deposit nobody stated the amount of", seat("deposit_paid", null), null],
-  ])("holds by hand: %s", (_why, after, sourceHeldCents) => {
-    expect(lineWithoutReceipt("hand", after)).toEqual({
+    ["cash that settles the seat", "paid" as const, 9_000, 9_000],
+    ["a blank Paid mark beside a card payment", "paid" as const, 0, 0],
+    ["cash all handed back", "refunded" as const, 0, 0],
+    ["a refund of money nobody stated", "refunded" as const, null, 0],
+    ["a deposit of a stated amount", "deposit_paid" as const, 2_000, 2_000],
+    ["a deposit nobody stated the amount of", "deposit_paid" as const, null, null],
+  ])("holds by hand: %s", (_why, status, holds, sourceHeldCents) => {
+    expect(sourceLine({ from: "hand", holds }, status, 400)).toEqual({
       ...none,
       sourceKind: "hand",
       sourceHeldCents,
@@ -77,11 +82,11 @@ describe("lineWithoutReceipt", () => {
   });
 
   it.each([
-    ["unpaid", seat("unpaid", null)],
-    ["waived", seat("waived", null)],
-    ["paid with no amount", seat("paid", null)],
-  ])("starts the seat's sources again when a hand marks it %s", (_why, after) => {
-    expect(lineWithoutReceipt("hand", after)).toEqual({
+    ["unpaid", "unpaid" as const, 9_000],
+    ["waived", "waived" as const, 9_000],
+    ["paid with no amount", "paid" as const, null],
+  ])("starts the seat's sources again when a hand marks it %s", (_why, status, holds) => {
+    expect(sourceLine({ from: "hand", holds }, status, 0)).toEqual({
       ...none,
       sourceKind: "decision",
       sourceHeldCents: 0,
@@ -91,13 +96,43 @@ describe("lineWithoutReceipt", () => {
   it.each(["dive_package", "trip_credit", "decision"] as const)(
     "holds no money from %s",
     (from) => {
-      expect(lineWithoutReceipt(from, seat("paid", 9_000))).toEqual({
+      expect(sourceLine({ from }, "paid", 9_000)).toEqual({
         ...none,
         sourceKind: from,
         sourceHeldCents: 0,
       });
     },
   );
+});
+
+describe("seatAmountCents", () => {
+  const line = (
+    sourceKind: "hand" | "decision" | "dive_package",
+    sourceHeldCents: number | null,
+  ) => ({ sourceKind, checkoutId: null, orderId: null, sourceHeldCents });
+  const card = { ...receiptColumns(CHECKOUT), sourceHeldCents: 3_000 };
+
+  it.each([
+    ["adds cash to the card payment", [line("hand", 7_000), card] as const, "paid", 10_000],
+    [
+      "keeps gear money under a package dive",
+      [line("dive_package", 0), card] as const,
+      "paid",
+      3_000,
+    ],
+    ["is nothing once refunded", [line("hand", 0)] as const, "refunded", 0],
+    [
+      "is nothing once all of it was handed back",
+      [line("decision", 0), card] as const,
+      "refunded",
+      0,
+    ],
+    ["is not stated by a write-off", [line("decision", 0), card] as const, "paid", null],
+    ["is not stated by a blank deposit", [line("hand", null)] as const, "deposit_paid", null],
+    ["is not stated by dives given back", [line("dive_package", 0)] as const, "unpaid", null],
+  ] as const)("%s", (_why, entries, status, cents) => {
+    expect(seatAmountCents(entries, status)).toBe(cents);
+  });
 });
 
 describe("seatHeldCents", () => {
@@ -146,6 +181,8 @@ describe("receiptId", () => {
   it("is the checkout's or the order's own", () => {
     expect(receiptId(CHECKOUT)).toBe("checkout-1");
     expect(receiptId(ORDER)).toBe("order-1");
+    expect(sourceId(ORDER)).toBe("order-1");
+    expect(sourceId("hand")).toBe("hand");
   });
 });
 
@@ -296,5 +333,66 @@ describe("handedBackAt", () => {
     expect(handedBackAt([paid(3), decided("refunded", 2)], CHECKOUT)).toBeNull();
     expect(handedBackAt([decided("unpaid", 2), paid(1)], CHECKOUT)).toBeNull();
     expect(handedBackAt([decided("unpaid", 2)], ORDER)).toBeNull();
+  });
+});
+
+describe("returnedCents", () => {
+  type Entry = Parameters<typeof returnedCents>[0][number];
+  const checkout = (id: string, sourceHeldCents: number, says: Partial<Entry>): Entry => ({
+    status: "paid",
+    operation: "checkout_settled",
+    sourceKind: "checkout",
+    checkoutId: id,
+    orderId: null,
+    sourceHeldCents,
+    ...says,
+  });
+  const decided = (status: Entry["status"]): Entry => ({
+    status,
+    operation: "manual_mark",
+    sourceKind: "decision",
+    checkoutId: null,
+    orderId: null,
+    sourceHeldCents: 0,
+  });
+  const refund = { operation: "cancellation_refund" } as const;
+  const deposit = checkout("deposit", 3_000, { status: "deposit_paid" });
+  const balance = checkout("balance", 7_000, {});
+  const depositBack = checkout("deposit", 0, { ...refund, status: "partly_refunded" });
+  const balanceBack = checkout("balance", 0, { ...refund, status: "refunded" });
+
+  it.each<[string, Entry[], number]>([
+    ["counts nothing on a seat only paid", [deposit, balance], 0],
+    ["compares each payment with itself", [deposit, balance, depositBack], 3_000],
+    ["adds up every payment given back", [deposit, balance, depositBack, balanceBack], 10_000],
+    [
+      "uncounts a refund that failed",
+      [
+        deposit,
+        balance,
+        depositBack,
+        balanceBack,
+        checkout("deposit", 3_000, { operation: "refund_failed", status: "partly_refunded" }),
+      ],
+      7_000,
+    ],
+    [
+      "counts all the seat held when staff hand it back",
+      [deposit, balance, decided("refunded")],
+      10_000,
+    ],
+    ["counts nothing when staff clear the seat", [deposit, balance, decided("waived")], 0],
+    [
+      "counts nothing for a new payment on a partly refunded seat",
+      [deposit, depositBack, checkout("balance", 7_000, { status: "partly_refunded" })],
+      3_000,
+    ],
+    [
+      "counts nothing for a correction that is no refund",
+      [balance, checkout("balance", 6_000, {})],
+      0,
+    ],
+  ])("%s", (_why, oldestFirst, cents) => {
+    expect(returnedCents(oldestFirst.toReversed())).toBe(cents);
   });
 });

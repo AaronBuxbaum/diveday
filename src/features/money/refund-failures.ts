@@ -9,7 +9,6 @@ import {
   waitsForTheDesk,
 } from "@/db/money/payment-operations";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
-import { providerOfMoneyHeld } from "@/db/money/seat-give-back";
 import { handedBackBeforeReopening, seatEntriesNewestFirst } from "@/db/money/seat-sources";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
@@ -255,7 +254,6 @@ async function restoreRefundedSeat(
     shopId: checkout.shopId,
     bookingId: seat.bookingId,
     status: before.status,
-    amountCents: before.amountCents,
     currency: before.currency,
     provider: before.provider,
     providerRef: before.providerRef,
@@ -273,7 +271,7 @@ function takesFailedRefundBack(seat: BookingPayment): boolean {
 }
 
 function gaveBackEverything(seat: BookingPayment): boolean {
-  return seat.status === "refunded" && (seat.provider === "mixed" || seat.provider === "stripe");
+  return seat.status === "refunded" && (seat.alsoByHand || seat.provider === "stripe");
 }
 
 async function checkoutPaidSeat(
@@ -311,7 +309,6 @@ async function putFailedRefundBack(
   if (await handedBackBeforeReopening(tx, { shopId, bookingId }, from)) return;
   const seat = await getBookingPayment(tx, shopId, bookingId);
   const change = { from, tookBack: cents };
-  const manualHeldCents = seat?.manualHeldCents ?? 0;
   await setSeatSource(tx, {
     source: change,
     shopId,
@@ -320,10 +317,9 @@ async function putFailedRefundBack(
       await seatEntriesNewestFirst(tx, { shopId, bookingId }),
       change,
     ),
-    manualHeldCents,
-    method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
+    method: seat && seat.handHeldCents > 0 ? seat.method : null,
     currency,
-    provider: providerOfMoneyHeld({ provider }, manualHeldCents),
+    provider,
     providerRef: pointsAt,
     operation: "refund_failed",
   });

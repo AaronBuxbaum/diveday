@@ -152,7 +152,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
           paid?.status === "deposit_paid"
             ? await depositBalanceOf(db, row.shopId, bookingId)
             : null,
-          paid?.status === "deposit_paid" && paid.provider === "mixed"
+          paid?.status === "deposit_paid" && paid.alsoByHand
             ? ((await getOrderBookingContext(db, row.shopId, bookingId))?.balanceOwedCents ?? null)
             : null,
         ] as const,

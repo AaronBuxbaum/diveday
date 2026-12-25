@@ -207,10 +207,7 @@ type RedeemAuthority =
   | { kind: "diver_session"; token: string };
 
 const untouched = (payment: BookingPayment) =>
-  payment.status === "unpaid" &&
-  !payment.provider &&
-  centsOrZero(payment.amountCents) === 0 &&
-  payment.manualHeldCents === 0;
+  payment.status === "unpaid" && !payment.provider && centsOrZero(payment.amountCents) === 0;
 
 async function stillAuthorized(
   tx: AppTransaction,
@@ -381,7 +378,6 @@ async function redeemWithAuthority(
         shopId: input.shopId,
         bookingId: input.bookingId,
         status: "paid",
-        amountCents: 0,
         currency: input.currency,
         provider: "trip_credit",
         providerRef: input.attemptId,
