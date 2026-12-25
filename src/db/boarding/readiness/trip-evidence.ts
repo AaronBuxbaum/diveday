@@ -24,6 +24,7 @@ import {
 } from "@/db/waivers/waivers";
 import { combineSiteRequirements, type SiteCertRequirement } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
+import { orNull } from "@/lib/platform/must-exist";
 import type { CourseSeatInTraining } from "@/lib/training/in-training";
 
 /** Seats with a training mark; a seat whose departure `courseByTrip` lacks reads as a course seat, which the rule refuses. */
@@ -140,7 +141,7 @@ export async function readTripTerms(
   return {
     timezone,
     waiverRows,
-    currentTemplateGeneration: currentTemplate?.materialGeneration ?? null,
+    currentTemplateGeneration: orNull(currentTemplate?.materialGeneration),
     requirementsByTrip,
     siteRowsByTrip,
     siteRequirementsByTrip,

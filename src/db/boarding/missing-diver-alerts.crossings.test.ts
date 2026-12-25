@@ -1,0 +1,291 @@
+import { eq, ne } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
+import { leaseClaim, missingAlertLease } from "@/db/platform/lease";
+import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
+import { incidentReports, peopleWithRemoved, tripsWithDeleted, userAccounts } from "@/db/schema";
+import type { NotificationProvider } from "@/lib/messages/notifications";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeSms } from "@/test/fakes";
+import { insertRoles } from "@/test/rows";
+import {
+  alertLeasesOf,
+  alertRecipientsOf,
+  writeAlertFact,
+} from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
+import {
+  MARKED_AT,
+  mark,
+  missingSeat,
+  recorder,
+  secondSeat,
+  stateOf,
+} from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
+import {
+  MISSING_DIVER_LEASE_MS,
+  sendMissingDiverAlerts,
+  sendMissingDiverAllClear,
+} from "./missing-diver-alerts";
+
+const ctx = fileScopedShopContext();
+const ALARM = "incident_missing_diver";
+const CLEAR = "incident_missing_diver_found";
+
+const logged: Record<string, unknown>[] = [];
+beforeEach(() => {
+  logged.length = 0;
+  for (const method of ["log", "warn", "error"] as const)
+    vi.spyOn(console, method).mockImplementation((line: unknown) => {
+      logged.push(JSON.parse(String(line)));
+    });
+});
+afterEach(() => vi.restoreAllMocks());
+const linesOf = (event: string) => logged.filter((line) => line.event === event);
+
+type Seat = Awaited<ReturnType<typeof missingSeat>>;
+
+async function raise({ db, f, input }: Seat, subject = input.subject): Promise<string> {
+  const raised = await raiseMissingDiverAlert(db, {
+    ...input,
+    subject,
+    actorPersonId: f.crew.id,
+    provider: recorder("failed").provider,
+  });
+  if (!raised.ok || !raised.reportId) throw new Error("raise refused");
+  return raised.reportId;
+}
+
+async function untold() {
+  const seat = await missingSeat(ctx.db, ctx.shop.id);
+  await insertRoles(seat.db, seat.f.crew.id, "owner");
+  await seat.db
+    .update(peopleWithRemoved)
+    .set({ phone: null })
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id));
+  return { ...seat, seat, reportId: await raise(seat) };
+}
+
+async function markFound(db: AppDb, reportId: string, byPersonId: string) {
+  await db
+    .update(incidentReports)
+    .set({ missingFoundAt: nowDate(), missingFoundByPersonId: byPersonId })
+    .where(eq(incidentReports.id, reportId));
+}
+
+const setPhone = (db: AppDb, personId: string, phone: string) =>
+  db.update(peopleWithRemoved).set({ phone }).where(eq(peopleWithRemoved.id, personId));
+
+function sending(during: (kind: string) => Promise<unknown>): NotificationProvider {
+  return {
+    async send(notification) {
+      await during(notification.kind);
+      return { status: "sent", providerMessageId: "msg" };
+    },
+  };
+}
+
+describe("the alarm's pass", () => {
+  it("says nothing about a missing public address while no report is waiting on it", async () => {
+    expect(await sendMissingDiverAlerts(ctx.db, { origin: null })).toMatchObject({ checked: 0 });
+    expect(linesOf("incident.missing_diver_alert_no_origin")).toEqual([]);
+    await untold();
+    await sendMissingDiverAlerts(ctx.db, { origin: null });
+    expect(linesOf("incident.missing_diver_alert_no_origin")).toMatchObject([
+      { level: "error", reports: 1 },
+    ]);
+  });
+
+  it("pages nobody for a diver the roll call has back aboard since", async () => {
+    const { db, f, reportId } = await untold();
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: f.seat.booking.id,
+      status: "boarded",
+      occurredAt: nowDate(),
+      observation: { observesPrevious: true },
+    });
+    const { provider, sent } = recorder("sent");
+    const pass = await sendMissingDiverAlerts(db, { origin: "https://dive.day", provider });
+    expect(pass).toMatchObject({ checked: 1 });
+    expect(sent).toEqual([]);
+    expect(await stateOf(db, reportId)).toMatchObject({ sentAt: null });
+  });
+
+  it("leaves a report to the pass that took it after both had read it as free", async () => {
+    const { db, f, seat, reportId } = await untold();
+    const bookingId = await secondSeat(db, f);
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId,
+      status: "not_boarded",
+      occurredAt: MARKED_AT,
+    });
+    const other = await raise(seat, { kind: "diver", bookingId });
+    const told: string[] = [];
+    const provider: NotificationProvider = {
+      async send(notification) {
+        if (notification.kind !== ALARM) throw new Error("wrong kind");
+        told.push(notification.incidentReportId);
+        await db
+          .update(incidentReports)
+          .set(leaseClaim(missingAlertLease, nowDate(), MISSING_DIVER_LEASE_MS).set)
+          .where(ne(incidentReports.id, notification.incidentReportId));
+        return { status: "sent", providerMessageId: "msg" };
+      },
+    };
+    expect(await sendMissingDiverAlerts(db, { provider })).toMatchObject({
+      checked: 2,
+      alerted: 1,
+      released: 0,
+    });
+    const [first] = told;
+    expect(new Set(told)).toEqual(new Set([first]));
+    const left = first === reportId ? other : reportId;
+    expect((await alertLeasesOf(db, left)).alarm).toBe(true);
+    expect((await stateOf(db, left)).sentAt).toBeNull();
+  });
+
+  it("dates a report with no time of its own from the raise, and sends no push or text for it", async () => {
+    const { db, f, reportId } = await untold();
+    await setPhone(db, f.owner.id, "+13055550101");
+    await db
+      .update(incidentReports)
+      .set({ occurredAt: null })
+      .where(eq(incidentReports.id, reportId));
+    const mail = recorder();
+    const sms = fakeSms();
+    expect(
+      await sendMissingDiverAlerts(db, { provider: mail.provider, smsProvider: sms.provider }),
+    ).toMatchObject({ alerted: 1, pushes: 0, texts: 0 });
+    const { raisedAt } = await stateOf(db, reportId);
+    expect(raisedAt).toBeInstanceOf(Date);
+    expect(mail.sent).toHaveLength(2);
+    for (const notification of mail.sent)
+      expect(notification).toMatchObject({ reportedAt: raisedAt });
+    expect(sms.sent).toEqual([]);
+  });
+
+  it("texts the all-clear to an owner whose alarm text went out as the diver was found", async () => {
+    const { db, f, reportId } = await untold();
+    await setPhone(db, f.owner.id, "+13055550101");
+    const sms = fakeSms();
+    const smsProvider = {
+      ...sms.provider,
+      async send(message: { to: string; body: string }) {
+        await markFound(db, reportId, f.crew.id);
+        return sms.provider.send(message);
+      },
+    };
+    const mail = recorder();
+    await sendMissingDiverAlerts(db, { provider: mail.provider, smsProvider });
+    expect(sms.sent.map((message) => message.to)).toEqual(["+13055550101", "+13055550101"]);
+    expect(mail.kinds(ALARM)).toBe(2);
+    expect(mail.kinds(CLEAR)).toBe(2);
+    expect((await alertRecipientsOf(db, reportId)).allClearTexted).toEqual([f.owner.id]);
+  });
+});
+
+describe("the all-clear", () => {
+  async function foundAfterTheAlarm() {
+    const told = await untold();
+    await writeAlertFact(told.db, told.reportId, "reached", told.f.owner.id);
+    await markFound(told.db, told.reportId, told.f.crew.id);
+    return { ...told, target: { shopId: ctx.shop.id, reportId: told.reportId } };
+  }
+
+  it("is skipped, loudly, when nothing can be linked, and stays owed", async () => {
+    const { db, reportId, target } = await foundAfterTheAlarm();
+    const mail = recorder();
+    expect(
+      await sendMissingDiverAllClear(db, { ...target, origin: null, provider: mail.provider }),
+    ).toBe("skipped");
+    expect(mail.sent).toEqual([]);
+    expect(linesOf("incident.missing_diver_all_clear_no_origin")).toMatchObject([
+      { level: "error" },
+    ]);
+    expect((await stateOf(db, reportId)).allClearAt).toBeNull();
+    expect((await alertLeasesOf(db, reportId)).allClear).toBe(false);
+  });
+
+  it("is never sent for a rehearsal, by email or by text", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await setPhone(db, f.owner.id, "+13055550101");
+    await writeAlertFact(db, reportId, "texted", f.owner.id);
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, f.trip.id));
+    const mail = recorder();
+    const sms = fakeSms();
+    expect(
+      await sendMissingDiverAllClear(db, {
+        ...target,
+        origin: null,
+        provider: mail.provider,
+        smsProvider: sms.provider,
+      }),
+    ).toBe("skipped");
+    expect(mail.sent).toEqual([]);
+    expect(sms.sent).toEqual([]);
+    expect(linesOf("incident.missing_diver_all_clear_no_origin")).toEqual([]);
+  });
+
+  it("reads partial, is logged as an error and stays unsent while an email fails", async () => {
+    const { db, reportId, target } = await foundAfterTheAlarm();
+    expect(
+      await sendMissingDiverAllClear(db, { ...target, provider: recorder("failed").provider }),
+    ).toBe("partial");
+    expect((await stateOf(db, reportId)).allClearAt).toBeNull();
+    expect(linesOf("incident.missing_diver_all_clear")).toMatchObject([
+      { level: "error", sent: 0, failed: 1 },
+    ]);
+    logged.length = 0;
+    expect(await sendMissingDiverAllClear(db, { ...target, provider: recorder().provider })).toBe(
+      "sent",
+    );
+    expect((await stateOf(db, reportId)).allClearAt).toBeInstanceOf(Date);
+    expect(linesOf("incident.missing_diver_all_clear")).toMatchObject([
+      { level: "info", sent: 1, failed: 0 },
+    ]);
+  });
+
+  it("goes round again for an owner the alarm reached while it was sending", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    const provider = sending(() => writeAlertFact(db, reportId, "reached", f.crew.id));
+    expect(await sendMissingDiverAllClear(db, { ...target, provider })).toBe("sent");
+    expect((await alertRecipientsOf(db, reportId)).allClearSent.sort()).toEqual(
+      [f.owner.id, f.crew.id].sort(),
+    );
+  });
+
+  it("goes round again for an owner texted the alarm while it was sending", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await setPhone(db, f.crew.id, "+13055550102");
+    const sms = fakeSms();
+    const provider = sending(() => writeAlertFact(db, reportId, "texted", f.crew.id));
+    expect(
+      await sendMissingDiverAllClear(db, { ...target, provider, smsProvider: sms.provider }),
+    ).toBe("sent");
+    expect(sms.sent.map((message) => message.to)).toEqual(["+13055550102"]);
+  });
+
+  it("leaves out an owner whose login the shop has turned off, and says so", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await writeAlertFact(db, reportId, "reached", f.crew.id);
+    await db
+      .update(userAccounts)
+      .set({ status: "disabled" })
+      .where(eq(userAccounts.personId, f.crew.id));
+    const mail = recorder();
+    expect(await sendMissingDiverAllClear(db, { ...target, provider: mail.provider })).toBe("sent");
+    expect(mail.kinds(CLEAR)).toBe(1);
+    expect((await alertRecipientsOf(db, reportId)).allClearSent).toEqual([f.owner.id]);
+    expect(linesOf("incident.missing_diver_all_clear_revoked")[0]).toMatchObject({
+      level: "warn",
+      revoked: 1,
+    });
+  });
+});
