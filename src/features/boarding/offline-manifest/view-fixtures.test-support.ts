@@ -90,35 +90,33 @@ export function envelope(
   };
 }
 
-type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"][number];
+type ManifestFixture = OfflineManifestPayload["manifests"][number];
+type DiverFixture = ManifestFixture["divers"][number];
 
-/** A payload with a real roster across "departure" and "after_dive_1". */
-// length-ok: over the limit when the rule was set
-export function richPayload(
-  tripId: string,
-  opts: {
-    readiness?: "ready" | "blocked";
-    /** Second diver, present at departure and carried not-boarded after dive 1. */
-    withCarriedNotBoarded?: boolean;
-    /**
-     * Crew counted at both checkpoints, attested and per person: divers alone no longer close a checkpoint
-     * (ADR 20260803-per-person-crew-roll-call).
-     */
-    crewCalled?: boolean;
-    /** One named crew member has no result of their own at this checkpoint. */
-    crewMemberUncounted?: boolean;
-    /** A named crew member the crew recorded as *not back aboard* after the dive. */
-    crewNotBackAboard?: boolean;
-    /** The list-key collision. */
-    crewNamesake?: boolean;
-    /** The counter released this diver's seat before the copy was saved. */
-    notHere?: boolean;
-    /** Turned away, which also releases the seat (H-20261015-who-may-turn-someone). */
-    turnedAway?: boolean;
-    /** The diver said they were running late, at this instant. */
-    runningLateAt?: string;
-  } = {},
-): OfflineManifestPayload {
+type RichPayloadOptions = {
+  readiness?: "ready" | "blocked";
+  /** Second diver, present at departure and carried not-boarded after dive 1. */
+  withCarriedNotBoarded?: boolean;
+  /**
+   * Crew counted at both checkpoints, attested and per person: divers alone no longer close a checkpoint
+   * (ADR 20260803-per-person-crew-roll-call).
+   */
+  crewCalled?: boolean;
+  /** One named crew member has no result of their own at this checkpoint. */
+  crewMemberUncounted?: boolean;
+  /** A named crew member the crew recorded as *not back aboard* after the dive. */
+  crewNotBackAboard?: boolean;
+  /** The list-key collision. */
+  crewNamesake?: boolean;
+  /** The counter released this diver's seat before the copy was saved. */
+  notHere?: boolean;
+  /** Turned away, which also releases the seat (H-20261015-who-may-turn-someone). */
+  turnedAway?: boolean;
+  /** The diver said they were running late, at this instant. */
+  runningLateAt?: string;
+};
+
+function richCrew(opts: RichPayloadOptions): ManifestFixture["crew"] {
   const crewRollCall = opts.crewCalled
     ? {
         state: "boarded" as const,
@@ -126,7 +124,7 @@ export function richPayload(
         recordedByName: "Dana Divemaster",
       }
     : undefined;
-  const crew = opts.crewNamesake
+  return opts.crewNamesake
     ? [
         {
           id: "crew-sal-1",
@@ -163,14 +161,9 @@ export function richPayload(
               : crewRollCall,
         },
       ];
-  const trip = {
-    ...MANIFEST_TRIP_FACTS,
-    id: tripId,
-    title: "Two-Tank Reef",
-    startsAt: "2026-08-01T13:00:00.000Z",
-    endsAt: "2026-08-01T16:30:00.000Z",
-    plannedDives: 1,
-  };
+}
+
+function richDivers(opts: RichPayloadOptions) {
   const priya: DiverFixture = {
     ...SOLD_AS_DIVER,
     bookingId: "diver-priya",
@@ -207,8 +200,39 @@ export function richPayload(
       implied: true,
     },
   };
-  const divers = opts.withCarriedNotBoarded ? [priya, carried] : [priya];
-  const diversAfterDive = opts.withCarriedNotBoarded ? [priya, carriedAfterDive] : [priya];
+  return opts.withCarriedNotBoarded
+    ? { departure: [priya, carried], afterDive: [priya, carriedAfterDive] }
+    : { departure: [priya], afterDive: [priya] };
+}
+
+function richSummary(divers: DiverFixture[], notBoarded = 0): ManifestFixture["summary"] {
+  return {
+    totalDivers: divers.length,
+    ready: divers.filter((d) => d.readiness.status === "ready").length,
+    blocked: divers.filter((d) => d.readiness.status === "blocked").length,
+    boarded: 0,
+    notBoarded,
+    notBackAboard: 0,
+    awaiting: divers.length - notBoarded,
+    unaccountedFor: divers.length - notBoarded,
+    overCapacity: 0,
+    overBoatCapacity: 0,
+    notHere: 0,
+  };
+}
+
+/** A payload with a real roster across "departure" and "after_dive_1". */
+export function richPayload(tripId: string, opts: RichPayloadOptions = {}): OfflineManifestPayload {
+  const crew = richCrew(opts);
+  const divers = richDivers(opts);
+  const trip = {
+    ...MANIFEST_TRIP_FACTS,
+    id: tripId,
+    title: "Two-Tank Reef",
+    startsAt: "2026-08-01T13:00:00.000Z",
+    endsAt: "2026-08-01T16:30:00.000Z",
+    plannedDives: 1,
+  };
   return withSavedEvidence({
     shop: {
       slug: "blue-mantis",
@@ -221,43 +245,15 @@ export function richPayload(
         trip,
         checkpoint: "departure",
         crew,
-        divers,
-        summary: {
-          totalDivers: divers.length,
-          ready: divers.filter((d) => d.readiness.status === "ready").length,
-          blocked: divers.filter((d) => d.readiness.status === "blocked").length,
-          boarded: 0,
-          notBoarded: 0,
-          notBackAboard: 0,
-          awaiting: divers.length,
-          unaccountedFor: divers.length,
-          overCapacity: 0,
-          overBoatCapacity: 0,
-          notHere: 0,
-        },
+        divers: divers.departure,
+        summary: richSummary(divers.departure),
       },
       {
         trip,
         checkpoint: "after_dive_1",
         crew,
-        divers: diversAfterDive,
-        summary: {
-          totalDivers: diversAfterDive.length,
-          ready: diversAfterDive.filter((d) => d.readiness.status === "ready").length,
-          blocked: diversAfterDive.filter((d) => d.readiness.status === "blocked").length,
-          boarded: 0,
-          notBoarded: opts.withCarriedNotBoarded ? 1 : 0,
-          notBackAboard: 0,
-          awaiting: opts.withCarriedNotBoarded
-            ? diversAfterDive.length - 1
-            : diversAfterDive.length,
-          unaccountedFor: opts.withCarriedNotBoarded
-            ? diversAfterDive.length - 1
-            : diversAfterDive.length,
-          overCapacity: 0,
-          overBoatCapacity: 0,
-          notHere: 0,
-        },
+        divers: divers.afterDive,
+        summary: richSummary(divers.afterDive, opts.withCarriedNotBoarded ? 1 : 0),
       },
     ],
   });
@@ -265,7 +261,7 @@ export function richPayload(
 
 export function richEnvelope(
   tripId: string,
-  opts: Parameters<typeof richPayload>[1] = {},
+  opts: RichPayloadOptions = {},
   envOpts: {
     events?: OfflineManifestEnvelope["events"];
     arrivalEvents?: OfflineManifestEnvelope["arrivalEvents"];

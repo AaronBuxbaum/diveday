@@ -127,6 +127,21 @@ describe("matchStripeRefundAction", () => {
     );
   });
 
+  it("matches the failed refund a new one was made for, naming no seat", async () => {
+    vi.mocked(attributeUnattributedRefund).mockClear();
+    const { back } = await as(SEEDED_OWNER_EMAIL);
+    const form = new FormData();
+    form.set("intentId", INTENT_ID);
+    form.set("failedRefund", "yes");
+    expect(await redirectedTo(() => matchStripeRefundAction(form))).toBe(
+      noticeUrl(back, "stripe-refund-matched"),
+    );
+    expect(attributeUnattributedRefund).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ target: "failed_refund" }),
+    );
+  });
+
   it("says when part of the refund still waits for a seat", async () => {
     vi.mocked(attributeUnattributedRefund).mockResolvedValueOnce({
       status: "attributed",

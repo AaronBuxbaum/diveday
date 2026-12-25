@@ -1,6 +1,5 @@
 import type { listTripDives } from "@/db/trips/trips";
 import type { listShopPickedSpecies, listTripSightings } from "@/features/sites/trip-sightings";
-import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { seenChipSlugs, seenSiteFor } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
@@ -26,7 +25,6 @@ export function seenGroupView({
   catalogSpecies,
   speciesBySite,
   sightingsOn = true,
-  t,
 }: {
   checkpoint: RollCallCheckpoint;
   actionContext: ManifestActionContext;
@@ -45,7 +43,6 @@ export function seenGroupView({
    * every sighting stays logged.
    */
   sightingsOn?: boolean;
-  t: StaffTranslator;
 }) {
   if (!sightingsOn) return null;
   // **Which reef these taps attach to.**
@@ -85,7 +82,6 @@ export function seenGroupView({
             slug: row.speciesSlug,
             name,
             count: row.count,
-            deleteLabel: t("manifest.seen.deleteNamed", { species: name }),
           },
         ];
       })
@@ -119,27 +115,9 @@ export function seenGroupView({
   return {
     chips: seenChips,
     tallies: seenTallies,
-    copy: {
-      heading: t("manifest.seen.heading"),
-      consequence: t("manifest.seen.consequence", { site: seenSite.name }),
-      delete: t("manifest.seen.delete"),
-      refusal: t("manifest.seen.refusal"),
-      offlineLabel: t("manifest.seen.offlineLabel"),
-      connectivity: {
-        online: t("shared.connectivity.online"),
-        onlineTitle: t("shared.connectivity.onlineTitle"),
-        offlineTitle: t("shared.connectivity.offlineTitle"),
-      },
-    },
+    siteName: seenSite.name,
+    species: catalogSpecies,
     recordAction: boundRecordSightingAction,
     deleteAction: boundDeleteSightingAction,
-    autocomplete: {
-      species: catalogSpecies,
-      copy: {
-        label: t("deskAssists.sightings.label"),
-        add: t("deskAssists.sightings.add"),
-        adding: t("words.busy.adding"),
-      },
-    },
   };
 }

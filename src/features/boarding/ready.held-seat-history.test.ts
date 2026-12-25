@@ -9,7 +9,7 @@ import { createTrip, listStaff } from "@/db/trips/trips";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getReadyPageData } from "./ready";
+import { readyPageOf } from "@/test/ready-page-of";
 
 const ctx = fileScopedShopContext();
 const base = new Date(Math.ceil(nowDate().getTime() / HOUR_MS) * HOUR_MS + 20 * 24 * HOUR_MS);
@@ -68,13 +68,13 @@ async function personOf(bookingId: string) {
 }
 
 async function heldPage(bookingId: string) {
-  const data = await getReadyPageData(ctx.db, bookingId);
+  const data = await readyPageOf(ctx.db, bookingId);
   if (data?.kind !== "held") throw new Error(`read ${data?.kind ?? "none"}`);
   return data;
 }
 
 async function threadOf(bookingId: string) {
-  const data = await getReadyPageData(ctx.db, bookingId);
+  const data = await readyPageOf(ctx.db, bookingId);
   if (data?.kind !== "held" && data?.kind !== "live") {
     throw new Error(`read ${data?.kind ?? "none"}`);
   }

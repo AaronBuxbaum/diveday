@@ -86,6 +86,14 @@ describe("medical waiver mark", () => {
     expect(medicalWaiverMark(null)).toBeNull();
   });
 
+  it("surfaces nothing for a completion with no date at all", () => {
+    expect(
+      medicalWaiverMark(
+        completedWaiver({ medicalAnswers: answers, signedAt: null, completedAt: null }),
+      ),
+    ).toBeNull();
+  });
+
   it("falls back to completedAt when signedAt is somehow missing", () => {
     const completedAt = new Date(SIGN_NOW.getTime() - 5_000);
     expect(
@@ -203,6 +211,11 @@ describe("physician clearance", () => {
     expect(medicalWaiverMark(cleared())?.at).not.toEqual(completedWaiver().signedAt);
   });
 
+  it("dates the mark by the day staff recorded it when the evaluation day cannot be read", () => {
+    const unread = cleared({ medicalClearanceEvaluatedOn: "2026-13-45" });
+    expect(medicalWaiverMark(unread)?.at).toEqual(unread.medicalClearedAt);
+  });
+
   it("still shows no medical mark for a hold nobody has cleared", () => {
     expect(medicalWaiverMark(completedWaiver({ status: "medical_review" }))).toBeNull();
   });
@@ -281,6 +294,22 @@ describe("overriddenRefusal", () => {
         reSigned(),
       ])?.evaluatedOn,
     ).toBe("2026-05-02");
+  });
+
+  it("names the later recorded of two refusals evaluated on one day, in either order", () => {
+    const sameDay = { medicalClearanceEvaluatedOn: "2026-05-02" } as const;
+    const first = refusal({
+      ...sameDay,
+      id: "first",
+      medicalClearanceDeclinedAt: new Date(SIGN_NOW.getTime() - 550_000),
+    });
+    const second = refusal({ ...sameDay, id: "second" });
+    for (const pair of [
+      [first, second],
+      [second, first],
+    ]) {
+      expect(overriddenRefusal(reSigned(), [...pair, reSigned()])?.recordId).toBe("second");
+    }
   });
 
   it("names the newest of several refusals", () => {

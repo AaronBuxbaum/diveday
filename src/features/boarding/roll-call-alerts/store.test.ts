@@ -1,21 +1,24 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { toEmail } from "@/lib/people/email";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
 // The push half of the send path, made to throw on demand: the email half
 // reports a provider failure as a status, so a throw there is the database's.
-const pushFault = vi.hoisted(() => ({ throws: false }));
+const pushFault = vi.hoisted(() => ({ throws: false, asked: 0 }));
 vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
     ...actual,
     pushTripAlert: async (...args: Parameters<typeof actual.pushTripAlert>) => {
+      pushFault.asked += 1;
       if (pushFault.throws) throw new Error("push exploded");
       return actual.pushTripAlert(...args);
     },
@@ -23,6 +26,8 @@ vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
 });
 afterEach(() => {
   pushFault.throws = false;
+  pushFault.asked = 0;
+  vi.unstubAllEnvs();
 });
 
 import {
@@ -301,13 +306,67 @@ describe("sendStaleRollCallAlerts", () => {
     expect(row?.alertedAt).toBeNull();
   });
 
+  it("sends nothing while the site has no public address to link to", async () => {
+    const { db } = await departure(2 * HOUR);
+    const { sent, provider } = recorder();
+    expect(await sendStaleRollCallAlerts(db, { now: NOW, origin: null, provider })).toEqual({
+      checked: 0,
+      alerted: 0,
+      emails: 0,
+      shoreEmails: 0,
+      pushes: 0,
+      released: 0,
+    });
+    expect(sent).toEqual([]);
+  });
+
+  it("links to the site's own address and reads the clock when neither is passed", async () => {
+    vi.stubEnv("APP_HOST", "https://www.dive.day");
+    const { db, trip } = await departure(NOW.getTime() - nowMs() + 2 * HOUR);
+    const { sent, provider } = recorder();
+    await sendStaleRollCallAlerts(db, { provider });
+    expect(sent.find((n) => "tripId" in n && n.tripId === trip.id)).toMatchObject({
+      alertedAt: nowDate(),
+      rollCallUrl: expect.stringContaining("https://www.dive.day/shop/"),
+    });
+  });
+
+  it("leaves a departure deleted while the pass was sending unclaimed and unsent", async () => {
+    const first = await departure(2 * HOUR, { title: "First boat" });
+    const second = await departure(2 * HOUR, { title: "Second boat" });
+    const { sent, provider } = recorder();
+    const deleting: NotificationProvider = {
+      async send(notification, ...rest) {
+        await ctx.db
+          .update(tripsWithDeleted)
+          .set({ deletedAt: NOW })
+          .where(eq(tripsWithDeleted.shopId, ctx.shop.id));
+        return provider.send(notification, ...rest);
+      },
+    };
+    expect(
+      await sendStaleRollCallAlerts(ctx.db, { now: NOW, origin: ORIGIN, provider: deleting }),
+    ).toMatchObject({ checked: 2, alerted: 1 });
+    expect(new Set(sent.map((n) => "tripId" in n && n.tripId)).size).toBe(1);
+    const claimed = await ctx.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          inArray(tripsWithDeleted.id, [first.trip.id, second.trip.id]),
+          isNotNull(tripsWithDeleted.rollCallAlertedAt),
+        ),
+      );
+    expect(claimed).toHaveLength(1);
+  });
+
   describe("the shore contact (H-20261014-stale-roll-call-recipients)", () => {
     const SHORE = "shore@example.com";
     async function consentedShore(confirmed = true) {
       const [staff] = await listStaff(ctx.db, ctx.shop.id);
       if (!staff) throw new Error("fixture staff missing");
       await setShopShoreAlertContact(ctx.db, ctx.shop.id, {
-        email: SHORE,
+        email: toEmail(SHORE),
         consentAt: new Date(NOW.getTime() - 48 * HOUR),
         consentByPersonId: staff.person.id,
         confirmedAt: confirmed ? new Date(NOW.getTime() - 47 * HOUR) : null,
@@ -373,6 +432,17 @@ describe("sendStaleRollCallAlerts", () => {
         provider: again.provider,
       });
       expect(again.sent).toEqual([]);
+    });
+
+    it("gives the shore contact the shop's phone, or none when it has none", async () => {
+      await consentedShore();
+      for (const contactPhone of ["+1 305 555 0100", " ", null]) {
+        await ctx.db.update(shops).set({ contactPhone }).where(eq(shops.id, ctx.shop.id));
+        const { db } = await departure(2 * HOUR, { title: `Phone ${contactPhone}` });
+        const { sent, provider } = recorder();
+        await sendStaleRollCallAlerts(db, { now: NOW, origin: ORIGIN, provider });
+        expect(toShore(sent)).toMatchObject([{ shopPhone: contactPhone?.trim() || null }]);
+      }
     });
 
     it("sends nothing ashore when the shop has no shore contact", async () => {
@@ -471,6 +541,7 @@ describe("sendStaleRollCallAlerts", () => {
         await sendStaleRollCallAlerts(db, { now: NOW, origin: ORIGIN, provider: failingShore }),
       ).toMatchObject({ alerted: 1, shoreEmails: 0 });
       expect(await claims(trip.id)).toEqual({ owners: NOW, shore: null });
+      expect(pushFault.asked).toBe(1);
 
       const retry = recorder();
       const later = new Date(NOW.getTime() + HOUR);
@@ -481,6 +552,7 @@ describe("sendStaleRollCallAlerts", () => {
         "roll_call_stale_shore",
       ]);
       expect(await claims(trip.id)).toEqual({ owners: NOW, shore: later });
+      expect(pushFault.asked).toBe(1);
     });
 
     it("gives both claims back when nobody was reached", async () => {
@@ -528,7 +600,7 @@ describe("sendStaleRollCallAlerts", () => {
       const ownerId = account?.personId;
       if (!ownerAddress || !ownerId) throw new Error("expected an owner with a login");
       await setShopShoreAlertContact(ctx.db, ctx.shop.id, {
-        email: ownerAddress.toUpperCase(),
+        email: toEmail(ownerAddress.toUpperCase()),
         consentAt: NOW,
         consentByPersonId: ownerId,
         confirmedAt: NOW,

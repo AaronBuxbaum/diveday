@@ -7,6 +7,7 @@ import {
   SES_SHOP_TAG,
   timestampFrom,
 } from "@/lib/messages/notifications/index";
+import { toEmailOrNull } from "@/lib/people/email";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
 
@@ -224,8 +225,7 @@ export function sesBounceReportsFromData(data: SesEventData | null, now: Date): 
     sentByPersonId: uuidOrNull(data.mail.tags?.[SES_SENDER_TAG]?.[0]),
   };
   const destinations = (data.mail.destination ?? []).map((address) => ({ emailAddress: address }));
-  const addressOf = (recipient: { emailAddress?: string }) =>
-    recipient.emailAddress?.trim().toLowerCase() || null;
+  const addressOf = (recipient: { emailAddress?: string }) => toEmailOrNull(recipient.emailAddress);
 
   if (data.eventType === "Bounce" && data.bounce) {
     const { bounce } = data;
@@ -313,7 +313,7 @@ export function sesBookkeeperOutcomesFromData(
     occurredAt: Date,
   ) =>
     named.flatMap((recipient) => {
-      const address = recipient.emailAddress?.trim().toLowerCase();
+      const address = toEmailOrNull(recipient.emailAddress);
       return address ? [{ shopId, recipient: address, outcome, occurredAt }] : [];
     });
 

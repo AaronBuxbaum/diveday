@@ -6,6 +6,7 @@ import {
   issueShoreAlertConfirmation,
   issueShoreAlertStopToken,
 } from "@/features/safety/shore-alert-tokens";
+import { toEmail } from "@/lib/people/email";
 import { seededShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 import { setShopShoreAlertContact } from "./shops";
@@ -32,7 +33,7 @@ describe("anonymizeDiver — the shore contact's address", () => {
     });
     const at = new Date("2026-10-15T12:00:00Z");
     await setShopShoreAlertContact(db, shop.id, {
-      email: shoreEmail,
+      email: toEmail(shoreEmail),
       consentAt: at,
       consentByPersonId: owner.id,
       confirmedAt: at,

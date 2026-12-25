@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   observationStanding,
@@ -8,7 +8,6 @@ import {
 } from "@/db/boarding/boarding-observations";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import { listDepartureInterests } from "@/db/bookings/interests";
 import { departuresOpenToDivers } from "@/db/bookings/open-departures";
@@ -154,7 +153,6 @@ export async function markBookingNoShow(
       .update(bookings)
       .set({
         status: "no_show",
-        offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       })
       .where(and(eq(bookings.id, seat.id), seatHeld))
       .returning({ id: bookings.id });

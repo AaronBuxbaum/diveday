@@ -24,13 +24,12 @@ export async function claimSetupRequestReceipt(
       .from(setupRequests)
       .where(eq(setupRequests.id, id));
     if (request?.status !== "pending") return false;
-    const address = request.email.trim().toLowerCase();
     const [recentAddress] = await tx
       .select({ count: count() })
       .from(setupRequests)
       .where(
         and(
-          eq(sql`lower(trim(${setupRequests.email}))`, address),
+          eq(setupRequests.email, request.email),
           gt(setupRequests.receiptClaimedAt, new Date(at.getTime() - DAY_MS)),
         ),
       );
@@ -71,7 +70,7 @@ export async function readClaimedSetupRequestReceipt(db: DbExecutor, id: string)
     .select({ email: setupRequests.email, locale: setupRequests.locale })
     .from(setupRequests)
     .where(and(eq(setupRequests.id, id), eq(setupRequests.receiptStatus, "claimed")));
-  return row ? { email: row.email.trim().toLowerCase(), locale: row.locale } : null;
+  return row ?? null;
 }
 
 /** No retry, queue, or recovery path can move a terminal result back to pending. */

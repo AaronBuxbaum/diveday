@@ -5,9 +5,12 @@ import {
   verifyRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
 import { reviewPersonIsCurrent } from "./offline-review-identity";
-import { offlineFrontierMatches } from "./offline-roll-call-frontier";
-import { manifestRollCallReads } from "./roll-call-manifest-reads";
-import { recountApplies, recountHasUnknownDay } from "./roll-call-recount";
+import { offlineFrontierMatches, standingFrontier } from "./offline-roll-call-frontier";
+import {
+  manifestRollCallReads,
+  recountApplies,
+  recountHasUnknownDay,
+} from "./roll-call-causal-store";
 
 type Capture = {
   shopId: string;
@@ -71,17 +74,14 @@ export async function validateOfflineRollCallCapture(
         checkpoint,
         meetingDay: proof.meetingDay,
       });
-      const frontier =
-        causal.contexts.get(`seat:${input.bookingId.toLowerCase()}/${checkpoint}`)
-          ?.observedEvidenceIds ?? [];
+      const frontier = standingFrontier(causal, `seat:${input.bookingId}`, checkpoint);
       if (
         !witness ||
         witness.meetingGeneration !== booking.offlineMeetingGeneration ||
         witness.assignmentGeneration !== booking.offlineAssignmentGeneration ||
-        !witness.originalPersonId ||
         witness.originalPersonId !== booking.personId.toLowerCase() ||
         booking.identityUnconfirmedAt !== null ||
-        JSON.stringify([...frontier].sort()) !== JSON.stringify(witness.frontier)
+        JSON.stringify(frontier) !== JSON.stringify(witness.frontier)
       )
         return { ok: false as const };
       liveRecountVerified = true;
@@ -89,7 +89,6 @@ export async function validateOfflineRollCallCapture(
   }
   const token = source === "offline" ? input.rollCallWitness : input.reviewWitness;
   if (!token) return { ok: true as const, witness: null, liveRecountVerified };
-  if (!input.offlineSnapshotId || input.meetingDay === undefined) return { ok: false as const };
   const witness = verifyRollCallWitness(token, {
     shopId: input.shopId,
     tripId: input.tripId,
@@ -106,18 +105,15 @@ export async function validateOfflineRollCallCapture(
   )
     return { ok: false as const };
   if (source === "live" && input.reviewWitness) {
-    const original =
-      input.reviewOriginalSnapshotId && input.reviewOriginalMeetingDay !== undefined
-        ? verifyRollCallWitness(input.reviewOriginalWitness, {
-            shopId: input.shopId,
-            tripId: input.tripId,
-            snapshotId: input.reviewOriginalSnapshotId,
-            subjectKind: "seat",
-            subjectId: input.bookingId,
-            checkpoint,
-            meetingDay: input.reviewOriginalMeetingDay,
-          })
-        : null;
+    const original = verifyRollCallWitness(input.reviewOriginalWitness, {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      snapshotId: input.reviewOriginalSnapshotId,
+      subjectKind: "seat",
+      subjectId: input.bookingId,
+      checkpoint,
+      meetingDay: input.reviewOriginalMeetingDay,
+    });
     if (
       !original?.originalPersonId ||
       original.originalPersonId !== witness.originalPersonId ||
@@ -140,30 +136,30 @@ export async function validateOfflineRollCallCapture(
       tripId: input.tripId,
       subjectId: input.bookingId,
       checkpoint,
-      day: input.meetingDay,
+      day: witness.meetingDay,
     })
   )
     return { ok: false as const };
-  const frontier =
-    causal.contexts.get(`seat:${input.bookingId}/${checkpoint}`)?.observedEvidenceIds ?? [];
-  const observed = new Set((input.observedEvidenceIds ?? []).map((id) => id.toLowerCase()));
+  const frontier = standingFrontier(causal, `seat:${input.bookingId}`, checkpoint);
+  const { observedEvidenceIds = [] } = input;
+  const observed = new Set(observedEvidenceIds.map((id) => id.toLowerCase()));
   const matchingFrontier =
     source === "offline"
       ? await offlineFrontierMatches(tx, {
           shopId: input.shopId,
           tripId: input.tripId,
           checkpoint,
-          meetingDay: input.meetingDay,
+          meetingDay: witness.meetingDay,
           subject: { bookingId: input.bookingId },
-          snapshotId: input.offlineSnapshotId,
+          snapshotId: witness.snapshotId,
           captured: witness.frontier,
           current: frontier,
-          observed: input.observedEvidenceIds ?? [],
+          observed: observedEvidenceIds,
         })
-      : JSON.stringify([...frontier].sort()) === JSON.stringify(witness.frontier) &&
+      : JSON.stringify(frontier) === JSON.stringify(witness.frontier) &&
         witness.frontier.every((id) => observed.has(id)) &&
         observed.size === witness.frontier.length;
-  if (causal.meetingDay !== input.meetingDay || !matchingFrontier) return { ok: false as const };
+  if (causal.meetingDay !== witness.meetingDay || !matchingFrontier) return { ok: false as const };
   return {
     ok: true as const,
     witness,

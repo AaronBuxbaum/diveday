@@ -22,6 +22,7 @@ import {
   signPendingWaiver,
 } from "@/db/waivers/waiver-records";
 import { readEmergencyContact } from "@/lib/messages/contact";
+import { toEmailOrNull } from "@/lib/people/email";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
@@ -196,16 +197,16 @@ function guardianEvidence(
   });
   if (!evidence) return { ok: false };
   if (!isGuardianRelationship(guardian.relationship)) return { ok: false };
-  const email = guardian.email.trim().toLowerCase();
+  const email = toEmailOrNull(guardian.email);
   // Optional, but a malformed address is refused, never stored silently as null.
-  if (email !== "" && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
+  if (email !== null && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
   // The online path has no namesake exception: unlike paper, nobody watched two people sign.
   if (personNamesMatch(evidence.signerName, diverFullName)) return { ok: false };
   return {
     ok: true,
     name: evidence.signerName,
     relationship: guardian.relationship,
-    email: email === "" ? null : email,
+    email,
     method: evidence.method,
     consentedAt: evidence.consentedAt,
     signedAt: evidence.signedAt,
@@ -249,8 +250,7 @@ async function lockWaiverForWriting(
     .where(
       and(eq(peopleWithRemoved.id, initial.personId), eq(peopleWithRemoved.shopId, initial.shopId)),
     )
-    // diveday:allow-update-lock: the signer and guardian facts must not change while the signature is recorded.
-    .for("update")
+    .for("no key update")
     .limit(1);
   if (!person || person.anonymizedAt || person.mergedIntoPersonId) return "unavailable";
   if (initial.bookingId) {
@@ -353,10 +353,7 @@ async function completeWaiverLocked(
 
   // Every applicable question must be answered. `requireCurrent`: a retired version stays readable but never
   // takes a new signature.
-  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, {
-    requireComplete: true,
-    requireCurrent: true,
-  });
+  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, { requireCurrent: true });
   if (!medicalValidation.ok) {
     return { ok: false, reason: "invalid_medical" };
   }

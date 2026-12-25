@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookings, crewMarks, peopleWithRemoved, tripAssignments } from "@/db/schema";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/harness";
@@ -281,4 +282,65 @@ describe("a live crew tap", () => {
     idOf(await crew().send());
     expect((await lastMark())?.captureContext).not.toHaveProperty("liveRecountVerified");
   });
+});
+
+describe("a sentence typed about a crew member", () => {
+  const AFTER = "after_dive_1";
+  const tap = async (status: "boarded" | "not_boarded" | "cleared", note?: string) => {
+    const before = await lastMark();
+    idOf(
+      await crew().send({
+        status,
+        checkpoint: AFTER,
+        note,
+        observedEvidenceIds: before ? [`server:${before.id}`] : [],
+        reconcilesEvidence: status === "cleared",
+      }),
+    );
+    return (await lastMark())?.note;
+  };
+  const LADDER = "Seen at the ladder";
+
+  it("is kept while they stand as not back aboard, and dropped otherwise", async () => {
+    expect(await tap("boarded", LADDER)).toBeNull();
+    await tap("not_boarded");
+    expect(await tap("boarded", LADDER)).toBe(LADDER);
+    expect(await tap("boarded", LADDER)).toBeNull();
+  });
+
+  it("is dropped once the count before it was undone", async () => {
+    await tap("not_boarded");
+    expect(await tap("cleared", LADDER)).toBe(LADDER);
+    expect(await tap("boarded", LADDER)).toBeNull();
+  });
+});
+
+describe("somebody whose earlier count was made for another meeting", () => {
+  it.each(["crew", "diver"] as const)(
+    "needs a fresh count: a saved copy cannot give the %s one",
+    async (kind) => {
+      witnesses(true);
+      const scene = sceneOf(ctx.db, kind);
+      const tap = await witnessed(scene);
+      const subject =
+        kind === "crew"
+          ? { subjectKind: "crew" as const, crewPersonId: boat.crewId }
+          : { bookingId: boat.bookingId };
+      await seedRollCallEvidence(ctx.db, {
+        shopId: boat.shopId,
+        tripId: boat.tripId,
+        recordedByPersonId: boat.ownerId,
+        ...subject,
+        status: "boarded",
+        source: "offline",
+        offlineMeetingGeneration: 41,
+        occurredAt: nowDate(),
+      });
+      expect(await scene.send(tap)).toStrictEqual({ ok: false, reason: "review_required" });
+      expect(await scene.send(await witnessed(scene))).toStrictEqual({
+        ok: false,
+        reason: "review_required",
+      });
+    },
+  );
 });

@@ -1,3 +1,4 @@
+import { toEmail } from "@/lib/people/email";
 import { MIN_PHONE_SEARCH_DIGITS, phoneDigits } from "@/lib/people/person-fields";
 import { normalizePersonName } from "@/lib/people/person-name";
 
@@ -33,7 +34,7 @@ export type DiverDuplicateReason =
  * whose address was typed with different case or spacing on import.
  */
 export function emailMatchKey(email: string | null | undefined): string | null {
-  const key = (email ?? "").trim().toLowerCase();
+  const key = toEmail(email ?? "");
   const at = key.lastIndexOf("@");
   if (at <= 0 || at === key.length - 1) return null;
   return key;

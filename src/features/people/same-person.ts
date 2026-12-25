@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { promptLanguage } from "@/lib/ai/assists/facts";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { toEmailOrNull } from "@/lib/people/email";
 
 /**
  * **dupes**: for a pair the duplicate check is unsure about (one name, and no
@@ -44,7 +45,7 @@ const Read = z.object({
 });
 
 function minimised(record: SamePersonRecord) {
-  const [local, domain] = (record.email ?? "").toLowerCase().split("@");
+  const [local, domain] = (toEmailOrNull(record.email) ?? "").split("@");
   const digits = (record.phone ?? "").replace(/\D/g, "");
   return {
     name: record.fullName,

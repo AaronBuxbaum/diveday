@@ -56,6 +56,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -116,6 +121,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 1
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 1
       }
     }
   },
@@ -176,6 +186,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -236,7 +251,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -296,7 +312,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -356,7 +373,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -413,7 +431,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -470,7 +493,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -527,7 +555,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -632,6 +665,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -692,6 +730,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -752,6 +795,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -812,7 +860,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -872,7 +921,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -932,7 +982,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 1
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 1 }
     }
   },
   {
@@ -989,7 +1040,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -1046,7 +1102,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -1103,7 +1164,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -1229,6 +1295,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -1310,6 +1381,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -1391,6 +1467,11 @@
       "outcome": {
         "src/lib/money/payment-transition.test.ts": 0,
         "src/db/money/payments.cancelled.test.ts": 0
+      },
+      "regression": {
+        "tests": ["src/lib/money/payment-transition.test.ts"],
+        "before": 1,
+        "after": 0
       }
     }
   },
@@ -1472,7 +1553,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -1553,7 +1635,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -1634,7 +1717,8 @@
       "outcome": {
         "src/lib/money/deposits.test.ts": 0,
         "src/db/bookings/bookings/move.unpriced.test.ts": 0
-      }
+      },
+      "regression": { "tests": ["src/lib/money/deposits.test.ts"], "before": 1, "after": 0 }
     }
   },
   {
@@ -1712,7 +1796,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 1 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 1 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 1
+      }
     }
   },
   {
@@ -1790,7 +1879,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {
@@ -1868,7 +1962,12 @@
     ],
     "facts": {
       "changed": ["src/lib/money/payment-marks.ts"],
-      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 }
+      "outcome": { "src/lib/money/payment-marks.over-price.test.ts": 0 },
+      "regression": {
+        "tests": ["src/lib/money/payment-marks.over-price.test.ts"],
+        "before": 1,
+        "after": 0
+      }
     }
   },
   {

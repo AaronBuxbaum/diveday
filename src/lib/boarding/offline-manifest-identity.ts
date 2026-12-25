@@ -151,9 +151,9 @@ export async function claimOfflineManifestSnapshot(
 ): Promise<OfflineManifestPayload | typeof OFFLINE_MANIFEST_STALE_READ | null> {
   const { readAt, ...rest } = payload;
   if (readAt === undefined) return payload;
-  const trip = payload.manifests[0]?.trip;
-  const tripId = trip?.id;
-  if (!tripId) return null;
+  const {
+    manifests: [{ trip }],
+  } = payload;
   if (readAt.coherentSchedule !== true) return null;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
   const controller = new AbortController();
@@ -168,7 +168,7 @@ export async function claimOfflineManifestSnapshot(
         meetingWindows: payload.rollCallMeetingDays ?? [],
       },
     };
-    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(tripId)}/snapshot`, {
+    const response = await fetch(`/api/offline-manifests/${encodeURIComponent(trip.id)}/snapshot`, {
       method: "POST",
       credentials: "same-origin",
       headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "Content-Type": "application/json" },

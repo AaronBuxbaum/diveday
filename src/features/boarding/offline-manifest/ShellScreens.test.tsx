@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Pending } from "@/components/ui/pending";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import {
   OfflineManifestSkeleton,
@@ -148,4 +149,12 @@ describe("OfflineManifestSkeleton", () => {
     expect(container.querySelector("main.boat-mode")).not.toBeNull();
     expect(container.textContent).toBe("");
   });
+});
+
+it("draws the opening shape as three rows, with no words", () => {
+  const { container } = render(<OfflineManifestSkeleton />);
+  expect(container.querySelectorAll(".border-t")).toHaveLength(3);
+  expect(container.querySelector("main")?.textContent?.trim()).toBe(
+    render(<Pending>{null}</Pending>).container.textContent?.trim(),
+  );
 });

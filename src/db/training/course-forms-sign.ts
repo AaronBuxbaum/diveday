@@ -26,6 +26,7 @@ import {
   signingDate,
 } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { deriveLabelKey } from "@/lib/platform/signed-token";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -146,10 +147,7 @@ async function signCourseFormInTransaction(
     if (!enrollment || enrollment.identityHeld) {
       return { ok: false, reason: "unavailable" };
     }
-    // mutation-ok: a lock for concurrent edits; any version it refuses, requiredVersion below refuses with the same reason
-    if (!(await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId))) {
-      return { ok: false, reason: "version_changed" };
-    }
+    await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId);
     // A form lock can block past the bearer expiry or the end of the trip.
     // Re-read time and capability only after every potentially blocking lock.
     const now = input.now ?? nowDate();
@@ -263,20 +261,14 @@ export async function lockCourseFormSeatRows(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!snapshot) return null;
-  let enrollmentTripId: string | null = null;
-  let enrollmentPersonId: string | null = null;
-  if (snapshot.enrollmentId && snapshot.enrollmentId !== bookingId) {
-    const [enrollment] = await tx
-      .select({ tripId: bookings.tripId, personId: bookings.personId })
-      .from(bookings)
-      .where(and(eq(bookings.id, snapshot.enrollmentId), eq(bookings.shopId, shopId)))
-      .limit(1);
-    if (!enrollment) return null;
-    enrollmentTripId = enrollment.tripId;
-    enrollmentPersonId = enrollment.personId;
-  }
+  const enrollments = await tx
+    .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
+    .from(bookings)
+    .where(
+      and(inArray(bookings.id, [snapshot.enrollmentId ?? []].flat()), eq(bookings.shopId, shopId)),
+    );
   const subjectIds = [
-    ...new Set([snapshot.personId, ...(enrollmentPersonId ? [enrollmentPersonId] : [])]),
+    ...new Set([snapshot, ...enrollments].map((booking) => booking.personId)),
   ].sort();
   const subjectRows = await tx
     .select({ id: peopleWithRemoved.id })
@@ -291,16 +283,13 @@ export async function lockCourseFormSeatRows(
     .orderBy(peopleWithRemoved.id)
     .for("no key update");
   if (subjectRows.length !== subjectIds.length) return null;
-  const tripIds = [
-    ...new Set([snapshot.tripId, ...(enrollmentTripId ? [enrollmentTripId] : [])]),
-  ].sort();
-  const tripRows = await tx
+  const tripIds = [...new Set([snapshot, ...enrollments].map((booking) => booking.tripId))].sort();
+  await tx
     .select({ id: tripsWithDeleted.id })
     .from(includingDeleted(tripsWithDeleted))
     .where(and(inArray(tripsWithDeleted.id, tripIds), eq(tripsWithDeleted.shopId, shopId)))
     .orderBy(tripsWithDeleted.id)
     .for("no key update");
-  if (tripRows.length !== tripIds.length) return null; // mutation-ok: bookings_trip_shop_fk keeps both departures there
   const [seat] = await lockSeatRows(
     tx
       .select({
@@ -329,19 +318,22 @@ export async function lockCourseFormSeatRows(
     (!seat.courseId && !seat.enrollmentId)
   )
     return null;
-  if (seat.enrollmentId && seat.enrollmentId !== bookingId) {
-    const [enrollment] = await lockSeatRows(
+  const [before] = enrollments;
+  if (before) {
+    const locked = await lockSeatRows(
       tx
-        .select({ tripId: bookings.tripId, personId: bookings.personId })
+        .select({ id: bookings.id })
         .from(bookings)
-        .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId))),
+        .where(
+          and(
+            eq(bookings.id, before.id),
+            eq(bookings.shopId, shopId),
+            eq(bookings.tripId, before.tripId),
+            eq(bookings.personId, before.personId),
+          ),
+        ),
     );
-    if (
-      !enrollment ||
-      enrollment.tripId !== enrollmentTripId ||
-      enrollment.personId !== enrollmentPersonId
-    )
-      return null;
+    if (locked.length === 0) return null;
   }
   return { enrollmentId: seat.enrollmentId, personId: seat.personId };
 }
@@ -370,21 +362,6 @@ async function lockFormsLinkRows(
       .orderBy(bookingCapabilities.id)
       .for("share");
   }
-  // Name and birth date decide whose consent this is and whether a guardian
-  // must sign, so their live row cannot change before this signature commits.
-  const [person] = await tx
-    .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
-    .where(
-      and(
-        eq(peopleWithRemoved.id, seat.personId),
-        eq(peopleWithRemoved.shopId, shopId),
-        isNull(peopleWithRemoved.deletedAt),
-      ),
-    )
-    .limit(1)
-    .for("share");
-  if (!person) return false;
   // The link that opened the forms: either kind that opens them.
   return lockBookingCapabilityForToken(tx, {
     shopId,
@@ -400,8 +377,8 @@ async function lockCourseFormInputs(
   shopId: string,
   tripId: string,
   formVersionId: string,
-): Promise<boolean> {
-  const [course] = await tx
+): Promise<void> {
+  await tx
     .select({ id: courses.id })
     .from(courses)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.courseId, courses.id))
@@ -415,8 +392,7 @@ async function lockCourseFormInputs(
     )
     .limit(1)
     .for("share", { of: courses });
-  if (!course) return false;
-  const [form] = await tx
+  await tx
     .select({ id: courseForms.id })
     .from(courseForms)
     .innerJoin(courseFormVersions, eq(courseFormVersions.formId, courseForms.id))
@@ -430,7 +406,6 @@ async function lockCourseFormInputs(
     )
     .limit(1)
     .for("share", { of: courseForms });
-  return Boolean(form);
 }
 
 /** After commit: a new record clears a blocker on the course seat and any marked charter. */
@@ -467,17 +442,18 @@ async function insertRecord(
     guardian: GuardianEvidence | null;
   },
 ): Promise<SignCourseFormOutcome> {
-  const [version] = await tx
-    .select()
-    .from(courseFormVersions)
-    .where(
-      and(
-        eq(courseFormVersions.id, input.form.versionId),
-        eq(courseFormVersions.shopId, input.shopId),
+  const version = firstRow(
+    await tx
+      .select()
+      .from(courseFormVersions)
+      .where(
+        and(
+          eq(courseFormVersions.id, input.form.versionId),
+          eq(courseFormVersions.shopId, input.shopId),
+        ),
       ),
-    )
-    .limit(1);
-  if (!version) return { ok: false, reason: "version_changed" };
+    "the course form version being signed",
+  );
   const guardianColumns = input.guardian
     ? {
         guardianName: input.guardian.name,
@@ -525,31 +501,35 @@ async function insertRecord(
       .where(eq(courseFormRecords.id, record.id));
     return { ok: true, recordId: record.id, alreadySigned: false };
   }
-  const [standing] = await tx
-    .select()
-    .from(courseFormRecords)
-    .where(
-      and(
-        eq(courseFormRecords.bookingId, input.enrollment.bookingId),
-        eq(courseFormRecords.formVersionId, version.id),
-        eq(courseFormRecords.shopId, input.shopId),
-      ),
-    )
-    .limit(1)
-    // Locked: the seal check below and the write after it must see one row,
-    // never one an erasure or a merge rewrote in between.
-    .for("update");
-  if (!standing) throw new Error("course form record conflict without a standing row");
+  const standing = firstRow(
+    await tx
+      .select()
+      .from(courseFormRecords)
+      .where(
+        and(
+          eq(courseFormRecords.bookingId, input.enrollment.bookingId),
+          eq(courseFormRecords.formVersionId, version.id),
+          eq(courseFormRecords.shopId, input.shopId),
+        ),
+      )
+      // Locked: the seal check below and the write after it must see one row,
+      // never one an erasure or a merge rewrote in between.
+      .for("update"),
+    "the course form record already signed",
+  );
   // The guardian's half, once, into a record with none. The seal moves only if it verified just before,
   // so an earlier edit is never laundered.
   if (input.guardian && standing.guardianSignedAt === null) {
     const sealHeld = verifyCourseFormIntegrity(standing) === "valid";
-    const [completed] = await tx
-      .update(courseFormRecords)
-      .set(guardianColumns)
-      .where(and(eq(courseFormRecords.id, standing.id), isNull(courseFormRecords.guardianSignedAt)))
-      .returning();
-    if (completed && sealHeld) {
+    const completed = firstRow(
+      await tx
+        .update(courseFormRecords)
+        .set(guardianColumns)
+        .where(eq(courseFormRecords.id, standing.id))
+        .returning(),
+      "the course form record under its lock",
+    );
+    if (sealHeld) {
       await tx
         .update(courseFormRecords)
         .set(courseFormSeal(completed, COURSE_FORM_INTEGRITY_VERSION_SIGNED))
@@ -652,12 +632,14 @@ export async function writePaperCourseForm(
         if (input.guardian.namesakeAttested !== true) {
           return { ok: false, reason: "guardian_name_matches_diver" };
         }
-        co = namesakeAttestationProvider.capture({
-          signerName: input.guardian.name,
-          agreed: true,
-          signedAt: now,
-        });
-        if (!co) return { ok: false, reason: "guardian_invalid" };
+        co = mustExist(
+          namesakeAttestationProvider.capture({
+            signerName: input.guardian.name,
+            agreed: true,
+            signedAt: now,
+          }),
+          "the attested guardian signature",
+        );
       }
       guardian = {
         name: co.signerName,

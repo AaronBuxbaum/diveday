@@ -19,6 +19,7 @@ import {
 } from "@/db/schema/index";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { ERASURE_FAILURE_DETAIL } from "@/lib/money/payments/erasure-failure";
+import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -205,7 +206,7 @@ export async function attemptProcessorErasures(
         shopId: obligation.shopId,
         obligationId: obligation.id,
         // The class, never the message.
-        errorCode: error instanceof Error ? error.name : "unknown_error",
+        errorCode: errorClassToken(error),
       });
     }
   }

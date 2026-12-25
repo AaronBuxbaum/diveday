@@ -1,5 +1,6 @@
 import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import { medicalWarningDays } from "@/lib/waivers/medical-mark";
 
@@ -30,7 +31,7 @@ export function serializeManifests({
   snags,
   resolveJuniorAdvisory,
 }: {
-  manifests: readonly TripManifest[];
+  manifests: Readonly<NonEmptyList<TripManifest>>;
   shop: OfflineManifestShop;
   /** The crew's sentence for a blocker (`crewBlockerText`). */
   resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string;
@@ -43,14 +44,18 @@ export function serializeManifests({
   snags?: OfflineManifestPayload["snags"];
   /** One resolved sentence per depth advisory, for confirmed seats only; never gates. */
   resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string;
-}): OfflineManifestPayload {
+}): OfflineManifestPayload & { rollCallMeetingDay: number } {
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
+  const [
+    {
+      divers: [firstDiver],
+      crew: [firstCrew],
+    },
+  ] = manifests;
   return {
     rollCallMeetingDay:
-      manifests[0]?.divers[0]?.rollCallContext?.meetingDay ??
-      manifests[0]?.crew[0]?.rollCallContext?.meetingDay ??
-      0,
+      firstDiver?.rollCallContext?.meetingDay ?? firstCrew?.rollCallContext?.meetingDay ?? 0,
     shop: savedShop,
     ...(boatSafety ? { boatSafety } : {}),
     ...(snags && snags.items.length > 0 ? { snags } : {}),
@@ -68,7 +73,7 @@ export function serializeManifests({
           : undefined,
       })),
     },
-    manifests: manifests.map(({ completeness: _completeness, ...manifest }) => ({
+    manifests: mapNonEmpty(manifests, ({ completeness: _completeness, ...manifest }) => ({
       ...manifest,
       trip: {
         ...manifest.trip,

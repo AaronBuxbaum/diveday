@@ -7,6 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointShortText, rollCallCheckpointText } from "@/i18n/manifest-labels";
+import type { CheckpointGap } from "@/lib/boarding/checkpoint-gaps";
 import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,
@@ -22,8 +23,53 @@ export function OfflineCheckpointNav(props: ComponentProps<typeof CheckpointQues
 }
 
 function focusOnDraw(line: HTMLParagraphElement | null) {
-  // mutation-ok: jsdom does not scroll, and the alert is in view under the switch it answers
   line?.focus({ preventScroll: true });
+}
+
+function backLabel(t: OfflineTripControls["t"], gapCheckpoint: RollCallCheckpoint) {
+  return t("manifest.checkpointGap.back", { dive: rollCallCheckpointOrdinal(gapCheckpoint) });
+}
+
+function GapQuestion({
+  asked: [opening, gap],
+  view: { checkpoint },
+  controls: { t, setCheckpoint },
+  onStay,
+}: {
+  asked: [RollCallCheckpoint, CheckpointGap];
+  view: OfflineTripView;
+  controls: OfflineTripControls;
+  onStay: () => void;
+}) {
+  return (
+    <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
+      <p
+        key={opening}
+        ref={focusOnDraw}
+        tabIndex={-1}
+        role="alert"
+        className="text-base font-bold text-danger"
+      >
+        {checkpointGapLine(t, gap)}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => (gap.checkpoint === checkpoint ? onStay() : setCheckpoint(gap.checkpoint))}
+          className={buttonClass({ variant: "primary", size: "boat" })}
+        >
+          {backLabel(t, gap.checkpoint)}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCheckpoint(opening)}
+          className={buttonClass({ variant: "secondary", size: "boat" })}
+        >
+          {t("manifest.checkpointGap.openAnyway")}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function CheckpointQuestion({
@@ -37,12 +83,8 @@ function CheckpointQuestion({
   const { manifest, checkpoint, previousGaps } = view;
   const [asking, setAsking] = useState<RollCallCheckpoint | null>(null);
 
-  // mutation-ok: a Map has no entry under null, so the guard only satisfies the type
-  const prompt = asking ? previousGaps.get(asking) : undefined;
+  const asked = [...previousGaps].find(([opening]) => opening === asking);
   const openedGap = previousGaps.get(checkpoint);
-  const backLabel = (gapCheckpoint: RollCallCheckpoint) =>
-    t("manifest.checkpointGap.back", { dive: rollCallCheckpointOrdinal(gapCheckpoint) });
-
   return (
     <>
       {/* The live manifest's control (`boat-segments.ts`). */}
@@ -68,42 +110,9 @@ function CheckpointQuestion({
           </button>
         ))}
       </nav>
-      {
-        // mutation-ok: `prompt` is only ever found for a set `asking`; the check narrows its type
-        asking && prompt ? (
-          <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
-            <p
-              key={asking}
-              ref={focusOnDraw}
-              tabIndex={-1}
-              role="alert"
-              className="text-base font-bold text-danger"
-            >
-              {checkpointGapLine(t, prompt)}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  prompt.checkpoint === checkpoint
-                    ? setAsking(null)
-                    : setCheckpoint(prompt.checkpoint)
-                }
-                className={buttonClass({ variant: "primary", size: "boat" })}
-              >
-                {backLabel(prompt.checkpoint)}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCheckpoint(asking)}
-                className={buttonClass({ variant: "secondary", size: "boat" })}
-              >
-                {t("manifest.checkpointGap.openAnyway")}
-              </button>
-            </div>
-          </div>
-        ) : null
-      }
+      {asked ? (
+        <GapQuestion asked={asked} view={view} controls={controls} onStay={() => setAsking(null)} />
+      ) : null}
       {/* Said on the checkpoint it leads to, so the warning holds after "Open anyway". */}
       {openedGap ? (
         <p className="mt-3 text-base font-bold text-danger">
@@ -113,7 +122,7 @@ function CheckpointQuestion({
             onClick={() => setCheckpoint(openedGap.checkpoint)}
             className="underline underline-offset-2"
           >
-            {backLabel(openedGap.checkpoint)}
+            {backLabel(t, openedGap.checkpoint)}
           </button>
         </p>
       ) : null}

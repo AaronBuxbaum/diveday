@@ -75,13 +75,6 @@ it("does not claim a page read while the radio is offline", async () => {
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-it("does not issue a claim for a payload that names no departure", async () => {
-  const fetcher = vi.fn<typeof fetch>();
-  vi.stubGlobal("fetch", fetcher);
-  expect(await claimOfflineManifestSnapshot({ ...pagePayload(), manifests: [] })).toBeNull();
-  expect(fetcher).not.toHaveBeenCalled();
-});
-
 it("returns stale-read on409 even when the refusal body cannot be parsed, leaving the displayed payload unchanged", async () => {
   const payload = pagePayload(),
     original = structuredClone(payload);

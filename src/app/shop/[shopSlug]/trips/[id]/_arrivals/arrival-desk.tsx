@@ -1,8 +1,4 @@
-import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { SubmitButton } from "@/components/SubmitButton";
-import { buttonClass } from "@/components/ui/button";
 import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
@@ -17,7 +13,6 @@ import {
 import { noShowSalvage } from "@/features/boarding/no-show";
 import { partyLeadBookingIds } from "@/features/boarding/turn-away";
 import { foundItemsText, openLostItemsByPerson } from "@/features/day/lost-items";
-import { presenceText } from "@/i18n/presence-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   welcomeCueText,
@@ -25,29 +20,13 @@ import {
   welcomeDockLineUnchecked,
 } from "@/i18n/welcome-cue-labels";
 import { isNoShowAtCounter } from "@/lib/boarding/check-in";
-import { type NoShowClaim, noShowClaim, noShowGate } from "@/lib/boarding/no-show";
-import { turnAwayOffer } from "@/lib/boarding/turn-away";
 import { welcomeCueFor } from "@/lib/day/welcome-cue";
-import { paperPassPath } from "@/lib/platform/print-sheets";
-import { formatTime, formatWeekdayTime } from "@/lib/time/format";
+import { formatTime } from "@/lib/time/format";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
-import { GuestActionDismiss } from "../_components/guest-actions";
 import type { RosterArrival } from "../_components/RosterSection";
 import type { ArrivalAct } from "../_components/roster-model";
-import { ArrivalTap } from "./ArrivalTap";
-import {
-  checkInAction,
-  markNoShowAction,
-  offerAnotherDayAction,
-  turnAwayAction,
-  undoCheckInAction,
-  undoNoShowAction,
-} from "./actions";
 import { CounterInstrument } from "./CounterInstrument";
-import { NoShowConfirm, NoShowSalvage } from "./NoShowScript";
-import { RowActionForm } from "./RowActionForm";
-import { noShowSalvageCopy } from "./salvage-copy";
-import { TurnAwayForm } from "./TurnAwayForm";
+import { type DeskReading, type ReleasedSeats, seatAtDesk } from "./seat-at-desk";
 
 /** What the Trip page adds while a departure's arrivals are open. */
 export type ArrivalDesk = {
@@ -70,39 +49,65 @@ async function observedSeatIds(db: AppDb, shopId: string, tripId: string): Promi
   return new Set((observations.get(tripId) ?? []).map((row) => row.bookingId));
 }
 
-/** A released seat's one act: "They're here", until the desk has said it. */
-function releasedSeatControl({
-  row,
-  observedHere,
-  turnedAwayAfterStart,
-  undoNoShow,
-  t,
-}: {
-  row: { bookingId: string; personName: string };
-  observedHere: ReadonlySet<string>;
-  turnedAwayAfterStart: boolean;
-  undoNoShow: (formData: FormData) => Promise<void>;
-  t: StaffTranslator;
-}): ReactNode {
-  if (observedHere.has(row.bookingId)) {
-    return (
-      <p className="text-sm font-medium text-warning-strong">{t("checkIn.noShow.hereWaiting")}</p>
-    );
-  }
-  if (turnedAwayAfterStart) return null;
-  return (
-    <RowActionForm action={undoNoShow} sendFailedLabel={t("checkIn.sendFailedButton")}>
-      <input type="hidden" name="bookingId" value={row.bookingId} />
-      {/* One key per drawn tap: a resend of this form is the same observation. */}
-      <input type="hidden" name="observationKey" value={randomUUID()} />
-      <SubmitButton
-        pendingLabel={t("checkIn.noShow.undoing")}
-        ariaLabel={t("checkIn.noShow.undoAriaLabel", { name: row.personName })}
-        className={buttonClass({ variant: "ghost", size: "sm" })}
-      >
-        {t("checkIn.noShow.undo")}
-      </SubmitButton>
-    </RowActionForm>
+async function readReleasedSeats(
+  db: AppDb,
+  shopId: string,
+  { tripId, now }: DeskReading,
+  rows: readonly CheckInQueueRow[],
+): Promise<Omit<ReleasedSeats, "observedHere">> {
+  const salvage = await noShowSalvage(db, {
+    shopId,
+    tripId,
+    personIds: rows.filter(isNoShowAtCounter).map((row) => row.personId),
+    now,
+  });
+  const partyLeads = await partyLeadBookingIds(
+    db,
+    shopId,
+    rows.filter(isTurnedAwayAtCounter).map((row) => row.bookingId),
+  );
+  return { salvage, partyLeads };
+}
+
+/**
+ * **The welcome word, at the counter**, by booking id: the same consented cue the manifest wears
+ * under a name and Today's "Say hello" row names. `welcomeCueFor` answers nothing without the
+ * diver's own consent stamp, and nothing an hour after the boat is home.
+ *
+ * Under a first-timer's cue, the dock line: the name to say and the card they hold, from one
+ * certification read for only the consented first-timers on this boat.
+ */
+async function welcomeLines(
+  db: AppDb,
+  shopId: string,
+  { now, locale, t }: DeskReading,
+  rows: readonly CheckInQueueRow[],
+  welcomeInputs: Awaited<ReturnType<typeof welcomeCueInputsByBooking>>,
+) {
+  const cued = rows.flatMap((row) => {
+    if (row.bookingStatus === "no_show") return [];
+    const inputs = welcomeInputs.get(row.bookingId);
+    const cue = inputs ? welcomeCueFor({ ...inputs, tripEndsAt: row.endsAt, now }) : null;
+    return inputs && cue ? [{ row, cue, hello: inputs.hello }] : [];
+  });
+  const cards = await listCertificationSummaries(
+    db,
+    shopId,
+    cued.filter(({ cue }) => cue.kind === "first_trip").map(({ row }) => row.personId),
+  );
+  return new Map<string, ReactNode>(
+    cued.map(({ row, cue, hello }) => [
+      row.bookingId,
+      <WelcomeLine
+        key="welcome"
+        cue={cue}
+        personName={row.personName}
+        certification={cards.get(row.personId) ?? null}
+        hello={hello}
+        locale={locale}
+        t={t}
+      />,
+    ]),
   );
 }
 
@@ -139,287 +144,37 @@ function WelcomeLine({
   );
 }
 
+function LateLine({ at, desk }: { at: Date; desk: DeskReading }) {
+  return (
+    <p className="mt-1 text-sm font-medium text-warning-strong">
+      {desk.t("checkIn.row.runningLate", { time: formatTime(at, desk.locale, desk.timeZone) })}
+    </p>
+  );
+}
+
 /**
  * **The desk, composed for the Trip page**: what the roster does not already have — the count, the
  * check-in tap and its undo, "Not here", the released seat's next step and the paper pass.
  */
-// length-ok: over the limit when the rule was set
 export async function buildArrivalDesk({
   db,
   shopId,
-  shopSlug,
-  tripId,
   trip,
-  now,
-  locale,
-  timeZone,
-  t,
+  ...desk
 }: {
   db: AppDb;
   shopId: string;
-  shopSlug: string;
-  tripId: string;
   trip: { status: string; startsAt: Date };
-  now: Date;
-  locale: string;
-  timeZone: string;
-  t: StaffTranslator;
-}): Promise<ArrivalDesk | null> {
+} & DeskReading): Promise<ArrivalDesk | null> {
+  const { tripId, now, t } = desk;
   if (!deskIsOpen(trip, now)) return null;
   const [rows, welcomeInputs, observedHere] = await Promise.all([
     listCheckInQueue(db, shopId, { now, tripId }),
     welcomeCueInputsByBooking(db, shopId, tripId, now),
     observedSeatIds(db, shopId, tripId),
   ]);
-
-  const checkIn = checkInAction.bind(null, tripId);
-  const undo = undoCheckInAction.bind(null, tripId);
-  const markNoShow = markNoShowAction.bind(null, tripId);
-  const undoNoShow = undoNoShowAction.bind(null, tripId);
-  const offerAnotherDay = offerAnotherDayAction.bind(null, tripId);
-  const turnAway = turnAwayAction.bind(null, tripId);
-
-  const turnAwayFor = (row: CheckInQueueRow) => turnAwayAct({ row, now, t, action: turnAway });
-
-  // **"Not here" opens when the boat leaves without them**, and says something different once it is
-  // gone.
-  const noShowClaimFor = (row: CheckInQueueRow): NoShowClaim | null =>
-    noShowGate({
-      bookingStatus: row.bookingStatus,
-      onTheWater: row.onTheWater,
-      tripStatus: "scheduled",
-      startsAt: row.startsAt,
-      now,
-    }) === "eligible"
-      ? noShowClaim({ startsAt: row.startsAt, now })
-      : null;
-
-  // One salvage read for every released seat, and none when the boat holds none: the board is read
-  // once, and the days offered to each are the ones *that* diver could book (layer 8).
-  const salvageFor = await noShowSalvage(db, {
-    shopId,
-    tripId,
-    personIds: rows.filter(isNoShowAtCounter).map((row) => row.personId),
-    now,
-  });
-  // A party's lead cannot be moved (`moveBooking`'s `leads_party`), so a
-  // turned-away lead's one money door is Remove (dde-3 #7).
-  const partyLeads = await partyLeadBookingIds(
-    db,
-    shopId,
-    rows.filter(isTurnedAwayAtCounter).map((row) => row.bookingId),
-  );
-
-  const controls = new Map<string, ReactNode>();
-  const below = new Map<string, ReactNode>();
-  const stack = (bookingId: string, line: ReactNode, place: "above" | "under") => {
-    const existing = below.get(bookingId);
-    const [first, second] = place === "above" ? [line, existing] : [existing, line];
-    below.set(
-      bookingId,
-      existing ? (
-        <>
-          {first}
-          {second}
-        </>
-      ) : (
-        line
-      ),
-    );
-  };
-  const acts = new Map<string, ArrivalAct[]>();
-  const act = (bookingId: string, entry: ArrivalAct) =>
-    acts.set(bookingId, [...(acts.get(bookingId) ?? []), entry]);
-  for (const row of rows) {
-    const ready = row.readiness.status === "ready";
-    if (row.bookingStatus === "no_show") {
-      // A diver the desk turned away was seen ashore: from the boat's start
-      // their seat neither comes back nor moves (`undoBookingNoShow`'s
-      // `turned_away_departed`, `moveBooking`'s `departed`; dde-3 #2, #4+#5).
-      const turnedAwayAfterStart =
-        row.turnedAwayAt !== null && now.getTime() >= row.startsAt.getTime();
-      // **The released seat, and what to do with it.** The group says "Not here"; the row's one act
-      // is walking it back for the diver who turns up as the lines come off.
-      const released = releasedSeatControl({
-        row,
-        observedHere,
-        turnedAwayAfterStart,
-        undoNoShow,
-        t,
-      });
-      if (released) controls.set(row.bookingId, released);
-      // **Turned away says so, in its own words** (H-20261015-who-may-turn-someone): the desk saw
-      // this diver and refused them, which is not "did not arrive".
-      const turnedAway = isTurnedAwayAtCounter(row) ? (
-        <p key="turned-away" className="mt-1 text-sm font-medium text-foreground">
-          {t("checkIn.turnAway.line", { reason: row.turnedAwayReason ?? "unstated" })}
-        </p>
-      ) : null;
-      const salvage = salvageFor.get(row.personId);
-      const panel = salvage ? (
-        <NoShowSalvage
-          key="salvage"
-          offerAction={offerAnotherDay}
-          copy={noShowSalvageCopy({
-            t,
-            offer: salvage,
-            shopSlug,
-            tripId,
-            diver: { id: row.personId, name: row.personName, bookingId: row.bookingId },
-            formatWhen: (startsAt) => formatWeekdayTime(startsAt, locale, timeZone),
-            turnedAway: turnedAway !== null,
-            moveClosed: turnedAwayAfterStart || partyLeads.has(row.bookingId),
-          })}
-        />
-      ) : null;
-      if (turnedAway || panel) {
-        below.set(
-          row.bookingId,
-          <>
-            {turnedAway}
-            {panel}
-          </>,
-        );
-      }
-      continue;
-    }
-    if (row.checkedIn) {
-      // **Undo on every arrived row, blocked or not**: a diver who went blocked after arriving
-      // still has to be walked back, and taking a state away can never add risk.
-      controls.set(
-        row.bookingId,
-        <ArrivalTap
-          action={undo}
-          bookingId={row.bookingId}
-          checkedIn
-          label={presenceText(t, "arrived")}
-          pendingLabel={t("words.busy.undoing")}
-          ariaLabel={t("checkIn.undoAriaLabel", { name: row.personName })}
-          sendFailedLabel={t("checkIn.sendFailed")}
-        />,
-      );
-      // **The paper pass, on the arrived and cleared row and nowhere else**: for the diver at the desk with no phone, the moment just after their
-      // name is ticked.
-      if (ready) {
-        below.set(
-          row.bookingId,
-          <Link
-            href={paperPassPath(shopSlug, tripId, row.bookingId)}
-            className={buttonClass({ variant: "link", size: "sm", flush: true })}
-          >
-            {t("print.counter.passDoor")}
-          </Link>,
-        );
-      } else {
-        // A diver who arrived and has since gone blocked can still be sent
-        // home, until the boat leaves with them.
-        placeTurnAway(turnAwayFor(row), row.bookingId, act);
-      }
-      continue;
-    }
-    // Readiness is the gate: a tap beside the reasons would be an act the server refuses.
-    if (ready) {
-      controls.set(
-        row.bookingId,
-        <ArrivalTap
-          action={checkIn}
-          bookingId={row.bookingId}
-          checkedIn={false}
-          label={t("checkIn.checkInButton")}
-          pendingLabel={t("checkIn.checkingIn")}
-          ariaLabel={t("checkIn.checkInAriaLabel", { name: row.personName })}
-          sendFailedLabel={t("checkIn.sendFailed")}
-        />,
-      );
-    }
-    const claim = noShowClaimFor(row);
-    if (claim) {
-      // **"Not here" on a blocked row too**: the diver who never signed is the commonest no-show,
-      // and a door that opened only once the release was on file would invite somebody to record a
-      // release for a person who is not there just to free the seat.
-      const copy = {
-        door: t("checkIn.noShow.door"),
-        consequence:
-          claim === "did_not_dive"
-            ? t("checkIn.noShow.sailedConsequence")
-            : t("checkIn.noShow.consequence"),
-        confirm: t("checkIn.noShow.confirm"),
-        confirming: t("checkIn.noShow.confirming"),
-        confirmAriaLabel: t("checkIn.noShow.confirmAriaLabel", { name: row.personName }),
-        sendFailed: t("checkIn.sendFailedButton"),
-      };
-      act(row.bookingId, {
-        key: "not-here",
-        label: copy.door,
-        sheet: (
-          <NoShowConfirm
-            action={markNoShow}
-            bookingId={row.bookingId}
-            copy={copy}
-            dismiss={<GuestActionDismiss>{t("words.dismiss.neverMind")}</GuestActionDismiss>}
-          />
-        ),
-      });
-    }
-    // A blocked guest may be turned away, after "Not here" on the opened guest.
-    placeTurnAway(ready ? null : turnAwayFor(row), row.bookingId, act);
-  }
-
-  // **"Running late, said 7:42"**: the diver's own word, on a seat still to arrive, ahead of
-  // everything else under the name — it is the answer to the question the desk is asking about that
-  // row.
-  for (const row of rows) {
-    if (!row.runningLateAt) continue;
-    const line = (
-      <p key="late" className="mt-1 text-sm font-medium text-warning-strong">
-        {t("checkIn.row.runningLate", {
-          time: formatTime(row.runningLateAt, locale, timeZone),
-        })}
-      </p>
-    );
-    stack(row.bookingId, line, "above");
-  }
-
-  // **The welcome word, at the counter**: the
-  // same consented cue the manifest wears under a name and Today's "Say hello"
-  // row names, on the row the desk is looking at when the diver walks up.
-  // `welcomeCueFor` answers nothing without the diver's own consent stamp, and
-  // nothing an hour after the boat is home. What a diver said they came for
-  // stays a count (D12): it names nobody, which is what lets it be asked.
-  //
-  // Under a first-timer's cue, the dock line:
-  // the name to say and the card they hold. One certification read, and only
-  // for the consented first-timers on this boat, which on most mornings is
-  // nobody and no query.
-  const cues = new Map(
-    rows.flatMap((row) => {
-      if (row.bookingStatus === "no_show") return [];
-      const inputs = welcomeInputs.get(row.bookingId);
-      const cue = inputs ? welcomeCueFor({ ...inputs, tripEndsAt: row.endsAt, now }) : null;
-      return cue ? [[row.bookingId, cue] as const] : [];
-    }),
-  );
-  const firstTimerIds = rows
-    .filter((row) => cues.get(row.bookingId)?.kind === "first_trip")
-    .map((row) => row.personId);
-  const cards = await listCertificationSummaries(db, shopId, firstTimerIds);
-  for (const row of rows) {
-    const cue = cues.get(row.bookingId);
-    if (!cue) continue;
-    const line = (
-      <WelcomeLine
-        key="welcome"
-        cue={cue}
-        personName={row.personName}
-        certification={cards.get(row.personId) ?? null}
-        hello={welcomeInputs.get(row.bookingId)?.hello ?? null}
-        locale={locale}
-        t={t}
-      />
-    );
-    stack(row.bookingId, line, "above");
-  }
-
+  const released = { observedHere, ...(await readReleasedSeats(db, shopId, desk, rows)) };
+  const welcome = await welcomeLines(db, shopId, desk, rows, welcomeInputs);
   // **Something of theirs is in lost and found**: the crew wrote it down against their seat on an
   // earlier boat, and today they are at the counter.
   const found = await openLostItemsByPerson(
@@ -427,15 +182,30 @@ export async function buildArrivalDesk({
     shopId,
     rows.map((row) => row.personId),
   );
+
+  const controls = new Map<string, ReactNode>();
+  const below = new Map<string, ReactNode>();
+  const acts = new Map<string, ArrivalAct[]>();
   for (const row of rows) {
-    const items = found.get(row.personId);
-    if (!items || items.length === 0) continue;
-    const line = (
-      <p key="found" className="mt-1 text-sm" data-testid="found-item-line">
-        {foundItemsText(t, items)}
-      </p>
+    const seat = seatAtDesk(row, desk, released);
+    if (seat.control) controls.set(row.bookingId, seat.control);
+    if (seat.acts?.length) acts.set(row.bookingId, seat.acts);
+    const items = found.get(row.personId) ?? [];
+    const hello = welcome.get(row.bookingId);
+    if (!hello && !row.runningLateAt && !seat.below && items.length === 0) continue;
+    below.set(
+      row.bookingId,
+      <>
+        {hello}
+        {row.runningLateAt ? <LateLine at={row.runningLateAt} desk={desk} /> : null}
+        {seat.below}
+        {items.length > 0 ? (
+          <p className="mt-1 text-sm" data-testid="found-item-line">
+            {foundItemsText(t, items)}
+          </p>
+        ) : null}
+      </>,
     );
-    stack(row.bookingId, line, "under");
   }
 
   // **The bar** reads off one tally (`src/lib/boarding/check-in.ts`), so nobody has to subtract.
@@ -456,68 +226,4 @@ export async function buildArrivalDesk({
   const boarded = new Set(rows.filter((row) => row.boarded).map((row) => row.bookingId));
 
   return { arrival: { instrument, controls, below, acts, boarded } };
-}
-
-/**
- * **"Turned away" on a blocked row, before the boat leaves too** (H-20261015-who-may-turn-someone:
- * any active staff, blocked rows only).
- */
-function turnAwayAct({
-  row,
-  now,
-  t,
-  action,
-}: {
-  row: CheckInQueueRow;
-  now: Date;
-  t: StaffTranslator;
-  action: (formData: FormData) => Promise<void>;
-}): ArrivalAct | null {
-  const reasons = turnAwayOffer({
-    bookingStatus: row.bookingStatus,
-    checkedIn: row.checkedIn,
-    onTheWater: row.onTheWater,
-    tripStatus: "scheduled",
-    startsAt: row.startsAt,
-    now,
-    readiness: row.readiness,
-  });
-  if (reasons.length === 0) return null;
-  const words = reasons.map((reason) => ({
-    value: reason,
-    label: t(`checkIn.turnAway.reason.${reason}`),
-  }));
-  const copy = {
-    legend: t("checkIn.turnAway.legend"),
-    consequence: t("checkIn.turnAway.consequence"),
-    confirm: t("checkIn.turnAway.confirm"),
-    confirming: t("words.busy.recording"),
-    confirmAriaLabel: t("checkIn.turnAway.confirmAriaLabel", { name: row.personName }),
-    sendFailed: t("checkIn.sendFailedButton"),
-  };
-  return {
-    key: "turn-away",
-    label: t("checkIn.turnAway.door"),
-    sheet: (
-      <TurnAwayForm
-        action={action}
-        bookingId={row.bookingId}
-        reasons={words}
-        copy={copy}
-        dismiss={<GuestActionDismiss>{t("words.dismiss.neverMind")}</GuestActionDismiss>}
-      />
-    ),
-  };
-}
-
-/**
- * Turn away is a rare act, so it waits on the opened guest's More menu beside
- * "Not here" (ADR 20261117-trip-page-clock).
- */
-function placeTurnAway(
-  turnAway: ArrivalAct | null,
-  bookingId: string,
-  act: (bookingId: string, entry: ArrivalAct) => void,
-) {
-  if (turnAway) act(bookingId, turnAway);
 }

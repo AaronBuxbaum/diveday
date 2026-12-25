@@ -8,7 +8,9 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { type NotificationProvider, publicAppUrl } from "@/lib/messages/notifications";
+import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { joinWaiverOwed } from "./join-waiver-owed";
 import type { IssueAndDeliverWaiverResult } from "./waiver-delivery";
@@ -134,11 +136,11 @@ export async function settleJoinWaiverDelivery(
       )
       .limit(1);
     if (!record) return;
+    const { channel = "email" } = input;
     await recordWaiverDelivery(tx, {
       shopId: input.shopId,
       waiverRecordId: input.step.waiverRecordId,
-      // mutation-ok: channel is "email", "sms" or undefined, never an empty string, so ?? and || agree
-      channel: input.channel ?? "email",
+      channel,
       delivery: { status: "sent", providerMessageId: input.confirmationProviderMessageId },
       now: input.now,
     });
@@ -172,16 +174,19 @@ async function signStepForResend(
       blocker.code === "waiver_pending",
   );
   if (!owed) return null;
-  const [seat] = await db
-    .select({
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      personId: bookings.personId,
-      tripId: bookings.tripId,
-    })
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-    .limit(1);
-  if (!seat || seat.identityUnconfirmedAt) return null;
+  const seat = firstRow(
+    await db
+      .select({
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        personId: bookings.personId,
+        tripId: bookings.tripId,
+      })
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
+      .limit(1),
+    "the seat whose confirmation goes again",
+  );
+  if (seat.identityUnconfirmedAt) return null;
   return openSignStep(db, { shopId, bookingId, personId: seat.personId, tripId: seat.tripId });
 }
 
@@ -195,7 +200,7 @@ export async function resendConfirmationWithWaiver(
   const step = await signStepForResend(db, shopId, bookingId).catch((error: unknown) => {
     log("booking.resend_waiver_link_failed", "error", {
       bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     return null;
   });
@@ -233,7 +238,7 @@ export async function confirmClaimedSeat(
   const step = await signStepForResend(db, shopId, bookingId).catch((error: unknown) => {
     log("seat_claim.sign_step_failed", "error", {
       bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     return null;
   });

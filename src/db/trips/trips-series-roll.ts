@@ -66,6 +66,7 @@ export type SeriesSweepResult = {
 const SERIES_SWEEP_LIMIT = 500;
 
 /** The nightly pass behind `/api/cron/trip-series`; `docs/engineering/code-notes/db-trips-trips-series.md`. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function rollAllSeriesForward(
   db: AppDb,
   now: Date = nowDate(),

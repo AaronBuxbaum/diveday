@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { seedCausalRollCallConflict } from "@/test/shop-facts/causal-roll-call-conflict";
-import { manifestRollCallReads } from "./roll-call-manifest-reads";
+import { manifestRollCallReads } from "./roll-call-causal-store";
 
 const ctx = fileScopedShopContext();
 

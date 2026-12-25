@@ -1,14 +1,17 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { recordSeatChange } from "@/db/platform/operations";
 import { listUnfinished } from "@/db/platform/unfinished";
+import { bookings } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
-import { nowMs } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
 import {
@@ -17,6 +20,7 @@ import {
   refundCancelledSeat,
   refundOwedCancellationByCard,
 } from "./owed-cancellation-refunds";
+import { recordStripeRefundFailure } from "./refund-failures";
 
 const ctx = fileScopedShopContext();
 const PRICE = 15_000;
@@ -275,5 +279,92 @@ describe("money a diver's own cancel left owed", () => {
     const otherShopId = crypto.randomUUID();
     expect(await clearCancellationRefundOwed(db, { shopId: otherShopId, bookingId })).toBe(false);
     expect(await owed(shopId)).toHaveLength(1);
+  });
+});
+
+describe("a cancelled seat's card refund that Stripe reports failed days later", () => {
+  async function refundedThenFailed(by: "diver" | "shop" = "diver") {
+    const seat = await cancelledSeat("card");
+    const { db, shopId, bookingId, insideWindow } = seat;
+    const outcome = await refundCancelledSeat(
+      db,
+      { shopId, bookingId, by, now: insideWindow },
+      checkout({ status: "refunded", refundId: "re_late" }),
+    );
+    expect(outcome.status).toBe("refunded");
+    expect(await owed(shopId)).toEqual([]);
+    return seat;
+  }
+
+  const stripeSaysItFailed = async () => {
+    const outcome = await recordStripeRefundFailure(
+      ctx.db,
+      {
+        stripeAccountId: "acct_owed",
+        paymentIntentId: "pi_owed",
+        refund: {
+          id: "re_late",
+          amountCents: PRICE,
+          currency: "usd",
+          status: "failed",
+          failureReason: "expired_or_canceled_card",
+        },
+        occurredAt: nowDate(),
+      },
+      { findSource: async () => ({ status: "checkout_session", stripeSessionId: "cs_owed" }) },
+    );
+    return outcome.status;
+  };
+
+  it("lists the seat as owed, and a new card refund clears it", async () => {
+    const { db, shopId, bookingId } = await refundedThenFailed();
+    expect(await stripeSaysItFailed()).toBe("reversed");
+    expect(await owed(shopId)).toMatchObject([
+      {
+        bookingId,
+        amountCents: PRICE,
+        byCard: true,
+        reason: "refund_failed",
+        cancelledBy: "diver",
+      },
+    ]);
+
+    const again = await refundOwedCancellationByCard(
+      db,
+      { shopId, bookingId },
+      checkout({ status: "refunded", refundId: "re_again" }),
+    );
+    expect(again.status).toBe("refunded");
+    expect(await owed(shopId)).toEqual([]);
+    expect(await stripeSaysItFailed()).toBe("already_recorded");
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("says the shop cancelled when staff took the diver off", async () => {
+    const { db, shopId, bookingId } = await refundedThenFailed("shop");
+    const [staff] = await listStaff(db, shopId);
+    const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
+    if (!staff || !seat) throw new Error("demo staff or seat missing");
+    await recordSeatChange(db, {
+      shopId,
+      tripId: seat.tripId,
+      bookingId,
+      actorPersonId: staff.person.id,
+      code: "booking_removed",
+    });
+    await stripeSaysItFailed();
+    expect(await owed(shopId)).toMatchObject([{ bookingId, cancelledBy: "shop" }]);
+  });
+
+  it("owes nothing on a seat that is back on the boat", async () => {
+    const { db, shopId, bookingId } = await refundedThenFailed();
+    expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
+    expect(await stripeSaysItFailed()).toBe("reversed");
+    expect(await getBookingPayment(db, shopId, bookingId)).toMatchObject({
+      status: "paid",
+      amountCents: PRICE,
+    });
+    const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
+    expect(seat?.cancellationRefundOwedReason).toBeNull();
   });
 });

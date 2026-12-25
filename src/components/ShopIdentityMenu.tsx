@@ -8,6 +8,7 @@ import { type LanguageChoice, LanguageChoices } from "@/components/LanguageChoic
 import { GroupLabel } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER, menuRowClass } from "@/components/ui/menu";
+import { RawImage } from "@/components/ui/RawImage";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 import { isBoatModeOn, setBoatMode } from "@/lib/platform/boat-mode";
@@ -160,8 +161,7 @@ export function ShopIdentityMenu({
       >
         {logoUrl ? (
           <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-surface transition-transform hover:rotate-6">
-            {/* biome-ignore lint/performance/noImgElement: dynamic user-uploaded logo */}
-            <img src={logoUrl} alt="" className="size-full object-cover" />
+            <RawImage src={logoUrl} alt="" className="size-full object-cover" />
           </span>
         ) : (
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-xs font-bold uppercase tracking-wider text-primary-foreground transition-transform hover:rotate-6">

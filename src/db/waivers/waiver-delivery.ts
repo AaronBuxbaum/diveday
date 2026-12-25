@@ -134,7 +134,6 @@ export async function textWaiverLink(
     locale: string;
     completionUrl: string;
     providers?: CourtesyProviders;
-    signal?: AbortSignal;
     /** The course-forms text rather than the release's (ADR 20261008-course-forms). */
     courseForms?: boolean;
   },
@@ -150,7 +149,7 @@ export async function textWaiverLink(
       locale: input.locale,
     },
     providers,
-    { signal: input.signal ?? notificationProviderSignal() },
+    { signal: notificationProviderSignal() },
   );
   if (delivery.status === "sent") {
     return { delivery: "sent", providerMessageId: delivery.providerMessageId };

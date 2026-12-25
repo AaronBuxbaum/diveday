@@ -664,8 +664,7 @@ export const test = base.extend<
 
   // Playwright reads fixture dependencies from the first argument's pattern, so it stays an object pattern.
   workerBaseURL: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring pattern.
-    async ({}, use, workerInfo) => {
+    async ({ playwright: _ }, use, workerInfo) => {
       await use(e2eBaseURL(workerInfo.parallelIndex));
     },
     { scope: "worker" },

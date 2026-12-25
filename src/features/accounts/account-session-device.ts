@@ -22,8 +22,7 @@ export function sessionUserAgentDetails(userAgent: string | null | undefined) {
  * is untrusted and may be malformed or enormous; an unknown value stays unknown.
  */
 export function sessionDeviceLabel(userAgent: string | null | undefined): SessionDeviceLabel {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: reject user-agent header control characters before displaying a device label.
-  if (!userAgent || userAgent.length > 512 || /[\u0000-\u001f\u007f]/.test(userAgent)) {
+  if (!userAgent || userAgent.length > 512 || /\p{Cc}/u.test(userAgent)) {
     return { browser: null, os: null };
   }
 

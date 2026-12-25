@@ -7,6 +7,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { childElements, onlyDrawn } from "@/test/element-of";
 import { elementsOf } from "@/test/server-tree";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
+import { DeckDetails } from "./_components/DeckDetails";
 import { DeckRollCall } from "./_components/DeckRollCall";
 import { ManifestPaper } from "./_components/ManifestPaper";
 import {
@@ -44,14 +45,17 @@ async function drawnManifest() {
     view: deck.props.view,
     deck,
     sheet: expand(paper, new Set([BoatTabPaper, ManifestPaper])),
-    drawn: expand(page, new Set([BoatTabPaper, ManifestPaper, PrintedBoatPaper])),
+    drawn: expand(page, new Set([DeckDetails, BoatTabPaper, ManifestPaper, PrintedBoatPaper])),
   };
 }
 
 describe("the manifest's emergency reference", () => {
   it("is available in Deck Details and on paper", async () => {
     const { view, deck, sheet, drawn } = await drawnManifest();
-    const onDeck = elementsOf(deck.props.details, EmergencyReferenceCard);
+    const onDeck = elementsOf(
+      expand(deck.props.details, new Set([DeckDetails])),
+      EmergencyReferenceCard,
+    );
     expect(onDeck).toHaveLength(1);
     const printed = elementsOf(sheet, PrintedBoatPaper);
     expect(printed).toHaveLength(1);

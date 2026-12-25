@@ -4,10 +4,11 @@ import { useState } from "react";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { DateField, Field } from "@/components/ui/form";
 import type { ExecutedDive } from "@/db/schema";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { INLINE_SUMMARY } from "../../_components/trip-ink";
-import type { ExecutedDiveLabels } from "./ExecutedDiveLog";
+import { EXECUTED_DIVE_REFUSAL_KEYS } from "./executed-dive-refusals";
 
 function dateTimeValue(value: Date | null, timeZone: string) {
   if (!value) return "";
@@ -23,7 +24,6 @@ export function DiveTimeFields({
   tripDate,
   tripStartTime,
   multiDay,
-  labels,
   timesError,
 }: {
   row: ExecutedDive | undefined;
@@ -31,9 +31,9 @@ export function DiveTimeFields({
   tripDate: string;
   tripStartTime: string;
   multiDay: boolean;
-  labels: ExecutedDiveLabels;
   timesError: boolean;
 }) {
+  const t = useStaffTranslations();
   const initialEntry = dateTimeValue(row?.enteredAt ?? null, timeZone);
   const initialExit = dateTimeValue(row?.exitedAt ?? null, timeZone);
   const [entry, setEntry] = useState(initialEntry.slice(11));
@@ -63,7 +63,10 @@ export function DiveTimeFields({
       : effectiveDate;
   const exitedAt = effectiveDate && exit ? `${exitDay}T${exit}` : "";
   const dateInput = (value: string, required: boolean) => (
-    <Field label={labels.diveDate} hint={required ? undefined : labels.optional}>
+    <Field
+      label={t("manifest.executedDive.diveDate")}
+      hint={required ? undefined : t("manifest.executedDive.optional")}
+    >
       <DateField
         type="date"
         value={value}
@@ -85,22 +88,22 @@ export function DiveTimeFields({
         <details className="group/date sm:col-span-2">
           <summary className={`${INLINE_SUMMARY} text-sm`}>
             <SummaryCaret className="group-open/date:rotate-90" />
-            {labels.changeDiveDate}
+            {t("manifest.executedDive.changeDiveDate")}
           </summary>
           {dateInput(effectiveDate, false)}
         </details>
       )}
       <Field
-        label={labels.enteredAt}
-        hint={labels.optional}
-        error={timesError ? labels.refusals.times_transposed : undefined}
+        label={t("manifest.executedDive.enteredAt")}
+        hint={t("manifest.executedDive.optional")}
+        error={timesError ? t(EXECUTED_DIVE_REFUSAL_KEYS.times_transposed) : undefined}
       >
         <DateField type="time" value={entry} onChange={(event) => setEntry(event.target.value)} />
       </Field>
       <Field
-        label={labels.exitedAt}
-        hint={labels.optional}
-        error={timesError ? labels.refusals.times_transposed : undefined}
+        label={t("manifest.executedDive.exitedAt")}
+        hint={t("manifest.executedDive.optional")}
+        error={timesError ? t(EXECUTED_DIVE_REFUSAL_KEYS.times_transposed) : undefined}
       >
         <DateField type="time" value={exit} onChange={(event) => setExit(event.target.value)} />
       </Field>

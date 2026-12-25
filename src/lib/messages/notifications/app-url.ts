@@ -36,10 +36,17 @@ export function publicAppUrl(env: Environment = liveEnvironment()): string | nul
   return result.status === "valid" ? result.origin : null;
 }
 
+export type PublicHostProblem =
+  | "not_a_url"
+  | "not_https"
+  | "has_credentials"
+  | "has_path"
+  | "has_query";
+
 export type PublicHostCheck =
   | { status: "unset" }
   | { status: "valid"; origin: string }
-  | { status: "invalid"; reason: string };
+  | { status: "invalid"; reason: PublicHostProblem; value: string };
 
 function isLoopbackHostname(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
@@ -63,41 +70,23 @@ export function checkPublicHost(
   try {
     parsed = new URL(trimmed);
   } catch {
-    // i18n-exempt: a deployer's configuration error, read by src/instrumentation.ts at boot and never rendered to anybody using the app.
-    return { status: "invalid", reason: `APP_HOST must be a valid URL, got "${trimmed}".` };
+    return { status: "invalid", reason: "not_a_url", value: trimmed };
   }
 
   const loopback = isLoopbackHostname(parsed.hostname);
   const httpsAllowed = parsed.protocol === "https:";
   const loopbackHttpAllowed = !productionRuntime && loopback && parsed.protocol === "http:";
   if (!httpsAllowed && !loopbackHttpAllowed) {
-    return {
-      status: "invalid",
-      reason: productionRuntime
-        ? `APP_HOST must use https:// in production, got "${trimmed}".`
-        : `APP_HOST must use https://, or http:// on a loopback host (localhost/127.0.0.1), got "${trimmed}".`,
-    };
+    return { status: "invalid", reason: "not_https", value: trimmed };
   }
   if (parsed.username || parsed.password) {
-    return {
-      status: "invalid",
-      // i18n-exempt: a deployer's configuration error, never rendered to a user.
-      reason: `APP_HOST must not include credentials, got "${trimmed}".`,
-    };
+    return { status: "invalid", reason: "has_credentials", value: trimmed };
   }
   if (parsed.pathname !== "/" && parsed.pathname !== "") {
-    return {
-      status: "invalid",
-      // i18n-exempt: a deployer's configuration error, never rendered to a user.
-      reason: `APP_HOST must be a bare origin with no path, got "${trimmed}".`,
-    };
+    return { status: "invalid", reason: "has_path", value: trimmed };
   }
   if (parsed.search || parsed.hash) {
-    return {
-      status: "invalid",
-      // i18n-exempt: a deployer's configuration error, never rendered to a user.
-      reason: `APP_HOST must not include a query string or fragment, got "${trimmed}".`,
-    };
+    return { status: "invalid", reason: "has_query", value: trimmed };
   }
   return { status: "valid", origin: `${parsed.protocol}//${parsed.host}` };
 }

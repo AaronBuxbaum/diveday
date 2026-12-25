@@ -21,6 +21,16 @@ describe("receiptRefusedOnCancelledSeat", () => {
     expect(receiptRefusedOnCancelledSeat("cancelled", "deposit_paid", "refund_failed")).toBe(false);
   });
 
+  it("never lets a returned dive write paid on a cancelled seat", () => {
+    expect(receiptRefusedOnCancelledSeat("cancelled", "paid", "package_released")).toBe(true);
+  });
+
+  it("lets a returned dive leave the money for gear on a cancelled seat", () => {
+    expect(receiptRefusedOnCancelledSeat("cancelled", "deposit_paid", "package_released")).toBe(
+      false,
+    );
+  });
+
   it.each(["unpaid", "waived", "refunded", "partly_refunded"] as const)(
     "lets %s through on a cancelled seat",
     (next) => {

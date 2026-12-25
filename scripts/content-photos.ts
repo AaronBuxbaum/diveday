@@ -98,7 +98,24 @@ async function polite(url: URL | string, attempts = 4): Promise<Response> {
   }
 }
 
-async function api(base: string, params: Record<string, string>) {
+type WikiPage = {
+  title: string;
+  imageinfo?: {
+    url: string;
+    thumburl?: string;
+    descriptionurl: string;
+    width: number;
+    height: number;
+    extmetadata?: Record<string, { value?: string } | undefined>;
+  }[];
+  categories?: { title: string }[];
+};
+type WikiAnswer = {
+  query?: { pages?: Record<string, WikiPage>; search?: { title: string }[] };
+  claims?: Record<string, { mainsnak: { datavalue: { value: string } } }[] | undefined>;
+};
+
+async function api(base: string, params: Record<string, string>): Promise<WikiAnswer> {
   const url = new URL(base);
   url.search = new URLSearchParams({ format: "json", ...params }).toString();
   await sleep(300);
@@ -122,8 +139,7 @@ const INFO = {
   clshow: "!hidden",
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: a MediaWiki page object
-function toFound(page: any, via: string): Found | null {
+function toFound(page: WikiPage, via: string): Found | null {
   const info = page.imageinfo?.[0];
   if (!info) return null;
   const meta = info.extmetadata ?? {};
@@ -133,8 +149,7 @@ function toFound(page: any, via: string): Found | null {
     artist: plain(meta.Artist?.value),
     width: info.width,
     height: info.height,
-    // biome-ignore lint/suspicious/noExplicitAny: a MediaWiki category object
-    categories: (page.categories ?? []).map((category: any) =>
+    categories: (page.categories ?? []).map((category) =>
       String(category.title).replace(/^Category:/, ""),
     ),
     url: info.url,
@@ -191,8 +206,7 @@ async function wikidataImage(scientificName: string): Promise<string[]> {
   const id = search.query?.search?.[0]?.title;
   if (!id) return [];
   const entity = await api(WIKIDATA, { action: "wbgetclaims", entity: id, property: "P18" });
-  // biome-ignore lint/suspicious/noExplicitAny: a Wikidata claim
-  return (entity.claims?.P18 ?? []).map((claim: any) => `File:${claim.mainsnak.datavalue.value}`);
+  return (entity.claims?.P18 ?? []).map((claim) => `File:${claim.mainsnak.datavalue.value}`);
 }
 
 const INATURALIST = "https://api.inaturalist.org/v1/observations";
@@ -436,7 +450,7 @@ async function sourceUrl(chosen: { title: string; url: string; width: number }, 
     iiprop: "url",
     iiurlwidth: String(Math.min(bound * 2, chosen.width)),
   });
-  const [page] = Object.values(sized.query.pages);
+  const [page] = Object.values(sized.query?.pages ?? {});
   const info = fieldOf(fieldOf(page, "imageinfo"), "0");
   return String(fieldOf(info, "thumburl") ?? fieldOf(info, "url"));
 }

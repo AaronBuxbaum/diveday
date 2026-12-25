@@ -56,6 +56,7 @@ const matchForm = z.object({
   intentId: z.string().default(""),
   bookingId: z.string().default(""),
   holdId: z.string().default(""),
+  failedRefund: z.string().default(""),
 });
 
 const MATCH_NOTICE_FOR = {
@@ -87,13 +88,16 @@ export const matchStripeRefundAction = defineAction({
     const intentId = (parsed.ok && uuidParam(parsed.data.intentId)) || "";
     const bookingId = (parsed.ok && uuidParam(parsed.data.bookingId)) || "";
     const holdId = (parsed.ok && uuidParam(parsed.data.holdId)) || "";
+    const failedRefund = parsed.ok && parsed.data.failedRefund === "yes";
+    const seat = holdId ? { holdId } : bookingId ? { bookingId } : null;
+    const target = failedRefund ? "failed_refund" : seat;
     const outcome =
-      intentId && (bookingId || holdId)
+      intentId && target
         ? await attributeUnattributedRefund(db, {
             shopId: session.user.shopId,
             intentId,
             actorPersonId: session.user.personId,
-            target: holdId ? { holdId } : { bookingId },
+            target,
           })
         : ({ status: "not_found" } as const);
     const notice =

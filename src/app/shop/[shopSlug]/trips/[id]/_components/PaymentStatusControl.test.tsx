@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { renderStaff } from "@/test/staff-intl";
@@ -264,5 +264,52 @@ describe("PaymentStatusControl on a seat whose money came through DiveDay", () =
       target: { value: "paid" },
     });
     expect(screen.getByTestId("payment-mark")).toHaveTextContent("Balance owed: $70.00");
+  });
+});
+
+describe("submitting the payment mark", () => {
+  it("posts the picked status with its seat and money, and says it at once", async () => {
+    const posted: FormData[] = [];
+    let finish = () => {};
+    const action = (data: FormData) => {
+      posted.push(data);
+      return new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    };
+    renderStaff(
+      <PaymentStatusControl
+        bookingId="booking-1"
+        status="unpaid"
+        allowedStatuses={["unpaid", "deposit_paid", "paid"]}
+        action={action}
+        sourceNote={null}
+        refundNote="Refund-eligible until Friday"
+        packageNote="Has 4 unused package dives"
+        mark={{ ...MARK, paymentEntryId: "entry-1" }}
+      />,
+    );
+    expect(screen.getByText(/^Payment:/)).toHaveTextContent("Payment: Unpaid");
+    expect(screen.queryByText(/Refund-eligible/)).toBeNull();
+    expect(screen.getByTestId("payment-package-note")).toBeVisible();
+    fireEvent.change(screen.getByRole("combobox", { name: "Payment status" }), {
+      target: { value: "paid" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("trips.roster.paymentUpdate") }));
+
+    expect(await screen.findByText(/Payment: Paid/)).toHaveTextContent(
+      "Payment: Paid · Refund-eligible until Friday",
+    );
+    expect(screen.queryByTestId("payment-package-note")).toBeNull();
+    expect(posted).toHaveLength(1);
+    expect(Object.fromEntries(posted[0] ?? new FormData())).toMatchObject({
+      bookingId: "booking-1",
+      paymentEntryId: "entry-1",
+      status: "paid",
+      method: "cash",
+    });
+    await act(async () => finish());
+    expect(screen.getByText(/^Payment:/)).toHaveTextContent("Payment: Unpaid");
   });
 });

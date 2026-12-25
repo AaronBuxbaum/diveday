@@ -22,7 +22,8 @@ pages in `src/app`. A diver's bearer links belong to the area that issues them.
 
 ## Invariants
 
-- The edge proxy stays DB-free (cookie-cache reads only); actions and queries authorize on their
+- The edge proxy authorizes from the session cookie cache alone, and reads the database only to ask
+  whether a public path exists (ADR 20260912-the-public-namespace-refuses-at-the-edge); actions and queries authorize on their
   own, whatever the route gate did; dev credentials never become production behavior.
 - `requireStaffSession` re-reads the account live, and every path an action lands on is built
   from the session's own shop.

@@ -3,9 +3,16 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
-import { activityEvents, waiverRecords, waiverSealAcknowledgements } from "@/db/schema";
+import {
+  activityEvents,
+  MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE,
+  peopleWithRemoved,
+  waiverRecords,
+  waiverSealAcknowledgements,
+} from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
 import { insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
@@ -386,5 +393,50 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
       .from(waiverSealAcknowledgements)
       .where(eq(waiverSealAcknowledgements.waiverRecordId, recordId));
     expect(ack).toMatchObject({ note: "[redacted]", acknowledgedByPersonId: owner });
+  });
+
+  it("refuses a note too long to keep, and a release this shop does not hold", async () => {
+    const { db, shop, recordId, owner } = await brokenRelease();
+    await recheckWaiverSeals(db, { now: later });
+    const attempt = {
+      shopId: shop.id,
+      recordId,
+      actorPersonId: owner,
+      note: NOTE,
+      expectedStateDigest: await shownDigest(db, recordId),
+      now: later,
+    };
+    expect(
+      await acknowledgeBrokenWaiverSeal(db, {
+        ...attempt,
+        note: "x".repeat(MAX_WAIVER_SEAL_ACKNOWLEDGEMENT_NOTE + 1),
+      }),
+    ).toEqual({ ok: false, reason: "note_required" });
+    expect(
+      await acknowledgeBrokenWaiverSeal(db, { ...attempt, recordId: crypto.randomUUID() }),
+    ).toEqual({ ok: false, reason: "not_found" });
+    expect(await db.select().from(waiverSealAcknowledgements)).toEqual([]);
+  });
+
+  it("fails rather than quieting the alarm with nobody named on the trail", async () => {
+    const { db, shop, recordId, owner } = await brokenRelease();
+    await recheckWaiverSeals(db, { now: later });
+    const expectedStateDigest = await shownDigest(db, recordId);
+    const racing = withRacingStatement(db, /^insert into "waiver_seal_ack/, (executor) =>
+      executor
+        .update(peopleWithRemoved)
+        .set({ deletedAt: later })
+        .where(eq(peopleWithRemoved.id, owner)),
+    );
+    await expect(
+      acknowledgeBrokenWaiverSeal(racing, {
+        shopId: shop.id,
+        recordId,
+        actorPersonId: owner,
+        note: NOTE,
+        expectedStateDigest,
+        now: later,
+      }),
+    ).rejects.toThrow("trail line");
   });
 });

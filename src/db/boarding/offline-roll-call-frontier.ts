@@ -5,6 +5,15 @@ import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { markKindIs } from "./roll-call-subject";
 
+export function standingFrontier(
+  causal: { contexts: ReadonlyMap<string, { observedEvidenceIds: readonly string[] }> },
+  subject: `${"seat" | "crew"}:${string}`,
+  checkpoint: RollCallCheckpoint,
+): string[] {
+  const context = causal.contexts.get(`${subject.toLowerCase()}/${checkpoint}`);
+  return context ? [...context.observedEvidenceIds].sort() : [];
+}
+
 /** A newer frontier is safe only when this device observed accepted descendants of the same signed copy. */
 export async function offlineFrontierMatches(
   db: DbExecutor,
@@ -52,9 +61,7 @@ export async function offlineFrontierMatches(
   const completed = new Set<string>();
   const stack = descendants.map((id) => ({ id, exiting: false }));
   let edges = 0;
-  while (stack.length) {
-    const item = stack.pop();
-    if (!item) break;
+  for (let item = stack.pop(); item; item = stack.pop()) {
     const { id } = item;
     if (item.exiting) {
       visiting.delete(id);

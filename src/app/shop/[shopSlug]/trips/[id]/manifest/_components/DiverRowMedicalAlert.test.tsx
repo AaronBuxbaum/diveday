@@ -6,6 +6,7 @@ import {
   type MedicalAlertResult,
 } from "@/features/boarding/medical-alert-reveal";
 import { aManifestCrewMember } from "@/test/manifest";
+import { renderStaff } from "@/test/staff-intl";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowPanel } from "./DiverRowPanel";
 import { DiverRowPrint } from "./DiverRowPrint";
@@ -31,7 +32,7 @@ function renderPanel(
   emergencyShowMedicalAlert?: BindShow,
 ) {
   const row = diver({ bookingId: "b-1", medicalAlert: true, ...overrides });
-  return render(
+  return renderStaff(
     <DiverRowPanel
       context={diverContext({
         checkpoint: "departure",

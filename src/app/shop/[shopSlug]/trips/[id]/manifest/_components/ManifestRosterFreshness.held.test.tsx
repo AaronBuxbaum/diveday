@@ -4,10 +4,13 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { __resetForTests as resetManifestRereadForTests } from "@/components/manifest-stale-generation";
 import { router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
-const copy = { unconfirmed: "Guest list may be out of date", confirmed: "Guest list checked" };
+const lines = {
+  unconfirmedLine: "Guest list may be out of date",
+  confirmedLine: "Guest list checked",
+};
 
 function freshness(token?: string) {
   return (
@@ -19,7 +22,7 @@ function freshness(token?: string) {
       renderId="first"
       renderToken={token}
       renderProof={token ? "proof" : undefined}
-      copy={copy}
+      {...lines}
     />
   );
 }
@@ -39,8 +42,7 @@ const line = () => document.querySelector("[data-roster-freshness]");
 const answeredToken = () => readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
 
 beforeEach(() => {
-  // biome-ignore lint/suspicious/noDocumentCookie: exercise the real cookie-backed challenge.
-  document.cookie = `${manifestHistoryCookieName("trip-1")}=; Path=/; Max-Age=0`;
+  clearManifestHistoryCookie("trip-1");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   setOnline(true);
 });
@@ -55,12 +57,12 @@ afterEach(() => {
 it("holds the warning back on a healthy load until the first check answers", async () => {
   const page = hydrateWithPage();
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
-  expect(screen.queryByText(copy.unconfirmed)).toBeNull();
+  expect(screen.queryByText(lines.unconfirmedLine)).toBeNull();
   expect(line()).toHaveAttribute("data-roster-freshness", "checking");
 
   page.rerender(freshness(answeredToken()));
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
-  expect(screen.queryByText(copy.unconfirmed)).toBeNull();
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
+  expect(screen.queryByText(lines.unconfirmedLine)).toBeNull();
 });
 
 it("draws the warning into the page itself, held by the stylesheet, for a page that never wakes", () => {
@@ -68,7 +70,7 @@ it("draws the warning into the page itself, held by the stylesheet, for a page t
   container.innerHTML = renderToString(freshness());
 
   const held = container.querySelector(".roster-warning-held");
-  expect(held).toHaveTextContent(copy.unconfirmed);
+  expect(held).toHaveTextContent(lines.unconfirmedLine);
   expect(container.querySelector("[data-roster-freshness]")).toHaveAttribute(
     "data-roster-freshness",
     "checking",
@@ -80,14 +82,14 @@ it("says the warning once the first check is refused", async () => {
   const page = hydrateWithPage();
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   page.rerender(freshness(answeredToken()));
-  await waitFor(() => expect(screen.getByText(copy.unconfirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.unconfirmedLine)).toBeVisible());
   expect(line()).toHaveAttribute("data-roster-freshness", "unconfirmed");
 });
 
 it("says the warning at once on a load with no signal", () => {
   setOnline(false);
   hydrateWithPage();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(line()).toHaveAttribute("data-roster-freshness", "unconfirmed");
 });
 
@@ -96,7 +98,7 @@ it("says the warning when the signal drops before the first answer", async () =>
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   setOnline(false);
   act(() => window.dispatchEvent(new Event("offline")));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("says the warning when the first check never answers by its deadline", async () => {
@@ -104,11 +106,11 @@ it("says the warning when the first check never answers by its deadline", async 
   hydrateWithPage();
   expect(line()).toHaveAttribute("data-roster-freshness", "checking");
   await act(async () => vi.advanceTimersByTime(10_000));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("keeps the warning on rows a client navigation drew, until they are checked", async () => {
   render(freshness());
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });

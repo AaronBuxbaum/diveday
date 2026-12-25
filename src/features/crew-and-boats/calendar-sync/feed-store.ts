@@ -199,9 +199,9 @@ export async function verifyCalendarFeed(
 /** Stamps a successful fetch so staff can tell a live subscription from a dead URL. */
 export async function touchCalendarFeed(
   db: AppDb,
-  input: { feedId: string; now?: Date },
+  input: { shopId: string; feedId: string; now?: Date },
 ): Promise<void> {
-  await touchCapability(db, { id: input.feedId, now: input.now });
+  await touchCapability(db, { shopId: input.shopId, id: input.feedId, now: input.now });
 }
 
 export type CalendarFeedSummary = {

@@ -17,6 +17,8 @@ describe("the extension's version", () => {
     expect(versionAtLeast("1.10.0", "1.7.0")).toBe(true);
     expect(versionAtLeast("2.0.0", "1.7.0")).toBe(true);
     expect(versionAtLeast("1.4.9", "1.7.0")).toBe(false);
+    expect(versionAtLeast("1.9999.9999", "2.0.0")).toBe(false);
+    expect(versionAtLeast("1.7.1", "1.7")).toBe(false);
     expect(versionAtLeast("1.5", "1.7.0")).toBe(false);
     expect(versionAtLeast("1.5.0-beta", "1.7.0")).toBe(false);
     expect(versionAtLeast(null, "1.7.0")).toBe(false);
@@ -36,6 +38,10 @@ describe("the extension's version", () => {
   it("rejects a hello that lists an unsafe agency or a bad version", () => {
     expect(parseExtensionHello({ ok: true, version: "1.7.0", agencies: ["<script>"] })).toBeNull();
     expect(parseExtensionHello({ ok: true, version: "x", agencies: [], elearning: [] })).toBeNull();
+    const hello = { ok: true, version: "1.7.0", agencies: ["padi"], elearning: [] };
+    expect(parseExtensionHello(hello)).toMatchObject({ version: "1.7.0", agencies: ["padi"] });
+    expect(parseExtensionHello({ ...hello, ok: "true" })).toBeNull();
+    expect(parseExtensionHello({ ...hello, version: 1 })).toBeNull();
   });
 });
 
@@ -94,6 +100,11 @@ describe("what a failed check carries back", () => {
     expect(dryRunPassed(await run({ typed: false }))).toBe(false);
     expect(dryRunPassed(await run({ submitted: "yes" }))).toBe(false);
     expect(dryRunPassed(await parseExtensionDryRun({ ok: false, reason: "timeout" }))).toBe(false);
+    expect(dryRunPassed(await run({ manual: true, submitted: false }))).toBe(true);
+    expect(dryRunPassed(await run({ manual: true }))).toBe(false);
+    expect(await run({ pageShape: shape })).toMatchObject({ pageShape: shape });
+    expect(await run({ pageShape: { ...shape, title: "Ada" } })).not.toHaveProperty("pageShape");
+    expect(await run({})).not.toHaveProperty("pageShape");
     expect(await run({ missing: ["name", "<b>", 3] })).toMatchObject({ missing: ["name"] });
     expect(parsePadiSession({ ok: true, padi: "signed_in" })).toBe("signed_in");
     expect(parsePadiSession({ ok: true, padi: "no_access" })).toBe("no_access");

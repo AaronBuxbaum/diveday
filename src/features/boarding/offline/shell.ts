@@ -1,9 +1,31 @@
 "use client";
 
+import { abortAfter } from "@/lib/platform/deadline";
+import { fieldOf } from "@/lib/platform/unknown-value";
+
 // Shared so overlapping callers never start a second register/cache round trip.
 let primeInFlight: Promise<void> | null = null;
 
 const SHELL_CACHE_ACK_TIMEOUT_MS = 10_000;
+
+function askWorker(
+  worker: ServiceWorker,
+  type: string,
+  timeoutMs: number,
+): Promise<{ answer: unknown } | null> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const { controller, cancel } = abortAfter(timeoutMs);
+    const settle = (reply: { answer: unknown } | null) => {
+      cancel();
+      channel.port1.close();
+      resolve(reply);
+    };
+    controller.signal.addEventListener("abort", () => settle(null));
+    channel.port1.onmessage = (event) => settle({ answer: event.data });
+    worker.postMessage({ type }, [channel.port2]);
+  });
+}
 
 export function primeOfflineManifestShell(): Promise<void> {
   if (!primeInFlight) {
@@ -18,21 +40,16 @@ export function primeOfflineManifestShell(): Promise<void> {
       if (!active) throw new Error("This browser does not support offline mode");
       // Wait for the worker's confirmation: an active worker can still fail to cache, and a save must not
       // announce "up to date" then.
-      await new Promise<void>((resolve, reject) => {
-        const channel = new MessageChannel();
-        // effect-ok: over the limit when the rule was set
-        const timeout = setTimeout(() => {
-          channel.port1.close();
-          reject(new Error("The offline shell didn't confirm it was ready in time"));
-        }, SHELL_CACHE_ACK_TIMEOUT_MS);
-        channel.port1.onmessage = (event) => {
-          clearTimeout(timeout);
-          channel.port1.close();
-          if (event.data?.ok) resolve();
-          else reject(new Error(event.data?.error ?? "Offline shell could not be cached"));
-        };
-        active.postMessage({ type: "CACHE_OFFLINE_MANIFEST_SHELL" }, [channel.port2]);
-      });
+      const reply = await askWorker(
+        active,
+        "CACHE_OFFLINE_MANIFEST_SHELL",
+        SHELL_CACHE_ACK_TIMEOUT_MS,
+      );
+      if (!reply) throw new Error("The offline shell didn't confirm it was ready in time");
+      if (!fieldOf(reply.answer, "ok"))
+        throw new Error(
+          String(fieldOf(reply.answer, "error") ?? "Offline shell could not be cached"),
+        );
     })().finally(() => {
       primeInFlight = null;
     });
@@ -51,18 +68,7 @@ export async function getActiveOfflineShellVersion(): Promise<string | null> {
   const registration = await navigator.serviceWorker.getRegistration("/");
   const active = registration?.active;
   if (!active) return null;
-  return new Promise<string | null>((resolve) => {
-    const channel = new MessageChannel();
-    // effect-ok: over the limit when the rule was set
-    const timeout = setTimeout(() => {
-      channel.port1.close();
-      resolve(null);
-    }, SHELL_VERSION_ACK_TIMEOUT_MS);
-    channel.port1.onmessage = (event) => {
-      clearTimeout(timeout);
-      channel.port1.close();
-      resolve(typeof event.data?.version === "string" ? event.data.version : null);
-    };
-    active.postMessage({ type: "GET_SHELL_VERSION" }, [channel.port2]);
-  });
+  const reply = await askWorker(active, "GET_SHELL_VERSION", SHELL_VERSION_ACK_TIMEOUT_MS);
+  const version = fieldOf(reply?.answer, "version");
+  return typeof version === "string" ? version : null;
 }

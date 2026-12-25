@@ -29,7 +29,7 @@ For each rule change:
    (`pnpm test <file>`, `pnpm check:<name>`): a holder you did not see pass is the author's claim,
    not your finding. A CI job you cannot run is cited as `path:line`. A deleted test is fine only if another test pins the same behavior (grep for the function
    it called). A changed expected answer is fine only if the new answer is what the rule says
-   (`.claude/rules/domain.md` "Area invariants", the glossary, the ADR), never merely what the code
+   (the area README's "Invariants", the glossary, the ADR), never merely what the code
    now returns. A lowered floor is fine only if branches were deleted, not left untested.
 3. **Does the reason hold?** Compare the author's sentence with what you read.
 4. **Label:** loosened, neutral or tightened.

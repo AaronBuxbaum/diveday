@@ -1,6 +1,7 @@
 import { lostItemRowAction, recordLostItemAction } from "@/app/actions/lost-items";
+import { LazyLostItemRow } from "@/components/lost-found/LazyLostItemRow";
 import { LostItemForm } from "@/components/lost-found/LostItemForm";
-import { LostItemRow } from "@/components/lost-found/LostItemRow";
+
 import { lostItemFormCopy, lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
 import { SectionCard } from "@/components/ui/card";
 import { getDb } from "@/db/client";
@@ -43,7 +44,7 @@ export async function LostItemsSection({
       {items.length > 0 ? (
         <ul className="mb-4 divide-y divide-border">
           {items.map((item) => (
-            <LostItemRow
+            <LazyLostItemRow
               key={item.id}
               item={item}
               action={rowAction}

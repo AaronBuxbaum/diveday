@@ -4,11 +4,11 @@ import { applyInvoicePaid, createOrder } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import { bookings } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { getOrderBookingContext } from "@/features/money/order-booking";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { setBookingPayment } from "@/test/seat-payment";
 import { connectStripe } from "@/test/shop-facts/take-payments";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -54,7 +54,7 @@ it("tells the diver the same balance as the desk after a cash deposit and an onl
   });
   const desk = (await getOrderBookingContext(db, shop.id, bookingId))?.balanceOwedCents;
   expect(desk).toBe(9_000);
-  const page = liveSeat(await getReadyPageData(db, bookingId));
+  const page = liveSeat(await readyPageOf(db, bookingId));
   const receipt = await resolvePaymentReceipt(db, {
     shopId: shop.id,
     bookingId,

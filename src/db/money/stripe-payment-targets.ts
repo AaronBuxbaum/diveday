@@ -49,6 +49,7 @@ export class PaymentSourceLookupFailed extends Error {
  * connected account is never matched, whatever its PaymentIntent says: the
  * event's `account` is the only statement of whose money this is.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function findStripePaymentTarget(
   db: DbExecutor,
   input: StripePaymentIntentRef,
@@ -114,6 +115,7 @@ export async function findStripePaymentTarget(
   return { kind: "none" };
 }
 
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function paymentSourceAhead(
   db: AppDb,
   input: StripePaymentIntentRef | null,

@@ -12,6 +12,7 @@ import { seatIsHeld } from "@/lib/boarding/no-show";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { seatRefusal } from "@/lib/bookings/participant-types";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   type RecordRollCallOutcome,
@@ -282,12 +283,14 @@ async function readinessAtTheRail(
         const readiness = await tx.transaction((savepoint) =>
           getBookingReadiness(savepoint, input.shopId, booking.id),
         );
-        readinessSnapshot = readiness ? readinessSnapshotOf(readiness) : null;
+        readinessSnapshot = readinessSnapshotOf(
+          mustExist(readiness, "the counted seat's readiness"),
+        );
       } catch (error) {
         log("roll_call.readiness_snapshot_skipped", "error", {
           tripId: input.tripId,
           checkpoint,
-          error: error instanceof Error ? error.message : "unknown",
+          error: String(error),
         });
       }
     }

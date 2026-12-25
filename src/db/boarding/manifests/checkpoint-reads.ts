@@ -1,16 +1,16 @@
 import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
-import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import {
   effectiveCausalRowsForDb,
   recountApplies,
   rollCallProjectionForDb,
-} from "@/db/boarding/roll-call-recount";
-import { asSeatMark } from "@/db/boarding/roll-call-subject";
+} from "@/db/boarding/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { asSeatMark, markSubjectId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, includingRemoved, peopleWithRemoved, seatMarks } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/boarding/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   type DayMark,
   manifestRollCallView,
@@ -65,7 +65,7 @@ export async function listLatestRollCallsByCheckpoint(
     effective
       .map((row) => ({
         ...row,
-        subject: row.event.bookingId ?? "",
+        subject: markSubjectId(row.event),
         checkpoint: row.event.checkpoint,
         status: row.event.status,
         evidenceConflict: row.event.evidenceConflict,
@@ -75,11 +75,10 @@ export async function listLatestRollCallsByCheckpoint(
       .reverse(),
     rows[0]?.currentDay ?? 0,
   );
-  for (const { event: row, recorder, day, currentDay } of view.values()) {
+  for (const { event: row, recorder, day, currentDay, status } of view.values()) {
     const event = asSeatMark(row);
-    if (event.status === "cleared") continue;
     byCheckpoint.get(event.checkpoint)?.set(event.bookingId, {
-      state: event.status,
+      state: status,
       occurredAt: event.occurredAt,
       recordedByName: recorder.fullName,
       note: event.note,
@@ -89,7 +88,7 @@ export async function listLatestRollCallsByCheckpoint(
       ...(day < currentDay ? { fromEarlierDay: true as const } : {}),
     });
   }
-  return checkpoints.map((checkpoint) => byCheckpoint.get(checkpoint) ?? new Map<string, Latest>());
+  return [...byCheckpoint.values()];
 }
 
 /**
@@ -343,9 +342,9 @@ async function seatRollCallProjection(
     .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])))
     .orderBy(...newestMarkFirst(seatMarks));
   const projection = await rollCallProjectionForDb(db, rows, { allSubjectEvents: true });
-  for (const { event, currentDay } of rows) {
+  for (const { event: raw, currentDay } of rows) {
+    const event = asSeatMark(raw);
     if (
-      !event.bookingId ||
       !recountApplies(projection.recount, {
         shopId,
         tripId: event.tripId,
@@ -396,7 +395,6 @@ function foldStandingAfterDive(rows: readonly AfterDiveRow[]) {
     const key = `${row.bookingId}:${row.checkpoint}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (!standingResultMeansSailed(row.checkpoint, row.status)) continue;
     if (row.status === "cleared") continue;
     standing.push({
       tripId: row.tripId,

@@ -13,21 +13,21 @@ import {
  * - `swept`: it takes a shop, and the sweep can fill every other required
  *   parameter by name, or its arguments are written by hand
  *   (`src/test/cross-shop/hand-filled.ts`) because its type cannot be read;
- * - `notShopScoped`: it takes no shop, and the allowlist says why;
+ * - `notShopScoped`: it takes no shop, and the tag above it says why;
  * - `notFillable`: it takes a shop, but a required parameter has a name the
  *   sweep does not know (listed in `missing`);
- * - `unclassified`: it takes no shop and the allowlist does not name it. The
- *   sweep fails on these, so a new function is covered or says why not;
- * - `staleAllowlist`: the allowlist names it but it takes a shop now.
+ * - `unclassified`: it takes no shop and carries no tag. The sweep fails on
+ *   these, so a new function is covered or says why not;
+ * - `staleTag`: it is tagged but takes a shop, or is called by hand.
  */
 export type Verdict =
   | { kind: "swept"; fn: DbFunction; handFilled?: HandFill }
   | { kind: "notShopScoped"; fn: DbFunction; reason: string }
   | { kind: "notFillable"; fn: DbFunction; missing: string[] }
   | { kind: "unclassified"; fn: DbFunction }
-  | { kind: "staleAllowlist"; fn: DbFunction };
+  | { kind: "staleTag"; fn: DbFunction };
 
-/** `file.ts:functionName`, the key the allowlist and the report use. */
+/** `file.ts:functionName`, how the report names a function. */
 export function functionKey(fn: Pick<DbFunction, "file" | "name">): string {
   return `${fn.file}:${fn.name}`;
 }
@@ -60,26 +60,23 @@ function missingSlots(fn: DbFunction, fillable: ReadonlySet<string>): string[] {
  */
 export type HandFill = (perspective: Perspective) => unknown[];
 
+export type DatabaseFunction = (...args: never[]) => unknown;
+
 export function classify(
   fn: DbFunction,
   fillable: ReadonlySet<string>,
-  allowlist: ReadonlyMap<string, string>,
-  handFilled: ReadonlyMap<string, HandFill> = new Map(),
+  byHand?: HandFill,
 ): Verdict {
-  const reason = allowlist.get(functionKey(fn));
-  const byHand = handFilled.get(functionKey(fn));
   if (byHand) {
     // Swept by hand, so it cannot also be excused from the sweep.
-    return reason === undefined
-      ? { kind: "swept", fn, handFilled: byHand }
-      : { kind: "staleAllowlist", fn };
+    return fn.tag ? { kind: "staleTag", fn } : { kind: "swept", fn, handFilled: byHand };
   }
   if (!takesShop(fn)) {
-    return reason === undefined
-      ? { kind: "unclassified", fn }
-      : { kind: "notShopScoped", fn, reason };
+    return fn.tag
+      ? { kind: "notShopScoped", fn, reason: fn.tag.why }
+      : { kind: "unclassified", fn };
   }
-  if (reason !== undefined) return { kind: "staleAllowlist", fn };
+  if (fn.tag) return { kind: "staleTag", fn };
   const missing = missingSlots(fn, fillable);
   return missing.length === 0 ? { kind: "swept", fn } : { kind: "notFillable", fn, missing };
 }
@@ -88,10 +85,9 @@ export function classify(
 export function classifyAll(
   functions: DbFunction[],
   fillable: ReadonlySet<string>,
-  allowlist: ReadonlyMap<string, string>,
-  handFilled: ReadonlyMap<string, HandFill> = new Map(),
+  handFilled: ReadonlyMap<DbFunction, HandFill> = new Map(),
 ): Verdict[] {
-  return functions.filter(takesDb).map((fn) => classify(fn, fillable, allowlist, handFilled));
+  return functions.filter(takesDb).map((fn) => classify(fn, fillable, handFilled.get(fn)));
 }
 
 /** The values one call is made with: the caller's shop, and a value for each known name. */

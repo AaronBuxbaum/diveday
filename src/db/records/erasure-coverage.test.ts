@@ -198,6 +198,8 @@ function erasureHardDeleteOrder(): string[] {
 const WRITTEN_VIA_HELPER: Record<string, string> = {
   waiver_records:
     "`eraseWaiverRecordsOf` and `forgetWaiverMessageIds` (@/db/waivers/waiver-records), the one door for waiver writes, strip the record, re-seal it and forget its message ids",
+  buddy_team_events:
+    "`redactBuddyTeamNames` (@/db/boarding/buddy-teams) replaces the diver's name inside past team events and keeps the team's size",
   wallet_passes:
     "`voidWalletPassesForPerson` (@/features/boarding/wallet-pass) voids/revokes owned snapshots, strips their name and clears crew identities across tenant snapshots, including expired passes",
   wallet_pass_registrations:

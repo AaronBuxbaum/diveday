@@ -1,4 +1,3 @@
-// i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 
@@ -86,6 +85,8 @@ export function pdfInputTokens(pdfBase64: string): number {
   return Math.min(300_000, Math.max(20_000, Math.ceil(bytes / 3)));
 }
 
+const WAIVER_ASK = "Lay out this release as plain text.";
+
 export function waiverDraftCall(pdfBase64: string): StructuredCall<typeof WaiverDraft> {
   return {
     inputTokens: pdfInputTokens(pdfBase64),
@@ -96,7 +97,7 @@ export function waiverDraftCall(pdfBase64: string): StructuredCall<typeof Waiver
         type: "document",
         source: { type: "base64", media_type: "application/pdf", data: pdfBase64 },
       },
-      { type: "text", text: "Lay out this release as plain text." },
+      { type: "text", text: WAIVER_ASK },
     ],
     schema: WaiverDraft,
     // A whole release copied word for word: the editor's 12,000 characters

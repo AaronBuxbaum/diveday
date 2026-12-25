@@ -67,6 +67,7 @@ async function forgetCheckInsForTheOldDay(
 }
 
 /** Replaces a departure's meeting days; `true` when any day's window changed. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function replaceScheduleDays(
   tx: DbExecutor,
   tripId: string,
@@ -112,6 +113,7 @@ export async function replaceScheduleDays(
 }
 
 /** {@link movedCountedMeetingDay} against the stored days, as `editTrip`'s refusal. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function countedMeetingDayMoved(
   tx: DbExecutor,
   trip: { startsAt: Date; endsAt: Date },
