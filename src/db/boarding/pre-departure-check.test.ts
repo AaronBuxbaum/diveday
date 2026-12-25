@@ -477,6 +477,16 @@ describe("a check the database or the device got wrong", () => {
     expect(await send({})).toEqual({ ok: false, reason: "trip_unavailable" });
   });
 
+  it("records a live tap as its own check, whatever stored id it carries", async () => {
+    const { db, shop, reef, send } = await tapped();
+    const once = { clientEventId: crypto.randomUUID() };
+    const stored = await send(once);
+    const live = await send({ ...once, source: "live" });
+    expect(live).toStrictEqual({ ok: true, eventId: expect.any(String) });
+    expect(live).not.toMatchObject(stored);
+    expect((await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).size).toBe(1);
+  });
+
   it("takes an offline tap with no time of its own as made when it arrived", async () => {
     const { db, shop, reef, now, send } = await tapped();
     expect(await send({ occurredAt: undefined })).toMatchObject({ ok: true });
