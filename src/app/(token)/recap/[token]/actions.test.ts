@@ -45,7 +45,8 @@ vi.mock("@/db/money/tips", async (importOriginal) => {
     startTipCheckout: vi.fn(async () => ({ ok: true, checkoutUrl: "https://checkout.test/tip" })),
   };
 });
-vi.mock("@/lib/messages/notifications", () => ({
+vi.mock("@/lib/messages/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/messages/notifications")>()),
   publicAppUrl: vi.fn(() => "https://diveday.test"),
 }));
 vi.mock("@/db/after-the-dive/recap-links", () => ({ openRecapSeat: vi.fn(async () => null) }));
