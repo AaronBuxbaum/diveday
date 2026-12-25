@@ -6,7 +6,7 @@ import {
   latestOfflineChecklistCheck,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-} from "./offline-latest-records";
+} from "./offline-manifest-latest-records";
 import type { OfflineChecklistEvent, OfflineRollCallEvent } from "./offline-manifests";
 
 describe("server time and device queue order", () => {

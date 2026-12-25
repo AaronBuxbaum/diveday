@@ -13,7 +13,7 @@ import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,
   type OfflineRollCallResult,
-} from "@/lib/boarding/offline-latest-records";
+} from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { SavedCopyAction } from "./saved-copy";

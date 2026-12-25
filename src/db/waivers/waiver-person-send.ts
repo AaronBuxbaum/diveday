@@ -12,6 +12,7 @@ import {
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { mustExist, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
 import {
@@ -42,6 +43,8 @@ type PersonRelease = {
   personId: string;
   recordId: string;
   ctx: NonNullable<Awaited<ReturnType<typeof personAndShop>>>;
+  /** The send's one instant. */
+  at: Date;
   options: WaiverDeliveryOptions;
 };
 
@@ -50,7 +53,7 @@ type LinkSend = { delivery: WaiverDelivery; providerMessageId?: string };
 /** Mint the counter link, with who took it on the diver's trail in the same transaction: no trail line, no link. */
 async function copyCounterLink(
   tx: DbExecutor,
-  { shopId, personId, recordId, ctx, options }: PersonRelease,
+  { shopId, personId, recordId, ctx, at }: PersonRelease,
   linkCopiedBy: string,
   minor: boolean,
 ): Promise<{ token: string; delivery: WaiverDelivery }> {
@@ -59,8 +62,8 @@ async function copyCounterLink(
     purpose: "waiver_link",
     shopId,
     subjectId: recordId,
-    now: options.now,
-    expiresAt: endOfLocalDay(options.now ?? nowDate(), ctx.shop.timezone),
+    now: at,
+    expiresAt: endOfLocalDay(at, ctx.shop.timezone),
   });
   const recorded = await recordDiverActivity(tx, {
     shopId,
@@ -91,35 +94,33 @@ async function sendReleaseLink(
   release: PersonRelease,
   channel: Exclude<WaiverSendChannel, "link">,
 ): Promise<LinkSend> {
-  const { shopId, recordId, ctx, options } = release;
+  const { shopId, recordId, ctx, at, options } = release;
   const origin = publicAppUrl();
   if (!origin) return { delivery: "no_app_origin" };
-  if (channel === "sms" && !smsRecipient(ctx.person.phone)) return { delivery: "no_phone" };
-  if (channel === "email" && !ctx.person.email) return { delivery: "no_email" };
+  const { phone, email } = ctx.person;
+  const to = channel === "sms" ? smsRecipient(phone) : email;
+  if (!to) return { delivery: channel === "sms" ? "no_phone" : "no_email" };
   const link = await mintCapability(tx, {
     purpose: "release_link",
     shopId,
     subjectId: recordId,
-    now: options.now,
+    now: at,
   });
   const completionUrl = new URL(`/waivers/${link.token}`, `${origin}/`).toString();
   const sent =
     channel === "sms"
       ? await textWaiverLink(tx, {
           shopId,
-          phone: ctx.person.phone,
+          phone,
           shopName: ctx.shop.name,
           locale: recipientLocale(ctx.person.locale, ctx.shop.defaultLocale),
           completionUrl,
           providers: options.textProviders,
           signal: notificationProviderSignal(),
         })
-      : await emailReleaseLink(tx, release, completionUrl, link.expiresAt);
+      : await emailReleaseLink(tx, release, { to, completionUrl, expiresAt: link.expiresAt });
   if (sent.delivery !== "sent") {
-    await tx
-      .update(capabilities)
-      .set({ revokedAt: options.now ?? nowDate() })
-      .where(eq(capabilities.id, link.id));
+    await tx.update(capabilities).set({ revokedAt: at }).where(eq(capabilities.id, link.id));
   }
   return sent;
 }
@@ -127,31 +128,26 @@ async function sendReleaseLink(
 async function emailReleaseLink(
   tx: DbExecutor,
   { shopId, recordId, ctx, options }: PersonRelease,
-  completionUrl: string,
-  expiresAt: Date | null,
+  link: { to: string; completionUrl: string; expiresAt: Date | null },
 ): Promise<LinkSend> {
-  if (!ctx.person.email) return { delivery: "no_email" };
-  if (!expiresAt) throw new Error("release_link minted without an expiry");
   const result = await sendAndRecordNotification(
     tx,
     {
       kind: "waiver_request",
       waiverRecordId: recordId,
       shopId,
-      to: ctx.person.email,
+      to: link.to,
       locale: recipientLocale(ctx.person.locale, ctx.shop.defaultLocale),
       diverName: ctx.person.fullName,
       shopName: ctx.shop.name,
-      completionUrl,
-      expiresAt,
+      completionUrl: link.completionUrl,
+      expiresAt: mustExist(link.expiresAt, "a release link's last day"),
       timezone: ctx.shop.timezone,
     },
     { provider: options.provider, signal: notificationProviderSignal() },
   );
-  return {
-    delivery: emailDelivery(result),
-    providerMessageId: result.status === "sent" ? result.providerMessageId : undefined,
-  };
+  if (result.status !== "sent") return { delivery: emailDelivery(result) };
+  return { delivery: "sent", providerMessageId: result.providerMessageId };
 }
 
 async function deliverPersonRelease(
@@ -171,12 +167,14 @@ async function deliverPersonRelease(
   }
   const linkCopiedBy = channel === "link" ? actorPersonId : null;
   if (channel === "link" && !linkCopiedBy) return { ok: false, ...about, reason: "error" };
+  // Read once the diver is locked: waiting for the lock can cross midnight.
+  const { now: at = nowDate() } = options;
   // A minor's release, by the date of birth on file or "Under 18" on any
   // live seat: signed, it covers every seat they hold.
   const minor = guardianSignatureRequired(
     ctx.person.dateOfBirth,
-    signingDate(options.now ?? nowDate(), ctx.shop.timezone),
-    await seatMinorDeclared(tx, { shopId, personId, bookingId: null }, options.now ?? nowDate()),
+    signingDate(at, ctx.shop.timezone),
+    await seatMinorDeclared(tx, { shopId, personId, bookingId: null }, at),
   );
   // Copy link asks the desk about a guardian before anything is minted.
   if (channel === "link" && minor && options.guardianPresent !== true) {
@@ -187,10 +185,12 @@ async function deliverPersonRelease(
   if (channel !== "link" && minor && (await personContactLeadTyped(tx, shopId, personId))) {
     return { ok: true, ...about, token: null, delivery: "guardian_needed" };
   }
-  const release: PersonRelease = { shopId, personId, recordId: outcome.recordId, ctx, options };
+  const release: PersonRelease = { shopId, personId, recordId: outcome.recordId, ctx, at, options };
   const copied = linkCopiedBy ? await copyCounterLink(tx, release, linkCopiedBy, minor) : null;
   const sent: LinkSend =
-    copied ?? (await sendReleaseLink(tx, release, channel === "sms" ? "sms" : "email"));
+    copied === null
+      ? await sendReleaseLink(tx, release, channel === "sms" ? "sms" : "email")
+      : copied;
   await recordWaiverDelivery(tx, {
     shopId,
     waiverRecordId: outcome.recordId,
@@ -199,9 +199,9 @@ async function deliverPersonRelease(
       status: recordedDeliveryStatus(sent.delivery),
       providerMessageId: sent.providerMessageId,
     },
-    now: options.now,
+    now: at,
   });
-  return { ok: true, ...about, token: copied?.token ?? null, delivery: sent.delivery };
+  return { ok: true, ...about, token: orNull(copied?.token), delivery: sent.delivery };
 }
 
 /**

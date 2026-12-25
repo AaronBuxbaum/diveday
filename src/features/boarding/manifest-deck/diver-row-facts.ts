@@ -7,7 +7,7 @@ import {
 } from "@/i18n/manifest-labels";
 import { rentalFitLineText } from "@/i18n/rental-labels";
 import { rollCallLabel, rollCallRecordedTone, rollCallRowState } from "@/lib/boarding/manifests";
-import { latestOfflineArrival } from "@/lib/boarding/offline-latest-records";
+import { latestOfflineArrival } from "@/lib/boarding/offline-manifest-latest-records";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
 import { isHeldSeat } from "@/lib/bookings/held-seat";
 import { joinedDiving, leftDiving } from "@/lib/bookings/participant-types";

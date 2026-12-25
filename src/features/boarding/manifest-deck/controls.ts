@@ -3,7 +3,7 @@ import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages
 import type { DiverLocale } from "@/i18n/settings";
 import type { ArrivalStatus } from "@/lib/boarding/arrival";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { OfflineStatement } from "./queue-roll-call";

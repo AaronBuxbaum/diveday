@@ -6,6 +6,7 @@ import { activityEvents, bookings, peopleWithRemoved, shops, waiverRecords } fro
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -391,6 +392,19 @@ describe("a physician's letter that predates a re-signed referral", () => {
       ok: false,
       reason: "evaluation_predates_disclosure",
     });
+  });
+
+  it("takes a letter to the last instant of its year, and not at the year's end", async () => {
+    const ctx = await signBoth(["q3"], ["q3"]);
+    const yearOut = new Date(
+      Date.parse(`${LETTER_BETWEEN}T00:00:00.000Z`) + WAIVER_SIGNATURE_VALIDITY_MS,
+    );
+    expect(await record(ctx, LETTER_BETWEEN, yearOut)).toEqual({
+      ok: false,
+      reason: "evaluation_predates_disclosure",
+    });
+    const lastInstant = new Date(yearOut.getTime() - 1);
+    expect(await record(ctx, LETTER_BETWEEN, lastInstant)).toMatchObject({ ok: true });
   });
 
   it("stamps which earlier referral covered the answer on the diver's trail", async () => {

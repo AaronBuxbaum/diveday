@@ -7,7 +7,7 @@ import {
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,

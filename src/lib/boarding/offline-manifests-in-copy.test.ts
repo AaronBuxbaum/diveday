@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
+import { offlineEventInCopy, offlineSnapshotTokenClaims } from "./offline-manifest-events";
 import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,
   latestOfflineRollCall,
-} from "./offline-latest-records";
-import { offlineEventInCopy, offlineSnapshotTokenClaims } from "./offline-manifest-events";
+} from "./offline-manifest-latest-records";
 import type { OfflineManifestSnapshot } from "./offline-manifests";
 import { clientRollCallEvidenceId } from "./roll-call-causality";
 

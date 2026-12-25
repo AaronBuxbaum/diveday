@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import { latestOfflineCrewRollCall, latestOfflineRollCall } from "./offline-latest-records";
+import {
+  latestOfflineCrewRollCall,
+  latestOfflineRollCall,
+} from "./offline-manifest-latest-records";
 import type { OfflineRollCallEvent } from "./offline-manifests";
 
 type Role = "diver" | "crew";
