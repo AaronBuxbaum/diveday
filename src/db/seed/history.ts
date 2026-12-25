@@ -140,7 +140,7 @@ export async function seedHistory(
   const bookingRows = await bookHistorySeats(db, shopId, plans);
 
   const invoices = planHistoryInvoices(shopId, plans, bookingRows);
-  await signHistoryReleases(db, shopId, createdByPersonId, template, plans, bookingRows);
+  await signHistoryReleases(db, { shopId, createdByPersonId, template, plans, bookingRows });
   await writeHistoryTrails(db, {
     shopId,
     createdByPersonId,
@@ -148,7 +148,7 @@ export async function seedHistory(
     plans,
     bookingRows,
   });
-  await insertHistoryOrders(db, shopId, createdByPersonId, plans, bookingRows, invoices);
+  await insertHistoryOrders(db, { shopId, createdByPersonId, plans, bookingRows, invoices });
   await insertSeatPayments(db, historyPayments(shopId, plans, bookingRows, invoices));
 
   await recordSeedTips(db, demoTipRows(shopId, plans, bookingRows));

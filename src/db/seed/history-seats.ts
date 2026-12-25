@@ -113,12 +113,15 @@ export async function bookHistorySeats(
 // Signed releases for the divers who boarded, on paper at the desk (`withinDeskHours`).
 export async function signHistoryReleases(
   db: DbExecutor,
-  shopId: string,
-  createdByPersonId: string,
-  template: Template,
-  plans: readonly HistorySeatPlan[],
-  bookingRows: readonly HistorySeat[],
+  ctx: {
+    shopId: string;
+    createdByPersonId: string;
+    template: Template;
+    plans: readonly HistorySeatPlan[];
+    bookingRows: readonly HistorySeat[];
+  },
 ): Promise<void> {
+  const { shopId, createdByPersonId, template, plans, bookingRows } = ctx;
   const signedName = await signingNames(db, shopId);
   const waiverRows = plans
     .map((plan, i) => {

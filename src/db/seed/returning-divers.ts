@@ -66,15 +66,23 @@ export async function seedReturningDivers(
       })),
     )
     .returning();
-  await signReleases(db, shopId, actorId, template, plans, seatsWritten);
-  await invoiceAndPay(db, shopId, actorId, plans, seatsWritten);
-  await arriveAndCount(db, shopId, actorId, plans, seatsWritten);
+  const visits = { shopId, actorId, plans, seatsWritten };
+  await signReleases(db, { ...visits, template });
+  await invoiceAndPay(db, visits);
+  await arriveAndCount(db, visits);
 }
 
 type Person = typeof peopleWithRemoved.$inferSelect;
 type Trip = typeof tripsWithDeleted.$inferSelect;
 type Seat = typeof bookings.$inferSelect;
 type ReturnVisit = { trip: Trip; person: Person; bookedAt: Date; paidAt: Date };
+type ReturnContext = {
+  shopId: string;
+  actorId: string;
+  plans: readonly ReturnVisit[];
+  seatsWritten: readonly Seat[];
+};
+
 type Template = NonNullable<Awaited<ReturnType<typeof getCurrentWaiverTemplate>>>;
 
 async function sailedTripsWithRoom(db: DbExecutor, shopId: string): Promise<Trip[]> {
@@ -126,11 +134,7 @@ async function backdateRegulars(
 
 async function signReleases(
   db: DbExecutor,
-  shopId: string,
-  actorId: string,
-  template: Template,
-  plans: readonly ReturnVisit[],
-  seatsWritten: readonly Seat[],
+  { shopId, actorId, template, plans, seatsWritten }: ReturnContext & { template: Template },
 ): Promise<void> {
   await db.insert(waiverRecords).values(
     plans.map(({ trip, person }, index) => {
@@ -155,10 +159,7 @@ async function signReleases(
 
 async function invoiceAndPay(
   db: DbExecutor,
-  shopId: string,
-  actorId: string,
-  plans: readonly ReturnVisit[],
-  seatsWritten: readonly Seat[],
+  { shopId, actorId, plans, seatsWritten }: ReturnContext,
 ): Promise<void> {
   const invoices = await db
     .insert(orders)
@@ -222,10 +223,7 @@ async function invoiceAndPay(
 
 async function arriveAndCount(
   db: DbExecutor,
-  shopId: string,
-  actorId: string,
-  plans: readonly ReturnVisit[],
-  seatsWritten: readonly Seat[],
+  { shopId, actorId, plans, seatsWritten }: ReturnContext,
 ): Promise<void> {
   await seedArrivals(
     db,

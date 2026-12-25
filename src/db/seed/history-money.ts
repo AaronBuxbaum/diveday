@@ -104,12 +104,15 @@ export async function insertSeatPayments(db: DbExecutor, payments: readonly Paym
 // report has some tax to report.
 export async function insertHistoryOrders(
   db: DbExecutor,
-  shopId: string,
-  createdByPersonId: string,
-  plans: readonly HistorySeatPlan[],
-  bookingRows: readonly HistorySeat[],
-  invoices: ReadonlyMap<number, HistoryInvoice>,
+  ctx: {
+    shopId: string;
+    createdByPersonId: string;
+    plans: readonly HistorySeatPlan[];
+    bookingRows: readonly HistorySeat[];
+    invoices: ReadonlyMap<number, HistoryInvoice>;
+  },
 ): Promise<void> {
+  const { shopId, createdByPersonId, plans, bookingRows, invoices } = ctx;
   const orderRows: Array<{
     booking: { id: string; personId: string };
     invoice: { stripeInvoiceId: string; netCents: number; taxCents: number };
