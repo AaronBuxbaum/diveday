@@ -20,6 +20,7 @@ export * from "./bookings";
 export * from "./capabilities";
 export * from "./certifications";
 export * from "./checkout-bookings";
+export { accentBlind, digitsOnly } from "./columns";
 export * from "./computer-dives";
 export * from "./conservation";
 export * from "./core";
