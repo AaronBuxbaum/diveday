@@ -61,7 +61,7 @@ describe("the Boat tab's sheet", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Meera Iyer");
     expect(rows[1]).toHaveTextContent("Theo Lind");
-    expect(rows[1]).toHaveTextContent(t("manifest.notBackAboardActive"));
+    expect(rows[1]).toHaveTextContent(t("shared.rollCallState.notBackAboard"));
     expect(rows[1]).toHaveTextContent("Keiko Tanaka");
   });
 

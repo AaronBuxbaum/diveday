@@ -9,6 +9,5 @@
   "emailLabel": "Email",
   "phoneLabel": "Phone",
   "optionalHint": "(optional)",
-  "busy": "Someone else is booking this trip right now. Tap again.",
-  "tripSummary": "{title} · {date} · {time} · {booked} of {capacity} booked"
+  "busy": "Someone else is booking this trip right now. Tap again."
 }

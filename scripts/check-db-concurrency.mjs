@@ -13,7 +13,7 @@ import { repoFiles } from "./source-tree.mjs";
  *
  * The rule is narrow on purpose. A function that only receives `AppDb` runs on the pool, where
  * the fan-out is real; the hazard is a function that can receive a transaction, meaning a
- * parameter typed `DbExecutor` or `AppTransaction`. The fix is `queryAll`
+ * parameter typed `DbExecutor` or `AppTransaction`, or a `.transaction(` callback. The fix is `queryAll`
  * (`src/db/platform/query-helpers.ts`), which asks the executor and fans out only when that is real.
  *
  * Token-accurate: this walks TypeScript's own scanner, so a `Promise.all` in a string, comment or
@@ -47,9 +47,22 @@ const ALLOWED_FILES = new Set([path.normalize("src/db/platform/query-helpers.ts"
 
 const isSource = (name) => SOURCE_EXTENSIONS.has(path.extname(name));
 
+const MEMBER_ACCESS = new Set([SyntaxKind.DotToken, SyntaxKind.QuestionDotToken]);
+
+function opensTransaction(tokens, open) {
+  let at = open - 1;
+  let angles = 0;
+  while (at >= 0 && (angles > 0 || tokens[at].kind === SyntaxKind.GreaterThanToken)) {
+    if (tokens[at].kind === SyntaxKind.GreaterThanToken) angles += 1;
+    else if (tokens[at].kind === SyntaxKind.LessThanToken) angles -= 1;
+    at -= 1;
+  }
+  return tokens[at]?.text === "transaction" && MEMBER_ACCESS.has(tokens[at - 1]?.kind);
+}
+
 /**
- * Every `Promise.all`/`allSettled` reachable from a parameter that can be a transaction, as
- * `{ line, text }`. State: which paren groups have seen a transaction type, whether the next `{`
+ * Every `Promise.all`/`allSettled` reachable from a parameter that can be a transaction or written
+ * in a `.transaction(` call, as `{ line, text }`. State: which paren groups have seen a transaction type, whether the next `{`
  * is a transaction-taking body, and a stack of brace frames that inherit the flag downward.
  */
 export function findTransactionFanOut(contents, { jsx = false } = {}) {
@@ -136,7 +149,7 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
     return low + 1;
   };
 
-  /** One entry per open `(`; true once its group has named a transaction type. */
+  /** One entry per open `(`: whether it named a transaction type, and whether it opens `.transaction(`. */
   const parenGroups = [];
   /** Set when a transaction-taking parameter list just closed, so the body brace can claim it. */
   let armed = false;
@@ -150,16 +163,17 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
   let returnTypeAngles = 0;
   /** Brace frames, outermost first. The file itself is not a transaction. */
   const frames = [false];
-  const inTransaction = () => frames[frames.length - 1];
+  const inTransaction = () =>
+    frames[frames.length - 1] || parenGroups.some((group) => group.transaction);
 
   const findings = [];
   for (const [index, token] of tokens.entries()) {
     switch (token.kind) {
       case SyntaxKind.OpenParenToken:
-        parenGroups.push(false);
+        parenGroups.push({ typed: false, transaction: opensTransaction(tokens, index) });
         break;
       case SyntaxKind.CloseParenToken:
-        if (parenGroups.pop()) {
+        if (parenGroups.pop()?.typed) {
           armed = true;
           returnTypeAngles = 0;
         }
@@ -194,7 +208,7 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
 
     if (token.kind !== SyntaxKind.Identifier) continue;
     if (parenGroups.length > 0 && TRANSACTION_TYPES.has(token.text)) {
-      parenGroups[parenGroups.length - 1] = true;
+      parenGroups[parenGroups.length - 1].typed = true;
     }
     if (token.text !== "Promise" || !inTransaction()) continue;
     if (tokens[index + 1]?.kind !== SyntaxKind.DotToken) continue;

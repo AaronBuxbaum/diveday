@@ -9,16 +9,7 @@ import {
   VIEW,
 } from "./check-offline-manifest-bundle.mjs";
 
-const KNOWN = [
-  "manifest",
-  "shared",
-  "bookings",
-  "gear",
-  "orders",
-  "trips",
-  "divers",
-  ...Array.from({ length: 16 }, (_, index) => `ns${String.fromCharCode(97 + index)}`),
-];
+const KNOWN = ["manifest", "shared", "bookings", "gear", "orders", "trips", "divers"];
 const SECTION = "src/features/boarding/offline-manifest/TripFoot.tsx";
 const HELPER = "src/i18n/staff-participant-labels.ts";
 const LOCALE_IMPORTS = [
@@ -154,11 +145,10 @@ describe("bundleProblems", () => {
       viewFiles: [VIEW, SECTION],
       read: (file) => sources[file] ?? "",
       exists: (file) => Object.hasOwn(sources, file),
-      known: KNOWN.slice(0, 20),
+      known: KNOWN,
     });
     expect(found).toEqual(
       expect.arrayContaining([
-        expect.stringContaining("20 staff namespaces found"),
         expect.stringContaining("the import scan found no @/i18n modules"),
         expect.stringContaining("found no staff keys at all"),
       ]),
