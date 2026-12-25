@@ -104,6 +104,22 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["trips/back-on-notices.ts:backOnOffer", (p) => [p.shop.id, p.values.backOnTripId]],
+  [
+    "trips/back-on-notices.ts:holdBackOnNotice",
+    (p) => [{ shopId: p.shop.id, tripId: p.values.backOnTripId, actorPersonId: null }],
+  ],
+  [
+    "trips/back-on-notices.ts:sendBackOnNotices",
+    (p) => [
+      p.shop.id,
+      {
+        kind: "back_on_notice",
+        tripId: p.values.backOnTripId,
+        backOnAt: instance(p.values.now, Date).toISOString(),
+      },
+    ],
+  ],
   [
     "boarding/incident-alert-recipients.ts:claimAllClearText",
     (p) => [{ id: p.values.reportId, shopId: p.shop.id }, p.values.targetOwnerId],

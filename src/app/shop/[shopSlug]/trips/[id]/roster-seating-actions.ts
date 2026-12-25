@@ -39,6 +39,7 @@ import {
 import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
+import { AFTER_DEADLINE } from "@/lib/money/owed-after-cancel";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 import { trackEvent } from "@/lib/platform/analytics";
@@ -85,6 +86,10 @@ function waitlistedLanding(back: string): string {
 }
 
 const rosterBookingForm = z.object({ bookingId: text() });
+
+const removeBookingForm = rosterBookingForm.extend({
+  afterDeadline: z.enum(AFTER_DEADLINE).catch("refund"),
+});
 
 /** A wait-list refusal's `?notice=` code. */
 const WAITLIST_NOTICE = {
@@ -246,8 +251,8 @@ export const removeBookingAction = defineAction({
   gate: "staff",
   weighs: refundGate,
   bound: tripBound,
-  input: rosterBookingForm,
-  run: async (ctx, { bookingId }, tripId) => {
+  input: removeBookingForm,
+  run: async (ctx, { bookingId, afterDeadline }, tripId) => {
     const back = tripPage(ctx, tripId);
     const s = ctx.session;
     if (!uuidParam(bookingId)) return land(back);
@@ -257,7 +262,8 @@ export const removeBookingAction = defineAction({
     const from = await removeSeat(dbi, s.user.shopId, bookingId, back, s.user.personId);
     // `removeSeat` answers "cancelled" for a seat already cancelled (a double
     // tap): that removal was counted the first time.
-    if (from !== "cancelled") await trackEvent({ name: "booking_cancelled", source: "staff" });
+    const removedNow = from !== "cancelled";
+    if (removedNow) await trackEvent({ name: "booking_cancelled", source: "staff" });
     // Freeing the seat is roster work any staff member does, but moving money is owner/manager work
     // (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await ctx.allowed())) {
@@ -288,6 +294,7 @@ export const removeBookingAction = defineAction({
       shopId: s.user.shopId,
       bookingId,
       by: "shop",
+      afterDeadline: removedNow ? afterDeadline : undefined,
     });
     if (
       refund.status !== "no_policy" &&
@@ -303,6 +310,13 @@ export const removeBookingAction = defineAction({
         shopId: s.user.shopId,
         actorPersonId: s.user.personId,
         write: { code: "seat_refunded", bookingId },
+      });
+    }
+    if (removedNow && refund.status === "forfeit" && afterDeadline === "keep") {
+      await recordShopActivity(dbi, {
+        shopId: s.user.shopId,
+        actorPersonId: s.user.personId,
+        write: { code: "seat_payment_kept", bookingId },
       });
     }
     await sendBookingCancelledNotice(dbi, {
