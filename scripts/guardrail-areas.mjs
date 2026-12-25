@@ -94,7 +94,7 @@ const RULE_FILES = [
   [
     "agent-rules",
     "the rules agents follow",
-    /^(?:AGENTS\.md|CLAUDE\.md|\.claude\/(?:rules|agents)\/.*)$/,
+    /^(?:AGENTS\.md|CLAUDE\.md|\.claude\/(?:rules|agents)\/.*|src\/features\/[^/]+\/README\.md)$/,
   ],
 ];
 
