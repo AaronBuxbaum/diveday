@@ -222,3 +222,18 @@ it("withdraws freshness at the 409 headers without waiting for its body", async 
   );
   expect(onStale).toHaveBeenCalledOnce();
 });
+
+it("takes no copy and no shop from a refusal, whatever its body says", async () => {
+  radio(true);
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(issued, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ shop: { slug: "reef-runners" } }, { status: 503 })),
+  );
+  expect(await claimOfflineManifestSnapshot(pagePayload())).toBeNull();
+  expect(await fetchOfflineManifestShopSlug()).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
+});
