@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
@@ -21,6 +22,12 @@ function NoSelected({ label }: { label: string }) {
   );
 }
 
+const WAIVER_PRESSES: ComponentProps<typeof WalkPointer>["presses"] = [
+  { target: "no", at: 900 },
+  { target: "agree", at: 3000 },
+  { target: "sign", at: 3900 },
+];
+
 /**
  * **Signing the waiver on a diver's phone** — `src/app/(token)/waivers/[token]/page.tsx`
  * with its step rail (`WaiverStepRail.tsx`) two steps in, one release question
@@ -32,7 +39,6 @@ function NoSelected({ label }: { label: string }) {
  * the guardian's line. From a 448px panel the form and the signature stand
  * side by side; the page itself is one column.
  */
-// length-ok: over the limit when the rule was set
 export function WaiverSigningFallback({
   locale,
   state = "open",
@@ -49,7 +55,6 @@ export function WaiverSigningFallback({
   const t = diverTranslator(locale);
   const signed = state === "signed";
   const filling = state === "filling";
-  const signerName = "Priya Sharma";
   const steps = [
     { label: t("fallback.waiverSigning.railRelease"), done: true },
     { label: t("fallback.waiverSigning.railMedical"), done: !filling },
@@ -141,66 +146,73 @@ export function WaiverSigningFallback({
               </div>
             </div>
           </div>
-          <div className="rounded-inset border border-border bg-surface p-3">
-            <p className="text-sm font-semibold">{t("fallback.waiverSigning.signature")}</p>
-            <p className="mt-2 text-xs font-medium text-muted">
-              {t("fallback.waiverSigning.typeFullName")}
-            </p>
-            <div className="mt-1 flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm">
-              {filling ? <WalkTyped text={signerName} delay={1700} /> : <span>{signerName}</span>}
-            </div>
-            <p className="mt-3 flex items-baseline gap-2 text-xs">
-              {filling ? (
-                <span data-walk-point="agree" className="relative inline-flex">
-                  <span data-walk-gone="" style={{ "--late-delay": "3000ms" }}>
-                    <StatusMarkColumn variant="pending" className="text-muted" />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    data-walk-late=""
-                    style={{ "--late-delay": "3000ms" }}
-                    className="absolute inset-0"
-                  >
-                    <StatusMarkColumn variant="checked" className="text-primary" />
-                  </span>
-                </span>
-              ) : (
-                <StatusMarkColumn variant="checked" className="text-primary" />
-              )}
-              <span>{t("fallback.waiverSigning.agreement")}</span>
-            </p>
-            {signed ? (
-              <p
-                data-walk-pop=""
-                className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-success-tint text-sm font-semibold text-success-strong"
-              >
-                <StatusMark variant="success" size="md" />
-                {t("fallback.waiverSigning.signedDone")}
-              </p>
-            ) : (
-              <button
-                type="button"
-                disabled
-                data-walk-point="sign"
-                data-tap-target={state === "open" ? "" : undefined}
-                className={`mt-3 w-full ${MOCK_PRIMARY_BUTTON}`}
-              >
-                {t("fallback.waiverSigning.signButton")}
-              </button>
-            )}
-          </div>
+          <SignaturePanel t={t} state={state} />
         </div>
         {/* One fingertip: it presses No, then the agreement, then Sign, moving from control to control. */}
-        {filling ? (
-          <WalkPointer
-            presses={[
-              { target: "no", at: 900 },
-              { target: "agree", at: 3000 },
-              { target: "sign", at: 3900 },
-            ]}
-          />
-        ) : null}
+        {filling ? <WalkPointer presses={WAIVER_PRESSES} /> : null}
       </div>
+    </div>
+  );
+}
+
+function SignaturePanel({
+  t,
+  state,
+}: {
+  t: ReturnType<typeof diverTranslator>;
+  state: "open" | "filling" | "signed";
+}) {
+  const signed = state === "signed";
+  const filling = state === "filling";
+  const signerName = "Priya Sharma";
+  return (
+    <div className="rounded-inset border border-border bg-surface p-3">
+      <p className="text-sm font-semibold">{t("fallback.waiverSigning.signature")}</p>
+      <p className="mt-2 text-xs font-medium text-muted">
+        {t("fallback.waiverSigning.typeFullName")}
+      </p>
+      <div className="mt-1 flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm">
+        {filling ? <WalkTyped text={signerName} delay={1700} /> : <span>{signerName}</span>}
+      </div>
+      <p className="mt-3 flex items-baseline gap-2 text-xs">
+        {filling ? (
+          <span data-walk-point="agree" className="relative inline-flex">
+            <span data-walk-gone="" style={{ "--late-delay": "3000ms" }}>
+              <StatusMarkColumn variant="pending" className="text-muted" />
+            </span>
+            <span
+              aria-hidden="true"
+              data-walk-late=""
+              style={{ "--late-delay": "3000ms" }}
+              className="absolute inset-0"
+            >
+              <StatusMarkColumn variant="checked" className="text-primary" />
+            </span>
+          </span>
+        ) : (
+          <StatusMarkColumn variant="checked" className="text-primary" />
+        )}
+        <span>{t("fallback.waiverSigning.agreement")}</span>
+      </p>
+      {signed ? (
+        <p
+          data-walk-pop=""
+          className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-success-tint text-sm font-semibold text-success-strong"
+        >
+          <StatusMark variant="success" size="md" />
+          {t("fallback.waiverSigning.signedDone")}
+        </p>
+      ) : (
+        <button
+          type="button"
+          disabled
+          data-walk-point="sign"
+          data-tap-target={state === "open" ? "" : undefined}
+          className={`mt-3 w-full ${MOCK_PRIMARY_BUTTON}`}
+        >
+          {t("fallback.waiverSigning.signButton")}
+        </button>
+      )}
     </div>
   );
 }
