@@ -88,18 +88,18 @@ export async function seatEntriesNewestFirst(
   return (await entriesBySeat(db, shopId, [bookingId])).get(bookingId) ?? [];
 }
 
-export async function handedBackBeforeReopening(
+export async function handedBackBeforeRebooking(
   db: DbExecutor,
   { shopId, bookingId }: Seat,
   from: ReceiptSource,
 ): Promise<boolean> {
   const [seat] = await db
-    .select({ reopenedAt: bookings.seatReopenedAt })
+    .select({ rebookedAt: bookings.rebookedAt })
     .from(bookings)
     .where(and(eq(bookings.shopId, shopId), eq(bookings.id, bookingId)));
-  const reopenedAt = seat?.reopenedAt;
-  if (!reopenedAt) return false;
-  return handedBackBy(await seatEntriesNewestFirst(db, { shopId, bookingId }), from, reopenedAt);
+  const rebookedAt = seat?.rebookedAt;
+  if (!rebookedAt) return false;
+  return handedBackBy(await seatEntriesNewestFirst(db, { shopId, bookingId }), from, rebookedAt);
 }
 
 export async function returnedOnSeats(

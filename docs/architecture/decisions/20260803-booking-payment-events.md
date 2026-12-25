@@ -191,7 +191,8 @@ and most of December's money faults were that step missing one.
   of that receipt that fails later pays nothing toward the new booking: the diver is owed it, and the
   seat stays as it was.
   The same holds when the money went back to the card, in one refund or several: once the seat held
-  nothing and was booked again, no refund from before then puts money on it.
+  nothing and was booked again after a cancel, no refund from before then puts money on it
+  (`bookings.rebooked_at`). A day change, a move or a corrected name is not a new booking.
 - **A payment that ever waited for staff never pays a seat by itself.** That is asked of the seat's
   own share: one diver's share of a shared checkout waiting for staff holds back no other diver's. Marking it handled settles it
   with the diver, so a repeated message or a later check of the same payment changes no seat.

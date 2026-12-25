@@ -115,11 +115,11 @@ export function sourceId(from: SeatSourceChange["from"]): string {
 export function handedBackBy(
   newestFirst: readonly (SeatSourceEntry & { amountCents: number | null; occurredAt: Date })[],
   from: ReceiptSource,
-  reopenedAt: Date,
+  rebookedAt: Date,
 ): boolean {
   const source = receiptId(from);
   for (const { checkoutId, orderId, amountCents, occurredAt } of newestFirst) {
-    if (amountCents === 0 && occurredAt <= reopenedAt) return true;
+    if (amountCents === 0 && occurredAt <= rebookedAt) return true;
     if (checkoutId === source || orderId === source) return false;
   }
   return false;

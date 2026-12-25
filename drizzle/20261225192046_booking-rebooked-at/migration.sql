@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "rebooked_at" timestamp with time zone;

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { listUnfinished } from "@/db/platform/unfinished";
 import type { PaymentStatus } from "@/db/schema";
 import { bookingPaymentEvents, bookings, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -454,6 +455,7 @@ describe("known faults in one seat's money: a case fails here once its fault is 
 const SEATS_THAT_ADD_UP: readonly {
   order: readonly MoneyStep[];
   holds: number;
+  owedCents?: number;
   package?: PackageUse;
 }[] = [
   { order: ["pay deposit", "cash 2000 from ana", "pay invoice at the desk"], holds: 12_000 },
@@ -478,6 +480,7 @@ const SEATS_THAT_ADD_UP: readonly {
   {
     order: ["pay deposit", "cancel ana", "restore ana", "refund of deposit fails"],
     holds: 0,
+    owedCents: DEPOSIT_CENTS,
   },
   {
     package: "bought after booking",
@@ -489,6 +492,7 @@ const SEATS_THAT_ADD_UP: readonly {
       "refund of deposit fails",
     ],
     holds: 0,
+    owedCents: DEPOSIT_CENTS,
   },
   {
     package: "bought after booking",
@@ -498,12 +502,16 @@ const SEATS_THAT_ADD_UP: readonly {
 ];
 
 describe("orders of events the seat once lost money on", () => {
-  it.each(SEATS_THAT_ADD_UP)("adds up: $order", async ({ holds, ...input }) => {
+  it.each(SEATS_THAT_ADD_UP)("adds up: $order", async ({ holds, owedCents, ...input }) => {
     expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({
       fault: null,
       wrong: [],
       sourcesSay: holds,
     });
+    if (owedCents === undefined) return;
+    expect(await listUnfinished(ctx.db, ctx.shop.id, "failed_refund")).toMatchObject([
+      { amountCents: owedCents },
+    ]);
   });
 });
 

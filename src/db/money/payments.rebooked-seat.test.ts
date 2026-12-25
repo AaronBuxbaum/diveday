@@ -2,12 +2,15 @@ import "@/test/harness";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
+import { splitBookingIdentity } from "@/db/bookings/bookings";
 import { recheckCollectionReview } from "@/db/money/checkouts/settle";
 import { markReconciliationHoldHandled } from "@/db/money/payment-operations";
 import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { bookingPayments, bookings, paymentOperationIntents } from "@/db/schema";
+import { moveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
+import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import {
@@ -44,6 +47,17 @@ async function paymentBlockers(world: MoneyWorld) {
   const readiness = await getBookingReadiness(ctx.db, world.shopId, world.seatIds.ana);
   return readiness?.blockers.map(({ code }) => code).filter((code) => code.startsWith("payment"));
 }
+
+const newDay = async (world: MoneyWorld) => {
+  const moved = await moveTrip(
+    ctx.db,
+    world.shopId,
+    world.tripId,
+    new Date("2031-08-05T12:00:00Z"),
+    { now: nowDate() },
+  );
+  expect(moved).toMatchObject({ ok: true });
+};
 
 describe("an old refund that fails after its seat was handed back by hand", () => {
   async function handedBack(name: ChargeName) {
@@ -84,8 +98,13 @@ describe("an old refund that fails after its seat was handed back by hand", () =
     },
   );
 
-  it("is still owed on the seat while it stays cancelled", async () => {
+  it.each([
+    ["it stays cancelled", async () => {}],
+    ["its departure moves to another day", newDay],
+  ])("is still owed on the cancelled seat while %s", async (_why, change) => {
     const world = await handedBack("balance");
+    advanceClock();
+    await change(world);
     await smallRefundFails(world, "balance");
     expect(await listUnfinished(ctx.db, world.shopId, "owed_cancellation_refund")).toMatchObject([
       { bookingId: world.seatIds.ana, amountCents: SMALL },
@@ -147,6 +166,46 @@ describe("an old refund that fails after the rest went back to the card", () => 
     await fails(world, "re_all", REST_CENTS);
     expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: REST_CENTS });
   });
+
+  const rename = async (world: MoneyWorld) => {
+    await ctx.db
+      .update(bookings)
+      .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Ana Other" })
+      .where(eq(bookings.id, world.seatIds.ana));
+    const split = await splitBookingIdentity(ctx.db, {
+      shopId: world.shopId,
+      bookingId: world.seatIds.ana,
+      actorPersonId: await seededStaffPersonId(ctx.db, world.shopId, SEEDED_OWNER_EMAIL),
+      fullName: "Ana Other",
+      dateOfBirth: "1990-01-01",
+    });
+    expect(split).toMatchObject({ ok: true });
+  };
+  it.each([
+    ["the departure moved to another day", newDay],
+    ["the seat was given its right name", rename],
+  ])("puts the money back on a seat nobody cancelled after %s", async (_why, change) => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.payOnline(ctx.db, "balance", REST_CENTS);
+    await world.chargeRefunded(ctx.db, "balance", REST_CENTS);
+    advanceClock();
+    await change(world);
+    await fails(world, "re_all", REST_CENTS);
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: REST_CENTS });
+    expect(await paymentBlockers(world)).toEqual([]);
+  });
+
+  it.each(["restore", "rebook"] as const)(
+    "keeps a seat blocked after %s when the departure then moves to another day",
+    async (reopen) => {
+      const world = await returnedByCardThen(reopen);
+      advanceClock();
+      await newDay(world);
+      await fails(world, "re_small", SMALL);
+      expect(await seatOf(world)).toMatchObject({ status: "refunded", heldCents: 0 });
+      expect(await paymentBlockers(world)).toEqual(["payment_refunded"]);
+    },
+  );
 
   it("puts back a refund made since the seat was booked again", async () => {
     const world = await openMoneyWorld(ctx, { seats: ["ana"] });

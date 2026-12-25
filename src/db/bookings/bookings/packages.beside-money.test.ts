@@ -307,6 +307,16 @@ describe("package dives and a refunded seat", () => {
     expect(await payment()).toMatchObject({ status: "paid", provider: "dive_package" });
   });
 
+  it("spends them again when staff confirm a diver whose dives went back after the refund", async () => {
+    const { world, seat, payment, divesSpent } = await gearRefundedUnderThePackage();
+    await release(seat);
+    expect(await divesSpent()).toBe(0);
+    await settleConfirmed(seat);
+    expect(await divesSpent()).toBe(DIVES_ON_THE_DAY);
+    expect(await payment()).toMatchObject({ status: "paid", provider: "dive_package" });
+    expect(await paymentBlockers(world)).toEqual([]);
+  });
+
   it("spends none when nothing was called off", async () => {
     const { seat, divesSpent } = await releasedThenRefunded();
     await settleConfirmed(seat);

@@ -932,7 +932,7 @@ async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, u
   });
   await db
     .update(bookings)
-    .set({ seatReopenedAt: nowDate() })
+    .set({ rebookedAt: nowDate() })
     .where(eq(bookings.id, handedBackBookingId));
   const handedBackCheckoutId = await first(
     db,
