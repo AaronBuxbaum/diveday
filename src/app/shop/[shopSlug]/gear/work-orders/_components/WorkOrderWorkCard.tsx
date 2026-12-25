@@ -38,7 +38,6 @@ type WorkPiece = { id: string | null; kind: GearItemKind; label: string };
  * **The Work done record**: how the job ended and, when it was done, each check the technician
  * performed, passed or failed, on the day they did it, with the next due date they confirm.
  */
-// length-ok: over the limit when the rule was set
 export function WorkOrderWorkCard({
   detail,
   previousClocks,
@@ -65,53 +64,15 @@ export function WorkOrderWorkCard({
           kind: piece.kind,
           label: [gearItemKindLabel(t, piece.kind), piece.brandModel].filter(Boolean).join(" · "),
         }));
-  const outcome = workOrder.outcome;
 
-  if (outcome) {
-    const pieceLabel = new Map(pieces.map((piece) => [piece.id ?? "unit", piece.label]));
-    return (
-      <SectionCard title={t("workOrders.work.heading")} padding="lg">
-        <Badge tone={workOrderOutcomeTone(outcome)}>{workOrderOutcomeLabel(t, outcome)}</Badge>
-        {workOrder.outcomeNote ? (
-          <p className="mt-3 whitespace-pre-line">{workOrder.outcomeNote}</p>
-        ) : null}
-        {detail.care.length > 0 ? (
-          <ul className="mt-4 flex flex-col gap-2 text-sm">
-            {detail.care.map((row) => (
-              <li key={row.id}>
-                <span className="font-medium">
-                  {pieces.length > 1
-                    ? `${pieceLabel.get(row.customerGearItemId ?? "unit") ?? ""} · `
-                    : null}
-                  {workOrderCareLabel(t, row.kind)}
-                </span>{" "}
-                <span className="text-muted">
-                  {[
-                    t(row.passed ? "workOrders.work.passed" : "workOrders.work.failed"),
-                    formatCalendarDate(row.performedOn, locale),
-                    row.nextDueOn
-                      ? t("workOrders.work.nextDue", {
-                          date: formatCalendarDate(row.nextDueOn, locale),
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </SectionCard>
-    );
-  }
+  if (workOrder.outcome)
+    return <RecordedWork outcome={workOrder.outcome} {...{ detail, pieces, locale, t }} />;
 
   // Nothing to record on a deleted ticket, or one already collected: the
   // ticket's own record says what happened.
   if (workOrder.deletedAt !== null || workOrder.status === "picked_up") return null;
 
   const previous = new Map(previousClocks.map((clock) => [clock.kind, clock]));
-  let index = 0;
 
   return (
     <SectionCard
@@ -164,78 +125,19 @@ export function WorkOrderWorkCard({
           />
         </Field>
 
-        {pieces.map((piece) => (
-          <fieldset key={piece.id ?? "unit"} className="col-span-full">
-            <legend className="font-medium">{piece.label}</legend>
-            <div className="mt-2 flex flex-col gap-4">
-              {workOrderCareKinds(piece.kind).map((careKind) => {
-                const n = index++;
-                const clock = previous.get(careKind) ?? null;
-                const suggested = suggestCareDueOn({
-                  subject: detail.subject,
-                  itemKind: piece.kind,
-                  careKind,
-                  performedOn: todayLocal,
-                  previous: clock,
-                  customerRegulatorMonths,
-                });
-                const careLabel = workOrderCareLabel(t, careKind);
-                const runsClock = careKind !== "note";
-                return (
-                  <FieldGrid key={careKind} columns={3}>
-                    <input type="hidden" name={`care.${n}.kind`} value={careKind} />
-                    <input
-                      type="hidden"
-                      name={`care.${n}.customerGearItemId`}
-                      value={piece.id ?? ""}
-                    />
-                    <Field label={careLabel} htmlFor={`care-${n}-result`}>
-                      <select
-                        id={`care-${n}-result`}
-                        name={`care.${n}.result`}
-                        className={controlClass}
-                      >
-                        <option value="">{t("workOrders.work.notDone")}</option>
-                        <option value="passed">{t("workOrders.work.passed")}</option>
-                        <option value="failed">{t("workOrders.work.failed")}</option>
-                      </select>
-                    </Field>
-                    {runsClock ? (
-                      <Field
-                        label={t("workOrders.work.nextDueOn")}
-                        hint={t("workOrders.form.optionalHint")}
-                        htmlFor={`care-${n}-due`}
-                      >
-                        <DateField
-                          id={`care-${n}-due`}
-                          name={`care.${n}.nextDueOn`}
-                          defaultValue={suggested ?? ""}
-                        />
-                      </Field>
-                    ) : null}
-                    {runsClock && detail.subject === "unit" ? (
-                      <Field
-                        label={t("workOrders.work.nextDueDives")}
-                        hint={t("workOrders.form.optionalHint")}
-                        htmlFor={`care-${n}-dives`}
-                      >
-                        <input
-                          id={`care-${n}-dives`}
-                          type="number"
-                          name={`care.${n}.nextDueDives`}
-                          min={1}
-                          max={9999}
-                          inputMode="numeric"
-                          defaultValue={clock?.nextDueDives ?? ""}
-                          className={controlClass}
-                        />
-                      </Field>
-                    ) : null}
-                  </FieldGrid>
-                );
-              })}
-            </div>
-          </fieldset>
+        {pieces.map((piece, at) => (
+          <PieceCare
+            key={piece.id ?? "unit"}
+            piece={piece}
+            firstRow={pieces
+              .slice(0, at)
+              .reduce((rows, earlier) => rows + workOrderCareKinds(earlier.kind).length, 0)}
+            subject={detail.subject}
+            previous={previous}
+            customerRegulatorMonths={customerRegulatorMonths}
+            todayLocal={todayLocal}
+            t={t}
+          />
         ))}
 
         <FieldActions>
@@ -247,6 +149,141 @@ export function WorkOrderWorkCard({
           </SubmitButton>
         </FieldActions>
       </FieldGrid>
+    </SectionCard>
+  );
+}
+
+function PieceCare({
+  piece,
+  firstRow,
+  subject,
+  previous,
+  customerRegulatorMonths,
+  todayLocal,
+  t,
+}: {
+  piece: WorkPiece;
+  firstRow: number;
+  subject: WorkOrderDetail["subject"];
+  previous: ReadonlyMap<string, GearServiceClock>;
+  customerRegulatorMonths: CustomerRegulatorServiceMonths;
+  todayLocal: CalendarDate;
+  t: StaffTranslator;
+}) {
+  return (
+    <fieldset className="col-span-full">
+      <legend className="font-medium">{piece.label}</legend>
+      <div className="mt-2 flex flex-col gap-4">
+        {workOrderCareKinds(piece.kind).map((careKind, at) => {
+          const n = firstRow + at;
+          const clock = previous.get(careKind) ?? null;
+          const suggested = suggestCareDueOn({
+            subject,
+            itemKind: piece.kind,
+            careKind,
+            performedOn: todayLocal,
+            previous: clock,
+            customerRegulatorMonths,
+          });
+          const careLabel = workOrderCareLabel(t, careKind);
+          const runsClock = careKind !== "note";
+          return (
+            <FieldGrid key={careKind} columns={3}>
+              <input type="hidden" name={`care.${n}.kind`} value={careKind} />
+              <input type="hidden" name={`care.${n}.customerGearItemId`} value={piece.id ?? ""} />
+              <Field label={careLabel} htmlFor={`care-${n}-result`}>
+                <select id={`care-${n}-result`} name={`care.${n}.result`} className={controlClass}>
+                  <option value="">{t("workOrders.work.notDone")}</option>
+                  <option value="passed">{t("workOrders.work.passed")}</option>
+                  <option value="failed">{t("workOrders.work.failed")}</option>
+                </select>
+              </Field>
+              {runsClock ? (
+                <Field
+                  label={t("workOrders.work.nextDueOn")}
+                  hint={t("workOrders.form.optionalHint")}
+                  htmlFor={`care-${n}-due`}
+                >
+                  <DateField
+                    id={`care-${n}-due`}
+                    name={`care.${n}.nextDueOn`}
+                    defaultValue={suggested ?? ""}
+                  />
+                </Field>
+              ) : null}
+              {runsClock && subject === "unit" ? (
+                <Field
+                  label={t("workOrders.work.nextDueDives")}
+                  hint={t("workOrders.form.optionalHint")}
+                  htmlFor={`care-${n}-dives`}
+                >
+                  <input
+                    id={`care-${n}-dives`}
+                    type="number"
+                    name={`care.${n}.nextDueDives`}
+                    min={1}
+                    max={9999}
+                    inputMode="numeric"
+                    defaultValue={clock?.nextDueDives ?? ""}
+                    className={controlClass}
+                  />
+                </Field>
+              ) : null}
+            </FieldGrid>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function RecordedWork({
+  outcome,
+  detail,
+  pieces,
+  locale,
+  t,
+}: {
+  outcome: NonNullable<WorkOrderDetail["workOrder"]["outcome"]>;
+  detail: WorkOrderDetail;
+  pieces: WorkPiece[];
+  locale: string;
+  t: StaffTranslator;
+}) {
+  const pieceLabel = new Map(pieces.map((piece) => [piece.id ?? "unit", piece.label]));
+  return (
+    <SectionCard title={t("workOrders.work.heading")} padding="lg">
+      <Badge tone={workOrderOutcomeTone(outcome)}>{workOrderOutcomeLabel(t, outcome)}</Badge>
+      {detail.workOrder.outcomeNote ? (
+        <p className="mt-3 whitespace-pre-line">{detail.workOrder.outcomeNote}</p>
+      ) : null}
+      {detail.care.length > 0 ? (
+        <ul className="mt-4 flex flex-col gap-2 text-sm">
+          {detail.care.map((row) => (
+            <li key={row.id}>
+              <span className="font-medium">
+                {pieces.length > 1
+                  ? `${pieceLabel.get(row.customerGearItemId ?? "unit") ?? ""} · `
+                  : null}
+                {workOrderCareLabel(t, row.kind)}
+              </span>{" "}
+              <span className="text-muted">
+                {[
+                  t(row.passed ? "workOrders.work.passed" : "workOrders.work.failed"),
+                  formatCalendarDate(row.performedOn, locale),
+                  row.nextDueOn
+                    ? t("workOrders.work.nextDue", {
+                        date: formatCalendarDate(row.nextDueOn, locale),
+                      })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </SectionCard>
   );
 }

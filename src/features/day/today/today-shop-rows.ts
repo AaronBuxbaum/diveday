@@ -23,6 +23,7 @@ import {
   stuckPaymentOperationDetailText,
   unansweredMessagesSubjectText,
 } from "@/i18n/today-office-labels";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { collapseOwedRefunds, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
@@ -69,7 +70,7 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
         context: null,
         detail: paymentsRestrictedDetailText(t, formatShortDate(restrictedSince, locale, timeZone)),
         actionLabel: openPaymentSettingsActionText(t),
-        href: `/shop/${shopSlug}/settings#money`,
+        href: settingsFragmentHref(shopSlug, "money"),
         dueAt: null,
       });
     }
@@ -141,7 +142,7 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
         // Only what a staffer cannot see without it: the file outlived the record.
         detail: failedPhotoDeletionDetailText(t),
         actionLabel: openDataSettingsActionText(t),
-        href: `/shop/${shopSlug}/settings#data`,
+        href: settingsFragmentHref(shopSlug, "data"),
         dueAt: null,
       });
     }

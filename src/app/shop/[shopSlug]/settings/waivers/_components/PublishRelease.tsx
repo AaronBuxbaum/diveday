@@ -6,6 +6,8 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
 
 /**
  * **Materiality is a recorded choice, and then there is one act** (ADR
@@ -62,48 +64,8 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
  *   back. The choice stays explicit and the exposure count stays on the
  *   material option: only the words change, and materiality is never
  *   inferred from which part changed.
- *
- * The words all arrive from the server (`waiversStaff.publish.*`): staff copy
- * never crosses to the client, so a staff Client Component takes its words as
- * props (ADR 20260730-staff-copy-localization).
  */
-export type PublishReleaseCopy = {
-  /** The small-caps line over the pair — "This edit is". */
-  // copy-type-ok: there when the rule was set
-  choiceLegend: string;
-  // copy-type-ok: there when the rule was set
-  correction: string;
-  // copy-type-ok: there when the rule was set
-  correctionDetail: string;
-  /** The correction option when only the questions changed. */
-  // copy-type-ok: there when the rule was set
-  correctionQuestions: string;
-  // copy-type-ok: there when the rule was set
-  correctionQuestionsDetail: string;
-  // copy-type-ok: there when the rule was set
-  material: string;
-  /**
-   * What a material publish costs, already counted and pluralised by the
-   * server: the standing-signature sentence, plus the boarding-soon one when
-   * any of those divers are on a departure inside the operational horizon.
-   */
-  // copy-type-ok: there when the rule was set
-  materialDetail: string;
-  /** The material option when only the questions changed, with the same counts. */
-  // copy-type-ok: there when the rule was set
-  materialQuestions: string;
-  // copy-type-ok: there when the rule was set
-  materialQuestionsDetail: string;
-  /** The one button. */
-  // copy-type-ok: there when the rule was set
-  action: string;
-  /** Its armed label on the material path, carrying the count again. */
-  // copy-type-ok: there when the rule was set
-  confirm: string;
-  // copy-type-ok: there when the rule was set
-  pending: string;
-};
-
+export type StandingExposure = { divers: number; boardingSoon: number };
 /** The two answers `saveWaiverAction` accepts, and the only two this posts. */
 export type Materiality = "material" | "non-material";
 
@@ -147,50 +109,75 @@ function MaterialityChoice({
 }
 
 export function PublishRelease({
-  copy,
-  standingSignatures,
+  atRisk,
   questionsOnly,
   initialChoice = null,
 }: {
-  copy: PublishReleaseCopy;
+  /** Divers whose signature stands on the current release, and those boarding soon. */
+  atRisk: StandingExposure;
   /** The release text is as published and only the questions changed. */
   questionsOnly: boolean;
   /** The choice a refused publish carried, so it stands again beside the text. */
   initialChoice?: Materiality | null;
-  /** Whether any signature stands against the current release. */
-  standingSignatures: boolean;
 }) {
   const [choice, setChoice] = useState<Materiality | null>(initialChoice);
+  const t = useStaffTranslations();
   const publishClass = buttonClass();
 
   // A row wrapper on both branches, so the button keeps its own width inside
   // the column rather than stretching to the release textarea's.
   const publishButton = (
     <div className="flex flex-wrap items-center gap-3">
-      <SubmitButton pendingLabel={copy.pending} className={publishClass}>
-        {copy.action}
+      <SubmitButton pendingLabel={t("waiversStaff.pendingLabel")} className={publishClass}>
+        {t("waiversStaff.publish.action")}
       </SubmitButton>
     </div>
   );
 
-  if (!standingSignatures) return publishButton;
+  if (atRisk.divers === 0) return publishButton;
+
+  const cost = t(
+    questionsOnly
+      ? "waiversStaff.publish.materialQuestionsDetail"
+      : "waiversStaff.publish.materialDetail",
+    { count: atRisk.divers },
+  );
+  const boardingSoon =
+    atRisk.boardingSoon > 0
+      ? ` ${t("waiversStaff.publish.materialBoarding", {
+          count: atRisk.boardingSoon,
+          days: OPERATIONAL_HORIZON_DAYS,
+        })}`
+      : "";
 
   return (
     <div className="flex flex-col gap-5">
       <fieldset className="min-w-0">
-        <legend className={groupLabelClass()}>{copy.choiceLegend}</legend>
+        <legend className={groupLabelClass()}>{t("waiversStaff.publish.choiceLegend")}</legend>
         <div className="mt-2">
           <MaterialityChoice
             value="non-material"
-            title={questionsOnly ? copy.correctionQuestions : copy.correction}
-            detail={questionsOnly ? copy.correctionQuestionsDetail : copy.correctionDetail}
+            title={
+              questionsOnly
+                ? t("waiversStaff.publish.correctionQuestions")
+                : t("waiversStaff.publish.correction")
+            }
+            detail={
+              questionsOnly
+                ? t("waiversStaff.publish.correctionQuestionsDetail")
+                : t("waiversStaff.publish.correctionDetail")
+            }
             checked={choice === "non-material"}
             onChoose={setChoice}
           />
           <MaterialityChoice
             value="material"
-            title={questionsOnly ? copy.materialQuestions : copy.material}
-            detail={questionsOnly ? copy.materialQuestionsDetail : copy.materialDetail}
+            title={
+              questionsOnly
+                ? t("waiversStaff.publish.materialQuestions")
+                : t("waiversStaff.publish.material")
+            }
+            detail={`${cost}${boardingSoon}`}
             checked={choice === "material"}
             onChoose={setChoice}
           />
@@ -199,9 +186,9 @@ export function PublishRelease({
       {choice === "material" ? (
         <div className="flex flex-wrap items-center gap-3">
           <InlineConfirm
-            triggerLabel={copy.action}
-            confirmLabel={copy.confirm}
-            pendingLabel={copy.pending}
+            triggerLabel={t("waiversStaff.publish.action")}
+            confirmLabel={t("waiversStaff.publish.confirm", { count: atRisk.divers })}
+            pendingLabel={t("waiversStaff.pendingLabel")}
             triggerClassName={publishClass}
             // Armed, the button says what it is about to cost rather than repeating "Publish" in a
             // second colour — the word carries the state, the tone only weights it.

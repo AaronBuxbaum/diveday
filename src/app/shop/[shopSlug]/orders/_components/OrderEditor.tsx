@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useForgetOnLanding, useKeptForm } from "@/components/use-kept-form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
@@ -23,7 +24,6 @@ const blankRow = (): InvoiceRow => ({
 type EditorRow = InvoiceRow & { id: number };
 
 /** Each invoice line owns its controls; the subtotal sits beside the explicit Send action. */
-// length-ok: over the limit when the rule was set
 export function OrderEditor({
   defaults,
   bookingId,
@@ -58,7 +58,7 @@ export function OrderEditor({
   const focusRow = useRef<number | null>(null);
   const key = keptTypedKey(INVOICE_FORM, scope);
 
-  const restoreFields = useEffectEvent(() => {
+  const restoreFields = () => {
     const form = anchor.current?.closest("form");
     if (!form) return;
     try {
@@ -71,80 +71,38 @@ export function OrderEditor({
     } catch {
       /* Storage can be unavailable in a private tab. */
     }
-  });
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (restore) restoreFields();
-    else {
-      try {
-        window.sessionStorage.removeItem(key);
-      } catch {
-        /* No stored typing. */
-      }
+  };
+  const writeKept = (kept: string | null) => {
+    try {
+      if (kept) window.sessionStorage.setItem(key, kept);
+      else window.sessionStorage.removeItem(key);
+    } catch {
+      /* Refusal still renders when storage is unavailable. */
     }
-  }, [key, restore]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    if (!form) return;
-    const onSubmit = () => {
+  };
+  useForgetOnLanding(restore ? null : key, () => writeKept(null));
+  useKeptForm(anchor, {
+    key,
+    restoring: restore,
+    restore: restoreFields,
+    keep: (form) => {
       // A new attempt makes an old successful landing unable to consume this submission.
       if (attemptField.current) attemptField.current.value = window.crypto.randomUUID();
-      const kept = retainInvoice(new FormData(form), nowMs());
-      try {
-        if (kept) window.sessionStorage.setItem(key, kept);
-        else window.sessionStorage.removeItem(key);
-      } catch {
-        /* Refusal still renders when storage is unavailable. */
-      }
-    };
-    let frame = 0;
-    const onReset = () => {
-      cancelAnimationFrame(frame);
-      // effect-ok: over the limit when the rule was set
-      frame = requestAnimationFrame(() => {
-        if (restore) restoreFields();
-      });
-    };
-    form.addEventListener("submit", onSubmit);
-    form.addEventListener("reset", onReset);
-    return () => {
-      cancelAnimationFrame(frame);
-      form.removeEventListener("submit", onSubmit);
-      form.removeEventListener("reset", onReset);
-    };
-  }, [key, restore]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (focusRow.current === null || !rows.some((row) => row.id === focusRow.current)) return;
-    anchor.current
-      ?.closest("form")
-      ?.querySelector<HTMLInputElement>(
-        `[data-invoice-row="${focusRow.current}"] input[type="text"]`,
-      )
-      ?.focus();
+      writeKept(retainInvoice(new FormData(form), nowMs()));
+    },
+  });
+  const focusWanted = (id: number, description: HTMLInputElement | null) => {
+    if (!description || focusRow.current !== id) return;
     focusRow.current = null;
-  }, [rows]);
+    description.focus();
+  };
 
   const change = (id: number, field: keyof InvoiceRow, value: string) => {
     setRows((previous) =>
       previous.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
     );
   };
-  const subtotal = rows.reduce((sum, row) => {
-    const quantity = Number(row.quantity);
-    const amount = Number(row.unitAmount);
-    return row.description.trim() &&
-      row.unitAmount.trim() &&
-      Number.isInteger(quantity) &&
-      quantity >= 1 &&
-      quantity <= 100 &&
-      Number.isFinite(amount) &&
-      amount >= 0 &&
-      amount <= 100_000
-      ? sum + quantity * majorToMinor(amount, currency)
-      : sum;
-  }, 0);
+  const subtotal = invoiceSubtotal(rows, currency);
 
   return (
     <>
@@ -155,81 +113,25 @@ export function OrderEditor({
       <input type="hidden" name="lineItemCount" value={rows.length} />
       <ChoiceFieldset legend={t("orders.new.lineItemsLegend")} bodyClassName="flex flex-col gap-4">
         {rows.map((row, index) => (
-          <fieldset
+          <InvoiceLineFields
             key={row.id}
-            data-invoice-row={row.id}
-            aria-label={t("orders.new.lineItemGroup", { number: index + 1 })}
-            className="min-w-0 rounded-lg border border-border p-4"
-          >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]">
-              <Field label={t("orders.new.lineItemKindLabel")}>
-                <select
-                  name={`kind-${index}`}
-                  value={row.kind}
-                  onChange={(event) => change(row.id, "kind", event.currentTarget.value)}
-                  className={controlClass}
-                >
-                  {kinds.map((kind) => (
-                    <option key={kind.value} value={kind.value}>
-                      {kind.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("orders.new.lineItemDescriptionLabel")}>
-                <input
-                  type="text"
-                  name={`description-${index}`}
-                  required
-                  value={row.description}
-                  onChange={(event) => change(row.id, "description", event.currentTarget.value)}
-                  placeholder={t("orders.new.lineItemDescriptionPlaceholder")}
-                  maxLength={200}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("orders.new.quantityLabel")}>
-                <input
-                  type="number"
-                  name={`quantity-${index}`}
-                  required
-                  value={row.quantity}
-                  onChange={(event) => change(row.id, "quantity", event.currentTarget.value)}
-                  min={1}
-                  max={100}
-                  step={1}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("orders.new.unitPriceLabel", { currency: currency.toUpperCase() })}>
-                <input
-                  type="number"
-                  name={`unitAmount-${index}`}
-                  required
-                  value={row.unitAmount}
-                  onChange={(event) => change(row.id, "unitAmount", event.currentTarget.value)}
-                  step={step}
-                  min={0}
-                  max={100_000}
-                  className={controlClass}
-                />
-              </Field>
-            </div>
-            {rows.length > 1 ? (
-              <button
-                type="button"
-                aria-label={t("orders.new.removeItemAria", { number: index + 1 })}
-                className={buttonClass({ variant: "link", size: "sm", className: "mt-2" })}
-                onClick={() => {
-                  const remaining = rows.filter((item) => item.id !== row.id);
-                  focusRow.current = remaining[Math.min(index, remaining.length - 1)]?.id ?? null;
-                  setRows(remaining);
-                }}
-              >
-                {t("orders.new.removeItem")}
-              </button>
-            ) : null}
-          </fieldset>
+            row={row}
+            index={index}
+            kinds={kinds}
+            currency={currency}
+            step={step}
+            change={(field, value) => change(row.id, field, value)}
+            onDescription={(input) => focusWanted(row.id, input)}
+            remove={
+              rows.length > 1
+                ? () => {
+                    const remaining = rows.filter((item) => item.id !== row.id);
+                    focusRow.current = remaining[Math.min(index, remaining.length - 1)]?.id ?? null;
+                    setRows(remaining);
+                  }
+                : null
+            }
+          />
         ))}
         <button
           type="button"
@@ -255,4 +157,116 @@ export function OrderEditor({
       </div>
     </>
   );
+}
+
+function InvoiceLineFields({
+  row,
+  index,
+  kinds,
+  currency,
+  step,
+  change,
+  onDescription,
+  remove,
+}: {
+  row: EditorRow;
+  index: number;
+  kinds: { value: string; label: string }[];
+  currency: string;
+  step: string;
+  change: (field: keyof InvoiceRow, value: string) => void;
+  onDescription: (input: HTMLInputElement | null) => void;
+  remove: (() => void) | null;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <fieldset
+      data-invoice-row={row.id}
+      aria-label={t("orders.new.lineItemGroup", { number: index + 1 })}
+      className="min-w-0 rounded-lg border border-border p-4"
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_5rem_7rem]">
+        <Field label={t("orders.new.lineItemKindLabel")}>
+          <select
+            name={`kind-${index}`}
+            value={row.kind}
+            onChange={(event) => change("kind", event.currentTarget.value)}
+            className={controlClass}
+          >
+            {kinds.map((kind) => (
+              <option key={kind.value} value={kind.value}>
+                {kind.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("orders.new.lineItemDescriptionLabel")}>
+          <input
+            ref={onDescription}
+            type="text"
+            name={`description-${index}`}
+            required
+            value={row.description}
+            onChange={(event) => change("description", event.currentTarget.value)}
+            placeholder={t("orders.new.lineItemDescriptionPlaceholder")}
+            maxLength={200}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("orders.new.quantityLabel")}>
+          <input
+            type="number"
+            name={`quantity-${index}`}
+            required
+            value={row.quantity}
+            onChange={(event) => change("quantity", event.currentTarget.value)}
+            min={1}
+            max={100}
+            step={1}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("orders.new.unitPriceLabel", { currency: currency.toUpperCase() })}>
+          <input
+            type="number"
+            name={`unitAmount-${index}`}
+            required
+            value={row.unitAmount}
+            onChange={(event) => change("unitAmount", event.currentTarget.value)}
+            step={step}
+            min={0}
+            max={100_000}
+            className={controlClass}
+          />
+        </Field>
+      </div>
+      {remove ? (
+        <button
+          type="button"
+          aria-label={t("orders.new.removeItemAria", { number: index + 1 })}
+          className={buttonClass({ variant: "link", size: "sm", className: "mt-2" })}
+          onClick={remove}
+        >
+          {t("orders.new.removeItem")}
+        </button>
+      ) : null}
+    </fieldset>
+  );
+}
+
+function invoiceSubtotal(rows: readonly InvoiceRow[], currency: string): number {
+  return rows.reduce((sum, row) => {
+    const quantity = Number(row.quantity);
+    const amount = Number(row.unitAmount);
+    return row.description.trim() &&
+      row.unitAmount.trim() &&
+      Number.isInteger(quantity) &&
+      quantity >= 1 &&
+      quantity <= 100 &&
+      Number.isFinite(amount) &&
+      amount >= 0 &&
+      amount <= 100_000
+      ? sum + quantity * majorToMinor(amount, currency)
+      : sum;
+  }, 0);
 }

@@ -3,27 +3,15 @@
 import { type ReactNode, useActionState, useState } from "react";
 import { Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   normalizeShopText,
   type ShopQuestion,
   shopQuestionsEqual,
 } from "@/lib/waivers/waiver-questions";
 import { RELEASE_FORM_IDLE, type ReleaseFormState } from "../release-form-state";
-import { PublishRelease, type PublishReleaseCopy } from "./PublishRelease";
-import { type ShopQuestionsCopy, ShopQuestionsEditor } from "./ShopQuestionsEditor";
-
-/** The line beside Publish for each refusal, composed on the server. */
-export type ReleaseFormRefusalCopy = {
-  // copy-type-ok: there when the rule was set
-  body: string;
-  // copy-type-ok: there when the rule was set
-  materiality: string;
-  // copy-type-ok: there when the rule was set
-  questions: string;
-  /** "That didn't publish. Question {number} needs a fix.", unfilled. */
-  // copy-type-ok: there when the rule was set
-  questionNumbered: string;
-};
+import { PublishRelease, type StandingExposure } from "./PublishRelease";
+import { ShopQuestionsEditor } from "./ShopQuestionsEditor";
 
 /**
  * **The release editor's form**: the text, the shop's questions and the one
@@ -43,36 +31,27 @@ export type ReleaseFormRefusalCopy = {
  */
 export function ReleaseForm({
   action,
-  fieldLabel,
-  placeholder,
   initialBody,
   published,
   pdfDraft,
   standardQuestionnaire,
-  questionsCopy,
   healthWords,
-  publishCopy,
-  standingSignatures,
-  refusalCopy,
+  atRisk,
   status,
 }: {
   action: (state: ReleaseFormState, formData: FormData) => Promise<ReleaseFormState>;
-  fieldLabel: string;
-  placeholder: string;
   /** What the textarea opens with: the published text, or the sample release. */
   initialBody: string;
   /** The version divers sign now, if any: what "changed" is measured against. */
   published: { body: string; questions: readonly ShopQuestion[] } | null;
   pdfDraft: ReactNode;
   standardQuestionnaire: ReactNode;
-  questionsCopy: ShopQuestionsCopy;
   healthWords: readonly string[];
-  publishCopy: PublishReleaseCopy;
-  standingSignatures: boolean;
-  refusalCopy: ReleaseFormRefusalCopy;
+  atRisk: StandingExposure;
   /** A publish that landed and came back with its `?notice=`, already worded. */
   status: { tone: NoticeTone; content: ReactNode } | null;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(action, RELEASE_FORM_IDLE);
   const refused = state.status === "refused" ? state : null;
   // Remounted on each refusal, so every uncontrolled control and the
@@ -82,8 +61,6 @@ export function ReleaseForm({
     <form action={formAction} className="flex flex-col gap-5">
       <ReleaseFormFields
         key={generation}
-        fieldLabel={fieldLabel}
-        placeholder={placeholder}
         body={refused ? refused.typed.body : initialBody}
         questions={refused?.typed.questions ?? published?.questions ?? []}
         refusedNumber={refused?.questionNumber}
@@ -91,10 +68,8 @@ export function ReleaseForm({
         published={published}
         pdfDraft={pdfDraft}
         standardQuestionnaire={standardQuestionnaire}
-        questionsCopy={questionsCopy}
         healthWords={healthWords}
-        publishCopy={publishCopy}
-        standingSignatures={standingSignatures}
+        atRisk={atRisk}
       />
       {/* Beside the form, never a banner at the top of the page: the release
           is a fourteen-row textarea, so the top of this page is a screen and
@@ -102,12 +77,14 @@ export function ReleaseForm({
       {refused ? (
         <FormStatus tone="danger">
           {refused.refusal === "body"
-            ? refusalCopy.body
+            ? t("waiversStaff.banner.invalid")
             : refused.refusal === "materiality"
-              ? refusalCopy.materiality
+              ? t("waiversStaff.banner.materialityRequired")
               : refused.questionNumber !== undefined
-                ? refusalCopy.questionNumbered.replace("{number}", String(refused.questionNumber))
-                : refusalCopy.questions}
+                ? t("waiversStaff.banner.questionInvalid", {
+                    number: String(refused.questionNumber),
+                  })
+                : t("waiversStaff.banner.questionsInvalid")}
         </FormStatus>
       ) : (
         <FormStatus tone={status?.tone ?? "success"}>{status?.content}</FormStatus>
@@ -117,8 +94,6 @@ export function ReleaseForm({
 }
 
 function ReleaseFormFields({
-  fieldLabel,
-  placeholder,
   body,
   questions,
   refusedNumber,
@@ -126,13 +101,9 @@ function ReleaseFormFields({
   published,
   pdfDraft,
   standardQuestionnaire,
-  questionsCopy,
   healthWords,
-  publishCopy,
-  standingSignatures,
+  atRisk,
 }: {
-  fieldLabel: string;
-  placeholder: string;
   body: string;
   questions: readonly ShopQuestion[];
   refusedNumber: number | undefined;
@@ -140,11 +111,10 @@ function ReleaseFormFields({
   published: { body: string; questions: readonly ShopQuestion[] } | null;
   pdfDraft: ReactNode;
   standardQuestionnaire: ReactNode;
-  questionsCopy: ShopQuestionsCopy;
   healthWords: readonly string[];
-  publishCopy: PublishReleaseCopy;
-  standingSignatures: boolean;
+  atRisk: StandingExposure;
 }) {
+  const t = useStaffTranslations();
   const [bodyNow, setBodyNow] = useState(body);
   const [questionsNow, setQuestionsNow] = useState<readonly ShopQuestion[]>(questions);
   const questionsOnly =
@@ -154,7 +124,7 @@ function ReleaseFormFields({
   return (
     <>
       <FieldGrid columns={1} className="gap-y-5">
-        <Field label={fieldLabel}>
+        <Field label={t("waiversStaff.fieldLabel")}>
           <textarea
             id="release-body"
             name="body"
@@ -163,7 +133,7 @@ function ReleaseFormFields({
             maxLength={12_000}
             defaultValue={body}
             onChange={(event) => setBodyNow(event.target.value)}
-            placeholder={placeholder}
+            placeholder={t("waiversStaff.placeholder")}
             className={textareaClassFor(14)}
           />
         </Field>
@@ -173,16 +143,10 @@ function ReleaseFormFields({
       <ShopQuestionsEditor
         initialQuestions={questions}
         healthWords={healthWords}
-        copy={questionsCopy}
         refusedNumber={refusedNumber}
         onChange={setQuestionsNow}
       />
-      <PublishRelease
-        copy={publishCopy}
-        standingSignatures={standingSignatures}
-        questionsOnly={questionsOnly}
-        initialChoice={material}
-      />
+      <PublishRelease atRisk={atRisk} questionsOnly={questionsOnly} initialChoice={material} />
     </>
   );
 }

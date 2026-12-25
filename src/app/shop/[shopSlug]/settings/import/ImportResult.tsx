@@ -8,7 +8,6 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ImportActionState } from "./actions";
 
 /** What an import did, in the staffer's words, once the action has answered. */
-// length-ok: over the limit when the rule was set
 export function ImportResult({
   state,
   locale,
@@ -19,138 +18,67 @@ export function ImportResult({
   diversHref: string;
 }) {
   const t = useStaffTranslations();
+  const { summary } = state;
   return (
     <div className="mt-6">
-      <ShopNotice
-        tone={(state.summary.identityConflicts ?? 0) > 0 ? "warning" : "success"}
-        persistent
-      >
+      <ShopNotice tone={(summary.identityConflicts ?? 0) > 0 ? "warning" : "success"} persistent>
         <p className="font-medium">
           {t("settings.import.wizard.result.summary", {
             addedPart: t("settings.import.wizard.result.summaryAdded", {
-              added: state.summary.peopleCreated,
+              added: summary.peopleCreated,
             }),
             updatedPart: t("settings.import.wizard.result.summaryUpdated", {
-              updated: state.summary.peopleUpdated,
+              updated: summary.peopleUpdated,
             }),
           })}
         </p>
-        {(state.summary.identityConflicts ?? 0) > 0 ? (
+        {(summary.identityConflicts ?? 0) > 0 ? (
           <p className="mt-1 text-sm">
             {t("settings.import.wizard.result.identityConflicts", {
-              count: state.summary.identityConflicts ?? 0,
+              count: summary.identityConflicts ?? 0,
             })}
           </p>
         ) : null}
-        <p className="mt-1 text-sm">
-          {t("settings.import.wizard.result.cardsLine", {
-            count:
-              state.summary.cardsAdded + state.summary.specialtyAdded + state.summary.nitroxAdded,
-            cards: cachedListFormat(locale, { style: "long", type: "conjunction" }).format([
-              t("settings.import.wizard.result.cardsCertifications", {
-                count: state.summary.cardsAdded,
-              }),
-              t("settings.import.wizard.result.cardsSpecialty", {
-                count: state.summary.specialtyAdded,
-              }),
-              t("settings.import.wizard.result.cardsNitrox", { count: state.summary.nitroxAdded }),
-            ]),
-          })}
-          {state.summary.rowsMerged > 0
-            ? t("settings.import.wizard.result.rowsMergedNote", { count: state.summary.rowsMerged })
-            : ""}
-          {state.summary.cardsSkippedExisting +
-            state.summary.specialtySkippedExisting +
-            state.summary.nitroxSkippedExisting >
-          0
-            ? t("settings.import.wizard.result.cardsSkippedNote", {
-                count:
-                  state.summary.cardsSkippedExisting +
-                  state.summary.specialtySkippedExisting +
-                  state.summary.nitroxSkippedExisting,
-              })
-            : ""}
-          {state.summary.rowsSkipped > 0
-            ? t("settings.import.wizard.result.rowsSkippedNote", {
-                count: state.summary.rowsSkipped,
-              })
-            : ""}
-        </p>
-        {state.summary.cardsHeldByAnotherDiver > 0 ? (
+        <CardsLine summary={summary} locale={locale} />
+        {summary.cardsHeldByAnotherDiver > 0 ? (
           <p className="mt-1 text-sm">
             {t("settings.import.wizard.result.cardsHeldByAnother", {
-              count: state.summary.cardsHeldByAnotherDiver,
+              count: summary.cardsHeldByAnotherDiver,
             })}
           </p>
         ) : null}
-        {state.summary.specialtyAdded > 0 ? (
+        {summary.specialtyAdded > 0 ? (
           <p className="mt-1 text-sm">{t("settings.import.wizard.result.specialtyGateNote")}</p>
         ) : null}
-        {state.summary.waiversAdded +
-          state.summary.waiversSkippedExisting +
-          state.summary.waiversSkippedMedicalHold +
-          state.summary.waiversSkippedNoTemplate >
+        {summary.waiversAdded +
+          summary.waiversSkippedExisting +
+          summary.waiversSkippedMedicalHold +
+          summary.waiversSkippedNoTemplate >
         0 ? (
-          <p className="mt-1 text-sm">
-            {t("settings.import.wizard.result.waiversLine", { count: state.summary.waiversAdded })}
-            {state.summary.waiversSkippedExisting > 0
-              ? t("settings.import.wizard.result.waiversSkippedExistingNote", {
-                  count: state.summary.waiversSkippedExisting,
-                })
-              : ""}
-            {state.summary.waiversSkippedMedicalHold > 0
-              ? t("settings.import.wizard.result.waiversSkippedMedicalHoldNote", {
-                  count: state.summary.waiversSkippedMedicalHold,
-                })
-              : ""}
-            {state.summary.waiversSkippedNoTemplate > 0
-              ? t("settings.import.wizard.result.waiversSkippedNoTemplateNote", {
-                  count: state.summary.waiversSkippedNoTemplate,
-                })
-              : ""}
-            {state.summary.waiverDocumentsFailed > 0
-              ? t("settings.import.wizard.result.waiverDocumentsFailedNote", {
-                  count: state.summary.waiverDocumentsFailed,
-                })
-              : ""}
-          </p>
+          <WaiversLine summary={summary} />
         ) : null}
-        {state.summary.visitsAdded + state.summary.visitsSkippedExisting > 0 ? (
+        {summary.visitsAdded + summary.visitsSkippedExisting > 0 ? (
           <p className="mt-1 text-sm">
-            {t("settings.import.wizard.result.visitsLine", { count: state.summary.visitsAdded })}
-            {state.summary.visitsSkippedExisting > 0
+            {t("settings.import.wizard.result.visitsLine", { count: summary.visitsAdded })}
+            {summary.visitsSkippedExisting > 0
               ? t("settings.import.wizard.result.visitsSkippedNote", {
-                  count: state.summary.visitsSkippedExisting,
+                  count: summary.visitsSkippedExisting,
                 })
               : ""}
           </p>
         ) : null}
-        {state.summary.paymentHistoryAdded + state.summary.paymentHistorySkippedExisting > 0 ? (
+        {summary.paymentHistoryAdded + summary.paymentHistorySkippedExisting > 0 ? (
+          <PaymentHistoryLine summary={summary} />
+        ) : null}
+        {summary.notesAdded > 0 ? (
           <p className="mt-1 text-sm">
-            {t("settings.import.wizard.result.paymentHistoryLine", {
-              count: state.summary.paymentHistoryAdded,
-            })}
-            {state.summary.paymentHistorySkippedExisting > 0
-              ? t("settings.import.wizard.result.paymentHistorySkippedNote", {
-                  count: state.summary.paymentHistorySkippedExisting,
-                })
-              : ""}
-            {state.summary.receiptDocumentsFailed > 0
-              ? t("settings.import.wizard.result.receiptDocumentsFailedNote", {
-                  count: state.summary.receiptDocumentsFailed,
-                })
-              : ""}
+            {t("settings.import.wizard.result.notesLine", { count: summary.notesAdded })}
           </p>
         ) : null}
-        {state.summary.notesAdded > 0 ? (
-          <p className="mt-1 text-sm">
-            {t("settings.import.wizard.result.notesLine", { count: state.summary.notesAdded })}
-          </p>
-        ) : null}
-        {state.summary.sizesDeclined > 0 ? (
+        {summary.sizesDeclined > 0 ? (
           <p className="mt-1 text-sm">
             {t("settings.import.wizard.result.sizesDeclinedLine", {
-              count: state.summary.sizesDeclined,
+              count: summary.sizesDeclined,
             })}
           </p>
         ) : null}
@@ -164,3 +92,94 @@ export function ImportResult({
     </div>
   );
 }
+
+function CardsLine({ summary, locale }: { summary: ImportSummary; locale: string }) {
+  const t = useStaffTranslations();
+  return (
+    <p className="mt-1 text-sm">
+      {t("settings.import.wizard.result.cardsLine", {
+        count: summary.cardsAdded + summary.specialtyAdded + summary.nitroxAdded,
+        cards: cachedListFormat(locale, { style: "long", type: "conjunction" }).format([
+          t("settings.import.wizard.result.cardsCertifications", {
+            count: summary.cardsAdded,
+          }),
+          t("settings.import.wizard.result.cardsSpecialty", {
+            count: summary.specialtyAdded,
+          }),
+          t("settings.import.wizard.result.cardsNitrox", { count: summary.nitroxAdded }),
+        ]),
+      })}
+      {summary.rowsMerged > 0
+        ? t("settings.import.wizard.result.rowsMergedNote", { count: summary.rowsMerged })
+        : ""}
+      {summary.cardsSkippedExisting +
+        summary.specialtySkippedExisting +
+        summary.nitroxSkippedExisting >
+      0
+        ? t("settings.import.wizard.result.cardsSkippedNote", {
+            count:
+              summary.cardsSkippedExisting +
+              summary.specialtySkippedExisting +
+              summary.nitroxSkippedExisting,
+          })
+        : ""}
+      {summary.rowsSkipped > 0
+        ? t("settings.import.wizard.result.rowsSkippedNote", {
+            count: summary.rowsSkipped,
+          })
+        : ""}
+    </p>
+  );
+}
+
+function WaiversLine({ summary }: { summary: ImportSummary }) {
+  const t = useStaffTranslations();
+  return (
+    <p className="mt-1 text-sm">
+      {t("settings.import.wizard.result.waiversLine", { count: summary.waiversAdded })}
+      {summary.waiversSkippedExisting > 0
+        ? t("settings.import.wizard.result.waiversSkippedExistingNote", {
+            count: summary.waiversSkippedExisting,
+          })
+        : ""}
+      {summary.waiversSkippedMedicalHold > 0
+        ? t("settings.import.wizard.result.waiversSkippedMedicalHoldNote", {
+            count: summary.waiversSkippedMedicalHold,
+          })
+        : ""}
+      {summary.waiversSkippedNoTemplate > 0
+        ? t("settings.import.wizard.result.waiversSkippedNoTemplateNote", {
+            count: summary.waiversSkippedNoTemplate,
+          })
+        : ""}
+      {summary.waiverDocumentsFailed > 0
+        ? t("settings.import.wizard.result.waiverDocumentsFailedNote", {
+            count: summary.waiverDocumentsFailed,
+          })
+        : ""}
+    </p>
+  );
+}
+
+function PaymentHistoryLine({ summary }: { summary: ImportSummary }) {
+  const t = useStaffTranslations();
+  return (
+    <p className="mt-1 text-sm">
+      {t("settings.import.wizard.result.paymentHistoryLine", {
+        count: summary.paymentHistoryAdded,
+      })}
+      {summary.paymentHistorySkippedExisting > 0
+        ? t("settings.import.wizard.result.paymentHistorySkippedNote", {
+            count: summary.paymentHistorySkippedExisting,
+          })
+        : ""}
+      {summary.receiptDocumentsFailed > 0
+        ? t("settings.import.wizard.result.receiptDocumentsFailedNote", {
+            count: summary.receiptDocumentsFailed,
+          })
+        : ""}
+    </p>
+  );
+}
+
+type ImportSummary = Extract<ImportActionState, { status: "done" }>["summary"];

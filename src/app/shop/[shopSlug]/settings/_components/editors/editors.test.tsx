@@ -16,7 +16,7 @@ import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/sites/dive-site
 import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { fileScopedShopContext } from "@/test/db";
-import { anElement } from "@/test/element-of";
+import { anElement, drawnInPlace } from "@/test/element-of";
 import { findElements, hrefsIn, inputNamesIn, selectNamesIn } from "@/test/jsx-inspect";
 import { BrandColorField } from "../BrandColorField";
 import { BrandPreview } from "../BrandPreview";
@@ -34,6 +34,16 @@ const ctx = fileScopedShopContext();
  */
 const SHOP_SLUG = "blue-mantis";
 const t = staffTranslator("en-US");
+const FORM_PARTS = new Set([
+  "WelcomeFields",
+  "LogoField",
+  "BrandFields",
+  "CoverPhotoFields",
+  "ShadeHint",
+  "ContactFields",
+  "EmergencyResponseRow",
+  "ShoreAlertRow",
+]);
 
 async function demoShop(
   change?: (db: AppDb, shopId: string) => Promise<void>,
@@ -72,11 +82,14 @@ describe("the profile editor", () => {
     const { shop } = await demoShop(async (db, shopId) => {
       await db.update(shops).set({ logoUrl: "/dive-sites/logo.png" }).where(eq(shops.id, shopId));
     });
-    return ProfileForm({
-      shop: { ...shop, isDemo },
-      t,
-      locale: "en-US",
-    });
+    return drawnInPlace(
+      ProfileForm({
+        shop: { ...shop, isDemo },
+        t,
+        locale: "en-US",
+      }),
+      FORM_PARTS,
+    );
   }
 
   it("asks for the tagline, the logo and every brand field", async () => {
@@ -277,25 +290,28 @@ describe("the emergency reference editor", () => {
 
   async function emergencyForm() {
     const { shop } = await demoShop();
-    return EmergencyReferenceForm({ shop, t, locale: "en-US" });
+    return drawnInPlace(EmergencyReferenceForm({ shop, t, locale: "en-US" }), FORM_PARTS);
   }
 
   it("states each contact's saved number while keeping every closed editor in the save", async () => {
     const { shop } = await demoShop();
-    const form = EmergencyReferenceForm({
-      shop: {
-        ...shop,
-        emergencyReference: {
-          ...shop.emergencyReference,
-          lines: [
-            { label: "Chamber", phone: "+1 305 555 0101" },
-            { label: "Coast guard", phone: "+1 305 555 0102" },
-          ],
+    const form = drawnInPlace(
+      EmergencyReferenceForm({
+        shop: {
+          ...shop,
+          emergencyReference: {
+            ...shop.emergencyReference,
+            lines: [
+              { label: "Chamber", phone: "+1 305 555 0101" },
+              { label: "Coast guard", phone: "+1 305 555 0102" },
+            ],
+          },
         },
-      },
-      t,
-      locale: "en-US",
-    });
+        t,
+        locale: "en-US",
+      }),
+      FORM_PARTS,
+    );
     const rows = findElements<{ id: string; heading: string; value?: unknown }>(
       form,
       DisclosureRow,
@@ -327,20 +343,23 @@ describe("the emergency reference editor", () => {
 
   it("offers no sixth contact when all five slots are in use", async () => {
     const { shop } = await demoShop();
-    const form = EmergencyReferenceForm({
-      shop: {
-        ...shop,
-        emergencyReference: {
-          ...shop.emergencyReference,
-          lines: Array.from({ length: 5 }, (_, index) => ({
-            label: `Contact ${index}`,
-            phone: `555-${index}`,
-          })),
+    const form = drawnInPlace(
+      EmergencyReferenceForm({
+        shop: {
+          ...shop,
+          emergencyReference: {
+            ...shop.emergencyReference,
+            lines: Array.from({ length: 5 }, (_, index) => ({
+              label: `Contact ${index}`,
+              phone: `555-${index}`,
+            })),
+          },
         },
-      },
-      t,
-      locale: "en-US",
-    });
+        t,
+        locale: "en-US",
+      }),
+      FORM_PARTS,
+    );
     expect(
       findElements<{ heading: string }>(form, DisclosureRow).some(
         (row) => row.props.heading === EMERGENCY.addContact,
@@ -418,7 +437,9 @@ describe("the emergency reference editor", () => {
 
   // Owner review #3: a demo shop's form says it sends nothing.
   it("says a demo shop sends nothing", async () => {
-    expect(renderToStaticMarkup(await emergencyForm())).toContain(EMERGENCY.shoreAlertDemo);
+    expect(renderToStaticMarkup(anElement(await emergencyForm()))).toContain(
+      EMERGENCY.shoreAlertDemo,
+    );
   });
 
   async function onFile(confirmedAt: Date | null, demo = true) {
@@ -439,12 +460,15 @@ describe("the emergency reference editor", () => {
 
   it("draws the box ticked for the address on file, and says who recorded it and when", async () => {
     const shop = await onFile(new Date("2026-10-16T09:00:00Z"));
-    const form = EmergencyReferenceForm({ shop, t, locale: "en-US", consentByName: "Dana Reyes" });
+    const form = drawnInPlace(
+      EmergencyReferenceForm({ shop, t, locale: "en-US", consentByName: "Dana Reyes" }),
+      FORM_PARTS,
+    );
     // The tick speaks for this address only (owner review #1).
     expect(named(form, "shoreAlertConsentFor")[0]?.props).toMatchObject({
       value: "shore@example.com",
     });
-    const html = renderToStaticMarkup(form).replaceAll("\u00a0", " ");
+    const html = renderToStaticMarkup(anElement(form)).replaceAll("\u00a0", " ");
     expect(html).toContain('value="shore@example.com"');
     expect(html).toMatch(
       /name="shoreAlertConsent"[^>]*checked=""|checked=""[^>]*name="shoreAlertConsent"/,

@@ -141,6 +141,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   counter_payment_not_recorded_paid_online: "money",
   paid_after_close_refunded: "money",
   seat_refunded: "money",
+  seat_payment_kept: "money",
   seat_self_refunded: "money",
   seat_holder_refunded: "money",
   party_seat_self_refunded: "money",

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GroupLabel } from "@/components/ui/group-label";
 import { DoorChevron } from "@/components/ui/ledger";
 import { RAIL_ROW_CLASS, RAIL_ROW_CURRENT, RAIL_ROW_IDLE } from "@/components/ui/rail";
+import { useScrollEdges } from "@/components/use-scroll-edges";
+import { useSettledReveal } from "@/components/use-settled-reveal";
+import { useWindowValue } from "@/components/use-window-value";
 import {
   BASICS_GROUP_ID,
   currentSettingsRailRowId,
@@ -72,54 +75,8 @@ export function SettingsRail({
       ? toggled.open
       : currentGroupId !== null && currentGroupId !== BASICS_GROUP_ID;
   const scrollerRef = useRef<HTMLDivElement>(null);
-  // Whether a reader has ever touched the box on this mount: a wheel, a tap, a key.
-  const touchedRef = useRef(false);
-
-  // The rail scrolls in a box of its own.
-  const [settledFor, setSettledFor] = useState<string | null | undefined>(undefined);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    // Until a reader touches the box, every reveal recentres from scratch rather
-    // than leaving an in-sight row where an earlier reveal put it. That makes the
-    // box's place a function of the layout alone: Chromium's full-page screenshot
-    // resets the box mid-shot and fires a resize, and the reveal answering it
-    // then lands exactly where the box already was, instead of a row away
-    // (`settings-dive-site-import` and `settings-export-file-grid`).
-    const reveal = () => {
-      if (currentId && scrollerRef.current)
-        revealCurrentRow(scrollerRef.current, { recentre: !touchedRef.current });
-    };
-    reveal();
-    setSettledFor(currentId);
-    window.addEventListener("resize", reveal);
-    // The first reveal measures a page that is still settling: a logo, a font or a late banner
-    // moves the rows after it, and the current one then sits in the box's bottom fade or off its
-    // edge (a flaky `settings-findability` on CI). Observe the box too: late chrome can shrink its
-    // CSS maximum without changing the list's dimensions.
-    const scroller = scrollerRef.current;
-    let handled = false;
-    const markHandled = () => {
-      handled = true;
-      touchedRef.current = true;
-    };
-    const resettle = () => {
-      if (!handled) reveal();
-    };
-    const hand = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-    for (const type of hand) scroller?.addEventListener(type, markHandled, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resettle);
-    if (scroller) observer?.observe(scroller);
-    if (scroller?.firstElementChild) observer?.observe(scroller.firstElementChild);
-    window.addEventListener("load", resettle);
-    return () => {
-      window.removeEventListener("resize", reveal);
-      window.removeEventListener("load", resettle);
-      for (const type of hand) scroller?.removeEventListener(type, markHandled);
-      observer?.disconnect();
-    };
-  }, [currentId]);
-  const moreBelow = useMoreBelow(scrollerRef);
-  const sideways = useMoreSideways(scrollerRef);
+  const settled = useSettledReveal(scrollerRef, currentId, revealCurrentRow);
+  const edges = useScrollEdges(scrollerRef);
 
   const drawGroup = (group: SettingsRailGroupView) => {
     const isCurrentGroup = group.id === currentGroupId;
@@ -177,10 +134,10 @@ export function SettingsRail({
         ref={scrollerRef}
         id="settings-rail-content"
         data-settings-rail-scroller
-        data-rail-settled={settledFor === currentId ? "" : undefined}
-        data-more-below={moreBelow ? "" : undefined}
-        data-more-start={sideways.start ? "" : undefined}
-        data-more-end={sideways.end ? "" : undefined}
+        data-rail-settled={settled ? "" : undefined}
+        data-more-below={edges.below ? "" : undefined}
+        data-more-start={edges.start ? "" : undefined}
+        data-more-end={edges.end ? "" : undefined}
         className={`${SETTINGS_RAIL_FRAME_CLASS} overflow-y-hidden lg:overflow-x-hidden lg:overflow-y-auto`}
       >
         <div className={SETTINGS_RAIL_CONTENT_CLASS}>
@@ -199,61 +156,6 @@ export function SettingsRail({
       </div>
     </nav>
   );
-}
-
-/**
- * Whether the rail's box has rows below its fold: true until the reader scrolls to its foot, and
- * false for a box short enough to show them all.
- */
-function useMoreBelow(scrollerRef: React.RefObject<HTMLDivElement | null>): boolean {
-  const [moreBelow, setMoreBelow] = useState(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const measure = () =>
-      setMoreBelow(scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 1);
-    measure();
-    scroller.addEventListener("scroll", measure, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(scroller);
-    if (scroller.firstElementChild) observer?.observe(scroller.firstElementChild);
-    return () => {
-      scroller.removeEventListener("scroll", measure);
-      observer?.disconnect();
-    };
-  }, [scrollerRef]);
-  return moreBelow;
-}
-
-/** Whether the phone's one-line section bar has rows past either edge. */
-function useMoreSideways(scrollerRef: React.RefObject<HTMLDivElement | null>): {
-  start: boolean;
-  end: boolean;
-} {
-  const [edges, setEdges] = useState({ start: false, end: false });
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const measure = () => {
-      // `scrollLeft` runs negative in a right-to-left box; its size is what counts.
-      const travelled = Math.abs(scroller.scrollLeft);
-      const start = travelled > 1;
-      const end = scroller.scrollWidth - travelled - scroller.clientWidth > 1;
-      setEdges((was) => (was.start === start && was.end === end ? was : { start, end }));
-    };
-    measure();
-    scroller.addEventListener("scroll", measure, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(scroller);
-    if (scroller.firstElementChild) observer?.observe(scroller.firstElementChild);
-    return () => {
-      scroller.removeEventListener("scroll", measure);
-      observer?.disconnect();
-    };
-  }, [scrollerRef]);
-  return edges;
 }
 
 /**
@@ -351,36 +253,31 @@ function RailLink({
 
 /** The hub shows one section, identified by its fragment or saved notice. */
 function useSelectedSection(groups: readonly SettingsRailGroupView[]): string | null {
-  const key = groups
+  const sectionIds = groups
     .flatMap((group) => group.rows)
     .flatMap((row) => (row.target.kind === "section" ? [row.target.id] : []))
     .join(",");
-  const [sectionId, setSectionId] = useState<string | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const sections = key.split(",").filter(Boolean);
-    const sync = () => {
-      const fragment = window.location.hash.slice(1);
-      const saved = new URLSearchParams(window.location.search).get("saved");
-      setSectionId(
-        sections.find((id) => id === fragment) ??
-          SETTINGS_GROUPS.find((group) => group.id === fragment)?.id ??
-          sections.find((id) => id === saved) ??
-          BASICS_GROUP_ID,
-      );
-    };
-    const selectionChanged = (event: Event) => {
-      const selected = String(event instanceof CustomEvent ? event.detail : undefined);
-      const group = SETTINGS_GROUPS.find(({ id }) => `group:${id}` === selected);
-      setSectionId(sections.find((id) => id === selected) ?? group?.id ?? null);
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    window.addEventListener(SETTINGS_SELECTION_EVENT, selectionChanged);
-    return () => {
-      window.removeEventListener("hashchange", sync);
-      window.removeEventListener(SETTINGS_SELECTION_EVENT, selectionChanged);
-    };
-  }, [key]);
-  return sectionId;
+  return useWindowValue(
+    null,
+    ["hashchange", SETTINGS_SELECTION_EVENT],
+    sectionIds,
+    selectedSection,
+  );
+}
+
+function selectedSection(sectionIds: string, event: Event | null): string | null {
+  const sections = sectionIds.split(",").filter(Boolean);
+  if (event?.type === SETTINGS_SELECTION_EVENT) {
+    const selected = String(event instanceof CustomEvent ? event.detail : undefined);
+    const group = SETTINGS_GROUPS.find(({ id }) => `group:${id}` === selected);
+    return sections.find((id) => id === selected) ?? group?.id ?? null;
+  }
+  const fragment = window.location.hash.slice(1);
+  const saved = new URLSearchParams(window.location.search).get("saved");
+  return (
+    sections.find((id) => id === fragment) ??
+    SETTINGS_GROUPS.find((group) => group.id === fragment)?.id ??
+    sections.find((id) => id === saved) ??
+    BASICS_GROUP_ID
+  );
 }

@@ -219,7 +219,9 @@ it("lets the credit a call-off returned be spent again once the departure is bac
     await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
   ).toEqual({ status: "credit_returned" });
 
-  expect((await reinstateTrip(db, shop.id, trip.id)).ok).toBe(true);
+  expect(
+    (await reinstateTrip(db, { shopId: shop.id, tripId: trip.id, actorPersonId: null })).ok,
+  ).toBe(true);
   // The seat sails again, unpaid, and says nothing about the call-off's return.
   expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
     status: "unpaid",
