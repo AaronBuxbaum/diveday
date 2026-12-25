@@ -230,6 +230,8 @@ async function restoreRefundedSeat(
     )
     .limit(1);
   if (!seat) return null;
+  const reopened = { shopId: checkout.shopId, bookingId: seat.bookingId };
+  if (await handedBackBeforeReopening(tx, reopened, { checkoutId: checkout.id })) return null;
   // The newest entry is the refund itself: it is where the seat got this refund's id.
   const [, before] = await tx
     .select()

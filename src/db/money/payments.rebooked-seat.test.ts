@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { recheckCollectionReview } from "@/db/money/checkouts/settle";
 import { markReconciliationHoldHandled } from "@/db/money/payment-operations";
+import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { paymentOperationIntents } from "@/db/schema";
+import { bookingPayments, bookings, paymentOperationIntents } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
@@ -20,6 +21,15 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 const SMALL = 500;
+
+async function fareTakenOn({ seatIds }: MoneyWorld) {
+  const [seat] = await ctx.db
+    .select({ cents: paidTowardFareCents })
+    .from(bookingPayments)
+    .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
+    .where(eq(bookingPayments.bookingId, seatIds.ana));
+  return seat?.cents;
+}
 
 async function paymentBlockers(world: MoneyWorld) {
   await upsertTripRequirements(ctx.db, {
@@ -80,6 +90,113 @@ describe("an old refund that fails after its seat was handed back by hand", () =
     expect(await listUnfinished(ctx.db, world.shopId, "owed_cancellation_refund")).toMatchObject([
       { bookingId: world.seatIds.ana, amountCents: SMALL },
     ]);
+  });
+});
+
+describe("an old refund that fails after the rest went back to the card", () => {
+  const REST = REST_CENTS - SMALL;
+  type Reopen = "restore" | "rebook";
+
+  async function returnedByCardThen(reopen: Reopen) {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.payOnline(ctx.db, "balance", REST_CENTS);
+    await world.chargeRefunded(ctx.db, "balance", SMALL);
+    await world.cancel(ctx.db, "ana", () => ({ refundId: "re_rest" }));
+    await world[reopen](ctx.db, "ana");
+    return world;
+  }
+  const fails = (world: MoneyWorld, id: string, cents: number) =>
+    world.refundFailed(ctx.db, "balance", { id, cents });
+  const seatOf = async (world: MoneyWorld) => (await world.books(ctx.db)).seats.ana;
+
+  it.each([
+    ["restore", "the small one", [["re_small", SMALL]]],
+    ["rebook", "the small one", [["re_small", SMALL]]],
+    ["restore", "the rest", [["re_rest", REST]]],
+    [
+      "restore",
+      "both",
+      [
+        ["re_small", SMALL],
+        ["re_rest", REST],
+      ],
+    ],
+  ] as const)("keeps a seat blocked after %s when %s fails", async (reopen, _which, failing) => {
+    const world = await returnedByCardThen(reopen);
+    for (const [id, cents] of failing) await fails(world, id, cents);
+    expect(await seatOf(world)).toMatchObject({ status: "refunded", heldCents: 0 });
+    expect(await paymentBlockers(world)).toEqual(["payment_refunded"]);
+    const owed = await listUnfinished(ctx.db, world.shopId, "failed_refund");
+    expect(owed.reduce((sum, { amountCents }) => sum + amountCents, 0)).toBe(
+      failing.reduce((sum, [, cents]) => sum + cents, 0),
+    );
+  });
+
+  it("adds nothing to the cash the diver paid for the new booking", async () => {
+    const world = await returnedByCardThen("restore");
+    await world.takeCash(ctx.db, "ana", "deposit_paid", DEPOSIT_CENTS);
+    await fails(world, "re_small", SMALL);
+    expect(await seatOf(world)).toMatchObject({ status: "deposit_paid", heldCents: DEPOSIT_CENTS });
+    expect(await fareTakenOn(world)).toBe(DEPOSIT_CENTS);
+  });
+
+  it("puts the money back on a seat that was never booked again", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.payOnline(ctx.db, "balance", REST_CENTS);
+    await world.chargeRefunded(ctx.db, "balance", REST_CENTS);
+    await fails(world, "re_all", REST_CENTS);
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: REST_CENTS });
+  });
+
+  it("puts back a refund made since the seat was booked again", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+    await world.cancel(ctx.db, "ana", () => "refused");
+    await world.restore(ctx.db, "ana");
+    await world.payOnline(ctx.db, "balance", REST_CENTS);
+    await world.chargeRefunded(ctx.db, "balance", REST_CENTS);
+    await fails(world, "re_all", REST_CENTS);
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: REST_CENTS });
+  });
+
+  it("leaves one seat of a party blocked and keeps the money listed", async () => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana", "ben"] });
+    await world.payOnline(ctx.db, "deposit", 2 * DEPOSIT_CENTS);
+    await world.cancel(ctx.db, "ana", () => ({ refundId: "re_ana" }));
+    await world.restore(ctx.db, "ana");
+    await world.refundFailed(ctx.db, "deposit", { id: "re_ana", cents: DEPOSIT_CENTS });
+    const books = await world.books(ctx.db);
+    expect(books.seats.ana).toMatchObject({ status: "refunded", heldCents: 0 });
+    expect(books.seats.ben).toMatchObject({ status: "deposit_paid", heldCents: DEPOSIT_CENTS });
+    expect(books.returnedWithNoSeatCents).toBe(DEPOSIT_CENTS);
+    expect(await paymentBlockers(world)).toEqual(["payment_refunded"]);
+  });
+});
+
+it("does not read a fare handed back by hand under gear paid for the new booking", async () => {
+  const world = await openMoneyWorld(ctx, { seats: ["ana"] });
+  await world.payOnline(ctx.db, "balance", REST_CENTS);
+  await world.cancel(ctx.db, "ana", () => "refused");
+  await world.returnAfterCancel(ctx.db, "ana");
+  await world.restore(ctx.db, "ana");
+  await world.payForGear(ctx.db);
+  expect(await paymentBlockers(world)).toEqual(["payment_due"]);
+});
+
+describe("a shared deposit paid after one diver's cash was handed back", () => {
+  it.each([
+    ["ben", "ana"],
+    ["ana", "ben"],
+  ] as const)("lands on %s, booked again, and waits only for %s", async (again, gone) => {
+    const world = await openMoneyWorld(ctx, { seats: ["ana", "ben"] });
+    await world.takeCash(ctx.db, again, "deposit_paid", 2_000);
+    await world.cancel(ctx.db, again, () => "refused");
+    await world.returnAfterCancel(ctx.db, again);
+    await world.restore(ctx.db, again);
+    await world.cancel(ctx.db, gone, () => "refused");
+    await world.payOnline(ctx.db, "deposit", 2 * DEPOSIT_CENTS);
+    const books = await world.books(ctx.db);
+    expect(books.waitingForDesk).toEqual({ deposit: DEPOSIT_CENTS });
+    expect(books.seats[again]).toMatchObject({ status: "deposit_paid", heldCents: DEPOSIT_CENTS });
   });
 });
 

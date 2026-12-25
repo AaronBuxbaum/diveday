@@ -112,16 +112,17 @@ export function sourceId(from: SeatSourceChange["from"]): string {
   return typeof from === "string" ? from : receiptId(from);
 }
 
-export function handedBackAt(
-  newestFirst: readonly (SeatSourceEntry & { status: PaymentStatusValue; occurredAt: Date })[],
+export function handedBackBy(
+  newestFirst: readonly (SeatSourceEntry & { amountCents: number | null; occurredAt: Date })[],
   from: ReceiptSource,
-): Date | null {
+  reopenedAt: Date,
+): boolean {
   const source = receiptId(from);
-  for (const { checkoutId, orderId, sourceKind, status, occurredAt } of newestFirst) {
-    if (checkoutId === source || orderId === source) return null;
-    if (sourceKind === "decision" && status === "refunded") return occurredAt;
+  for (const { checkoutId, orderId, amountCents, occurredAt } of newestFirst) {
+    if (amountCents === 0 && occurredAt <= reopenedAt) return true;
+    if (checkoutId === source || orderId === source) return false;
   }
-  return null;
+  return false;
 }
 
 type HandTaking = { cents: number; takenAt: Date };
