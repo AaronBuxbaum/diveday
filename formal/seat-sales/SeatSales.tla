@@ -18,6 +18,7 @@
 (*   Cancel    cancelBookingRow           bookings/cancel.ts               *)
 (*   Self      selfCancelBooking          bookings/cancel.ts               *)
 (*   NoShow    markBookingNoShow          features/boarding/no-show.ts     *)
+(*             turnBookingAway            features/boarding/turn-away.ts   *)
 (*   Here      settleBoardingObservations boarding/boarding-observations.ts*)
 (*                                                                         *)
 (* Cancel, NoShow and Restore open with lockSeat (bookings/seat-locks.ts). *)

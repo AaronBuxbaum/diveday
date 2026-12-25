@@ -48,8 +48,8 @@ export async function requireRosterBooking(
 /**
  * **Take a seat off the roster, or say why not.** A diver marked aboard a boat that has left is
  * refused (H-20261015-aboard-diver-removal-at): back to the row with `booking-remove-aboard`, or
- * `booking-remove-uncounted` for a seat nobody counted at the dock, and nothing changed — no email,
- * no refund, no trail line.
+ * `booking-remove-uncounted` for a seat nobody counted at the dock. So is one moved to another boat
+ * meanwhile. Nothing changed: no email, no refund, no trail line.
  */
 export async function removeSeat(
   db: AppDb,
@@ -61,7 +61,8 @@ export async function removeSeat(
   // The trail's "who took this diver off the manifest?" line is written in
   // the removal's own transaction, named by record.
   const cancelled = await cancelBooking(db, shopId, bookingId, { trail: { actorPersonId } });
-  if (!cancelled.ok && cancelled.reason === "aboard_at_sea") {
+  if (!cancelled.ok) {
+    if (cancelled.reason === "not_found") revalidateAndRedirect(back, back);
     const notice =
       cancelled.hold === "uncertain"
         ? "booking-remove-presence-uncertain"
@@ -70,5 +71,5 @@ export async function removeSeat(
           : "booking-remove-aboard";
     revalidateAndRedirect(back, noticeUrl(back, notice, { bid: bookingId }));
   }
-  return cancelled.ok ? cancelled.booking.previousStatus : "cancelled";
+  return cancelled.booking.previousStatus;
 }

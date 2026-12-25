@@ -24,7 +24,12 @@ export type BoatAtSea = {
   bookingId: string;
 };
 
-export async function boatAtSea(db: AppDb, shop: Shop, ownerId: string): Promise<BoatAtSea> {
+export async function boatAtSea(
+  db: AppDb,
+  shop: Shop,
+  ownerId: string,
+  { countedAtTheDock = true } = {},
+): Promise<BoatAtSea> {
   const startsAt = new Date(nowMs() - 10 * MINUTE);
   const boat = async (title: string) => {
     const trip = await insertTrip(db, shop.id, {
@@ -45,18 +50,19 @@ export async function boatAtSea(db: AppDb, shop: Shop, ownerId: string): Promise
   const otherTripId = await boat("Other boat");
   const diver = await insertPerson(db, shop.id, { fullName: "Counted Diver" });
   const seat = await insertBooking(db, { shopId: shop.id, tripId, personId: diver.id });
-  await seedRollCallEvidence(db, [
+  const dockCount = [
     {
       bookingId: seat.id,
       shopId: shop.id,
       tripId,
       recordedByPersonId: ownerId,
-      status: "boarded",
-      checkpoint: "departure",
-      source: "live",
+      status: "boarded" as const,
+      checkpoint: "departure" as const,
+      source: "live" as const,
       occurredAt: new Date(nowMs() - 8 * MINUTE),
     },
-  ]);
+  ];
+  if (countedAtTheDock) await seedRollCallEvidence(db, dockCount);
   return { shop, ownerId, tripId, otherTripId, bookingId: seat.id };
 }
 

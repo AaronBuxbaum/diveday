@@ -11,6 +11,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { activityEvents, bookings, tripRequirements } from "@/db/schema";
 import { markBookingNoShow } from "@/features/boarding/no-show";
+import { turnBookingAway } from "@/features/boarding/turn-away";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { interruptAtEveryStatement } from "@/test/interrupt-walk";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
@@ -135,6 +136,13 @@ const DOORS = {
   "move Ana to the wreck": move("ana", "reef", "wreck"),
   "move Ben to the reef": move("ben", "wreck", "reef"),
   "Ana is a no-show": noShow("ana"),
+  "the desk turns Ana away": (db: AppDb, world: World) =>
+    turnBookingAway(db, {
+      shopId: world.shopId,
+      bookingId: seatOf(world, "ana"),
+      reason: "waiver",
+      recordedByPersonId: world.staffId,
+    }),
 } satisfies Record<string, (db: AppDb, world: World) => Promise<unknown>>;
 
 describePostgres("seat sales, each interrupted before every database statement", () => {

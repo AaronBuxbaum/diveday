@@ -5,10 +5,15 @@ description: Check every order concurrent seat sales, undos, moves and offline r
 
 # Verify seat races
 
-**The promises.** A boat never holds more people than it has places; an undo that says "restored" put
+**The promises.** No sale, undo or move puts more people on a boat than it has places; an undo that says "restored" put
 the diver back; a removal asks who is aboard the boat the seat is really on; two sales never deadlock.
 A phone's offline roll-call tap is stored once or handed back for review, and a "Not back" is never
 hidden. A break here puts one diver too many on a boat, or loses one in the water.
+
+**The rail is the exception, and must stay one.** `reclaimReleasedSeat`
+(`src/db/boarding/manifests/roll-call-gates.ts`) puts a written-off diver back when the crew count
+them after a dive, even on a full boat: an after-dive head count is never refused. It is not in the
+model, and never give it a capacity check to satisfy one.
 
 ## Does my change touch it?
 
@@ -19,7 +24,8 @@ model against the code. This prints what has moved since:
 ```sh
 git diff --stat "$(git log -1 --format=%H -- formal/seat-sales/last-read.txt)" -- \
   src/db/bookings/seat-locks.ts src/db/bookings/bookings \
-  src/features/boarding/no-show.ts src/db/boarding/boarding-observations.ts
+  src/features/boarding/no-show.ts src/features/boarding/turn-away.ts \
+  src/db/boarding/boarding-observations.ts
 ```
 
 | In the model | In the code |
@@ -28,7 +34,7 @@ git diff --stat "$(git log -1 --format=%H -- formal/seat-sales/last-read.txt)" -
 | `Restore` | `restoreBookingIn` (`bookings/restore.ts`) |
 | `Move` | `moveBookingIn` (`bookings/move.ts`) |
 | `Cancel`, `Self` | `cancelBookingRow`, `selfCancelBooking` (`bookings/cancel.ts`) |
-| `NoShow` | `markBookingNoShow` (`src/features/boarding/no-show.ts`) |
+| `NoShow` | `markBookingNoShow` (`src/features/boarding/no-show.ts`), `turnBookingAway` (`turn-away.ts`) |
 | `Here` | `settleBoardingObservations` (`src/db/boarding/boarding-observations.ts`) |
 | `read seat`, `ask departure again` | `lockSeat` (`src/db/bookings/seat-locks.ts`) |
 
@@ -65,11 +71,11 @@ suites skip without the variable: a skip is not a pass. In a cloud container, st
 - **`without <rule>` breaks nothing**: the model stopped depending on that rule, so it no longer
   proves the rule matters. Fix the model; never delete the rule to pass.
 
-Never weaken a promise to make a run pass.
+Never weaken a promise to make a run pass, and never make the crew's count refuse someone.
 
 ## Change it on purpose
 
-1. A new operation that writes `bookings.status` or `bookings.trip_id` gets an operation in the model
+1. A new sale, undo, move or release that writes `bookings.status` or `bookings.trip_id` gets an operation in the model
    and a door in `DOORS` of `seat-races.postgres.test.ts`.
 2. A new lock or re-read the code relies on gets a constant in the model and a row in `RULES`
    (`scripts/formal.mjs`) naming the promise that breaks without it.
