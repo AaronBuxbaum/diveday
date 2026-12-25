@@ -565,10 +565,11 @@ describe("a diver whose marks disagree", () => {
 });
 
 describe("blockedAtDock", () => {
-  const blocked = {
+  const blocked: Parameters<typeof blockedAtDock>[0][number] = {
     readiness: { status: "blocked", blockers: [{ code: "waiver_not_sent" }] },
     notHere: false,
-  } as const;
+    rollCall: undefined,
+  };
 
   it("counts a blocked diver as undecided or aboard, and one the desk released as neither", () => {
     expect(
@@ -578,7 +579,7 @@ describe("blockedAtDock", () => {
         { ...blocked, notHere: true },
         { ...blocked, rollCall: boardedAt() },
         { ...blocked, rollCall: notBoardedAt() },
-        { readiness: { status: "ready", blockers: [] }, notHere: false },
+        { ...blocked, readiness: { status: "ready", blockers: [] } },
       ]),
     ).toEqual({ undecided: 2, aboard: 1 });
   });
