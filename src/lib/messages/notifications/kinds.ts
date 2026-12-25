@@ -61,6 +61,7 @@ import { groupListMailSchema } from "./kinds-groups";
 import { staffReplySchema, weeklyDigestSchema } from "./kinds-messages";
 import {
   bookingCancelledSchema,
+  tripBackOnSchema,
   tripBlowoutSchema,
   tripConditionsHoldSchema,
   tripGoingSchema,
@@ -179,6 +180,7 @@ export const notificationSchema = z
     tripRecapSchema,
     tripConditionsHoldSchema,
     tripGoingSchema,
+    tripBackOnSchema,
     tripMinimumNotMetSchema,
     tripBlowoutSchema,
     bookingCancelledSchema,

@@ -92,6 +92,7 @@ export function notificationKindPolicy(notification: Notification): KindPolicy {
     case "booking_handoff":
     case "waiver_request":
     case "trip_going":
+    case "trip_back_on":
       return { ...PLAIN, onlyBeforeDeparture: true };
     case "bookkeeper_notice":
       return { ...UNQUEUED, subjectEmail: notification.email ?? null };
@@ -212,6 +213,8 @@ export function notificationIdempotencyKey(notification: Notification): string {
       return `trip-conditions-hold/${notification.seatId}/${notification.publishedAt.toISOString()}`;
     case "trip_going":
       return `trip-going/${notification.seatId}/${notification.clearedAt.toISOString()}`;
+    case "trip_back_on":
+      return `trip-back-on/${notification.seatId}/${notification.backOnAt.toISOString()}`;
     case "trip_minimum_not_met":
       return `trip-minimum-not-met/${notification.bookingId}`;
     // Unique per (blow-out, booking), so a resumed cascade converges (ADR 20260804-blowout-cascade).

@@ -110,6 +110,7 @@ export function aTrip(overrides: TripOverrides = {}): Trip {
     offlineMeetingGeneration: 0,
     diversToldStartsAt: null,
     diversToldMeetingPoint: false,
+    backOnUntoldAt: null,
     deletedAt: null,
     isRehearsal: false,
     rollCallAlertedAt: null,

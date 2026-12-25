@@ -5,6 +5,7 @@ import type { CounterPaymentOutcome } from "@/db/money/counter-payment-hold";
 import { leaseClaim, leaseCleared, leaseLapsed, notificationQueueLease } from "@/db/platform/lease";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { notificationSendQueue } from "@/db/schema";
+import type { BackOnNoticeOutcome } from "@/db/trips/back-on-notices";
 import type { ConditionsNoticeOutcome } from "@/db/trips/conditions-notices";
 import { type SendDepartureNoteOutcome, sendDepartureNote } from "@/db/trips/departure-notes";
 import type { RescheduleNoticeOutcome } from "@/db/trips/trip-rescheduled";
@@ -53,7 +54,8 @@ export type HeldSendOutcome =
   | ({ kind: "trip_rescheduled" } & RescheduleNoticeOutcome)
   | { kind: "departure_note"; outcome: SendDepartureNoteOutcome }
   | ({ kind: "counter_payment" } & CounterPaymentOutcome)
-  | ({ kind: "conditions_notice"; call: "hold" | "going" } & ConditionsNoticeOutcome);
+  | ({ kind: "conditions_notice"; call: "hold" | "going" } & ConditionsNoticeOutcome)
+  | ({ kind: "back_on_notice" } & BackOnNoticeOutcome);
 
 /**
  * How long a claimed held send may run before the drain calls it
@@ -341,6 +343,10 @@ async function runHeldSend(db: AppDb, row: HeldSendRow): Promise<HeldSendOutcome
       const { sendConditionsNotices } = await import("@/db/trips/conditions-notices");
       const outcome = await sendConditionsNotices(db, row.shopId, payload);
       return { kind: "conditions_notice", call: payload.call, ...outcome };
+    }
+    case "back_on_notice": {
+      const { sendBackOnNotices } = await import("@/db/trips/back-on-notices");
+      return { kind: "back_on_notice", ...(await sendBackOnNotices(db, row.shopId, payload)) };
     }
     case "trip_rescheduled": {
       // Imported at call time: `trip-rescheduled` holds through this module.

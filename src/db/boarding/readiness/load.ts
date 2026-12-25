@@ -177,7 +177,7 @@ export async function getBookingsReadiness(
 export type BookingReadinessDetail = {
   shop: { name: string; timezone: string };
   trip: { id: string; title: string; startsAt: Date; endsAt: Date };
-  requirement: Awaited<ReturnType<typeof getTripRequirements>>;
+  requirement: Awaited<ReturnType<typeof getTripRequirements>> | null;
   /**
    * The itinerary's combined site gate (`combineSiteRequirements`), or null. Kept beside `requirement` (what the shop
    * set) so a surface stating the rule takes the stricter pair (`unionRequirements`), as the engine does.

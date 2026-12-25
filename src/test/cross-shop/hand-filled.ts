@@ -42,6 +42,7 @@ import { resolveMediaDeletion } from "@/db/platform/media-deletions";
 import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
 import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
 import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
+import { backOnOffer, holdBackOnNotice, sendBackOnNotices } from "@/db/trips/back-on-notices";
 import { textBlowoutSeat } from "@/db/trips/blowout-texts";
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import { hullRefusal, recordBoatSwap } from "@/db/trips/trip-definition-edit";
@@ -147,6 +148,22 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
   [sendNotificationBatch, (perspective) => [[confirmation(perspective)]]],
   [sendAndRecordNotification, (perspective) => [confirmation(perspective)]],
   [textBlowoutSeat, blowoutSeat],
+  [backOnOffer, (p) => [p.shop.id, p.values.backOnTripId]],
+  [
+    holdBackOnNotice,
+    (p) => [{ shopId: p.shop.id, tripId: p.values.backOnTripId, actorPersonId: null }],
+  ],
+  [
+    sendBackOnNotices,
+    (p) => [
+      p.shop.id,
+      {
+        kind: "back_on_notice",
+        tripId: p.values.backOnTripId,
+        backOnAt: instance(p.values.now, Date).toISOString(),
+      },
+    ],
+  ],
   [
     claimAllClearText,
     (p) => [{ id: p.values.reportId, shopId: p.shop.id }, p.values.targetOwnerId],

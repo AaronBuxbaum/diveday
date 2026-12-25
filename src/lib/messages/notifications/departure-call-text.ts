@@ -3,7 +3,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 
 /** The calls a diver hears about on their phone, not only in their inbox (notifications-01). */
-export type DepartureCall = "blowout" | "minimumNotMet" | "conditionsHold" | "going";
+export type DepartureCall = "blowout" | "minimumNotMet" | "conditionsHold" | "going" | "backOn";
 
 export type DepartureCallTextInput = {
   locale: string;

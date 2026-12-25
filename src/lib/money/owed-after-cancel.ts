@@ -35,3 +35,6 @@ const DECIDE: ReadonlySet<OwedAfterCancelReason> = new Set([
 export function owedAfterCancelIsADecision(reason: OwedAfterCancelReason): boolean {
   return DECIDE.has(reason);
 }
+
+export const AFTER_DEADLINE = ["refund", "keep"] as const;
+export type AfterDeadline = (typeof AFTER_DEADLINE)[number];

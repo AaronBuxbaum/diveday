@@ -53,6 +53,7 @@ Crew changes reach the database through three functions, and every surface calls
      before the first change against the state after the last.
      On then off, or off then on, is no news.
   3. A call-off is said as that, whatever came before it, unless somebody was put back on after.
+     A reinstatement is said as "back on"; off then on before either was told is no news.
   4. An approval that put them aboard is said once, as the approval. An approval the boat then
      refused (ratio, course rules) is said as the refusal: they asked, and they are not on it.
   5. A decline is said, unless an assignment on the same departure outranks it.

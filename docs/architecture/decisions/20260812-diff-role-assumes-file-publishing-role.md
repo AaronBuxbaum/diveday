@@ -118,6 +118,6 @@ container image asset, `lookup-role`/`image-publishing-role` would need the same
 `file-publishing-role` got here — worth revisiting this record's "not" list at that point rather than
 adding preemptively now.
 
-## Still open
+## Amendment 2026-12-24 — the root-session variant is not pursued
 
-The root-session variant and a test pinning the diff role to the file-publishing role: issue #5294.
+`infra/lib/manual-actions.test.ts` pins `GitHubActionsCdkDiffRole` to the file-publishing role. Why a local `cdk diff` from a root session prints "could not assume … proceeding anyway" stays unexplained: CI never runs as root, and Aaron chose on 2026-12-24 not to sign in as root to find out (issue #5294).

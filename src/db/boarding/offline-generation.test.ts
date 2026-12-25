@@ -229,7 +229,8 @@ describe("a write that changes the meeting advances its number", () => {
     expect(
       await told(
         () => meetingNumber(trip.id),
-        () => ok(reinstateTrip(ctx.db, ctx.shop.id, trip.id)),
+        () =>
+          ok(reinstateTrip(ctx.db, { shopId: ctx.shop.id, tripId: trip.id, actorPersonId: null })),
       ),
     ).toBe("advanced");
   });

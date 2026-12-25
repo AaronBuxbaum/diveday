@@ -34,6 +34,7 @@ export const DISPUTE_ACTIVITY_CODES = [
   "seat_self_cancelled",
   "seat_self_refunded",
   "seat_refunded",
+  "seat_payment_kept",
   "payment_waived",
   "payment_marked_refunded",
   "payment_balance_written_off",
