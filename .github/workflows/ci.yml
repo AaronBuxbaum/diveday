@@ -1044,7 +1044,8 @@ jobs:
           # the last two are the harness itself, so a change to how the proof is
           # run is also a reason to re-run it.
           db_paths=$(git diff --name-only "${base}...${head}" -- \
-            src/db src/features drizzle 'src/test/postgres*.ts' scripts/previous-release-migrations.mjs \
+            src/db src/features drizzle 'src/test/postgres*.ts' src/test/interrupt-walk.ts \
+            src/test/offline-phone.ts formal scripts/formal.mjs scripts/previous-release-migrations.mjs \
             .github/workflows/ci.yml)
           if [ -n "${db_paths}" ]; then
             echo "db=true" >> "$GITHUB_OUTPUT"
@@ -1222,6 +1223,10 @@ jobs:
           # test at this container. One purpose-built variable keeps the blast
           # radius to the three files that ask for it by name (src/test/postgres.ts).
           DIVEDAY_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # After the suites, so a broken model never hides what the real code did.
+      - name: Every order seat sales can meet in, checked in a model
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: pnpm formal --deep
 
   # The stable check to require in main's ruleset. The visible ruleset currently
   # does not require checks; see docs/engineering/audits/20261021-agent-ci-workflow-research.md.
