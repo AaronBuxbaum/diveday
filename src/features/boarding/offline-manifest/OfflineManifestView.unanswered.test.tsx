@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LIVE_RETRY_MS } from "@/components/use-page-answering";
 import {
   appendOfflineArrival,
   appendOfflineRollCall,
@@ -13,7 +15,6 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
-import { LIVE_RETRY_MS } from "./use-live-return";
 import { envelope, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
 const staff = staffTranslator("en-US");

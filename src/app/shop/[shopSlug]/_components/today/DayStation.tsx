@@ -8,7 +8,6 @@ import { SectionCard } from "@/components/ui/card";
 import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { INLINE_LINE_BOX } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
-import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { DayStation as DayStationData } from "@/features/day/today";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent";
 import { STAGE_TONE } from "@/features/trips/trip-stage-tone";
@@ -18,6 +17,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { formatMoneyScanned, formatTime } from "@/lib/time/format";
 import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
+import { PhoneCopyChip } from "../PhoneCopyChip";
 import { FormattedWords } from "./FormattedWords";
 
 /**
@@ -145,17 +145,7 @@ export function DayStation({
         ) : null}
         {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
         {!home ? (
-          <OnThisPhoneChip
-            tripId={station.tripId}
-            locale={locale}
-            timeZone={timeZone}
-            words={{
-              saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
-              stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
-              expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
-              notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
-            }}
-          />
+          <PhoneCopyChip tripId={station.tripId} locale={locale} timeZone={timeZone} />
         ) : null}
       </p>
       <h3 className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${ITEM_TITLE_CLASS}`}>

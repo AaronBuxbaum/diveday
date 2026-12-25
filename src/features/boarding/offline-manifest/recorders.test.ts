@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appendOfflineRollCall, OfflineManifestError } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { mustExist } from "@/lib/platform/must-exist";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
+import { type DeviceWriteEvent, deviceWritesReducer, NO_DEVICE_WRITES } from "./device-writes";
 import { offlineRecorders } from "./recorders";
 import { savedCopy } from "./section-fixtures.test-support";
 
@@ -27,10 +29,7 @@ function recorders({
 } = {}) {
   const spies = {
     setNoteDrafts: vi.fn(),
-    setBusyBooking: vi.fn(),
-    setBusyChecklistItem: vi.fn(),
-    setBusyArrival: vi.fn(),
-    setActiveWrites: vi.fn(),
+    dispatchWrites: vi.fn<(event: DeviceWriteEvent) => void>(),
     dispatchSaved: vi.fn(),
     setMessage: vi.fn(),
     reconcile: vi.fn(async () => {}),
@@ -47,10 +46,11 @@ function recorders({
   return { taps, spies };
 }
 
-/** What the row's busy mark is once the tap's last update has run on `current`. */
-function busyAfterTap(setBusy: ReturnType<typeof vi.fn>, current: string | null) {
-  const update = setBusy.mock.calls.at(-1)?.[0];
-  return typeof update === "function" ? update(current) : update;
+/** The busy roll-call row once the tap's last event has run on a page where `current` is busy. */
+function busyAfterTap(dispatch: { mock: { calls: [DeviceWriteEvent][] } }, current: string) {
+  const last = mustExist(dispatch.mock.calls.at(-1), "the tap's last event")[0];
+  const writing = { busy: { ...NO_DEVICE_WRITES.busy, booking: current }, active: 1 };
+  return deviceWritesReducer(writing, last).busy.booking;
 }
 
 beforeEach(() => {
@@ -83,7 +83,7 @@ describe("offlineRecorders' roll-call tap", () => {
     );
     expect(spies.setNoteDrafts).toHaveBeenCalledTimes(1);
     expect(spies.setMessage).toHaveBeenCalledWith(t("shared.offlineManifest.single.record.saved"));
-    expect(busyAfterTap(spies.setBusyBooking, "b-priya")).toBeNull();
+    expect(busyAfterTap(spies.dispatchWrites, "b-priya")).toBeNull();
   });
 
   it("says the store's refusal in its own words and keeps the draft", async () => {
@@ -94,7 +94,7 @@ describe("offlineRecorders' roll-call tap", () => {
       t("shared.offlineManifest.single.record.notAllowed"),
     );
     expect(spies.setNoteDrafts).not.toHaveBeenCalled();
-    expect(busyAfterTap(spies.setBusyBooking, "b-priya")).toBeNull();
+    expect(busyAfterTap(spies.dispatchWrites, "b-priya")).toBeNull();
   });
 });
 
@@ -114,7 +114,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
     await taps.record({ bookingId: "b-priya" }, { status: "boarded" });
 
     expect(spies.reconcile).toHaveBeenCalledTimes(1);
-    expect(busyAfterTap(spies.setBusyBooking, "b-priya")).toBeNull();
+    expect(busyAfterTap(spies.dispatchWrites, "b-priya")).toBeNull();
     expect(spies.setMessage).toHaveBeenLastCalledWith(
       t("shared.offlineManifest.single.record.saved"),
     );
@@ -126,7 +126,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
 
     await taps.record({ bookingId: "b-priya" }, { status: "boarded" });
 
-    expect(busyAfterTap(spies.setBusyBooking, "b-ben")).toBe("b-ben");
+    expect(busyAfterTap(spies.dispatchWrites, "b-ben")).toBe("b-ben");
   });
 });
 

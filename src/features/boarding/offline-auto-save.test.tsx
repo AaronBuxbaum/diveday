@@ -455,7 +455,7 @@ describe("OfflineManifestAutoSave", () => {
   });
 
   describe("the first launch of the installed app", () => {
-    const copy = { savingToApp: "Saving today’s boats to this app…" };
+    const SAVING = "Saving today’s boats to this app…";
 
     afterEach(() => {
       vi.restoreAllMocks();
@@ -476,17 +476,19 @@ describe("OfflineManifestAutoSave", () => {
       const first = deferred<Response>();
       vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
-      const { findByText, queryByText, unmount } = render(<OfflineManifestAutoSave copy={copy} />);
-      expect(await findByText(copy.savingToApp)).toBeTruthy();
+      const { findByText, queryByText, unmount } = render(
+        <OfflineManifestAutoSave savingToApp={SAVING} />,
+      );
+      expect(await findByText(SAVING)).toBeTruthy();
 
       first.resolve(upcomingResponse([]));
-      await waitFor(() => expect(queryByText(copy.savingToApp)).toBeNull());
+      await waitFor(() => expect(queryByText(SAVING)).toBeNull());
       unmount();
 
       vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
-      const again = render(<OfflineManifestAutoSave copy={copy} />);
+      const again = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-      expect(again.queryByText(copy.savingToApp)).toBeNull();
+      expect(again.queryByText(SAVING)).toBeNull();
     });
 
     it("knows an iPhone home-screen app by the flag Safari sets", async () => {
@@ -497,8 +499,8 @@ describe("OfflineManifestAutoSave", () => {
       const first = deferred<Response>();
       vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
-      const { findByText } = render(<OfflineManifestAutoSave copy={copy} />);
-      expect(await findByText(copy.savingToApp)).toBeTruthy();
+      const { findByText } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
+      expect(await findByText(SAVING)).toBeTruthy();
       first.resolve(upcomingResponse([]));
     });
 
@@ -508,9 +510,9 @@ describe("OfflineManifestAutoSave", () => {
       vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
       vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
 
-      const { queryByText } = render(<OfflineManifestAutoSave copy={copy} />);
+      const { queryByText } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-      expect(queryByText(copy.savingToApp)).toBeNull();
+      expect(queryByText(SAVING)).toBeNull();
     });
   });
 });

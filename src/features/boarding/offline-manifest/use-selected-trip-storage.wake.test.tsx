@@ -45,8 +45,7 @@ function mount() {
     onOnline: vi.fn(),
     setMessage: vi.fn(),
     t,
-    setStoreRead: vi.fn(),
-    setStoreReadFailed: vi.fn(),
+    dispatchReading: vi.fn(),
     refreshDiscarded: vi.fn(),
   };
   const hook = renderHook(() => useSelectedTripStorage(props));
@@ -60,8 +59,7 @@ const fail = (index: number) => act(async () => reads[index].reject(new Error("c
 async function opened() {
   const hook = mount();
   await answer(0);
-  for (const spy of [hook.onEnvelope, hook.onOnline, hook.setStoreRead, hook.setStoreReadFailed])
-    spy.mockClear();
+  for (const spy of [hook.onEnvelope, hook.onOnline, hook.dispatchReading]) spy.mockClear();
   return hook;
 }
 
@@ -115,8 +113,7 @@ describe("a saved copy that changes", () => {
     hook.tripPurgedRef.current = true;
     await answer(1);
     expect(hook.onEnvelope).not.toHaveBeenCalled();
-    expect(hook.setStoreRead).toHaveBeenCalledWith(true);
-    expect(hook.setStoreReadFailed).toHaveBeenCalledWith(false);
+    expect(hook.dispatchReading).toHaveBeenCalledExactlyOnceWith("opened");
   });
 
   it("calls a purged copy gone, never unreadable", async () => {
@@ -124,7 +121,7 @@ describe("a saved copy that changes", () => {
     act(() => changed.tell("trip-1", LOCAL));
     hook.tripPurgedRef.current = true;
     await fail(1);
-    expect(hook.setStoreReadFailed).toHaveBeenCalledExactlyOnceWith(false);
+    expect(hook.dispatchReading).toHaveBeenCalledExactlyOnceWith("opened");
     expect(hook.setMessage).not.toHaveBeenCalled();
   });
 
@@ -133,7 +130,7 @@ describe("a saved copy that changes", () => {
     act(() => changed.tell("trip-1", LOCAL));
     act(() => changed.tell("trip-1", LOCAL));
     await fail(1);
-    expect(hook.setStoreReadFailed).not.toHaveBeenCalled();
+    expect(hook.dispatchReading).not.toHaveBeenCalled();
     await answer(2);
     expect(hook.onEnvelope).toHaveBeenCalledExactlyOnceWith(saved);
   });
@@ -153,7 +150,7 @@ describe("the first read", () => {
     const hook = mount();
     hook.tripPurgedRef.current = true;
     await fail(0);
-    expect(hook.setStoreReadFailed).toHaveBeenCalledExactlyOnceWith(false);
+    expect(hook.dispatchReading.mock.calls).toEqual([["retrying"], ["settled"]]);
     expect(hook.setMessage).not.toHaveBeenCalled();
   });
 
@@ -161,7 +158,7 @@ describe("the first read", () => {
     const hook = mount();
     hook.unmount();
     await fail(0);
-    expect(hook.setStoreReadFailed).not.toHaveBeenCalled();
+    expect(hook.dispatchReading).not.toHaveBeenCalled();
     expect(hook.refreshDiscarded).not.toHaveBeenCalled();
   });
 });
