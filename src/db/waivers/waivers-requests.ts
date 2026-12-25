@@ -29,6 +29,7 @@ import { issueWaiverRecord, supersedeLiveWaivers } from "@/db/waivers/waiver-rec
 import { can } from "@/lib/accounts/authz";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
 import {
@@ -358,10 +359,9 @@ async function openReferralsOf(tx: DbExecutor, shopId: string, personId: string)
 
 type HeldRelease = typeof waiverRecords.$inferSelect;
 
-function signatureTime(
-  signing: Pick<HeldRelease, "signedAt" | "completedAt" | "createdAt">,
-): number {
-  return (signing.signedAt ?? signing.completedAt ?? signing.createdAt).getTime();
+/** When a signed release was signed; `waiver_records_diver_signature_whole` gives every one a date. */
+function signatureTime(signing: Pick<HeldRelease, "signedAt">): number {
+  return mustExist(signing.signedAt, "a signed release's date").getTime();
 }
 
 function signatureStands(input: {
