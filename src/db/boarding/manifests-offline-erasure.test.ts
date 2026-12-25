@@ -144,6 +144,17 @@ describe("offline roll-call notes after erasure", () => {
         recordedByPersonId: f.owner.id,
         snapshotId: snapshot.offlineSnapshotId,
         token: snapshot.offlineErasureEpochToken,
+        crewPersonId: f.crew.id,
+        note: "synthetic note",
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      await withheldOfflineRollCallNoteDisposition(f.db, {
+        shopId: f.shop.id,
+        tripId: f.trip.id,
+        recordedByPersonId: f.owner.id,
+        snapshotId: snapshot.offlineSnapshotId,
+        token: snapshot.offlineErasureEpochToken,
         note: "synthetic note",
       }),
     ).toEqual({ ok: true, noteDisposition: "discarded_erasure_cutoff" });

@@ -9,7 +9,6 @@ import { departureOpenToDiver, departuresOpenToDivers } from "@/db/bookings/open
 import { listGearAssignmentsOnTrips, listTripGearAssignments } from "@/db/gear/gear-availability";
 import { settleHeldSend } from "@/db/messages/held-sends";
 import { sendAndRecordNotification } from "@/db/messages/notifications/delivery";
-import { sendNotification, sendNotificationBatch } from "@/db/messages/notifications/send";
 import {
   capRefundsToSeats,
   countRefundToSeat,
@@ -145,8 +144,6 @@ function boatTripBefore({ values }: Perspective) {
 }
 
 export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunction, HandFill>([
-  [sendNotification, (perspective) => [confirmation(perspective)]],
-  [sendNotificationBatch, (perspective) => [[confirmation(perspective)]]],
   [sendAndRecordNotification, (perspective) => [confirmation(perspective)]],
   [textBlowoutSeat, blowoutSeat],
   [backOnOffer, (p) => [p.shop.id, p.values.backOnTripId]],

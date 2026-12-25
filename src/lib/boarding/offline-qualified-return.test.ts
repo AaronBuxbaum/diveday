@@ -72,6 +72,33 @@ for (const role of ["diver", "crew"] as const) {
     expect(read([tap("departure", "boarded", 1)])).toBeUndefined();
   });
 
+  it(`settles carried ${role} missing with a return the copy was saved with`, () => {
+    const { copy, saved, read } = scenario(role);
+    copy.selectedRollCallMeetingDay = 2;
+    expect(read()).toMatchObject({ state: "not_boarded" });
+    saved("departure", "boarded", 1);
+    expect(read()).toBeUndefined();
+  });
+
+  it(`settles carried ${role} missing with a return after a dive the copy does not list`, () => {
+    const { copy, tap, read } = scenario(role);
+    const [first, ...rest] = copy.manifests.filter((item) => item.checkpoint !== "after_dive_2");
+    if (!first) throw new Error("fixture checkpoints missing");
+    copy.manifests = [first, ...rest];
+    expect(read([tap("after_dive_2", "boarded", 0)])).toBeUndefined();
+  });
+
+  it(`does not settle ${role} missing when one of two returns has no known source`, () => {
+    const { saved, read } = scenario(role);
+    const row = saved("after_dive_2", "boarded", 0);
+    const context = row.rollCallContext;
+    const [known] = context?.evidence ?? [];
+    if (!context || !known) throw new Error("fixture context missing");
+    expect(read()).toBeUndefined();
+    context.evidence.push({ ...known, id: "imported" });
+    expect(read()).toMatchObject({ state: "not_boarded" });
+  });
+
   it(`keeps today's own ${role} missing when an earlier day's is settled`, () => {
     const { copy, tap, read } = scenario(role);
     copy.selectedRollCallMeetingDay = 2;

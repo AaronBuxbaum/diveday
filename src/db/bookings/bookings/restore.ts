@@ -185,7 +185,7 @@ async function restoreBookingIn(
   const held = await heldSeatCounts(tx, trip.shopId, trip.id);
   const full = seatRefusal(
     booking.participantType,
-    { ...trip, capacity: await sellableCapacity(tx, trip) },
+    { ...trip, capacity: await sellableCapacity(tx, trip.id, trip) },
     held,
   );
   if (full) return full;

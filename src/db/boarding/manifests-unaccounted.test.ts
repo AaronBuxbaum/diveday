@@ -123,9 +123,10 @@ describe("listUnaccountedForByTrip", () => {
   });
 
   it("never reads the dock: a diver who never left is not missing", async () => {
-    const { bookingIds, say, unaccounted } = await boat();
+    const { trip, bookingIds, say } = await boat();
     await say(bookingIds[0], "departure", "not_boarded");
-    expect(await unaccounted()).toEqual([]);
+    await say(bookingIds[1], "after_dive_1", "boarded");
+    expect(await listUnaccountedForByTrip(ctx.db, ctx.shop.id, [trip.id])).toEqual(new Map());
   });
 
   it("leaves out a cancelled seat, and another boat's", async () => {

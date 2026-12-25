@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { and, eq, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import { z } from "zod";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
@@ -220,6 +222,18 @@ function fingerprintQuery(owned: Map<string, string>): SQL {
   return sql.raw(parts.join(" union all "));
 }
 
+const NO_ROWS = createHash("md5").update("").digest("hex");
+
+function rowLockQuery(owned: Map<string, string>): SQL {
+  const parts = [...owned].map(
+    ([table, predicate]) =>
+      `select '${table}' as t, string_agg(concat_ws(':', x.ctid, x.xmax), ',' order by x.ctid) as h from ${ident(table)} x where ${predicate}`,
+  );
+  return sql.raw(
+    `select md5(string_agg(concat(t, h), '|' order by t)) as rows, (select string_agg(concat_ws(':', l.classid, l.objid, l.objsubid), ',' order by l.classid, l.objid) from pg_locks l where l.locktype = 'advisory') as named from (${parts.join(" union all ")}) locks`,
+  );
+}
+
 /**
  * One count per foreign key from a table shop B owns rows in to a table shop A
  * owns rows in: B's rows whose key points at one of A's. A write that hands
@@ -240,9 +254,68 @@ function crossLinkQuery(
   return parts.length === 0 ? null : sql.raw(parts.join(" union all "));
 }
 
+export type LocksHeld = { rows: string; named: string };
+
+export type Caller = {
+  shop: Shop;
+  shopId: string;
+  staffId: string;
+  accountId: string;
+  now: Date;
+  startsAt: Date;
+  endsAt: Date;
+};
+
+const SHOP_A_IDS = [
+  "tripId",
+  "bookingId",
+  "personId",
+  "siteId",
+  "boatId",
+  "courseId",
+  "seriesId",
+  "orderId",
+  "certificationId",
+  "gearItemId",
+  "packageId",
+  "formId",
+  "interestId",
+  "blowoutId",
+  "blowoutDiverId",
+  "reservationId",
+  "waiverRecordId",
+  "refusedPersonId",
+  "noteId",
+  "promoId",
+  "checkoutId",
+  "checkoutBookingId",
+  "depositBookingId",
+  "gearTripId",
+  "messageId",
+  "credentialId",
+  "itemId",
+  "blockId",
+  "templateId",
+  "studentId",
+  "studentTripId",
+  "toTripId",
+  "toPersonId",
+  "email",
+  "phone",
+  "reportId",
+] as const;
+
+type ShopAIds = Record<(typeof SHOP_A_IDS)[number], string>;
+
+export type ShopA = Caller &
+  ShopAIds & { tripIds: string[]; bookingIds: string[]; personIds: string[]; siteIds: string[] };
+
 export type TwoShops = {
   a: Shop;
   b: Shop;
+  callerA: Caller;
+  callerB: Caller;
+  shopA: ShopA;
   fingerprint: ShopAFingerprint;
   markers: number;
   ownedTables: number;
@@ -261,6 +334,8 @@ export type TwoShops = {
   crossLinks(executor: AppDb): Promise<string[]>;
   /** How many foreign keys `crossLinks` watches. */
   watchedLinks: number;
+  locksHeld(executor: AppDb): Promise<LocksHeld>;
+  rebased(executor: AppDb): Promise<TwoShops>;
 };
 
 async function first(db: AppDb, query: SQL): Promise<string | undefined> {
@@ -542,6 +617,33 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     sourceSizesChosen: true,
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
+}
+
+function callerOf(shop: Shop, values: Record<string, unknown>): Caller {
+  return {
+    shop,
+    shopId: shop.id,
+    staffId: text(values.actorPersonId),
+    accountId: text(values.userAccountId),
+    now: instance(values.now, Date),
+    startsAt: instance(values.startsAt, Date),
+    endsAt: instance(values.endsAt, Date),
+  };
+}
+
+function shopAFrom(caller: Caller, targets: Record<string, unknown>): ShopA {
+  const ids = z
+    .record(z.enum(SHOP_A_IDS), z.string())
+    .parse(Object.fromEntries(SHOP_A_IDS.map((name) => [name, targets[name]])));
+  const list = (name: string) => instance(targets[name], Array).map(text);
+  return {
+    ...caller,
+    ...ids,
+    tripIds: list("tripIds"),
+    bookingIds: list("bookingIds"),
+    personIds: list("personIds"),
+    siteIds: list("siteIds"),
+  };
 }
 
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
@@ -896,20 +998,16 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
 
   const owned = ownershipPredicates(a.id, columns, foreignKeys);
   const markers = await writeMarkers(db, owned, columns);
-  const ids = await collectIds(db, owned, columns, primaryKeys);
-
   const query = fingerprintQuery(owned);
-  const read = async (executor: AppDb) =>
-    new Map(
-      (await executor.execute<{ t: string; h: string }>(query)).rows.map((row) => [row.t, row.h]),
-    );
-  const baseline = await read(db);
-
   const linkQuery = crossLinkQuery(
     owned,
     ownershipPredicates(b.id, columns, foreignKeys),
     foreignKeys,
   );
+  const read = async (executor: AppDb) =>
+    new Map(
+      (await executor.execute<{ t: string; h: string }>(query)).rows.map((row) => [row.t, row.h]),
+    );
   const readLinks = async (executor: AppDb) =>
     new Map(
       linkQuery
@@ -919,35 +1017,56 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
           ])
         : [],
     );
-  const linkBaseline = await readLinks(db);
-
   const targets = { ...picked, ...signedIn };
-  return {
-    a,
-    b,
-    fingerprint: { ids },
-    markers,
-    ownedTables: owned.size,
-    asB: { shop: b, values: { ...targets, ...(await callerIn(db, b)) } },
-    asA: { shop: a, values: { ...targets, ...(await callerIn(db, a)) } },
-    async writeCount(executor) {
-      const counted = (
-        await executor.execute<{ n: string | number }>(
-          sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
-        )
-      ).rows;
-      return Number(counted[0]?.n ?? 0);
-    },
-    async changedTables(executor) {
-      const now = await read(executor);
-      return [...baseline].filter(([table, hash]) => now.get(table) !== hash).map(([t]) => t);
-    },
-    async crossLinks(executor) {
-      const now = await readLinks(executor);
-      return [...now].filter(([link, n]) => n > (linkBaseline.get(link) ?? 0)).map(([l]) => l);
-    },
-    watchedLinks: linkBaseline.size,
+  const valuesB = { ...targets, ...(await callerIn(db, b)) };
+  const valuesA = { ...targets, ...(await callerIn(db, a)) };
+  const callerA = callerOf(a, valuesA);
+  const callerB = callerOf(b, valuesB);
+  const shopA = shopAFrom(callerA, targets);
+
+  const settledAt = async (settled: AppDb): Promise<TwoShops> => {
+    const ids = await collectIds(settled, owned, columns, primaryKeys);
+    const baseline = await read(settled);
+    const locks = rowLockQuery(
+      new Map([...owned].filter(([table]) => baseline.get(table) !== NO_ROWS)),
+    );
+    const linkBaseline = await readLinks(settled);
+    return {
+      a,
+      b,
+      callerA,
+      callerB,
+      shopA,
+      fingerprint: { ids },
+      markers,
+      ownedTables: owned.size,
+      asB: { shop: b, values: valuesB },
+      asA: { shop: a, values: valuesA },
+      async writeCount(executor) {
+        const counted = (
+          await executor.execute<{ n: string | number }>(
+            sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
+          )
+        ).rows;
+        return Number(counted[0]?.n ?? 0);
+      },
+      async changedTables(executor) {
+        const now = await read(executor);
+        return [...baseline].filter(([table, hash]) => now.get(table) !== hash).map(([t]) => t);
+      },
+      async crossLinks(executor) {
+        const now = await readLinks(executor);
+        return [...now].filter(([link, n]) => n > (linkBaseline.get(link) ?? 0)).map(([l]) => l);
+      },
+      watchedLinks: linkBaseline.size,
+      async locksHeld(executor) {
+        const [row] = (await executor.execute<{ rows: string; named: string | null }>(locks)).rows;
+        return { rows: row?.rows ?? "", named: row?.named ?? "" };
+      },
+      rebased: settledAt,
+    };
   };
+  return settledAt(db);
 }
 
 /** Every parameter name the sweep fills; the sweep test checks each has a value. */
