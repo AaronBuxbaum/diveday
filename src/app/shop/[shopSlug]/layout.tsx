@@ -46,7 +46,6 @@ export default function ShopLayout({
       <Suspense fallback={<ShopChromeSkeleton />}>
         <ShopChrome params={params} />
       </Suspense>
-      {/* Before the page: effects run in this order, and a page's own first field takes focus last. */}
       <Suspense fallback={null}>
         <RouteFocus />
       </Suspense>
