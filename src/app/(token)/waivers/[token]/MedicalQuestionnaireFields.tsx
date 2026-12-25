@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ChoicePill } from "@/components/ui/form";
+import { useCheckedBeforeHydration } from "@/components/use-checked-before-hydration";
 import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
 import {
   applicableResponsesOnly,
@@ -10,48 +12,27 @@ import {
 } from "@/lib/waivers/medical";
 import { CourtesyCopy } from "./CourtesyCopy";
 
-/**
- * Every word this component renders, resolved server-side. The waiver page has
- * no `DiverIntlProvider` over it, so a Client Component here cannot call
- * `useTranslations()` for itself.
- */
-export type MedicalQuestionnaireCopy = {
-  // copy-type-ok: there when the rule was set
-  yesLabel: string;
-  // copy-type-ok: there when the rule was set
-  noLabel: string;
-  /** Shown under a yes that genuinely means a physician has to sign off. */
-  // copy-type-ok: there when the rule was set
-  referralReassurance: string;
-  /** Shown under a yes that only opens a Box of follow-up questions. */
-  // copy-type-ok: there when the rule was set
-  followUpReassurance: string;
-  // copy-type-ok: there when the rule was set
-  outcomeClear: string;
-  // copy-type-ok: there when the rule was set
-  outcomeReferral: string;
-  // copy-type-ok: there when the rule was set
-  outcomeFollowUpsOpen: string;
-};
-
 function RadioQuestion({
   question,
   courtesy,
   answer,
-  copy,
+  yes,
+  no,
   onAnswer,
 }: {
   question: MedicalQuestion;
   courtesy: string | undefined;
   answer: boolean | undefined;
-  copy: MedicalQuestionnaireCopy;
+  yes: string;
+  no: string;
   onAnswer: (id: string, value: boolean) => void;
 }) {
+  const t = useTranslations("waiver.questionnaire");
   // The published form marks with an asterisk the questions where a yes is itself a referral
   // (3, 5 and 10, every Box question, and the dental one). On the other seven primaries a yes
   // only opens a Box, so telling that diver "a doctor should confirm you're fit to dive" states
   // a consequence that has not happened and may never.
-  const reassurance = question.referral ? copy.referralReassurance : copy.followUpReassurance;
+  const reassurance = question.referral ? t("yesReassurance") : t("yesOpensFollowUps");
   const courtesyId = courtesy ? `courtesy-${question.id}` : undefined;
   // These stay uncontrolled, as a real paper-like form should: a diver can answer before its
   // JavaScript finishes loading and hydration must not erase that choice.
@@ -99,7 +80,7 @@ function RadioQuestion({
           onChange={() => onAnswer(question.id, true)}
           required
         >
-          {copy.yesLabel}
+          {yes}
         </ChoicePill>
         <ChoicePill
           type="radio"
@@ -111,7 +92,7 @@ function RadioQuestion({
           onChange={() => onAnswer(question.id, false)}
           required
         >
-          {copy.noLabel}
+          {no}
         </ChoicePill>
       </div>
       {answer === true ? <p className="mt-2 text-sm text-muted">{reassurance}</p> : null}
@@ -127,20 +108,19 @@ function RadioQuestion({
 function QuestionnaireOutcome({
   questionnaire,
   responses,
-  copy,
 }: {
   questionnaire: MedicalQuestionnaire;
   responses: Readonly<Record<string, boolean | undefined>>;
-  copy: MedicalQuestionnaireCopy;
 }) {
+  const t = useTranslations("waiver.questionnaire");
   const { outcome } = medicalProgress(questionnaire, responses);
   const text =
     outcome === "referral"
-      ? copy.outcomeReferral
+      ? t("outcomeReferral")
       : outcome === "clear"
-        ? copy.outcomeClear
+        ? t("outcomeClear")
         : outcome === "follow_ups_open"
-          ? copy.outcomeFollowUpsOpen
+          ? t("outcomeFollowUpsOpen")
           : null;
   if (!text) return null;
   const tone =
@@ -162,12 +142,14 @@ export function MedicalQuestionnaireFields({
   questionnaire,
   courtesy,
   initialResponses,
-  copy,
+  yes,
+  no,
 }: {
   questionnaire: MedicalQuestionnaire;
   courtesy?: Readonly<Record<string, string>> | null;
   initialResponses?: Readonly<Record<string, boolean>>;
-  copy: MedicalQuestionnaireCopy;
+  yes: string;
+  no: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   // Pruned on the way in: a restored draft seeded with answers under an
@@ -194,39 +176,25 @@ export function MedicalQuestionnaireFields({
     return result;
   }, [questionnaire.questions]);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    // A diver may answer before hydration: re-read the checked radios so that answer survives.
-    const root = rootRef.current;
-    if (root) {
-      const selected = new Map<string, boolean>();
-      for (const input of root.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')) {
-        const questionId = questionIdByField.get(input.name);
-        if (questionId) selected.set(questionId, input.value === "yes");
-      }
-      if (selected.size > 0) {
-        setResponses((previous) => {
-          const merged = { ...previous };
-          let changed = false;
-          for (const [questionId, entryAnswer] of selected) {
-            if (merged[questionId] !== entryAnswer) {
-              merged[questionId] = entryAnswer;
-              changed = true;
-            }
-          }
-          if (!changed) return previous;
-          // **Pruned after the merge**, because this is the third door into the
-          // response map and it bypasses `answer()` entirely. The
-          // sequence it closes: a Box is server-rendered open with its children
-          // checked, the diver taps the parent "no" before hydration — nothing
-          // hides, so the children are still checked in the DOM — and this
-          // effect then harvests all five. Render closes the Box; state would
-          // otherwise keep the children, and reopening would show them back.
-          return applicableResponsesOnly(questionnaire, merged);
-        });
-      }
-    }
-  }, [questionIdByField, questionnaire]);
+  const keepEarlyAnswers = useCallback(
+    (checked: ReadonlyMap<string, string>) =>
+      setResponses((previous) => {
+        const merged = { ...previous };
+        let changed = false;
+        for (const [field, value] of checked) {
+          const questionId = questionIdByField.get(field);
+          const early = value === "yes";
+          if (!questionId || merged[questionId] === early) continue;
+          merged[questionId] = early;
+          changed = true;
+        }
+        // Pruned after the merge, which bypasses `answer()`: a parent tapped "no" before hydration
+        // leaves its Box's children checked in the DOM, and reopening would show them back.
+        return changed ? applicableResponsesOnly(questionnaire, merged) : previous;
+      }),
+    [questionIdByField, questionnaire],
+  );
+  useCheckedBeforeHydration(rootRef, keepEarlyAnswers);
 
   function answer(id: string, value: boolean) {
     setResponses((previous) => {
@@ -267,7 +235,8 @@ export function MedicalQuestionnaireFields({
           question={question}
           courtesy={courtesy?.[question.id]}
           answer={responses[question.id]}
-          copy={copy}
+          yes={yes}
+          no={no}
           onAnswer={answer}
         />
         {question.boxSection && responses[question.id] === true ? (
@@ -285,7 +254,8 @@ export function MedicalQuestionnaireFields({
                     question={child}
                     courtesy={courtesy?.[child.id]}
                     answer={responses[child.id]}
-                    copy={copy}
+                    yes={yes}
+                    no={no}
                     onAnswer={answer}
                   />
                 </li>
@@ -302,7 +272,7 @@ export function MedicalQuestionnaireFields({
       <ul className="divide-y divide-border border-y border-border">
         {primary.map(renderQuestion)}
       </ul>
-      <QuestionnaireOutcome questionnaire={questionnaire} responses={responses} copy={copy} />
+      <QuestionnaireOutcome questionnaire={questionnaire} responses={responses} />
     </div>
   );
 }

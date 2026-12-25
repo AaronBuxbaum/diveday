@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderDiver } from "@/test/intl";
 import { CounterAutosave } from "./CounterAutosave";
 
 const refresh = vi.fn();
@@ -12,27 +13,15 @@ afterEach(() => {
   refresh.mockClear();
 });
 
-const copy = {
-  closesAt: "This code works until {time}.",
-  minutesOne: "1 minute left on this code, until {time}.",
-  minutesOther: "{count} minutes left on this code, until {time}.",
-  saved: "Saved.",
-};
-
 function renderForm(action: (formData: FormData) => Promise<"saved" | "closed">, minutes = 12) {
-  return render(
+  return renderDiver(
     <form>
       <section>
         <input name="first" />
       </section>
       <section>
         <input name="second" />
-        <CounterAutosave
-          action={action}
-          msLeft={minutes * 60_000}
-          closesAt="10:42 AM"
-          copy={copy}
-        />
+        <CounterAutosave action={action} msLeft={minutes * 60_000} closesAt="10:42 AM" />
       </section>
     </form>,
   );

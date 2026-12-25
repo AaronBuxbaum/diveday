@@ -1,23 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderDiver } from "@/test/intl";
+import { WAIVER_RAIL_TEST_ID, WaiverStepRail } from "./WaiverStepRail";
 import {
   refusalRailAnchors,
-  WAIVER_RAIL_TEST_ID,
-  type WaiverRailLabels,
   type WaiverRailProgress,
   type WaiverRailSegmentId,
-  WaiverStepRail,
   waiverRailProgress,
-} from "./WaiverStepRail";
+} from "./waiver-rail";
 
 afterEach(cleanup);
-
-const LABELS: WaiverRailLabels = {
-  release: "Release",
-  medical: "Medical",
-  sign: "Sign",
-};
 
 /** The RSTC form this repo presents asks eleven page-one questions. */
 const ELEVEN = 11;
@@ -236,25 +230,13 @@ describe("the rail with the shop's questions", () => {
       signed: false,
       shopQuestions: { requiredRemaining: 0, reached: true },
     });
-    const { getByTestId } = render(
-      <WaiverStepRail
-        progress={progress}
-        labels={{ ...LABELS, questions: "Questions" }}
-        doneLabel="3 of 4 done"
-      />,
-    );
+    const { getByTestId } = renderDiver(<WaiverStepRail progress={progress} />);
     const text = getByTestId(WAIVER_RAIL_TEST_ID).textContent ?? "";
     expect(text.indexOf("Medical")).toBeLessThan(text.indexOf("Questions"));
     expect(text.indexOf("Questions")).toBeLessThan(text.indexOf("Sign"));
     cleanup();
     const plain = waiverRailProgress({ medicalAnswered: 0, medicalTotal: ELEVEN, signed: false });
-    const { getByTestId: again } = render(
-      <WaiverStepRail
-        progress={plain}
-        labels={{ ...LABELS, questions: "Questions" }}
-        doneLabel="0 of 3 done"
-      />,
-    );
+    const { getByTestId: again } = renderDiver(<WaiverStepRail progress={plain} />);
     expect(again(WAIVER_RAIL_TEST_ID).textContent).not.toContain("Questions");
   });
 });
@@ -270,14 +252,7 @@ describe("the rail as an object on the page", () => {
       medicalTotal: ELEVEN,
       signed: overrides.signed ?? false,
     });
-    return render(
-      <WaiverStepRail
-        progress={progress}
-        labels={LABELS}
-        doneLabel={`${progress.done} of 3 done`}
-        anchors={overrides.anchors}
-      />,
-    );
+    return renderDiver(<WaiverStepRail progress={progress} anchors={overrides.anchors} />);
   }
 
   it("names all three segments and states the count in words", () => {
@@ -318,9 +293,7 @@ describe("the rail as an object on the page", () => {
       medicalStillOpen: true,
       signed: true,
     });
-    const { getByTestId } = render(
-      <WaiverStepRail progress={progress} labels={LABELS} doneLabel="2 of 3 done" />,
-    );
+    const { getByTestId } = renderDiver(<WaiverStepRail progress={progress} />);
     const rail = getByTestId(WAIVER_RAIL_TEST_ID);
     expect(screen.getByText("2 of 3 done")).toBeInTheDocument();
     expect(rail.querySelector('[data-rail-step="medical"]')?.className).toContain("text-muted");
@@ -331,7 +304,7 @@ describe("the rail as an object on the page", () => {
   it("is one progress line: the names between middots, the current one bold, no rings (B56)", () => {
     const { getByTestId } = renderRail({ answered: 1 });
     const rail = getByTestId(WAIVER_RAIL_TEST_ID);
-    expect(rail.querySelector("ol")?.textContent).toBe("Release·Medical·Sign");
+    expect(rail.querySelector("ol")?.textContent).toBe("Release, done·Medical, to do·Sign, to do");
     const current = rail.querySelector('[aria-current="step"]');
     expect(current?.getAttribute("data-rail-step")).toBe("medical");
     expect(current?.className).toContain("font-semibold");
@@ -350,13 +323,8 @@ describe("the rail as an object on the page", () => {
       medicalStillOpen: true,
       signed: true,
     });
-    const { getByTestId } = render(
-      <WaiverStepRail
-        progress={progress}
-        labels={{ ...LABELS, states: { done: "done", open: "to do" } }}
-        doneLabel="2 of 3 done"
-        anchors={{ medical: "medical-questionnaire" }}
-      />,
+    const { getByTestId } = renderDiver(
+      <WaiverStepRail progress={progress} anchors={{ medical: "medical-questionnaire" }} />,
     );
     const rail = getByTestId(WAIVER_RAIL_TEST_ID);
     expect(rail.querySelector('[data-rail-step="release"]')?.textContent).toBe("Release, done");
@@ -420,12 +388,14 @@ describe("the rail as an object on the page", () => {
 });
 
 describe("what the rail must never say", () => {
-  const HANDED: WaiverRailLabels = {
+  const HANDED = {
     release: "[r]",
     medical: "[m]",
     questions: "[q]",
     sign: "[s]",
-    states: { done: "[d]", open: "[o]" },
+    done: "[d]",
+    open: "[o]",
+    progress: "[n]",
   };
   const ANCHORS: Partial<Record<WaiverRailSegmentId, string>>[] = [
     {},
@@ -459,7 +429,13 @@ describe("what the rail must never say", () => {
   it("holds no copy of its own", () => {
     for (const { progress, anchors } of every()) {
       render(
-        <WaiverStepRail progress={progress} labels={HANDED} doneLabel="[n]" anchors={anchors} />,
+        <NextIntlClientProvider
+          locale="en-US"
+          timeZone="UTC"
+          messages={{ waiver: { rail: HANDED } }}
+        >
+          <WaiverStepRail progress={progress} anchors={anchors} />
+        </NextIntlClientProvider>,
       );
       const rail = screen.getByTestId(WAIVER_RAIL_TEST_ID);
       const own = textOf(rail)
@@ -478,14 +454,7 @@ describe("what the rail must never say", () => {
 
   it("says nothing about medical outcomes", () => {
     for (const { progress, anchors } of every()) {
-      render(
-        <WaiverStepRail
-          progress={progress}
-          labels={{ ...LABELS, questions: "Questions", states: { done: "done", open: "open" } }}
-          doneLabel={`${progress.done} of ${progress.total} done`}
-          anchors={anchors}
-        />,
-      );
+      renderDiver(<WaiverStepRail progress={progress} anchors={anchors} />);
       const rail = screen.getByTestId(WAIVER_RAIL_TEST_ID);
       expect(rail.outerHTML).not.toMatch(/cleared|clearance|fit to dive|physician|referral/i);
       cleanup();

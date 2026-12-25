@@ -45,13 +45,11 @@ export async function getSafetyMonth(db: DbExecutor, period: SafetyPeriod): Prom
   return summarizeSafetyMonth((await readSafetyPeriod(db, period))(period.from, period.to));
 }
 
-/** One set of reads for the whole period; the answer hands back the records of any span inside it. */
-// length-ok: over the limit when the rule was set
-async function readSafetyPeriod(
+async function departuresHome(
   db: DbExecutor,
-  { shopId, from, to, timeZone, now = nowDate() }: SafetyPeriod,
-): Promise<(spanFrom: Date, spanTo: Date) => SafetyMonthInput> {
-  const tripRows = (
+  { shopId, from, to, now }: { shopId: string; from: Date; to: Date; now: Date },
+) {
+  return (
     await db
       .select({
         id: trips.id,
@@ -72,38 +70,10 @@ async function readSafetyPeriod(
       )
       .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
   ).filter((trip) => hasReturned(trip.endsAt, now));
-  // An occurrence nobody booked and nobody counted is passed over in
-  // `summarizeSafetyMonth`, as Today passes it over.
-  const tripIds = tripRows.map((trip) => trip.id);
+}
 
-  const overrides = await db
-    .select({ occurredAt: activityEvents.occurredAt })
-    .from(activityEvents)
-    .where(
-      and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.code, "participant_type_changed"),
-        sql`${activityEvents.params}->>'certCheck' = 'overridden'`,
-        gte(activityEvents.occurredAt, from),
-        lt(activityEvents.occurredAt, to),
-      ),
-    );
-  const overridesIn = (spanFrom: Date, spanTo: Date) =>
-    overrides.filter(({ occurredAt }) => occurredAt >= spanFrom && occurredAt < spanTo).length;
-
-  if (tripIds.length === 0) {
-    return (spanFrom, spanTo) => ({
-      timeZone,
-      departures: [],
-      diverEvents: [],
-      crewEvents: [],
-      credentials: [],
-      personNames: new Map(),
-      certOverrides: overridesIn(spanFrom, spanTo),
-    });
-  }
-
-  const [roster, crew, diverEvents, crewEvents] = await queryAll(db, [
+function departureRecords(db: DbExecutor, shopId: string, tripIds: string[]) {
+  return queryAll(db, [
     () =>
       db
         .select({ tripId: bookings.tripId, bookingId: bookings.id })
@@ -154,9 +124,10 @@ async function readSafetyPeriod(
         .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
         .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
+}
 
-  const crewIds = [...new Set(crew.map((row) => row.personId))];
-  const [names, shopRoleRows] = crewIds.length
+async function crewNamesAndRoles(db: DbExecutor, shopId: string, crewIds: string[]) {
+  return crewIds.length
     ? await queryAll(db, [
         () =>
           db
@@ -178,7 +149,50 @@ async function readSafetyPeriod(
               and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.personId, crewIds)),
             ),
       ])
-    : [[], []];
+    : ([[], []] as const);
+}
+
+/** One set of reads for the whole period; the answer hands back the records of any span inside it. */
+async function readSafetyPeriod(
+  db: DbExecutor,
+  { shopId, from, to, timeZone, now = nowDate() }: SafetyPeriod,
+): Promise<(spanFrom: Date, spanTo: Date) => SafetyMonthInput> {
+  const tripRows = await departuresHome(db, { shopId, from, to, now });
+  // An occurrence nobody booked and nobody counted is passed over in
+  // `summarizeSafetyMonth`, as Today passes it over.
+  const tripIds = tripRows.map((trip) => trip.id);
+
+  const overrides = await db
+    .select({ occurredAt: activityEvents.occurredAt })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.code, "participant_type_changed"),
+        sql`${activityEvents.params}->>'certCheck' = 'overridden'`,
+        gte(activityEvents.occurredAt, from),
+        lt(activityEvents.occurredAt, to),
+      ),
+    );
+  const overridesIn = (spanFrom: Date, spanTo: Date) =>
+    overrides.filter(({ occurredAt }) => occurredAt >= spanFrom && occurredAt < spanTo).length;
+
+  if (tripIds.length === 0) {
+    return (spanFrom, spanTo) => ({
+      timeZone,
+      departures: [],
+      diverEvents: [],
+      crewEvents: [],
+      credentials: [],
+      personNames: new Map(),
+      certOverrides: overridesIn(spanFrom, spanTo),
+    });
+  }
+
+  const [roster, crew, diverEvents, crewEvents] = await departureRecords(db, shopId, tripIds);
+
+  const crewIds = [...new Set(crew.map((row) => row.personId))];
+  const [names, shopRoleRows] = await crewNamesAndRoles(db, shopId, crewIds);
 
   const bookingsByTrip = new Map<string, string[]>();
   for (const row of roster) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { waiverRowStateText, waiverRowStateTone } from "@/i18n/waiver-labels";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
@@ -9,6 +9,14 @@ import { shopPath } from "@/lib/platform/staff-notices";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { medicalWarningDays, type ShopWaiverStanding } from "@/lib/waivers/waivers";
 import { WaiverSendControl } from "../../_components/today/WaiverSendControl";
+
+const SEND_WORDS = [
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "words.busy.sending",
+  "words.did.copied",
+  "trips.partyWaiverQueue.counter",
+] as const;
 
 /**
  * **The person's waiver, informing only** (H-20261008-counter-rental-waiver-informs): a counter
@@ -119,14 +127,15 @@ export function CounterRentalWaiverLine({
         <WarningLine>{text}</WarningLine>
       </p>
       {flag.offerLink ? (
-        <WaiverSendControl
-          surface="counter"
-          ticketId={ticketId}
-          personId={personId}
-          bookingIds={[]}
-          label={t("gearRentals.sendWaiver")}
-          copy={waiverSendCopy(t)}
-        />
+        <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={SEND_WORDS}>
+          <WaiverSendControl
+            surface="counter"
+            ticketId={ticketId}
+            personId={personId}
+            bookingIds={[]}
+            label={t("gearRentals.sendWaiver")}
+          />
+        </StaffIntlProvider>
       ) : null}
     </section>
   );
