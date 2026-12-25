@@ -160,7 +160,7 @@ test.describe("refunds", () => {
   });
 
   // story: PAY-06
-  test("canceling a paid booking past the cancellation deadline forfeits the refund", async ({
+  test("canceling a paid booking past the cancellation deadline asks, and keeps the payment when told to", async ({
     page,
   }) => {
     // Same aggregate-cost reasoning as the free-cancellation-window test
@@ -181,6 +181,10 @@ test.describe("refunds", () => {
     await openRosterDetails(noraRow);
     await openBookingActions(noraRow);
     await guestAction(noraRow, "Cancel booking");
+    await expect(noraRow.getByRole("radio", { name: /^Give back/ })).toBeChecked();
+    await noraRow
+      .getByRole("radio", { name: staff("trips.roster.removeConfirm.choiceKeep") })
+      .check();
     await noraRow
       .getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") })
       .click();
@@ -188,9 +192,7 @@ test.describe("refunds", () => {
     // so this notice is informational (status), unlike the manual-refund case
     // above where staff still owe the diver money (alert).
     await expect(
-      page
-        .getByRole("status")
-        .filter({ hasText: "past the cancellation window, so it was non-refundable" }),
+      page.getByRole("status").filter({ hasText: staff("trips.notices.bookingRemovedForfeit") }),
     ).toBeVisible();
     // Same roster scoping as above: the activity trail now names the removed
     // diver on purpose.

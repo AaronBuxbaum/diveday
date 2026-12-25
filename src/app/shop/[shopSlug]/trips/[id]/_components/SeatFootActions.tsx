@@ -4,7 +4,9 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { MoveSeatControl } from "./MoveSeatControl";
+import { RemovePaymentChoice } from "./RemovePaymentChoice";
 import type { SeatMove } from "./roster-model";
+import type { RemoveConfirm } from "./roster-seat";
 import type { RosterEntry } from "./types";
 
 /** The seat's own actions as plain links: the orders door, the move, and Cancel booking. */
@@ -38,8 +40,8 @@ export function SeatFootActions({
    * move. Absent when there are none.
    */
   carriedChartersNote: string | undefined;
-  /** What Remove does with the seat's money (`removeConfirmText`). */
-  removeConfirm: string;
+  /** What Remove does with the seat's money. */
+  removeConfirm: RemoveConfirm;
 }) {
   return (
     // Plain links, never behind a "Booking actions" fold (ADR
@@ -88,7 +90,12 @@ export function SeatFootActions({
           <input type="hidden" name="bookingId" value={booking.id} />
           <InlineConfirm
             triggerLabel={t("trips.roster.removeBooking")}
-            message={removeConfirm}
+            message={removeConfirm.text}
+            extra={
+              removeConfirm.choice ? (
+                <RemovePaymentChoice choice={removeConfirm.choice} t={t} />
+              ) : undefined
+            }
             confirmLabel={t("trips.roster.removeBookingConfirmButton")}
             cancelLabel={t("words.dismiss.neverMind")}
             evidence={carriedChartersNote}
