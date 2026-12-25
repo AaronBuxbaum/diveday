@@ -61,6 +61,7 @@ export const RENTAL_FIT_CSV = sharedFile<ShopRow<"rentalFitRows">>({
         row.fitConfirmedBy ? personName.get(row.fitConfirmedBy) : null,
     },
     { header: "fit_confirmed_item", in: "shop", value: (row) => row.fitConfirmedItem },
+    { header: "created_at", in: "both", value: (row) => row.createdAt },
     { header: "updated_at", in: "both", value: (row) => row.updatedAt },
   ],
   shop: { rows: ({ rentalFitRows }) => rentalFitRows, note: EXPORT_FILE_NOTES["rental_fit.csv"] },
@@ -81,6 +82,7 @@ export const GEAR_RESERVATIONS_CSV = sharedFile<ShopRow<"gearReservationRows">>(
       value: (row, { gearItemLabel }) => gearItemLabel.get(row.gearItemId),
     },
     { header: "booking_id", in: "both", value: (row) => row.bookingId },
+    { header: "order_id", in: "both", value: (row) => row.orderId },
     { header: "person_id", in: "both", value: (row) => row.personId },
     {
       header: "person_name",
