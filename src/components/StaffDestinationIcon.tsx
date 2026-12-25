@@ -1,6 +1,3 @@
-// i18n-exempt-file: pure SVG artwork — every node is aria-hidden path data,
-// no words; the accessible name comes from the destination-label record the
-// rendering surface resolves from the staff bundle.
 import type { ReactNode } from "react";
 import { DiveDayGlyph } from "@/components/DiveDayIcon";
 import type { StaffDestinationId } from "@/lib/platform/staff-destinations";

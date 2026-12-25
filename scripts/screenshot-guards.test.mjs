@@ -165,6 +165,6 @@ describe("the offline manifest", () => {
       path.join(REPO, "src/features/boarding/offline-manifest/OfflineManifestView.tsx"),
       "utf8",
     );
-    expect(source).toContain("document.documentElement.dataset.offlineSettled");
+    expect(source).toContain('useDocumentFlag("offlineSettled"');
   });
 });

@@ -3,17 +3,15 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { daysFromNow, e2eNow, selectCrewByName } from "./helpers";
+import { seedFacts } from "./shop-facts";
 import {
   createTrip,
-  daysFromNow,
-  e2eNow,
   openSeriesPage,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
-  selectCrewByName,
-} from "./helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

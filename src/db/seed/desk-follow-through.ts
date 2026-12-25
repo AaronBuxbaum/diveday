@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import { DEMO_DIVER_NOTES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
@@ -86,8 +87,7 @@ export async function seedDeskFollowThrough(
       experienceLevel: "certified",
       preferredDate: dateAt(-10),
       partySize: 2,
-      // i18n-exempt: the fictional diver's own request, kept verbatim.
-      message: "Is there a relaxed two-tank trip that week?",
+      message: DEMO_DIVER_NOTES.relaxed,
       askedAt: at(-20, 16),
       closedAt: sentAt,
       closedAs: "replied",

@@ -2,14 +2,8 @@ import type { Page } from "@playwright/test";
 import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  openTripAbout,
-  selectCrewByName,
-  tripPathByTitle,
-} from "./helpers";
+import { daysFromNow, e2eNow, selectCrewByName } from "./helpers";
+import { createTrip, openTripAbout, tripPathByTitle } from "./trip-page-helpers";
 
 signedInAsOwner();
 

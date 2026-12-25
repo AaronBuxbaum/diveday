@@ -2,7 +2,8 @@ import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
-import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { getDiverMergePreview } from "@/db/people/diver-merge-preview";
 import {
   bookings,
   courseFormRecords,
@@ -16,8 +17,9 @@ import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
-import { createCourseForm, listCourseForms, setCourseFormRequirements } from "./course-forms";
+import { createCourseForm, listCourseForms } from "./course-forms";
 import { BODY, signCourseForm } from "./course-forms.test-support";
+import { setCourseFormRequirements } from "./course-forms-requirements";
 
 const fileCtx = fileScopedShopContext();
 

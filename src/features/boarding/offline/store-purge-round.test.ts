@@ -75,11 +75,11 @@ describe("overlapping verified-tenant purge rounds", () => {
     });
     const olderPurge = purgeOfflineManifestsExceptShop("blue-mantis", olderRound, {
       // The verification is current through the lock acquisition. Start the
-      // newer tenant round after the locked reread but while the delete
-      // helper is opening IndexedDB; its final guard must stop the write.
+      // newer tenant round during the locked reread; the check made as one
+      // step with the delete must stop it.
       isCurrent: () => {
         currentChecks += 1;
-        if (currentChecks === 4) {
+        if (currentChecks === 3) {
           queueMicrotask(() => {
             latestRound = 2;
             void beginOfflineTenantVerificationRound().then((newerRound) => {
@@ -96,7 +96,7 @@ describe("overlapping verified-tenant purge rounds", () => {
     const deleted = await olderPurge;
     await newerStarted;
 
-    expect(currentChecks).toBe(6);
+    expect(currentChecks).toBe(4);
     expect(deleted).toEqual([]);
     expect(newerPurge).not.toBeNull();
     if (!newerPurge) throw new Error("newly verified purge was not started");

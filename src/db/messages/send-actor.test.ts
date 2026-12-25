@@ -1,50 +1,37 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { headers } from "next/headers";
+import { describe, expect, it, vi } from "vitest";
+import { fileScopedShopContext } from "@/test/db";
+import { signInAs } from "@/test/harness";
+import { currentSendActor, sentByFor } from "./send-actor";
 
-const mocks = vi.hoisted(() => ({
-  headers: vi.fn(),
-  auth: vi.fn(),
-  authLoaded: vi.fn(),
-}));
-// harness-mock-ok: there when the rule was set
-vi.mock("next/headers", () => ({ headers: mocks.headers }));
-// db-mock-ok: there when the rule was set
-// harness-mock-ok: there when the rule was set
-vi.mock("@/db/accounts/auth", () => {
-  mocks.authLoaded();
-  return { auth: mocks.auth };
+const authLibrary = vi.hoisted(() => ({ loaded: vi.fn() }));
+vi.mock("better-auth", async (importOriginal) => {
+  authLibrary.loaded();
+  return importOriginal();
 });
 
-describe("notification send actor", () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.resetAllMocks();
-  });
+const ctx = fileScopedShopContext();
 
-  it("does not load auth without a request", async () => {
-    mocks.headers.mockRejectedValue(new Error("outside a request"));
-    const { currentSendActor } = await import("./send-actor");
+describe("notification send actor", () => {
+  it("loads auth only once there is a request to ask about", async () => {
+    vi.mocked(headers).mockRejectedValueOnce(new Error("outside a request"));
     expect(await currentSendActor()).toBeNull();
-    expect(mocks.authLoaded).not.toHaveBeenCalled();
+    expect(authLibrary.loaded).not.toHaveBeenCalled();
+
+    expect(await currentSendActor()).toBeNull();
+    expect(authLibrary.loaded).toHaveBeenCalled();
   });
 
   it("attributes an authenticated staff request only to its own shop", async () => {
-    mocks.headers.mockResolvedValue(new Headers());
-    mocks.auth.mockResolvedValue({
-      user: { personId: "person", shopId: "shop", roles: ["owner"] },
-    });
-    const { currentSendActor, sentByFor } = await import("./send-actor");
+    const { personId } = await signInAs("owner");
     const actor = await currentSendActor();
-    expect(actor).toEqual({ personId: "person", shopId: "shop" });
-    expect(sentByFor(actor, { shopId: "shop" })).toBe("person");
+    expect(actor).toEqual({ personId, shopId: ctx.shop.id });
+    expect(sentByFor(actor, { shopId: ctx.shop.id })).toBe(personId);
     expect(sentByFor(actor, { shopId: "another" })).toBeNull();
   });
 
   it("does not attribute a non-staff session", async () => {
-    mocks.headers.mockResolvedValue(new Headers());
-    mocks.auth.mockResolvedValue({
-      user: { personId: "person", shopId: "shop", roles: ["diver"] },
-    });
-    const { currentSendActor } = await import("./send-actor");
+    await signInAs("owner", { claims: { roles: ["diver"] } });
     expect(await currentSendActor()).toBeNull();
   });
 });

@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import { REQUIRABLE_CERTIFICATION_LEVELS as VIA_READINESS } from "@/lib/boarding/readiness";
 import {
   CERTIFICATION_LEVELS,
+  highestCertificationLevel,
   isCertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
 } from "./certification-levels";
+
+describe("highestCertificationLevel", () => {
+  it("names the highest rung, whatever order they come in", () => {
+    expect(highestCertificationLevel(["rescue", "open_water", null, undefined])).toBe("rescue");
+    expect(highestCertificationLevel(["open_water", "instructor", "rescue"])).toBe("instructor");
+    expect(highestCertificationLevel([null, undefined])).toBeUndefined();
+  });
+});
 
 describe("the certification ladder leaf", () => {
   it("names a rung only by its exact code", () => {

@@ -18,8 +18,8 @@ const thrown = vi.hoisted(() =>
   }),
 );
 
-vi.mock("@/db/safety/incident-reports", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/db/safety/incident-reports")>()),
+vi.mock("@/db/safety/missing-diver-report", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/safety/missing-diver-report")>()),
   startMissingDiverReport: thrown,
   raiseMissingDiverAlert: thrown,
   markMissingSubjectFound: thrown,

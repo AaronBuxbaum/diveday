@@ -5,10 +5,6 @@ import type {
   OperationalState,
   seedOperationalTrust,
 } from "../src/test/shop-facts/operational-trust";
-import { deckReceipt } from "./deck-receipt";
-import { openIfClosed } from "./dom-helpers";
-import { factValue } from "./fact-values";
-import { expect, test } from "./fixtures";
 import {
   manifestRow,
   offlineCopySaved,
@@ -16,10 +12,14 @@ import {
   openDeckPerson,
   openManifestPerson,
   openOnThisPhone,
-  openTripAboutRow,
   personPanel,
-} from "./helpers";
+} from "./deck-helpers";
+import { deckReceipt } from "./deck-receipt";
+import { openIfClosed } from "./dom-helpers";
+import { factValue } from "./fact-values";
+import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
+import { openTripAboutRow } from "./trip-page-helpers";
 
 const copy = staffTranslator("en-US");
 type State = Awaited<ReturnType<typeof seedOperationalTrust>>;

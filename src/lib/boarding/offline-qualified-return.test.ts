@@ -4,8 +4,8 @@ import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-ma
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+} from "./offline-manifest-latest-records";
+import type { OfflineRollCallEvent } from "./offline-manifests";
 
 type Role = "diver" | "crew";
 function scenario(
@@ -72,6 +72,17 @@ for (const role of ["diver", "crew"] as const) {
     expect(read([tap("departure", "boarded", 1)])).toBeUndefined();
   });
 
+  it(`keeps today's own ${role} missing when an earlier day's is settled`, () => {
+    const { copy, tap, read } = scenario(role);
+    copy.selectedRollCallMeetingDay = 2;
+    const today = tap("after_dive_1", "not_boarded", 2);
+    const result = read([tap("departure", "boarded", 1), today]);
+    expect(result?.state).toBe("not_boarded");
+    expect(result?.causalContext?.evidence.map((item) => item.id)).toEqual([
+      `client:${today.clientEventId}`,
+    ]);
+  });
+
   it(`does not use conflicting later-dive ${role} positive evidence as a return`, () => {
     const { saved, tap, read } = scenario(role);
     saved("after_dive_2", "boarded", 0);
@@ -95,11 +106,11 @@ for (const role of ["diver", "crew"] as const) {
     expect(read()).toMatchObject({ state: "not_boarded" });
   });
 
-  it(`does not assign a missing evidence-day to an identified ${role} positive`, () => {
+  it(`does not settle ${role} missing with an identified positive of no known day`, () => {
     const { saved, read } = scenario(role);
     const row = saved("after_dive_2", "boarded", 0);
     if (!row.rollCallContext) throw new Error("fixture context missing");
-    delete row.rollCallContext.evidence[0].meetingDay;
+    row.rollCallContext.evidence[0].meetingDay = -1;
     expect(read()).toMatchObject({ state: "not_boarded" });
   });
 

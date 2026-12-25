@@ -123,91 +123,69 @@ function rowBlockerTexts(
   }));
 }
 
-/**
- * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
- * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
- * take.
- */
-// length-ok: over the limit when the rule was set
-export function rosterSeat(entry: RosterEntry, settled: boolean, context: RosterRowContext) {
-  const settledRow = settled;
-  const { booking, person } = entry;
+/** The departure's facts a row passes on to the parts it draws. */
+function tripFactsForRow(trip: RosterRowContext["trip"]) {
+  return {
+    shopSlug: trip.shopSlug,
+    shopTimezone: trip.shopTimezone,
+    locale: trip.locale,
+    tripId: trip.tripId,
+    requiresPayment: trip.requiresPayment,
+    cancellationDeadline: trip.cancellationDeadline,
+    mayWriteOffPayment: trip.mayWriteOffPayment,
+    shopRentalItems: trip.shopRentalItems,
+    splitAsksDateOfBirth: trip.splitAsksDateOfBirth ?? false,
+    certifyDefaultLevel: trip.certifyDefaultLevel ?? null,
+    courseHasMaterials: trip.courseHasMaterials ?? false,
+  };
+}
+
+function readsForRow(rows: RosterRowContext["rows"]) {
+  return {
+    readinessByBooking: rows.readinessByBooking,
+    rentalFitByBooking: rows.rentalFitByBooking,
+    courseNextStepByBooking: rows.courseNextStepByBooking,
+    elearningQueryByBooking: rows.elearningQueryByBooking,
+    elearningChecksOff: rows.elearningChecksOff,
+    sameNameHeldSeats: rows.sameNameHeldSeats,
+    sameNamePeople: rows.sameNamePeople,
+    heldSeatLastDiveDay: rows.heldSeatLastDiveDay,
+    packageDivesByBooking: rows.packageDivesByBooking,
+    participantTypeCertBookingId: rows.participantTypeCertBookingId,
+  };
+}
+
+function deskSeatActions(actions: RosterRowContext["actions"]) {
+  return {
+    markRosterWaiverInPersonAction: actions.markRosterWaiverInPersonAction,
+    markPaymentAction: actions.markPaymentAction,
+    previewPartyPaymentAction: actions.previewPartyPaymentAction,
+    markPartyPaidAction: actions.markPartyPaidAction,
+    removeBookingAction: actions.removeBookingAction,
+    setParticipantTypeAction: actions.setParticipantTypeAction,
+    confirmIdentityAction: actions.confirmIdentityAction,
+    splitIdentityAction: actions.splitIdentityAction,
+    repointIdentityAction: actions.repointIdentityAction,
+    sendNewWaiverAction: actions.sendNewWaiverAction,
+    addNoteAction: actions.addNoteAction,
+    deleteNoteAction: actions.deleteNoteAction,
+    saveEmergencyContactAction: actions.saveEmergencyContactAction,
+    certifyDiverAction: actions.certifyDiverAction,
+    updatePickupAction: actions.updatePickupAction,
+    updateDietaryNoteAction: actions.updateDietaryNoteAction,
+  };
+}
+
+function courseStanding({ booking, person }: RosterEntry, { trip, rows }: RosterRowContext) {
   const {
-    t,
-    trip,
-    rows,
-    actions,
-    arrival,
-    sharedAdvisoryTexts,
-    waiverControls: WAIVER_CONTROLS,
-    refundEligible,
-    signedToday,
-    offersCreateOrder,
-    record,
-    recordBelow,
-    readyBelow,
-  } = context;
-  const {
-    shopSlug,
     shopTimezone,
     locale,
-    tripId,
-    tripDate,
-    requiresPayment,
-    cancellationDeadline,
-    mayWriteOffPayment,
-    shopRentalItems,
-    splitAsksDateOfBirth = false,
-    certifyDefaultLevel = null,
     courseHasMaterials = false,
     courseSteps = [],
     elearningCodes = null,
     courseMaterialsOpen = false,
   } = trip;
-  const {
-    readinessByBooking,
-    waiverByBooking,
-    rentalFitByBooking,
-    nitroxByBooking,
-    notesByBooking,
-    courseNextStepByBooking,
-    elearningQueryByBooking,
-    elearningChecksOff,
-    courseMaterialsDoneByPerson,
-    courseProgressByPerson,
-    issuedCardByPerson,
-    sameNameHeldSeats,
-    sameNamePeople,
-    dependentCharters,
-    heldSeatLastDiveDay,
-    packageDivesByBooking,
-    paymentMarksByBooking,
-    aboardAtSea,
-    keepOpenBookingId,
-    paymentMarkRetry,
-    partyPreview,
-    namesakeRefusedBookingId,
-    participantTypeCertBookingId,
-  } = rows;
-  const {
-    markRosterWaiverInPersonAction,
-    markPaymentAction,
-    previewPartyPaymentAction,
-    markPartyPaidAction,
-    removeBookingAction,
-    setParticipantTypeAction,
-    confirmIdentityAction,
-    splitIdentityAction,
-    repointIdentityAction,
-    sendNewWaiverAction,
-    addNoteAction,
-    deleteNoteAction,
-    saveEmergencyContactAction,
-    certifyDiverAction,
-    updatePickupAction,
-    updateDietaryNoteAction,
-    moveSeat,
-  } = actions;
+  const { courseMaterialsDoneByPerson, courseProgressByPerson, issuedCardByPerson } = rows;
   // A course student whose learning materials nobody has marked done (ADR
   // 20261008-course-learning-materials).
   const materialsDone =
@@ -224,8 +202,26 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     };
   });
   const materialsPending = courseHasMaterials && courseMaterialsOpen && !materialsDone;
-  const seatRow = readinessByBooking.get(booking.id);
-  const readiness = seatRow?.readiness;
+  return {
+    issuedCard: issuedCardByPerson?.get(person.id) ?? null,
+    materialsDone,
+    courseProgress,
+    elearningCode: elearningCodes
+      ? { code: elearningCodes.byBooking.get(booking.id) ?? null, left: elearningCodes.left }
+      : null,
+    materialsPending,
+  };
+}
+
+type SeatRow = ReturnType<RosterRowContext["rows"]["readinessByBooking"]["get"]>;
+
+function paymentStandingOf(
+  { booking }: RosterEntry,
+  { t, trip, rows }: RosterRowContext,
+  seatRow: SeatRow,
+) {
+  const { locale, requiresPayment } = trip;
+  const { readinessByBooking, paymentMarksByBooking, paymentMarkRetry, partyPreview } = rows;
   const paymentStatus = seatRow?.paymentStatus;
   const paymentSourceCode = paymentSourceLine(
     paymentStatus,
@@ -274,7 +270,15 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
         }
       : null;
   const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
-  const currentWaiver = waiverByBooking.get(booking.id)?.waiver ?? null;
+  return { paymentStatus, paymentSource, paymentMark, partyPay, markFacts, partySeats };
+}
+
+function waiverStandingOf(
+  { booking, person }: RosterEntry,
+  { rows, waiverControls: WAIVER_CONTROLS }: RosterRowContext,
+  seatRow: SeatRow,
+) {
+  const currentWaiver = rows.waiverByBooking.get(booking.id)?.waiver ?? null;
   // **The seat's waiver word is the diver record's** (`seatWaiverStanding`): a release the diver
   // outlived reads lapsed, a minor's solo signature reads guardian-missing, and a retired refusal
   // still governs the seat (its reason line stays) while the control speaks for the fresh release
@@ -290,34 +294,45 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     !reachable && seatWaiver.control === "awaiting_signature"
       ? WAIVER_CONTROLS.none
       : WAIVER_CONTROLS[seatWaiver.control];
-  const nitrox = nitroxByBooking.get(booking.id);
-  // Either signal holds the seat, so a readiness read that failed closed (and so raised no
-  // identity blocker) still withholds.
-  const identityUnconfirmed =
-    Boolean(booking.identityUnconfirmedAt) ||
-    Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
-  /**
-   * **The flag gates disclosure as well as boarding**. This seat attached itself to an existing
-   * person on a guess
-   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email) — and
-   * everything the roster knows
-   * about that person is then a fact about *somebody*, not provably about
-   * whoever is standing at the counter. Until a staffer confirms it, one
-   * mis-tap would otherwise print a real diver's flagged medical answers,
-   * date of birth, emergency contact and rental sizes under a stranger's
-   * name, to whoever reads the roster.
-   *
-   * What stays is the **state of the seat** — its blockers, its readiness
-   * word, its payment, the confirm control — because a seat nobody can board
-   * still has to say so. What waits is the **particulars of the person**.
-   * Confirming reveals all of it in the same render.
-   *
-   * Deliberately *not* gated: `requiresGuardian` below. That one is a gate,
-   * not a line of text — suppressing it would let a staffer record a paper
-   * waiver for a minor with no guardian co-signature (ADR
-   * 20260907-guardian-co-signature), which is the wrong direction entirely.
-   */
-  const showsPersonDetail = !identityUnconfirmed;
+  return { currentWaiver, waiverStatus, refusalRetired, reachable, waiverControl };
+}
+
+/**
+ * **The flag gates disclosure as well as boarding**. This seat attached itself to an existing
+ * person on a guess
+ * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email) — and
+ * everything the roster knows
+ * about that person is then a fact about *somebody*, not provably about
+ * whoever is standing at the counter. Until a staffer confirms it, one
+ * mis-tap would otherwise print a real diver's flagged medical answers,
+ * date of birth, emergency contact and rental sizes under a stranger's
+ * name, to whoever reads the roster.
+ *
+ * What stays is the **state of the seat** — its blockers, its readiness
+ * word, its payment, the confirm control — because a seat nobody can board
+ * still has to say so. What waits is the **particulars of the person**.
+ * Confirming reveals all of it in the same render.
+ *
+ * Deliberately *not* gated: `requiresGuardian` below. That one is a gate,
+ * not a line of text — suppressing it would let a staffer record a paper
+ * waiver for a minor with no guardian co-signature (ADR
+ * 20260907-guardian-co-signature), which is the wrong direction entirely.
+ */
+function matchedPersonFacts(
+  { booking, person }: RosterEntry,
+  { t, trip, rows, sharedAdvisoryTexts, signedToday }: RosterRowContext,
+  {
+    showsPersonDetail,
+    seatRow,
+    currentWaiver,
+    waiverStatus,
+  }: { showsPersonDetail: boolean; seatRow: SeatRow } & Pick<
+    ReturnType<typeof waiverStandingOf>,
+    "currentWaiver" | "waiverStatus"
+  >,
+) {
+  const { tripDate } = trip;
+  const { rentalFitByBooking, readinessByBooking } = rows;
   const guardian = showsPersonDetail && currentWaiver ? guardianSignatureOf(currentWaiver) : null;
   const flaggedPrompts =
     showsPersonDetail &&
@@ -343,18 +358,9 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     showsPersonDetail && (dateOfBirth ? isMinorOnDate(dateOfBirth, tripDate) : minorDeclared);
   const requiresGuardian = guardianSignatureRequired(dateOfBirth, signedToday, minorDeclared);
   const birthday = showsPersonDetail ? birthdayCallout(dateOfBirth, tripDate) : null;
-  const hasEmergencyContact = Boolean(person.emergencyContactName && person.emergencyContactPhone);
   // An advisory, never a gate (`src/lib/boarding/findings.ts`): an instructor may plan around a deep site.
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
-  const notes = notesByBooking.get(booking.id) ?? [];
-  // This row's blockers, each in its own sentence.
-  const blockerTexts = rowBlockerTexts(readiness, {
-    t,
-    bookedAs: booking.identityBookedAs,
-    fullName: person.fullName,
-    reachable,
-  });
   const depthText = depthWarningOrNull(t, depth);
   const depthShared = depthText !== null && sharedAdvisoryTexts.has(depthText);
   // A diver in a drysuit, theirs or ours, with no drysuit card on file
@@ -366,122 +372,108 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
         person.drysuitExperienceSeenAt ?? null,
       )
     : ({ status: "ok" } as const);
-  // The namesake refusal holds its row open: the way through is a control inside the row.
-  const namesakeRefused = namesakeRefusedBookingId === booking.id;
-  const arrivalControl = arrival?.controls.get(booking.id);
-  // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
-  const arrivalBelow =
-    arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat, said in its Remove confirm and its move: those
-  // seats stay booked, and still need the card to board.
-  const carried = dependentCharters?.get(booking.id) ?? [];
-  const carriedChartersNote =
-    carried.length > 0
-      ? t("trips.roster.courseSeatCarriesCharters", {
-          name: person.fullName,
-          trips: cachedListFormat(locale, { type: "conjunction" }).format(
-            carried.map(
-              (charter) =>
-                `${charter.title} · ${formatDateTimeTz(charter.startsAt, locale, shopTimezone)}`,
-            ),
-          ),
-        })
-      : undefined;
-  const holdOpen =
-    keepOpenBookingId === booking.id ||
-    namesakeRefused ||
-    participantTypeCertBookingId === booking.id;
   return {
-    ...entry,
-    t,
-    actions,
-    arrival,
-    WAIVER_CONTROLS,
-    refundEligible,
-    offersCreateOrder,
-    shopSlug,
-    shopTimezone,
-    locale,
-    tripId,
-    requiresPayment,
-    cancellationDeadline,
-    mayWriteOffPayment,
-    shopRentalItems,
-    splitAsksDateOfBirth,
-    certifyDefaultLevel,
-    courseHasMaterials,
-    readinessByBooking,
-    rentalFitByBooking,
-    courseNextStepByBooking,
-    elearningQueryByBooking,
-    elearningChecksOff,
-    sameNameHeldSeats,
-    sameNamePeople,
-    heldSeatLastDiveDay,
-    packageDivesByBooking,
-    participantTypeCertBookingId,
-    markRosterWaiverInPersonAction,
-    markPaymentAction,
-    previewPartyPaymentAction,
-    markPartyPaidAction,
-    removeBookingAction,
-    setParticipantTypeAction,
-    confirmIdentityAction,
-    splitIdentityAction,
-    repointIdentityAction,
-    sendNewWaiverAction,
-    addNoteAction,
-    deleteNoteAction,
-    saveEmergencyContactAction,
-    certifyDiverAction,
-    issuedCard: issuedCardByPerson?.get(person.id) ?? null,
-    ...courseSeatActions(actions),
-    updatePickupAction,
-    updateDietaryNoteAction,
-    // A booked seat, or one turned away before the start (`seatMoveForRow`).
-    moveSeat: seatMoveForRow(booking, entry.checkedIn, moveSeat, partySeats.length),
-    // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
-    removeRefusedAboard: aboardAtSea?.get(booking.id) ?? null,
-    carriedChartersNote,
-    removeConfirm: removeConfirmFor(context, entry, seatRow, markFacts),
-    materialsDone,
-    courseProgress,
-    elearningCode: elearningCodes
-      ? { code: elearningCodes.byBooking.get(booking.id) ?? null, left: elearningCodes.left }
-      : null,
-    materialsPending,
-    readiness,
-    paymentStatus,
-    paidOnlyExtras: seatRow?.paidOnlyExtras ?? false,
-    paymentSource,
-    paymentMark,
-    partyPay,
-    currentWaiver,
-    waiverStatus,
-    refusalRetired,
-    /** An email or a text can reach the seat: its own word for "sent" or "nothing could be sent". */
-    reachable,
-    waiverControl,
-    nitrox,
-    identityUnconfirmed,
-    showsPersonDetail,
     guardian,
     flaggedPrompts,
     age,
     minor,
     requiresGuardian,
     birthday,
-    hasEmergencyContact,
-    notes,
-    blockerTexts,
     depthText,
     depthShared,
     drysuitCard,
+  };
+}
+
+function carriedChartersNoteFor(
+  { booking, person }: RosterEntry,
+  { t, trip, rows }: RosterRowContext,
+): string | undefined {
+  const { locale, shopTimezone } = trip;
+  // The charter seats sold only on this course seat, said in its Remove confirm and its move: those
+  // seats stay booked, and still need the card to board.
+  const carried = rows.dependentCharters?.get(booking.id) ?? [];
+  return carried.length > 0
+    ? t("trips.roster.courseSeatCarriesCharters", {
+        name: person.fullName,
+        trips: cachedListFormat(locale, { type: "conjunction" }).format(
+          carried.map(
+            (charter) =>
+              `${charter.title} · ${formatDateTimeTz(charter.startsAt, locale, shopTimezone)}`,
+          ),
+        ),
+      })
+    : undefined;
+}
+
+/**
+ * **What one seat on the guests ledger knows about itself**, read once from the row's context: its
+ * readiness, waiver, identity hold, the particulars a held seat withholds, and the actions it can
+ * take.
+ */
+export function rosterSeat(entry: RosterEntry, settled: boolean, context: RosterRowContext) {
+  const { booking, person } = entry;
+  const { t, trip, rows, actions, arrival, record } = context;
+  const seatRow = rows.readinessByBooking.get(booking.id);
+  const readiness = seatRow?.readiness;
+  const { markFacts, partySeats, ...payment } = paymentStandingOf(entry, context, seatRow);
+  const waiver = waiverStandingOf(entry, context, seatRow);
+  // Either signal holds the seat, so a readiness read that failed closed (and so raised no
+  // identity blocker) still withholds.
+  const identityUnconfirmed =
+    Boolean(booking.identityUnconfirmedAt) ||
+    Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
+  const showsPersonDetail = !identityUnconfirmed;
+  // The namesake refusal holds its row open: the way through is a control inside the row.
+  const namesakeRefused = rows.namesakeRefusedBookingId === booking.id;
+  const holdOpen =
+    rows.keepOpenBookingId === booking.id ||
+    namesakeRefused ||
+    rows.participantTypeCertBookingId === booking.id;
+  return {
+    ...entry,
+    t,
+    actions,
+    arrival,
+    WAIVER_CONTROLS: context.waiverControls,
+    refundEligible: context.refundEligible,
+    offersCreateOrder: context.offersCreateOrder,
+    ...tripFactsForRow(trip),
+    ...readsForRow(rows),
+    ...deskSeatActions(actions),
+    ...courseSeatActions(actions),
+    ...courseStanding(entry, context),
+    // A booked seat, or one turned away before the start (`seatMoveForRow`).
+    moveSeat: seatMoveForRow(booking, entry.checkedIn, actions.moveSeat, partySeats.length),
+    // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
+    removeRefusedAboard: rows.aboardAtSea?.get(booking.id) ?? null,
+    carriedChartersNote: carriedChartersNoteFor(entry, context),
+    removeConfirm: removeConfirmFor(context, entry, seatRow, markFacts),
+    readiness,
+    ...payment,
+    paidOnlyExtras: seatRow?.paidOnlyExtras ?? false,
+    ...waiver,
+    nitrox: rows.nitroxByBooking.get(booking.id),
+    identityUnconfirmed,
+    showsPersonDetail,
+    ...matchedPersonFacts(entry, context, { showsPersonDetail, seatRow, ...waiver }),
+    hasEmergencyContact: Boolean(person.emergencyContactName && person.emergencyContactPhone),
+    notes: rows.notesByBooking.get(booking.id) ?? [],
+    blockerTexts: rowBlockerTexts(readiness, {
+      t,
+      bookedAs: booking.identityBookedAs,
+      fullName: person.fullName,
+      reachable: waiver.reachable,
+    }),
     namesakeRefused,
-    arrivalControl,
-    arrivalBelow,
+    arrivalControl: arrival?.controls.get(booking.id),
+    // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
+    arrivalBelow:
+      arrival?.below.get(booking.id) ??
+      context.recordBelow?.get(booking.id) ??
+      context.readyBelow?.get(booking.id),
     holdOpen,
-    settledRow,
+    settledRow: settled,
     record,
   };
 }

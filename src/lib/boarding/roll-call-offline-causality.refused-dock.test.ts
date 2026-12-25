@@ -70,6 +70,22 @@ describe("offlineCausalContext — a refused dock statement", () => {
     expect(context.evidence.map((item) => item.id)).toEqual(["server:b"]);
   });
 
+  it("reads a refusal that names no day as today's on a one-day trip", () => {
+    const { saved, subject, refused } = setup([server("server:a", "boarded")]);
+    const events = [refused({ meetingDay: undefined, observedEvidenceIds: ["server:a"] })];
+    expect(offlineCausalContext(saved, events, subject, "departure").evidence).toEqual([]);
+  });
+
+  it("lets a refusal of no known day unsettle any day of a longer trip", () => {
+    const { saved, subject, refused } = setup([
+      { ...server("server:a", "boarded"), meetingDay: 1 },
+    ]);
+    saved.rollCallDayBoundaries = ["2026-08-02T10:00:00.000Z"];
+    saved.selectedRollCallMeetingDay = 1;
+    const events = [refused({ meetingDay: undefined, observedEvidenceIds: ["server:a"] })];
+    expect(offlineCausalContext(saved, events, subject, "departure").evidence).toEqual([]);
+  });
+
   it("ignores a refusal from another meeting day", () => {
     const { saved, subject, refused } = setup([server("server:a", "boarded")]);
     const events = [refused({ meetingDay: 2, observedEvidenceIds: ["server:a"] })];

@@ -8,6 +8,7 @@ export const erasureFacts = {
         "an obligation deleted when it is discharged; a window would delete exactly the rows still owed",
     },
     export: { excluded: "private provider cleanup obligations, not portable shop records" },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -26,6 +27,7 @@ export const erasureFacts = {
         "an obligation deleted when it is discharged; a window would delete exactly the rows still owed",
     },
     export: { excluded: "internal reconciliation ledger, not a shop record" },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",
@@ -46,6 +48,9 @@ export const erasureFacts = {
     export: {
       excluded:
         "what erasure still owes at Stripe; a bundle would carry it where nobody can discharge it (ADR 20260803-processor-erasure-obligations)",
+    },
+    erasure: {
+      kept: "kept deliberately by ADR 20260803-processor-erasure-obligations: it names the erased person and whoever discharged the obligation, which is how an unfinished erasure stays visible",
     },
     people: {
       personId: {

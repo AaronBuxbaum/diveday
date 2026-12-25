@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDeckDetails } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { daysFromNow, openDeckDetails, tripPathByTitle } from "./helpers";
+import { daysFromNow } from "./helpers";
+import { tripPathByTitle } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

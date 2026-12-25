@@ -39,7 +39,7 @@ import { handedBackBeforeReopening } from "@/db/money/seat-sources";
 import { resolveMediaDeletion } from "@/db/platform/media-deletions";
 import { staffRemovedSeat } from "@/db/platform/operations";
 import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
-import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
+import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms-sign";
 import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
 import { backOnOffer, holdBackOnNotice, sendBackOnNotices } from "@/db/trips/back-on-notices";
 import { textBlowoutSeat } from "@/db/trips/blowout-texts";
@@ -52,6 +52,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
 import { CARDS_HAND_FILLED } from "./hand-filled-cards";
+import { STAFF_HAND_FILLED } from "./hand-filled-staff";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { DatabaseFunction, HandFill, Perspective } from "./plan";
 
@@ -417,6 +418,7 @@ export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<DatabaseFunct
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
+  ...STAFF_HAND_FILLED,
   [
     refusalHoldsSend,
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],

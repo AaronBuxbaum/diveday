@@ -15,21 +15,19 @@ import { repoFiles } from "./source-tree.mjs";
  * `include-hidden` and `empty-all` are not about timing: they are locators that report nothing
  * when they find nothing, so a fix that looks right changes nothing.
  *
- * Escape hatch: a line (or the line above it) carrying `diveday:allow-e2e-hygiene <rule>: <why>`
- * passes; the why names the mechanism that makes the wait deterministic.
+ * No comment lets a line past. A press meant to beat hydration holds the script back with
+ * `holdClientChunk`; a thing that must not change for a while goes through `staysTheSame`.
  *
  * @guard e2e-hygiene
  * @rule e2e
  */
-
-export const ACKNOWLEDGEMENT = "diveday:allow-e2e-hygiene";
 
 export const rules = [
   {
     id: "sleep",
     pattern: /\.waitForTimeout\s*\(/,
     message:
-      "waitForTimeout is a sleep — it encodes a guess about how long the work takes. Wait for the destination's own content with an expect(locator) assertion instead.",
+      "waitForTimeout is a sleep — it encodes a guess about how long the work takes. Wait for the destination's own content with an expect(locator) assertion instead. To prove something does not change for a while, use staysTheSame (e2e/stays-the-same.ts), which keeps looking.",
   },
   {
     id: "networkidle",
@@ -56,7 +54,7 @@ export const rules = [
     precededBy: /toHaveCount\s*\(/,
     window: 6,
     message:
-      "an empty `.all()` is silent — it is a no-op loop, not an error, so a loop that finds nothing acts on nothing and reports nothing. Two of these were vacuous passes: `for (const chip of await chipLinks.all()) expect(height).toBeGreaterThanOrEqual(44)` proves exactly as much about zero chips as about ten. It compounds with `getByRole` matching an accessible name by **substring** — a spec waited on a level-3 heading as its arrival gate, the page it was *leaving* carried a row whose name contained it, and the two `.all()` loops after that snapshotted the wrong page, clicked nothing and returned clean. The failure surfaced eleven lines later as a missing element (issue #1111). Prove the list is not empty first — `await expect(locator).not.toHaveCount(0)` — or acknowledge the loop, naming what makes acting on nothing correct.",
+      "an empty `.all()` is silent — it is a no-op loop, not an error, so a loop that finds nothing acts on nothing and reports nothing. Two of these were vacuous passes: `for (const chip of await chipLinks.all()) expect(height).toBeGreaterThanOrEqual(44)` proves exactly as much about zero chips as about ten. It compounds with `getByRole` matching an accessible name by **substring** — a spec waited on a level-3 heading as its arrival gate, the page it was *leaving* carried a row whose name contained it, and the two `.all()` loops after that snapshotted the wrong page, clicked nothing and returned clean. The failure surfaced eleven lines later as a missing element (issue #1111). Prove the list is not empty first — `await expect(locator).not.toHaveCount(0)`. Where one of several pages may hold none, gather what every page held and count the whole.",
   },
   {
     id: "retry-loop",
@@ -77,15 +75,28 @@ export const rules = [
     pattern: /\.click\s*\(/,
     predicate: clickBeforeHydration,
     message:
-      'this click follows a navigation that opted out of the fixture\'s hydration wait (`waitUntil: "commit"`), so it can land on the server-rendered page before React owns it, and the press is lost: the flake class of 2026-10-12/13, four specs in 21 runs (code re-review 2026-10-13, item 15). Every other `goto`/`reload`/`waitForURL` on a fixture page returns only once the staff Search trigger says `data-hydrated` (`settleStaffHydration` in e2e/fixtures.ts). Drop the opt-out, or call `settleStaffHydration(page)` before the click, or acknowledge the line when the test is *about* a click beating hydration.',
+      'this click follows a navigation that opted out of the fixture\'s hydration wait (`waitUntil: "commit"`), so it can land on the server-rendered page before React owns it, and the press is lost: the flake class of 2026-10-12/13, four specs in 21 runs (code re-review 2026-10-13, item 15). Every other `goto`/`reload`/`waitForURL` on a fixture page returns only once the staff Search trigger says `data-hydrated` (`settleStaffHydration` in e2e/fixtures.ts). Drop the opt-out, or call `settleStaffHydration(page)` before the click, or, when the test is *about* a click beating hydration, hold the script back with `holdClientChunk` so it always does.',
   },
 ];
 
 /**
  * The nearest navigation above a click opted out of the fixture's hydration wait with
  * `waitUntil: "commit"`, and nothing between the two waits for React. Every other `page.goto`
- * settles staff hydration itself (`settleStaffHydration`); `domcontentloaded` is not an opt-out.
+ * settles staff hydration itself; `domcontentloaded` is not an opt-out. A test still holding a
+ * client chunk of that page decides for itself when React arrives, and waits once it lets go.
  */
+const HOLD = /^\s*const (\w+) = await holdClientChunk\(\s*(\w+)/;
+const SETTLED = /^\s*await expect\(/;
+function holdsAChunk(before, after, page) {
+  return before.some((line, at) => {
+    const [, chunk, held] = HOLD.exec(line) ?? [];
+    const releases = (later) => later.includes(`${chunk}.release(`);
+    if (held !== page || before.slice(at).some(releases)) return false;
+    const released = after.findIndex(releases);
+    return released === -1 || after.slice(released).some((later) => SETTLED.test(later));
+  });
+}
+
 function clickBeforeHydration(lines, index) {
   const body = testBodyFrom(lines, index);
   for (let at = index - 1; at >= body; at -= 1) {
@@ -98,7 +109,9 @@ function clickBeforeHydration(lines, index) {
       if (statement.trimEnd().endsWith(";")) break;
       statement += `\n${lines[end]}`;
     }
-    return /waitUntil\s*:\s*["'`]commit["'`]/.test(statement);
+    if (!/waitUntil\s*:\s*["'`]commit["'`]/.test(statement)) return false;
+    const page = /(\w+)\.(?:goto|reload)\s*\(/.exec(line)?.[1];
+    return !page || !holdsAChunk(lines.slice(body, at), lines.slice(at, index), page);
   }
   return false;
 }
@@ -109,8 +122,7 @@ function clickBeforeHydration(lines, index) {
  * Immediately preceding: an `expect`, `waitFor` or `waitForURL` between the two clears it.
  * Submit-shaped: excludes `"Copy link"` clicks, which are not races, so the rule never fires on
  * correct code. The label list (quoted string, template literal, or regex, with or without `^`)
- * is drawn from the labels `e2e/` clicks and is not meant to be complete; a client-only "Send"
- * button is a false positive the acknowledgement marker covers.
+ * is drawn from the labels `e2e/` clicks and is not meant to be complete.
  */
 const SUBMIT_LABEL =
   /name:\s*(?:["'`]|\/\^?)(?:Save|Add|Create|Put it on the board|Confirm|Book|Send|Sign|Publish|Delete|Remove|Update|Submit|Reinstate|Import|Mark|Record|Check in|Apply|Approve|Issue)/;
@@ -199,7 +211,7 @@ function submitFollowedByNavigation(lines, index) {
   return SUBMIT_LABEL.test(statementAbove(lines, at));
 }
 
-/** Pure scanner: `{ rule, line, text }` per hit; a line acknowledged by the marker (itself or the line above) is skipped. */
+/** Pure scanner: `{ rule, line, text }` per hit. */
 export function findHygieneViolations(source) {
   const lines = source.split("\n");
   const violations = [];
@@ -207,9 +219,6 @@ export function findHygieneViolations(source) {
     // Comment lines are prose about the pattern, not the pattern.
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
-    const acknowledged =
-      line.includes(ACKNOWLEDGEMENT) || (index > 0 && lines[index - 1].includes(ACKNOWLEDGEMENT));
-    if (acknowledged) return;
     for (const rule of rules) {
       if (!rule.pattern.test(line)) continue;
       // Looks back only: a proof written after the loop has already let it run on nothing.
@@ -432,12 +441,9 @@ export const keyFits = ({ key }, method) =>
   method.includes("ByPlaceholder") || !/placeholder/i.test(key);
 
 export function findCopyLiterals(file, source, keys) {
-  const lines = source.split("\n");
-  const marker = `${ACKNOWLEDGEMENT} ${COPY_LITERAL_RULE}:`;
   return findLocatorLiterals(file, source).flatMap(({ line, text, method }) => {
     const held = keys.get(text);
     if (held?.length !== 1 || !keyFits(held[0], method)) return [];
-    if (lines[line - 1].includes(marker) || lines[line - 2]?.includes(marker)) return [];
     return [{ line, text, ...held[0] }];
   });
 }
@@ -519,7 +525,7 @@ async function main() {
     );
     if (problems.length > 0) {
       console.error(
-        `A timing guess is never the fix — wait for what the page renders when the work is done (debug skill: "A flake is a bug"). If a line is genuinely deterministic, acknowledge it with \`${ACKNOWLEDGEMENT} <rule>: <why>\` naming the mechanism.`,
+        'A timing guess is never the fix — wait for what the page renders when the work is done (debug skill: "A flake is a bug").',
       );
     }
     process.exit(1);

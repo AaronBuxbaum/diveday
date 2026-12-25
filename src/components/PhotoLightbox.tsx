@@ -2,22 +2,16 @@
 
 import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
-
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
+import type { DiverMessages } from "@/i18n/messages";
 
 export type LightboxPhoto = { src: string; alt: string };
 
-export type LightboxWords = {
-  /** Names the open dialog, for a screen reader. */
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  close: string;
-  // copy-type-ok: there when the rule was set
-  previous: string;
-  // copy-type-ok: there when the rule was set
-  next: string;
-};
+export type LightboxWords = Pick<
+  DiverMessages["schedule"],
+  "photoLarge" | "photoClose" | "photoPrevious" | "photoNext"
+>;
 
 /**
  * **A photo that opens large when tapped**, with next and previous when there is more than one.
@@ -70,7 +64,7 @@ export function PhotoLightbox({
         setOpen(index);
       }}
       aria-haspopup="dialog"
-      aria-label={p.alt || words.label}
+      aria-label={p.alt || words.photoLarge}
       className="block w-full cursor-zoom-in rounded-inset focus-visible:focus-ring"
     >
       <StoredPhoto src={p.src} alt="" className={thumbClassName} sizes={sizes} />
@@ -90,20 +84,15 @@ export function PhotoLightbox({
   return (
     <>
       {thumbnailList ? (
-        <ul
-          aria-label={thumbnailList.label}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a horizontal scroll region must be reachable by keyboard
-          tabIndex={0}
-          className={thumbnailList.className}
-        >
+        <ScrollRegion as="ul" label={thumbnailList.label} className={thumbnailList.className}>
           {thumbnails}
-        </ul>
+        </ScrollRegion>
       ) : (
         thumbnails
       )}
       <dialog
         ref={dialog}
-        aria-label={words.label}
+        aria-label={words.photoLarge}
         onClose={() => {
           setOpen(null);
           opener.current?.focus();
@@ -132,7 +121,7 @@ export function PhotoLightbox({
             <div className="flex items-center justify-between gap-3 p-3">
               {many ? (
                 <button type="button" onClick={() => step(-1)} className="min-h-11 px-4 text-sm">
-                  {words.previous}
+                  {words.photoPrevious}
                 </button>
               ) : (
                 <span />
@@ -142,11 +131,11 @@ export function PhotoLightbox({
                 onClick={() => setOpen(null)}
                 className="min-h-11 px-4 text-sm font-medium"
               >
-                {words.close}
+                {words.photoClose}
               </button>
               {many ? (
                 <button type="button" onClick={() => step(1)} className="min-h-11 px-4 text-sm">
-                  {words.next}
+                  {words.photoNext}
                 </button>
               ) : (
                 <span />

@@ -11,7 +11,7 @@ import {
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import { ageOnDate, birthdayCallout } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";

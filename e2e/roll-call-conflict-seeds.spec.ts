@@ -1,7 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { offlineCopySaved } from "./helpers";
 
 const staff = staffTranslator("en-US");
 

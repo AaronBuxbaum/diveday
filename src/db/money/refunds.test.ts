@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { paymentOperationIntents } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";

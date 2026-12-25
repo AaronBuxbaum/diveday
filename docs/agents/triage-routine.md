@@ -1,19 +1,11 @@
 # The daily triage routine
 
-The `needs-triage` inbox is read every morning by a scheduled Claude Code routine, not by whoever
-next has a spare hour. On 2026-10-12 one day's builds filed 128 follow-ups and none was triaged:
-39,574 words of bodies, about 53k tokens of reading before the first decision. Aaron asked for this
-routine on 2026-10-03 ("triages all tickets in ready-for-triage, with the /triage skill"), and a
-session created it that day as the routine "diveday: Daily triage" (`trig_01PFtibgCUma8V28Hp7qqViC`,
-`54 12 * * *`). It last fired on 2026-10-06: it woke one persistent session every day, that session
-was steered into code work (it merged #2126), sat at 302,736 of 500,000 context tokens and
-disconnected, and its prompt said `gh` was missing and checked out `origin/main` inside the shared
-checkout. Until 2026-10-13 nothing in the tree defined it; this file does now.
+The `needs-triage` inbox is read every morning by a scheduled Claude Code routine, "diveday: Daily triage", so follow-ups do not pile up unread. This file is its definition.
 
 ## Where it lives
 
 A routine lives in Claude Code (a scheduled trigger), not in the repository: nothing in the tree can
-start one. This file is its definition, and the trigger is `trig_01PFtibgCUma8V28Hp7qqViC`. A
+start one. The trigger is `trig_01PFtibgCUma8V28Hp7qqViC`. A
 session that carries the `update_trigger` tool sets it from this file (a human can paste the same
 fields into Claude Code's routines). When the prompt changes here, update the trigger in the same
 change, and fire it once to check it.
@@ -22,11 +14,9 @@ change, and fire it once to check it.
   (06:00), so the routine reads a tracker whose malformed issues are already named and whose dead
   claims are already expired.
 - **Repository and branch:** `AaronBuxbaum/diveday`, `main`.
-- **Budget:** at most 25 issues per run, oldest first. A run that reads all 128 at once spends its
-  context on reading and decides badly at the end.
+- **Budget:** at most 25 issues per run, oldest first, so its context goes on deciding, not reading.
 - **A fresh session every run:** `persist_session: false`. A routine that wakes one long-lived
-  session starts each run with the last run's context and invites being steered into other work,
-  which is how this one stopped firing. The same holds for the weekly ready-for-human digest
+  session starts each run with the last run's context and invites being steered into other work. The same holds for the weekly ready-for-human digest
   (`trig_01DBL9P5ybwGoUXkoYiqJNNk`) and the weekly token check (`trig_013qYw7hrgYF64tQ2MYakWBd`).
 
 ## What holds the inbox down between runs
@@ -37,8 +27,7 @@ change, and fire it once to check it.
 - The filing quota is one per clone, not per checkout: ten in twelve hours across every worktree, so
   a stack is counted once ([issue-tracker.md](issue-tracker.md)'s "Rules").
 - A `**Kind:** question` files straight to `ready-for-human`, and the 06:00 job moves any that
-  reached the inbox another way (`node scripts/check-follow-ups.mjs --apply-routing`; it moved 31 on
-  2026-10-13), so questions do not reach this routine. A title whose words overlap an open issue's
+  reached the inbox another way (`node scripts/check-follow-ups.mjs --apply-routing`), so questions do not reach this routine. A title whose words overlap an open issue's
   by 80 percent or more is filed with a warning naming the twin: folding it is this routine's call.
 
 ## The prompt

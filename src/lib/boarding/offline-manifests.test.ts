@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import {
-  canRecordOfflineStatus,
-  isOfflineManifestExpired,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
+} from "./offline-manifest-latest-records";
+import {
+  canRecordOfflineStatus,
+  isOfflineManifestExpired,
   offlineManifestAge,
   offlineManifestExpiresAt,
   offlineManifestFreshness,
+  offlineRollCallReference,
 } from "./offline-manifests";
 
 describe("offline manifest policy", () => {
@@ -752,5 +755,15 @@ describe("offline manifest policy", () => {
       "departure",
     );
     expect(latest?.implied).toBe(false);
+  });
+});
+
+describe("offlineRollCallReference", () => {
+  it.each([
+    ["the seat", { bookingId: "seat-1", crewPersonId: "crew-1" }, "seat-1"],
+    ["the crew member", { crewPersonId: "crew-1" }, "crew-1"],
+    ["the mark itself when it names nobody", {}, "mark-1"],
+  ])("quotes %s", (_case, subject, reference) => {
+    expect(offlineRollCallReference({ clientEventId: "mark-1", ...subject })).toBe(reference);
   });
 });

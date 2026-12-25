@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { askAnytime } from "@/db/bookings/interests";
+import { askAnytime } from "@/db/bookings/interest-anytime";
 import { boats, bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
 import { setShopPassThroughFee } from "@/db/shop-setup/shops";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

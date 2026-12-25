@@ -1,7 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckPerson } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckPerson, openTripFromBoard, openTripTab } from "./helpers";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

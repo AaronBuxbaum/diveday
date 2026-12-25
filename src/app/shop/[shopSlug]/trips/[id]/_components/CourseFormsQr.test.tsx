@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { router } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { CourseFormsQrButton, CourseFormsQrProvider } from "./CourseFormsQr";
+import { COURSE_FORMS_QR, PARTY_WAIVERS_QR, SOLO_WAIVER_QR } from "./qr-signing";
 
-const copy = {
-  show: "Show QR code",
-  showFor: "Show QR code for {name}",
-  title: "Scan to sign",
-  scan: "Scan with your phone",
-  close: "Close",
-  loading: "Preparing",
-  failed: "Code unavailable",
-};
+const t = staffTranslator("en-US");
+const showFormsFor = (name: string) => t(COURSE_FORMS_QR.showFor, { name });
 afterEach(cleanup);
 
 describe("course forms QR", () => {
@@ -27,17 +23,17 @@ describe("course forms QR", () => {
           }),
       )
       .mockResolvedValueOnce({ ok: true, qr: "data:image/png;base64,Qg==" });
-    render(
-      <CourseFormsQrProvider action={action} seat={{ tripId: "t" }} copy={copy}>
+    renderStaff(
+      <CourseFormsQrProvider action={action} seat={{ tripId: "t" }} signing={COURSE_FORMS_QR}>
         <CourseFormsQrButton bookingId="a" name="Ada" />
         <CourseFormsQrButton bookingId="b" name="Bea" />
       </CourseFormsQrProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show QR code for Ada" }));
+    fireEvent.click(screen.getByRole("button", { name: showFormsFor("Ada") }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Ada");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: t(COURSE_FORMS_QR.close) }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Show QR code for Bea" }));
+    fireEvent.click(screen.getByRole("button", { name: showFormsFor("Bea") }));
     await act(async () => {});
     await act(async () => {
       first({ ok: true, qr: "data:image/png;base64,QQ==" });
@@ -52,31 +48,42 @@ describe("course forms QR", () => {
       .fn()
       .mockResolvedValueOnce({ ok: false, guardianCheck: true })
       .mockResolvedValueOnce({ ok: true, qr: "data:image/png;base64,Qg==" });
-    render(
-      <CourseFormsQrProvider
-        action={action}
-        seat={{ tripId: "t" }}
-        copy={{
-          ...copy,
-          guardianCheck: "Is a guardian here?",
-          guardianConfirm: "Yes, show the code",
-        }}
-      >
+    renderStaff(
+      <CourseFormsQrProvider action={action} seat={{ tripId: "t" }} signing={PARTY_WAIVERS_QR}>
         <CourseFormsQrButton bookingId="m" name="Mia" />
       </CourseFormsQrProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show QR code for Mia" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: t(PARTY_WAIVERS_QR.showFor, { name: "Mia" }) }),
+    );
     await act(async () => {});
-    expect(screen.getByRole("dialog")).toHaveTextContent("Is a guardian here?");
+    expect(screen.getByRole("dialog")).toHaveTextContent(t(PARTY_WAIVERS_QR.guardian.check));
     expect(screen.queryByRole("img")).toBeNull();
     expect(action).toHaveBeenLastCalledWith({
       tripId: "t",
       bookingId: "m",
       guardianPresent: undefined,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Yes, show the code" }));
+    fireEvent.click(screen.getByRole("button", { name: t(PARTY_WAIVERS_QR.guardian.confirm) }));
     await act(async () => {});
     expect(action).toHaveBeenLastCalledWith({ tripId: "t", bookingId: "m", guardianPresent: true });
     expect(screen.getByRole("img")).toHaveAttribute("src", "data:image/png;base64,Qg==");
+  });
+
+  it("words one guest's own waiver without calling them a party", () => {
+    renderStaff(
+      <CourseFormsQrProvider
+        action={() => new Promise(() => {})}
+        seat={{ tripId: "t" }}
+        signing={SOLO_WAIVER_QR}
+      >
+        <CourseFormsQrButton bookingId="s" name="Sol" />
+      </CourseFormsQrProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: t(SOLO_WAIVER_QR.showFor, { name: "Sol" }) }),
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(t(SOLO_WAIVER_QR.title));
+    expect(screen.getByText(t(SOLO_WAIVER_QR.scan))).toBeVisible();
   });
 });

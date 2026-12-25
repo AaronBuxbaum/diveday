@@ -7,28 +7,20 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { demoEmail } from "../src/lib/messages/simulator-email";
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { openIfClosed } from "./dom-helpers";
 import { expect, test } from "./fixtures";
+import { openDiverFileGroup } from "./helpers";
+import { seedFacts } from "./shop-facts";
 import {
-  offlineCopySaved,
-  openDeckDetails,
-  openDiverFileGroup,
   openTripAbout,
   openTripAboutRow,
   openTripFromBoard,
   openTripTab,
-} from "./helpers";
-import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  REEF_TRIP,
-  SAILED_TRIP,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
+import { liveRosterConfirmation, REEF_TRIP, SAILED_TRIP } from "./visual-scenes";
 
 /**
  * The diver on the waiting review the `claudeAssists` fact (`review: true`) seeds:

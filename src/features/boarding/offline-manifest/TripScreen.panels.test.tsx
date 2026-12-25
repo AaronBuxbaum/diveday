@@ -47,7 +47,6 @@ function screenFor(
       tripId="trip-1"
       foreignPendingChanges={foreignPendingChanges}
       noteLossMessage={noteLossMessage}
-      shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
       discardNotice={null}
       reconcile={async () => {}}
     />,

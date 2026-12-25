@@ -12,7 +12,7 @@ import {
   settleClaimedSeat,
 } from "@/features/bookings/seat-claims/store";
 import { fileScopedShopContext } from "@/test/db";
-import { issueWaiverOnJoin } from "./waiver-issue";
+import { issueWaiverOnJoin } from "./waiver-join-send";
 import { threadWaiverKey } from "./waivers";
 
 /**

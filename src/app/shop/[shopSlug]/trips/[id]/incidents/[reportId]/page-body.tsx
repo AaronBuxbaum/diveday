@@ -4,7 +4,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import { getIncidentReportPage } from "@/db/safety/incident-reports";
+import { getIncidentReportPage } from "@/db/safety/incident-report-reads";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";

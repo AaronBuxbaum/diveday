@@ -494,6 +494,7 @@ describe("feature reviewer ownership", () => {
     "src/features/people/guardian/new-reader.store.ts",
     "src/features/certifications/requirements.ts",
     "src/features/bookings/booking-gates/future-reader.store.ts",
+    "src/db/schema/facts/boats.ts",
   ])("keeps the domain review on %s", (file) => {
     expect(reviewsNeeded([file]).map((review) => review.agent)).toContain("dive-domain-expert");
   });
@@ -501,6 +502,7 @@ describe("feature reviewer ownership", () => {
   it.each([
     "src/features/records/export/store.ts",
     "src/features/records/import/future-reader.store.ts",
+    "src/db/schema/facts/boats.ts",
     "src/features/money/payments/webhook.ts",
     "src/features/waivers/waiver-records.ts",
   ])("keeps the security review on %s", (file) => {

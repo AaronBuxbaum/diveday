@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixture; only the roster's tests import it, and its names are seeded data.
 import { fireEvent, render } from "@testing-library/react";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
@@ -17,7 +16,14 @@ import { aSeatReadiness } from "@/test/seat-readiness";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { RosterRowContext } from "./RosterRow";
 import { type RosterArrival, RosterSection } from "./RosterSection";
-import { type RosterRecord, type SeatMove, waiverControls } from "./roster-model";
+import {
+  type RosterActions,
+  type RosterRecord,
+  type RosterRows,
+  type RosterTrip,
+  type SeatMove,
+  waiverControls,
+} from "./roster-model";
 import { type RosterSeat, rosterSeat } from "./roster-seat";
 import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
 
@@ -65,9 +71,11 @@ export function entry(
   });
 }
 
+type SeatReadinessInput = Parameters<typeof aSeatReadiness>;
+
 export function deepRow(
-  blockers: Parameters<typeof aSeatReadiness>[0] = [],
-  facts: Parameters<typeof aSeatReadiness>[1] = {},
+  blockers: SeatReadinessInput[0] = [],
+  facts: SeatReadinessInput[1] = {},
 ): ReadinessRow {
   return aSeatReadiness(blockers, {
     certifications: [aCertification({ status: "verified" })],
@@ -130,6 +138,11 @@ export type RosterFixtureOptions = {
   /** The departure is marked as past no-decompression limits. */
   exceedsNoDecoLimits?: boolean;
   divingCrew?: boolean;
+  given?: {
+    trip?: Partial<RosterTrip>;
+    rows?: Partial<RosterRows>;
+    actions?: Partial<RosterActions>;
+  };
 };
 
 function rosterProps({
@@ -158,6 +171,7 @@ function rosterProps({
   aboardAtSea,
   exceedsNoDecoLimits,
   divingCrew,
+  given = {},
 }: RosterFixtureOptions) {
   return {
     trip: {
@@ -178,6 +192,7 @@ function rosterProps({
       certifyDefaultLevel,
       exceedsNoDecoLimits,
       divingCrew,
+      ...given.trip,
     },
     rows: {
       roster,
@@ -196,6 +211,7 @@ function rosterProps({
       heldSeatLastDiveDay,
       packageDivesByBooking,
       aboardAtSea,
+      ...given.rows,
     },
     actions: {
       markRosterWaiverInPersonAction: noRefusal,
@@ -211,6 +227,7 @@ function rosterProps({
       saveEmergencyContactAction: noop,
       certifyDiverAction: certifyDefaultLevel === undefined ? undefined : noop,
       moveSeat,
+      ...given.actions,
     },
     slots: {
       phase: phase ?? (arrival ? "checkin" : "listed"),
@@ -237,7 +254,10 @@ export function renderRoster(options: RosterFixtureOptions) {
         "words.did.copied",
         "trips.partyWaiverQueue.counter",
         "words.dismiss",
+        "words.busy.undoing",
         "shared.forgiving",
+        "shared.undoToast",
+        "trips.fixList.close",
         "divers.certifications.agencyCheck",
         "divers.certifications.checkWithAgency",
         "divers.certifications.searchAgencyPortal",
@@ -247,14 +267,16 @@ export function renderRoster(options: RosterFixtureOptions) {
         "divers.notices.cardUndoFailed",
         "shared.certificationSummary.nitrox",
         "shared.readiness.specialties",
-        "shared.undoToast",
         "shared.limits.sendLimit",
-        "words.busy.undoing",
         "words.busy.adding",
         "words.busy.saving",
         "words.busy.restoring",
         "today.helpRequest",
         "today.paymentAction",
+        "shared.paperWaiver",
+        "shared.guardian.relationshipOption",
+        "words.busy.recording",
+        "trips.notices",
       ]}
     >
       <RosterSection {...rosterProps(options)} />

@@ -3,7 +3,7 @@ import { type AboardHold, aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { bookingAddress } from "@/db/bookings/booking-address";
-import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { leadMayActForParty } from "@/db/bookings/held-party";
 import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";

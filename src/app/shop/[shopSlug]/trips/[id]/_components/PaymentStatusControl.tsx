@@ -63,6 +63,31 @@ export type PaymentMarkDefaults = {
   retry?: MarkRetry | null;
 };
 
+function offeredStatuses(
+  status: PaymentStatus,
+  allowedStatuses: readonly PaymentStatus[],
+  mark: PaymentMarkDefaults,
+): PaymentStatus[] {
+  return keysOf(PAYMENT_STATUS_WORDS).filter(
+    (value) =>
+      value === status ||
+      (allowedStatuses.includes(value) &&
+        paymentTransitionAllowed(
+          {
+            status: status === "extras_paid" ? "deposit_paid" : status,
+            provider: null,
+            alsoByHand: false,
+          },
+          {
+            status: value === "extras_paid" ? "deposit_paid" : value,
+            takesNewMoney: MONEY_STATUSES.includes(value),
+          },
+          "hand",
+        ) &&
+        (!mark.handMarkRefused || (value === "refunded" && (mark.handHeldCents ?? 0) > 0))),
+  );
+}
+
 /**
  * Payment status with a true optimistic path: picking a new status flips the
  * "Payment:" face instantly via useOptimistic, then reconciles when the server
@@ -70,7 +95,6 @@ export type PaymentMarkDefaults = {
  * safety state, and a wrong guess simply corrects on the server response — so
  * unlike boarding (never optimistic) the instant feedback is safe here.
  */
-// length-ok: over the limit when the rule was set
 export function PaymentStatusControl({
   bookingId,
   status,
@@ -183,31 +207,11 @@ export function PaymentStatusControl({
                 showing the *first* option instead — and one tap of Update would
                 silently move a free seat to unpaid. Order comes from the word
                 map, so the list reads the same for everyone who sees it. */}
-            {keysOf(PAYMENT_STATUS_WORDS)
-              .filter(
-                (value) =>
-                  value === status ||
-                  (allowedStatuses.includes(value) &&
-                    paymentTransitionAllowed(
-                      {
-                        status: status === "extras_paid" ? "deposit_paid" : status,
-                        provider: null,
-                        alsoByHand: false,
-                      },
-                      {
-                        status: value === "extras_paid" ? "deposit_paid" : value,
-                        takesNewMoney: MONEY_STATUSES.includes(value),
-                      },
-                      "hand",
-                    ) &&
-                    (!mark.handMarkRefused ||
-                      (value === "refunded" && (mark.handHeldCents ?? 0) > 0))),
-              )
-              .map((value) => (
-                <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
-                  {t(PAYMENT_STATUS_WORDS[value])}
-                </option>
-              ))}
+            {offeredStatuses(status, allowedStatuses, mark).map((value) => (
+              <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
+                {t(PAYMENT_STATUS_WORDS[value])}
+              </option>
+            ))}
           </select>
         </span>
         <SubmitButton
@@ -220,59 +224,86 @@ export function PaymentStatusControl({
       {/* **The Paid mark** (batch 6 item 1): how much changed hands and how,
           so cash at the dock reaches Reports instead of a $0 paid row. It
           opens under the picker, before Update, on the pick itself. */}
-      {asksForExternalRefund ? (
-        <div className="basis-full" data-testid="external-refund-mark">
-          <PriceField
-            name="refundAmount"
-            label={t("trips.roster.paymentRefundAmountLabel")}
-            hint={t("trips.roster.paymentRefundHint")}
-            cents={mark.handHeldCents ?? 0}
-            currency={mark.currency}
-            locale={mark.locale}
-            copy={forgivingCopy(t)}
-          />
-        </div>
-      ) : null}
+      {asksForExternalRefund ? <ExternalRefundMark mark={mark} /> : null}
       {asksForMoney ? (
-        <FieldGrid columns={2} className="basis-full" data-testid="payment-mark">
-          <PriceField
-            name="amount"
-            label={t("trips.roster.paymentAmountLabel")}
-            hint={mark.balanceHint ?? undefined}
-            cents={markCents}
-            currency={mark.currency}
-            locale={mark.locale}
-            copy={forgivingCopy(t)}
-            onCanonicalChange={setTypedMajor}
-          />
-          <Field group label={t("trips.roster.paymentMethodLabel")} required>
-            <div className="flex flex-wrap gap-2">
-              {MANUAL_PAYMENT_METHODS.map((method) => (
-                <ChoicePill
-                  key={method}
-                  type="radio"
-                  size="field"
-                  name="method"
-                  value={method}
-                  // No default: a method nobody picked would be recorded as how the money came in.
-                  // The browser asks first, and the action asks again for a post without one.
-                  required
-                  defaultChecked={mark.retry?.method === method}
-                >
-                  {t(PAYMENT_METHOD_WORDS[method])}
-                </ChoicePill>
-              ))}
-            </div>
-          </Field>
-          {overPriceCents === null ? null : (
-            <p className="text-sm text-warning-strong" data-testid="payment-over-price">
-              {t("trips.roster.paymentOverPrice", {
-                amount: formatMoneyCents(overPriceCents, mark.currency, mark.locale),
-              })}
-            </p>
-          )}
-        </FieldGrid>
+        <PaidMark
+          mark={mark}
+          openingCents={markCents}
+          overPriceCents={overPriceCents}
+          onAmountChange={setTypedMajor}
+        />
       ) : null}
     </form>
+  );
+}
+
+function ExternalRefundMark({ mark }: { mark: PaymentMarkDefaults }) {
+  const t = useStaffTranslations();
+  return (
+    <div className="basis-full" data-testid="external-refund-mark">
+      <PriceField
+        name="refundAmount"
+        label={t("trips.roster.paymentRefundAmountLabel")}
+        hint={t("trips.roster.paymentRefundHint")}
+        cents={mark.handHeldCents ?? 0}
+        currency={mark.currency}
+        locale={mark.locale}
+        copy={forgivingCopy(t)}
+      />
+    </div>
+  );
+}
+
+function PaidMark({
+  mark,
+  openingCents,
+  overPriceCents,
+  onAmountChange,
+}: {
+  mark: PaymentMarkDefaults;
+  openingCents: number | null;
+  overPriceCents: number | null;
+  onAmountChange: (typedMajor: string) => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <FieldGrid columns={2} className="basis-full" data-testid="payment-mark">
+      <PriceField
+        name="amount"
+        label={t("trips.roster.paymentAmountLabel")}
+        hint={mark.balanceHint ?? undefined}
+        cents={openingCents}
+        currency={mark.currency}
+        locale={mark.locale}
+        copy={forgivingCopy(t)}
+        onCanonicalChange={onAmountChange}
+      />
+      <Field group label={t("trips.roster.paymentMethodLabel")} required>
+        <div className="flex flex-wrap gap-2">
+          {MANUAL_PAYMENT_METHODS.map((method) => (
+            <ChoicePill
+              key={method}
+              type="radio"
+              size="field"
+              name="method"
+              value={method}
+              // No default: a method nobody picked would be recorded as how the money came in.
+              // The browser asks first, and the action asks again for a post without one.
+              required
+              defaultChecked={mark.retry?.method === method}
+            >
+              {t(PAYMENT_METHOD_WORDS[method])}
+            </ChoicePill>
+          ))}
+        </div>
+      </Field>
+      {overPriceCents === null ? null : (
+        <p className="text-sm text-warning-strong" data-testid="payment-over-price">
+          {t("trips.roster.paymentOverPrice", {
+            amount: formatMoneyCents(overPriceCents, mark.currency, mark.locale),
+          })}
+        </p>
+      )}
+    </FieldGrid>
   );
 }

@@ -1,6 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openOnThisPhone } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openOnThisPhone, openTripAbout, openTripMenuLink } from "./helpers";
+import { openTripAbout, openTripMenuLink } from "./trip-page-helpers";
 
 const t = staffTranslator("en-US");
 

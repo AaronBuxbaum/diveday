@@ -11,14 +11,16 @@ import {
   blockedAtRail as rowBlockedAtRail,
 } from "@/lib/boarding/manifests";
 import {
-  isOfflineManifestExpired,
   latestOfflineArrival,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineManifestEnvelope,
   offlineCounterIsOver,
-  offlineManifestFreshness,
   refusedOfflineArrival,
+} from "@/lib/boarding/offline-manifest-latest-records";
+import {
+  isOfflineManifestExpired,
+  type OfflineManifestEnvelope,
+  offlineManifestFreshness,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
@@ -36,59 +38,49 @@ export function liveManifestHref(
   return `/shop/${envelope.snapshot.shop.slug}/trips/${tripId}/manifest?checkpoint=${checkpoint}`;
 }
 
+type SavedManifest = OfflineManifestEnvelope["snapshot"]["manifests"][number];
+
 /**
- * What the saved copy says at this checkpoint: every count, seat and crew reading, derived from the copy
- * and the checkpoint alone. Pure. Null when the copy carries no manifest.
+ * The counter's seats in working order, empty once the boat has gone; finished seats (`counterIsDone`)
+ * sink. A diver checked in and blocked since stays in the working list.
  */
-// length-ok: over the limit when the rule was set
-export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: RollCallCheckpoint) {
-  const manifest =
-    envelope.snapshot.manifests.find((entry) => entry.checkpoint === checkpoint) ??
-    envelope.snapshot.manifests[0];
-  if (!manifest) return null;
-  // The counter reads the departure's roster at any checkpoint: checking in happens once.
-  const counterManifest =
-    envelope.snapshot.manifests.find((entry) => entry.checkpoint === "departure") ?? manifest;
-  /**
-   * The counter's seats in working order, empty once the boat has gone; finished seats (`counterIsDone`)
-   * sink. A diver checked in and blocked since stays in the working list.
-   */
-  const counterOver = offlineCounterIsOver(counterManifest);
-  const counterSeats = counterOver
-    ? []
-    : counterManifest.divers
-        .map((diver) => {
-          const arrival = latestOfflineArrival(
-            envelope.snapshot,
-            diver.bookingId,
-            envelope.arrivalEvents,
-          );
-          /**
-           * Arrival from the trail (the device queue over the copy's `checkedIn`), never the seat word. A released
-           * seat stays released whatever this device queued: the desk is the authority.
-           */
-          const seat = {
-            bookingStatus: diver.notHere ? "no_show" : "booked",
-            checkedIn: !diver.notHere && Boolean(arrival),
-            readiness: diver.readiness,
-          };
-          return {
-            diver,
-            arrival,
-            refused: refusedOfflineArrival(diver.bookingId, envelope.arrivalEvents),
-            settled: isSettledAtCounter(seat),
-            done: counterIsDone(seat),
-          };
-        })
-        // `sort` is stable, so roster order holds inside each group.
-        .sort((a, b) => Number(a.done) - Number(b.done));
-  // Readiness gates boarding at departure only; after a dive roll call is a head count. The server agrees.
-  const isDeparture = checkpoint === "departure";
-  // Kept readable only so an unsynced event is not lost; not a boarding source (H-20260724-product-now-uses-explicit).
-  const expired = isOfflineManifestExpired(envelope.snapshot);
-  const freshness = offlineManifestFreshness(new Date(envelope.snapshot.savedAt));
-  const pending = sendableOfflineEventCount(envelope);
-  const rejected = rejectedOfflineEventCount(envelope);
+function counterSeats(envelope: OfflineManifestEnvelope, manifest: SavedManifest) {
+  return (
+    manifest.divers
+      .map((diver) => {
+        const arrival = latestOfflineArrival(
+          envelope.snapshot,
+          diver.bookingId,
+          envelope.arrivalEvents,
+        );
+        /**
+         * Arrival from the trail (the device queue over the copy's `checkedIn`), never the seat word. A released
+         * seat stays released whatever this device queued: the desk is the authority.
+         */
+        const seat = {
+          bookingStatus: diver.notHere ? "no_show" : "booked",
+          checkedIn: !diver.notHere && Boolean(arrival),
+          readiness: diver.readiness,
+        };
+        return {
+          diver,
+          arrival,
+          refused: refusedOfflineArrival(diver.bookingId, envelope.arrivalEvents),
+          settled: isSettledAtCounter(seat),
+          done: counterIsDone(seat),
+        };
+      })
+      // `sort` is stable, so roster order holds inside each group.
+      .sort((a, b) => Number(a.done) - Number(b.done))
+  );
+}
+
+function diverReadings(
+  envelope: OfflineManifestEnvelope,
+  manifest: SavedManifest,
+  checkpoint: RollCallCheckpoint,
+  freshness: ReturnType<typeof offlineManifestFreshness>,
+) {
   const localStates = manifest.divers.map((diver) =>
     latestOfflineRollCall(envelope.snapshot, envelope.events, diver.bookingId, checkpoint),
   );
@@ -127,6 +119,65 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     (diver, index) =>
       turnAwayStands &&
       isTurnedAwayOffBoat({ turnedAway: diver.turnedAway, rollCall: localStates[index] }),
+  );
+  return { localStates, blockedAtRail, medicalHold, offBoat };
+}
+
+function savedCopyTimes(envelope: OfflineManifestEnvelope) {
+  const dateTime = cachedFormatter("dt", Intl.DateTimeFormat, deviceLocale(), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: envelope.snapshot.shop.timezone,
+  });
+  // With its zone: a phone in another zone would read the age wrong.
+  const savedAtZoned = keepUnitsWhole(
+    cachedFormatter("dtz", Intl.DateTimeFormat, deviceLocale(), {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone: envelope.snapshot.shop.timezone,
+    }).formatToParts(new Date(envelope.snapshot.savedAt)),
+  );
+  const savedAtHeader = keepUnitsWhole(
+    cachedFormatter("dtz-header", Intl.DateTimeFormat, deviceLocale(), {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone: envelope.snapshot.shop.timezone,
+    }).formatToParts(new Date(envelope.snapshot.savedAt)),
+  );
+  return { dateTime, savedAtZoned, savedAtHeader };
+}
+
+/**
+ * What the saved copy says at this checkpoint: every count, seat and crew reading, derived from the copy
+ * and the checkpoint alone. Pure.
+ */
+export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: RollCallCheckpoint) {
+  const manifest =
+    envelope.snapshot.manifests.find((entry) => entry.checkpoint === checkpoint) ??
+    envelope.snapshot.manifests[0];
+  // The counter reads the departure's roster at any checkpoint: checking in happens once.
+  const counterManifest =
+    envelope.snapshot.manifests.find((entry) => entry.checkpoint === "departure") ?? manifest;
+  const counterOver = offlineCounterIsOver(counterManifest);
+  // Readiness gates boarding at departure only; after a dive roll call is a head count. The server agrees.
+  const isDeparture = checkpoint === "departure";
+  // Kept readable only so an unsynced event is not lost; not a boarding source (H-20260724-product-now-uses-explicit).
+  const expired = isOfflineManifestExpired(envelope.snapshot);
+  const freshness = offlineManifestFreshness(new Date(envelope.snapshot.savedAt));
+  const pending = sendableOfflineEventCount(envelope);
+  const rejected = rejectedOfflineEventCount(envelope);
+  const { localStates, blockedAtRail, medicalHold, offBoat } = diverReadings(
+    envelope,
+    manifest,
+    checkpoint,
+    freshness,
   );
   const countedDivers = offBoat.filter((off) => !off).length;
   const boarded = localStates.filter((state) => state?.state === "boarded").length;
@@ -179,40 +230,13 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     manifest.crew.some((member) => (member.buddyTeamNames ?? []).length > 0);
   // A warning only; every checkpoint stays one tap away.
   const previousGaps = offlinePreviousGaps(envelope);
-  const dateTime = cachedFormatter("dt", Intl.DateTimeFormat, deviceLocale(), {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: envelope.snapshot.shop.timezone,
-  });
-  // With its zone: a phone in another zone would read the age wrong.
-  const savedAtZoned = keepUnitsWhole(
-    cachedFormatter("dtz", Intl.DateTimeFormat, deviceLocale(), {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-      timeZone: envelope.snapshot.shop.timezone,
-    }).formatToParts(new Date(envelope.snapshot.savedAt)),
-  );
-  const savedAtHeader = keepUnitsWhole(
-    cachedFormatter("dtz-header", Intl.DateTimeFormat, deviceLocale(), {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-      timeZone: envelope.snapshot.shop.timezone,
-    }).formatToParts(new Date(envelope.snapshot.savedAt)),
-  );
   return {
     envelope,
     checkpoint,
     manifest,
     counterManifest,
     counterOver,
-    counterSeats,
+    counterSeats: counterOver ? [] : counterSeats(envelope, counterManifest),
     isDeparture,
     expired,
     freshness,
@@ -242,9 +266,7 @@ export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: R
     missingDivers,
     anyBuddies,
     previousGaps,
-    dateTime,
-    savedAtZoned,
-    savedAtHeader,
+    ...savedCopyTimes(envelope),
   };
 }
 

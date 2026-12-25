@@ -6,18 +6,16 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   choosePartySize,
   counterPath,
-  createTrip,
   daysFromNow,
-  openCopiedWaiverLink,
   openDiverFileGroup,
   openNamedScheduleTrip,
-  openPaperWaiverForm,
   openThreadStep,
   signOut,
-  waiverLinkFromToast,
 } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { createTrip } from "./trip-page-helpers";
+import { openCopiedWaiverLink, openPaperWaiverForm, waiverLinkFromToast } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

@@ -1,16 +1,11 @@
 import { LOST_MASK } from "../src/db/seed/booth";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { manifestRow, openDeckDetails } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  counterPath,
-  HELD_SEND_TIMEOUT_MS,
-  manifestRow,
-  openDeckDetails,
-  openTripFromBoard,
-  openTripTab,
-  seededTripId,
-} from "./helpers";
+import { counterPath } from "./helpers";
 import { guestAction, openRosterDetails } from "./roster-helpers";
+import { openTripFromBoard, openTripTab, seededTripId } from "./trip-page-helpers";
+import { HELD_SEND_TIMEOUT_MS } from "./waiver-helpers";
 
 const PARKING_NOTE = "Marina lot is closed, park at the Elks lodge: parking.example/map";
 

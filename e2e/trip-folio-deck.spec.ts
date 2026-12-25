@@ -3,14 +3,14 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { MINUTE_MS } from "../src/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "../src/lib/time/zoned";
+import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./deck-helpers";
 import { deckReceipt, focusReceiptSoItStays } from "./deck-receipt";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./helpers";
 import { openGuestFolio } from "./roster-helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
-import { settleOfflineShellWorker } from "./visual-harness";
+import { settleOfflineShellWorker } from "./visual-offline-record";
 
 const t = staffTranslator("en-US");
 const trip = `/shop/blue-mantis/trips/${DEMO_TODAY_TRIP_ID}`;

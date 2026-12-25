@@ -28,5 +28,5 @@ Server Components keep `staffTranslator`. Client components convert an area at a
 
 - The staff copy a provider names ships to the client of the page that mounts it. That page is behind a staff session, as `/offline-manifest` already is.
 - A key missing from `namespaces` renders as its key, the same silent failure the diver provider has; the guard refuses it before it ships.
-- A route's first provider brings next-intl's client runtime with it, about 13 KB compressed, where props brought none.
+- A route's first provider brought next-intl's client runtime with it, about 13 KB compressed; since [20261224](20261224-staff-words-parsed-on-the-server.md) it brings under 1 KB.
 - Nothing is lost on conversion: the bundles, keys and Spanish are unchanged.

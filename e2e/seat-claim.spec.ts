@@ -2,15 +2,13 @@ import { diverTranslator } from "../src/i18n/messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   choosePartySize,
-  createTrip,
   daysFromNow,
   e2eNow,
   openNamedScheduleTrip,
-  openTripActivity,
-  openTripFromBoard,
   signInAsOwner,
   signOut,
 } from "./helpers";
+import { createTrip, openTripActivity, openTripFromBoard } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

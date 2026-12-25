@@ -69,7 +69,7 @@ export async function departureRollCallEvents(
         createdAt: seatMarks.createdAt,
         seq: seatMarks.seq,
       })
-      // biome-ignore lint/plugin/eventScope: founder metrics read every real shop's departure roll calls at once, by design; shopId is projected per row
+      // biome-ignore lint/plugin/eventScope: the founder's count reads every real shop at once; each row carries its shopId
       .from(seatMarks)
       .innerJoin(
         tripsWithDeleted,

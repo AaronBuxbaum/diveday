@@ -1,4 +1,3 @@
-// voice-ok: the places’ own names, spelled as the places spell them
 /**
  * **Dive areas**: the named stretches of coast DiveDay's dive-site catalog is
  * organised by, and the unit its coverage is measured in.

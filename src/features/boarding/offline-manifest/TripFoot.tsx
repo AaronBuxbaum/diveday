@@ -37,7 +37,7 @@ export function OfflineTripFoot({
           <div data-phone-prefs className="grid gap-3 pt-4 sm:grid-cols-2">
             {/* Renders nothing without a vibration motor, which is every iPhone. */}
             <HapticsToggle
-              copy={{ label: t("shared.haptics.toggleLabel") }}
+              copy={{ toggleLabel: t("shared.haptics.toggleLabel") }}
               className="h-full w-full justify-start"
             />
           </div>

@@ -236,9 +236,9 @@ export function SiteFields({
           requirement={values}
           defaultLevel=""
           labels={{
-            level: t("diveSites.form.minimumCertificationLabel"),
-            noLevel: t("diveSites.form.noLevelRequired"),
-            nitrox: t("diveSites.form.nitroxCheckbox"),
+            minimumCertificationLabel: t("diveSites.form.minimumCertificationLabel"),
+            noLevelRequired: t("diveSites.form.noLevelRequired"),
+            nitroxCheckbox: t("diveSites.form.nitroxCheckbox"),
           }}
           legend={requiredSpecialtiesLabel}
         />
@@ -284,7 +284,11 @@ function SiteAboutFields({
           className={controlClass}
         />
       </Field>
-      <Field label={t("diveSites.form.descriptionLabel")} hint={t("diveSites.form.optionalHint")}>
+      <Field
+        label={t("diveSites.form.descriptionLabel")}
+        below={briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
+        hint={t("diveSites.form.optionalHint")}
+      >
         <textarea
           name="description"
           rows={3}
@@ -292,7 +296,6 @@ function SiteAboutFields({
           defaultValue={values?.description ?? ""}
           className={textareaClassFor(3)}
         />
-        {briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
       </Field>
     </FieldGrid>
   );

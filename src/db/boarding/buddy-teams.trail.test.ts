@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
 import { loadBuddyContext } from "@/test/substrate-fixtures/db/buddy-teams-test-fixtures";
+import { listTripBuddyTeamEvents } from "./buddy-team-reads";
 import {
   addBuddyTeamMember,
   dissolveBuddyTeam,
   formBuddyTeam,
-  listTripBuddyTeamEvents,
   removeBuddyTeamMember,
 } from "./buddy-teams";
 

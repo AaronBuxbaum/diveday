@@ -1,13 +1,7 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, READ_ONLY, signedInAsOwner, test } from "./fixtures";
-import {
-  bookASeatAndOpenThread,
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  openTripFromBoard,
-  signOut,
-} from "./helpers";
+import { bookASeatAndOpenThread, daysFromNow, e2eNow, signOut } from "./helpers";
+import { createTrip, openTripFromBoard } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

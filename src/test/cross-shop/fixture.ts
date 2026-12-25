@@ -12,7 +12,7 @@ import {
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   bookingPayments,
   bookings,
@@ -513,6 +513,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     title: "Swept",
     name: "Swept",
     fullName: "Swept",
+    namePattern: "\\S",
+    replacement: "Swept",
     label: "Swept",
     // Who is acting, where a write asks: the staff door is the less guarded one.
     actor: "staff",
@@ -986,6 +988,8 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "title",
   "name",
   "fullName",
+  "namePattern",
+  "replacement",
   "label",
   "actor",
   "change",

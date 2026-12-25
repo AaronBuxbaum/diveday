@@ -1,31 +1,24 @@
 import type { ReactNode } from "react";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { DangerDisclosure } from "./ui/disclosure";
 
-export type RollCallEvidenceCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  // copy-type-ok: there when the rule was set
-  unknownOrder: string;
-  // copy-type-ok: there when the rule was set
-  unknownDay: string;
-  statuses: Record<"boarded" | "not_boarded" | "cleared", string>;
-};
-
 /** Original statements are displayed together before crew resolve the named evidence. */
 export function RollCallEvidencePanel({
   context,
   checkpoint,
-  copy,
+  personName,
+  t,
   locale,
   timeZone,
   children,
 }: {
   context: RollCallCausalContext;
   checkpoint: RollCallCheckpoint;
-  copy: RollCallEvidenceCopy;
+  personName: string;
+  t: OfflineManifestTranslator;
   locale: string;
   timeZone: string;
   children: ReactNode;
@@ -48,14 +41,24 @@ export function RollCallEvidencePanel({
   const evidence = context.evidence.toSorted((a, b) => {
     return priority(a.status) - priority(b.status) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   });
+  const statuses = {
+    boarded: "manifest.conflicts.aboard",
+    not_boarded:
+      checkpoint === "departure" ? "manifest.conflicts.ashore" : "manifest.conflicts.missing",
+    cleared: "manifest.conflicts.cleared",
+  } as const;
   return (
-    <DangerDisclosure open className="my-4" summary={copy.heading}>
-      {context.orderingUnknown ? <p>{copy.unknownOrder}</p> : null}
-      {context.unknownMeetingDay ? <p>{copy.unknownDay}</p> : null}
+    <DangerDisclosure
+      open
+      className="my-4"
+      summary={t("manifest.conflicts.heading", { name: personName })}
+    >
+      {context.orderingUnknown ? <p>{t("manifest.conflicts.unknownOrder")}</p> : null}
+      {context.unknownMeetingDay ? <p>{t("manifest.conflicts.unknownDay")}</p> : null}
       <ul className="my-3 space-y-2">
         {evidence.map((item) => (
           <li key={item.id}>
-            <p className="font-medium">{copy.statuses[item.status]}</p>
+            <p className="font-medium">{t(statuses[item.status])}</p>
             <p>
               {item.recordedByName}{" "}
               <time dateTime={item.occurredAt}>{format.format(new Date(item.occurredAt))}</time>

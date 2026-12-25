@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { demoIllustration } from "@/content/demo-illustrations";
+import { DEMO_EMERGENCY_LINES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -50,6 +51,147 @@ function pairedWithCast<P>(staff: readonly P[]) {
   }));
 }
 
+type StaffPerson = typeof peopleWithRemoved.$inferSelect;
+
+const SHARED_SHOP_DETAILS = {
+  // Front desk confirmed, the state a real shop reaches.
+  contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
+  contactPhone: "+1 305 555 0142",
+  // A real street exercises the address end to end without publishing anything actionable.
+  addressStreet: "100 Ocean Drive",
+  addressLocality: "Key Largo",
+  addressRegion: "FL",
+  addressPostalCode: "33037",
+  addressCountry: "US",
+  latitude: 25.0865,
+  longitude: -80.4473,
+  // The demo opts into nitrox so the rental-fit flow has something to show.
+  rentalItems: [
+    "bcd",
+    "regulator",
+    "wetsuit",
+    "mask",
+    "fins",
+    "weights",
+    "dive_computer",
+    "gopro",
+    // No drysuit on the demo's list: it is an add-on a
+    // shop ticks for itself, and new shops start without it too.
+    "nitrox",
+  ],
+  rentalPricing: {
+    setCents: 4500,
+    perItemCents: {
+      bcd: 1500,
+      regulator: 1500,
+      wetsuit: 1200,
+      mask: 400,
+      fins: 400,
+      weights: 500,
+      dive_computer: 1000,
+      gopro: 2000,
+    },
+    nitroxCents: 1200,
+  },
+  hasShoreDiving: true,
+  hasPoolDiving: true,
+} satisfies Partial<typeof shops.$inferInsert>;
+
+function demoBoats(
+  shop: { id: string; isDemo: boolean },
+  pinnedIds?: typeof DEMO_BOAT_IDS,
+): (typeof boats.$inferInsert)[] {
+  return [
+    {
+      id: pinnedIds?.["Mantis I"],
+      shopId: shop.id,
+      name: "Mantis I",
+      photoUrl: shop.isDemo ? demoIllustration("fleet").url : null,
+      capacity: DEMO_BOAT_CAPACITIES["Mantis I"],
+      description:
+        "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
+      // Each hull's radio identity, for its departures' emergency card. Fictional, US MMSI range.
+      callSign: "WDM2201",
+      mmsi: "338055502",
+    },
+    {
+      id: pinnedIds?.["Mantis II"],
+      shopId: shop.id,
+      name: "Mantis II",
+      photoUrl: shop.isDemo ? demoIllustration("boat").url : null,
+      capacity: DEMO_BOAT_CAPACITIES["Mantis II"],
+      description:
+        "The big boat: camera table, warm freshwater showers, and a ladder on each side.",
+      callSign: "WDM2202",
+      mmsi: "338055501",
+      workingChannel: "VHF 68",
+      // Papers dated past `BOAT_PAPER_HORIZON_DAYS`, so none raises an errand. Fictional.
+      certifiedPassengers: DEMO_BOAT_CAPACITIES["Mantis II"],
+      certifiedTotalPersons: DEMO_BOAT_CAPACITIES["Mantis II"] + 3,
+      coiExpiresOn: dateAt(730),
+      inspectionDueOn: dateAt(240),
+      registrationExpiresOn: dateAt(300),
+      insuranceExpiresOn: dateAt(200),
+    },
+  ];
+}
+
+function staffRow(
+  shopId: string,
+  def: (typeof staffDefs)[number],
+  emailFor: (local: string) => string,
+) {
+  return {
+    shopId,
+    fullName: def.fullName,
+    email: emailFor(def.local),
+    emergencyContactName: def.emergencyContact?.[0] ?? null,
+    emergencyContactPhone: def.emergencyContact?.[1] ?? null,
+  };
+}
+
+async function grantRoles(db: DbExecutor, staff: readonly StaffPerson[]): Promise<void> {
+  await db
+    .insert(personRoles)
+    .values(
+      pairedWithCast(staff).flatMap(({ person, def }) =>
+        def.roles.map((role) => ({ personId: person.id, role })),
+      ),
+    );
+}
+
+/** Hashed side by side: the fan-out is bcrypt, never a query. */
+async function withPlaceholderPasswords<Login>(logins: readonly Login[]) {
+  return Promise.all(
+    logins.map(async (login) => ({
+      ...login,
+      // Cost 4 keeps seeding fast; real account flows use a production cost.
+      hashedPassword: await hash(crypto.randomUUID(), 4),
+    })),
+  );
+}
+
+async function insertLogins(
+  db: DbExecutor,
+  logins: readonly { personId: string; email: string }[],
+): Promise<void> {
+  const accounts = await withPlaceholderPasswords(logins);
+  await db.insert(userAccounts).values(accounts);
+}
+
+async function dressStaff(
+  db: DbExecutor,
+  shopId: string,
+  staff: readonly StaffPerson[],
+): Promise<void> {
+  const members = pairedWithCast(staff).map(({ person, def }) => ({
+    id: person.id,
+    local: def.local,
+  }));
+  await seedStaffPortraits(db, shopId, members);
+  await seedStaffProfiles(db, shopId, members);
+}
+
 export async function seedIfEmpty(db: DbExecutor): Promise<void> {
   if ((await db.$count(shops)) > 0) return;
   await seedDemo(db, "history");
@@ -73,7 +215,6 @@ export const MINTED_DEMO_BRAND: Partial<typeof shops.$inferInsert> = {
 };
 
 /** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset. */
-// length-ok: over the limit when the rule was set
 export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> {
   const [shop] = await db
     .insert(shops)
@@ -95,19 +236,9 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // A front-desk address, not a person's — this is printed on the public
       // course pages, where it backs the "Get in touch" composer.
       contactEmail: demoEmail("front.desk"),
-      // Front desk confirmed, the state a real shop reaches.
-      contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
-      contactPhone: "+1 305 555 0142",
       // Seeded because the offline manifest renders them.
       emergencyReference: {
-        lines: [
-          // i18n-exempt: a shop types its own labels here, like its packing list.
-          { label: "Recompression chamber", phone: "+1 305 555 0177" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "Coast Guard (Sector Key West)", phone: "+1 305 555 0188" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "DAN emergency hotline", phone: "+1 919 555 0111" },
-        ],
+        lines: DEMO_EMERGENCY_LINES,
         // Only the fallback now: a departure on a
         // boat prints that boat's own name, call sign and MMSI, seeded below.
         vessel: "Both boats keep VHF 16",
@@ -118,82 +249,13 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       // `e2e/tax.spec.ts` covers the tax-off default on minted shops.
       taxEnabled: true,
       morningReportEnabled: true,
-      // A real street exercises the address end to end without publishing anything actionable.
-      addressStreet: "100 Ocean Drive",
-      addressLocality: "Key Largo",
-      addressRegion: "FL",
-      addressPostalCode: "33037",
-      addressCountry: "US",
-      latitude: 25.0865,
-      longitude: -80.4473,
-      // The demo opts into nitrox so the rental-fit flow has something to show.
-      rentalItems: [
-        "bcd",
-        "regulator",
-        "wetsuit",
-        "mask",
-        "fins",
-        "weights",
-        "dive_computer",
-        "gopro",
-        // No drysuit on the demo's list: it is an add-on a
-        // shop ticks for itself, and new shops start without it too.
-        "nitrox",
-      ],
-      rentalPricing: {
-        setCents: 4500,
-        perItemCents: {
-          bcd: 1500,
-          regulator: 1500,
-          wetsuit: 1200,
-          mask: 400,
-          fins: 400,
-          weights: 500,
-          dive_computer: 1000,
-          gopro: 2000,
-        },
-        nitroxCents: 1200,
-      },
+      ...SHARED_SHOP_DETAILS,
       isDemo: true,
-      hasShoreDiving: true,
-      hasPoolDiving: true,
     })
     .returning();
   if (!shop) throw new Error("seed: failed to insert demo shop");
 
-  await db.insert(boats).values([
-    {
-      id: DEMO_BOAT_IDS["Mantis I"],
-      shopId: shop.id,
-      name: "Mantis I",
-      photoUrl: demoIllustration("fleet").url,
-      capacity: DEMO_BOAT_CAPACITIES["Mantis I"],
-      description:
-        "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
-      // Each hull's radio identity, for its departures' emergency card. Fictional, US MMSI range.
-      callSign: "WDM2201",
-      mmsi: "338055502",
-    },
-    {
-      id: DEMO_BOAT_IDS["Mantis II"],
-      shopId: shop.id,
-      name: "Mantis II",
-      photoUrl: demoIllustration("boat").url,
-      capacity: DEMO_BOAT_CAPACITIES["Mantis II"],
-      description:
-        "The big boat: camera table, warm freshwater showers, and a ladder on each side.",
-      callSign: "WDM2202",
-      mmsi: "338055501",
-      workingChannel: "VHF 68",
-      // Papers dated past `BOAT_PAPER_HORIZON_DAYS`, so none raises an errand. Fictional.
-      certifiedPassengers: DEMO_BOAT_CAPACITIES["Mantis II"],
-      certifiedTotalPersons: DEMO_BOAT_CAPACITIES["Mantis II"] + 3,
-      coiExpiresOn: dateAt(730),
-      inspectionDueOn: dateAt(240),
-      registrationExpiresOn: dateAt(300),
-      insuranceExpiresOn: dateAt(200),
-    },
-  ]);
+  await db.insert(boats).values(demoBoats(shop, DEMO_BOAT_IDS));
 
   await db.insert(waiverTemplates).values({
     shopId: shop.id,
@@ -207,11 +269,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
     .insert(peopleWithRemoved)
     .values(
       staffDefs.map((s) => ({
-        shopId: shop.id,
-        fullName: s.fullName,
-        email: canonicalStaffEmail(s.local),
-        emergencyContactName: s.emergencyContact?.[0] ?? null,
-        emergencyContactPhone: s.emergencyContact?.[1] ?? null,
+        ...staffRow(shop.id, s, canonicalStaffEmail),
         // Two of six said yes to being named, so both states show; languages: see `staffDefs`.
         crewPublicConsentAt: s.namedToDivers ? nowDate() : null,
         // Paired with the stamp by a check constraint; the stored name is the default the cast would keep.
@@ -220,41 +278,16 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
     )
     .returning();
 
-  await db.insert(personRoles).values(
-    pairedWithCast(staff).flatMap(({ person, def }) =>
-      def.roles.map((role) => ({
-        personId: person.id,
-        role,
-      })),
-    ),
-  );
+  await grantRoles(db, staff);
 
   // Staff sign in through the demo bypass token, so "password" stops working if `isDemo` is turned off.
-  // Cost 4 keeps seeding fast; real account flows use a production cost.
-  const logins = Object.values(DEV_STAFF_LOGINS);
-  const accountRows = logins.map(async (login) => {
-    const person = staff.find((p) => p.email === login.email);
-    if (!person) throw new Error(`seed: no staff person for ${login.email}`);
-    return {
-      personId: person.id,
-      email: login.email,
-      hashedPassword: await hash(crypto.randomUUID(), 4),
-    };
+  const logins = Object.values(DEV_STAFF_LOGINS).map(({ email }) => {
+    const person = staff.find((p) => p.email === email);
+    if (!person) throw new Error(`seed: no staff person for ${email}`);
+    return { personId: person.id, email };
   });
-  // The fan-out is bcrypt, not queries: one `.values()` insert.
-  const accounts = await Promise.all(accountRows); // diveday:allow-db-concurrency: bcrypt, not queries
-  await db.insert(userAccounts).values(accounts);
-
-  await seedStaffPortraits(
-    db,
-    shop.id,
-    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
-  );
-  await seedStaffProfiles(
-    db,
-    shop.id,
-    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
-  );
+  await insertLogins(db, logins);
+  await dressStaff(db, shop.id, staff);
   // Checklist items are settings (ADR 20260824-pre-departure-safety-check): seeded once, before the dawn boat records against them.
   await seedPreDepartureChecklist(db, shop.id);
   // Packages are configuration a reset leaves; before the schedule, whose regular holds a card.
@@ -297,46 +330,9 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
             ...DEMO_SHOP_UNITS,
             // Units and front-desk address left unconfirmed: the one fixture that can honestly show those states.
             contactEmail: identity.emailFor("hello"),
-            contactEmailConfirmedAt: new Date("2026-07-01T12:00:00.000Z"),
-            contactPhone: "+1 305 555 0142",
-            // A minted shop needs an address, or the catalog's distance sort renders "Shop location required".
-            // The shop's own detail, so `/api/test/reset` keeps it (`RESET_KEEPS`).
-            addressStreet: "100 Ocean Drive",
-            addressLocality: "Key Largo",
-            addressRegion: "FL",
-            addressPostalCode: "33037",
-            addressCountry: "US",
-            latitude: 25.0865,
-            longitude: -80.4473,
-            rentalItems: [
-              "bcd",
-              "regulator",
-              "wetsuit",
-              "mask",
-              "fins",
-              "weights",
-              "dive_computer",
-              "gopro",
-              "nitrox",
-            ],
-            rentalPricing: {
-              setCents: 4500,
-              perItemCents: {
-                bcd: 1500,
-                regulator: 1500,
-                wetsuit: 1200,
-                mask: 400,
-                fins: 400,
-                weights: 500,
-                dive_computer: 1000,
-                gopro: 2000,
-              },
-              nitroxCents: 1200,
-            },
+            ...SHARED_SHOP_DETAILS,
             isDemo,
             ...demoShopSwitches(),
-            hasShoreDiving: true,
-            hasPoolDiving: true,
             ...(brand ? MINTED_DEMO_BRAND : {}),
           })
           .returning(),
@@ -382,37 +378,7 @@ export async function createDemoShop(
 
   const { shop, identity } = await insertDemoShop(db, opts.slug, opts.brand, opts.demo !== false);
 
-  await db.insert(boats).values([
-    {
-      shopId: shop.id,
-      name: "Mantis I",
-      photoUrl: shop.isDemo ? demoIllustration("fleet").url : null,
-      capacity: DEMO_BOAT_CAPACITIES["Mantis I"],
-      description:
-        "The small boat — fourteen passenger places, plus room aboard for its three-person crew.",
-      // Each hull's radio identity, for its departures' emergency card. Fictional, US MMSI range.
-      callSign: "WDM2201",
-      mmsi: "338055502",
-    },
-    {
-      shopId: shop.id,
-      name: "Mantis II",
-      photoUrl: shop.isDemo ? demoIllustration("boat").url : null,
-      capacity: DEMO_BOAT_CAPACITIES["Mantis II"],
-      description:
-        "The big boat: camera table, warm freshwater showers, and a ladder on each side.",
-      callSign: "WDM2202",
-      mmsi: "338055501",
-      workingChannel: "VHF 68",
-      // Papers dated past `BOAT_PAPER_HORIZON_DAYS`, so none raises an errand. Fictional.
-      certifiedPassengers: DEMO_BOAT_CAPACITIES["Mantis II"],
-      certifiedTotalPersons: DEMO_BOAT_CAPACITIES["Mantis II"] + 3,
-      coiExpiresOn: dateAt(730),
-      inspectionDueOn: dateAt(240),
-      registrationExpiresOn: dateAt(300),
-      insuranceExpiresOn: dateAt(200),
-    },
-  ]);
+  await db.insert(boats).values(demoBoats(shop));
 
   await db.insert(waiverTemplates).values({
     shopId: shop.id,
@@ -426,46 +392,26 @@ export async function createDemoShop(
     .insert(peopleWithRemoved)
     .values(
       staffDefs.map((s) => ({
-        shopId: shop.id,
-        fullName: s.fullName,
-        email: identity.emailFor(s.local),
-        emergencyContactName: s.emergencyContact?.[0] ?? null,
-        emergencyContactPhone: s.emergencyContact?.[1] ?? null,
+        ...staffRow(shop.id, s, identity.emailFor),
         // No `languages` or `namedToDivers`: a minted shop is blank config for tests (ADR 20260815-per-test-private-shops).
       })),
     )
     .returning();
 
-  await db
-    .insert(personRoles)
-    .values(
-      pairedWithCast(staff).flatMap(({ person, def }) =>
-        def.roles.map((role) => ({ personId: person.id, role })),
-      ),
-    );
+  await grantRoles(db, staff);
 
   // Placeholder hashes: every demo sign-in uses the isDemo bypass token, so these
   // accounts never need a password that matches.
-  const accountRows = pairedWithCast(staff).map(async ({ person, def }) => ({
-    personId: person.id,
-    email: identity.emailFor(def.local),
-    hashedPassword: await hash(crypto.randomUUID(), 4),
-  }));
-  // Same shape as `seedDemo`'s above, and the same acknowledgement.
-  const accounts = await Promise.all(accountRows); // diveday:allow-db-concurrency: bcrypt, not queries
-  await db.insert(userAccounts).values(accounts);
+  await insertLogins(
+    db,
+    pairedWithCast(staff).map(({ person, def }) => ({
+      personId: person.id,
+      email: identity.emailFor(def.local),
+    })),
+  );
 
   // The canonical demo's roster day, so a minted shop's rostering is not empty (ADR 20260815-per-test-private-shops).
-  await seedStaffPortraits(
-    db,
-    shop.id,
-    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
-  );
-  await seedStaffProfiles(
-    db,
-    shop.id,
-    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
-  );
+  await dressStaff(db, shop.id, staff);
   // Before the schedule, whose dawn boat records against the checklist.
   await seedPreDepartureChecklist(db, shop.id);
   mark("mint.core");

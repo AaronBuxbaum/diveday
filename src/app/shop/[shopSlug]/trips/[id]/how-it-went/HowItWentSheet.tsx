@@ -135,15 +135,13 @@ export function HowItWentSheet({
   );
 }
 
-type Words = {
-  // copy-type-ok: there when the rule was set
+type SheetWriter = {
   time: (iso: string) => string;
-  // copy-type-ok: there when the rule was set
   names: (list: readonly string[]) => string;
   t: StaffTranslator;
 };
 
-function CountRow({ count, time, names, t }: Words & { count: HowItWentCount }) {
+function CountRow({ count, time, names, t }: SheetWriter & { count: HowItWentCount }) {
   const label =
     count.dive === 0
       ? t("howItWent.counts.dock")
@@ -206,7 +204,7 @@ function CountRow({ count, time, names, t }: Words & { count: HowItWentCount }) 
   );
 }
 
-function SortedLines({ recap, time, names, t }: Words & { recap: HowItWent }) {
+function SortedLines({ recap, time, names, t }: SheetWriter & { recap: HowItWent }) {
   const sorted = recap.sorted ?? [];
   const lines = sorted.length + recap.turnedAway.length + recap.boardedBlocked.length;
   return (
@@ -254,7 +252,7 @@ function SortedLines({ recap, time, names, t }: Words & { recap: HowItWent }) {
   );
 }
 
-function WaiverLines({ waivers, time, names, t }: Words & { waivers: HowItWent["waivers"] }) {
+function WaiverLines({ waivers, time, names, t }: SheetWriter & { waivers: HowItWent["waivers"] }) {
   return (
     <div className="mt-2 space-y-1 text-sm">
       <p>{t("howItWent.waivers.ahead", { count: waivers.ahead })}</p>

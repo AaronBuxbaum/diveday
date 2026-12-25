@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { planPartyTeams } from "@/db/boarding/buddy-teams";
+import { planPartyTeams } from "@/db/boarding/buddy-team-parties";
 import {
   cancelBooking,
   confirmBookingIdentity,

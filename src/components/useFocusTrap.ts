@@ -49,7 +49,6 @@ function focusableIn(container: HTMLElement): HTMLElement[] {
  *   lose their place.
  */
 export function useFocusTrap(active: boolean, containerRef: React.RefObject<HTMLElement | null>) {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: containerRef is a stable ref object; re-running on every render would re-steal focus.
   useEffect(() => {
     if (!active) return;
     const container = containerRef.current;
@@ -87,5 +86,5 @@ export function useFocusTrap(active: boolean, containerRef: React.RefObject<HTML
         previouslyFocused?.focus();
       }
     };
-  }, [active]);
+  }, [active, containerRef]);
 }

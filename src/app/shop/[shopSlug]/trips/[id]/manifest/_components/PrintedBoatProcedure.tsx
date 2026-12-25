@@ -1,7 +1,4 @@
-import {
-  EmergencyReferenceCard,
-  type EmergencyReferenceCopy,
-} from "@/components/EmergencyReferenceCard";
+import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import type { DepartureKitRecord } from "@/db/safety/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
@@ -11,57 +8,23 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
 import { scopedId } from "@/lib/trips/element-id";
 
 /**
- * The boat card's procedure and writable kit fields, on the printed manifest. The printed manifest
- * also carries the missing-diver procedure and ruled fields for kit locations, check date, and
- * oxygen pressure. This is print-only; the screen shows the live manifest.
- */
-export type PrintedBoatProcedureCopy = {
-  // copy-type-ok: there when the rule was set
-  missingHeading: string;
-  // copy-type-ok: there when the rule was set
-  missing: string;
-  // copy-type-ok: there when the rule was set
-  kitHeading: string;
-  // copy-type-ok: there when the rule was set
-  oxygenKept: string;
-  // copy-type-ok: there when the rule was set
-  firstAidKept: string;
-  // copy-type-ok: there when the rule was set
-  lastChecked: string;
-  // copy-type-ok: there when the rule was set
-  oxygenPressure: string;
-};
-
-export function printedBoatProcedureCopy(t: StaffTranslator): PrintedBoatProcedureCopy {
-  return {
-    missingHeading: t("print.packet.missingHeading"),
-    missing: t("print.packet.missing"),
-    kitHeading: t("print.packet.kitHeading"),
-    oxygenKept: t("print.packet.oxygenKept"),
-    firstAidKept: t("print.packet.firstAidKept"),
-    lastChecked: t("print.packet.lastChecked"),
-    oxygenPressure: t("print.packet.oxygenPressure"),
-  };
-}
-
-/**
  * The procedure, above the shop's numbers. It does not depend on them: the radio call comes first
  * and needs no number, because the shop's own numbers may not be printed.
  */
 export function PrintedMissingProcedure({
-  copy,
+  t,
   headingId,
 }: {
-  copy: PrintedBoatProcedureCopy;
+  t: StaffTranslator;
   /** Unique per departure: the day's paper prints several manifests. */
   headingId: string;
 }) {
   return (
     <section aria-labelledby={headingId} className="mt-4">
       <h2 id={headingId} className="text-base font-semibold">
-        {copy.missingHeading}
+        {t("print.packet.missingHeading")}
       </h2>
-      <p className="mt-1 text-sm">{copy.missing}</p>
+      <p className="mt-1 text-sm">{t("print.packet.missing")}</p>
     </section>
   );
 }
@@ -95,24 +58,24 @@ export function printedKitRegister(
  * when it holds anything.
  */
 export function PrintedKitBlanks({
-  copy,
+  t,
   headingId,
   register = null,
 }: {
-  copy: PrintedBoatProcedureCopy;
+  t: StaffTranslator;
   /** Unique per departure: the day's paper prints several manifests. */
   headingId: string;
   register?: string | null;
 }) {
   const lines: string[][] = [
-    [copy.oxygenKept],
-    [copy.firstAidKept],
-    [copy.lastChecked, copy.oxygenPressure],
+    [t("print.packet.oxygenKept")],
+    [t("print.packet.firstAidKept")],
+    [t("print.packet.lastChecked"), t("print.packet.oxygenPressure")],
   ];
   return (
     <section aria-labelledby={headingId} className="mt-4">
       <h2 id={headingId} className="text-base font-semibold">
-        {copy.kitHeading}
+        {t("print.packet.kitHeading")}
       </h2>
       {register ? <p className="mt-1 text-sm">{register}</p> : null}
       <dl className="mt-2 space-y-3 text-sm">
@@ -142,30 +105,29 @@ export function PrintedKitBlanks({
 export function PrintedBoatPaper({
   idPrefix,
   reference,
-  emergencyCopy,
-  copy,
+  t,
   kitRegister,
 }: {
   /** Scopes the three headings: the day's paper prints several manifests. */
   idPrefix: string | undefined;
   reference: DepartureEmergencyReference;
-  emergencyCopy: EmergencyReferenceCopy;
-  copy: PrintedBoatProcedureCopy;
+  t: StaffTranslator;
   kitRegister: string | null;
 }) {
   return (
     <div className="break-inside-avoid">
       <PrintedMissingProcedure
-        copy={copy}
+        t={t}
         headingId={scopedId(idPrefix, "missing-procedure-print-heading")}
       />
       <EmergencyReferenceCard
         headingId={scopedId(idPrefix, "emergency-reference-print-heading")}
         reference={reference}
-        copy={emergencyCopy}
+        t={t}
+        statesMissingChannel
       />
       <PrintedKitBlanks
-        copy={copy}
+        t={t}
         register={kitRegister}
         headingId={scopedId(idPrefix, "kit-blanks-print-heading")}
       />

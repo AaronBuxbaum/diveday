@@ -185,3 +185,75 @@ describe("a seat a physician refused", () => {
     ).toBeNull();
   });
 });
+
+describe("a course seat's lines, worded by the row", () => {
+  const at = new Date("2026-08-05T15:00:00Z");
+  const drawCourse = (given: NonNullable<Parameters<typeof renderRoster>[0]["given"]>) => {
+    const student = entry("s", "Rene Marsh");
+    Object.assign(student.booking, { referredInAt: at, referralFormAt: at });
+    return renderRoster({
+      roster: [student],
+      readiness: new Map([["s", aSeatReadiness()]]),
+      certifyDefaultLevel: "open_water",
+      given,
+    });
+  };
+
+  it("dates the referral, the issued card and the paper already collected", () => {
+    const t = staffTranslator("en-US");
+    drawCourse({
+      rows: {
+        issuedCardByPerson: new Map([
+          [
+            "p-s",
+            {
+              kind: "level",
+              certificationId: "c1",
+              agency: "other",
+              issuedAt: at,
+              processedAt: at,
+              sessionEndsAt: at,
+              processing: null,
+            },
+          ],
+        ]),
+      },
+      actions: { referralStudentAction: () => {}, markCardProcessedAction: () => {} },
+    });
+    const referral = screen.getByTestId("referral-student");
+    expect(referral).toHaveTextContent(t("trips.roster.referralLine", { date: "Wed, Aug 5" }));
+    expect(referral).toHaveTextContent(t("trips.roster.referralPaperForm"));
+    expect(referral).toHaveTextContent(t("trips.roster.referralPaperRecord"));
+    expect(referral).toHaveTextContent(
+      t("trips.roster.referralCollectedLine", { date: "Wed, Aug 5" }),
+    );
+    expect(
+      screen.getByText(
+        t("trips.roster.processedLine", {
+          agency: t("trips.roster.processedAgencyUnnamed"),
+          date: "Wed, Aug 5",
+        }),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    "certifyDiverAction",
+    "saveCourseNextStepAction",
+    "setCourseMaterialsDoneAction",
+    "setCourseStepDoneAction",
+    "setElearningCodeAction",
+  ] as const)("has work when the session offers %s", (name) => {
+    const seat = seatFacts(entry("s", "Rene Marsh"), {
+      readiness: new Map([["s", aSeatReadiness()]]),
+      given: { actions: { [name]: () => {} } },
+    });
+    const drawn = {
+      identityContact: null,
+      packageNote: null,
+      deskPrivateLines: [],
+      textable: false,
+    };
+    expect(rowOutstanding({ ...seat, ...drawn }).hasWork).toBe(true);
+  });
+});

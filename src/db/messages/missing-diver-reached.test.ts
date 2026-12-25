@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   sendMissingDiverAlerts,
   sendMissingDiverAllClear,
 } from "@/db/boarding/missing-diver-alerts";
 import type { AppDb } from "@/db/client";
-import { markMissingDiverFound, raiseMissingDiverAlert } from "@/db/safety/incident-reports";
+import { markMissingDiverFound, raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
 import { incidentReports, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
@@ -22,23 +22,6 @@ import {
   recorder,
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
-
-// The boat's followers are pushed by the alarm; never sent here.
-const push = vi.hoisted(() => ({ calls: 0 }));
-// db-mock-ok: there when the rule was set
-vi.mock("./push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./push-subscriptions")>();
-  return {
-    ...actual,
-    pushTripAlert: async () => {
-      push.calls += 1;
-      return 0;
-    },
-  };
-});
-afterEach(() => {
-  push.calls = 0;
-});
 
 /**
  * **The all-clear goes to exactly the owners the alarm reached**. An owner who never saw the alarm

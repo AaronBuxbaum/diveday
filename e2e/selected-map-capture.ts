@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
-import { withRendererBound } from "./visual-harness";
+import { withRendererBound } from "./visual-renderer";
 
 /** Runs in the page: a loaded tile may still be transparent during Leaflet's fade. */
 export async function mapIsReady(requireSelection = true) {

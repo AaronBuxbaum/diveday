@@ -1,11 +1,8 @@
 "use server";
 import { z } from "zod";
 import { canPerson } from "@/db/accounts/authz";
-import {
-  DIVER_MERGE_FIELDS,
-  type DiverMergeChoices,
-  mergeDiverRecords,
-} from "@/db/people/diver-merge";
+import { type DiverMergeChoices, mergeDiverRecords } from "@/db/people/diver-merge";
+import { DIVER_MERGE_FIELDS } from "@/db/people/diver-merge-preview";
 import { getMergedIntoPersonId } from "@/db/people/people";
 import { countCrewDeparturesNotHome } from "@/db/trips/trips";
 import { deleteDiver, getDiverProfile } from "@/features/people/divers";

@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: a new sender or outward read of trips has no test until someone writes one, so the walk finds it in the source; the last section runs a real rehearsal.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
@@ -7,7 +7,8 @@ import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { notificationHeldForRehearsal } from "@/db/demo/rehearsal-holds";
 import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
-import { loadShopExportBundleInput, loadShopExportCounts } from "@/db/export";
+import { loadShopExportBundleInput } from "@/db/export";
+import { loadShopExportCounts } from "@/db/export/counts";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   bookings,
@@ -40,8 +41,8 @@ import { upsertShopStripeAccount } from "./stripe-accounts";
  *
  * 1. **Outward reads.** Every read of `trips` in a module whose answer leaves
  *    the shop's staff screens — the reports, the public site's reads, the
- *    staff calendar feed — carries `notRehearsal()`, or says why not with
- *    `diveday:allow-rehearsal: <why>` inside the query.
+ *    staff calendar feed — carries `notRehearsal()`, or names the table
+ *    through `includingRehearsals()`.
  * 2. **Gates.** Each chokepoint still holds the line that makes it one.
  * 3. **Senders.** Every file that can hand a message to a provider is named
  *    here with the reason a rehearsal's message never leaves through it. A new
@@ -69,9 +70,9 @@ const OUTWARD_MODULES = [
   "src/features/crew-and-boats/calendar-sync/feed-trips.ts",
 ] as const;
 
-const ANCHOR = /\.from\(trips(?:WithDeleted)?\)|\.(?:inner|left)Join\(\s*trips(?:WithDeleted)?\b/;
+const ANCHOR = /\.(?:from|(?:inner|left)Join)\(\s*(?:\w+\()*trips(?:WithDeleted)?\b/g;
 const FILTERED = /notRehearsal\(trips(?:WithDeleted)?\)/;
-const ALLOW = "diveday:allow-rehearsal:";
+const INCLUDED = /includingRehearsals\(/;
 
 /**
  * Named predicates that carry the filter for a whole function's reads, so each
@@ -80,6 +81,7 @@ const ALLOW = "diveday:allow-rehearsal:";
  */
 const CARRIERS: Record<string, readonly string[]> = {
   "src/features/reports/reporting/store.ts": ["inWindow"],
+  "src/features/reports/season-scale.ts": ["seatIsLive"],
 };
 
 /** Definitions of `name` in `source` (`const name = and(` … `);`) that leave rehearsals in. */
@@ -87,7 +89,7 @@ function carriersWithoutFilter(source: string, name: string): number[] {
   const lines = source.split("\n");
   return lines.flatMap((line, index) => {
     if (!line.includes(`const ${name} = and(`)) return [];
-    const end = lines.findIndex((next, at) => at > index && /^\s*\);/.test(next));
+    const end = lines.findIndex((next, at) => at >= index && /\);\s*$/.test(next));
     return lines
       .slice(index, end + 1)
       .join("\n")
@@ -97,17 +99,19 @@ function carriersWithoutFilter(source: string, name: string): number[] {
   });
 }
 
-/** Reads of `trips` in `source` that carry neither the filter nor a reason. */
+/** Reads of `trips` in `source` that carry neither the filter nor `includingRehearsals()`. */
 function unguardedRehearsalReads(source: string, carriers: readonly string[] = []): number[] {
   const lines = source.split("\n");
-  const anchors = lines.flatMap((line, index) => (ANCHOR.test(line) ? [index] : []));
-  return anchors.flatMap((index, position) => {
-    // From a few lines above (a reason written over the join) to the next
-    // anchor, so one query is never covered by its neighbour's filter.
-    const end = Math.min(index + 60, anchors[position + 1] ?? lines.length);
-    const window = lines.slice(Math.max(0, index - 3), end).join("\n");
+  const anchors = [...source.matchAll(ANCHOR)].map((match) => ({
+    index: source.slice(0, match.index).split("\n").length - 1,
+    included: INCLUDED.test(match[0]),
+  }));
+  return anchors.flatMap(({ index, included }, position) => {
+    // To the next anchor, so one query is never covered by its neighbour's filter.
+    const end = Math.min(index + 60, anchors[position + 1]?.index ?? lines.length);
+    const window = lines.slice(index, end).join("\n");
     const carried = carriers.some((name) => new RegExp(`\\b${name}\\b`).test(window));
-    return FILTERED.test(window) || window.includes(ALLOW) || carried ? [] : [index + 1];
+    return FILTERED.test(window) || included || carried ? [] : [index + 1];
   });
 }
 
@@ -252,7 +256,7 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "the shop's bundle and a diver's bundle leave it out",
   },
   {
-    file: "src/db/export/index.ts",
+    file: "src/db/export/counts.ts",
     holds: "exportCountScope(db, shopId, specification(file), table)",
     why: "the settings page's counts apply the SQL rehearsal scope",
   },
@@ -313,6 +317,9 @@ const SENDERS: Record<string, string> = {
   "src/features/after-the-dive/recap/recap-send.store.ts":
     "the candidate scan carries `notRehearsal()`, so no email or text",
   "src/db/waivers/waiver-issue.ts": "a rehearsal's link is hand-over only, never texted or emailed",
+  "src/db/waivers/waiver-delivery.ts":
+    "sends only on the channel `waiver-issue.ts` chose, which for a rehearsal is hand-over",
+  "src/db/waivers/waiver-person-send.ts": NOT_ABOUT_A_DEPARTURE,
   "src/features/bookings/seat-confirmation-text.ts":
     "holds the text itself, before any send, for a rehearsal departure, a demo shop or a number a party's lead typed",
   "src/db/crew-and-boats/crew-notices.ts": "a rehearsal's crew news is never recorded",
@@ -320,7 +327,7 @@ const SENDERS: Record<string, string> = {
     "a reply answers a date request, which names no departure, so no rehearsal reaches it",
   "src/db/bookings/interest-offers.ts":
     "`offerSeats` offers nobody on a rehearsal, deal or not; the email is also held at the chokepoint",
-  "src/db/trips/blowouts/call.ts": HELD_AT_CHOKEPOINT,
+  "src/db/trips/blowouts/send.ts": HELD_AT_CHOKEPOINT,
   "src/db/trips/departure-call-texts.ts":
     "the texter of a rehearsal departure texts nobody (`isRehearsalTrip`)",
   "src/db/trips/back-on-notices.ts": "refuses a rehearsal departure (`notRehearsal`)",
@@ -356,6 +363,8 @@ const SENDERS: Record<string, string> = {
     "its tell reads the departure with `notRehearsal()`, so nobody is told",
   "src/db/trips/trip-rescheduled.ts":
     "its hold and its send read the departure with `notRehearsal()`, so no email or text",
+  "src/db/trips/trip-rescheduled-seat.ts":
+    "only `trip-rescheduled.ts` tells a seat, from a departure it read with `notRehearsal()`",
   "src/features/training/course-certified.ts":
     "its departure read carries `notRehearsal()`, so a practice run certifies nobody and tells nobody",
   "src/features/messages/sms-webhook/cancel-by-text.ts":

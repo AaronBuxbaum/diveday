@@ -5,6 +5,7 @@ import { EyebrowWayUp } from "@/components/EyebrowWayUp";
 import { placeholders } from "@/components/ui/by-place";
 import { sectionCardClass } from "@/components/ui/card";
 import { Bone, boneClass } from "@/components/ui/pending";
+import { RawImage } from "@/components/ui/RawImage";
 import { GREETING_TITLE_CLASS, PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import { bindTitleDash } from "@/lib/time/format";
 
@@ -70,8 +71,7 @@ function ResolvedShopPageHeader({
           {hasBrand ? (
             <div className="mb-5 flex items-start gap-3">
               {brand?.logoUrl ? (
-                // biome-ignore lint/performance/noImgElement: dynamic user-uploaded logo
-                <img
+                <RawImage
                   src={brand.logoUrl}
                   alt=""
                   className="size-14 shrink-0 rounded-inset border border-border bg-surface object-cover"

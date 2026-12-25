@@ -3,7 +3,7 @@ import { demoIllustration } from "../src/content/demo-illustrations";
 import { SEED_COURSE_ILLUSTRATIONS } from "../src/db/seed/course-illustrations";
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, READ_ONLY, test } from "./fixtures";
-import { settleCaptureFonts } from "./visual-harness";
+import { settleCaptureFonts } from "./visual-settle";
 
 /**
  * Read-only artwork review, outside the CI visual baseline. Do not install the

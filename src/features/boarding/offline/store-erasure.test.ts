@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+
+import { mapNonEmpty } from "@/lib/platform/non-empty-list";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -16,7 +19,12 @@ import {
   appendOfflineRollCall,
   syncOfflineManifest,
 } from "./queue";
-import { loadOfflineManifest, OFFLINE_ERASED_NAME, saveOfflineManifest } from "./storage";
+import {
+  loadOfflineManifest,
+  OFFLINE_ERASED_NAME,
+  persistEnvelope,
+  saveOfflineManifest,
+} from "./storage";
 
 const tripId = "11111111-1111-1111-1111-111111111111";
 const bookingId = "22222222-2222-2222-2222-222222222222";
@@ -252,7 +260,7 @@ describe("discarded offline roll-call notes", () => {
 
     const stalePayload = {
       ...epochPayload(12, 1, "88888888-8888-4888-8888-888888888888"),
-      manifests: payload.manifests.map((manifest) => ({
+      manifests: mapNonEmpty(payload.manifests, (manifest) => ({
         ...manifest,
         trip: { ...manifest.trip, title: "Pre-erasure copy with Nora Quinn" },
         divers: manifest.divers.map((diver) => ({ ...diver, fullName: "Nora Quinn" })),
@@ -276,7 +284,7 @@ describe("discarded offline roll-call notes", () => {
       ...payload,
       snapshotId: crypto.randomUUID(),
       erasureEpochToken: token(epoch, revision),
-      manifests: payload.manifests.map((manifest) => ({
+      manifests: mapNonEmpty(payload.manifests, (manifest) => ({
         ...manifest,
         divers: [
           { ...manifest.divers[0], bookingId, fullName: names[0] },
@@ -315,6 +323,28 @@ describe("discarded offline roll-call notes", () => {
     expect(refreshed.checklistEvents[0]?.note).toBe("Oxygen kit checked at the dock.");
   });
 
+  it("on a newer epoch, a seat missing from the fresh copy loses only a note DiveDay already has", async () => {
+    const token = (epoch: number, revision: number) => `${epoch}.${revision}.${"A".repeat(43)}`;
+    const saved = await saveOfflineManifest({ ...payload, erasureEpochToken: token(20, 1) });
+    const moved = (clientEventId: string, syncStatus: "applied" | "pending") =>
+      anOfflineRollCallEvent({
+        clientEventId,
+        tripId,
+        bookingId: "moved-to-another-boat",
+        note: "Last seen at the mooring line.",
+        syncStatus,
+      });
+    await persistEnvelope({
+      ...saved,
+      events: [moved("sent", "applied"), moved("waiting", "pending")],
+    });
+    const refreshed = await saveOfflineManifest({ ...payload, erasureEpochToken: token(21, 2) });
+    expect(refreshed.events.map((event) => [event.note, event.noteDisposition])).toEqual([
+      [null, "discarded_erasure_cutoff"],
+      ["Last seen at the mooring line.", undefined],
+    ]);
+  });
+
   it("mirrors the server's erased-name sentinel", () => {
     expect(OFFLINE_ERASED_NAME).toBe(ANONYMIZED_PERSON_NAME);
   });
@@ -324,7 +354,7 @@ describe("discarded offline roll-call notes", () => {
       ...payload,
       snapshotId: `${String(revision).padStart(8, "0")}-1111-4111-8111-111111111111`,
       erasureEpochToken: `4.${revision}.${"A".repeat(43)}`,
-      manifests: payload.manifests.map((manifest) => ({
+      manifests: mapNonEmpty(payload.manifests, (manifest) => ({
         ...manifest,
         trip: { ...manifest.trip, title },
       })),
@@ -358,7 +388,7 @@ describe("discarded offline roll-call notes", () => {
       ...old,
       snapshotId: "66666666-6666-4666-8666-666666666666",
       erasureEpochToken: `5.2.${"A".repeat(43)}`,
-      manifests: old.manifests.map((manifest) => ({
+      manifests: mapNonEmpty(old.manifests, (manifest) => ({
         ...manifest,
         divers: manifest.divers.map((diver) => ({ ...diver, fullName: OFFLINE_ERASED_NAME })),
       })),

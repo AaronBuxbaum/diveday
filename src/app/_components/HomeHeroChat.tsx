@@ -65,8 +65,6 @@ export function HomeHeroChat({ locale }: { locale: DiverLocale }) {
               readyBefore: t("marketing.home.chat.card.ready", { ready: 8 }),
               readyAfter: t("marketing.home.chat.card.ready", { ready: 9 }),
               needsYou: t("marketing.home.chat.card.needsYou"),
-              diver: "Tom Okafor",
-              avatar: face("/demo-divers/tom-okafor.webp"),
               unsigned: t("marketing.home.chat.card.unsigned"),
               nudge: t("marketing.home.chat.card.nudge"),
               sent: t("marketing.home.chat.card.sent"),
@@ -76,6 +74,7 @@ export function HomeHeroChat({ locale }: { locale: DiverLocale }) {
             replay: t("marketing.home.chat.replay"),
             note: t("marketing.home.chat.note"),
           }}
+          diver={{ name: "Tom Okafor", avatar: face("/demo-divers/tom-okafor.webp") }}
         />
       </figure>
     </MarketingHeroMotion>

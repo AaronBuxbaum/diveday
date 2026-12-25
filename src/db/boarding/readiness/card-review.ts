@@ -80,6 +80,7 @@ export async function reviewCard<K extends CardKind>(
     .limit(1);
   if (!existing) return { ok: false, reason: "not_found" };
 
+  const said = reviewNoteFor(input.reviewNote);
   const unsighted = rule.needsSighting(existing);
   const matched =
     unsighted && input.agencyChecked && rule.agencyPageSettlesClaim
@@ -97,8 +98,7 @@ export async function reviewCard<K extends CardKind>(
       .update(cards)
       .set({
         status: input.status,
-        reviewNote:
-          reviewNoteFor(input.reviewNote) ?? (rule.confirmKeepsNote ? existing.reviewNote : null), // mutation-ok: the left side is never an empty string
+        reviewNote: said === null && rule.confirmKeepsNote ? existing.reviewNote : said,
         reviewedAt: nowDate(),
         agencyCheckedAt: input.agencyChecked ? nowDate() : null,
         reviewedByPersonId,

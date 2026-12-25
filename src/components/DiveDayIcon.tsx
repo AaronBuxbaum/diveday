@@ -1,5 +1,3 @@
-// i18n-exempt-file: pure SVG artwork — every node is aria-hidden path data,
-// no words; a control that needs a name gets it from its own label.
 import type { ReactNode } from "react";
 import { keysOf } from "@/lib/platform/typed-record";
 

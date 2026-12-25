@@ -4,7 +4,7 @@ import type { listTripDives } from "@/db/trips/trips";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
 import { formatTime, formatTimeRange } from "@/lib/time/format";
-import type { ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
+import type { ExecutedDiveLog } from "./ExecutedDiveLog";
 
 type ExecutedDiveLogProps = ComponentProps<typeof ExecutedDiveLog>;
 
@@ -57,59 +57,6 @@ export function executedDiveSummary({
     dive: diveLabel,
     detail: parts.join(", "),
   });
-}
-
-/**
- * The dive log's words, resolved here and handed down: `ExecutedDiveLog` is a
- * Client Component (it shows a typed refusal beside the field that caused it),
- * and `staffTranslator` is server-side only.
- */
-export function executedDiveLabels(t: StaffTranslator, depthUnit: DepthUnit): ExecutedDiveLabels {
-  return {
-    heading: t("manifest.executedDive.heading"),
-    actualSite: t("manifest.executedDive.actualSite"),
-    unknown: t("manifest.executedDive.unknown"),
-    maxDepth: t("manifest.executedDive.maxDepth", { unit: depthUnit === "feet" ? "ft" : "m" }),
-    diveDate: t("manifest.executedDive.diveDate"),
-    changeDiveDate: t("manifest.executedDive.changeDiveDate"),
-    enteredAt: t("manifest.executedDive.enteredAt"),
-    exitedAt: t("manifest.executedDive.exitedAt"),
-    visibility: t("manifest.executedDive.visibility"),
-    current: t("manifest.executedDive.current"),
-    onMorningReport: t("manifest.executedDive.onMorningReport"),
-    observedSpecies: t("manifest.executedDive.observedSpecies"),
-    observedSpeciesHint: t("manifest.executedDive.observedSpeciesHint"),
-    // The client fills the name in as it is typed.
-    speciesAddTyped: t("manifest.executedDive.speciesAddTyped", { name: "{name}" }),
-    speciesPlaceholder: t("manifest.executedDive.speciesPlaceholder"),
-    planChangeReason: t("manifest.planChange.reasonLabel"),
-    planChangeReasonOptions: {
-      current: t("manifest.planChange.reason.current"),
-      weather: t("manifest.planChange.reason.weather"),
-      visibility: t("manifest.planChange.reason.visibility"),
-      crew_call: t("manifest.planChange.reason.crew_call"),
-    },
-    planChangeNote: t("manifest.planChange.noteLabel"),
-    planChangeNoteHint: t("manifest.planChange.noteHint"),
-    optional: t("manifest.executedDive.optional"),
-    save: t("manifest.executedDive.save"),
-    saved: t("manifest.executedDive.saved"),
-    refusals: {
-      times_transposed: t("manifest.executedDive.refusal.timesTransposed"),
-      depth_out_of_range: t("manifest.executedDive.refusal.depthOutOfRange"),
-      dive_number_out_of_range: t("manifest.executedDive.refusal.diveNumberOutOfRange"),
-      unknown_site: t("manifest.executedDive.refusal.unknownSite"),
-      unknown_trip: t("manifest.executedDive.refusal.unknownTrip"),
-      unknown_recorder: t("manifest.executedDive.refusal.unknownRecorder"),
-      invalid_time: t("manifest.executedDive.refusal.invalidTime"),
-      invalid: t("manifest.executedDive.refusal.invalid"),
-      wrong_dive: t("manifest.executedDive.refusal.wrongDive"),
-      plan_change_note_without_reason: t(
-        "manifest.executedDive.refusal.planChangeNoteWithoutReason",
-      ),
-      plan_change_note_too_long: t("manifest.executedDive.refusal.planChangeNoteTooLong"),
-    },
-  };
 }
 
 /**
@@ -171,8 +118,7 @@ function executedDivePlanned({
 
 /**
  * The dive log's inputs that come from the reads rather than the request: the plan with its
- * collapsed lines, what was recorded, the sites a crew may name, the species pickers, and the words
- * — resolved here because `ExecutedDiveLog` is a Client Component.
+ * collapsed lines, what was recorded, the sites a crew may name, and the species pickers.
  */
 export function executedDiveLogView({
   plannedDives,
@@ -206,7 +152,6 @@ export function executedDiveLogView({
     liveDiveSites: liveDiveSites.map((site) => ({ id: site.id, name: site.name })),
     catalogSpecies,
     speciesBySite,
-    labels: executedDiveLabels(t, depthUnit),
     timeZone,
     depthUnit,
   };

@@ -2,14 +2,13 @@ import { diverTranslator } from "../src/i18n/messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
-  createTrip,
   daysFromNow,
-  findTripOnBoard,
   openThreadStep,
   signInAsOwner,
   signOut,
 } from "./helpers";
 import { guestProfileHref, openRosterDetails, rosterRow } from "./roster-helpers";
+import { createTrip, findTripOnBoard } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const note = "Please identify the boat clearly at the dock.";

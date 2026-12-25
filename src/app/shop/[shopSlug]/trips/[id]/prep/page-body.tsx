@@ -16,9 +16,9 @@ import { meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { clockPhaseOf, phaseWhens } from "@/lib/trips/trip-clock";
 import { seatsOnSale } from "@/lib/trips/trips";
 import type { StaffPageBodyProps } from "../../../_components/declare-staff-page";
+import { phaseWhenTexts } from "../_components/phase-when-texts";
 import { TripHeader, tripFacts } from "../_components/TripHeader";
 import { TripPhaseStrip } from "../_components/TripPhaseStrip";
-import { phaseStripCopy } from "../_components/trip-clock-copy";
 import { tripHeaderDaySpan } from "../_components/trip-header-price";
 import { PrepBody } from "./_components/PrepBody";
 import { RentalTicketSheet } from "./_components/RentalTicketSheet";
@@ -145,7 +145,7 @@ export async function TripPrepPageBody({
           tripId={tripId}
           current={currentPhase}
           shown={null}
-          copy={phaseStripCopy(
+          whens={phaseWhenTexts(
             t,
             phaseWhens({
               ...clockInput,
@@ -154,6 +154,7 @@ export async function TripPrepPageBody({
             }),
             { locale, timeZone: shop.timezone },
           )}
+          t={t}
         />
         <h2 className={SECTION_TITLE_CLASS}>{t("trips.clock.gear")}</h2>
       </div>

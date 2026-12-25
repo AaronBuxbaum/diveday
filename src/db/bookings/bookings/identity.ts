@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -14,16 +14,13 @@ import {
   includingRemoved,
   lostItems,
   notificationSendQueue,
-  people,
   peopleWithRemoved,
   trips,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import {
-  type SendRescheduleNoticesOptions,
-  sendMissedRescheduleNotice,
-} from "@/db/trips/trip-rescheduled";
+import { sendMissedRescheduleNotice } from "@/db/trips/trip-rescheduled";
+import type { SendRescheduleNoticesOptions } from "@/db/trips/trip-rescheduled-seat";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -35,7 +32,7 @@ import {
 } from "@/lib/bookings/held-seat";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { toEmailOrNull } from "@/lib/people/email";
-import { firstRow } from "@/lib/platform/must-exist";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -276,6 +273,290 @@ export async function sameNameHeldSeats(
   return result;
 }
 
+type SplitRefusal =
+  | "not_held"
+  | "medical_hold"
+  | "date_of_birth_required"
+  | "age_unstated"
+  | "held_contact_conflict"
+  | "departure_closed";
+type Split =
+  | { refused: SplitRefusal }
+  | {
+      refused: null;
+      tripId: string;
+      matchedPersonId: string;
+      personId: string;
+      seats: Array<{ bookingId: string; tripId: string }>;
+    };
+
+async function lockHeldSeat(tx: DbExecutor, input: SplitBookingIdentityInput) {
+  const [booking] = await lockSeatRows(
+    tx
+      .select({
+        tripId: bookings.tripId,
+        personId: bookings.personId,
+        bookedAs: bookings.identityBookedAs,
+        heldContactName: bookings.heldEmergencyContactName,
+        heldContactPhone: bookings.heldEmergencyContactPhone,
+        tripStatus: tripsWithDeleted.status,
+        tripDeletedAt: tripsWithDeleted.deletedAt,
+        endsAt: tripsWithDeleted.endsAt,
+      })
+      .from(bookings)
+      .innerJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+      )
+      .where(
+        and(
+          eq(bookings.id, input.bookingId),
+          eq(bookings.shopId, input.shopId),
+          isNotNull(bookings.identityUnconfirmedAt),
+          seatNotCancelled,
+        ),
+      ),
+    { of: bookings },
+  );
+  return booking;
+}
+
+type HeldSeat = NonNullable<Awaited<ReturnType<typeof lockHeldSeat>>>;
+
+// Same-name seats on a live departure that the form named and are still movable.
+async function lockSameNameSeats(
+  tx: DbExecutor,
+  input: SplitBookingIdentityInput,
+  booking: HeldSeat,
+  now: Date,
+) {
+  const requested = new Set(input.sameNameSeatIds ?? []);
+  requested.delete(input.bookingId);
+  const candidates =
+    requested.size > 0 && booking.bookedAs
+      ? await lockSeatRows(
+          tx
+            .select({
+              bookingId: bookings.id,
+              tripId: bookings.tripId,
+              endsAt: tripsWithDeleted.endsAt,
+              heldContactName: bookings.heldEmergencyContactName,
+              heldContactPhone: bookings.heldEmergencyContactPhone,
+            })
+            .from(bookings)
+            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+            .where(
+              and(
+                eq(bookings.shopId, input.shopId),
+                eq(bookings.personId, booking.personId),
+                ne(bookings.id, input.bookingId),
+                isNotNull(bookings.identityUnconfirmedAt),
+                seatNotCancelled,
+                sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${booking.bookedAs}))`,
+                eq(tripsWithDeleted.shopId, input.shopId),
+                eq(tripsWithDeleted.status, "scheduled"),
+                isNull(tripsWithDeleted.deletedAt),
+              ),
+            ),
+          { of: bookings },
+        )
+      : [];
+  return movableSameNameSeats(
+    booking.tripId,
+    candidates.filter((seat) => !hasReturned(seat.endsAt, now)),
+  ).filter((seat) => requested.has(seat.bookingId));
+}
+
+// A date is required here: age and guardian rules fail open without one (H-20260724-certification-levels-agency-rules).
+async function undatedSplitRefusal(
+  tx: DbExecutor,
+  input: SplitBookingIdentityInput,
+  tripIds: string[],
+): Promise<SplitRefusal | null> {
+  const gated = await tx
+    .select({ minimumAge: courses.minimumAge })
+    .from(trips)
+    .innerJoin(courses, eq(courses.id, trips.courseId))
+    .where(
+      and(
+        inArray(trips.id, tripIds),
+        eq(trips.shopId, input.shopId),
+        eq(courses.shopId, input.shopId),
+        isNotNull(courses.minimumAge),
+      ),
+    )
+    .limit(1);
+  if (gated.length > 0) return "date_of_birth_required";
+  // Anywhere else, a blank date is an adult only by the staffer's word
+  // (H-20261007-held-seat-split-into): it is what the guardian rule will read.
+  return input.adultAttested ? null : "age_unstated";
+}
+
+// An unanswered referral refuses (superseding would lift the hold); live releases are locked first.
+async function medicalHoldStands(
+  tx: DbExecutor,
+  shopId: string,
+  seatIds: string[],
+): Promise<boolean> {
+  const live = await tx
+    .select(WAIVER_STATE_COLUMNS)
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        inArray(waiverRecords.bookingId, seatIds),
+        isNull(waiverRecords.supersededAt),
+      ),
+    )
+    .for("update");
+  return live.some((row) => row.status === "medical_review" && !row.medicalClearedAt);
+}
+
+async function moveSeatsToPerson(
+  tx: DbExecutor,
+  input: SplitBookingIdentityInput,
+  move: { seatIds: string[]; fromPersonId: string; toPersonId: string; now: Date },
+): Promise<void> {
+  const { seatIds, fromPersonId, toPersonId, now } = move;
+  await partFromEarlierParty(tx, input.shopId, seatIds);
+  await tx
+    .update(bookings)
+    .set({
+      personId: toPersonId,
+      // A queued offline arrival saved before this was about another
+      // person.
+      seatReopenedAt: now,
+      identityUnconfirmedAt: null,
+      identityBookedAs: null,
+      // The held-seat reason stays behind; `turnedAwayAt` travels.
+      turnedAwayReason: null,
+      heldEmergencyContactName: null,
+      heldEmergencyContactPhone: null,
+    })
+    .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
+
+  // Any link or release on these seats may be the matched diver's: each
+  // seat asks for its own. The token goes too, so a link already sent is
+  // dead.
+  await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
+  // Unsigned links follow the seat; nothing on them is sealed. Only what is
+  // filed under the matched diver: a placeholder's (`claimSeat`) stays put.
+  const movedLinks = await moveUnsignedWaiverLinks(tx, {
+    shopId: input.shopId,
+    bookingIds: seatIds,
+    fromPersonId,
+    toPersonId,
+    actorPersonId: input.actorPersonId,
+    now,
+  });
+  // What was typed on them belongs to whoever typed it, never the matched
+  // diver (security review M1): every door's draft goes.
+  await clearWaiverDrafts(
+    tx,
+    input.shopId,
+    movedLinks.map((row) => row.id),
+  );
+
+  for (const bookingId of seatIds) {
+    await revokeBookingCapabilities(tx, { shopId: input.shopId, bookingId, now });
+  }
+  await tx
+    .delete(notificationSendQueue)
+    .where(
+      and(
+        eq(notificationSendQueue.shopId, input.shopId),
+        inArray(notificationSendQueue.bookingId, seatIds),
+        eq(notificationSendQueue.status, "queued"),
+      ),
+    );
+  // A found item copies its owner from the seat; it follows the seat.
+  await tx
+    .update(lostItems)
+    // Told means told to the diver the item named: for the new diver it is not
+    // yet, so Tell must work again (review B1).
+    .set({ personId: toPersonId, toldAt: null, toldChannel: null, updatedAt: nowDate() })
+    .where(
+      and(
+        eq(lostItems.shopId, input.shopId),
+        inArray(lostItems.bookingId, seatIds),
+        sql`${lostItems.personId} is distinct from ${toPersonId}`,
+      ),
+    );
+}
+
+async function splitHeldSeat(
+  tx: DbExecutor,
+  input: SplitBookingIdentityInput,
+  typed: {
+    fullName: string;
+    dateOfBirth: string | null;
+    email: ReturnType<typeof toEmailOrNull>;
+  },
+): Promise<Split> {
+  const { fullName, dateOfBirth, email } = typed;
+  const now = nowDate();
+  const booking = await lockHeldSeat(tx, input);
+  if (!booking) return { refused: "not_held" };
+  // Only a seat on a departure still to come (security review Y4).
+  if (
+    booking.tripDeletedAt ||
+    booking.tripStatus !== "scheduled" ||
+    hasReturned(booking.endsAt, now)
+  ) {
+    return { refused: "departure_closed" };
+  }
+  const siblings = await lockSameNameSeats(tx, input, booking, now);
+  const seats = [{ bookingId: input.bookingId, tripId: booking.tripId }, ...siblings];
+  const seatIds = seats.map((seat) => seat.bookingId);
+
+  // Two different held contacts are a question for the desk (dive-domain review H4).
+  const heldContact = movingHeldContact([booking, ...siblings]);
+  if (heldContact === "conflict") return { refused: "held_contact_conflict" };
+
+  if (!dateOfBirth) {
+    const refused = await undatedSplitRefusal(
+      tx,
+      input,
+      seats.map((seat) => seat.tripId),
+    );
+    if (refused) return { refused };
+  }
+  if (await medicalHoldStands(tx, input.shopId, seatIds)) return { refused: "medical_hold" };
+
+  const person = await createPerson(tx, {
+    shopId: input.shopId,
+    fullName,
+    email,
+    phone: await storedPhone(tx, input.shopId, input.phone?.trim() || null),
+    origin: "identity_split",
+    fields: {
+      dateOfBirth,
+      ...(dateOfBirth
+        ? {}
+        : { adultAttestedAt: now, adultAttestedByPersonId: input.actorPersonId }),
+      // The contact the desk recorded for the person on this seat while
+      // it was held is theirs: it goes onto their record.
+      emergencyContactName: orNull(heldContact?.name),
+      emergencyContactPhone: orNull(heldContact?.phone),
+    },
+  });
+  await moveSeatsToPerson(tx, input, {
+    seatIds,
+    fromPersonId: booking.personId,
+    toPersonId: person.id,
+    now,
+  });
+  // Staff notes stay filed under the matched person: a note was written while the seat read as theirs, and may
+  // be about them, so it is theirs to keep, export and erase.
+  return {
+    refused: null,
+    tripId: booking.tripId,
+    matchedPersonId: booking.personId,
+    personId: person.id,
+    seats,
+  };
+}
+
 /**
  * "Not the same person" (H-20260724-one-person-per-email): the seat becomes a new diver with only what the staffer
  * typed (a date or "18 or older", H-20261007-held-seat-split-into; an address no live record holds). With
@@ -283,7 +564,6 @@ export async function sameNameHeldSeats(
  * signed releases stay with the matched person and are superseded; a medical hold refuses (`medical_hold`). Orders
  * stay; every bearer link is revoked; a cancelled seat is refused. Two trail lines, as `confirmBookingIdentity`.
  */
-// length-ok: over the limit when the rule was set
 export async function splitBookingIdentity(
   db: AppDb,
   input: SplitBookingIdentityInput,
@@ -296,255 +576,13 @@ export async function splitBookingIdentity(
     return { ok: false, reason: "date_of_birth_invalid" };
   }
   const email = toEmailOrNull(input.email);
-  type Refusal =
-    | "not_held"
-    | "medical_hold"
-    | "date_of_birth_required"
-    | "age_unstated"
-    | "email_in_use"
-    | "held_contact_conflict"
-    | "departure_closed";
-  type Split =
-    | { refused: Refusal }
-    | {
-        refused: null;
-        tripId: string;
-        matchedPersonId: string;
-        personId: string;
-        seats: Array<{ bookingId: string; tripId: string }>;
-      };
   let split: Split;
   try {
-    split = await db.transaction(async (tx): Promise<Split> => {
-      const now = nowDate();
-      const [booking] = await lockSeatRows(
-        tx
-          .select({
-            tripId: bookings.tripId,
-            personId: bookings.personId,
-            bookedAs: bookings.identityBookedAs,
-            heldContactName: bookings.heldEmergencyContactName,
-            heldContactPhone: bookings.heldEmergencyContactPhone,
-            tripStatus: tripsWithDeleted.status,
-            tripDeletedAt: tripsWithDeleted.deletedAt,
-            endsAt: tripsWithDeleted.endsAt,
-          })
-          .from(bookings)
-          .innerJoin(
-            includingDeleted(tripsWithDeleted),
-            and(
-              eq(tripsWithDeleted.id, bookings.tripId),
-              eq(tripsWithDeleted.shopId, bookings.shopId),
-            ),
-          )
-          .where(
-            and(
-              eq(bookings.id, input.bookingId),
-              eq(bookings.shopId, input.shopId),
-              isNotNull(bookings.identityUnconfirmedAt),
-              seatNotCancelled,
-            ),
-          ),
-        { of: bookings },
-      );
-      if (!booking) return { refused: "not_held" as const };
-      // Only a seat on a departure still to come (security review Y4).
-      if (
-        booking.tripDeletedAt ||
-        booking.tripStatus !== "scheduled" ||
-        hasReturned(booking.endsAt, now)
-      ) {
-        return { refused: "departure_closed" as const };
-      }
-
-      // Same-name seats on a live departure that the form named and are still movable.
-      const requested = new Set(input.sameNameSeatIds ?? []);
-      requested.delete(input.bookingId);
-      const candidates =
-        requested.size > 0 && booking.bookedAs
-          ? await lockSeatRows(
-              tx
-                .select({
-                  bookingId: bookings.id,
-                  tripId: bookings.tripId,
-                  endsAt: tripsWithDeleted.endsAt,
-                  heldContactName: bookings.heldEmergencyContactName,
-                  heldContactPhone: bookings.heldEmergencyContactPhone,
-                })
-                .from(bookings)
-                .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-                .where(
-                  and(
-                    eq(bookings.shopId, input.shopId),
-                    eq(bookings.personId, booking.personId),
-                    ne(bookings.id, input.bookingId),
-                    isNotNull(bookings.identityUnconfirmedAt),
-                    seatNotCancelled,
-                    sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${booking.bookedAs}))`,
-                    eq(tripsWithDeleted.shopId, input.shopId),
-                    eq(tripsWithDeleted.status, "scheduled"),
-                    isNull(tripsWithDeleted.deletedAt),
-                  ),
-                ),
-              { of: bookings },
-            )
-          : [];
-      const siblings = movableSameNameSeats(
-        booking.tripId,
-        candidates.filter((seat) => !hasReturned(seat.endsAt, now)),
-      ).filter((seat) => requested.has(seat.bookingId));
-      const seats = [{ bookingId: input.bookingId, tripId: booking.tripId }, ...siblings];
-      const seatIds = seats.map((seat) => seat.bookingId);
-
-      // Two different held contacts are a question for the desk (dive-domain review H4).
-      const heldContact = movingHeldContact([booking, ...siblings]);
-      if (heldContact === "conflict") return { refused: "held_contact_conflict" as const };
-
-      // A date is required here: age and guardian rules fail open without one (H-20260724-certification-levels-agency-rules).
-      if (!dateOfBirth) {
-        const gated = await tx
-          .select({ minimumAge: courses.minimumAge })
-          .from(trips)
-          .innerJoin(courses, eq(courses.id, trips.courseId))
-          .where(
-            and(
-              inArray(
-                trips.id,
-                seats.map((seat) => seat.tripId),
-              ),
-              eq(trips.shopId, input.shopId),
-              eq(courses.shopId, input.shopId),
-              isNotNull(courses.minimumAge),
-            ),
-          )
-          .limit(1);
-        if (gated.length > 0) return { refused: "date_of_birth_required" as const };
-        // Anywhere else, a blank date is an adult only by the staffer's word
-        // (H-20261007-held-seat-split-into): it is what the guardian rule will read.
-        if (!input.adultAttested) return { refused: "age_unstated" as const };
-      }
-
-      // An unanswered referral refuses (superseding would lift the hold); live releases are locked first.
-      const live = await tx
-        .select(WAIVER_STATE_COLUMNS)
-        .from(waiverRecords)
-        .where(
-          and(
-            eq(waiverRecords.shopId, input.shopId),
-            inArray(waiverRecords.bookingId, seatIds),
-            isNull(waiverRecords.supersededAt),
-          ),
-        )
-        .for("update");
-      if (live.some((row) => row.status === "medical_review" && !row.medicalClearedAt)) {
-        return { refused: "medical_hold" as const };
-      }
-
-      // An address another live record holds stays with it: the shared inbox is
-      // usually exactly that, and `people_shop_email_unique` would refuse it.
-      if (email) {
-        const [taken] = await tx
-          .select({ id: people.id })
-          .from(people)
-          .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
-          .limit(1);
-        if (taken) return { refused: "email_in_use" as const };
-      }
-
-      const person = await createPerson(tx, {
-        shopId: input.shopId,
-        fullName,
-        email,
-        phone: await storedPhone(tx, input.shopId, input.phone?.trim() || null),
-        origin: "identity_split",
-        fields: {
-          dateOfBirth,
-          ...(dateOfBirth
-            ? {}
-            : { adultAttestedAt: now, adultAttestedByPersonId: input.actorPersonId }),
-          // The contact the desk recorded for the person on this seat while
-          // it was held is theirs: it goes onto their record.
-          emergencyContactName: heldContact?.name ?? null,
-          emergencyContactPhone: heldContact?.phone ?? null,
-        },
-      });
-      await partFromEarlierParty(tx, input.shopId, seatIds);
-      await tx
-        .update(bookings)
-        .set({
-          personId: person.id,
-          // A queued offline arrival saved before this was about another
-          // person.
-          seatReopenedAt: now,
-          identityUnconfirmedAt: null,
-          identityBookedAs: null,
-          // The held-seat reason stays behind; `turnedAwayAt` travels.
-          turnedAwayReason: null,
-          heldEmergencyContactName: null,
-          heldEmergencyContactPhone: null,
-        })
-        .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
-
-      // Any link or release on these seats may be the matched diver's: each
-      // seat asks for its own. The token goes too, so a link already sent is
-      // dead.
-      await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
-      // Unsigned links follow the seat; nothing on them is sealed. Only what is
-      // filed under the matched diver: a placeholder's (`claimSeat`) stays put.
-      const movedLinks = await moveUnsignedWaiverLinks(tx, {
-        shopId: input.shopId,
-        bookingIds: seatIds,
-        fromPersonId: booking.personId,
-        toPersonId: person.id,
-        actorPersonId: input.actorPersonId,
-        now,
-      });
-      // What was typed on them belongs to whoever typed it, never the matched
-      // diver (security review M1): every door's draft goes.
-      await clearWaiverDrafts(
-        tx,
-        input.shopId,
-        movedLinks.map((row) => row.id),
-      );
-
-      for (const bookingId of seatIds) {
-        await revokeBookingCapabilities(tx, { shopId: input.shopId, bookingId, now });
-      }
-      await tx
-        .delete(notificationSendQueue)
-        .where(
-          and(
-            eq(notificationSendQueue.shopId, input.shopId),
-            inArray(notificationSendQueue.bookingId, seatIds),
-            eq(notificationSendQueue.status, "queued"),
-          ),
-        );
-      // A found item copies its owner from the seat; it follows the seat.
-      await tx
-        .update(lostItems)
-        // Told means told to the diver the item named: for the new diver it is not
-        // yet, so Tell must work again (review B1).
-        .set({ personId: person.id, toldAt: null, toldChannel: null, updatedAt: nowDate() })
-        .where(
-          and(
-            eq(lostItems.shopId, input.shopId),
-            inArray(lostItems.bookingId, seatIds),
-            sql`${lostItems.personId} is distinct from ${person.id}`,
-          ),
-        );
-      // Staff notes stay filed under the matched person: a note was written while the seat read as theirs, and may
-      // be about them, so it is theirs to keep, export and erase.
-      return {
-        refused: null,
-        tripId: booking.tripId,
-        matchedPersonId: booking.personId,
-        personId: person.id,
-        seats,
-      };
-    });
+    split = await db.transaction((tx) =>
+      splitHeldSeat(tx, input, { fullName, dateOfBirth, email }),
+    );
   } catch (error) {
-    // Two splits racing for the same address: the loser is told it is taken,
-    // the same as if it had lost the read above.
+    // An address another live record holds stays with it: usually the shared inbox.
     if (violatesUniqueIndex(error, "people_shop_email_unique"))
       return { ok: false, reason: "email_in_use" };
     throw error;

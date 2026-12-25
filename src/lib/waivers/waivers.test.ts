@@ -4,7 +4,9 @@ import type { GuardianSigner } from "@/lib/people/guardian";
 import { nowMs } from "@/lib/time/clock";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RSTC_QUESTIONNAIRE } from "./medical";
+import { medicalWaiverMark } from "./medical-mark";
 import { localTypedConsentProvider, namesakeAttestationProvider } from "./signatures";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
 import {
   DEFAULT_WAIVER_BODY,
   effectiveReleaseForRiderSeat,
@@ -13,12 +15,9 @@ import {
   isCompletedWaiverCurrent,
   isSampleRelease,
   isUnresolvedMedicalHold,
-  medicalWaiverMark,
   needsMedicalReview,
   releaseLapsedForBooking,
-  shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 import { clear, completedWaiver, SIGN_NOW } from "./waivers.test-support";
 

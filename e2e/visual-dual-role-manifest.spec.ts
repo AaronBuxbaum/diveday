@@ -2,17 +2,12 @@
 
 import { staffSoulsOnBoardLine } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { personPanel } from "./deck-helpers";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { personPanel } from "./helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  capturePrint,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, capturePrint, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 test.use(VISUAL_STEP_BOUNDS);

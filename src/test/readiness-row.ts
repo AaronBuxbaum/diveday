@@ -1,6 +1,6 @@
 import type { ReadinessByBooking } from "@/app/shop/[shopSlug]/trips/[id]/_components/types";
 import { unavailableReadiness } from "@/lib/boarding/readiness";
-import { seatWaiverStanding } from "@/lib/waivers/waivers";
+import { seatWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { aPerson } from "@/test/diver-profile";
 import { aBooking } from "@/test/roster";
 import { aTripRequirement } from "@/test/trip-requirement";

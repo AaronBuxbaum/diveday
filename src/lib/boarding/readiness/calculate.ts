@@ -23,7 +23,8 @@ import {
   type TrainingDiveReach,
 } from "@/lib/training/training-mark";
 import { NO_REQUIREMENT } from "@/lib/waivers/requirement";
-import { type ReleaseLapse, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
+import type { ReleaseLapse, WaiverStateFields } from "@/lib/waivers/waivers";
 import type { CertificationInTraining, ReadinessBlocker, ReadinessResult } from "./blockers";
 import type { SiteCertRequirement } from "./requirements";
 import { standing } from "./standing";
@@ -130,8 +131,7 @@ export function unavailableReadiness(): ReadinessResult {
  * human-readable blocker; only explicit evidence can produce `ready`.
  */
 export function calculateReadiness(input: ReadinessInput): ReadinessResult {
-  // mutation-ok: a Date is always truthy, so ?? and || pick the same side
-  const now = input.now ?? nowDate();
+  const { now = nowDate(), trainingDiveReach = "site" } = input;
   const blockers: ReadinessBlocker[] = [];
 
   // Ahead of the trip's requirements, configured or not: unconfirmed identity never boards on another
@@ -245,8 +245,7 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
         input.requirement,
         input.siteRequirement,
         input.trainingDive,
-        // mutation-ok: the reach is the word site or default, never falsy, so ?? and || agree
-        input.trainingDiveReach ?? "site",
+        trainingDiveReach,
       )
     : NO_REQUIREMENT;
 
@@ -267,10 +266,11 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
   );
 
   if (input.requirement.requiresPayment && !(input.statedFree && !isDiver(input.participantType))) {
-    // mutation-ok: a payment status is a non-empty word, so ?? and || agree
-    const status = input.paymentStatus ?? "unpaid";
-    if (!PAYMENT_CLEARED.has(status) || input.paidOnlyExtras) {
-      blockers.push({ code: status === "refunded" ? "payment_refunded" : "payment_due" });
+    const cleared = input.paymentStatus && PAYMENT_CLEARED.has(input.paymentStatus);
+    if (!cleared || input.paidOnlyExtras) {
+      blockers.push({
+        code: input.paymentStatus === "refunded" ? "payment_refunded" : "payment_due",
+      });
     }
   }
   // Through the strictness table (`src/lib/boarding/findings.ts`), which fails closed.

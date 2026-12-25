@@ -6,19 +6,20 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn, installExtensionStandInNow } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openDiverFileGroup, openPaperWaiverForm, openTripFromBoard, openTripTab } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
 import { seedFacts } from "./shop-facts";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
 import { openDiverProfile } from "./visual-diver-record";
 import {
   capture,
   captureFolded,
   installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
   staffCopy,
   VIEWPORTS,
-  VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
@@ -147,14 +148,16 @@ for (const scheme of ["light", "dark"] as const) {
 
       // The Deleted view's own chrome: the demo shop deletes nobody.
       test(`the deleted-divers view renders true to the design (${scheme})`, async ({ page }) => {
-        // biome-ignore lint/plugin/visualFilter: the deleted-divers view is its own state, reached only through this filter
-        await page.goto("/shop/blue-mantis/divers?filter=removed");
-        await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
-        await page.getByRole("link", { name: "Deleted", exact: true }).waitFor();
+        await page.goto("/shop/blue-mantis/divers");
         const search = page.getByRole("searchbox", {
           name: staff("divers.list.searchDiversLabel"),
         });
         await expect(search).toBeFocused();
+        await page.getByRole("link", { name: "Deleted", exact: true }).click();
+        await page.waitForURL(/filter=removed/);
+        await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
+        await page.getByText(staff("divers.list.removedNote")).waitFor();
+        await search.focus();
         await capture(page, "divers-removed", scheme, {
           beforeShot: async () => expect(search).toBeFocused(),
         });

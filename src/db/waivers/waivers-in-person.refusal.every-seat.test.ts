@@ -4,7 +4,7 @@ import { getTripManifest } from "@/db/boarding/manifests/build";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
-import { medicalWarningDays } from "@/lib/waivers/waivers";
+import { medicalWarningDays } from "@/lib/waivers/medical-mark";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking } from "@/test/rows";
 import {

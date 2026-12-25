@@ -1,5 +1,4 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { ShopExportContext } from ".";
 import { CREW_ROLL_CALL_CSV } from "./crew-roll-call";
 import { BUDDY_PAIRS_CSV, ROLL_CALL_EVENTS_CSV } from "./shared-boarding-files";
 import { BOOKING_ARRIVAL_EVENTS_CSV } from "./shared-booking-files";
@@ -38,6 +37,7 @@ import {
 } from "./shared-review-files";
 import { BOOKING_FILES } from "./shop-booking-files";
 import { CATALOG_FILES, DIVE_SITE_FILES } from "./shop-catalog-files";
+import type { ShopExportContext } from "./shop-context";
 import { CREW_FILES } from "./shop-crew-files";
 import { SIGNED_FORM_FILES } from "./shop-form-files";
 import { INCIDENT_FILES } from "./shop-incident-files";
@@ -526,7 +526,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.code,
         // The names the line's sentence needs, as JSON. Not a rendered
         // sentence: picking words is the reader's job and needs a locale
-        // this layer deliberately does not have (`.claude/rules/domain.md`),
+        // this layer deliberately does not have (`.claude/rules/db.md`),
         // and a code plus its names is the more useful thing to hand a
         // spreadsheet anyway.
         JSON.stringify(row.params),

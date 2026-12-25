@@ -1,9 +1,6 @@
 import { heldOfflineRollCallIds, offlineEventInCopy } from "./offline-manifest-events";
-import type {
-  OfflineManifestSnapshot,
-  OfflineRollCallEvent,
-  OfflineRollCallResult,
-} from "./offline-manifests";
+import type { OfflineRollCallResult } from "./offline-manifest-latest-records";
+import type { OfflineManifestSnapshot, OfflineRollCallEvent } from "./offline-manifests";
 import {
   causalScopeAllowsObservation,
   clientRollCallEvidenceId,
@@ -15,6 +12,7 @@ import {
 import { carriedMissing, type DayMark, standingByDay } from "./roll-call-days";
 
 type Subject = { bookingId: string } | { crewPersonId: string };
+type Evidence = RollCallCausalContext["evidence"][number];
 type Checkpoint = OfflineManifestSnapshot["manifests"][number]["checkpoint"];
 
 /** Read the rendered snapshot and queued evidence; no transport or wall clock orders it. */
@@ -43,7 +41,8 @@ function contextAt(
       ? manifest?.divers.find((item) => item.bookingId === subject.bookingId)
       : manifest?.crew.find((item) => item.id === subject.crewPersonId);
   const savedContext = row?.rollCallContext;
-  const multiDay = (snapshot.rollCallDayBoundaries?.length ?? 0) > 0;
+  const undatedDay = snapshot.rollCallDayBoundaries?.length ? -1 : 0;
+  const queuedDay = (event: OfflineRollCallEvent) => event.meetingDay ?? undatedDay;
   const meetingDay =
     snapshot.selectedRollCallMeetingDay ??
     savedContext?.meetingDay ??
@@ -64,8 +63,7 @@ function contextAt(
         sameSubject(event) &&
         event.checkpoint === checkpoint &&
         refused(event) &&
-        ((event.meetingDay ?? (multiDay ? -1 : 0)) === meetingDay ||
-          (event.meetingDay ?? (multiDay ? -1 : 0)) === -1),
+        [meetingDay, -1].includes(queuedDay(event)),
     );
   const local = events.filter(
     (event) =>
@@ -99,7 +97,7 @@ function contextAt(
       recordedByName: "",
       occurredAt: event.storedOccurredAt ?? event.occurredAt,
       note: event.note ?? null,
-      meetingDay: event.meetingDay ?? (multiDay ? -1 : 0),
+      meetingDay: queuedDay(event),
       observedEvidenceIds: refused(event) ? undefined : event.observedEvidenceIds,
       reconcilesEvidence: event.reconcilesEvidence,
       retracts: event.retractsClientEventId
@@ -111,13 +109,10 @@ function contextAt(
     all
       .filter(
         (item) =>
-          item.meetingDay === meetingDay ||
-          ((item.meetingDay ?? -1) < 0 && item.status === "cleared") ||
-          (!includeCarried && (item.meetingDay ?? -1) < 0) ||
-          (includeCarried &&
-            checkpoint !== "departure" &&
-            item.status === "not_boarded" &&
-            (item.meetingDay ?? -1) < meetingDay),
+          item.meetingDay <= meetingDay &&
+          (item.meetingDay === meetingDay ||
+            (item.meetingDay < 0 && (item.status === "cleared" || !includeCarried)) ||
+            (includeCarried && checkpoint !== "departure" && item.status === "not_boarded")),
       )
       .map((item) => item.id),
   );
@@ -134,8 +129,8 @@ function contextAt(
           return (
             !target ||
             causalScopeAllowsObservation(
-              item.meetingDay ?? -1,
-              target.meetingDay ?? -1,
+              item.meetingDay,
+              target.meetingDay,
               target.status,
               checkpoint,
               item.reconcilesEvidence,
@@ -183,7 +178,6 @@ function excludeQualifiedReturns(
   const missingDays = new Set(
     evidence.flatMap((item) =>
       item.status === "not_boarded" &&
-      item.meetingDay !== undefined &&
       Number.isInteger(item.meetingDay) &&
       item.meetingDay >= 0 &&
       item.meetingDay < meetingDay &&
@@ -275,7 +269,11 @@ export function causalOfflineResult(
   // Reuse the validated full graph; frontier statuses alone discard exact
   // targets and make a genuine undo look like an unknown withdrawal.
   const { context, projection } = contextAt(snapshot, events, subject, checkpoint, true);
-  if (!projection.status || projection.status === "cleared") {
+  const item = context.evidence.find(
+    (evidence): evidence is Evidence & { status: "boarded" | "not_boarded" } =>
+      evidence.status !== "cleared" && evidence.status === projection.status,
+  );
+  if (!item) {
     if (checkpoint !== "departure") {
       const dock = causalOfflineResult(snapshot, events, subject, "departure");
       if (dock?.state === "not_boarded" && !dock.evidenceConflict)
@@ -283,8 +281,6 @@ export function causalOfflineResult(
     }
     return undefined;
   }
-  const item = context.evidence.find((evidence) => evidence.status === projection.status);
-  if (!item) return undefined;
   const local = events.find((event) => clientRollCallEvidenceId(event.clientEventId) === item.id);
   const held = heldOfflineRollCallIds(events);
   const refused = (event: OfflineRollCallEvent) =>
@@ -299,7 +295,7 @@ export function causalOfflineResult(
         event.retractsClientEventId === local.clientEventId,
     );
   return {
-    state: projection.status,
+    state: item.status,
     occurredAt: item.occurredAt,
     recordedByName: item.recordedByName,
     note: item.note,
