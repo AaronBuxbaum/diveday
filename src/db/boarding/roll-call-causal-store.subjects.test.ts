@@ -124,6 +124,19 @@ describe.each(["seat", "crew"] as const)("a %s's stale offline mark", (kind) => 
     expect(projection.rows).toEqual([]);
   });
 
+  it("is found though it names no meeting day", async () => {
+    const { db, staleOffline, live } = await fixture(kind);
+    const liveMark = await live();
+    const stale = await staleOffline();
+    if (!liveMark || !stale) throw new Error("marks missing");
+    await db
+      .update(rollCallEventsBothSubjects)
+      .set({ meetingDay: null })
+      .where(eq(rollCallEventsBothSubjects.id, stale.id));
+    const projection = await rollCallProjectionForDb(db, [{ event: liveMark, day: 0 }]);
+    expect(projection.recount.size).toBe(1);
+  });
+
   it("stops asking for a recount once a later live mark names the current generation", async () => {
     const { db, staleOffline, verifiedLive } = await fixture(kind);
     const stale = await staleOffline();

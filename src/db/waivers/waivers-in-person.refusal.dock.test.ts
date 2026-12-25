@@ -1,7 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { waiverRecords } from "@/db/schema";
+import { waiverRecords, waiverTemplates } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { insertBooking } from "@/test/rows";
@@ -181,6 +181,41 @@ describe("paper over a refusal, as the dock sees it", () => {
       );
       expect(row.overriddenRefusal).toBeTruthy();
     }
+  });
+
+  it("asks for a fresh signature once the shop's terms move past the paper that answered a refusal", async () => {
+    const context = await waiverContext();
+    const { db, shop, booking, person, trip } = context;
+    await refuseSeat(context, person, booking.id, now);
+    const divemaster = await divemasterOf(context);
+    await recordInPersonWaiver(db, {
+      shopId: shop.id,
+      subject: { bookingId: booking.id },
+      recordedByPersonId: divemaster.id,
+      medicalAttested: true,
+      now: new Date(now.getTime() + 10 * minute),
+    });
+    const standing = async () => (await seatRow(context, trip.id, booking.id)).seatWaiver;
+    expect(await standing()).toMatchObject({ standing: "signed", control: "signed" });
+    const [terms] = await db
+      .select()
+      .from(waiverTemplates)
+      .where(eq(waiverTemplates.shopId, shop.id))
+      .orderBy(desc(waiverTemplates.version))
+      .limit(1);
+    if (!terms) throw new Error("the demo shop has a release");
+    await db.insert(waiverTemplates).values({
+      shopId: shop.id,
+      title: terms.title,
+      body: terms.body,
+      version: terms.version + 1,
+      materialGeneration: terms.materialGeneration + 1,
+    });
+    expect(await standing()).toMatchObject({
+      standing: "medical_not_cleared",
+      control: "lapsed",
+      refusalRetired: true,
+    });
   });
 
   it("a seat that reads refused from another seat's 'no' is cleared by the paper the roster now offers on it", async () => {
