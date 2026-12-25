@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { toEmailOrNull } from "@/lib/people/email";
 import {
   DIVER_EMAIL_MAX,
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
-  diverEmailSchema,
+  emailSchema,
 } from "@/lib/people/person-fields";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
@@ -84,8 +85,8 @@ export function askFields(ask: BookingAsk, todayDate: CalendarDate): AskFields {
   const fields: AskFields = { outcome: "date-request" };
   const fullName = clipped(ask.fullName, DIVER_NAME_MAX);
   if (fullName) fields.fullName = fullName;
-  const email = clipped(ask.email, DIVER_EMAIL_MAX)?.toLowerCase();
-  if (email && diverEmailSchema.safeParse(email).success) fields.email = email;
+  const email = toEmailOrNull(clipped(ask.email, DIVER_EMAIL_MAX));
+  if (email && emailSchema.safeParse(email).success) fields.email = email;
   const phone = clipped(ask.phone, DIVER_PHONE_MAX);
   if (phone && /\d{6,}/.test(phone.replace(/\D/g, ""))) fields.phone = phone;
   const interest = clipped(ask.interest, INTEREST_MAX);

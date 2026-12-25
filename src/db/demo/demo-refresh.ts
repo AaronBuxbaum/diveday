@@ -1,5 +1,4 @@
-import { and, asc, eq, gt, gte, isNull, lt, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { and, asc, eq, gt, gte, isNull, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
@@ -122,6 +121,7 @@ export type DemoScheduleRefresh = {
  * real tenant even if `DEMO_SHOP_SLUG` were ever repointed — the same guard
  * `/api/test/reset` makes.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function refreshCanonicalDemoSchedule(
   db: AppDb,
   opts: { now?: Date; minRunwayDays?: number } = {},
@@ -332,7 +332,6 @@ async function ensureDemoSailsTodayInTransaction(
       .set({
         startsAt,
         endsAt,
-        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
       })
       .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, current.id)));
     await rebindDepartureBoatSafetyTime(tx, {

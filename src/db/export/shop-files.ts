@@ -526,7 +526,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.code,
         // The names the line's sentence needs, as JSON. Not a rendered
         // sentence: picking words is the reader's job and needs a locale
-        // this layer deliberately does not have (`.claude/rules/domain.md`),
+        // this layer deliberately does not have (`.claude/rules/db.md`),
         // and a code plus its names is the more useful thing to hand a
         // spreadsheet anyway.
         JSON.stringify(row.params),

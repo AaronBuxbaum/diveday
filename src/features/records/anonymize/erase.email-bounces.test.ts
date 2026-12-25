@@ -167,7 +167,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
     const { db, shop } = ctx;
     const { owner, minor } = await fixture(["jordan.fischer@example.org"]);
     // A brother on the same parent's release: the address is still his contact.
-    const { minor: sibling } = await fixture(["Jordan.Fischer@example.org"]);
+    const { minor: sibling } = await fixture(["jordan.fischer@example.org"]);
     const at = new Date("2026-10-23T09:00:00.000Z");
     await db.insert(notificationSendQueue).values({
       shopId: shop.id,
@@ -205,7 +205,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
 
   it("clears the delivery log's quotes of the guardian address, and nothing else", async () => {
     const { db, shop } = ctx;
-    const { owner, minor } = await fixture(["Jordan.Fischer@example.org"]);
+    const { owner, minor } = await fixture(["jordan.fischer@example.org"]);
     const [booking] = await db
       .select({ id: bookings.id })
       .from(bookings)
@@ -260,7 +260,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
   it("deletes this shop's bounces for every guardian on the diver's releases", async () => {
     const { db, shop } = ctx;
     const { owner, minor } = await fixture([
-      "Jordan.Fischer@Example.org",
+      "jordan.fischer@example.org",
       "sam.f@example.org",
       null,
     ]);
@@ -281,7 +281,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
         ...bounce,
         shopId: shop.id,
         providerMessageId: `g2-${minor}`,
-        recipient: "SAM.F@example.org",
+        recipient: "sam.f@example.org",
       },
       {
         ...bounce,

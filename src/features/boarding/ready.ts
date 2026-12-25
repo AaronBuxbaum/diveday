@@ -167,12 +167,12 @@ async function bookedTicket(
 // length-ok: over the limit when the rule was set
 export async function getReadyPageData(
   db: AppDb,
-  bookingId: string,
+  { shopId, bookingId }: { shopId: string; bookingId: string },
   now: Date = nowDate(),
 ): Promise<ReadyPageData | null> {
   // Two chains side by side: the readiness detail and the page reads both start from the booking id.
   const [detail, page] = await Promise.all([
-    getBookingReadinessDetail(db, bookingId),
+    getBookingReadinessDetail(db, shopId, bookingId),
     readyPageReads(db, bookingId, now),
   ]);
   if (!detail || !page) return null;

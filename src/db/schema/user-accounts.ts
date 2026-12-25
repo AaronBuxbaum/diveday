@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved } from "./core";
+import { emailCheck } from "./email-check";
 
 /** `invited` cannot sign in, like `disabled`, until `/invite/[token]` (ADR 20260726-staff-invite-accounts). */
 export const accountStatus = pgEnum("account_status", ["invited", "active", "disabled"]);
@@ -74,7 +75,7 @@ export const userAccounts = pgTable(
       "user_accounts_email_verified_with_instant",
       sql`${table.emailVerified} = (${table.emailVerifiedAt} is not null)`,
     ),
-    check("user_accounts_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
+    emailCheck("user_accounts_email_canonical", table.email),
     uniqueIndex("user_accounts_email_unique").on(table.email),
     uniqueIndex("user_accounts_person_unique").on(table.personId),
   ],

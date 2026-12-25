@@ -775,7 +775,7 @@ describe("a reusable purpose", () => {
       shopId: shop.id,
       subjectId: ids.personId,
     });
-    await touchCapability(db, { id: minted.id, now: at });
+    await touchCapability(db, { shopId: shop.id, id: minted.id, now: at });
     const [row] = await db.select().from(capabilities).where(eq(capabilities.id, minted.id));
     expect(row?.lastAccessedAt).toEqual(at);
 
@@ -784,7 +784,7 @@ describe("a reusable purpose", () => {
       shopId: shop.id,
       subjectId: ids.personId,
     });
-    await touchCapability(db, { id: courtesy.id, now: at });
+    await touchCapability(db, { shopId: shop.id, id: courtesy.id, now: at });
     const [untouched] = await db
       .select()
       .from(capabilities)

@@ -156,10 +156,7 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
 ): Promise<T[]> {
   const emails = [
     ...new Set(
-      rows
-        .filter((row) => !row.personId)
-        .map((row) => normalizeEmailAddress(row.email))
-        .filter((email): email is string => Boolean(email)),
+      rows.filter((row) => !row.personId).flatMap((row) => normalizeEmailAddress(row.email) ?? []),
     ),
   ];
   if (emails.length === 0) return rows;

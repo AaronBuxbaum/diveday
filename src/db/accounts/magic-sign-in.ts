@@ -42,6 +42,7 @@ async function eligible(tx: AppTransaction, id: string, demo = false) {
 }
 
 /** Deferred callers receive the current account address, never a supplied destination. */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function issueMagicSignIn(db: DbExecutor, email: Email) {
   const [candidate] = await db
     .select({ id: userAccounts.id })
@@ -66,6 +67,7 @@ export async function issueMagicSignIn(db: DbExecutor, email: Email) {
   });
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function startMagicSignIn<T>(
   db: DbExecutor,
   input: { token: string; previousHandle: string | null },

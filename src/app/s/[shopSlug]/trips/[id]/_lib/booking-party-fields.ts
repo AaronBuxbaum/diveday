@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DiverTranslator } from "@/i18n/messages";
-import { DIVER_NAME_MAX, DIVER_PHONE_MAX, diverEmailSchema } from "@/lib/people/person-fields";
+import { DIVER_NAME_MAX, DIVER_PHONE_MAX, emailSchema } from "@/lib/people/person-fields";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { ERROR_MESSAGE_KEYS } from "../_components/types";
 
@@ -33,7 +33,7 @@ export function validateBookingParty(
       fieldErrors[`fullName-${index}`] = t("booking.fieldErrors.nameTooLong");
     if (index === 0 && !email) {
       fieldErrors[`email-${index}`] = t("booking.fieldErrors.emailInvalid");
-    } else if (email && !diverEmailSchema.safeParse(email).success) {
+    } else if (email && !emailSchema.safeParse(email).success) {
       fieldErrors[`email-${index}`] = t("booking.fieldErrors.emailInvalid");
     }
     const minorDeclared = fields[`minor-${index}`] === "on";

@@ -431,6 +431,7 @@ export type TripSitePeek = {
  */
 export async function getTripDiveSitesPeek(
   db: DbExecutor,
+  shopId: string,
   tripId: string,
 ): Promise<TripSitePeek[]> {
   const peekColumns = {
@@ -446,7 +447,7 @@ export async function getTripDiveSitesPeek(
     .select(peekColumns)
     .from(tripDives)
     .innerJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
-    .where(eq(tripDives.tripId, tripId))
+    .where(and(eq(tripDives.tripId, tripId), eq(diveSites.shopId, shopId)))
     .orderBy(asc(tripDives.diveNumber));
 
   const seenNames = new Set<string>();

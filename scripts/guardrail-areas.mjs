@@ -70,8 +70,8 @@ const RULE_FILES = [
   ["mutation", "the breakage drills", /^scripts\/mutation\/[^/]+\.(?:mjs|json)$/],
   [
     "allowlist",
-    "the list of database functions the cross-shop sweep skips, excuses or calls by hand",
-    /^src\/test\/cross-shop\/(?:not-shop-scoped|hand-filled(?:-[\w-]+)?)\.ts$/,
+    "the list of database functions the cross-shop sweep calls by hand",
+    /^src\/test\/cross-shop\/hand-filled(?:-[\w-]+)?\.ts$/,
   ],
   [
     "verdict",
@@ -94,7 +94,7 @@ const RULE_FILES = [
   [
     "agent-rules",
     "the rules agents follow",
-    /^(?:AGENTS\.md|CLAUDE\.md|\.claude\/(?:rules|agents)\/.*)$/,
+    /^(?:AGENTS\.md|CLAUDE\.md|\.claude\/(?:rules|agents)\/.*|src\/features\/[^/]+\/README\.md)$/,
   ],
 ];
 
