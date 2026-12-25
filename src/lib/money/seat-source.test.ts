@@ -380,6 +380,11 @@ describe("handTakings", () => {
       [taken(3_000, 1)],
     ],
     [
+      "the last cent left after money was given back",
+      [entry("hand", 3_000, 1), entry("hand", 1, 2)],
+      [taken(1, 1)],
+    ],
+    [
       "only what came after the seat was cleared",
       [entry("hand", 3_000, 1), entry("decision", 0, 2), entry("hand", 2_000, 3)],
       [taken(2_000, 3)],
