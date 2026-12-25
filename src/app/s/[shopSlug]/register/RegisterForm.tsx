@@ -19,11 +19,188 @@ import {
 } from "@/lib/people/self-registration";
 import styles from "./RegisterForm.module.css";
 
+type ReadCardPhoto = (image: {
+  data: string;
+  mediaType: string;
+}) => Promise<Record<string, string> | null>;
+
+function ContactFields() {
+  const t = useTranslations();
+  return (
+    <FieldGrid columns={2}>
+      <Field label={t("register.nameLabel")} htmlFor="fullName">
+        <input
+          id="fullName"
+          name="fullName"
+          required
+          maxLength={120}
+          autoComplete="name"
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        hint={t("common.optional")}
+        label={t("register.emailLabel")}
+        // `description`, not `hint`: `hint` is the inline "(optional)" slot, and a whole sentence
+        // there wraps the caption row and knocks this box out of line with the one beside it.
+        description={t("register.contactHint")}
+        htmlFor="email"
+      >
+        <input
+          id="email"
+          name="email"
+          type="email"
+          maxLength={200}
+          autoComplete="email"
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        hint={t("common.optional")}
+        label={t("register.phoneLabel")}
+        htmlFor="phone"
+        // Shown once the field holds a number, the moment the words start to apply. Always in the
+        // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carries them
+        // (H-20260724-channel-sends-booking-waiver).
+        description={<SmsConsentNote t={t} />}
+        className={SMS_CONSENT_ONCE_FILLED}
+      >
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          maxLength={30}
+          autoComplete="tel"
+          placeholder=" "
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function CertificationFields({ readCardPhoto }: { readCardPhoto?: ReadCardPhoto }) {
+  const t = useTranslations();
+  const [agency, setAgency] = useState("");
+  const [level, setLevel] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  return (
+    <fieldset className={styles.certificationFields}>
+      <legend className={LEAD_TITLE_CLASS}>{t("register.certHeading")}</legend>
+      <p className="mt-1 mb-4 text-sm text-muted">{t("register.certHint")}</p>
+      <FieldGrid columns={2}>
+        <Field label={t("register.agencyLabel")} htmlFor="agency">
+          <select
+            id="agency"
+            name="agency"
+            value={agency}
+            onChange={(event) => setAgency(event.target.value)}
+            className={controlClass}
+          >
+            <option value="">{t("register.agencyNone")}</option>
+            {SELF_DECLARED_AGENCIES.map((agencyOption) => (
+              <option key={agencyOption} value={agencyOption}>
+                {t(`common.certification.agencies.${agencyOption}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label={t("register.levelLabel")}
+          htmlFor="level"
+          className={styles.certificationDetails}
+        >
+          <select
+            id="level"
+            name="level"
+            value={level}
+            onChange={(event) => setLevel(event.target.value)}
+            className={controlClass}
+          >
+            <option value="">{t("register.levelPlaceholder")}</option>
+            {SELF_DECLARED_LEVELS.map((levelOption) => (
+              <option key={levelOption} value={levelOption}>
+                {t(`course.certificationLevels.${levelOption}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          hint={t("common.optional")}
+          label={t("register.identifierLabel")}
+          htmlFor="identifier"
+          className={styles.certificationDetails}
+        >
+          <input
+            id="identifier"
+            name="identifier"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            maxLength={120}
+            className={controlClass}
+          />
+        </Field>
+      </FieldGrid>
+      <p className={`mt-3 text-base text-muted ${styles.uncertified}`}>
+        {t("register.uncertified")}
+      </p>
+      {readCardPhoto ? (
+        <AssistPhotoButton
+          read={readCardPhoto}
+          label={t("register.cardPhoto")}
+          pendingLabel={t("register.cardPhotoPending")}
+          emptyLabel={t("register.cardPhotoNothing")}
+          className="mt-3"
+        />
+      ) : null}
+    </fieldset>
+  );
+}
+
+function SizeFields() {
+  const t = useTranslations();
+  return (
+    <fieldset>
+      <legend className={LEAD_TITLE_CLASS}>{t("register.sizesHeading")}</legend>
+      <p className="mt-1 mb-4 text-sm text-muted">{t("register.sizesHint")}</p>
+      {/* The same cap the action parses with and every later fit form reads
+            (`RENTAL_FIT_TEXT_LIMITS.size`), never a literal: a box wider than
+            the schema's own bound accepts a size the diver's gear form could
+            not save back. */}
+      <FieldGrid columns={3}>
+        <Field hint={t("common.optional")} label={t("register.wetsuitLabel")} htmlFor="wetsuitSize">
+          <input
+            id="wetsuitSize"
+            name="wetsuitSize"
+            maxLength={RENTAL_FIT_TEXT_LIMITS.size}
+            className={controlClass}
+          />
+        </Field>
+        <Field hint={t("common.optional")} label={t("register.bootLabel")} htmlFor="bootSize">
+          <input
+            id="bootSize"
+            name="bootSize"
+            maxLength={RENTAL_FIT_TEXT_LIMITS.size}
+            className={controlClass}
+          />
+        </Field>
+        <Field hint={t("common.optional")} label={t("register.finLabel")} htmlFor="finSize">
+          <input
+            id="finSize"
+            name="finSize"
+            maxLength={RENTAL_FIT_TEXT_LIMITS.size}
+            className={controlClass}
+          />
+        </Field>
+      </FieldGrid>
+    </fieldset>
+  );
+}
+
 /**
  * **The counter's QR, as a form**. A diver who has not booked anything types their name in, and the
  * shop has a person, a self-declared card and a set of sizes before they walk through the door.
  */
-// length-ok: over the limit when the rule was set
 export function RegisterForm({
   action,
   shopName,
@@ -35,17 +212,11 @@ export function RegisterForm({
   ) => Promise<SelfRegistrationFormState>;
   shopName: string;
   /** Claude reads a card photo into the three card boxes; absent while assists are dark. */
-  readCardPhoto?: (image: {
-    data: string;
-    mediaType: string;
-  }) => Promise<Record<string, string> | null>;
+  readCardPhoto?: ReadCardPhoto;
 }) {
   const t = useTranslations();
   const [state, formAction] = useActionState<SelfRegistrationFormState, FormData>(action, {});
 
-  const [agency, setAgency] = useState("");
-  const [level, setLevel] = useState("");
-  const [identifier, setIdentifier] = useState("");
   const hydrated = useHydrated();
 
   if (state.status === SELF_REGISTRATION_DONE) {
@@ -65,164 +236,11 @@ export function RegisterForm({
       onReset={(event) => event.preventDefault()}
       className="mt-8 flex flex-col gap-8"
     >
-      <FieldGrid columns={2}>
-        <Field label={t("register.nameLabel")} htmlFor="fullName">
-          <input
-            id="fullName"
-            name="fullName"
-            required
-            maxLength={120}
-            autoComplete="name"
-            className={controlClass}
-          />
-        </Field>
-        <Field
-          hint={t("common.optional")}
-          label={t("register.emailLabel")}
-          // `description`, not `hint`: `hint` is the inline "(optional)" slot, and a whole sentence
-          // there wraps the caption row and knocks this box out of line with the one beside it.
-          description={t("register.contactHint")}
-          htmlFor="email"
-        >
-          <input
-            id="email"
-            name="email"
-            type="email"
-            maxLength={200}
-            autoComplete="email"
-            className={controlClass}
-          />
-        </Field>
-        <Field
-          hint={t("common.optional")}
-          label={t("register.phoneLabel")}
-          htmlFor="phone"
-          // Shown once the field holds a number, the moment the words start to apply. Always in the
-          // server HTML, hidden by CSS while the box is empty, so a no-JS submit still carries them
-          // (H-20260724-channel-sends-booking-waiver).
-          description={<SmsConsentNote t={t} />}
-          className={SMS_CONSENT_ONCE_FILLED}
-        >
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            maxLength={30}
-            autoComplete="tel"
-            placeholder=" "
-            className={controlClass}
-          />
-        </Field>
-      </FieldGrid>
+      <ContactFields />
 
-      <fieldset className={styles.certificationFields}>
-        <legend className={LEAD_TITLE_CLASS}>{t("register.certHeading")}</legend>
-        <p className="mt-1 mb-4 text-sm text-muted">{t("register.certHint")}</p>
-        <FieldGrid columns={2}>
-          <Field label={t("register.agencyLabel")} htmlFor="agency">
-            <select
-              id="agency"
-              name="agency"
-              value={agency}
-              onChange={(event) => setAgency(event.target.value)}
-              className={controlClass}
-            >
-              <option value="">{t("register.agencyNone")}</option>
-              {SELF_DECLARED_AGENCIES.map((agencyOption) => (
-                <option key={agencyOption} value={agencyOption}>
-                  {t(`common.certification.agencies.${agencyOption}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label={t("register.levelLabel")}
-            htmlFor="level"
-            className={styles.certificationDetails}
-          >
-            <select
-              id="level"
-              name="level"
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-              className={controlClass}
-            >
-              <option value="">{t("register.levelPlaceholder")}</option>
-              {SELF_DECLARED_LEVELS.map((levelOption) => (
-                <option key={levelOption} value={levelOption}>
-                  {t(`course.certificationLevels.${levelOption}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            hint={t("common.optional")}
-            label={t("register.identifierLabel")}
-            htmlFor="identifier"
-            className={styles.certificationDetails}
-          >
-            <input
-              id="identifier"
-              name="identifier"
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              maxLength={120}
-              className={controlClass}
-            />
-          </Field>
-        </FieldGrid>
-        <p className={`mt-3 text-base text-muted ${styles.uncertified}`}>
-          {t("register.uncertified")}
-        </p>
-        {readCardPhoto ? (
-          <AssistPhotoButton
-            read={readCardPhoto}
-            label={t("register.cardPhoto")}
-            pendingLabel={t("register.cardPhotoPending")}
-            emptyLabel={t("register.cardPhotoNothing")}
-            className="mt-3"
-          />
-        ) : null}
-      </fieldset>
+      <CertificationFields readCardPhoto={readCardPhoto} />
 
-      <fieldset>
-        <legend className={LEAD_TITLE_CLASS}>{t("register.sizesHeading")}</legend>
-        <p className="mt-1 mb-4 text-sm text-muted">{t("register.sizesHint")}</p>
-        {/* The same cap the action parses with and every later fit form reads
-            (`RENTAL_FIT_TEXT_LIMITS.size`), never a literal: a box wider than
-            the schema's own bound accepts a size the diver's gear form could
-            not save back. */}
-        <FieldGrid columns={3}>
-          <Field
-            hint={t("common.optional")}
-            label={t("register.wetsuitLabel")}
-            htmlFor="wetsuitSize"
-          >
-            <input
-              id="wetsuitSize"
-              name="wetsuitSize"
-              maxLength={RENTAL_FIT_TEXT_LIMITS.size}
-              className={controlClass}
-            />
-          </Field>
-          <Field hint={t("common.optional")} label={t("register.bootLabel")} htmlFor="bootSize">
-            <input
-              id="bootSize"
-              name="bootSize"
-              maxLength={RENTAL_FIT_TEXT_LIMITS.size}
-              className={controlClass}
-            />
-          </Field>
-          <Field hint={t("common.optional")} label={t("register.finLabel")} htmlFor="finSize">
-            <input
-              id="finSize"
-              name="finSize"
-              maxLength={RENTAL_FIT_TEXT_LIMITS.size}
-              className={controlClass}
-            />
-          </Field>
-        </FieldGrid>
-      </fieldset>
+      <SizeFields />
 
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pendingLabel={t("words.busy.sending")} className={buttonClass()}>

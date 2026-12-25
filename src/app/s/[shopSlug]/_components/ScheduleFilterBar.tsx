@@ -1,7 +1,8 @@
 import { FilterChips } from "@/components/ui/FilterChips";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
+import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-declaration";
 import { ScheduleFilters } from "./ScheduleFilters";
-import { scheduleFilterCopy } from "./schedule-view";
 
 type Lens = { id: string; slug: string; name: string };
 
@@ -19,6 +20,8 @@ export function ScheduleFilterBar({
   hasSpaceFilter,
   canDiveFilter,
   hideAboveFilter,
+  locale,
+  timeZone,
   t,
 }: {
   month: string | null;
@@ -30,40 +33,48 @@ export function ScheduleFilterBar({
   hasSpaceFilter: boolean;
   canDiveFilter: Parameters<typeof ScheduleFilters>[0]["canDiveFilter"];
   hideAboveFilter: boolean;
+  locale: string;
+  timeZone: string;
   t: DiverTranslator;
 }) {
   return (
-    <ScheduleFilters
-      partySize={partySize}
-      month={month}
-      lens={activeLens?.slug ?? null}
-      tripTypeFilter={tripTypeFilter}
-      hasSpaceFilter={hasSpaceFilter}
-      canDiveFilter={canDiveFilter}
-      hideAboveFilter={hideAboveFilter}
-      copy={scheduleFilterCopy(t)}
-      chips={
-        lenses.length > 0 ? (
-          <FilterChips
-            label={t("schedule.lenses.railLabel")}
-            chips={[
-              {
-                key: "all",
-                href: lensHref(null),
-                active: !activeLens,
-                label: t("schedule.lenses.all"),
-              },
-              // The shop's own word, verbatim and untranslated.
-              ...lenses.map((entry) => ({
-                key: entry.slug,
-                href: lensHref(entry.slug),
-                active: activeLens?.id === entry.id,
-                label: entry.name,
-              })),
-            ]}
-          />
-        ) : null
-      }
-    />
+    <DiverIntlProvider
+      locale={locale}
+      timeZone={timeZone}
+      namespaces={["schedule.filters", "course.certificationLevels"]}
+    >
+      <ScheduleFilters
+        partySize={partySize}
+        month={month}
+        lens={activeLens?.slug ?? null}
+        tripTypeFilter={tripTypeFilter}
+        hasSpaceFilter={hasSpaceFilter}
+        canDiveFilter={canDiveFilter}
+        hideAboveFilter={hideAboveFilter}
+        canDiveLevels={DECLARABLE_CERTIFICATION_LEVELS}
+        chips={
+          lenses.length > 0 ? (
+            <FilterChips
+              label={t("schedule.lenses.railLabel")}
+              chips={[
+                {
+                  key: "all",
+                  href: lensHref(null),
+                  active: !activeLens,
+                  label: t("schedule.lenses.all"),
+                },
+                // The shop's own word, verbatim and untranslated.
+                ...lenses.map((entry) => ({
+                  key: entry.slug,
+                  href: lensHref(entry.slug),
+                  active: activeLens?.id === entry.id,
+                  label: entry.name,
+                })),
+              ]}
+            />
+          ) : null
+        }
+      />
+    </DiverIntlProvider>
   );
 }

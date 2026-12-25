@@ -241,7 +241,67 @@ type RecapProfileDive = {
   samples: ProfileSample[];
 };
 
-// length-ok: over the limit when the rule was set
+function recapProfileDive(
+  row: Awaited<ReturnType<typeof recapComputerDives>>["dives"][number],
+  { t, locale, shop }: { t: DiverTranslator; locale: string; shop: { timezone: string } },
+): RecapProfileDive {
+  const samples = row.samples.map(({ seconds, depthMeters }) => ({
+    seconds,
+    meters: depthMeters,
+  }));
+  const stats = profileStats(samples);
+  const temperatures = row.samples.flatMap((sample) =>
+    sample.temperatureC === undefined ? [] : [sample.temperatureC],
+  );
+  const dive: RecapProfileDive = {
+    recordedAt: row.startInstant
+      ? t("recap.profile.recordedAt", {
+          date: formatDateWithYear(new Date(row.startInstant), locale, shop.timezone),
+          time: formatTimeTz(new Date(row.startInstant), locale, shop.timezone),
+        })
+      : row.localStart
+        ? t("recap.profile.unknownZone", {
+            date: formatCalendarDate(row.localStart.slice(0, 10), locale),
+            // UTC is a formatting reference for a zone-less wall clock, not an inferred instant.
+            time: formatTime(new Date(`${row.localStart}Z`), locale, "UTC"),
+          })
+        : t("recap.profile.dateOnly", { date: formatCalendarDate(row.localDate, locale) }),
+    device: row.device,
+    maxMeters: row.maxDepthMeters ?? stats?.maxMeters ?? null,
+    averageMeters: stats?.averageMeters ?? null,
+    durationSeconds: row.durationSeconds ?? stats?.durationSeconds ?? null,
+    coldestC: temperatures.length > 0 ? Math.min(...temperatures) : null,
+    samples: thinProfile(samples),
+  };
+  return dive;
+}
+
+function afterStateShop(shop: RecapPageData["shop"]): AfterStateProps["shop"] {
+  return {
+    name: shop.name,
+    slug: shop.slug,
+    depthUnit: shop.depthUnit,
+    // Stored metric, read in the units the shop actually works in — a shop
+    // publishing feet may still read Celsius (src/lib/sites/temperature-units.ts).
+    temperatureUnit: temperatureUnitFor(shop),
+    reviewUrl: shop.reviewUrl,
+    brandColor: shop.brandColor,
+    brandDisplayFont: shop.brandDisplayFont,
+  };
+}
+
+// Field by field: the `Pick` in the type does not strip server-side-only fields.
+function afterStateTrip(trip: RecapPageData["trip"]): AfterStateProps["trip"] {
+  return {
+    title: trip.title,
+    waterTemperatureC: trip.waterTemperatureC,
+    visibilityMeters: trip.visibilityMeters,
+    surfaceConditions: trip.surfaceConditions,
+    boatName: trip.boatName,
+    crew: trip.crew,
+  };
+}
+
 export async function buildAfterStateProps(input: {
   db: AppDb;
   data: RecapPageData;
@@ -295,37 +355,7 @@ export async function buildAfterStateProps(input: {
         timeZone: shop.timezone,
       }),
     ]);
-  const computerDives = computerRows.dives.map((row): RecapProfileDive => {
-    const samples = row.samples.map(({ seconds, depthMeters }) => ({
-      seconds,
-      meters: depthMeters,
-    }));
-    const stats = profileStats(samples);
-    const temperatures = row.samples.flatMap((sample) =>
-      sample.temperatureC === undefined ? [] : [sample.temperatureC],
-    );
-    const dive: RecapProfileDive = {
-      recordedAt: row.startInstant
-        ? t("recap.profile.recordedAt", {
-            date: formatDateWithYear(new Date(row.startInstant), locale, shop.timezone),
-            time: formatTimeTz(new Date(row.startInstant), locale, shop.timezone),
-          })
-        : row.localStart
-          ? t("recap.profile.unknownZone", {
-              date: formatCalendarDate(row.localStart.slice(0, 10), locale),
-              // UTC is a formatting reference for a zone-less wall clock, not an inferred instant.
-              time: formatTime(new Date(`${row.localStart}Z`), locale, "UTC"),
-            })
-          : t("recap.profile.dateOnly", { date: formatCalendarDate(row.localDate, locale) }),
-      device: row.device,
-      maxMeters: row.maxDepthMeters ?? stats?.maxMeters ?? null,
-      averageMeters: stats?.averageMeters ?? null,
-      durationSeconds: row.durationSeconds ?? stats?.durationSeconds ?? null,
-      coldestC: temperatures.length > 0 ? Math.min(...temperatures) : null,
-      samples: thinProfile(samples),
-    };
-    return dive;
-  });
+  const computerDives = computerRows.dives.map((row) => recapProfileDive(row, { t, locale, shop }));
   const [firstBooked] = booked;
   const when = formatShortDate(trip.startsAt, locale, shop.timezone);
   const asOf = nowDate();
@@ -333,26 +363,8 @@ export async function buildAfterStateProps(input: {
   return {
     t,
     locale,
-    shop: {
-      name: shop.name,
-      slug: shop.slug,
-      depthUnit: shop.depthUnit,
-      // Stored metric, read in the units the shop actually works in — a shop
-      // publishing feet may still read Celsius (src/lib/sites/temperature-units.ts).
-      temperatureUnit: temperatureUnitFor(shop),
-      reviewUrl: shop.reviewUrl,
-      brandColor: shop.brandColor,
-      brandDisplayFont: shop.brandDisplayFont,
-    },
-    // Field by field: the `Pick` in the type does not strip server-side-only fields.
-    trip: {
-      title: trip.title,
-      waterTemperatureC: trip.waterTemperatureC,
-      visibilityMeters: trip.visibilityMeters,
-      surfaceConditions: trip.surfaceConditions,
-      boatName: trip.boatName,
-      crew: trip.crew,
-    },
+    shop: afterStateShop(shop),
+    trip: afterStateTrip(trip),
     course: data.course,
     siteMark: siteMarkFor({
       siteName: data.sites[0]?.name ?? null,

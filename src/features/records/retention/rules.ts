@@ -14,76 +14,6 @@
  * `setup_requests` records a prospective shop and has its own window rationale
  * below.
  *
- * **`trip_credit_entries` is deliberately unbounded.** These entries are the
- * promotional balance itself; pruning a grant, debit, or restoration changes
- * spendable value. Requested erasure anonymizes the beneficiary, not the
- * economic journal. ADR 20261116-promotional-trip-credit-ledger.
- *
- * **`collection_entries` is deliberately unbounded.** It is the immutable
- * evidence behind shop billing and credits; removing a lot could erase an
- * outstanding refund credit. ADR 20261110-recorded-collections-own-billing.
- *
- * **`certification_junior_reviews` is deliberately unbounded.** Corrections
- * stay with the card; requested erasure removes the person's evidence, and
- * deleting the card cascades it.
- *
- * **`gear_service_events` is deliberately unbounded.** Service, hydro-test and
- * inspection history is equipment evidence; retiring a unit keeps its history,
- * while deleting the unit cascades it. Chosen over a five-year post-retirement
- * window (product owner).
- *
- * **`trip_stage_events` is deliberately unbounded.** A later incident review
- * may need to know when the crew changed a departure's stage; a useful growth
- * window would erase that evidence. Chosen over 30 days.
- *
- * **`dive_not_made_events` is deliberately unbounded.** The crew's record
- * that a planned dive was not made, and its undo, is roll-call evidence an
- * incident review reads beside the counts: the record and the undo both stay
- * on the trail.
- *
- * **`buddy_team_events`, `roll_call_events`, and
- * `booking_arrival_events` are deliberately unbounded.** Desk arrivals,
- * roll-call marks and buddy pairings are evidence for reconstructing a departure.
- * The requested-erasure sweep handles person references and matching
- * denormalized names (`src/features/records/anonymize/`; ADR 20260804-buddy-teams).
- *
- * **`boarding_observations` is deliberately unbounded.** Each row is the desk
- * seeing a diver at the dock, and what became of it (the seat taken back, or
- * why not). It is the same evidence as a desk arrival, and a physical boarding
- * observation is never lost. Its person
- * references are actors, kept on erasure like the other desk trails.
- *
- * **`safety_drills` and `safety_drill_participants` are deliberately
- * unbounded.** The drill log is what an insurer renewal reads: when the shop
- * last drilled oxygen, a missing diver, a person overboard or a fire, and who
- * took part. A window would erase the history a renewal asks for.
- *
- * **`pre_departure_check_events` is deliberately unbounded.** It records who
- * confirmed the shop's safety checklist before departure, evidence an incident
- * review may need later (ADR 20260824-pre-departure-safety-check).
- *
- * **`offline_review_refusals` is deliberately unbounded.** Its random
- * confirmation IDs contain no roster or note; removing a refusal would allow
- * the same delayed request to write after a no-write receipt. The shop delete
- * cascades it. This is required by the refusal contract,
- * until a separately verified expiry protocol makes pruning safe.
- *
- * **`roll_call_deck_counts` is deliberately unbounded**, for the same reason
- * as the checklist above: it is what the crew counted on deck at each
- * checkpoint, beside the per-person roll call it was compared with, and an
- * incident review reads the two together.
- *
- * **`dive_participation_notes` is deliberately unbounded.** The newest note per
- * seat and dive is what stops a diver's recap and log entry file naming a dive
- * they sat out; pruning the trail would put that dive back on an old record.
- * Its person reference is the staffer who said it.
- *
- * **`trip_change_events` and `review_moderation_events` are deliberately
- * unbounded.** The shop activity log reads these as the record of changes and
- * moderation; a note on the diver's own review is redacted on erasure, a mention is not, and staff
- * identities resolve live (`src/features/records/anonymize/`). Chosen over the activity
- * window (ADR 20260813-review-moderation-has-a-floor).
- *
  * **`notification_send_queue` is pruned only after its sealed payload clears.**
  * The window takes `sent` or `failed` rows with a null payload; queued,
  * processing and payload-retaining unresolved rows remain ineligible. A final
@@ -91,11 +21,10 @@
  * also clear auxiliary personal-data fields (`src/db/messages/notifications/` and
  * `notifications.test.ts`).
  *
- * **Other tables without a window are not one retention category.** The safety,
- * equipment and operational evidence above are `"unbounded"` in `src/db/schema/facts/`,
- * and `store.windows.test.ts` holds each to a paragraph here (ADR 20260803-append-only-retention).
- * A table a clock does not govern says `outside` there, with its reason. `waiver_records`
- * and course-form records remain unresolved under H-20260730-evidence-retention-period-deletion.
+ * **Other tables without a window are not one retention category.** `src/db/schema/facts/` gives
+ * each its reason: `unbounded` for a trail kept by decision, `outside` for a table a clock does not
+ * govern. `waiver_records` and course-form records remain unresolved under
+ * H-20260730-evidence-retention-period-deletion.
  */
 import type { RetainedTable } from "@/db/schema";
 import { isDeskOnlyCode } from "@/lib/records/activity";

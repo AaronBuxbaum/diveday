@@ -903,9 +903,34 @@ named, and all picked up by that glob rather than by a list anyone has to rememb
 | `src/features/crew-and-boats/calendar-sync/feed-leaving.postgres.test.ts` | A calendar feed issued while its holder is removed or demoted: either order leaves no live feed the holder no longer earns, because all three take the staffer's `people` row lock (#3996, #4012) |
 | `postgres-harness.postgres.test.ts` | The harness itself: finishing a test never terminates a connection that is still alive, and an unreleased `holdRowLock` gate does not hang teardown |
 
+| `src/db/bookings/seat-races.postgres.test.ts`, `src/db/boarding/offline-sync-races.postgres.test.ts` | Each seat sale, and each roll-call tap, stopped before every statement it sends while another runs ("Every order", below) |
+
 A new suite needs no wiring beyond the name: write `src/db/<thing>.postgres.test.ts` against
 `@/test/postgres` and CI runs it. Do not add one outside that glob — it would skip in the unit shards
 for want of `DIVEDAY_TEST_POSTGRES_URL` and never run anywhere else.
+
+### Every order, not one race
+
+A race test picks one meeting of two transactions. `interruptAtEveryStatement`
+(`src/test/interrupt-walk.ts`) takes them all in turn: it runs the real operation against a fresh
+world, stops it before its first statement, runs another operation to its end (or until Postgres says
+it waits on a lock), lets the first go on, and asks whether the promise held. Then it stops before the
+second statement, and so on to the commit. `seat-races.postgres.test.ts` does that for every pair of
+seat operations, and `offline-sync-races.postgres.test.ts` for a phone's saved roll call meeting live
+taps, a seat move and a removal. `src/db/boarding/offline-sync.model.test.ts` walks the slower orders
+on PGlite: live taps, a page left open, a copy saved again, two phone taps sent and resent in any
+order, five steps deep.
+
+Two at a time still leaves the orders three make. `pnpm formal` covers those in a model:
+`formal/seat-sales/SeatSales.tla` writes each statement of each seat operation as one step, and TLC
+(the TLA+ model checker, pinned by hash in `scripts/formal.mjs`) visits every state. It then turns off
+each rule the code relies on, such as the boat's row lock, and fails unless the promise that rule
+protects breaks. The model is a drawing of the code, so it is only as true as its last reading: the
+**verify-seat-races** skill holds the map from step to function and shows what changed since the last reading.
+
+The model found three faults, each then reproduced by the walk above and fixed: an undo that had read
+the old boat could seat a diver on a boat that had since filled; two taps on Undo could both answer
+"restored"; and a removal could ask who was aboard the boat the diver had just been moved off.
 
 ### Reading a race test correctly
 

@@ -1,233 +1,58 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { useDocumentVisible } from "@/components/use-document-visible";
+import { useReducedMotion } from "@/components/use-reduced-motion";
+import { useWalkClock } from "@/components/walkthrough/use-walk-clock";
+import { useWalkFrameInView } from "@/components/walkthrough/use-walk-frame-in-view";
+import { useWalkMarks } from "@/components/walkthrough/use-walk-marks";
+import type { WalkBeat } from "@/components/walkthrough/walk-list";
 import { useWalkPress } from "./useWalkPress";
-
-/**
- * One moment of the walkthrough: which step's list item to show, which of its drawn screens, and
- * the sentence that names what happens in it.
- */
-export type WalkBeat = {
-  step: string;
-  frame: string;
-  /** What she is doing, for a reader whose screen reader follows the walk. */
-  caption: string;
-  /** How long the screen plays on its own before the tap, in ms; the default is a beat with nothing to do first. */
-  lead?: number;
-  /** How long the tap lasts, in ms; none (0) where the screen's own pointer has just pressed the last control. */
-  tapMs?: number;
-  /** How long its finished screen stays, in ms; the default is for a screen with a line to read. */
-  hold?: number;
-};
-
-export type WalkLabels = {
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  position: string;
-  // copy-type-ok: there when the rule was set
-  pause: string;
-  // copy-type-ok: there when the rule was set
-  play: string;
-  // copy-type-ok: there when the rule was set
-  previous: string;
-  // copy-type-ok: there when the rule was set
-  next: string;
-  /** A segment of the bar, which jumps to its step: "Go to step {n}". */
-  // copy-type-ok: there when the rule was set
-  goTo: string;
-  // copy-type-ok: there when the rule was set
-  hint: string;
-};
-
-/** A beat with nothing to do before its tap waits this long (ms) on its first screen. */
-const DEFAULT_LEAD_MS = 700;
-
-/** The tap itself, from a fingertip landing to the finished screen (ms). */
-const TAP_MS = 1800;
-
-/**
- * Card 1 holds its first frame this long before its beat starts, so a reader lands on the shop's
- * page and has time to look at it before it moves (ms).
- */
-const FIRST_CARD_HOLD_MS = 7000;
-
-/** How long the finished screen stays for reading (ms), about a hundred seconds a walk. */
-const HOLD_AFTER_MS = 4200;
 
 /**
  * **The homepage's booking, one step at a time.** It wraps the server-rendered list of steps
  * (`STEPS` in `src/app/(marketing)/page.tsx`) and changes nothing about it: with no script, or
  * before this one runs, the reader has the full list.
  */
-// length-ok: over the limit when the rule was set
 export function HomeWalkthrough({
   beats,
-  labels,
   children,
 }: {
   beats: readonly WalkBeat[];
-  labels: WalkLabels;
   children: ReactNode;
 }) {
+  const t = useTranslations("marketing.home.walk");
   const [index, setIndex] = useState(0);
-  // Null until the script has run: the controls are for a reader whose script ran.
-  const [playing, setPlaying] = useState<boolean | null>(null);
-  const [onScreen, setOnScreen] = useState(false);
+  const [choice, setChoice] = useState<boolean | null>(null);
   const [held, setHeld] = useState(false);
-  const [tabVisible, setTabVisible] = useState(true);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const sliding = useRef(false);
-  // How full the current beat's segment is, 0 to 1.
-  const progress = useRef(0);
-  // What is left of the first card's hold on its first frame, in ms.
-  const intro = useRef(0);
+  const rootRef = useRef<HTMLElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
+  const sliding = useRef(false);
   const total = beats.length;
   const beat = beats[index] ?? beats[0];
 
-  // Mark the list as a walk once, and start it unless motion is unwelcome.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    rootRef.current?.querySelector("[data-walk-list]")?.setAttribute("data-walk", "");
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
+  // Null until the script has run: the controls are for a reader whose script ran.
+  const reducedMotion = useReducedMotion();
+  const ready = reducedMotion !== null;
+  const playing = ready && (choice ?? !reducedMotion);
 
-  // Which list item and which screen are current.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const list = rootRef.current?.querySelector("[data-walk-list]");
-    if (!list || !beat) return;
-    const before = list.getBoundingClientRect().height;
-    // The new beat starts on its first screen: set that now, so the height measured below is the
-    // one the slide will have (the old phase's grown and shrunk rows would make it jump after).
-    list.setAttribute("data-walk-phase", "before");
-    for (const item of list.querySelectorAll("[data-walk-step]")) {
-      const current = item.getAttribute("data-walk-step") === beat.step;
-      item.toggleAttribute("data-walk-current", current);
-      for (const frame of item.querySelectorAll("[data-walk-frame]")) {
-        frame.toggleAttribute(
-          "data-walk-frame-current",
-          current && frame.getAttribute("data-walk-frame") === beat.frame,
-        );
-      }
-    }
-    // Slides differ in height, and the page under them would jump by the difference (a phone has no
-    // anchoring to hide it).
-    const after = list.getBoundingClientRect().height;
-    if (
-      before > 0 &&
-      Math.abs(after - before) > 1 &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      typeof list.animate === "function"
-    ) {
-      list.animate(
-        [
-          { height: `${before}px`, overflow: "hidden" },
-          { height: `${after}px`, overflow: "hidden" },
-        ],
-        { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-      );
-    }
-  }, [beat]);
-
-  // It plays only while the current slide's own screen is well in view (a third of it), not the whole tall list:
-  // a reader who has scrolled to the controls has not yet reached the screen, and the first card's
-  // hold runs only from the moment they do.
-  // effect-ok: over the limit when the rule was set
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
-  useEffect(() => {
-    const target =
-      rootRef.current?.querySelector<HTMLElement>("[data-walk-frame-current]") ?? rootRef.current;
-    if (!target) return;
-    const watcher = new IntersectionObserver(
-      ([entry]) => setOnScreen(entry?.isIntersecting ?? false),
-      { threshold: 0.3 },
-    );
-    watcher.observe(target);
-    return () => watcher.disconnect();
-  }, [beat]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const sync = () => setTabVisible(!document.hidden);
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => document.removeEventListener("visibilitychange", sync);
-  }, []);
-
-  const listEl = () => rootRef.current?.querySelector<HTMLElement>("[data-walk-list]") ?? null;
-
-  const setPhase = (phase: "before" | "tap" | "after") => {
-    const list = rootRef.current?.querySelector("[data-walk-list]");
-    if (list && list.getAttribute("data-walk-phase") !== phase) {
-      list.setAttribute("data-walk-phase", phase);
-    }
-  };
-
-  // A beat opened by hand or by the clock starts with an empty segment, on its first frame.
-  // effect-ok: over the limit when the rule was set
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the index is the trigger
-  useEffect(() => {
-    progress.current = 0;
-    intro.current = index === 0 ? FIRST_CARD_HOLD_MS : 0;
-    listEl()?.toggleAttribute("data-walk-idle", intro.current > 0);
-    if (fillRef.current) fillRef.current.style.transform = "scaleX(0)";
-    setPhase("before");
-  }, [index]);
-
-  const ready = playing !== null;
-  const running = playing === true && onScreen && tabVisible && !held;
-  // A walk that is not running holds where it is: stopped mid-play it keeps the frame it reached,
-  // and a slide opened while it is stopped waits on its first frame (`globals.css`).
-  // effect-ok: over the limit when the rule was set
-  // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
-  useEffect(() => {
-    listEl()?.toggleAttribute("data-walk-still", !running);
-  }, [running]);
-  // effect-ok: over the limit when the rule was set
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a move by hand restarts the beat's clock
-  useEffect(() => {
-    if (!running) return;
-    const lead = beats[index]?.lead ?? DEFAULT_LEAD_MS;
-    const tapMs = beats[index]?.tapMs ?? TAP_MS;
-    const beatMs = lead + tapMs + (beats[index]?.hold ?? HOLD_AFTER_MS);
-    const tapAt = lead / beatMs;
-    const afterAt = (lead + tapMs) / beatMs;
-    listEl()?.style.setProperty("--walk-tap-ms", `${tapMs}ms`);
-    let last = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      if (intro.current > 0) {
-        intro.current -= now - last;
-        last = now;
-        if (intro.current <= 0) listEl()?.removeAttribute("data-walk-idle");
-        // effect-ok: over the limit when the rule was set
-        frame = window.requestAnimationFrame(tick);
-        return;
-      }
-      progress.current = Math.min(1, progress.current + (now - last) / beatMs);
-      last = now;
-      if (fillRef.current) fillRef.current.style.transform = `scaleX(${progress.current})`;
-      setPhase(
-        progress.current >= afterAt ? "after" : progress.current >= tapAt ? "tap" : "before",
-      );
-      if (progress.current >= 1) {
-        setIndex((i) => (i + 1) % total);
-        return;
-      }
-      // effect-ok: over the limit when the rule was set
-      frame = window.requestAnimationFrame(tick);
-    };
-    // effect-ok: over the limit when the rule was set
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [running, index, total, beats]);
+  useWalkMarks(rootRef, beat);
+  const onScreen = useWalkFrameInView(rootRef, beat);
+  const tabVisible = useDocumentVisible();
+  useWalkClock({
+    rootRef,
+    fillRef,
+    index,
+    beat,
+    running: playing && onScreen && tabVisible && !held,
+    onBeatEnd: () => setIndex((i) => (i + 1) % total),
+  });
 
   const go = (to: number) => setIndex(((to % total) + total) % total);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target instanceof HTMLElement && event.target.closest("a")) return;
     if (event.key === "ArrowRight") go(index + 1);
     else if (event.key === "ArrowLeft") go(index - 1);
@@ -245,24 +70,11 @@ export function HomeWalkthrough({
     onHeld: setHeld,
   });
 
-  const toggle = (
-    <button
-      type="button"
-      onClick={() => setPlaying((p) => !p)}
-      aria-pressed={playing ?? undefined}
-      className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground"
-    >
-      {playing ? labels.pause : labels.play}
-    </button>
-  );
-
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a labelled group is the pattern for a stepper
-    <div
+    <section
       ref={rootRef}
-      role="group"
       aria-roledescription="walkthrough"
-      aria-label={labels.label}
+      aria-label={t("label")}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -273,61 +85,110 @@ export function HomeWalkthrough({
     >
       {ready ? (
         <>
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2" data-walk-controls>
-            {toggle}
-            <button
-              type="button"
-              onClick={() => go(index - 1)}
-              aria-label={labels.previous}
-              className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
-            >
-              <DiveDayIcon name="chevron-left" className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => go(index + 1)}
-              aria-label={labels.next}
-              className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
-            >
-              <DiveDayIcon name="chevron-right" className="size-4" />
-            </button>
-            <p className="text-sm text-muted tabular-nums">
-              {labels.position.replace("{n}", String(index + 1)).replace("{total}", String(total))}
-            </p>
-          </div>
+          <WalkControls
+            index={index}
+            total={total}
+            playing={playing}
+            onToggle={() => setChoice(!playing)}
+            go={go}
+          />
           <p className="sr-only" aria-live={playing ? "off" : "polite"}>
             {beat?.caption}
           </p>
-          <div className="mt-3 flex gap-1.5">
-            {beats.map((b, i) => (
-              // Each segment is a door to its step: tall enough to hit, thin to look at.
-              <button
-                type="button"
-                key={`${b.step}-${b.frame}`}
-                onClick={() => go(i)}
-                aria-label={labels.goTo.replace("{n}", String(i + 1))}
-                aria-current={i === index ? "step" : undefined}
-                className="group flex h-6 flex-1 items-center"
-              >
-                <span className="block h-1 w-full overflow-hidden rounded-full bg-border transition-[height] group-hover:h-1.5">
-                  {i < index ? (
-                    <span className="block size-full bg-primary" />
-                  ) : i === index ? (
-                    <span
-                      key={index}
-                      ref={fillRef}
-                      className="block size-full origin-left bg-primary"
-                      style={{ transform: "scaleX(0)" }}
-                    />
-                  ) : null}
-                </span>
-              </button>
-            ))}
-          </div>
+          <WalkBar beats={beats} index={index} fillRef={fillRef} go={go} />
         </>
       ) : null}
       {children}
-      {ready ? <p className="mt-4 text-sm text-muted">{labels.hint}</p> : null}
+      {ready ? <p className="mt-4 text-sm text-muted">{t("hint")}</p> : null}
+    </section>
+  );
+}
+
+function WalkControls({
+  index,
+  total,
+  playing,
+  onToggle,
+  go,
+}: {
+  index: number;
+  total: number;
+  playing: boolean;
+  onToggle: () => void;
+  go: (to: number) => void;
+}) {
+  const t = useTranslations("marketing.home.walk");
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2" data-walk-controls>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={playing}
+        className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground"
+      >
+        {playing ? t("pause") : t("play")}
+      </button>
+      <button
+        type="button"
+        onClick={() => go(index - 1)}
+        aria-label={t("previous")}
+        className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
+      >
+        <DiveDayIcon name="chevron-left" className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => go(index + 1)}
+        aria-label={t("next")}
+        className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground"
+      >
+        <DiveDayIcon name="chevron-right" className="size-4" />
+      </button>
+      <p className="text-sm text-muted tabular-nums">
+        {t("position", { n: String(index + 1), total: String(total) })}
+      </p>
+    </div>
+  );
+}
+
+function WalkBar({
+  beats,
+  index,
+  fillRef,
+  go,
+}: {
+  beats: readonly WalkBeat[];
+  index: number;
+  fillRef: RefObject<HTMLSpanElement | null>;
+  go: (to: number) => void;
+}) {
+  const t = useTranslations("marketing.home.walk");
+  return (
+    <div className="mt-3 flex gap-1.5">
+      {beats.map((b, i) => (
+        // Each segment is a door to its step: tall enough to hit, thin to look at.
+        <button
+          type="button"
+          key={`${b.step}-${b.frame}`}
+          onClick={() => go(i)}
+          aria-label={t("goTo", { n: String(i + 1) })}
+          aria-current={i === index ? "step" : undefined}
+          className="group flex h-6 flex-1 items-center"
+        >
+          <span className="block h-1 w-full overflow-hidden rounded-full bg-border transition-[height] group-hover:h-1.5">
+            {i < index ? (
+              <span className="block size-full bg-primary" />
+            ) : i === index ? (
+              <span
+                key={index}
+                ref={fillRef}
+                className="block size-full origin-left bg-primary"
+                style={{ transform: "scaleX(0)" }}
+              />
+            ) : null}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

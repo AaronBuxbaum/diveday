@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { YEAR_CARD_SIZE, YearCard } from "@/app/_og/year-card";
-import { yearCardCopy } from "@/app/_og/year-card-copy";
+import { yearRange } from "@/app/_og/year-card-words";
 import { staffShopRoute } from "@/features/platform/staff-shop-route";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 import { getShopYear } from "@/features/reports/reporting";
@@ -53,7 +53,7 @@ export const GET = staffShopRoute({
       return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     const locale = await requestLocale(shop.defaultLocale);
-    const copy = yearCardCopy({ shopName: shop.name, year, t: diverTranslator(locale), locale });
+    const t = diverTranslator(locale);
     // Before any ImageResponse is built: Next's image optimizer disables libvips' SVG loader
     // process-wide, which is what satori rasterizes through.
     await allowSvgRasterization();
@@ -61,7 +61,10 @@ export const GET = staffShopRoute({
       <YearCard
         year={year}
         brandColor={shop.brandColor}
-        copy={month ? { ...copy, range: monthLabel(month, locale) } : copy}
+        shopName={shop.name}
+        range={month ? monthLabel(month, locale) : yearRange(year, t, locale)}
+        t={t}
+        locale={locale}
       />,
       YEAR_CARD_SIZE,
     );

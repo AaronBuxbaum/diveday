@@ -1,32 +1,20 @@
 import type { ReactNode } from "react";
 import { TripActions } from "@/app/s/[shopSlug]/trips/[id]/_components/TripActions";
-import { EarnedMoment } from "@/components/EarnedMoment";
-import { StoredPhoto } from "@/components/StoredPhoto";
 import { ThreadShell } from "@/components/thread/ThreadShell";
 import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
-import { marineLifeCard } from "@/i18n/marine-life-labels";
-import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
+import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { firstNameOf } from "@/lib/people/person-name";
-import type { DiveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicTripCalendarPath, publicTripPath } from "@/lib/public-site/public-routes";
-import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
-import type { TicketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import {
-  bindTitleDash,
-  formatOrdinal,
   formatRelativeDay,
   formatShortDate,
   formatTime,
   formatTimeRangeTz,
 } from "@/lib/time/format";
 import { courseDaysForMeetings } from "@/lib/training/courses";
-import { SaveTicket } from "./SaveTicket";
-import { TicketMark } from "./TicketMark";
 
 /**
  * **The facts the top of `/ready` states**, and the only ones: whose shop,
@@ -138,7 +126,7 @@ export function mastheadArrivalLine(
  * (docs/engineering/capability-telemetry-runbook.md). Absolute where a
  * canonical origin is configured, since it exists to be pasted somewhere.
  */
-function MastheadDoors({ facts, t }: { facts: MastheadFacts; t: DiverTranslator }) {
+export function MastheadDoors({ facts, t }: { facts: MastheadFacts; t: DiverTranslator }) {
   const tripPath = publicTripPath(facts.shop.slug, facts.trip.id);
   const origin = publicAppUrl();
   const shareUrl = origin ? new URL(tripPath, `${origin}/`).toString() : tripPath;
@@ -190,165 +178,6 @@ export function ReadyMastheadMeta({
   );
 }
 
-/** What turns the booked card into a ticket; see `getBookedCard`. */
-export type BookedTicket = { photoUrl: string | null; sighting: TicketSighting | null };
-
-/**
- * **"Seen at Molasses Reef on Tue, Nov 10: Goliath grouper"**: the ticket's one line from the
- * crews' sightings log, in the reader's words.
- */
-export function ticketSightingLine(
-  sighting: TicketSighting | null,
-  locale: string,
-  timeZone: string,
-  t: DiverTranslator,
-): string | null {
-  if (!sighting) return null;
-  const species =
-    sighting.customName ??
-    (isMarineLifeSlug(sighting.speciesSlug) ? marineLifeCard(sighting.speciesSlug, t).name : null);
-  if (!species) return null;
-  return t("booking.ticketSighting", {
-    site: sighting.siteName,
-    date: formatShortDate(sighting.lastSeenAt, locale, timeZone),
-    species,
-  });
-}
-
-/**
- * The ticket as a picture: the same facts the card says, worded for somebody
- * else's phone. No relative day ("Tomorrow" is wrong by the time a buddy
- * reads it), no link of any kind (src/lib/after-the-dive/postcard-image.ts).
- */
-export function ticketPostcard(
-  facts: MastheadFacts,
-  greetingName: string,
-  sightingLine: string | null,
-  locale: string,
-  t: DiverTranslator,
-): PostcardImage {
-  const { hours } = mastheadWhenParts(facts, locale, facts.trip.startsAt);
-  return {
-    shopName: facts.shop.name,
-    heading: greetingName || t("ready.namelessFallback"),
-    diveDayLine: formatShortDate(facts.trip.startsAt, locale, facts.shop.timezone),
-    facts: [
-      { label: t("booking.ticketDeparture"), value: facts.trip.title },
-      { label: t("booking.ticketWhen"), value: hours },
-      { label: t("booking.ticketArrive"), value: mastheadArrivalLine(facts, locale, t) },
-    ],
-    privateLine: sightingLine,
-    recordedBy: t("booking.ticketBookedWith", { shopName: facts.shop.name }),
-  };
-}
-
-/**
- * **The booked card**.
- *
- * After a booking POST this card *is* the top of the page, in place of the
- * masthead, the way the recap opens on "Welcome back, Priya": the shop's name
- * over "You've got a seat, Priya", then the departure, when, and when to be
- * at the dock. Every fact on it comes from the booking's own row, so it paints
- * in the first response while the thread streams in under it, and the thread
- * opens with the one next step directly below.
- *
- * The Logbook register: no final period or exclamation mark, no confetti,
- * no emoji, and the thread's one coral moment (ADR 20260827-the-divers-thread,
- * decision 6) spent here rather than on a separate panel under a masthead that
- * already said the same date twice. It is the page's `<h1>`, because it is the
- * page's opening.
- */
-export function ReadyBookedHeader({
-  facts,
-  greetingName,
-  milestone = null,
-  locale,
-  now,
-  t,
-  dateActions,
-  ticket,
-}: {
-  facts: MastheadFacts;
-  /** The name the booking greets, already resolved (a held identity greets the name it booked as). */
-  greetingName: string;
-  /** The ticket's photo and sighting; absent, the card is the plain moment. */
-  ticket?: BookedTicket;
-  /**
-   * This seat is the diver's 10th, 25th, 50th or 100th boat with the shop
-   * (H-20261014-boat-count-milestones): said once, as a count, under the arrival line. Null otherwise.
-   */
-  milestone?: DiveDayMilestone | null;
-  locale: string;
-  now: Date;
-  t: DiverTranslator;
-  dateActions?: ReactNode;
-}) {
-  const firstName = firstNameOf(greetingName, t("ready.namelessFallback"));
-  const sightingLine = ticket
-    ? ticketSightingLine(ticket.sighting, locale, facts.shop.timezone, t)
-    : null;
-  return (
-    <header>
-      <EarnedMoment
-        as="h1"
-        eyebrow={facts.shop.name}
-        title={t("booking.confirmedHeading", { name: firstName })}
-        media={
-          ticket?.photoUrl ? (
-            // Decorative, as the trip page's cover is: the title names the place.
-            <StoredPhoto
-              src={ticket.photoUrl}
-              alt=""
-              className="aspect-[2/1] w-full"
-              sizes="(min-width: 640px) 33rem, 90vw"
-              priority
-            />
-          ) : undefined
-        }
-      >
-        <p className="font-semibold text-foreground">{bindTitleDash(facts.trip.title)}</p>
-        <BookedWhen facts={facts} locale={locale} now={now} />
-        <MastheadDays facts={facts} locale={locale} t={t} />
-        {dateActions}
-        <p className="mt-1 font-medium text-foreground">{mastheadArrivalLine(facts, locale, t)}</p>
-        {milestone ? (
-          <p className="mt-1">
-            {t("booking.milestoneDay", {
-              ordinal: formatOrdinal(milestone, locale),
-              shopName: facts.shop.name,
-            })}
-          </p>
-        ) : null}
-        {sightingLine ? (
-          <p className="mt-3 text-sm" data-testid="ticket-sighting">
-            {sightingLine}
-          </p>
-        ) : null}
-        {ticket ? (
-          // The ticket's stub: the perforation, the mark rising once, whose
-          // seat it is, and the picture to send a buddy.
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-accent/40 pt-4">
-            <span className="flex min-w-0 items-center gap-2">
-              <TicketMark tripId={facts.trip.id} className="size-6 shrink-0" />
-              <span className="font-medium text-foreground">{greetingName || firstName}</span>
-            </span>
-            <SaveTicket
-              postcard={ticketPostcard(facts, greetingName, sightingLine, locale, t)}
-              fileName={`${t("booking.ticketFileName")}.png`}
-              copy={{
-                save: t("recap.saveAsImage"),
-                saving: t("words.busy.saving"),
-                failed: t("recap.saveImageFailed"),
-              }}
-            />
-          </div>
-        ) : null}
-      </EarnedMoment>
-      <MastheadDoors facts={facts} t={t} />
-    </header>
-  );
-}
-
 /**
  * **"Tomorrow · Sun, Oct 11 · 7:00 AM – 10:30 AM EDT"** — the relative day first, as the line's
  * lead, so it can never orphan; the time range does not break, so the line wraps only at the
@@ -368,68 +197,6 @@ export function MastheadWhen({
     <p className="mt-1 text-base text-muted">
       {day} · <span className="whitespace-nowrap">{hours}</span>
     </p>
-  );
-}
-
-/**
- * **The booked card's when, on two lines**. The page a diver screenshots for the dock wrapped its
- * one line inside the time range at 390 ("7:00" / "AM to 11:30 AM"); the day and date take a line,
- * and the whole range the next, unbreakable.
- */
-function BookedWhen({ facts, locale, now }: { facts: MastheadFacts; locale: string; now: Date }) {
-  const { day, hours } = mastheadWhenParts(facts, locale, now);
-  return (
-    <p className="mt-1">
-      <span className="block">{day}</span>
-      <span className="block whitespace-nowrap">{hours}</span>
-    </p>
-  );
-}
-
-/**
- * The whole booked opening: the provider, the thread's shell with the card as
- * its header, and the thread itself (`children`, streamed) under it. The page
- * renders this only while the card is true (`getBookedCard` found a live booking on a departure still to sail).
- */
-export function ReadyBookedPage({
-  card,
-  locale,
-  dateActions,
-  children,
-}: {
-  card: MastheadFacts & {
-    greetingName: string;
-    milestone?: DiveDayMilestone | null;
-    ticket?: BookedTicket;
-  };
-  locale: DiverLocale;
-  dateActions: ReactNode;
-  children: ReactNode;
-}) {
-  const t = diverTranslator(locale);
-  return (
-    <DiverIntlProvider
-      locale={locale}
-      timeZone={card.shop.timezone}
-      namespaces={["rental", "common", "trip"]}
-    >
-      <ThreadShell
-        header={
-          <ReadyBookedHeader
-            facts={card}
-            greetingName={card.greetingName}
-            milestone={card.milestone ?? null}
-            ticket={card.ticket}
-            locale={locale}
-            now={nowDate()}
-            t={t}
-            dateActions={dateActions}
-          />
-        }
-      >
-        {children}
-      </ThreadShell>
-    </DiverIntlProvider>
   );
 }
 
