@@ -357,6 +357,7 @@ describe("the all-clear", () => {
     expect(linesOf("incident.missing_diver_all_clear")).toMatchObject([
       { level: "error", sent: 0, failed: 1 },
     ]);
+    expect(linesOf("incident.missing_diver_all_clear_revoked")).toEqual([]);
     logged.length = 0;
     expect(await sendMissingDiverAllClear(db, { ...target, provider: recorder().provider })).toBe(
       "sent",
@@ -365,6 +366,10 @@ describe("the all-clear", () => {
     expect(linesOf("incident.missing_diver_all_clear")).toMatchObject([
       { level: "info", sent: 1, failed: 0 },
     ]);
+    logged.length = 0;
+    await sendMissingDiverAllClear(db, { ...target, provider: recorder().provider });
+    expect(linesOf("incident.missing_diver_all_clear")).toEqual([]);
+    expect(linesOf("incident.missing_diver_all_clear_revoked")).toEqual([]);
   });
 
   it("goes round again for an owner the alarm reached while it was sending", async () => {
