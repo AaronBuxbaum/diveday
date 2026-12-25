@@ -172,7 +172,7 @@ describe("saving the contact email", () => {
     });
     expect(await confirmedAt(db, shop.id)).toMatchObject({
       at,
-      email: "DESK@bluemantis.dive",
+      email: "desk@bluemantis.dive",
     });
 
     // A different address: the proof was for the old one and goes with it.

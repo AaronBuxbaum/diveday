@@ -35,6 +35,7 @@ import { inviteLinkPath } from "@/lib/accounts/account-tokens";
 import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
@@ -96,7 +97,7 @@ function rolesKey(roles: readonly string[]): string {
 // No message arguments.
 const inviteSchema = z.object({
   fullName: z.string().trim().min(1).max(120),
-  email: z.string().trim().toLowerCase().pipe(z.email().max(150)),
+  email: z.string().trim().pipe(z.email().max(150)).transform(toEmail),
 });
 
 /** Sends a staff invite email deferred past the response, matching onboardAction's pattern. */

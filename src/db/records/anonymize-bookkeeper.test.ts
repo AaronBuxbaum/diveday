@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toEmail } from "@/lib/people/email";
 import { seededShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 
@@ -48,7 +49,7 @@ describe("anonymizeDiver — the bookkeeper's address", () => {
     await setBookkeeper(db, {
       shopId: shop.id,
       timeZone: shop.timezone,
-      email: bookkeeper,
+      email: toEmail(bookkeeper),
       personId: owner.id,
       now,
     });

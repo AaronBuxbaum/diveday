@@ -10,7 +10,7 @@
  * The scrub is one transaction: a partial erasure is the worst outcome.
  */
 
-import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
@@ -21,7 +21,6 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
-import { asText } from "@/db/platform/sql-values";
 import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
@@ -405,29 +404,23 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
 
   // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
-    .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+    .selectDistinct({ address: waiverRecords.guardianEmail })
     .from(waiverRecords)
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.personId, personId),
-        isNotNull(waiverRecords.guardianEmail),
-      ),
-    );
+    .where(and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.personId, personId)));
   // An address still held for somebody else here stays their contact.
-  const candidates = guardianRows.map((row) => row.address);
+  const candidates = guardianRows.map((row) => row.address).filter((address) => address !== null);
   const stillHeld =
     candidates.length === 0
       ? []
       : [
           ...(await tx
-            .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+            .selectDistinct({ address: waiverRecords.guardianEmail })
             .from(waiverRecords)
             .where(
               and(
                 eq(waiverRecords.shopId, shopId),
                 ne(waiverRecords.personId, personId),
-                inArray(sql`lower(${waiverRecords.guardianEmail})`, candidates),
+                inArray(waiverRecords.guardianEmail, candidates),
               ),
             )),
           ...(await tx

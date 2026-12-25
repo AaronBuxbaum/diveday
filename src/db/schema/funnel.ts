@@ -20,6 +20,7 @@ import type {
 import { pricingPlan } from "./billing";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
+import { emailCheck } from "./email-check";
 
 /**
  * **A shop asking DiveDay to set it up** (ADR 20261007-setup-request-form): platform-level, no
@@ -60,6 +61,7 @@ export const setupRequests = pgTable(
   (table) => [
     index("setup_requests_created_idx").on(table.createdAt),
     index("setup_requests_receipt_claimed_idx").on(table.receiptClaimedAt),
+    emailCheck("setup_requests_email_canonical", table.email),
     check(
       "setup_requests_receipt_status_check",
       sql`${table.receiptStatus} in ('pending', 'claimed', 'accepted', 'failed', 'unknown', 'suppressed')`,

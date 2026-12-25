@@ -18,6 +18,7 @@ import { text } from "@/features/platform/form-parse";
 import { type ActionShop, arrive, defineAnswer, land } from "@/features/platform/server-action";
 import { toDiverLocale } from "@/i18n/settings";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
 
@@ -112,7 +113,7 @@ async function sendBookkeeperConfirmation(
       RATE_LIMITS.contactConfirmationByShop,
     ),
     checkRateLimit(
-      rateLimitKey("contact-confirmation", "recipient", email.toLowerCase()),
+      rateLimitKey("contact-confirmation", "recipient", toEmail(email)),
       RATE_LIMITS.contactConfirmationByRecipient,
     ),
   ]);

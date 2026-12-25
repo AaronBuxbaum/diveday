@@ -19,6 +19,7 @@ import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
 import type { DeskPayment } from "@/lib/money/desk-payment";
+import { toEmailOrNull } from "@/lib/people/email";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { SeasonStart } from "@/lib/reports/season";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
@@ -265,7 +266,7 @@ export async function setShopShoreAlertContact(
       .where(eq(shops.id, shopId))
       .returning();
     // A changed or cleared address withdraws the old one's stop links.
-    if (current?.email && current.email.toLowerCase() !== contact.email?.toLowerCase()) {
+    if (current?.email && current.email !== contact.email) {
       await withdrawUnspentCapabilities(tx, { purpose: "shore_alert_stop", shopId });
     }
     return shop ?? null;
@@ -477,13 +478,13 @@ export async function recordShopRentals(
   return shop ?? null;
 }
 
-/** The public front-desk address; empty clears it. A different address (case-insensitive) clears its confirmation. */
+/** The public front-desk address; empty clears it. A different address clears its confirmation. */
 export async function setShopContact(
   db: AppDb,
   shopId: string,
   contact: { contactEmail: string; contactPhone: string },
 ) {
-  const contactEmail = contact.contactEmail.trim() || null;
+  const contactEmail = toEmailOrNull(contact.contactEmail);
   const [shop] = await db
     .update(shops)
     .set({
@@ -492,7 +493,7 @@ export async function setShopContact(
       contactEmailConfirmedAt:
         contactEmail === null
           ? null
-          : sql`case when lower(${shops.contactEmail}) = lower(${contactEmail}) then ${shops.contactEmailConfirmedAt} else null end`,
+          : sql`case when ${shops.contactEmail} = ${contactEmail} then ${shops.contactEmailConfirmedAt} else null end`,
     })
     .where(eq(shops.id, shopId))
     .returning();
