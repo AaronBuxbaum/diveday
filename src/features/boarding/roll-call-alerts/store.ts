@@ -192,38 +192,37 @@ async function alertDeparture(
   // Clipped so a long title shortens the subject rather than failing every send.
   const tripTitle = notificationTripTitle(gap.title);
   const counts = { notBackAboard: gap.notBackAboard, awaiting: gap.awaiting };
+  const ownersToTell = ownersClaim ? owners : [];
   let ownersReached = 0;
   let shoreReached = false;
   const ownerCopies = new Set<string>();
   try {
-    if (ownersClaim) {
-      for (const owner of owners) {
-        const delivery = await sendNotification(
-          db,
-          {
-            kind: "roll_call_stale",
-            shopId,
-            personId: owner.personId,
-            tripId,
-            to: owner.email,
-            locale: recipientLocale(owner.locale, shop.defaultLocale),
-            recipientName: owner.fullName,
-            shopName: shop.name,
-            tripTitle,
-            diveNumber: gap.diveNumber,
-            ...counts,
-            rollCallUrl,
-            endsAt: gap.endsAt,
-            timezone: shop.timezone,
-            alertedAt: now,
-          },
-          provider,
-        );
-        if (delivery.status === "sent") {
-          ownersReached += 1;
-          summary.emails += 1;
-          ownerCopies.add(owner.email);
-        }
+    for (const owner of ownersToTell) {
+      const delivery = await sendNotification(
+        db,
+        {
+          kind: "roll_call_stale",
+          shopId,
+          personId: owner.personId,
+          tripId,
+          to: owner.email,
+          locale: recipientLocale(owner.locale, shop.defaultLocale),
+          recipientName: owner.fullName,
+          shopName: shop.name,
+          tripTitle,
+          diveNumber: gap.diveNumber,
+          ...counts,
+          rollCallUrl,
+          endsAt: gap.endsAt,
+          timezone: shop.timezone,
+          alertedAt: now,
+        },
+        provider,
+      );
+      if (delivery.status === "sent") {
+        ownersReached += 1;
+        summary.emails += 1;
+        ownerCopies.add(owner.email);
       }
     }
     if (shoreClaim) {
