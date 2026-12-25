@@ -141,7 +141,7 @@ export async function scrubCheckoutAddresses(
       .where(
         and(
           eq(checkoutsOfEitherPurpose.shopId, shopId),
-          sql`lower(${checkoutsOfEitherPurpose.customerEmail}) = ${ctx.email}`,
+          eq(checkoutsOfEitherPurpose.customerEmail, ctx.email),
         ),
       )
       .returning(CHECKOUT_PROCESSOR_HANDLES);

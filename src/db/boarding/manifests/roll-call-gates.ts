@@ -1,6 +1,7 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { keepingSeatGeneration } from "@/db/boarding/offline-generation";
 import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
@@ -327,16 +328,18 @@ export async function reclaimReleasedSeat(
   // (src/features/boarding/no-show.ts). Whether the desk saw the diver is the arrival trail's,
   // which the release never touched, so a diver the counter had checked in
   // reads as checked in again with nothing written here.
-  const [updated] = await tx
-    .update(bookings)
-    // A seat back on the boat is not turned away (`bookings_turned_away_is_released`).
-    .set({
-      status: "booked",
-      turnedAwayReason: null,
-      turnedAwayAt: null,
-    })
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "no_show")))
-    .returning({ id: bookings.id });
+  const [updated] = await keepingSeatGeneration(tx, input, () =>
+    tx
+      .update(bookings)
+      // A seat back on the boat is not turned away (`bookings_turned_away_is_released`).
+      .set({
+        status: "booked",
+        turnedAwayReason: null,
+        turnedAwayAt: null,
+      })
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.status, "no_show")))
+      .returning({ id: bookings.id }),
+  );
   if (!updated) return;
 
   // Both names in one read, and only on this rare branch — a roll-call tap must

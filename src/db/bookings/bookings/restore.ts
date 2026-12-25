@@ -1,17 +1,18 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
 } from "@/db/bookings/date-request-offer-bookings";
+import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, includingRemoved, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { courseSeatRefusal } from "./course-seats";
@@ -137,12 +138,15 @@ async function restoreBookingIn(
   bookingId: string,
   trail?: { actorPersonId: string },
 ): Promise<RestoreBookingOutcome> {
-  const [booking] = await tx
+  // Same trip-row lock as createBooking, taken before the booking is read:
+  // another tap may be undoing, moving or selling this very seat.
+  if (!(await lockSeat(tx, { shopId, bookingId }))) return "not_found";
+  const locked = await tx
     .select()
     .from(bookings)
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
-  if (!booking) return "not_found";
+  const booking = firstRow(locked, "the seat under its departure's lock");
   // A double-tapped Undo (or a checked-in/no-show booking) is already on
   // the roster — restoring would clobber that state, not undo a removal.
   if (booking.status !== "cancelled") return "already_active";
@@ -153,14 +157,11 @@ async function restoreBookingIn(
       : "not_found";
   }
 
-  // Same trip-row lock as createBooking, so the capacity re-check can't
-  // race a concurrent booking into an overfull boat.
   const [trip] = await tx
     .select()
     .from(tripsWithDeleted)
     .where(and(eq(tripsWithDeleted.id, booking.tripId), isNull(tripsWithDeleted.deletedAt)))
-    .limit(1)
-    .for("no key update", { of: tripsWithDeleted });
+    .limit(1);
   if (!trip) return "not_found";
   // Read under the same lock. A cancelled departure has no roster to
   // restore onto; reinstating the trip is the recovery, and then the undo
@@ -219,7 +220,6 @@ async function restoreBookingIn(
     // the desk sees them again (ADR 20261104-arrival-is-a-trail, decision 5).
     .set({
       status: "booked",
-      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: nowDate(),
       turnedAwayReason: null,

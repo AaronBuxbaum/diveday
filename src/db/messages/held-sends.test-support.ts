@@ -1,6 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { notificationSendQueue } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import {
   claimRow,
@@ -20,18 +18,15 @@ import {
 export async function claimDueHeldSends(db: AppDb, now = nowDate()): Promise<HeldSendRow[]> {
   await settleInterruptedHeldSends(db, now);
   const claimed: HeldSendRow[] = [];
-  for (const { id } of await dueHeldIds(db, now)) {
-    const [row] = await claimRow(
-      db,
-      and(eq(notificationSendQueue.id, id), isNotNull(notificationSendQueue.intent)),
-    );
+  for (const { shopId, id } of await dueHeldIds(db, now)) {
+    const [row] = await claimRow(db, shopId, id);
     if (!row) continue;
     const readable = toRow(row);
     if (readable) claimed.push(readable);
     // A payload this release cannot read (one the release before it held) is
     // settled on its own and never costs the other due rows their send
     // (minor 2).
-    else await settleHeldSend(db, row.id, "failed", "held_intent_unreadable");
+    else await settleHeldSend(db, row, "failed", "held_intent_unreadable");
   }
   return claimed;
 }

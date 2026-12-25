@@ -30,7 +30,7 @@ meet:
 | Prune worktrees and simulators with `rm -rf` | `pnpm agent:gc --apply`, and only checkouts and processes your own session made |
 | Write a new skill or rule into `.cursor/` | `.agents/skills/<name>/`, a link in `.claude/skills/` and a row in `skills-lock.json`. A rule goes in the matching `.claude/rules/` file, never as a table in `AGENTS.md` |
 | Edit a pstack skill after **reflect** or **correct** | Put the lesson in one of this repository's own skills, a guard or a type. A pstack skill is upstream's |
-| Keep `decisions.tsv` in the work directory | Keep it under `.agent-out/`, which git ignores |
+| Keep `decisions.tsv` in the work directory | Keep it at `.agent-out/decisions/<run>.tsv`, which git ignores, and hand Aaron the file at the end. The **backlog-routine** skill always keeps one |
 
 A safety-critical or security-sensitive change still needs its `dive-domain-expert` or
 `security-reviewer` run. An **interrogate** verdict does not replace the receipt.

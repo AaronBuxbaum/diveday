@@ -2,6 +2,7 @@ import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type GroupList, type GroupListDiver, groupListDivers, groupLists } from "@/db/schema";
 import type { DiverLocale } from "@/i18n/settings";
+import type { Email } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -14,7 +15,7 @@ import { nowDate } from "@/lib/time/clock";
 export type GroupListInput = {
   name: string;
   leaderName: string;
-  leaderEmail: string;
+  leaderEmail: Email;
   locale: DiverLocale;
   tripDate: string;
   timeZone: string;
@@ -23,10 +24,7 @@ export type GroupListInput = {
 };
 
 export async function recordGroupList(db: DbExecutor, input: GroupListInput): Promise<GroupList> {
-  const [row] = await db
-    .insert(groupLists)
-    .values({ ...input, leaderEmail: input.leaderEmail.trim().toLowerCase() })
-    .returning();
+  const [row] = await db.insert(groupLists).values(input).returning();
   if (!row) throw new Error("group list insert returned nothing");
   return row;
 }
@@ -50,11 +48,11 @@ export async function deleteGroupList(db: DbExecutor, id: string, now = nowDate(
 
 export async function recordBoatSend(
   db: DbExecutor,
-  input: { id: string; boatEmail: string; now?: Date },
+  input: { id: string; boatEmail: Email; now?: Date },
 ) {
   await db
     .update(groupLists)
-    .set({ boatEmail: input.boatEmail.trim().toLowerCase(), sentToBoatAt: input.now ?? nowDate() })
+    .set({ boatEmail: input.boatEmail, sentToBoatAt: input.now ?? nowDate() })
     .where(and(eq(groupLists.id, input.id), isNull(groupLists.deletedAt)));
 }
 
@@ -110,7 +108,7 @@ async function countGroupDivers(db: DbExecutor, groupListId: string) {
 export async function recordLeaderDivers(
   db: DbExecutor,
   groupListId: string,
-  divers: readonly { fullName: string; email: string }[],
+  divers: readonly { fullName: string; email: Email }[],
 ) {
   const room = GROUP_LIST_MAX_DIVERS - (await countGroupDivers(db, groupListId));
   if (divers.length === 0 || room <= 0) return [];
@@ -120,7 +118,7 @@ export async function recordLeaderDivers(
       divers.slice(0, room).map((diver) => ({
         groupListId,
         fullName: diver.fullName.trim(),
-        email: diver.email.trim().toLowerCase(),
+        email: diver.email,
         addedByLeader: true,
       })),
     )
@@ -140,9 +138,9 @@ export async function recordLeaderDivers(
  */
 export async function joinGroupList(
   db: DbExecutor,
-  input: { groupListId: string; fullName: string; email: string },
+  input: { groupListId: string; fullName: string; email: Email },
 ): Promise<{ diverId: string; outcome: "new" | "claimed" | "answered" } | { outcome: "full" }> {
-  const email = input.email.trim().toLowerCase();
+  const { email } = input;
   const fullName = input.fullName.trim();
   const full = (await countGroupDivers(db, input.groupListId)) >= GROUP_LIST_MAX_DIVERS;
   const [inserted] = full

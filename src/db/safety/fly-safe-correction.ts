@@ -195,6 +195,7 @@ export async function rememberFlySafeTold(
 }
 
 /** Persist a possible exposure before crossing the provider boundary. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function prepareFlySafeExposure(
   db: AppDb,
   notification: Notification,
@@ -230,6 +231,7 @@ export async function prepareFlySafeExposure(
 }
 
 /** Remove a pre-send reservation when the provider definitively refused it. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function discardRefusedFlySafeExposure(
   db: AppDb,
   notification: Notification,
@@ -279,6 +281,7 @@ export async function correctFlySafeForBooking(
 }
 
 /** Retry unqueued or refused corrections on the next scheduled reminder pass. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function retryOwedFlySafeCorrections(
   db: AppDb,
   input: { now: Date; emailProvider: NotificationProvider },

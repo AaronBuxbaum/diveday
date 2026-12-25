@@ -14,6 +14,7 @@ import {
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { firstRow } from "@/lib/platform/must-exist";
 import { waiverIntegrityVerdict } from "@/lib/waivers/waiver-integrity";
 
 type NewWaiverRecord = typeof waiverRecords.$inferInsert;
@@ -41,11 +42,10 @@ const theRecord = (key: WaiverRecordKey) =>
   and(eq(waiverRecords.id, key.waiverRecordId), eq(waiverRecords.shopId, key.shopId));
 
 export async function issueWaiverRecord(db: DbExecutor, values: WaiverSeat & WaiverTemplateCopy) {
-  const [record] = await db
-    .insert(waiverRecords)
-    .values(values)
-    .returning({ id: waiverRecords.id });
-  return record;
+  return firstRow(
+    await db.insert(waiverRecords).values(values).returning({ id: waiverRecords.id }),
+    "the release just opened",
+  );
 }
 
 export async function recordSignedWaiver(
@@ -53,11 +53,13 @@ export async function recordSignedWaiver(
   shopId: string,
   values: Omit<NewWaiverRecord, "shopId"> & { status: "completed" },
 ) {
-  const [record] = await db
-    .insert(waiverRecords)
-    .values({ ...values, shopId })
-    .returning();
-  return record;
+  return firstRow(
+    await db
+      .insert(waiverRecords)
+      .values({ ...values, shopId })
+      .returning(),
+    "the signed release just recorded",
+  );
 }
 
 export async function markWaiverStarted(db: DbExecutor, record: WaiverRecordKey, now: Date) {

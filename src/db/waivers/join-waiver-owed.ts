@@ -59,9 +59,7 @@ export async function joinWaiverOwed(
       waiverRecords,
       and(eq(waiverRecords.bookingId, bookings.id), isNull(waiverRecords.supersededAt)),
     )
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
-    // mutation-ok: only the first row is destructured, so a wider limit reads the same seat
-    .limit(1);
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled));
   if (!seat?.requiresWaiver || seat.identityUnconfirmedAt) return false;
 
   const signed = await listSignedWaiversByPerson(db, shopId, [seat.personId]);

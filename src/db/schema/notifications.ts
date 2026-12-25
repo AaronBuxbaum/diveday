@@ -18,6 +18,7 @@ import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kind
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { contactAddressCheck, emailCheck } from "./email-check";
 import { jsonOf } from "./json";
 
 /**
@@ -32,14 +33,17 @@ export const shopContactEmailConfirmationTokens = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    /** Lower-cased; compared against `shops.contact_email` the same way at consume time. */
+    /** Compared against `shops.contact_email` at consume time. */
     email: text("email").notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
-  (table) => [index("shop_contact_email_confirmation_tokens_shop_idx").on(table.shopId)],
+  (table) => [
+    index("shop_contact_email_confirmation_tokens_shop_idx").on(table.shopId),
+    emailCheck("shop_contact_email_confirmation_tokens_email_canonical", table.email),
+  ],
 );
 
 export const notificationKind = pgEnum("notification_kind", [
@@ -199,6 +203,7 @@ export const emailBounces = pgTable(
     index("email_bounces_recipient_idx").on(table.recipient),
     // The erasure and a merge look rows up by sender.
     index("email_bounces_sent_by_idx").on(table.sentByPersonId),
+    emailCheck("email_bounces_recipient_canonical", table.recipient),
     check("email_bounces_event_check", sql`${table.event} in ('bounce', 'complaint')`),
     sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
   ],
@@ -270,6 +275,8 @@ export const notificationSendQueue = pgTable(
       table.lockedUntil,
     ),
     index("notification_send_queue_shop_status_idx").on(table.shopId, table.status),
+    emailCheck("notification_send_queue_recipient_email_canonical", table.recipientEmail),
+    emailCheck("notification_send_queue_subject_email_canonical", table.subjectEmail),
     check(
       "notification_send_queue_one_payload",
       sql`${table.intent} is null or ${table.payloadSealed} is null`,
@@ -332,7 +339,7 @@ export const inboundMessages = pgTable(
     /** Null for an unknown sender. */
     personId: uuid("person_id"),
     channel: inboundChannel("channel").notNull(),
-    /** As the provider gave it: a lowercased email, or WhatsApp's digits-only number. */
+    /** An email, or WhatsApp's digits-only number. */
     fromAddress: text("from_address").notNull(),
     subject: text("subject"),
     body: text("body").notNull(),
@@ -406,6 +413,7 @@ export const inboundMessages = pgTable(
     sameShopKey(table.shopId, table.bookingId, bookings),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.inReplyToDeliveryId, notificationDeliveries),
+    contactAddressCheck("inbound_messages_from_address_canonical", table.fromAddress),
     uniqueIndex("inbound_messages_shop_id_id_unique").on(table.shopId, table.id),
   ],
 );
@@ -449,6 +457,7 @@ export const staffReplies = pgTable(
     index("staff_replies_person_id_idx").on(table.personId),
     index("staff_replies_shop_person_sent_idx").on(table.shopId, table.personId, table.sentAt),
     index("staff_replies_inbound_message_idx").on(table.inboundMessageId),
+    contactAddressCheck("staff_replies_to_address_canonical", table.toAddress),
     sameShopKey(table.shopId, table.sentByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
     sameShopKey(table.shopId, table.inboundMessageId, inboundMessages),

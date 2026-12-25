@@ -146,6 +146,7 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
     expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");
+    expect(ruleFileKind("src/features/money/README.md")?.kind).toBe("agent-rules");
     expect(ruleFileKind("src/lib/refunds.ts")).toBeNull();
   });
 
@@ -259,20 +260,11 @@ describe("the referee's report", () => {
     expect(added.loosens).toBe(0);
   });
 
-  it("asks a person when the card, the verdict or the sweep's skip list is edited", () => {
+  it("asks a person when the card, the verdict or the sweep's hand calls are edited", () => {
     const card = report({ changes: [change("scripts/risk-card.mjs", "M", 4, 1)] });
     expect(card.loosens).toBe(1);
     expect(card.needsEyes[0].what).toContain("was edited");
-    const skipList = report({
-      changes: [change("src/test/cross-shop/not-shop-scoped.ts", "M", 2, 0)],
-    });
-    expect(skipList.loosens).toBe(1);
-    expect(skipList.needsEyes).toHaveLength(1);
-    const shorter = report({
-      changes: [change("src/test/cross-shop/not-shop-scoped.ts", "M", 0, 3)],
-    });
-    expect(shorter.loosens).toBe(0);
-    // So are the calls written by hand: a function named there counts as swept.
+    // A function named in the hand calls counts as swept.
     const byHand = report({
       changes: [change("src/test/cross-shop/hand-filled.ts", "M", 1, 0)],
     });
@@ -543,6 +535,24 @@ describe("places excused from a fixed limit", () => {
     expect(swapped.loosens).toBe(1);
     expect(swapped.needsEyes[0].what).toContain("1 place was excused");
     expect(swapped.needsEyes[0].what).toContain("src/db/a.test.ts");
+  });
+
+  it("counts a function newly excused from naming its shop, whatever tag went in the same change", () => {
+    const excused = (name) =>
+      `/** Reads it. */\n// no-shop-ok: a token names its shop\nexport async function ${name}(db, id) {}\n`;
+    const file = "src/db/people/reads.ts";
+    const swapped = report({
+      changes: [change(file)],
+      before: texts({ [file]: excused("byToken") }),
+      after: texts({ [file]: excused("anyBooking") }),
+    });
+    expect(swapped.loosens).toBe(1);
+    const moved = report({
+      changes: [change(file), change("src/db/people/tokens.ts", "A")],
+      before: texts({ [file]: excused("byToken") }),
+      after: texts({ "src/db/people/tokens.ts": excused("byToken") }),
+    });
+    expect(moved.loosens).toBe(0);
   });
 
   it("counts a length tag on a script's own test", () => {

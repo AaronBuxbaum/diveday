@@ -13,8 +13,7 @@ that one has not merged yet.
 The loop below is a loop. Finishing a ticket is step 9, and step 9 goes back to step 1 — with a
 fresh `git fetch`, a look at what CI made of the pull requests already open, a re-read of the queue,
 and the next ticket claimed. **A turn that builds one
-ticket and then reports has not run this routine**, and the queue it was pointed at is not
-measurably shorter: it grows by roughly one issue per session as agents file what they noticed.
+ticket and then reports has not run this routine.**
 
 It ends in exactly one of these states, and nothing else:
 
@@ -50,11 +49,27 @@ Each step in full, with its commands and incidents: [loop.md](loop.md).
    names, then push (CI is the gate); look at every surface you changed; read each visual
    diff against its image (`pnpm visual:report --commit <sha>`).
 9. **Finish the PR** (body, position line, diff explanation, a `## How` line per row of this
-   branch's decision log, `Closes #n` under "## Follow-ups filed"), `gh pr ready` it, and **go back to step 1** without summarising or asking.
+   ticket's decision log, `Closes #n` under "## Follow-ups filed"), `gh pr ready` it, and **go back to step 1** without summarising or asking.
 
-**Log each decision you make alone, when you make it** (a ticket skipped, a premise rejected, a
-scope cut, a reviewer finding declined): `pnpm task:log "<what>" "<why>" "<evidence: path, command
-or URL>" <yes|no: reversible>` appends a row to `.agent-out/decisions/<branch>.tsv`.
+## The decision log
+
+Aaron reads the log instead of the code, so one log covers the whole run, whatever its branches. Its
+format and its closing audit are the **show-me-your-work** skill's: read
+`.agents/skills/show-me-your-work/SKILL.md` before the first ticket. Here:
+
+```sh
+.agents/skills/show-me-your-work/scripts/log.sh .agent-out/decisions/backlog-<YYYY-MM-DD>.tsv \
+  "#<ticket>" "<what you decided>" "<why>" "<evidence: a path, a command or a URL>" "<result>"
+```
+
+- **Log a decision when you make it alone**: a ticket picked or skipped, a premise rejected, a scope
+  cut, a reviewer finding declined, a layer finished or reverted. A step that cannot be undone says so
+  in its result.
+- **Audit it yourself before you hand back**, against what this run did; a wrong row gets a new row.
+  Skip that skill's second-model review: this routine spawns no subagent for it.
+- **Hand it over.** `.agent-out/` is lost with the container: attach the file to the closing message
+  (in a project thread, copy it to `/mnt/project-files/decisions/` first), or paste its rows there
+  as a table.
 
 ## Reference
 
@@ -72,10 +87,7 @@ message).
 - **You cannot merge.** `gh pr merge` is blocked by the permission classifier. Name the PRs that are
   ready and stop; do not work around it.
 - **Ask GitHub what is open at the moment you write it down, never your own memory of opening it.**
-  These merge fast: one session's closing message listed seven pull requests as awaiting review and
-  every one of them had already merged — the human went looking for them and found nothing.
-  Reading the open pull requests for your own login (step 2's REST list) immediately before writing
-  the summary is the whole fix, and step 2's check-runs read tells you whether anything is red.
+  These merge fast: rerun step 2's two commands immediately before writing the summary.
 - **Anything you notice and do not do** becomes a `needs-triage` issue written for a reader with
   none of your context — not a line in the closing message. **At most ten per run**
   ([issue-tracker.md](../../../docs/agents/issue-tracker.md)'s Rules say what to do past ten).

@@ -7,8 +7,8 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { setBookingPayment } from "@/test/seat-payment";
-import { getReadyPageData } from "./ready";
 
 // The same seeded, per-test rollback isolation as the readiness loader suite.
 const ctx = fileScopedShopContext();
@@ -35,15 +35,15 @@ describe("getReadyPageData", () => {
   /** The page draws "Add a seat" only where it can work. */
   it("offers a seat to add on a booking that may lead one, never on a party member's seat", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).canAddSeat).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).canAddSeat).toBe(true);
     const added = await addPartySeat(db, {
       shopId: shop.id,
       leadBookingId: bookingId,
       seatName: "Milo",
     });
     if (!added.ok) throw new Error("add failed");
-    expect(liveSeat(await getReadyPageData(db, bookingId)).canAddSeat).toBe(true);
-    expect(liveSeat(await getReadyPageData(db, added.bookingId)).canAddSeat).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId)).canAddSeat).toBe(true);
+    expect(liveSeat(await readyPageOf(db, added.bookingId)).canAddSeat).toBe(false);
   });
 
   /**
@@ -59,7 +59,7 @@ describe("getReadyPageData", () => {
       payoutsEnabled: true,
       detailsSubmitted: true,
     });
-    const owing = liveSeat(await getReadyPageData(db, bookingId));
+    const owing = liveSeat(await readyPageOf(db, bookingId));
     expect(owing.canPay).toBe(true);
     expect(owing.canAddSeat).toBe(false);
     // A page that can take the card is not money owed at the shop.
@@ -74,7 +74,7 @@ describe("getReadyPageData", () => {
       provider: "stripe",
       providerRef: "pi_ready_add_seat",
     });
-    expect(liveSeat(await getReadyPageData(db, bookingId)).canAddSeat).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).canAddSeat).toBe(true);
   });
 
   it("offers no seat to add on a held seat or a canceled one", async () => {
@@ -83,7 +83,7 @@ describe("getReadyPageData", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Nora Q" })
       .where(eq(bookings.id, bookingId));
-    const held = await getReadyPageData(db, bookingId);
+    const held = await readyPageOf(db, bookingId);
     expect(held?.kind).toBe("held");
     expect(held).not.toHaveProperty("canAddSeat");
     await db
@@ -91,7 +91,7 @@ describe("getReadyPageData", () => {
       .set({ identityUnconfirmedAt: null, identityBookedAs: null })
       .where(eq(bookings.id, bookingId));
     await cancelBooking(db, shop.id, bookingId);
-    const cancelled = await getReadyPageData(db, bookingId);
+    const cancelled = await readyPageOf(db, bookingId);
     expect(cancelled?.kind).toBe("cancelled");
     expect(cancelled).not.toHaveProperty("canAddSeat");
   });
