@@ -9,6 +9,5 @@
   "emailLabel": "Correo",
   "phoneLabel": "Teléfono",
   "optionalHint": "(opcional)",
-  "busy": "Alguien más está reservando esta salida ahora mismo. Vuelve a presionar.",
-  "tripSummary": "{title} · {date} · {time} · reservas: {booked} de {capacity}"
+  "busy": "Alguien más está reservando esta salida ahora mismo. Vuelve a presionar."
 }
