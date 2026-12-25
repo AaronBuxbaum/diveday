@@ -20,6 +20,8 @@ export type OfflineRecordReceipt = {
 
 export type RollCallRefusal = { ok: false; message: ReactNode };
 
+export type RecordOutcome = OfflineRecordReceipt | RollCallRefusal | false;
+
 export type LivePerson = {
   photoPath?: string | null;
   alerted?: boolean;
@@ -52,7 +54,7 @@ export type OfflineTripControls = {
   refusedTaps?: ReadonlySet<string>;
   message: string;
   /** Opened by the worker because DiveDay did not answer: never worded as live or current. */
-  servedWithoutAnswer: boolean;
+  servedWithoutAnswer?: boolean;
   copyCaveat: CopyCaveat;
   /** Offered once DiveDay answers in time and nothing waits to send; never followed. */
   liveOffer: string | null;
@@ -68,9 +70,9 @@ export type OfflineTripControls = {
     subject: { bookingId: string } | { crewPersonId: string },
     statement: OfflineStatement,
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
-  ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | undefined>;
+  ) => Promise<RecordOutcome> | Promise<void>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
-  reviewTenant?: () => Promise<{ shopSlug: string; round: number } | null>;
+  reviewTenant?: () => Promise<{ shopSlug: string; round: number }>;
   onReviewEnvelope?: (envelope: OfflineManifestEnvelope) => void;
 };

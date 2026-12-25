@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { and, asc, eq, ne } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import * as bookingCapabilitiesModule from "@/db/bookings/booking-capabilities";
 import {
   cancelBooking,
@@ -16,16 +16,23 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
+  tripScheduleDays,
   tripStageEvents,
   tripsWithDeleted,
 } from "@/db/schema";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { ensureTripAssignment, insertBooking } from "@/test/rows";
+import {
+  ensureTripAssignment,
+  insertBooking,
+  insertPerson,
+  insertStaff,
+  insertTrip,
+} from "@/test/rows";
 import { aboardAtSeaBookingIds, departureMayBeAtSea, departuresMayBeAtSea } from "./aboard-at-sea";
 import { crewSubject } from "./roll-call-subject";
 
@@ -697,5 +704,128 @@ describe("departuresMayBeAtSea", () => {
     expect(
       await departuresMayBeAtSea(db, { shopId: shop.id, departures: [], now: nowDate() }),
     ).toEqual(new Set());
+  });
+});
+
+describe("a boat nobody can say is empty", () => {
+  const boat = { shopId: "", tripId: "", seat: "", mate: "", deckhand: "" };
+  const startsAt = () => new Date(nowMs() - 2 * 3_600_000);
+
+  beforeEach(async () => {
+    const { db, shop } = ctx;
+    const trip = await insertTrip(db, shop.id, { startsAt: startsAt() });
+    const diver = await insertPerson(db, shop.id);
+    const crew = async (fullName: string) => {
+      const person = await insertStaff(db, shop.id, ["crew"], { fullName });
+      await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: person.id });
+      return person.id;
+    };
+    const booked = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: diver.id,
+    });
+    Object.assign(boat, {
+      shopId: shop.id,
+      tripId: trip.id,
+      seat: booked.id,
+      mate: await crew("Mate"),
+      deckhand: await crew("Deckhand"),
+    } satisfies typeof boat);
+  });
+
+  const mark = (
+    who: Partial<SeedRollCallEvidenceInput>,
+    status: "boarded" | "not_boarded" | "cleared",
+    over: Partial<SeedRollCallEvidenceInput> = {},
+  ) =>
+    seedRollCallEvidence(
+      ctx.db,
+      {
+        shopId: boat.shopId,
+        tripId: boat.tripId,
+        recordedByPersonId: boat.mate,
+        status,
+        occurredAt: nowDate(),
+        ...who,
+        ...over,
+      },
+      { observesPrevious: true },
+    );
+  const seat = () => ({ bookingId: boat.seat });
+  const crew = (crewPersonId: string) => ({ subjectKind: "crew" as const, crewPersonId });
+  const atSea = async () => {
+    const ask = { shopId: boat.shopId, tripId: boat.tripId, startsAt: startsAt(), now: nowDate() };
+    const one = await departureMayBeAtSea(ctx.db, ask);
+    const many = await departuresMayBeAtSea(ctx.db, {
+      shopId: boat.shopId,
+      now: nowDate(),
+      departures: [ask],
+    });
+    expect([...many]).toEqual(one ? [boat.tripId] : []);
+    return one;
+  };
+
+  it("is at sea until every seat and every crew member is marked ashore", async () => {
+    expect(await atSea()).toBe(true);
+    await mark(seat(), "not_boarded");
+    await mark(crew(boat.mate), "not_boarded");
+    expect(await atSea()).toBe(true);
+    await mark(crew(boat.deckhand), "not_boarded");
+    expect(await atSea()).toBe(false);
+  });
+
+  it("is not at sea with no crew and every seat marked ashore", async () => {
+    await mark(seat(), "not_boarded");
+    await ctx.db.delete(tripAssignments).where(eq(tripAssignments.tripId, boat.tripId));
+    expect(await atSea()).toBe(false);
+  });
+
+  it("goes by each crew member's newest word", async () => {
+    await mark(seat(), "not_boarded");
+    await mark(crew(boat.deckhand), "not_boarded");
+    await mark(crew(boat.mate), "boarded");
+    await mark(crew(boat.mate), "not_boarded");
+    expect(await atSea()).toBe(false);
+    await mark(crew(boat.mate), "cleared");
+    expect(await atSea()).toBe(true);
+  });
+
+  it("hears nothing from somebody who was taken off the crew", async () => {
+    await mark(seat(), "not_boarded");
+    await mark(crew(boat.deckhand), "not_boarded");
+    await mark(crew(boat.mate), "boarded");
+    await ctx.db.delete(tripAssignments).where(eq(tripAssignments.personId, boat.mate));
+    expect(await atSea()).toBe(false);
+  });
+
+  it("does not take yesterday's word for today", async () => {
+    const days = [startsAt().getTime() - 24 * 3_600_000, startsAt().getTime()];
+    await ctx.db.insert(tripScheduleDays).values(
+      days.map((at, index) => ({
+        shopId: boat.shopId,
+        tripId: boat.tripId,
+        dayNumber: index + 1,
+        startsAt: new Date(at),
+        endsAt: new Date(at + 4 * 3_600_000),
+      })),
+    );
+    await mark(seat(), "not_boarded", { meetingDay: 1 });
+    await mark(crew(boat.deckhand), "not_boarded", { meetingDay: 1 });
+    await mark(crew(boat.mate), "not_boarded", { meetingDay: 0 });
+    expect(await atSea()).toBe(true);
+    await mark(crew(boat.mate), "not_boarded", { meetingDay: 1 });
+    expect(await atSea()).toBe(false);
+  });
+
+  it("holds a diver whose only count was made for another meeting as uncertain", async () => {
+    await mark(seat(), "boarded", { source: "offline", offlineMeetingGeneration: 41 });
+    expect(
+      await aboardAtSeaBookingIds(ctx.db, {
+        shopId: boat.shopId,
+        tripId: boat.tripId,
+        now: nowDate(),
+      }),
+    ).toEqual(new Map([[boat.seat, "uncertain"]]));
   });
 });

@@ -31,11 +31,9 @@ describe("MedicalAlertCard", () => {
     );
     expect(screen.queryByText(ALERT)).toBeNull();
     await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: t("waiversStaff.record.medicalAlertShow") }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: t("manifest.medicalAlertShow") }));
     });
     expect(await screen.findByText(ALERT)).toBeInTheDocument();
-    expect(screen.getByText(t("waiversStaff.record.medicalAlertNotReviewed"))).toBeInTheDocument();
+    expect(screen.getByText(t("manifest.medicalAlertNotReviewed"))).toBeInTheDocument();
   });
 });

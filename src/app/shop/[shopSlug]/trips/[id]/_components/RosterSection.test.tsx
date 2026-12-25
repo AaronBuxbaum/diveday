@@ -533,3 +533,42 @@ describe("a cancelled trip's guests", () => {
     expect(screen.getByRole("button", { name: "Meera Iyer" })).toBeVisible();
   });
 });
+
+describe("what the finished record says nobody counted", () => {
+  it("names the seats and crew missed after each dive, and how many Home carried", () => {
+    renderRoster({
+      ...fixtures,
+      record: {
+        dock: new Map([
+          [ready.booking.id, "boarded"],
+          [blocked.booking.id, "boarded"],
+        ]),
+        afterDive: new Set(),
+        rollCallTaken: true,
+        unaccounted: new Set(),
+        countedAboardBlocked: new Map(),
+        notCountedAfterDive: new Map([[blocked.booking.id, 2]]),
+        crewNotCountedAfterDive: [
+          { personId: "c1", name: "Ana Ruiz", dive: 1 },
+          { personId: "c2", name: "Ben Ortiz", dive: 1 },
+          { personId: "c3", name: "Cy Park", dive: 2 },
+        ],
+        homeNotCounted: 3,
+      },
+    });
+    const t = staffTranslator("en-US");
+    expect(screen.getByText(t("trips.roster.recordHomeNotCounted", { count: 3 }))).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        name: `${t("trips.roster.groupNotCountedAfterDive", { dive: 2 })} · 1`,
+      }),
+    ).toBeVisible();
+    for (const [dive, names] of [
+      [1, "Ana Ruiz and Ben Ortiz"],
+      [2, "Cy Park"],
+    ] as const)
+      expect(
+        screen.getByText(t("manifest.stage.crewNotCountedAfterDive", { dive, names })),
+      ).toBeVisible();
+  });
+});

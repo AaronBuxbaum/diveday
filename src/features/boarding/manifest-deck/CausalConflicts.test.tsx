@@ -215,10 +215,10 @@ describe("an answer inside the deck", () => {
   });
 
   it.each([
-    ["refused", false as const],
-    ["unconfirmed", undefined],
-  ])("leaves a %s answer on the report", async (_, outcome) => {
-    deck(vi.fn(async () => outcome));
+    ["refused", vi.fn(async () => false as const)],
+    ["unconfirmed", vi.fn(async () => {})],
+  ])("leaves a %s answer on the report", async (_, record) => {
+    deck(record);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm aboard" })));
     expect(screen.queryByRole("heading", { name: "Priya Shah" })).toBeNull();
     expect(screen.getByText("Resolve conflicting marks for Priya Shah")).toBeVisible();

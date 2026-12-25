@@ -23,7 +23,6 @@ import {
   courses,
   includingDeleted,
   includingRemoved,
-  people,
   peopleWithRemoved,
   personRoles,
   shops,
@@ -41,6 +40,7 @@ import {
   signingDate,
 } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { deriveLabelKey } from "@/lib/platform/signed-token";
 import {
   type CalendarDate,
@@ -118,12 +118,18 @@ export async function listCourseForms(
       ),
     )
     .orderBy(asc(courseForms.id), desc(courseFormVersions.version));
-  const current = new Map<string, CourseFormSummary>();
-  const createdAt = new Map<string, number>();
+  const current = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
-    if (current.has(row.id)) continue;
-    createdAt.set(row.id, row.createdAt.getTime());
-    current.set(row.id, {
+    if (!current.has(row.id)) current.set(row.id, row);
+  }
+  return [...current.values()]
+    .sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        byCodePoint(a.title, b.title) ||
+        byCodePoint(a.id, b.id),
+    )
+    .map((row) => ({
       id: row.id,
       title: row.title,
       body: row.body,
@@ -131,14 +137,7 @@ export async function listCourseForms(
       versionId: row.versionId,
       updatedAt: row.versionCreatedAt,
       medicalScreening: row.medicalScreening,
-    });
-  }
-  return [...current.values()].sort(
-    (a, b) =>
-      (createdAt.get(a.id) ?? 0) - (createdAt.get(b.id) ?? 0) ||
-      byCodePoint(a.title, b.title) ||
-      byCodePoint(a.id, b.id),
-  );
+    }));
 }
 
 /** A comparison no runtime locale can change. */
@@ -158,11 +157,13 @@ export async function createCourseForm(
   },
 ): Promise<{ id: string }> {
   return db.transaction(async (tx) => {
-    const [form] = await tx
-      .insert(courseForms)
-      .values({ shopId: input.shopId, medicalScreening: input.medicalScreening ?? false })
-      .returning({ id: courseForms.id });
-    if (!form) throw new Error("createCourseForm: insert returned no row");
+    const form = firstRow(
+      await tx
+        .insert(courseForms)
+        .values({ shopId: input.shopId, medicalScreening: input.medicalScreening ?? false })
+        .returning({ id: courseForms.id }),
+      "the course form just added",
+    );
     await tx.insert(courseFormVersions).values({
       shopId: input.shopId,
       formId: form.id,
@@ -206,14 +207,16 @@ export async function recordCourseFormVersion(
       // Two editors saving at once must not both claim the next number.
       .for("update");
     if (!form) return { ok: false, reason: "not_found" } as const;
-    const [current] = await tx
-      .select()
-      .from(courseFormVersions)
-      .where(
-        and(eq(courseFormVersions.formId, form.id), eq(courseFormVersions.shopId, input.shopId)),
-      )
-      .orderBy(desc(courseFormVersions.version))
-      .limit(1);
+    const current = firstRow(
+      await tx
+        .select()
+        .from(courseFormVersions)
+        .where(
+          and(eq(courseFormVersions.formId, form.id), eq(courseFormVersions.shopId, input.shopId)),
+        )
+        .orderBy(desc(courseFormVersions.version)),
+      "the course form's current version",
+    );
     const next = {
       title: normalizeCourseFormText(input.title),
       body: normalizeCourseFormText(input.body),
@@ -229,30 +232,37 @@ export async function recordCourseFormVersion(
         .where(and(eq(courseForms.id, form.id), eq(courseForms.shopId, input.shopId)));
       // Not a version, so this line is the mark's whole history: who flipped a
       // gate the boarding rail reads, and which way.
-      const [actor] = await tx
-        .select({ name: people.fullName })
-        .from(people)
-        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
-        .limit(1);
+      const actor = firstRow(
+        await tx
+          .select({ name: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.id, input.actorPersonId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+            ),
+          ),
+        "the staffer who changed the form",
+      );
       await recordActivityRow(tx, {
         shopId: input.shopId,
         actorPersonId: input.actorPersonId,
         code: "course_form_medical_changed",
         params: {
-          actor: actor?.name ?? "",
+          actor: actor.name,
           form: next.title,
           marked: input.medicalScreening ? "yes" : "no",
         },
         occurredAt: nowDate(),
       });
     }
-    if (current && !courseFormTextChanged(current, next)) {
+    if (!courseFormTextChanged(current, next)) {
       return { ok: true, versioned: false, marked } as const;
     }
     await tx.insert(courseFormVersions).values({
       shopId: input.shopId,
       formId: form.id,
-      version: (current?.version ?? 0) + 1,
+      version: current.version + 1,
       title: next.title,
       body: next.body,
       createdByPersonId: input.actorPersonId,
@@ -336,7 +346,6 @@ export async function listCourseFormAgeBounds(
         eq(courseFormRequirements.shopId, shopId),
         eq(courseFormRequirements.courseId, courseId),
         isNull(courseFormRequirements.deletedAt),
-        isNotNull(courseFormRequirements.maxAgeYears),
       ),
     );
   return new Map(
@@ -562,11 +571,13 @@ export async function attachStandardCourseForms(
   for (const title of titles) {
     let formId = formByTitle.get(titleKey(title));
     if (!formId) {
-      const [form] = await db
-        .insert(courseForms)
-        .values({ shopId: input.shopId, createdAt: new Date(stamp++) })
-        .returning({ id: courseForms.id });
-      if (!form) throw new Error("attachStandardCourseForms: insert returned no row");
+      const form = firstRow(
+        await db
+          .insert(courseForms)
+          .values({ shopId: input.shopId, createdAt: new Date(stamp++) })
+          .returning({ id: courseForms.id }),
+        "the standard course form just added",
+      );
       await db.insert(courseFormVersions).values({
         shopId: input.shopId,
         formId: form.id,
@@ -700,16 +711,16 @@ export async function requiredCourseFormsForTrips(
     )
     .orderBy(asc(courseFormRequirements.position), desc(courseFormVersions.version));
   // Every version of each (trip, form), newest first.
-  const versionsByKey = new Map<string, typeof rows>();
+  type VersionRow = (typeof rows)[number];
+  const versionsByKey = new Map<string, [VersionRow, ...VersionRow[]]>();
   for (const row of rows) {
     const key = `${row.tripId}:${row.formId}`;
-    const list = versionsByKey.get(key) ?? [];
-    list.push(row);
-    versionsByKey.set(key, list);
+    const versions = versionsByKey.get(key);
+    if (versions) versions.push(row);
+    else versionsByKey.set(key, [row]);
   }
   for (const versions of versionsByKey.values()) {
     const [current] = versions;
-    if (!current) continue;
     const started = current.startsAt <= now;
     let asked = courseFormAwaitingText(current.body) ? null : current;
     const alsoAccepted: string[] = [];
@@ -918,14 +929,13 @@ async function toEnrollment(
   };
 }
 
-/** Whether a forms-opening link to this seat was revoked at or after `since`; null `since` fails closed. */
+/** Whether a forms-opening link to this seat was revoked at or after `since`. */
 async function linksTakenBackSince(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
-  since: Date | null,
+  since: Date,
 ): Promise<boolean> {
-  if (!since) return true;
   const [row] = await db
     .select({ id: bookingCapabilities.id })
     .from(bookingCapabilities)
@@ -974,7 +984,8 @@ async function enrollmentFor(
   const target = await enrollmentRow(db, shopId, state.enrollmentBookingId);
   if (!target || target.courseId === null || target.personId !== row.personId) return null;
   // Links taken back from the course seat since the mark do not reopen through the charter (security review U2).
-  if (await linksTakenBackSince(db, shopId, target.bookingId, row.trainingMarkedAt)) return null;
+  const markedAt = mustExist(row.trainingMarkedAt, "when the seat was marked");
+  if (await linksTakenBackSince(db, shopId, target.bookingId, markedAt)) return null;
   const enrollment = await toEnrollment(db, shopId, target);
   return {
     ...enrollment,
@@ -1045,7 +1056,10 @@ export async function getCourseFormsForBooking(
     outstanding: owed.map(({ form, gap }) => ({
       ...form,
       gap,
-      body: fillCourseFormText(bodyById.get(form.versionId) ?? "", enrollment.context),
+      body: fillCourseFormText(
+        mustExist(bodyById.get(form.versionId), "the words of an owed form"),
+        enrollment.context,
+      ),
     })),
   };
 }
@@ -1169,10 +1183,7 @@ async function signCourseFormInTransaction(
     if (!enrollment || enrollment.identityHeld) {
       return { ok: false, reason: "unavailable" };
     }
-    // mutation-ok: a lock for concurrent edits; any version it refuses, requiredVersion below refuses with the same reason
-    if (!(await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId))) {
-      return { ok: false, reason: "version_changed" };
-    }
+    await lockCourseFormInputs(tx, input.shopId, enrollment.tripId, input.formVersionId);
     // A form lock can block past the bearer expiry or the end of the trip.
     // Re-read time and capability only after every potentially blocking lock.
     const now = input.now ?? nowDate();
@@ -1286,20 +1297,14 @@ export async function lockCourseFormSeatRows(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!snapshot) return null;
-  let enrollmentTripId: string | null = null;
-  let enrollmentPersonId: string | null = null;
-  if (snapshot.enrollmentId && snapshot.enrollmentId !== bookingId) {
-    const [enrollment] = await tx
-      .select({ tripId: bookings.tripId, personId: bookings.personId })
-      .from(bookings)
-      .where(and(eq(bookings.id, snapshot.enrollmentId), eq(bookings.shopId, shopId)))
-      .limit(1);
-    if (!enrollment) return null;
-    enrollmentTripId = enrollment.tripId;
-    enrollmentPersonId = enrollment.personId;
-  }
+  const enrollments = await tx
+    .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
+    .from(bookings)
+    .where(
+      and(inArray(bookings.id, [snapshot.enrollmentId ?? []].flat()), eq(bookings.shopId, shopId)),
+    );
   const subjectIds = [
-    ...new Set([snapshot.personId, ...(enrollmentPersonId ? [enrollmentPersonId] : [])]),
+    ...new Set([snapshot, ...enrollments].map((booking) => booking.personId)),
   ].sort();
   const subjectRows = await tx
     .select({ id: peopleWithRemoved.id })
@@ -1314,16 +1319,13 @@ export async function lockCourseFormSeatRows(
     .orderBy(peopleWithRemoved.id)
     .for("no key update");
   if (subjectRows.length !== subjectIds.length) return null;
-  const tripIds = [
-    ...new Set([snapshot.tripId, ...(enrollmentTripId ? [enrollmentTripId] : [])]),
-  ].sort();
-  const tripRows = await tx
+  const tripIds = [...new Set([snapshot, ...enrollments].map((booking) => booking.tripId))].sort();
+  await tx
     .select({ id: tripsWithDeleted.id })
     .from(includingDeleted(tripsWithDeleted))
     .where(and(inArray(tripsWithDeleted.id, tripIds), eq(tripsWithDeleted.shopId, shopId)))
     .orderBy(tripsWithDeleted.id)
     .for("no key update");
-  if (tripRows.length !== tripIds.length) return null; // mutation-ok: bookings_trip_shop_fk keeps both departures there
   const [seat] = await lockSeatRows(
     tx
       .select({
@@ -1352,19 +1354,22 @@ export async function lockCourseFormSeatRows(
     (!seat.courseId && !seat.enrollmentId)
   )
     return null;
-  if (seat.enrollmentId && seat.enrollmentId !== bookingId) {
-    const [enrollment] = await lockSeatRows(
+  const [before] = enrollments;
+  if (before) {
+    const locked = await lockSeatRows(
       tx
-        .select({ tripId: bookings.tripId, personId: bookings.personId })
+        .select({ id: bookings.id })
         .from(bookings)
-        .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId))),
+        .where(
+          and(
+            eq(bookings.id, before.id),
+            eq(bookings.shopId, shopId),
+            eq(bookings.tripId, before.tripId),
+            eq(bookings.personId, before.personId),
+          ),
+        ),
     );
-    if (
-      !enrollment ||
-      enrollment.tripId !== enrollmentTripId ||
-      enrollment.personId !== enrollmentPersonId
-    )
-      return null;
+    if (locked.length === 0) return null;
   }
   return { enrollmentId: seat.enrollmentId, personId: seat.personId };
 }
@@ -1393,21 +1398,6 @@ async function lockFormsLinkRows(
       .orderBy(bookingCapabilities.id)
       .for("share");
   }
-  // Name and birth date decide whose consent this is and whether a guardian
-  // must sign, so their live row cannot change before this signature commits.
-  const [person] = await tx
-    .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
-    .where(
-      and(
-        eq(peopleWithRemoved.id, seat.personId),
-        eq(peopleWithRemoved.shopId, shopId),
-        isNull(peopleWithRemoved.deletedAt),
-      ),
-    )
-    .limit(1)
-    .for("share");
-  if (!person) return false;
   // The link that opened the forms: either kind that opens them.
   return lockBookingCapabilityForToken(tx, {
     shopId,
@@ -1423,8 +1413,8 @@ async function lockCourseFormInputs(
   shopId: string,
   tripId: string,
   formVersionId: string,
-): Promise<boolean> {
-  const [course] = await tx
+): Promise<void> {
+  await tx
     .select({ id: courses.id })
     .from(courses)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.courseId, courses.id))
@@ -1438,8 +1428,7 @@ async function lockCourseFormInputs(
     )
     .limit(1)
     .for("share", { of: courses });
-  if (!course) return false;
-  const [form] = await tx
+  await tx
     .select({ id: courseForms.id })
     .from(courseForms)
     .innerJoin(courseFormVersions, eq(courseFormVersions.formId, courseForms.id))
@@ -1453,7 +1442,6 @@ async function lockCourseFormInputs(
     )
     .limit(1)
     .for("share", { of: courseForms });
-  return Boolean(form);
 }
 
 /** After commit: a new record clears a blocker on the course seat and any marked charter. */
@@ -1490,17 +1478,18 @@ async function insertRecord(
     guardian: GuardianEvidence | null;
   },
 ): Promise<SignCourseFormOutcome> {
-  const [version] = await tx
-    .select()
-    .from(courseFormVersions)
-    .where(
-      and(
-        eq(courseFormVersions.id, input.form.versionId),
-        eq(courseFormVersions.shopId, input.shopId),
+  const version = firstRow(
+    await tx
+      .select()
+      .from(courseFormVersions)
+      .where(
+        and(
+          eq(courseFormVersions.id, input.form.versionId),
+          eq(courseFormVersions.shopId, input.shopId),
+        ),
       ),
-    )
-    .limit(1);
-  if (!version) return { ok: false, reason: "version_changed" };
+    "the course form version being signed",
+  );
   const guardianColumns = input.guardian
     ? {
         guardianName: input.guardian.name,
@@ -1548,31 +1537,35 @@ async function insertRecord(
       .where(eq(courseFormRecords.id, record.id));
     return { ok: true, recordId: record.id, alreadySigned: false };
   }
-  const [standing] = await tx
-    .select()
-    .from(courseFormRecords)
-    .where(
-      and(
-        eq(courseFormRecords.bookingId, input.enrollment.bookingId),
-        eq(courseFormRecords.formVersionId, version.id),
-        eq(courseFormRecords.shopId, input.shopId),
-      ),
-    )
-    .limit(1)
-    // Locked: the seal check below and the write after it must see one row,
-    // never one an erasure or a merge rewrote in between.
-    .for("update");
-  if (!standing) throw new Error("course form record conflict without a standing row");
+  const standing = firstRow(
+    await tx
+      .select()
+      .from(courseFormRecords)
+      .where(
+        and(
+          eq(courseFormRecords.bookingId, input.enrollment.bookingId),
+          eq(courseFormRecords.formVersionId, version.id),
+          eq(courseFormRecords.shopId, input.shopId),
+        ),
+      )
+      // Locked: the seal check below and the write after it must see one row,
+      // never one an erasure or a merge rewrote in between.
+      .for("update"),
+    "the course form record already signed",
+  );
   // The guardian's half, once, into a record with none. The seal moves only if it verified just before,
   // so an earlier edit is never laundered.
   if (input.guardian && standing.guardianSignedAt === null) {
     const sealHeld = verifyCourseFormIntegrity(standing) === "valid";
-    const [completed] = await tx
-      .update(courseFormRecords)
-      .set(guardianColumns)
-      .where(and(eq(courseFormRecords.id, standing.id), isNull(courseFormRecords.guardianSignedAt)))
-      .returning();
-    if (completed && sealHeld) {
+    const completed = firstRow(
+      await tx
+        .update(courseFormRecords)
+        .set(guardianColumns)
+        .where(eq(courseFormRecords.id, standing.id))
+        .returning(),
+      "the course form record under its lock",
+    );
+    if (sealHeld) {
       await tx
         .update(courseFormRecords)
         .set(courseFormSeal(completed, COURSE_FORM_INTEGRITY_VERSION_SIGNED))
@@ -1675,12 +1668,14 @@ export async function writePaperCourseForm(
         if (input.guardian.namesakeAttested !== true) {
           return { ok: false, reason: "guardian_name_matches_diver" };
         }
-        co = namesakeAttestationProvider.capture({
-          signerName: input.guardian.name,
-          agreed: true,
-          signedAt: now,
-        });
-        if (!co) return { ok: false, reason: "guardian_invalid" };
+        co = mustExist(
+          namesakeAttestationProvider.capture({
+            signerName: input.guardian.name,
+            agreed: true,
+            signedAt: now,
+          }),
+          "the attested guardian signature",
+        );
       }
       guardian = {
         name: co.signerName,

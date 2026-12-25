@@ -1,10 +1,11 @@
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, waiverRecords } from "@/db/schema";
+import { bookings, waiverRecords, waiverTemplates } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking } from "@/test/rows";
+import { insertBooking, insertWaiverRecord } from "@/test/rows";
 import {
+  clearAnswers,
   medicalReferralAnswers,
   now,
   waiverContextFor,
@@ -12,6 +13,7 @@ import {
 import { completeWaiver } from "./waivers-completion";
 import { recordMedicalEvaluation } from "./waivers-medical";
 import { issueWaiverRequest, refusalHoldsSend } from "./waivers-requests";
+import { recordWaiverTemplate } from "./waivers-templates";
 
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
@@ -186,6 +188,67 @@ describe("refusalHoldsSend", () => {
       thatSeat: await held({ bookingIds: [ctx.booking.id] }),
     }).toEqual({ withoutASeat: false, thatSeat: true });
   });
+
+  it("still holds for a release dated the same instant as the refusal", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    const opened = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: ctx.person.id,
+      actorPersonId: ctx.owner.id,
+      now: later,
+    });
+    if (!opened.ok) throw new Error(`owner's release refused: ${opened.reason}`);
+    const heldWhenOpenedAt = async (createdAt: Date) => {
+      await ctx.db
+        .update(waiverRecords)
+        .set({ createdAt })
+        .where(eq(waiverRecords.id, opened.recordId));
+      return refusalHoldsSend(ctx.db, {
+        shopId: ctx.shop.id,
+        actorPersonId: null,
+        at: later,
+        personId: ctx.person.id,
+      });
+    };
+    expect(await heldWhenOpenedAt(answeredAt)).toBe(true);
+    expect(await heldWhenOpenedAt(new Date(answeredAt.getTime() + 1))).toBe(false);
+  });
+
+  it("holds nothing once the diver signed a clean release on the shop's current terms", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    const opened = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: await secondSeat(ctx),
+      actorPersonId: ctx.owner.id,
+      now: new Date(answeredAt.getTime() + minute),
+    });
+    if (!opened.ok) throw new Error(`owner's release refused: ${opened.reason}`);
+    const held = () =>
+      refusalHoldsSend(ctx.db, {
+        shopId: ctx.shop.id,
+        actorPersonId: null,
+        at: later,
+        personId: ctx.person.id,
+      });
+    expect(await held()).toBe(true);
+    const signed = await completeWaiver(ctx.db, opened.key, {
+      signerName: ctx.person.fullName,
+      agreed: true,
+      medicalAnswers: clearAnswers,
+      now: new Date(answeredAt.getTime() + 2 * minute),
+    });
+    expect(signed).toMatchObject({ ok: true });
+    expect(await held()).toBe(false);
+
+    await recordWaiverTemplate(ctx.db, {
+      shopId: ctx.shop.id,
+      title: ctx.template.title,
+      body: "New terms the diver has not signed, long enough to be a release.",
+    });
+    expect(await held()).toBe(true);
+  });
 });
 
 describe("opening a release while a physician's no stands", () => {
@@ -248,5 +311,68 @@ describe("opening a release while a physician's no stands", () => {
       .set({ createdAt: refused.at })
       .where(eq(waiverRecords.id, opened.recordId));
     expect(await openAs(ctx, seat, null, later)).toEqual({ ok: false, reason: "not_authorized" });
+  });
+
+  it("treats a clean signature of the refusal's own instant as standing", async () => {
+    const ctx = await shopWithStaff();
+    const clean = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: ctx.booking.id,
+      now,
+    });
+    if (!clean.ok) throw new Error(`release refused: ${clean.reason}`);
+    await completeWaiver(ctx.db, clean.key, {
+      signerName: ctx.person.fullName,
+      agreed: true,
+      medicalAnswers: clearAnswers,
+      now: answeredAt,
+    });
+    const refusal = {
+      shopId: ctx.shop.id,
+      bookingId: null,
+      personId: ctx.person.id,
+      templateId: ctx.template.id,
+      status: "medical_review",
+      signatureMethod: "typed_consent",
+      consentedAt: answeredAt,
+      signedAt: answeredAt,
+      completedAt: answeredAt,
+      medicalReviewRequired: true,
+      medicalClearanceDeclinedAt: answeredAt,
+      medicalClearanceDeclinedByPersonId: ctx.owner.id,
+      medicalClearanceEvaluatedOn: "2026-07-18",
+      medicalClearancePhysicianName: "Dr. Imani Reyes",
+    } as const;
+    await insertWaiverRecord(ctx.db, refusal);
+    const again = () =>
+      issueWaiverRequest(ctx.db, {
+        shopId: ctx.shop.id,
+        bookingId: ctx.booking.id,
+        actorPersonId: ctx.owner.id,
+        now: later,
+      });
+    expect(await again()).toEqual({ ok: false, reason: "already_completed" });
+    await ctx.db
+      .update(waiverRecords)
+      .set({ medicalClearanceDeclinedAt: new Date(answeredAt.getTime() + 1) })
+      .where(eq(waiverRecords.medicalClearanceDeclinedByPersonId, ctx.owner.id));
+    expect(await again()).toMatchObject({ ok: true });
+  });
+
+  it("still holds a send for a refused diver when the shop has no release on file", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    await ctx.db
+      .update(waiverTemplates)
+      .set({ deletedAt: now })
+      .where(eq(waiverTemplates.shopId, ctx.shop.id));
+    expect(
+      await refusalHoldsSend(ctx.db, {
+        shopId: ctx.shop.id,
+        actorPersonId: null,
+        at: later,
+        personId: ctx.person.id,
+      }),
+    ).toBe(true);
   });
 });

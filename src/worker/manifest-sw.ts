@@ -410,7 +410,7 @@ async function refreshSavedManifests(): Promise<void> {
     // Medical alert words another person saved on this device go before
     // anything is saved for this one (H-20261023-medical-alert-for-the amendment). A body that names
     // nobody wipes them all: fail closed.
-    await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(body) ?? undefined, tenantRound);
+    await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(body), tenantRound);
     const copies: OfflineManifestEnvelope[] = [];
     for (const payload of offlineManifestPayloads(body)) {
       // Sequential, not Promise.all: these share one IndexedDB lock inside the
@@ -418,7 +418,7 @@ async function refreshSavedManifests(): Promise<void> {
       // Words this viewer may no longer hold go (security review 2, L3).
       const mayHoldWords = offlineManifestMayHoldMedicalAlertWords(
         body,
-        payload.manifests[0]?.trip.id,
+        payload.manifests[0].trip.id,
       );
       const copy = await saveOfflineManifest(payload, {
         keepMedicalAlertWords: mayHoldWords,
@@ -630,8 +630,7 @@ async function flushPendingRollCall(): Promise<void> {
     // untouched, still pending, still the only copy of that boarding record,
     // waiting for its own shop's session to come back to this device.
     if (envelope.snapshot.shop.slug !== shopSlug) continue;
-    const tripId = envelope.snapshot.manifests[0]?.trip.id;
-    if (!tripId) continue;
+    const tripId = envelope.snapshot.manifests[0].trip.id;
     // One at a time, for the same IndexedDB-lock reason as the save loop.
     try {
       await syncOfflineManifest(tripId, shopSlug, tenantRound);

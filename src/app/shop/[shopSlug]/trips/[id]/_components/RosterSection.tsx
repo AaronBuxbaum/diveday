@@ -17,11 +17,13 @@ import { issueCourseFormQrAction } from "../course-form-qr-action";
 import { CourseFormsQrProvider } from "./CourseFormsQr";
 import { GuestFixList } from "./GuestFixList";
 import { guestFixRows } from "./guest-fix-rows";
+import { COURSE_FORMS_QR } from "./qr-signing";
 import { RosterGroupBand } from "./RosterGroupBand";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import {
   groupRoster,
   type RosterActions,
+  type RosterRecord,
   type RosterRows,
   type RosterSlots,
   type RosterTrip,
@@ -65,13 +67,96 @@ function RosterSeatGroup({
   );
 }
 
+function RecordLedger({
+  record,
+  groups,
+  context,
+}: {
+  record: RosterRecord;
+  groups: ReturnType<typeof groupRoster>;
+  context: RosterRowContext;
+}) {
+  const { t, trip } = context;
+  return (
+    // The finished departure's record: one card of hairline-ruled rows
+    // under group bands that own the state words.
+    <div className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}>
+      <ScrollToHash />
+      {record.homeNotCounted ? (
+        <p className="px-4 py-2 text-sm font-semibold text-danger">
+          {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
+        </p>
+      ) : null}
+      {/* The record's groups: empty
+          unless the departure is finished, and then the only ones. */}
+      <RosterSeatGroup
+        label={t("trips.roster.groupUnaccounted")}
+        entries={groups.unaccounted}
+        settled={false}
+        context={context}
+      />
+      {groups.notCountedAfterDive.map(({ dive, entries }) => (
+        <RosterSeatGroup
+          key={dive}
+          label={t("trips.roster.groupNotCountedAfterDive", { dive })}
+          entries={entries}
+          settled={false}
+          context={context}
+        />
+      ))}
+      {crewNotCountedLines(record.crewNotCountedAfterDive, trip.locale).map(({ dive, names }) => (
+        <p key={dive} className="px-4 py-2 text-sm font-semibold text-danger">
+          {t("manifest.stage.crewNotCountedAfterDive", { dive, names })}
+        </p>
+      ))}
+      <RosterSeatGroup
+        label={t("trips.roster.groupSailed")}
+        entries={groups.sailed}
+        settled
+        context={context}
+      >
+        {groups.sailedMeta ? <span className="text-xs text-muted">{groups.sailedMeta}</span> : null}
+      </RosterSeatGroup>
+      <RosterSeatGroup
+        label={t("trips.roster.groupJoinedAtSite")}
+        entries={groups.joinedAtSite}
+        settled
+        context={context}
+      />
+      <RosterSeatGroup
+        label={t("trips.roster.groupDidNotSail")}
+        entries={groups.didNotSail}
+        settled={false}
+        context={context}
+      />
+      <RosterSeatGroup
+        label={t("trips.roster.groupTurnedAway")}
+        entries={groups.turnedAway}
+        settled={false}
+        context={context}
+      />
+      <RosterSeatGroup
+        label={t("trips.roster.groupNotCounted")}
+        entries={groups.uncounted}
+        settled={false}
+        context={context}
+      />
+      <RosterSeatGroup
+        label={t("trips.roster.groupNoRollCall")}
+        entries={groups.unrecorded}
+        settled={false}
+        context={context}
+      />
+    </div>
+  );
+}
+
 /**
  * **The guests ledger** — every seat on the departure filed under its group ("Still to clear",
  * "Ready", and once arrivals open "Checked in" and "Not here"), then whatever the page slots in
  * beneath them. One grouped ledger whose bands own the state words (ADR
  * 20260827-the-departure-is-two-working-surfaces, slice 5d).
  */
-// length-ok: over the limit when the rule was set
 export function RosterSection({
   trip,
   rows,
@@ -96,7 +181,6 @@ export function RosterSection({
     controls,
     record,
   });
-  const { sailedMeta } = groups;
   // A record never asks for action, so a finished departure carries no reminder.
   const showsDecompressionReminder =
     !record &&
@@ -140,15 +224,7 @@ export function RosterSection({
     <CourseFormsQrProvider
       action={issueCourseFormQrAction}
       seat={{ tripId: trip.tripId }}
-      copy={{
-        show: t("trips.roster.courseForms.showQr"),
-        showFor: t("trips.roster.courseForms.showQrFor", { name: "{name}" }),
-        title: t("trips.roster.courseForms.qrTitle"),
-        scan: t("trips.roster.courseForms.qrScan"),
-        close: t("trips.roster.courseForms.qrClose"),
-        loading: t("trips.roster.courseForms.qrLoading"),
-        failed: t("trips.roster.courseForms.qrFailed"),
-      }}
+      signing={COURSE_FORMS_QR}
     >
       <section
         id="roster"
@@ -190,82 +266,12 @@ export function RosterSection({
                   rows.paymentMarkRetry?.bookingId ??
                   rows.partyPreview?.leadBookingId
                 }
-                copy={{ close: t("trips.fixList.close") }}
               />
             </HelpRequestProvider>
           </div>
         ) : null}
         {record && roster.length > 0 ? (
-          // The finished departure's record: one card of hairline-ruled rows
-          // under group bands that own the state words.
-          <div className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}>
-            <ScrollToHash />
-            {record.homeNotCounted ? (
-              <p className="px-4 py-2 text-sm font-semibold text-danger">
-                {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
-              </p>
-            ) : null}
-            {/* The record's groups: empty
-          unless the departure is finished, and then the only ones. */}
-            <RosterSeatGroup
-              label={t("trips.roster.groupUnaccounted")}
-              entries={groups.unaccounted}
-              settled={false}
-              context={context}
-            />
-            {groups.notCountedAfterDive.map(({ dive, entries }) => (
-              <RosterSeatGroup
-                key={dive}
-                label={t("trips.roster.groupNotCountedAfterDive", { dive })}
-                entries={entries}
-                settled={false}
-                context={context}
-              />
-            ))}
-            {crewNotCountedLines(record.crewNotCountedAfterDive, locale).map(({ dive, names }) => (
-              <p key={dive} className="px-4 py-2 text-sm font-semibold text-danger">
-                {t("manifest.stage.crewNotCountedAfterDive", { dive, names })}
-              </p>
-            ))}
-            <RosterSeatGroup
-              label={t("trips.roster.groupSailed")}
-              entries={groups.sailed}
-              settled
-              context={context}
-            >
-              {sailedMeta ? <span className="text-xs text-muted">{sailedMeta}</span> : null}
-            </RosterSeatGroup>
-            <RosterSeatGroup
-              label={t("trips.roster.groupJoinedAtSite")}
-              entries={groups.joinedAtSite}
-              settled
-              context={context}
-            />
-            <RosterSeatGroup
-              label={t("trips.roster.groupDidNotSail")}
-              entries={groups.didNotSail}
-              settled={false}
-              context={context}
-            />
-            <RosterSeatGroup
-              label={t("trips.roster.groupTurnedAway")}
-              entries={record ? groups.turnedAway : []}
-              settled={false}
-              context={context}
-            />
-            <RosterSeatGroup
-              label={t("trips.roster.groupNotCounted")}
-              entries={groups.uncounted}
-              settled={false}
-              context={context}
-            />
-            <RosterSeatGroup
-              label={t("trips.roster.groupNoRollCall")}
-              entries={groups.unrecorded}
-              settled={false}
-              context={context}
-            />
-          </div>
+          <RecordLedger record={record} groups={groups} context={context} />
         ) : null}
       </section>
     </CourseFormsQrProvider>

@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
+import { PhoneCopyChip } from "@/app/shop/[shopSlug]/_components/PhoneCopyChip";
 import { LiveDeck } from "@/features/boarding/manifest-deck";
-import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { livePeople } from "./live-people";
-import type { readManifestView } from "./manifest-view";
-
-type ManifestView = Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
+import type { ReadyManifestView } from "./manifest-view";
 
 /** The live page's half of the one Deck: this departure's rows and everything only the server can draw. */
 export function DeckRollCall({
@@ -19,7 +17,7 @@ export function DeckRollCall({
   buddiesEnabled,
   exit,
 }: {
-  view: ManifestView;
+  view: ReadyManifestView;
   /** The same rows this page hands the phone to keep. */
   payload: OfflineManifestPayload;
   checkpoint: ReactNode;
@@ -30,7 +28,7 @@ export function DeckRollCall({
   details: ReactNode;
 }) {
   const { manifest, rollCall, actions } = view;
-  const { t, locale, timezone } = rollCall.divers;
+  const { locale, timezone } = rollCall.divers;
   const divers = buddiesEnabled
     ? manifest.divers
     : manifest.divers.map((diver) => ({ ...diver, buddyTeam: undefined }));
@@ -62,17 +60,7 @@ export function DeckRollCall({
         exit,
         homeNotice: (
           <p className="mt-2">
-            <OnThisPhoneChip
-              tripId={manifest.trip.id}
-              locale={locale}
-              timeZone={timezone}
-              words={{
-                saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
-                stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
-                expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
-                notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
-              }}
-            />
+            <PhoneCopyChip tripId={manifest.trip.id} locale={locale} timeZone={timezone} />
           </p>
         ),
       }}

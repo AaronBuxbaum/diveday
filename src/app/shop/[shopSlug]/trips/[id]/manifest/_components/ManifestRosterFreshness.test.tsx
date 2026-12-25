@@ -12,7 +12,10 @@ import { router } from "@/test/client-navigation";
 import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
 import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
-const copy = { unconfirmed: "Guest list not checked lately", confirmed: "Guest list checked" };
+const lines = {
+  unconfirmedLine: "Guest list not checked lately",
+  confirmedLine: "Guest list checked",
+};
 
 for (const failure of ["no-scope", "cookie-unavailable"] as const) {
   it(`bounds stale fallback refreshes when ${failure}`, () => {
@@ -29,7 +32,7 @@ for (const failure of ["no-scope", "cookie-unavailable"] as const) {
           readCompletedLabel="read completed"
           tripId={trip}
           renderId="initial"
-          copy={copy}
+          {...lines}
         />,
       );
       expect(router.refresh).toHaveBeenCalledTimes(1);
@@ -39,7 +42,7 @@ for (const failure of ["no-scope", "cookie-unavailable"] as const) {
         markManifestReadStale(trip);
       });
       expect(router.refresh).toHaveBeenCalledTimes(3);
-      expect(screen.queryByText(copy.confirmed)).toBeNull();
+      expect(screen.queryByText(lines.confirmedLine)).toBeNull();
     } finally {
       cleanup();
       cookie?.mockRestore();
@@ -69,7 +72,7 @@ it("withdraws confirmation on every stale claim without accepting an old verifie
       readCompletedLabel="read completed"
       tripId="trip-1"
       renderId="first"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -83,7 +86,7 @@ it("withdraws confirmation on every stale claim without accepting an old verifie
       renderId="first"
       renderToken={token}
       renderProof="proof"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
@@ -91,8 +94,8 @@ it("withdraws confirmation on every stale claim without accepting an old verifie
   act(() => invalidateManifestRead("trip-1"));
   act(() => invalidateManifestRead("trip-1"));
   await act(async () => resolveProof(new Response(null, { status: 204 })));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
 });
 
 it("requires a later verified read after a confirmed roster becomes stale", async () => {
@@ -103,7 +106,7 @@ it("requires a later verified read after a confirmed roster becomes stale", asyn
       readCompletedLabel="read completed"
       tripId="trip-1"
       renderId="first"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -117,14 +120,14 @@ it("requires a later verified read after a confirmed roster becomes stale", asyn
       renderId="first"
       renderToken={first}
       renderProof="proof"
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
   act(() => window.dispatchEvent(new Event("offline")));
   act(() => invalidateManifestRead("trip-1"));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
   act(() => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
@@ -139,10 +142,10 @@ it("requires a later verified read after a confirmed roster becomes stale", asyn
       renderId="second"
       renderToken={second}
       renderProof="new-proof"
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });
 
 it("says on the page whether its check has settled, even when the compact deck shows nothing", async () => {
@@ -155,7 +158,7 @@ it("says on the page whether its check has settled, even when the compact deck s
       renderId="first"
       renderToken={token}
       renderProof={token ? "proof" : undefined}
-      copy={copy}
+      {...lines}
       compact={compact}
     />
   );
@@ -172,7 +175,7 @@ it("says on the page whether its check has settled, even when the compact deck s
 
   page.rerender(freshness(false, token));
   expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "confirmed");
-  expect(screen.getByText(copy.confirmed)).toBeVisible();
+  expect(screen.getByText(lines.confirmedLine)).toBeVisible();
 
   page.rerender(freshness(true, token));
   act(() => invalidateManifestRead("trip-1"));
@@ -197,7 +200,7 @@ it("keeps an old verifier invalid across a hidden page, stale claim and return",
         renderId="render-one"
         renderToken={token}
         renderProof="proof"
-        copy={copy}
+        {...lines}
       />
     </Activity>
   );
@@ -211,8 +214,8 @@ it("keeps an old verifier invalid across a hidden page, stale claim and return",
   page.rerender(view("visible", first));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   await act(async () => resolveOld(new Response(null, { status: 204 })));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
 });
 
 it("does not confirm an old-session render when live verification refuses it", async () => {
@@ -227,7 +230,7 @@ it("does not confirm an old-session render when live verification refuses it", a
       tripId="trip-1"
       renderToken={undefined}
       renderProof={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -241,12 +244,12 @@ it("does not confirm an old-session render when live verification refuses it", a
       tripId="trip-1"
       renderToken={token}
       renderProof="old-session-proof"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
 });
 
 it("does not mistake an HTML success response for confirmation", async () => {
@@ -260,7 +263,7 @@ it("does not mistake an HTML success response for confirmation", async () => {
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -274,11 +277,11 @@ it("does not mistake an HTML success response for confirmation", async () => {
       tripId="trip-1"
       renderProof="proof"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("ignores an older verification response after a new return", async () => {
@@ -298,7 +301,7 @@ it("ignores an older verification response after a new return", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -314,7 +317,7 @@ it("ignores an older verification response after a new return", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={first}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -329,7 +332,7 @@ it("ignores an older verification response after a new return", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={first}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -343,13 +346,13 @@ it("ignores an older verification response after a new return", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={first}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   await act(async () => resolveOld(new Response(null, { status: 204 })));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("withdraws confirmation when a different render arrives with the same request marker", async () => {
@@ -362,7 +365,7 @@ it("withdraws confirmation when a different render arrives with the same request
       renderProof="proof"
       renderId="first"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -376,10 +379,10 @@ it("withdraws confirmation when a different render arrives with the same request
       renderProof="proof"
       renderId="first"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   page.rerender(
     <ManifestRosterFreshness
       historyScope="scope-one"
@@ -389,10 +392,10 @@ it("withdraws confirmation when a different render arrives with the same request
       renderProof="proof"
       renderId="second"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -408,7 +411,7 @@ it("allows a fresh activation after a session invalidation only after live verif
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -424,7 +427,7 @@ it("allows a fresh activation after a session invalidation only after live verif
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -438,13 +441,13 @@ it("allows a fresh activation after a session invalidation only after live verif
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   const next = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   page.rerender(
     <Activity mode="visible">
       <ManifestRosterFreshness
@@ -455,11 +458,11 @@ it("allows a fresh activation after a session invalidation only after live verif
         tripId="trip-1"
         renderProof="proof"
         renderToken={next}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });
 
 it("does not confirm a verifier that answers after its deadline", async () => {
@@ -478,7 +481,7 @@ it("does not confirm a verifier that answers after its deadline", async () => {
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -494,12 +497,12 @@ it("does not confirm a verifier that answers after its deadline", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={token}
-        copy={copy}
+        {...lines}
       />,
     );
     act(() => vi.advanceTimersByTime(10_000));
     await act(async () => answer(new Response(null, { status: 204 })));
-    expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+    expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   } finally {
     vi.useRealTimers();
   }
@@ -520,14 +523,14 @@ it("keeps the cached rows unconfirmed until the requested server render replaces
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
       <p>Erased diver</p>
     </>,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
   expect(screen.getByText("Erased diver")).toBeVisible();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   const token = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   expect(token).toBeTruthy();
   page.rerender(
@@ -540,12 +543,12 @@ it("keeps the cached rows unconfirmed until the requested server render replaces
         tripId="trip-1"
         renderProof="proof"
         renderToken={token}
-        copy={copy}
+        {...lines}
       />
       <p>New seat</p>
     </>,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   expect(screen.queryByText("Erased diver")).not.toBeInTheDocument();
   expect(screen.getByText("New seat")).toBeVisible();
 });
@@ -561,7 +564,7 @@ it("keeps an interrupted return unconfirmed and requests one read on each return
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -576,7 +579,7 @@ it("keeps an interrupted return unconfirmed and requests one read on each return
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
@@ -590,12 +593,12 @@ it("keeps an interrupted return unconfirmed and requests one read on each return
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />
     </Activity>,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("stays unconfirmed offline and retries on reconnect", async () => {
@@ -609,15 +612,15 @@ it("stays unconfirmed offline and retries on reconnect", async () => {
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(router.refresh).not.toHaveBeenCalled();
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
   act(() => window.dispatchEvent(new Event("online")));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("does not confirm a response that arrives after the device goes offline", async () => {
@@ -630,7 +633,7 @@ it("does not confirm a response that arrives after the device goes offline", asy
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -646,10 +649,10 @@ it("does not confirm a response that arrives after the device goes offline", asy
       tripId="trip-1"
       renderProof="proof"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("does not confirm an in-flight response after this device changes session", async () => {
@@ -662,7 +665,7 @@ it("does not confirm an in-flight response after this device changes session", a
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -678,10 +681,10 @@ it("does not confirm an in-flight response after this device changes session", a
       tripId="trip-1"
       renderProof="proof"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   expect(router.refresh).toHaveBeenCalledTimes(1);
 });
 
@@ -703,7 +706,7 @@ it("invalidates an in-flight response when another tab changes session", async (
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -718,10 +721,10 @@ it("invalidates an in-flight response when another tab changes session", async (
       tripId="trip-1"
       renderProof="proof"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("withdraws confirmation if a different server render replaces the roster", async () => {
@@ -734,7 +737,7 @@ it("withdraws confirmation if a different server render replaces the roster", as
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -748,10 +751,10 @@ it("withdraws confirmation if a different server render replaces the roster", as
       tripId="trip-1"
       renderProof="proof"
       renderToken={token}
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   page.rerender(
     <ManifestRosterFreshness
       historyScope="scope-one"
@@ -761,10 +764,10 @@ it("withdraws confirmation if a different server render replaces the roster", as
       tripId="trip-1"
       renderProof="proof"
       renderToken="older-response"
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("expires confirmation even if no further render arrives", async () => {
@@ -779,7 +782,7 @@ it("expires confirmation even if no further render arrives", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={undefined}
-        copy={copy}
+        {...lines}
       />,
     );
     expect(router.refresh).toHaveBeenCalledTimes(1);
@@ -793,13 +796,13 @@ it("expires confirmation even if no further render arrives", async () => {
         tripId="trip-1"
         renderProof="proof"
         renderToken={token}
-        copy={copy}
+        {...lines}
       />,
     );
     await act(async () => {});
-    expect(screen.getByText(copy.confirmed)).toBeVisible();
+    expect(screen.getByText(lines.confirmedLine)).toBeVisible();
     act(() => vi.advanceTimersByTime(5 * 60 * 1000));
-    expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+    expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   } finally {
     vi.useRealTimers();
   }
@@ -815,7 +818,7 @@ it("requests confirmation again when reconciliation replaces a checked roster", 
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -829,10 +832,10 @@ it("requests confirmation again when reconciliation replaces a checked roster", 
       tripId="trip-1"
       renderProof="proof"
       renderToken={first}
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
   page.rerender(
     <ManifestRosterFreshness
       historyScope="scope-one"
@@ -842,10 +845,10 @@ it("requests confirmation again when reconciliation replaces a checked roster", 
       tripId="trip-1"
       renderProof="proof"
       renderToken={undefined}
-      copy={copy}
+      {...lines}
     />,
   );
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   const second = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
   expect(second).not.toBe(first);
@@ -858,8 +861,8 @@ it("requests confirmation again when reconciliation replaces a checked roster", 
       tripId="trip-1"
       renderProof="proof"
       renderToken={second}
-      copy={copy}
+      {...lines}
     />,
   );
-  await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
+  await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
 });

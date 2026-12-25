@@ -11,12 +11,12 @@ type Tenant = { shopSlug: string; round: number };
 export async function readReviewContext(
   event: OfflineRollCallEvent,
   tenant: Tenant,
-  reviewTenant: () => Promise<Tenant | null>,
+  reviewTenant: () => Promise<Tenant>,
   onIdentity: (name: string | null, sameAssignment: boolean) => void,
 ): Promise<OfflineManifestPayload> {
   const stillCurrent = async () => {
     const current = await reviewTenant();
-    if (!current || current.shopSlug !== tenant.shopSlug || current.round !== tenant.round)
+    if (current.shopSlug !== tenant.shopSlug || current.round !== tenant.round)
       throw new Error("tenant changed");
   };
   if (event.bookingId && event.rollCallWitness && event.meetingDay !== undefined) {
@@ -35,11 +35,8 @@ export async function readReviewContext(
     if (!identity.ok) throw new Error("identity unavailable");
     const result: unknown = await identity.json();
     await stillCurrent();
-    const value = result && typeof result === "object" ? result : {};
-    onIdentity(
-      "name" in value && typeof value.name === "string" ? value.name : null,
-      "sameAssignment" in value && value.sameAssignment === true,
-    );
+    const name = fieldOf(result, "name");
+    onIdentity(typeof name === "string" ? name : null, fieldOf(result, "sameAssignment") === true);
   }
   const response = await fetch(
     `/api/offline-manifests/review?tripId=${encodeURIComponent(event.tripId)}`,

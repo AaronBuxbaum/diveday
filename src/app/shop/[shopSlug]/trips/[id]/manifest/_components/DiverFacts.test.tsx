@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { DiverFacts } from "./DiverFacts";
-import { diver, renderList, renderOnDeck, t } from "./diver-roll-call.test-support";
+import { diver, renderList, t } from "./diver-roll-call.test-support";
 
 const staff = staffTranslator("en-US");
 

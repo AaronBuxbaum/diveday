@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
@@ -8,7 +8,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { aStaffMember } from "@/test/staff-member";
-import { CrewSection, type CrewSectionCopy } from "./CrewSection";
+import { CrewSection } from "./CrewSection";
+import type { CrewNotes } from "./trip-crew-notes";
 import type { StaffList } from "./types";
 
 afterEach(cleanup);
@@ -31,12 +32,13 @@ describe("the shop's divemaster target", () => {
   };
 
   it("says how short the departure is, without refusing anything", () => {
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         crewGapCode="none"
-        copy={{
-          ...COPY,
+        crewSchedule
+        notes={{
+          ...NO_NOTES,
           underTargetNote: "9 divers with no divemaster. Your 6:1 target wants 2 divemasters.",
         }}
       />,
@@ -45,18 +47,19 @@ describe("the shop's divemaster target", () => {
   });
 
   it("says nothing at all once the target is met", () => {
-    render(<CrewSection {...props} crewGapCode="none" copy={COPY} />);
+    renderStaff(<CrewSection {...props} crewGapCode="none" crewSchedule notes={NO_NOTES} />);
     expect(screen.queryByText(/target wants/)).toBeNull();
   });
 
   /** **Every note in the crew list sits at one inset**. */
   it("draws its notes as the departure's other notes are drawn", () => {
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         crewGapCode="no_instructor"
-        copy={{
-          ...COPY,
+        crewSchedule
+        notes={{
+          ...NO_NOTES,
           underTargetNote: "9 divers with no divemaster.",
           languageGapNote: "Nobody on this crew speaks German.",
         }}
@@ -65,7 +68,7 @@ describe("the shop's divemaster target", () => {
     for (const text of ["9 divers with no divemaster.", "Nobody on this crew speaks German."]) {
       expect(screen.getByText(text).className).toBe(INSET_NOTE_CLASS);
     }
-    const warning = screen.getByText("This course needs an instructor.");
+    const warning = screen.getByText(t("trips.crew.courseNeedsInstructor"));
     expect(warning).toHaveClass(...INSET_NOTE_BOX.split(" "), "bg-warning-tint");
     expect(warning).not.toHaveClass("px-4", "py-3");
   });
@@ -83,17 +86,18 @@ describe("a rating that lapses before the departure", () => {
   };
 
   it("names who beside the instructor gap it opened", () => {
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         crewGapCode="no_instructor"
-        copy={{
-          ...COPY,
+        crewSchedule
+        notes={{
+          ...NO_NOTES,
           ratingLapsedNote: "Keiko Tanaka has a rating that isn’t current for this departure.",
         }}
       />,
     );
-    expect(screen.getByText("This course needs an instructor.")).toBeTruthy();
+    expect(screen.getByText(t("trips.crew.courseNeedsInstructor"))).toBeTruthy();
     expect(
       screen.getByText("Keiko Tanaka has a rating that isn’t current for this departure.")
         .className,
@@ -101,51 +105,35 @@ describe("a rating that lapses before the departure", () => {
   });
 
   it("does not claim booking is blocked when the roster has an instructor", () => {
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         crewGapCode="no_instructor"
         bookingInstructorPresent
-        copy={{ ...COPY, ratingLapsedNote: "Check the rating." }}
+        crewSchedule
+        notes={{ ...NO_NOTES, ratingLapsedNote: "Check the rating." }}
       />,
     );
     expect(screen.getByText("Check the rating.")).toBeTruthy();
-    expect(screen.queryByText("This course needs an instructor.")).toBeNull();
+    expect(screen.queryByText(t("trips.crew.courseNeedsInstructor"))).toBeNull();
   });
 
   it("says nothing when no rating lapses", () => {
-    render(<CrewSection {...props} crewGapCode="none" copy={COPY} />);
+    renderStaff(<CrewSection {...props} crewGapCode="none" crewSchedule notes={NO_NOTES} />);
     expect(screen.queryByText(/isn’t current for this departure/)).toBeNull();
   });
 });
 
-const COPY: CrewSectionCopy = {
-  heading: "Crew",
-  courseNeedsInstructor: "This course needs an instructor.",
+const CLASH = /^Also scheduled on /;
+const NO_NOTES: CrewNotes = {
   overRatioWarning: null,
   underTargetNote: null,
   languageGapNote: null,
   ratingLapsedNote: null,
-  noStaff: "No staff on file yet.",
-  notAssignedYet: "Nobody assigned yet.",
-  assignLabel: "Assign crew",
-  assignOption: "Choose someone…",
-  unassignAria: "Remove {name} from crew",
-  assignFailed: "Couldn’t save that change.",
-  assignClash: "{name} is already rostered on another departure at these hours.",
-  clash: "Also rostered on {departure} at these hours.",
-  onShift: "On shift",
-  notOnShift: "Not on shift",
-  manageShifts: "Manage shifts",
-  roleAria: "Job {name} is doing on this trip",
-  roleUnspecified: "Job not set",
-  roleOptions: {
-    instructor: "Instructor",
-    divemaster: "Divemaster",
-    captain: "Captain",
-    crew: "Deck crew",
-  },
 };
+const t = staffTranslator("en-US");
+const unassign = (name: string) => t("trips.crew.unassignAria", { name });
+const roleOf = (name: string) => t("trips.crew.roleAria", { name });
 
 /**
  * Both of the Crew section's empty states sit inside the About card, on its white: a box that also
@@ -159,21 +147,22 @@ describe("CrewSection's empty states", () => {
     onShiftIds: null,
     shopSlug: "blue-mantis",
     crewGapCode: "none" as const,
-    copy: COPY,
+    crewSchedule: true,
+    notes: NO_NOTES,
     updateCrewAction: async () => ({ ok: true }),
   };
   const box = (text: string) => screen.getByText(text).closest(".border-dashed");
 
   it("casts no shadow onto the card when the shop has no staff on file", () => {
-    render(<CrewSection {...props} staff={[]} />);
-    expect(box("No staff on file yet.")).toHaveClass("bg-transparent");
-    expect(box("No staff on file yet.")).not.toHaveClass("shadow-bed");
+    renderStaff(<CrewSection {...props} staff={[]} />);
+    expect(box(t("trips.crew.noCrew"))).toHaveClass("bg-transparent");
+    expect(box(t("trips.crew.noCrew"))).not.toHaveClass("shadow-bed");
   });
 
   it("casts no shadow onto the card when nobody is assigned yet", () => {
-    render(<CrewSection {...props} staff={[staffMember("s-1", "Ana Diaz")]} />);
-    expect(box("Nobody assigned yet.")).toHaveClass("bg-transparent");
-    expect(box("Nobody assigned yet.")).not.toHaveClass("shadow-bed");
+    renderStaff(<CrewSection {...props} staff={[staffMember("s-1", "Ana Diaz")]} />);
+    expect(box(t("trips.crew.notAssignedYet"))).toHaveClass("bg-transparent");
+    expect(box(t("trips.crew.notAssignedYet"))).not.toHaveClass("shadow-bed");
   });
 });
 
@@ -184,7 +173,7 @@ function staffMember(id: string, fullName: string, roles: string[] = ["instructo
 it("shows the assigned crew portrait beside the name and keeps a name-only fallback", () => {
   const dana = staffMember("dana", "Dana Reyes");
   dana.person.staffPhotoPath = "/demo-staff/dana-reyes.webp";
-  const { container } = render(
+  const { container } = renderStaff(
     <CrewSection
       tripId="trip-1"
       staff={[dana, staffMember("sal", "Sal Moretti")]}
@@ -193,7 +182,8 @@ it("shows the assigned crew portrait beside the name and keeps a name-only fallb
       onShiftIds={null}
       shopSlug="blue-mantis"
       crewGapCode="none"
-      copy={COPY}
+      crewSchedule
+      notes={NO_NOTES}
       updateCrewAction={async () => ({ ok: true })}
     />,
   );
@@ -229,18 +219,19 @@ describe("CrewSection confirm-then-render", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={pending}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />
     );
-    const { rerender } = render(section(["staff-1"]));
+    const { rerender } = renderStaff(section(["staff-1"]));
 
-    await userEvent.selectOptions(screen.getByLabelText("Assign crew"), "staff-2");
+    await userEvent.selectOptions(screen.getByLabelText(t("trips.crew.assignLabel")), "staff-2");
 
     // A real user (or an e2e spec) reading the DOM right after clicking must never see "assigned"
     // before the write that makes it true has actually landed — a caller relying on that signal
     // (e.g. switching to a page that re-checks the same requirement server-side) could otherwise
     // outrun the mutation.
-    expect(screen.queryByRole("button", { name: "Remove Marcus Webb from crew" })).toBeNull();
+    expect(screen.queryByRole("button", { name: unassign("Marcus Webb") })).toBeNull();
     expect(pending).toHaveBeenCalledWith({
       tripId: "trip-a",
       change: { personId: "staff-2", operation: "assign" },
@@ -248,11 +239,9 @@ describe("CrewSection confirm-then-render", () => {
 
     resolveAction({ ok: true });
     await waitFor(() => expect(pending).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("button", { name: "Remove Marcus Webb from crew" })).toBeNull();
+    expect(screen.queryByRole("button", { name: unassign("Marcus Webb") })).toBeNull();
     rerender(section(["staff-1", "staff-2"]));
-    expect(
-      screen.getByRole("button", { name: "Remove Marcus Webb from crew" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: unassign("Marcus Webb") })).toBeInTheDocument();
   });
 });
 
@@ -278,29 +267,29 @@ describe("CrewSection per-trip role picker", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={action}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />
     );
-    const { rerender } = render(section(null));
+    const { rerender } = renderStaff(section(null));
 
-    const picker = screen.getByLabelText("Job Keiko Tanaka is doing on this trip");
+    const picker = screen.getByLabelText(roleOf("Keiko Tanaka"));
     expect(instance(picker, HTMLSelectElement).value).toBe("");
     await userEvent.selectOptions(picker, "captain");
     expect(calls).toEqual([{ personId: "staff-1", operation: "assign", tripRole: "captain" }]);
 
     resolveAction({ ok: true });
     rerender(section("captain"));
-    expect(
-      instance(screen.getByLabelText("Job Keiko Tanaka is doing on this trip"), HTMLSelectElement)
-        .value,
-    ).toBe("captain");
+    expect(instance(screen.getByLabelText(roleOf("Keiko Tanaka")), HTMLSelectElement).value).toBe(
+      "captain",
+    );
   });
 
   it("keeps the shown role at what the server holds when the write is refused", async () => {
     const refusing = vi.fn(async () => ({ ok: false }));
     const staff: StaffList = [staffMember("staff-1", "Keiko Tanaka", ["divemaster"])];
 
-    render(
+    renderStaff(
       <CrewSection
         tripId="trip-a"
         staff={staff}
@@ -310,19 +299,19 @@ describe("CrewSection per-trip role picker", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={refusing}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
 
-    const picker = screen.getByLabelText("Job Keiko Tanaka is doing on this trip");
+    const picker = screen.getByLabelText(roleOf("Keiko Tanaka"));
     await userEvent.selectOptions(picker, "divemaster");
     // The supervision ratio reads this field, so a refused write must never
     // leave the screen claiming a job the server did not accept.
     await screen.findByRole("alert");
-    expect(
-      instance(screen.getByLabelText("Job Keiko Tanaka is doing on this trip"), HTMLSelectElement)
-        .value,
-    ).toBe("captain");
+    expect(instance(screen.getByLabelText(roleOf("Keiko Tanaka")), HTMLSelectElement).value).toBe(
+      "captain",
+    );
   });
 });
 
@@ -337,7 +326,7 @@ describe("CrewSection control sizes", () => {
       staffMember("staff-1", "Keiko Tanaka", ["divemaster"]),
       staffMember("staff-2", "Ana Souza", ["captain"]),
     ];
-    render(
+    renderStaff(
       <CrewSection
         tripId="trip-a"
         staff={staff}
@@ -347,11 +336,12 @@ describe("CrewSection control sizes", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={vi.fn(async () => ({ ok: true }))}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
 
-    const role = screen.getByLabelText("Job Keiko Tanaka is doing on this trip");
+    const role = screen.getByLabelText(roleOf("Keiko Tanaka"));
     const remove = role.closest("li")?.querySelector("button");
     expect(role).toHaveClass("min-h-12");
     expect(role).not.toHaveClass("min-h-11");
@@ -365,7 +355,7 @@ describe("CrewSection control sizes", () => {
 
 describe("CrewSection shift coverage", () => {
   it("warns per uncovered crew member at a shop that schedules shifts", () => {
-    render(
+    renderStaff(
       <CrewSection
         tripId="trip-a"
         staff={[staffMember("staff-1", "Dana Reyes"), staffMember("staff-2", "Ana Cruz")]}
@@ -375,19 +365,20 @@ describe("CrewSection shift coverage", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={vi.fn(async () => ({ ok: true }))}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
     // One badge for the uncovered member, the quiet sr-only fact for the covered one.
-    expect(screen.getAllByText("Not on shift")).toHaveLength(1);
-    expect(screen.getByText("On shift")).toBeInTheDocument();
+    expect(screen.getAllByText(t("trips.crew.notOnShift"))).toHaveLength(1);
+    expect(screen.getByText(t("trips.crew.onShift"))).toBeInTheDocument();
   });
 
   it("renders no coverage state at all when the shop has never scheduled a shift", () => {
     // The regression this pins: `onShiftIds === null` (crewShiftCoverage's "the question does not
     // apply") used to be indistinguishable from "nobody is covered", so shops that never used the
     // staffing feature saw a permanent warning on every crew member of every trip.
-    render(
+    renderStaff(
       <CrewSection
         tripId="trip-a"
         staff={[staffMember("staff-1", "Dana Reyes")]}
@@ -397,11 +388,12 @@ describe("CrewSection shift coverage", () => {
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={vi.fn(async () => ({ ok: true }))}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
-    expect(screen.queryByText("Not on shift")).not.toBeInTheDocument();
-    expect(screen.queryByText("On shift")).not.toBeInTheDocument();
+    expect(screen.queryByText(t("trips.crew.notOnShift"))).not.toBeInTheDocument();
+    expect(screen.queryByText(t("trips.crew.onShift"))).not.toBeInTheDocument();
   });
 });
 
@@ -422,19 +414,22 @@ describe("CrewSection standing crew clash", () => {
   };
 
   it("names the other departure, on the row of the person who is on both", () => {
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         clashes={[
           { personId: "staff-1", otherTripId: "trip-b", otherTitle: "The 09:00 reef drift" },
         ]}
         updateCrewAction={vi.fn(async () => ({ ok: true }))}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
     const marks = screen.getAllByRole("status");
     expect(marks).toHaveLength(1);
-    expect(marks[0]).toHaveTextContent("Also rostered on The 09:00 reef drift at these hours.");
+    expect(marks[0]).toHaveTextContent(
+      t("trips.crew.clash", { departure: "The 09:00 reef drift" }),
+    );
     // Never `alert`: a statically rendered live region announces on a soft navigation and stays
     // silent on a cold load, which is the wrong half of the time either way.
     expect(screen.queryByRole("alert")).toBeNull();
@@ -446,17 +441,18 @@ describe("CrewSection standing crew clash", () => {
 
   it("still lets the owner work the roster — it informs, it does not gate", async () => {
     const updateCrewAction = vi.fn(async () => ({ ok: true }));
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         clashes={[
           { personId: "staff-1", otherTripId: "trip-b", otherTitle: "The 09:00 reef drift" },
         ]}
         updateCrewAction={updateCrewAction}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Remove Marisol Vega from crew" }));
+    await userEvent.click(screen.getByRole("button", { name: unassign("Marisol Vega") }));
     await waitFor(() =>
       expect(updateCrewAction).toHaveBeenCalledWith({
         tripId: "trip-a",
@@ -469,10 +465,15 @@ describe("CrewSection standing crew clash", () => {
    * The unassign mark is drawn, from the app's own icon family, at the size of the words beside it.
    */
   it("draws its remove control as a mark, named by the sentence", () => {
-    render(
-      <CrewSection {...props} updateCrewAction={vi.fn(async () => ({ ok: true }))} copy={COPY} />,
+    renderStaff(
+      <CrewSection
+        {...props}
+        updateCrewAction={vi.fn(async () => ({ ok: true }))}
+        crewSchedule
+        notes={NO_NOTES}
+      />,
     );
-    const remove = screen.getByRole("button", { name: "Remove Marisol Vega from crew" });
+    const remove = screen.getByRole("button", { name: unassign("Marisol Vega") });
     const mark = remove.querySelector("svg");
     expect(mark).not.toBeNull();
     expect(mark).toHaveAttribute("aria-hidden", "true");
@@ -486,11 +487,17 @@ describe("CrewSection standing crew clash", () => {
    * marked them would be the saturation failure #757 and #1203 paid for once.
    */
   it("says nothing at all when no crew member is on two boats", () => {
-    render(
-      <CrewSection {...props} updateCrewAction={vi.fn(async () => ({ ok: true }))} copy={COPY} />,
+    renderStaff(
+      <CrewSection
+        {...props}
+        updateCrewAction={vi.fn(async () => ({ ok: true }))}
+        crewSchedule
+        notes={NO_NOTES}
+      />,
     );
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText(/rostered on/)).toBeNull();
+    expect(screen.queryByText(CLASH)).toBeNull();
+    expect(screen.queryByText(/already scheduled on another departure/)).toBeNull();
   });
 
   /**
@@ -502,24 +509,28 @@ describe("CrewSection standing crew clash", () => {
       ok: false as const,
       refusal: "crew_clash" as const,
     }));
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         staff={[staffMember("staff-1", "Marisol Vega"), staffMember("staff-2", "Ana Cruz")]}
         crewIds={["staff-1"]}
         updateCrewAction={updateCrewAction}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
-    await screen.findByRole("combobox", { name: "Assign crew" });
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Assign crew" }), "staff-2");
+    await screen.findByRole("combobox", { name: t("trips.crew.assignLabel") });
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: t("trips.crew.assignLabel") }),
+      "staff-2",
+    );
 
     expect(
-      await screen.findByText("Ana Cruz is already rostered on another departure at these hours."),
+      await screen.findByText(t("trips.crew.assignClash", { name: "Ana Cruz" })),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Couldn’t save that change.")).toBeNull();
+    expect(screen.queryByText(t("trips.crew.assignFailed"))).toBeNull();
     // Refused, so nothing was added to the roster on screen either.
-    expect(screen.queryByLabelText("Remove Ana Cruz from crew")).toBeNull();
+    expect(screen.queryByLabelText(unassign("Ana Cruz"))).toBeNull();
   });
 
   /**
@@ -529,26 +540,31 @@ describe("CrewSection standing crew clash", () => {
    */
   it("keeps the general sentence for a refusal with no reason to give", async () => {
     const updateCrewAction = vi.fn(async () => ({ ok: false as const }));
-    render(
+    renderStaff(
       <CrewSection
         {...props}
         staff={[staffMember("staff-1", "Marisol Vega"), staffMember("staff-2", "Ana Cruz")]}
         crewIds={["staff-1"]}
         updateCrewAction={updateCrewAction}
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Assign crew" }), "staff-2");
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: t("trips.crew.assignLabel") }),
+      "staff-2",
+    );
 
-    expect(await screen.findByText("Couldn’t save that change.")).toBeInTheDocument();
-    expect(screen.queryByText(/rostered on/)).toBeNull();
+    expect(await screen.findByText(t("trips.crew.assignFailed"))).toBeInTheDocument();
+    expect(screen.queryByText(CLASH)).toBeNull();
+    expect(screen.queryByText(/already scheduled on another departure/)).toBeNull();
   });
 });
 
-/** **"Manage shifts" starts on the crew column's edge**. */
+/** **t("trips.crew.manageShifts") starts on the crew column's edge**. */
 describe("the way out to the week's shifts", () => {
   it("keeps to its own words' width, on the column's start edge", () => {
-    render(
+    renderStaff(
       <CrewSection
         tripId="trip-1"
         staff={NO_STAFF}
@@ -558,12 +574,31 @@ describe("the way out to the week's shifts", () => {
         shopSlug="blue-mantis"
         updateCrewAction={async () => ({ ok: true })}
         crewGapCode="none"
-        copy={COPY}
+        crewSchedule
+        notes={NO_NOTES}
       />,
     );
-    const link = screen.getByRole("link", { name: "Manage shifts" });
+    const link = screen.getByRole("link", { name: t("trips.crew.manageShifts") });
     expect(link).toHaveAttribute("href", "/shop/blue-mantis/staffing");
     expect(link).toHaveClass("self-start", "px-0");
+  });
+
+  it("is not offered at a shop that keeps no crew schedule", () => {
+    renderStaff(
+      <CrewSection
+        tripId="trip-1"
+        staff={NO_STAFF}
+        crewIds={[]}
+        crewRoles={{}}
+        onShiftIds={null}
+        shopSlug="blue-mantis"
+        updateCrewAction={async () => ({ ok: true })}
+        crewGapCode="none"
+        crewSchedule={false}
+        notes={NO_NOTES}
+      />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 
@@ -577,15 +612,16 @@ it("warns about a day off before assignment and retains the warning on assigned 
     awayPersonIds: ["away"],
     crewGapCode: "none" as const,
     updateCrewAction: vi.fn(async () => ({ ok: true })),
-    copy: { ...COPY, awayWarning: "Day off during this trip — resolve with crew" },
+    crewSchedule: true,
+    notes: NO_NOTES,
   };
-  const view = render(<CrewSection {...props} crewIds={[]} />);
+  const view = renderStaff(<CrewSection {...props} crewIds={[]} />);
   expect(
-    screen.getByRole("option", { name: "Ana Cruz — Day off during this trip — resolve with crew" }),
+    screen.getByRole("option", { name: `Ana Cruz — ${t("trips.crew.awayWarning")}` }),
   ).not.toBeDisabled();
   view.unmount();
-  render(<CrewSection {...props} crewIds={["away"]} />);
-  expect(screen.getByText("Day off during this trip — resolve with crew")).toBeVisible();
+  renderStaff(<CrewSection {...props} crewIds={["away"]} />);
+  expect(screen.getByText(t("trips.crew.awayWarning"))).toBeVisible();
 });
 
 it("marks the crew member who asked to be covered, and nobody else", () => {
@@ -600,9 +636,10 @@ it("marks the crew member who asked to be covered, and nobody else", () => {
       coverPersonIds={["asked"]}
       crewGapCode="none"
       updateCrewAction={vi.fn(async () => ({ ok: true }))}
-      copy={COPY}
+      crewSchedule
+      notes={NO_NOTES}
     />,
   );
-  const warning = screen.getByText(staffTranslator("en-US")("trips.crew.coverWarning"));
+  const warning = screen.getByText(t("trips.crew.coverWarning"));
   expect(warning.closest("li")).toHaveTextContent("Ana Cruz");
 });

@@ -1,23 +1,13 @@
 "use client";
-import { useLayoutEffect } from "react";
-import { markManifestRosterCommitted } from "@/components/manifest-stale-generation";
+import { useRosterCommitted } from "@/components/use-roster-committed";
 
 /** Acknowledge the committed server view containing both the roster and paper. */
-export function ManifestRosterCommit({
-  tripId,
-  renderId,
-  renderToken,
-  checkpoint,
-}: {
+export function ManifestRosterCommit(props: {
   tripId: string;
   renderId: string;
   renderToken: string | undefined;
   checkpoint: string;
 }) {
-  // effect-ok: over the limit when the rule was set
-  useLayoutEffect(() => {
-    if (!renderToken) return;
-    return markManifestRosterCommitted(tripId, renderId, renderToken, checkpoint);
-  }, [tripId, renderId, renderToken, checkpoint]);
+  useRosterCommitted(props);
   return null;
 }

@@ -364,6 +364,14 @@ describe("buildTripManifest", () => {
       ]),
     ).toBe(2);
 
+    expect(
+      maxRecordedDiveNumber([
+        mark("b1", "after_dive_3", "cleared", t1, 1),
+        mark("b1", "after_dive_3", "boarded", t0),
+        mark("b1", "after_dive_2", "boarded", t0),
+      ]),
+    ).toBe(2);
+
     // But a second diver genuinely boarded at after_dive_3 (never cleared)
     // means dive 3 really did happen — the checkpoint counts.
     expect(

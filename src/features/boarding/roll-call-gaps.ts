@@ -27,10 +27,11 @@ import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import {
   inAfterDivePopulation,
   isAccountedForAfterDive,
+  type RollCallState,
 } from "@/lib/boarding/roll-call-population";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
-import { meetingDayWindows, rollCallDayStarts } from "@/lib/trips/trip-days";
+import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
 import { hasReturned } from "@/lib/trips/trips";
 
 /** How long an unclosed head count is dock work: through the next morning's shift. */
@@ -59,7 +60,7 @@ export type OpenRollCall = {
   awaiting: number;
   total: number;
   /** From 1; `startsAt`/`endsAt` are that day's window. */
-  dayNumber?: number;
+  dayNumber: number;
   underway: boolean;
   stale: boolean;
   /** Optional, so a gap assembled by hand says nothing about it. */
@@ -122,7 +123,8 @@ function hasRecountRisk(
 const gapDiverEvent = ({ event: raw, day }: GapRawEvent) => {
   const event = asSeatMark(raw);
   return {
-    bookingId: event.bookingId,
+    tripId: event.tripId,
+    subject: event.bookingId,
     checkpoint: event.checkpoint,
     status: event.status,
     day,
@@ -137,7 +139,7 @@ const gapCrewEvent = ({ event: raw, day }: GapRawEvent) => {
   const event = asCrewMark(raw);
   return {
     tripId: event.tripId,
-    personId: event.crewPersonId,
+    subject: event.crewPersonId,
     checkpoint: event.checkpoint,
     status: event.status,
     day,
@@ -148,18 +150,14 @@ const gapCrewEvent = ({ event: raw, day }: GapRawEvent) => {
   };
 };
 
-// length-ok: over the limit when the rule was set
-export async function listRollCallGaps(
+function readSailed(
   db: AppDb,
   shopId: string,
-  now: Date = nowDate(),
-  onlyTripIds?: readonly string[],
-  options: { historical?: boolean } = {},
-): Promise<OpenRollCall[]> {
-  if (onlyTripIds?.length === 0) return [];
-  const historical = options.historical === true;
-  if (historical && !onlyTripIds) return [];
-  const sailed = await db
+  now: Date,
+  onlyTripIds: readonly string[] | undefined,
+  historical: boolean,
+) {
+  return db
     .select({
       id: trips.id,
       title: trips.title,
@@ -199,10 +197,10 @@ export async function listRollCallGaps(
       ),
     )
     .orderBy(desc(trips.endsAt), asc(trips.title), asc(trips.id));
-  if (sailed.length === 0) return [];
-  const tripIds = sailed.map((trip) => trip.id);
+}
 
-  const [roster, rawEvents, rawCrewEvents] = await Promise.all([
+function readRosterAndMarks(db: AppDb, shopId: string, tripIds: readonly string[]) {
+  return Promise.all([
     db
       .select({
         tripId: bookings.tripId,
@@ -240,9 +238,26 @@ export async function listRollCallGaps(
       .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
       .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
+}
+
+export async function listRollCallGaps(
+  db: AppDb,
+  shopId: string,
+  now: Date = nowDate(),
+  onlyTripIds?: readonly string[],
+  options: { historical?: boolean } = {},
+): Promise<OpenRollCall[]> {
+  if (onlyTripIds?.length === 0) return [];
+  const historical = options.historical === true;
+  if (historical && !onlyTripIds) return [];
+  const sailed = await readSailed(db, shopId, now, onlyTripIds, historical);
+  if (sailed.length === 0) return [];
+  const tripIds = sailed.map((trip) => trip.id);
+
+  const [roster, rawEvents, rawCrewEvents] = await readRosterAndMarks(db, shopId, tripIds);
   const notMade = notMadeStanding(sailed, [...rawEvents, ...rawCrewEvents]);
   const projection = await rollCallProjectionForDb(db, rawEvents, { allSubjectEvents: true });
-  const events = projection.rows.map(gapDiverEvent);
+  const diverEvents = projection.rows.map(gapDiverEvent);
   const crewProjection = await rollCallProjectionForDb(db, rawCrewEvents, {
     allSubjectEvents: true,
   });
@@ -252,111 +267,51 @@ export async function listRollCallGaps(
   const turnedAwayIds = new Set(
     roster.filter((row) => isTurnedAwaySeat(row)).map((row) => row.bookingId),
   );
-  const rosterByTrip = new Map<string, string[]>();
-  for (const row of roster) {
-    const list = rosterByTrip.get(row.tripId) ?? [];
-    list.push(row.bookingId);
-    rosterByTrip.set(row.tripId, list);
-  }
-
-  // Checkpoints are keyed per booking, not per day, so each result is filed by meeting day.
-  const daysByTrip = new Map(
-    sailed.map((trip) => [trip.id, meetingDayWindows(trip, trip.meetingDays ?? [])] as const),
-  );
-  const dayStartsByTrip = new Map(
-    [...daysByTrip].map(([tripId, days]) => [tripId, rollCallDayStarts(days)] as const),
-  );
-  const tripOfBooking = new Map(roster.map((row) => [row.bookingId, row.tripId] as const));
-
-  // Folded by `standingByDay`: the newest word per person, checkpoint and day stands, and a later day's
-  // `cleared` naming an earlier "not back" takes it back.
-  type DiverMark = (typeof events)[number] & DayMark;
-  type CrewMark = (typeof crewEvents)[number] & DayMark;
-  const diverMarksByTrip = new Map<string, DiverMark[]>();
-  for (const event of events) {
-    const tripId = tripOfBooking.get(event.bookingId);
-    if (!tripId) continue;
-    const marks = diverMarksByTrip.get(tripId) ?? [];
-    marks.push({ ...event, subject: event.bookingId, day: event.day });
-    diverMarksByTrip.set(tripId, marks);
-  }
+  const rosterByTrip = Map.groupBy(roster, (row) => row.tripId);
+  const diverMarksByTrip = Map.groupBy(diverEvents, (event) => event.tripId);
 
   // The crew roster is whoever has a result: a shop that never taps crew roll call raises no crew rows.
-  const crewByTripId = new Map<string, Set<string>>();
-  const crewMarksByTrip = new Map<string, CrewMark[]>();
-  for (const { event, day } of rawCrewEvents) {
-    if (!event.crewPersonId || !crewProjection.recount.has(recountKey(event, day))) continue;
-    const people = crewByTripId.get(event.tripId) ?? new Set<string>();
-    people.add(event.crewPersonId);
-    crewByTripId.set(event.tripId, people);
-  }
-  for (const event of crewEvents) {
-    const marks = crewMarksByTrip.get(event.tripId) ?? [];
-    marks.push({ ...event, subject: event.personId, day: event.day });
-    crewMarksByTrip.set(event.tripId, marks);
-    const people = crewByTripId.get(event.tripId) ?? new Set<string>();
-    people.add(event.personId);
-    crewByTripId.set(event.tripId, people);
-  }
+  const crewMarksByTrip = Map.groupBy(crewEvents, (event) => event.tripId);
+  const crewByTrip = Map.groupBy(
+    [
+      ...rawCrewEvents
+        .filter(({ event, day }) => crewProjection.recount.has(recountKey(event, day)))
+        .map(({ event }) => asCrewMark(event)),
+      ...crewProjection.rows.map(({ event }) => asCrewMark(event)),
+    ],
+    (mark) => mark.tripId,
+  );
 
   const gaps: OpenRollCall[] = [];
   for (const trip of sailed) {
-    const bookingIds = rosterByTrip.get(trip.id) ?? [];
-    const crewIds = [...(crewByTripId.get(trip.id) ?? [])];
+    const bookingIds = (rosterByTrip.get(trip.id) ?? []).map((row) => row.bookingId);
+    const crewIds = [...new Set((crewByTrip.get(trip.id) ?? []).map((mark) => mark.crewPersonId))];
     // An empty boat has nobody to count, but a crew member recorded not back aboard still does.
     if (bookingIds.length === 0 && crewIds.length === 0) continue;
     const checkpoints = rollCallCheckpoints(trip.plannedDives);
-    const checkpointNames: readonly string[] = checkpoints;
-    const days = daysByTrip.get(trip.id) ?? [];
-    const dayStarts = dayStartsByTrip.get(trip.id) ?? [];
+    // Checkpoints are keyed per booking, not per day, so each result is filed by meeting day.
+    const days = meetingDayWindows(trip, trip.meetingDays ?? []);
+    const countingDay = rollCallDayOf(rollCallDayStarts(days), now);
+    // Folded by `standingByDay`: the newest word per person, checkpoint and day stands, and a later day's
+    // `cleared` naming an earlier "not back" takes it back.
     const diverStanding = standingByDay(diverMarksByTrip.get(trip.id) ?? []);
     const crewStanding = standingByDay(crewMarksByTrip.get(trip.id) ?? []);
-    const stateOf = (
-      event:
-        | {
-            status: "boarded" | "not_boarded" | "cleared";
-            checkpoint?: string;
-            evidenceConflict?: boolean;
-          }
-        | undefined,
-    ): "boarded" | "not_boarded" | undefined =>
-      // A latest `cleared` is an undo: the person reads as awaiting again and must re-alarm.
-      !event ||
-      event.status === "cleared" ||
-      (event.checkpoint === "departure" && event.evidenceConflict)
-        ? undefined
-        : event.status;
-    // Dives numbered across the run: a later day whose first result is at a later checkpoint carries on the
-    // earlier days' numbering. A `cleared` never says where a day's count began.
-    const firstCheckpointOf = (day: number) => {
-      if (day === 0) return 0;
-      let first = Number.POSITIVE_INFINITY;
-      for (const standing of [diverStanding.get(day), crewStanding.get(day)]) {
-        for (const mark of standing?.values() ?? []) {
-          if (mark.status === "cleared") continue;
-          const index = checkpointNames.indexOf(mark.checkpoint);
-          if (index >= 0 && index < first) first = index;
-        }
-      }
-      return Number.isFinite(first) ? first : 0;
-    };
-    const statesOf =
-      (standing: typeof diverStanding | typeof crewStanding) => (day: number, subject: string) => {
-        const first = firstCheckpointOf(day);
-        return checkpoints.map((checkpoint, index) => {
-          const key = `${subject}\u0000${checkpoint}`;
-          const unknown = standing.get(-1)?.get(key);
-          if (index > 0 && unknown?.status === "not_boarded") return "not_boarded";
-          if (index >= first) return stateOf(standing.get(day)?.get(key));
-          for (let earlier = day - 1; earlier >= 0; earlier--) {
-            const mark = standing.get(earlier)?.get(key);
-            if (mark) return stateOf(mark);
-          }
-          return undefined;
-        });
-      };
-    const diverStates = statesOf(diverStanding);
-    const crewStates = statesOf(crewStanding);
+    const standings = [diverStanding, crewStanding];
+    const onTrip = { shopId, tripId: trip.id, checkpoints, standings };
+    const diversOn = halfReader({
+      ...onTrip,
+      standing: diverStanding,
+      raw: rawEvents,
+      recount: projection.recount,
+      recountSubject: (bookingId) => bookingId,
+    });
+    const crewOn = halfReader({
+      ...onTrip,
+      standing: crewStanding,
+      raw: rawCrewEvents,
+      recount: crewProjection.recount,
+      recountSubject: (personId) => `crew:${personId}`,
+    });
 
     // Every begun meeting day, newest first; a day older than the residue window is history.
     const begun = days
@@ -364,15 +319,12 @@ export async function listRollCallGaps(
       .filter(
         ({ window, index }) =>
           (window.startsAt.getTime() <= now.getTime() ||
-            ((dayStarts[index] ?? Number.POSITIVE_INFINITY) <= now.getTime() &&
-              ((diverStanding.get(index)?.size ?? 0) > 0 ||
-                (crewStanding.get(index)?.size ?? 0) > 0))) &&
+            (index <= countingDay && standings.some((standing) => standing.has(index)))) &&
           (historical || window.endsAt.getTime() >= now.getTime() - ROLL_CALL_RESIDUE_MS),
       )
       .reverse();
     // One head count per meeting day, so an old "not back" never takes a later day's place.
     for (const { window, index: day } of begun) {
-      const onDay = { shopId, tripId: trip.id, day };
       const found = dayGaps({
         trip,
         window,
@@ -380,71 +332,120 @@ export async function listRollCallGaps(
         now,
         historical,
         checkpoints,
-        bookingIds,
-        crewIds,
         turnedAwayIds,
         notMade: (dive) => notMade(trip.id, day, dive),
-        diverStates: (bookingId) =>
-          diverStates(day, bookingId).map((state, index) =>
-            recountApplies(projection.recount, {
-              ...onDay,
-              subjectId: bookingId,
-              checkpoint: checkpoints[index] ?? "",
-            })
-              ? undefined
-              : state,
-          ),
-        crewStates: (personId) =>
-          crewStates(day, personId).map((state, index) =>
-            recountApplies(crewProjection.recount, {
-              ...onDay,
-              subjectId: `crew:${personId}`,
-              checkpoint: checkpoints[index] ?? "",
-            })
-              ? undefined
-              : state,
-          ),
-        diverRisk: (id) =>
-          hasRecountRisk(rawEvents, projection.recount, trip.id, id, day) ||
-          [...(diverStanding.get(-1)?.values() ?? [])].some(
-            (mark) => mark.subject === id && mark.status !== "cleared",
-          ),
-        crewRisk: (id) =>
-          hasRecountRisk(rawCrewEvents, crewProjection.recount, trip.id, id, day) ||
-          [...(crewStanding.get(-1)?.values() ?? [])].some(
-            (mark) => mark.subject === id && mark.status !== "cleared",
-          ),
-        diverProtected: (id, checkpoint) =>
-          recountApplies(projection.recount, { ...onDay, subjectId: id, checkpoint }) ||
-          !!diverStanding.get(day)?.get(`${id}\u0000${checkpoint}`)?.evidenceConflict ||
-          diverStanding.get(-1)?.get(`${id}\u0000${checkpoint}`)?.status === "not_boarded",
-        crewProtected: (id, checkpoint) =>
-          recountApplies(crewProjection.recount, {
-            ...onDay,
-            subjectId: `crew:${id}`,
-            checkpoint,
-          }) ||
-          !!crewStanding.get(day)?.get(`${id}\u0000${checkpoint}`)?.evidenceConflict ||
-          crewStanding.get(-1)?.get(`${id}\u0000${checkpoint}`)?.status === "not_boarded",
-        // Somebody counted on a later day is not lost from an earlier one (`seenAfter`).
-        diverSeenLater: (bookingId, checkpoint) =>
-          seenAfter(diverStanding, bookingId, day, checkpoint),
-        crewSeenLater: (personId, checkpoint) => seenAfter(crewStanding, personId, day, checkpoint),
-        latestEventAt: (checkpoint) => {
-          let latest: Date | null = null;
-          for (const standing of [diverStanding.get(day), crewStanding.get(day)]) {
-            for (const event of standing?.values() ?? []) {
-              if (event.checkpoint !== checkpoint || event.status === "cleared") continue;
-              if (!latest || event.occurredAt > latest) latest = event.occurredAt;
-            }
-          }
-          return latest;
-        },
+        divers: { ids: bookingIds, ...diversOn(day) },
+        crew: { ids: crewIds, ...crewOn(day) },
+        latestEventAt: (checkpoint) => latestEventAt(standings, day, checkpoint),
       });
       for (const row of [found.diver, found.crew, found.dock]) if (row) gaps.push(row);
     }
   }
   return gaps;
+}
+
+function latestEventAt(standings: readonly GapStanding[], day: number, checkpoint: string) {
+  const [latest = null] = standings
+    .flatMap((standing) => [...(standing.get(day)?.values() ?? [])])
+    .filter((mark) => mark.checkpoint === checkpoint && mark.status !== "cleared")
+    .map((mark) => mark.occurredAt)
+    .sort((one, other) => other.getTime() - one.getTime());
+  return latest;
+}
+
+type GapMark = DayMark & { occurredAt: Date };
+type GapStanding = ReadonlyMap<number, ReadonlyMap<string, GapMark>>;
+
+/** One half of a day's head count, divers or crew, as the count reads it. */
+type HalfReading = {
+  states: (subject: string) => RollCallState[];
+  atRisk: (subject: string) => boolean;
+  isProtected: (subject: string, checkpoint: string) => boolean;
+  seenLater: (subject: string, checkpoint: string) => boolean;
+};
+
+// A latest `cleared` is an undo: the person reads as awaiting again and must re-alarm.
+function stateOf(mark: GapMark | undefined): RollCallState {
+  return !mark ||
+    mark.status === "cleared" ||
+    (mark.checkpoint === "departure" && mark.evidenceConflict)
+    ? undefined
+    : mark.status;
+}
+
+function halfReader(input: {
+  shopId: string;
+  tripId: string;
+  checkpoints: readonly string[];
+  standings: readonly GapStanding[];
+  standing: GapStanding;
+  raw: readonly GapRawEvent[];
+  recount: ReadonlySet<string>;
+  recountSubject: (subject: string) => string;
+}): (day: number) => HalfReading {
+  const { shopId, tripId, checkpoints, standing, recount } = input;
+  const unknownDay = standing.get(-1);
+  return (day) => {
+    const first = firstCheckpointOf(day, checkpoints, input.standings);
+    const mustRecount = (subject: string, checkpoint: string) =>
+      recountApplies(recount, {
+        shopId,
+        tripId,
+        day,
+        subjectId: input.recountSubject(subject),
+        checkpoint,
+      });
+    return {
+      states: (subject) =>
+        checkpoints.map((checkpoint, index) => {
+          if (mustRecount(subject, checkpoint)) return undefined;
+          const key = `${subject}\u0000${checkpoint}`;
+          if (index > 0 && unknownDay?.get(key)?.status === "not_boarded") return "not_boarded";
+          if (index >= first) return stateOf(standing.get(day)?.get(key));
+          for (let earlier = day - 1; earlier >= 0; earlier--) {
+            const mark = standing.get(earlier)?.get(key);
+            if (mark) return stateOf(mark);
+          }
+          return undefined;
+        }),
+      atRisk: (subject) =>
+        hasRecountRisk(input.raw, recount, tripId, subject, day) ||
+        [...(unknownDay?.values() ?? [])].some(
+          (mark) => mark.subject === subject && mark.status !== "cleared",
+        ),
+      isProtected: (subject, checkpoint) => {
+        const key = `${subject}\u0000${checkpoint}`;
+        return (
+          mustRecount(subject, checkpoint) ||
+          standing.get(day)?.get(key)?.evidenceConflict === true ||
+          unknownDay?.get(key)?.status === "not_boarded"
+        );
+      },
+      // Somebody counted on a later day is not lost from an earlier one (`seenAfter`).
+      seenLater: (subject, checkpoint) => seenAfter(standing, subject, day, checkpoint),
+    };
+  };
+}
+
+/**
+ * Dives numbered across the run: a later day whose first result is at a later checkpoint carries on the
+ * earlier days' numbering. A `cleared` never says where a day's count began.
+ */
+function firstCheckpointOf(
+  day: number,
+  checkpoints: readonly string[],
+  standings: readonly GapStanding[],
+): number {
+  const counted = new Set(
+    standings
+      .flatMap((standing) => [...(standing.get(day)?.values() ?? [])])
+      .filter((mark) => mark.status !== "cleared")
+      .map((mark) => mark.checkpoint),
+  );
+  return Math.max(
+    0,
+    checkpoints.findIndex((checkpoint) => counted.has(checkpoint)),
+  );
 }
 
 /** Recorded for that meeting day, with nobody's result at that checkpoint; a count begun there outranks it. */
@@ -478,28 +479,85 @@ export function oneRowPerHalf<G extends Pick<OpenRollCall, "tripId" | "reason" |
       : reason === "missing_crew" || reason === "crew_uncounted"
         ? "crew"
         : "dock";
-  const kept = new Map<string, G>();
-  for (const gap of gaps) {
-    const key = `${gap.tripId}\u0000${half(gap.reason)}`;
-    const current = kept.get(key);
-    const missing = (row: G) => row.reason === "missing_diver" || row.reason === "missing_crew";
-    const newer = (gap.dayNumber ?? 1) > (current?.dayNumber ?? 1);
-    if (
-      !current ||
-      (missing(gap) && !missing(current)) ||
-      (missing(gap) === missing(current) && newer)
-    ) {
-      kept.set(key, gap);
+  const missing = (row: G) => row.reason === "missing_diver" || row.reason === "missing_crew";
+  const outranks = (row: G, other: G) =>
+    missing(row) === missing(other) ? row.dayNumber > other.dayNumber : missing(row);
+  return gaps.filter(
+    (gap) =>
+      !gaps.some(
+        (other) =>
+          other.tripId === gap.tripId &&
+          half(other.reason) === half(gap.reason) &&
+          outranks(other, gap),
+      ),
+  );
+}
+
+/** What one after-dive checkpoint's count came to, for divers or for crew. */
+type DiveTally = {
+  dive: number;
+  checkpoint: string;
+  population: number;
+  recorded: boolean;
+  unaccounted: number;
+  notBackAboard: number;
+};
+
+type HalfCount = {
+  anyEvent: boolean;
+  dives: DiveTally[];
+  /** By subject, the dives they have no result after. */
+  awaitingAt: Map<string, number[]>;
+};
+
+function countAfterDives(
+  half: HalfReading & { ids: readonly string[] },
+  checkpoints: readonly string[],
+  options: { missingIsNotAlsoAwaited: boolean },
+): HalfCount {
+  // Index 0 is `departure`; an after-dive index is its dive number.
+  const dives = [...checkpoints.entries()].slice(1).map(([dive, checkpoint]) => ({
+    dive,
+    checkpoint,
+    population: 0,
+    recorded: false,
+    unaccounted: 0,
+    notBackAboard: 0,
+  }));
+  const awaitingAt = new Map<string, number[]>();
+  let anyEvent = false;
+  for (const subject of half.ids) {
+    const states = half.states(subject);
+    if (states.some((state) => state !== undefined)) anyEvent = true;
+    if (!inAfterDivePopulation(states) && !half.atRisk(subject)) continue;
+    const backLater = (dive: number) => states.slice(dive + 1).includes("boarded");
+    const awaited: number[] = [];
+    let missing = false;
+    for (const tally of dives) {
+      const { dive, checkpoint } = tally;
+      const state = states[dive];
+      const protectedMissing = half.isProtected(subject, checkpoint);
+      tally.population += 1;
+      if (state !== undefined || protectedMissing) tally.recorded = true;
+      // The latest checkpoint speaks: "not back" after dive 1 is settled by "back aboard" after a later dive.
+      const stillMissing = state === "not_boarded" && (protectedMissing || !backLater(dive));
+      if (stillMissing) missing = true;
+      if (isAccountedForAfterDive(state)) continue;
+      if (!protectedMissing && half.seenLater(subject, checkpoint)) continue;
+      if (state === "not_boarded" && !stillMissing) continue;
+      tally.unaccounted += 1;
+      if (stillMissing) tally.notBackAboard += 1;
+      else if (protectedMissing || !backLater(dive)) awaited.push(dive);
     }
+    if (!missing || !options.missingIsNotAlsoAwaited) awaitingAt.set(subject, awaited);
   }
-  return gaps.filter((gap) => [...kept.values()].includes(gap));
+  return { anyEvent, dives, awaitingAt };
 }
 
 /**
  * One meeting day's head count: at most one diver row (a stated missing diver on any dive, else the
  * earliest open dive), one crew row by the same rule, and one dock row.
  */
-// length-ok: over the limit when the rule was set
 function dayGaps(input: {
   trip: {
     id: string;
@@ -516,115 +574,24 @@ function dayGaps(input: {
   now: Date;
   historical: boolean;
   checkpoints: readonly string[];
-  bookingIds: readonly string[];
-  crewIds: readonly string[];
   turnedAwayIds: ReadonlySet<string>;
   notMade: (dive: number) => boolean;
-  diverStates: (bookingId: string) => ("boarded" | "not_boarded" | undefined)[];
-  crewStates: (personId: string) => ("boarded" | "not_boarded" | undefined)[];
-  diverRisk: (bookingId: string) => boolean;
-  crewRisk: (personId: string) => boolean;
-  diverProtected: (bookingId: string, checkpoint: string) => boolean;
-  crewProtected: (personId: string, checkpoint: string) => boolean;
-  diverSeenLater: (bookingId: string, checkpoint: string) => boolean;
-  crewSeenLater: (personId: string, checkpoint: string) => boolean;
+  divers: HalfReading & { ids: readonly string[] };
+  crew: HalfReading & { ids: readonly string[] };
   latestEventAt: (checkpoint: string) => Date | null;
 }): { diver?: OpenRollCall; crew?: OpenRollCall; dock?: OpenRollCall } {
-  const { trip, window, now, historical, checkpoints, bookingIds, crewIds } = input;
+  const { trip, window, now, historical, checkpoints } = input;
   const home = hasReturned(window.endsAt, now);
-  const underway = !home;
   const stale =
     !historical && home && window.endsAt.getTime() < now.getTime() - RETURNED_ROLL_CALL_LOOKBACK_MS;
 
-  const population = checkpoints.map(() => 0);
-  const recorded = checkpoints.map(() => 0);
-  const unaccounted = checkpoints.map(() => 0);
-  const notBackAboard = checkpoints.map(() => 0);
-  // The crew half, by the identical rules in the same pass.
-  const crewPopulation = checkpoints.map(() => 0);
-  const crewRecorded = checkpoints.map(() => 0);
-  const crewUnaccounted = checkpoints.map(() => 0);
-  const crewNotBackAboard = checkpoints.map(() => 0);
-  let departureAwaiting = 0;
-  // Kept to checkpoints someone started once the scan is done.
-  const afterDives = [...checkpoints.entries()].slice(1);
-  const awaitingAt = new Map<string, number[]>();
-  const crewAwaitingAt = new Map<string, number[]>();
-  let dockOffBoat = 0;
-  let anyEvent = false;
+  const divers = countAfterDives(input.divers, checkpoints, { missingIsNotAlsoAwaited: false });
+  const crew = countAfterDives(input.crew, checkpoints, { missingIsNotAlsoAwaited: true });
 
-  for (const bookingId of bookingIds) {
-    const states = input.diverStates(bookingId);
-    if (states.some((state) => state !== undefined)) anyEvent = true;
-    if (
-      isTurnedAwayOffBoat({ turnedAway: input.turnedAwayIds.has(bookingId), rollCall: states[0] })
-    ) {
-      dockOffBoat += 1;
-    } else if (states[0] === undefined) departureAwaiting += 1;
-    if (!inAfterDivePopulation(states) && !input.diverRisk(bookingId)) continue;
-    for (const [dive, checkpoint] of afterDives) {
-      const state = states[dive];
-      population[dive] = (population[dive] ?? 0) + 1;
-      const protectedMissing = input.diverProtected(bookingId, checkpoint) === true;
-      if (state !== undefined || protectedMissing) recorded[dive] = (recorded[dive] ?? 0) + 1;
-      const seenLater = !protectedMissing && input.diverSeenLater(bookingId, checkpoint);
-      if (isAccountedForAfterDive(state) || seenLater) continue;
-      // The latest checkpoint speaks: "not back" after dive 1 is settled by "back aboard" after a later dive.
-      if (
-        !protectedMissing &&
-        state === "not_boarded" &&
-        states.slice(dive + 1).includes("boarded")
-      )
-        continue;
-      unaccounted[dive] = (unaccounted[dive] ?? 0) + 1;
-      if (state === "not_boarded") notBackAboard[dive] = (notBackAboard[dive] ?? 0) + 1;
-      else if (protectedMissing || !states.slice(dive + 1).includes("boarded")) {
-        awaitingAt.set(bookingId, [...(awaitingAt.get(bookingId) ?? []), dive]);
-      }
-    }
-  }
-
-  for (const personId of crewIds) {
-    const states = input.crewStates(personId);
-    // A crew-only head count is still a roll call.
-    if (states.some((state) => state !== undefined)) anyEvent = true;
-    if (!inAfterDivePopulation(states) && !input.crewRisk(personId)) continue;
-    const missingCrew = afterDives.some(
-      ([dive, checkpoint]) =>
-        states[dive] === "not_boarded" &&
-        (input.crewProtected(personId, checkpoint) || !states.slice(dive + 1).includes("boarded")),
-    );
-    for (const [dive, checkpoint] of afterDives) {
-      const state = states[dive];
-      crewPopulation[dive] = (crewPopulation[dive] ?? 0) + 1;
-      const protectedMissing = input.crewProtected(personId, checkpoint) === true;
-      if (state !== undefined || protectedMissing)
-        crewRecorded[dive] = (crewRecorded[dive] ?? 0) + 1;
-      const seenLater = !protectedMissing && input.crewSeenLater(personId, checkpoint);
-      if (isAccountedForAfterDive(state) || seenLater) continue;
-      // The latest checkpoint speaks for crew too.
-      if (
-        !protectedMissing &&
-        state === "not_boarded" &&
-        states.slice(dive + 1).includes("boarded")
-      )
-        continue;
-      crewUnaccounted[dive] = (crewUnaccounted[dive] ?? 0) + 1;
-      if (state === "not_boarded") crewNotBackAboard[dive] = (crewNotBackAboard[dive] ?? 0) + 1;
-      else if (!missingCrew && (protectedMissing || !states.slice(dive + 1).includes("boarded"))) {
-        crewAwaitingAt.set(personId, [...(crewAwaitingAt.get(personId) ?? []), dive]);
-      }
-    }
-  }
-
-  let latestMarkedDive = 0;
-  for (let dive = 1; dive < checkpoints.length; dive++) {
-    if ((recorded[dive] ?? 0) > 0 || (crewRecorded[dive] ?? 0) > 0) latestMarkedDive = dive;
-  }
-  // Tells a count being taken from one left half done.
-  const latestMarked = checkpoints[latestMarkedDive];
-  const latestMarkAt =
-    latestMarkedDive > 0 && latestMarked !== undefined ? input.latestEventAt(latestMarked) : null;
+  const started = [...divers.dives, ...crew.dives].filter((tally) => tally.recorded);
+  const startedDives = new Set(started.map((tally) => tally.dive));
+  const latestMarkedDive = Math.max(0, ...startedDives);
+  const latestMarked = started.find((tally) => tally.dive === latestMarkedDive);
 
   // An alert sent before this day ended was about an earlier day.
   const sinceDay = (at: Date | null) => (at && at >= window.endsAt ? at : null);
@@ -636,117 +603,74 @@ function dayGaps(input: {
     dayNumber: input.dayNumber,
     capacity: trip.capacity,
     priceCents: trip.isRehearsal ? null : perDiverBookingPriceCents(trip, trip.course),
-    underway,
+    underway: !home,
     stale,
     alertedAt: sinceDay(trip.alertedAt),
     shoreAlertedAt: sinceDay(trip.shoreAlertedAt),
     latestMarkedDive,
-    latestMarkAt,
+    // Tells a count being taken from one left half done.
+    latestMarkAt: latestMarked ? input.latestEventAt(latestMarked.checkpoint) : null,
   };
-  const found: { diver?: OpenRollCall; crew?: OpenRollCall; dock?: OpenRollCall } = {};
 
-  const firstStarted = (awaiting: ReadonlyMap<string, number[]>) => {
-    const firsts = new Map<string, number>();
-    for (const [id, dives] of awaiting) {
-      const started = dives.find((dive) => (recorded[dive] ?? 0) + (crewRecorded[dive] ?? 0) > 0);
-      if (started !== undefined) firsts.set(id, started);
+  const openRow = (
+    count: HalfCount,
+    reasons: { missing: RollCallGapReason; open: RollCallGapReason },
+  ): OpenRollCall | undefined => {
+    // A stated missing person outranks every other gap, so they are searched for across all dives first.
+    const missing = count.dives.find((tally) => tally.notBackAboard > 0);
+    const open = count.dives.find(
+      (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
+    );
+    const at = missing ? missing : open;
+    if (!at) return undefined;
+    const notCountedAfterDive = new Map<string, number>();
+    for (const [subject, dives] of count.awaitingAt) {
+      const first = dives.find((dive) => startedDives.has(dive));
+      if (first !== undefined) notCountedAfterDive.set(subject, first);
     }
-    return firsts;
-  };
-  const notCountedAfterDive = firstStarted(awaitingAt);
-  const crewNotCountedAfterDive = firstStarted(crewAwaitingAt);
-
-  // A stated missing diver outranks every other gap, so it is searched across all dives first.
-  const missingDive = checkpoints.findIndex(
-    (_, dive) => dive >= 1 && (notBackAboard[dive] ?? 0) > 0,
-  );
-  // Index 0 is `departure`; an after-dive index is its dive number.
-  const openDive = checkpoints.findIndex(
-    (_, dive) =>
-      dive >= 1 &&
-      (unaccounted[dive] ?? 0) > 0 &&
-      (home || (recorded[dive] ?? 0) > 0) &&
-      !input.notMade(dive),
-  );
-  if (missingDive >= 1) {
-    found.diver = {
+    return {
       ...base,
-      reason: "missing_diver",
-      diveNumber: missingDive,
-      uncounted: notBackAboard[missingDive] ?? 0,
-      awaiting: (unaccounted[missingDive] ?? 0) - (notBackAboard[missingDive] ?? 0),
-      total: population[missingDive] ?? 0,
+      reason: missing ? reasons.missing : reasons.open,
+      diveNumber: at.dive,
+      uncounted: missing ? at.notBackAboard : at.unaccounted,
+      awaiting: at.unaccounted - at.notBackAboard,
+      total: at.population,
       notCountedAfterDive,
     };
-  } else if (openDive >= 1) {
-    found.diver = {
-      ...base,
-      reason: "after_dive_uncounted",
-      diveNumber: openDive,
-      uncounted: unaccounted[openDive] ?? 0,
-      awaiting: (unaccounted[openDive] ?? 0) - (notBackAboard[openDive] ?? 0),
-      total: population[openDive] ?? 0,
-      notCountedAfterDive,
-    };
-  }
+  };
 
-  // Beside the diver row, never instead: a boat can be missing a diver and a divemaster at once.
-  const crewMissingDive = checkpoints.findIndex(
-    (_, dive) => dive >= 1 && (crewNotBackAboard[dive] ?? 0) > 0,
-  );
-  const crewOpenDive = checkpoints.findIndex(
-    (_, dive) =>
-      dive >= 1 &&
-      (crewUnaccounted[dive] ?? 0) > 0 &&
-      (home || (crewRecorded[dive] ?? 0) > 0) &&
-      !input.notMade(dive),
-  );
-  if (crewMissingDive >= 1) {
-    found.crew = {
-      ...base,
-      reason: "missing_crew",
-      diveNumber: crewMissingDive,
-      uncounted: crewNotBackAboard[crewMissingDive] ?? 0,
-      awaiting: (crewUnaccounted[crewMissingDive] ?? 0) - (crewNotBackAboard[crewMissingDive] ?? 0),
-      total: crewPopulation[crewMissingDive] ?? 0,
-      notCountedAfterDive: crewNotCountedAfterDive,
-    };
-  } else if (crewOpenDive >= 1) {
-    found.crew = {
-      ...base,
-      reason: "crew_uncounted",
-      diveNumber: crewOpenDive,
-      uncounted: crewUnaccounted[crewOpenDive] ?? 0,
-      awaiting: (crewUnaccounted[crewOpenDive] ?? 0) - (crewNotBackAboard[crewOpenDive] ?? 0),
-      total: crewPopulation[crewOpenDive] ?? 0,
-      notCountedAfterDive: crewNotCountedAfterDive,
-    };
-  }
+  return {
+    diver: openRow(divers, { missing: "missing_diver", open: "after_dive_uncounted" }),
+    // Beside the diver row, never instead: a boat can be missing a diver and a divemaster at once.
+    crew: openRow(crew, { missing: "missing_crew", open: "crew_uncounted" }),
+    dock: dockRow(input, base, divers.anyEvent || crew.anyEvent),
+  };
+}
 
-  // The dock count: never while the boat is out, never as residue, divers only.
-  const dockRoster = bookingIds.length - dockOffBoat;
-  if (home && !stale && dockRoster > 0) {
-    if (!anyEvent) {
-      found.dock = {
-        ...base,
-        reason: "no_roll_call",
-        diveNumber: 0,
-        uncounted: dockRoster,
-        awaiting: dockRoster,
-        total: dockRoster,
-      };
-    } else if (departureAwaiting > 0) {
-      found.dock = {
-        ...base,
-        reason: "departure_uncounted",
-        diveNumber: 0,
-        uncounted: departureAwaiting,
-        awaiting: departureAwaiting,
-        total: dockRoster,
-      };
-    }
-  }
-  return found;
+/** The dock count: never while the boat is out, never as residue, divers only. */
+function dockRow(
+  input: Pick<Parameters<typeof dayGaps>[0], "divers" | "turnedAwayIds">,
+  base: Omit<OpenRollCall, "reason" | "diveNumber" | "uncounted" | "awaiting" | "total">,
+  anyEvent: boolean,
+): OpenRollCall | undefined {
+  if (base.underway || base.stale) return undefined;
+  const atDock = input.divers.ids
+    .map((bookingId) => ({
+      turnedAway: input.turnedAwayIds.has(bookingId),
+      rollCall: input.divers.states(bookingId)[0],
+    }))
+    .filter((seat) => !isTurnedAwayOffBoat(seat));
+  const uncounted = atDock.filter((seat) => seat.rollCall === undefined).length;
+  if (uncounted === 0) return undefined;
+  return {
+    ...base,
+    // A crew-only head count is still a roll call.
+    reason: anyEvent ? "departure_uncounted" : "no_roll_call",
+    diveNumber: 0,
+    uncounted,
+    awaiting: uncounted,
+    total: atDock.length,
+  };
 }
 
 /**

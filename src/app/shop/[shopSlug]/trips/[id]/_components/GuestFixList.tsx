@@ -1,83 +1,26 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
-import { PersonAvatar } from "@/components/PersonAvatar";
-import { buttonClass } from "@/components/ui/button";
-import { sectionCardClass } from "@/components/ui/card";
-import { StatusMark } from "@/components/ui/StatusMark";
-import {
-  CARD_HEADING,
-  CARD_INSET,
-  NamesLine,
-  QUIET_ACTION,
-  REMEDY_ACTION,
-  TONE_INK,
-  type Tone,
-} from "./trip-ink";
+import { type ReactNode, useState } from "react";
+import { flushSync } from "react-dom";
+import { useLandedFragment } from "@/components/use-landed-fragment";
+import type { FixListGuest } from "./GuestFixRow";
+import { type FixListSection, GuestFixSection } from "./GuestFixSection";
+import { QUIET_ACTION } from "./trip-ink";
 
-/** One guest the list can open in place. */
-export type FixListGuest = {
-  id: string;
-  name: string;
-  photoPath: string | null;
-  /** The opened guest: fixes, then facts, then the rare actions. */
-  panel: ReactNode;
-};
-
-export type FixListRow = {
-  key: string;
-  guestIds: string[];
-  /** A row about the trip rather than a guest (no crew, a hull on two departures): its words. */
-  title?: string;
-  /** Every reason that stands for the guest, in one line. */
-  phrase: string | null;
-  tone: Tone;
-  /** The row's one button, drawn by the server: Check in, Send waiver, a link. */
-  control: ReactNode | null;
-  /** With no control, the remedy that opens the guest in place, worded. */
-  openLabel: string | null;
-  /** The opened guest already offers the control (its waiver block sends it). */
-  panelHoldsControl?: boolean;
-  /** Undo arrival alongside a separate remedy, when this guest is already here. */
-  arrivalControl?: ReactNode;
-  panelHoldsArrival?: boolean;
-};
-
-export type FixListSection = {
-  key: string;
-  label: string;
-  tone: "danger" | "default";
-  /** Everyone fine, folded into one line of names until it is opened. */
-  folded?: { names: string; mark: "success" | "none" };
-  /**
-   * Everyone fine as one counted line ("8 guests are ready"), whose toggle
-   * ("All guests") lists them under it.
-   */
-  summary?: { label: string; phrase: string | null; toggle: string; rows: FixListRow[] };
-  /** A card with no heading: the summary line and what follows it say it all. */
-  headless?: boolean;
-  /** Quiet lines at the card's foot ("Crew and plan are set"). */
-  after?: ReactNode;
-  /** One quiet fact the whole card shares, said once on its heading row ("Reminder goes out …"). */
-  note?: string;
-  /** One message to the whole group ("Ask all 3"), beside its count. Never a record. */
-  action?: ReactNode;
-  rows: FixListRow[];
-};
+export type { FixListGuest, FixListRow } from "./GuestFixRow";
+export type { FixListSection } from "./GuestFixSection";
 
 /**
  * **The guest list as a fix list** (ADR 20261117-trip-page-clock): who can't board yet, each with
  * the one button that fixes it; who is worth a minute; at Check-in who is still to come, each with
  * Check in; and everyone else folded into one line.
  */
-// length-ok: over the limit when the rule was set
 export function GuestFixList({
   sections,
   guests,
   top,
   addGuest,
   initialOpenId,
-  copy,
 }: {
   sections: FixListSection[];
   guests: FixListGuest[];
@@ -85,49 +28,42 @@ export function GuestFixList({
   top: ReactNode;
   addGuest: { href: string; label: string } | null;
   initialOpenId: string | undefined;
-  // copy-type-ok: there when the rule was set
-  copy: { close: string };
 }) {
-  const known = new Set(guests.map((guest) => guest.id));
-  const [openId, setOpenId] = useState<string | null>(
-    initialOpenId && known.has(initialOpenId) ? initialOpenId : null,
-  );
-  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
-
   // The guests' ids, not the array's identity: a refresh draws a new array.
   const ids = guests.map((guest) => guest.id).join(" ");
+  const isListed = (id: string) => guests.some((guest) => guest.id === id);
+  // A refused action names its guest (`bid`), and the list opens them, again on each new naming.
+  const named = initialOpenId && isListed(initialOpenId) ? initialOpenId : null;
+  const [openId, setOpenId] = useState(named);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const naming = `${initialOpenId ?? ""} ${ids}`;
+  const [seenNaming, setSeenNaming] = useState(naming);
+  if (naming !== seenNaming) {
+    setSeenNaming(naming);
+    if (named) setOpenId(named);
+  }
 
-  // A deep link (`#booking-…`, `#move-booking-…`) opens that guest.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const listed = new Set(ids.split(" "));
-    const readHash = () => {
-      const match = window.location.hash.match(/^#(?:move-)?booking-(.+)$/);
-      if (match?.[1] && listed.has(match[1])) setOpenId(match[1]);
-    };
-    readHash();
-    window.addEventListener("hashchange", readHash);
-    return () => window.removeEventListener("hashchange", readHash);
-  }, [ids]);
-
-  // A refused action names its guest again (`bid`), and the list reopens them.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (initialOpenId && ids.split(" ").includes(initialOpenId)) setOpenId(initialOpenId);
-  }, [initialOpenId, ids]);
+  // A deep link (`#booking-…`, `#move-booking-…`) opens that guest, unless the page named one.
+  useLandedFragment((fragment, how) => {
+    const linked = fragment.match(/^(?:move-)?booking-(.+)$/)?.[1];
+    if (linked && isListed(linked) && !(how === "arrival" && named)) setOpenId(linked);
+  }, ids);
 
   const toggle = (id: string) => {
     const next = openId === id ? null : id;
-    setOpenId(next);
+    // Drawn now, so the row scrolls into view at its opened height.
+    flushSync(() => setOpenId(next));
     const url = new URL(window.location.href);
     url.hash = next ? `booking-${next}` : "roster";
     window.history.replaceState(window.history.state, "", url);
-    if (next) {
-      window.requestAnimationFrame?.(() =>
-        document.getElementById(`booking-${next}`)?.scrollIntoView?.({ block: "nearest" }),
-      );
-    }
+    if (next) document.getElementById(`booking-${next}`)?.scrollIntoView?.({ block: "nearest" });
   };
+  const unfold = (key: string) =>
+    setUnfolded((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   const byId = new Map(guests.map((guest) => [guest.id, guest]));
   const lastFolded = sections.findLast((section) => section.folded && section.rows.length)?.key;
 
@@ -138,226 +74,18 @@ export function GuestFixList({
       className="space-y-6 sm:space-y-8"
     >
       {top}
-      {sections.map((section) => {
-        const summaryRows = section.summary?.rows ?? [];
-        if (section.rows.length === 0 && summaryRows.length === 0 && !section.after) return null;
-        const holdsOpen = [...section.rows, ...summaryRows].some(
-          (row) => openId && row.guestIds.includes(openId),
-        );
-        const expanded = !section.folded || holdsOpen || unfolded.has(section.key);
-        const summaryOpen = holdsOpen || unfolded.has(`${section.key}:summary`);
-        const unfold = (key: string) =>
-          setUnfolded((current) => {
-            const next = new Set(current);
-            if (next.has(key)) next.delete(key);
-            else next.add(key);
-            return next;
-          });
-        const rowList = (rows: FixListRow[], className = "") => (
-          <ul className={`divide-y divide-border ${className}`}>
-            {rows.map((row) => (
-              <FixRow
-                key={row.key}
-                row={row}
-                byId={byId}
-                openId={openId}
-                toggle={toggle}
-                closeLabel={copy.close}
-              />
-            ))}
-          </ul>
-        );
-        return (
-          <section
-            key={section.key}
-            aria-label={section.label}
-            data-fix-group={section.key}
-            className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}
-          >
-            {section.folded ? (
-              <NamesLine
-                label={section.label}
-                names={section.folded.names}
-                lead={
-                  section.folded.mark === "success" ? (
-                    <StatusMark variant="success" size="md" className="shrink-0" />
-                  ) : null
-                }
-                toggle={{
-                  expanded,
-                  onToggle: () => unfold(section.key),
-                  data: { "data-fix-fold": section.key },
-                }}
-                action={
-                  addGuest && section.key === lastFolded ? (
-                    <a href={addGuest.href} className={QUIET_ACTION}>
-                      {addGuest.label}
-                    </a>
-                  ) : null
-                }
-              />
-            ) : section.headless ? null : (
-              <div className={`flex items-baseline justify-between gap-4 pt-4 pb-1 ${CARD_INSET}`}>
-                <div className="min-w-0">
-                  <h3
-                    className={`${CARD_HEADING} ${section.tone === "danger" ? "text-danger" : "text-foreground"}`}
-                  >
-                    {section.label}
-                  </h3>
-                  {section.note ? <p className="text-sm text-muted">{section.note}</p> : null}
-                </div>
-                <span className="flex items-center gap-3">
-                  {section.action}
-                  {/* People, not reasons: a guest is on one row. */}
-                  <span className="text-sm text-muted tabular-nums">
-                    {[...section.rows, ...summaryRows].filter((row) => !row.title).length || null}
-                  </span>
-                </span>
-              </div>
-            )}
-            {section.summary && summaryRows.length > 0 ? (
-              <div className="border-b border-border last:border-b-0">
-                <NamesLine
-                  label={section.summary.label}
-                  names={section.summary.phrase}
-                  lead={<StatusMark variant="success" size="md" className="shrink-0" />}
-                  action={
-                    <button
-                      type="button"
-                      data-fix-fold={`${section.key}:summary`}
-                      aria-expanded={summaryOpen}
-                      onClick={() => unfold(`${section.key}:summary`)}
-                      className={QUIET_ACTION}
-                    >
-                      {section.summary.toggle}
-                    </button>
-                  }
-                />
-                {summaryOpen ? rowList(summaryRows, "border-t border-border") : null}
-              </div>
-            ) : null}
-            {expanded && section.rows.length > 0
-              ? rowList(section.rows, section.folded ? "border-t border-border" : "")
-              : null}
-            {section.after ? (
-              <div className="divide-y divide-border border-t border-border first:border-t-0">
-                {section.after}
-              </div>
-            ) : null}
-          </section>
-        );
-      })}
+      {sections.map((section) => (
+        <GuestFixSection
+          key={section.key}
+          {...{ section, byId, openId, toggle, unfolded, unfold }}
+          addGuest={section.key === lastFolded ? addGuest : null}
+        />
+      ))}
       {addGuest && !lastFolded ? (
         <a href={addGuest.href} className={QUIET_ACTION}>
           {addGuest.label}
         </a>
       ) : null}
     </div>
-  );
-}
-
-function FixRow({
-  row,
-  byId,
-  openId,
-  toggle,
-  closeLabel,
-}: {
-  row: FixListRow;
-  byId: ReadonlyMap<string, FixListGuest>;
-  openId: string | null;
-  toggle: (id: string) => void;
-  closeLabel: string;
-}) {
-  const phrase = row.phrase ? (
-    <span className={`block text-sm ${TONE_INK[row.tone]}`}>{row.phrase}</span>
-  ) : null;
-  if (row.title) {
-    return (
-      <li data-trip-fix={row.key} className={`flex items-center gap-3 py-3 ${CARD_INSET}`}>
-        <StatusMark
-          variant={row.tone === "danger" ? "danger" : "warning"}
-          size="md"
-          className="shrink-0"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{row.title}</span>
-          {phrase}
-        </span>
-        {row.control ? <div className="shrink-0">{row.control}</div> : null}
-      </li>
-    );
-  }
-  const id = row.guestIds[0];
-  const guest = id ? byId.get(id) : undefined;
-  if (!id || !guest) return null;
-  const open = openId === id;
-  return (
-    <li
-      id={`booking-${id}`}
-      data-guest-row={id}
-      className={`scroll-mt-24 ${open ? "bg-primary-tint" : ""}`}
-    >
-      <div
-        className={`flex items-center gap-3 py-2 ${CARD_INSET} ${row.arrivalControl && !open ? "flex-wrap sm:flex-nowrap" : ""}`}
-      >
-        <button
-          type="button"
-          data-guest-open={id}
-          aria-expanded={open}
-          aria-controls={`guest-panel-${id}`}
-          aria-labelledby={`guest-name-${id}`}
-          aria-describedby={row.phrase ? `guest-phrase-${id}` : undefined}
-          onClick={() => toggle(id)}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg text-start focus-visible:focus-ring-inset"
-        >
-          <PersonAvatar name={guest.name} photoPath={guest.photoPath} size="sm" />
-          <span className="min-w-0">
-            <span id={`guest-name-${id}`} className="block font-semibold [overflow-wrap:anywhere]">
-              {guest.name}
-            </span>
-            {row.phrase ? (
-              <span id={`guest-phrase-${id}`} className={`block text-sm ${TONE_INK[row.tone]}`}>
-                {row.phrase}
-              </span>
-            ) : null}
-          </span>
-        </button>
-        <div
-          className={`flex shrink-0 items-center gap-2 ${row.arrivalControl && !open ? "basis-full justify-end sm:basis-auto" : ""}`}
-        >
-          {!open ? row.arrivalControl : null}
-          {open ? (
-            <>
-              {/* The opened guest's More menu draws itself here (`GuestMoreMenu`). */}
-              <span data-guest-menu-slot={id} />
-              <button
-                type="button"
-                onClick={() => toggle(id)}
-                className={buttonClass({ variant: "ghost", size: "sm" })}
-              >
-                {closeLabel}
-              </button>
-            </>
-          ) : (
-            (row.control ??
-            (row.openLabel ? (
-              <button type="button" onClick={() => toggle(id)} className={REMEDY_ACTION}>
-                {row.openLabel}
-              </button>
-            ) : null))
-          )}
-        </div>
-      </div>
-      {open ? (
-        <div id={`guest-panel-${id}`} className={`border-t border-border pt-4 pb-5 ${CARD_INSET}`}>
-          {row.control && !row.panelHoldsControl ? <div className="mb-4">{row.control}</div> : null}
-          {row.arrivalControl && !row.panelHoldsArrival ? (
-            <div className="mb-4">{row.arrivalControl}</div>
-          ) : null}
-          {guest.panel}
-        </div>
-      ) : null}
-    </li>
   );
 }
