@@ -75,7 +75,7 @@ async function payInvoice(kind: OrderLineItemKind, unitAmountCents: number) {
 }
 
 const blockers = async () =>
-  (await getBookingReadinessDetail(ctx.db, seat))?.readiness.blockers
+  (await getBookingReadinessDetail(ctx.db, ctx.shop.id, seat))?.readiness.blockers
     .map((blocker) => blocker.code)
     .filter((code) => code.startsWith("payment"));
 

@@ -121,6 +121,7 @@ export type DemoScheduleRefresh = {
  * real tenant even if `DEMO_SHOP_SLUG` were ever repointed — the same guard
  * `/api/test/reset` makes.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function refreshCanonicalDemoSchedule(
   db: AppDb,
   opts: { now?: Date; minRunwayDays?: number } = {},

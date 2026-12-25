@@ -4,10 +4,7 @@ import {
   citationProblems,
   decisionProblems,
   decisionSummary,
-  END,
   indexTable,
-  START,
-  withIndex,
 } from "./check-human-decisions.mjs";
 
 // Fixture ids are assembled from parts so this file never carries a citation of its own.
@@ -98,15 +95,5 @@ describe("the index", () => {
       `| ${A} | Implemented | 2026-10-17 | A question? |`,
       `| ${B} | Ready | 2026-10-17 | A question? |`,
     ]);
-  });
-
-  it("splices the table between its markers and leaves the rest", () => {
-    const readme = `intro\n\n${START}\n\nold\n\n${END}\n\nafter\n`;
-    const next = withIndex(readme, "NEW");
-    expect(next).toBe(`intro\n\n${START}\n\nNEW\n\n${END}\n\nafter\n`);
-  });
-
-  it("returns null when the markers are missing", () => {
-    expect(withIndex("no markers", "NEW")).toBeNull();
   });
 });

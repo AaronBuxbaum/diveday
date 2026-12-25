@@ -28,6 +28,7 @@ export type Table = {
   parents: string[];
 };
 
+// no-shop-ok: machinery that holds no shop's data
 export async function readTables(db: DbExecutor): Promise<Table[]> {
   const names = await rows<{ name: string }>(
     db,
@@ -78,6 +79,7 @@ export async function readTables(db: DbExecutor): Promise<Table[]> {
   }));
 }
 
+// no-shop-ok: machinery that holds no shop's data
 export async function readForeignKeys(db: DbExecutor): Promise<ForeignKey[]> {
   const keys = await rows<{
     name: string;
@@ -122,6 +124,7 @@ export async function readForeignKeys(db: DbExecutor): Promise<ForeignKey[]> {
   });
 }
 
+// no-shop-ok: machinery that holds no shop's data
 export async function rows<T extends Record<string, unknown>>(
   db: DbExecutor,
   query: SQL,
@@ -129,6 +132,7 @@ export async function rows<T extends Record<string, unknown>>(
   return db.execute<T>(query, "objects");
 }
 
+// no-shop-ok: machinery that holds no shop's data
 export async function count(db: DbExecutor, query: string): Promise<number> {
   const [row] = await rows<{ count: string | number }>(db, sql.raw(query));
   return Number(row?.count ?? 0);

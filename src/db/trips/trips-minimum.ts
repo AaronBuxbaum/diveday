@@ -87,6 +87,7 @@ export type MinimumSeatsSweepResult = {
  * `minimumSeatsDecisionAt` — the two definitions are asserted against each
  * other in this file's tests rather than merely written to look alike.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function listDeparturesAwaitingMinimumDecision(
   db: AppDb,
   { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},
@@ -196,6 +197,7 @@ export async function listDeparturesAwaitingMinimumDecision(
  * transaction — to protect a once-an-hour sweep is the wrong trade. One
  * conditional statement needs no lock at all.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function cancelDeparturesBelowMinimum(
   db: AppDb,
   { now = nowDate(), limit = MINIMUM_SEATS_SWEEP_LIMIT }: { now?: Date; limit?: number } = {},

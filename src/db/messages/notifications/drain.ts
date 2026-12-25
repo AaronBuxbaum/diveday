@@ -42,6 +42,7 @@ import {
   settleClaimedRetry,
 } from "./queue";
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function drainNotificationRetries(
   db: AppDb,
   options: {

@@ -1062,6 +1062,7 @@ export type WaiverLinkRescue =
  * caller, and a bare outcome code back. A dead URL can only trigger a delivery to its owner. A live release link
  * (`hasLivePersonWaiverRequest`) answers `current_link_live` and sends nothing.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function emailFreshWaiverLink(
   db: AppDb,
   token: string,

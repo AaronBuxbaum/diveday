@@ -1,6 +1,6 @@
 # vocabulary
 
-The vocabulary one (`scripts/check-vocabulary.mjs`) reads `config/vocabulary.mjs`, the settled-words table that opens [the glossary](../../product/glossary.md), and refuses each row's refused words in the message bundles. It replaced two one-off word guards with zero change in what they refused; their reasoning follows.
+The vocabulary one (`scripts/check-vocabulary.mjs`) reads `config/vocabulary.mjs`, the settled words ([the glossary](../../product/glossary.md) says how to print them as a table), and refuses each row's refused words in the message bundles. It replaced two one-off word guards with zero change in what they refused; their reasoning follows.
 
 ## el centro, and the other Spanish words
 

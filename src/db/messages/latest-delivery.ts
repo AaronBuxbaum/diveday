@@ -19,6 +19,7 @@ const newer = alias(notificationDeliveries, "newer_delivery");
  * A row a moved departure superseded (`superseded_at`) is the
  * record of an old date's reminder, never the latest of anything.
  */
+// no-shop-ok: machinery that holds no shop's data
 export function latestDeliveryOnly(db: DbExecutor) {
   return and(
     isNull(notificationDeliveries.supersededAt),
