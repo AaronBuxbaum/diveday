@@ -48,6 +48,9 @@ export default function ShopLayout({
       <Suspense fallback={<ShopChromeSkeleton />}>
         <ShopChrome params={params} />
       </Suspense>
+      <Suspense fallback={null}>
+        <RouteFocus />
+      </Suspense>
       <div className="flex min-h-0 flex-1">
         <Suspense fallback={<ShopSidebarSkeleton />}>
           <ShopSidebarSlot params={params} />
@@ -63,9 +66,6 @@ export default function ShopLayout({
           </ErrorBoundaryIntlProvider>
         </div>
       </div>
-      <Suspense fallback={null}>
-        <RouteFocus />
-      </Suspense>
     </div>
   );
 }

@@ -1,43 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { byPlace } from "@/components/ui/by-place";
-import { controlClass, DateField, Field } from "@/components/ui/form";
-import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { controlClass, Field } from "@/components/ui/form";
 import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trips/trip-days";
-
-/** Follow one of the form's own inputs by name; `null` until it has a value. */
-function useFormValue(anchor: React.RefObject<HTMLInputElement | null>, name: string) {
-  const [value, setValue] = useState<string | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const input = anchor.current?.form?.elements.namedItem(name);
-    if (!(input instanceof HTMLInputElement)) return;
-    const read = () => setValue(input.value || null);
-    read();
-    input.addEventListener("input", read);
-    input.addEventListener("change", read);
-    return () => {
-      input.removeEventListener("input", read);
-      input.removeEventListener("change", read);
-    };
-  }, [anchor, name]);
-  return value;
-}
-
-/** Whole days from `from` to `to`, both `YYYY-MM-DD`; NaN when either is not a date. */
-function daysBetween(from: string, to: string): number {
-  const a = Date.parse(`${from}T00:00:00Z`);
-  const b = Date.parse(`${to}T00:00:00Z`);
-  return Math.round((b - a) / 86_400_000);
-}
-
-/** `date` moved by `days`, as `YYYY-MM-DD`; empty when `date` is not one. */
-function shifted(date: string, days: number): string {
-  const at = Date.parse(`${date}T00:00:00Z`);
-  if (Number.isNaN(at)) return "";
-  return new Date(at + days * 86_400_000).toISOString().slice(0, 10);
-}
+import { MeetingDayRow } from "./MeetingDayRow";
+import { useMeetingDays } from "./use-meeting-days";
 
 /**
  * **How many days, and on which dates**.
@@ -90,63 +58,13 @@ export function MeetingDaysField({
   disabled?: boolean;
   className?: string;
 }) {
-  const t = useStaffTranslations();
   const countRef = useRef<HTMLInputElement>(null);
-  const firstDate = useFormValue(countRef, "date");
-  const firstStart = useFormValue(countRef, "startTime");
-  const firstEnd = useFormValue(countRef, "endTime");
-  const [count, setCount] = useState(defaultCount);
-  // What is in the box while it is typed into: empty is a moment, not a zero.
-  const [typed, setTyped] = useState(String(defaultCount));
-  // Offsets from day one, one per later day.
-  const [offsets, setOffsets] = useState<number[] | null>(null);
-  const seed = useRef(defaultLaterDates);
-  // A later day's own hours, or null where it follows day one's.
-  const [hours, setHours] = useState<(MeetingDayHours | null)[] | null>(null);
-  const hoursSeed = useRef(defaultLaterHours);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (hours !== null || firstStart === null || firstEnd === null) return;
-    setHours(
-      hoursSeed.current.map((day) =>
-        day.start === firstStart && day.end === firstEnd ? null : day,
-      ),
-    );
-  }, [firstStart, firstEnd, hours]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (offsets !== null || !firstDate) return;
-    const stored = seed.current
-      .map((date) => daysBetween(firstDate, date))
-      .filter((offset) => Number.isFinite(offset));
-    setOffsets(stored.length > 0 ? stored : []);
-  }, [firstDate, offsets]);
-
-  const later = Math.max(0, Math.min(count, maxDays) - 1);
-  const current = offsets ?? [];
-  // A day with no date yet is the day after the one before it.
-  const laterOffsets: number[] = [];
-  for (let index = 0; index < later; index += 1) {
-    laterOffsets.push(current[index] ?? (laterOffsets[index - 1] ?? 0) + 1);
-  }
-
-  const ownHours = hours ?? [];
-  const setHour = (index: number, edge: "start" | "end", value: string) => {
-    const next = laterOffsets.map((_, day) => ownHours[day] ?? null);
-    const dayHours = next[index] ?? { start: firstStart ?? "", end: firstEnd ?? "" };
-    next[index] = { ...dayHours, [edge]: value };
-    setHours(next);
-  };
-
-  const setOffset = (index: number, date: string) => {
-    if (!firstDate) return;
-    const offset = daysBetween(firstDate, date);
-    if (!Number.isFinite(offset)) return;
-    const next = [...laterOffsets];
-    next[index] = offset;
-    setOffsets(next);
-  };
+  const { days, typed, typeCount, settleCount, setDate, setHour } = useMeetingDays(countRef, {
+    maxDays,
+    defaultCount,
+    defaultLaterDates,
+    defaultLaterHours,
+  });
 
   return (
     <div className={className}>
@@ -160,84 +78,24 @@ export function MeetingDaysField({
           min={minDays}
           max={maxDays}
           value={typed}
-          onBlur={() => setTyped(String(count))}
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            setTyped(text);
-            // Nothing to commit until it parses; the later days wait.
-            if (text.trim() === "" || !Number.isFinite(Number(text))) return;
-            const value = Number(text);
-            setCount(value);
-            setOffsets(laterOffsets.slice(0, Math.max(0, value - 1)));
-            setHours(ownHours.slice(0, Math.max(0, value - 1)));
-          }}
+          onBlur={settleCount}
+          onChange={(event) => typeCount(event.currentTarget.value)}
           className={`${controlClass} tabular-nums max-w-40`}
         />
       </Field>
-      {MAX_MEETING_DAY_GAP_DAYS > 1 && later > 0 && firstDate ? (
+      {MAX_MEETING_DAY_GAP_DAYS > 1 && days.length > 0 ? (
         <div className="mt-4 space-y-4">
-          {byPlace(laterOffsets, (offset, index) => (
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={t("schedule.builder.meetingDayLabel", { number: index + 2 })}>
-                <DateField
-                  name="meetingDate"
-                  required={!disabled}
-                  disabled={disabled}
-                  value={shifted(firstDate, offset)}
-                  onChange={(event) => setOffset(index, event.currentTarget.value)}
-                />
-              </Field>
-              <LaterDayHour
-                label={t("schedule.builder.meetingDayStartLabel", { number: index + 2 })}
-                name="meetingStart"
-                own={ownHours[index]?.start}
-                dayOne={firstStart}
-                disabled={disabled}
-                onChange={(value) => setHour(index, "start", value)}
-              />
-              <LaterDayHour
-                label={t("schedule.builder.meetingDayEndLabel", { number: index + 2 })}
-                name="meetingEnd"
-                own={ownHours[index]?.end}
-                dayOne={firstEnd}
-                disabled={disabled}
-                onChange={(value) => setHour(index, "end", value)}
-              />
-            </div>
+          {byPlace(days, (day, index) => (
+            <MeetingDayRow
+              number={index + 2}
+              day={day}
+              disabled={disabled}
+              onDate={(date) => setDate(index, date)}
+              onHour={(edge, value) => setHour(index, edge, value)}
+            />
           ))}
         </div>
       ) : null}
     </div>
-  );
-}
-
-function LaterDayHour({
-  label,
-  name,
-  own,
-  dayOne,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  own: string | undefined;
-  dayOne: string | null;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field
-      label={label}
-      below={<input type="hidden" name={name} disabled={disabled} value={own ?? ""} />}
-    >
-      <DateField
-        type="time"
-        required={!disabled && own !== undefined}
-        disabled={disabled}
-        value={own ?? dayOne ?? ""}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      />
-    </Field>
   );
 }

@@ -6,23 +6,18 @@ import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
-import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { callPanelHref } from "@/lib/messages/took-a-call";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { shopPath } from "@/lib/platform/staff-notices";
-import { formatMoneyScanned, formatShortDate } from "@/lib/time/format";
-import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import { type RequestQuoteField, RequestReplyForm } from "./RequestReplyForm";
+import { requestFacts } from "./request-facts";
 
-/**
- * Where a diver is up to, in staff words. `src/db` returns the code and this
- * picks the sentence (ADR 20260731-domain-layer-copy-leaks).
- */
-const EXPERIENCE_KEYS: Record<CourseInquiryExperience, StaffMessageKey> = {
-  never: "requests.experience.never",
-  tried: "requests.experience.tried",
-  certified: "requests.experience.certified",
-  lapsed: "requests.experience.lapsed",
+export type RequestReply = {
+  action: (formData: FormData) => void;
+  destination: string;
+  quote?: RequestQuoteField;
+  error?: string;
 };
 
 /**
@@ -74,7 +69,6 @@ const ADDRESS_TARGET =
  * in four is tappable is a promise the surface cannot keep, and the row's own
  * acts — mailing them, seating them — have to stay reachable either way.
  */
-// length-ok: over the limit when the rule was set
 export function RequestLedgerRow({
   request,
   locale,
@@ -91,12 +85,7 @@ export function RequestLedgerRow({
    * The reply form, when a reply can go from DiveDay: the request left an email, or a number that
    * reads as a phone.
    */
-  reply?: {
-    action: (formData: FormData) => void;
-    destination: string;
-    quote?: RequestQuoteField;
-    error?: string;
-  };
+  reply?: RequestReply;
   /** The day's one act, on each request it answers: the group header no longer carries it. */
   openDeparture?: { href: string; label: string };
   locale: string;
@@ -113,50 +102,7 @@ export function RequestLedgerRow({
     ? t("requests.aboutCourse", { course: request.courseTitle })
     : t("requests.aboutDive", { interest: request.interest ?? "" });
 
-  // The row's quiet facts, in planning order: how many of them, where they are up to, why they are
-  // filed here, and how long the interest has been sitting.
-  const experienceFact = request.experienceLevel
-    ? t(EXPERIENCE_KEYS[request.experienceLevel])
-    : null;
-  const facts = [
-    // A private charter asks for the boat, not a seat.
-    request.charter ? { text: t("requests.charter"), whole: true } : null,
-    request.charterQuoteCents !== null && request.charterQuoteCurrency
-      ? {
-          text: t("requests.charterQuoted", {
-            amount: formatMoneyScanned(
-              request.charterQuoteCents,
-              request.charterQuoteCurrency,
-              locale,
-            ),
-          }),
-          whole: true,
-        }
-      : null,
-    // A reply that was claimed and never settled: the request reads replied, and
-    // nothing says the diver may not have it.
-    request.replyUnsettled ? { text: t("requests.replyUnsettled"), whole: false } : null,
-    request.partySize
-      ? { text: t("requests.divers", { count: request.partySize }), whole: true }
-      : null,
-    experienceFact ? { text: experienceFact, whole: false } : null,
-    request.dateFlexible ? { text: t("requests.flexible"), whole: true } : null,
-    // When they asked is the desk's sorting fact; a phone reads who and what.
-    {
-      text: t("requests.askedOn", { date: formatShortDate(request.askedAt, locale, timezone) }),
-      whole: true,
-      desktop: true,
-    },
-  ].filter((fact): fact is { text: string; whole: boolean; desktop?: boolean } => fact !== null);
-
-  // **The way back to whoever asked**: an email with the shop named in the subject, or the number
-  // they left when there is no address.
-  const replyHref = request.email
-    ? `mailto:${request.email}?subject=${encodeURIComponent(t("requests.replySubject", { shopName }))}`
-    : request.phone
-      ? `tel:${request.phone.replace(/[^\d+]/g, "")}`
-      : null;
-  const actionLink = menuRowClass("quiet", { gutter: false });
+  const facts = requestFacts(request, { locale, timezone, t });
 
   return (
     <LedgerRow
@@ -168,23 +114,14 @@ export function RequestLedgerRow({
       // menu never drops a line.
       className="max-sm:items-baseline"
       trailing={
-        <RowMenu label={t("requests.moreFor", { name })} panelClassName="w-60">
-          <Link href={callPanelHref(shopSlug, { request: request.id })} className={actionLink}>
-            {t("requests.createBooking")}
-          </Link>
-          {replyHref ? (
-            <a href={replyHref} className={actionLink}>
-              {t("requests.reply")}
-            </a>
-          ) : null}
-          <form action={markDoneAction}>
-            <input type="hidden" name="requestId" value={request.id} />
-            <input type="hidden" name="outcome" value="done" />
-            <SubmitButton pendingLabel={t("requests.markDone")} className={actionLink}>
-              {t("requests.markDone")}
-            </SubmitButton>
-          </form>
-        </RowMenu>
+        <RequestRowMenu
+          request={request}
+          name={name}
+          shopSlug={shopSlug}
+          shopName={shopName}
+          markDoneAction={markDoneAction}
+          t={t}
+        />
       }
     >
       <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
@@ -211,31 +148,7 @@ export function RequestLedgerRow({
               </span>
             ))}
           </p>
-          {request.email || request.phone ? (
-            <p className="mt-0.5 text-sm text-muted">
-              {request.email ? (
-                // **Underlined always, not on hover.** This link sits *inside* a run of text — the
-                // diver's phone number beside it — where colour alone is the only thing marking it
-                // as a link, and `--primary` against the surrounding ink is 2.8:1, under WCAG's 3:1
-                // floor for exactly that (axe `link-in-text-block`, found by the axe scan).
-                <a
-                  href={`mailto:${request.email}`}
-                  className={`${ADDRESS_TARGET} text-primary underline`}
-                >
-                  {request.email}
-                </a>
-              ) : null}
-              {request.email && request.phone ? SEPARATOR : null}
-              {request.phone ? (
-                <a
-                  href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}
-                  className={`${ADDRESS_TARGET} whitespace-nowrap text-primary underline`}
-                >
-                  {displayStoredPhone(request.phone)}
-                </a>
-              ) : null}
-            </p>
-          ) : null}
+          <RequestContact request={request} />
           {request.timing ? (
             <p className="mt-1 text-sm text-muted">
               {t("requests.whenSuits", { timing: request.timing })}
@@ -268,5 +181,76 @@ export function RequestLedgerRow({
         </div>
       </div>
     </LedgerRow>
+  );
+}
+
+function RequestRowMenu({
+  request,
+  name,
+  shopSlug,
+  shopName,
+  markDoneAction,
+  t,
+}: {
+  request: DateInterestRow;
+  name: string;
+  shopSlug: string;
+  shopName: string;
+  markDoneAction: (formData: FormData) => void;
+  t: StaffTranslator;
+}) {
+  // **The way back to whoever asked**: an email with the shop named in the subject, or the number
+  // they left when there is no address.
+  const replyHref = request.email
+    ? `mailto:${request.email}?subject=${encodeURIComponent(t("requests.replySubject", { shopName }))}`
+    : request.phone
+      ? `tel:${request.phone.replace(/[^\d+]/g, "")}`
+      : null;
+  const actionLink = menuRowClass("quiet", { gutter: false });
+  return (
+    <RowMenu label={t("requests.moreFor", { name })} panelClassName="w-60">
+      <Link href={callPanelHref(shopSlug, { request: request.id })} className={actionLink}>
+        {t("requests.createBooking")}
+      </Link>
+      {replyHref ? (
+        <a href={replyHref} className={actionLink}>
+          {t("requests.reply")}
+        </a>
+      ) : null}
+      <form action={markDoneAction}>
+        <input type="hidden" name="requestId" value={request.id} />
+        <input type="hidden" name="outcome" value="done" />
+        <SubmitButton pendingLabel={t("requests.markDone")} className={actionLink}>
+          {t("requests.markDone")}
+        </SubmitButton>
+      </form>
+    </RowMenu>
+  );
+}
+
+/** The address and the number they left, each its own link; nothing when they left neither. */
+function RequestContact({ request }: { request: DateInterestRow }) {
+  if (!request.email && !request.phone) return null;
+  return (
+    <p className="mt-0.5 text-sm text-muted">
+      {request.email ? (
+        // **Underlined always, not on hover.** This link sits *inside* a run of text — the
+        // diver's phone number beside it — where colour alone is the only thing marking it
+        // as a link, and `--primary` against the surrounding ink is 2.8:1, under WCAG's 3:1
+        // floor for exactly that (axe `link-in-text-block`, found by the axe scan).
+        <a href={`mailto:${request.email}`} className={`${ADDRESS_TARGET} text-primary underline`}>
+          {request.email}
+        </a>
+      ) : null}
+      {request.email && request.phone ? SEPARATOR : null}
+      {request.phone ? (
+        <a
+          href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}
+          className={`${ADDRESS_TARGET} whitespace-nowrap text-primary underline`}
+        >
+          {displayStoredPhone(request.phone)}
+        </a>
+      ) : null}
+    </p>
   );
 }

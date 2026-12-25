@@ -2,7 +2,7 @@
 
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
+import { heldSendSecondsLeft } from "./send-hold-seconds";
 
 export type SendHoldCopy = {
   /** "Sending…" — said for the whole hold, beside Undo. */

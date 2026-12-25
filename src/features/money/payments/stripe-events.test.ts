@@ -211,6 +211,22 @@ describe("handleRefundUpdated", () => {
     },
   );
 
+  it.each(["failed", "canceled"])(
+    "records a %s refund Stripe gives no reason for",
+    async (status) => {
+      vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "reversed" });
+      const { failure_reason: _, ...unexplained } = failedRefund;
+      const event = stripeEvent("charge.refund.updated", { ...unexplained, status });
+      expect(await events.handleRefundUpdated(db, event, OCCURRED_AT, lookup)).toBe(
+        "refund_failure_reversed",
+      );
+      expect(vi.mocked(recordStripeRefundFailure).mock.calls[0]?.[1].refund).toMatchObject({
+        status,
+        failureReason: null,
+      });
+    },
+  );
+
   it("records the failure in the shop's unit and logs its outcome", async () => {
     vi.mocked(recordStripeRefundFailure).mockResolvedValue({ status: "not_found" });
     const event = stripeEvent("charge.refund.updated", failedRefund);
