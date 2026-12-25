@@ -60,7 +60,7 @@ export function placeholderOnlyControls(raw) {
 export function rawSubmits(raw) {
   const source = blankComments(raw);
   const lines = [];
-  for (const match of source.matchAll(/<button\b/g)) {
+  for (const match of source.matchAll(/<(?:button|TapButton)\b/g)) {
     const tag = source.slice(match.index, tagEnd(source, match.index) + 1);
     if (!/\stype="submit"/.test(tag) || /\sdisabled[=\s>]/.test(tag)) continue;
     const form = innermostOpen(source, match.index, "<form\\b", "</form>");

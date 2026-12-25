@@ -1,4 +1,5 @@
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
+import { TapButton } from "@/components/ui/TapButton";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
 import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineTripControls } from "./controls";
@@ -74,8 +75,7 @@ export function RollCallException({
       <div className="mb-1 grid gap-3 rounded-inset border border-border/70 bg-surface-sunken/50 p-3 text-base font-normal text-foreground">
         {/* After a dive, until the alarm stands. Never at the dock, where "not boarded" means "never left". */}
         {isDeparture || missing ? null : note}
-        <button
-          type="button"
+        <TapButton
           disabled={busy}
           aria-busy={busy}
           onClick={() =>
@@ -118,7 +118,7 @@ export function RollCallException({
           ) : (
             t("shared.offlineManifest.single.markNotBackAboard")
           )}
-        </button>
+        </TapButton>
         {/* A mark another device made is undone where it was made. */}
         {recordedHere && missing ? (
           <p className="text-sm text-muted">
@@ -131,8 +131,7 @@ export function RollCallException({
         {missing ? (
           <div data-roll-call-sighting className="mt-2 grid gap-3 border-t border-border pt-4">
             {isDeparture ? null : note}
-            <button
-              type="button"
+            <TapButton
               disabled={busy}
               aria-busy={busy}
               // A positive sighting, never a retraction.
@@ -142,7 +141,7 @@ export function RollCallException({
               {busy
                 ? t("words.busy.saving")
                 : t("shared.offlineManifest.single.confirmAboard", { name })}
-            </button>
+            </TapButton>
           </div>
         ) : null}
       </div>

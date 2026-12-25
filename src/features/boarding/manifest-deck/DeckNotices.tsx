@@ -5,6 +5,7 @@ import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 import { isHeldSeat } from "@/lib/bookings/held-seat";
@@ -84,15 +85,14 @@ export function OfflineDeckSafety({
       {missingGap ? (
         <p className="mt-3 text-base font-bold text-danger">
           {checkpointGapLine(t, missingGap)}{" "}
-          <button
-            type="button"
+          <TapButton
             className={buttonClass({ variant: "link", size: "sm", flush: true })}
             onClick={() => controls.setCheckpoint(missingGap.checkpoint)}
           >
             {t("manifest.checkpointGap.back", {
               dive: rollCallCheckpointOrdinal(missingGap.checkpoint),
             })}
-          </button>
+          </TapButton>
         </p>
       ) : null}
     </>

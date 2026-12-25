@@ -10,23 +10,25 @@ describe("deckScreens", () => {
       selected: null,
       exception: false,
       receipt: null,
-      held: false,
+      hold: 0,
+      released: 0,
     });
   });
 
   it("closes the last person's sheet as the next person opens", () => {
     const open = deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: true });
-    expect(deckScreens(open, { type: "next", id: "c", held: false }).exception).toBe(false);
+    expect(deckScreens(open, { type: "next", id: "c" }).exception).toBe(false);
   });
 
-  it("opens a person with their sheet closed, or open when asked, and keeps the last receipt", () => {
+  it("opens a person with their sheet closed, or open when asked, and keeps the last receipt, with the record held", () => {
     const before = { ...DECK_AT_HOME, exception: true, receipt };
     expect(deckScreens(before, { type: "open", id: "b", exception: false })).toEqual({
       screen: "person",
       selected: "b",
       exception: false,
       receipt,
-      held: false,
+      hold: 1,
+      released: 0,
     });
     expect(deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: true }).exception).toBe(
       true,
@@ -41,26 +43,26 @@ describe("deckScreens", () => {
       selected: "a",
       exception: false,
       receipt,
-      held: false,
+      hold: 1,
+      released: 0,
     });
     expect(deckScreens(saved, { type: "saved", id: "a", receipt: null }).receipt).toBeNull();
   });
 
-  it("holds the next record only when asked, until released", () => {
-    const later = deckScreens(DECK_AT_HOME, { type: "next", id: "b", held: false });
-    expect(later).toMatchObject({ screen: "person", selected: "b", held: false });
-    const held = deckScreens(later, { type: "next", id: "c", held: true });
-    expect(held).toMatchObject({ screen: "person", selected: "c", held: true });
-    expect(deckScreens(held, { type: "next", id: "d", held: false }).held).toBe(true);
-    expect(deckScreens(held, { type: "released" })).toEqual({ ...held, held: false });
+  it("holds the record anew for every person it brings on screen, until that hold is released", () => {
+    const first = deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: false });
+    const second = deckScreens(first, { type: "next", id: "c" });
+    expect([first.hold, second.hold]).toEqual([1, 2]);
+    expect(deckScreens(second, { type: "released", hold: 1 }).released).toBe(1);
+    expect(deckScreens(second, { type: "released", hold: 2 })).toEqual({ ...second, released: 2 });
   });
 
   it("goes home with nobody left, keeping who was last open and their sheet", () => {
     const open = deckScreens(DECK_AT_HOME, { type: "open", id: "b", exception: true });
-    expect(deckScreens(open, { type: "next", id: undefined, held: true })).toEqual({
+    expect(deckScreens(open, { type: "next", id: undefined })).toEqual({
       ...open,
       screen: "home",
-      held: true,
+      hold: 2,
     });
   });
 

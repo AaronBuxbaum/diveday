@@ -12,6 +12,7 @@ import {
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
 /**
@@ -104,9 +105,8 @@ export function MoreMenu({
       data-more-menu=""
       className={`relative ${open ? "z-20" : ""} ${className}`.trim()}
     >
-      <button
+      <TapButton
         ref={triggerRef}
-        type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((was) => !was)}
@@ -114,7 +114,7 @@ export function MoreMenu({
       >
         {label}
         <DisclosureCaret direction="down" className={open ? "rotate-180" : ""} />
-      </button>
+      </TapButton>
       {open ? (
         <div
           ref={panelRef}

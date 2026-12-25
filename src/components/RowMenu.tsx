@@ -13,6 +13,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { MENU_PANEL } from "@/components/ui/menu";
+import { TapButton } from "@/components/ui/TapButton";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
 
 /**
@@ -167,9 +168,8 @@ export function RowMenu({
       data-row-menu-open={open ? "" : undefined}
       className={`relative ${open ? "z-20" : ""}`.trim()}
     >
-      <button
+      <TapButton
         ref={triggerRef}
-        type="button"
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -184,7 +184,7 @@ export function RowMenu({
         ) : (
           <DiveDayIcon name="more" className="size-4" />
         )}
-      </button>
+      </TapButton>
       {open ? (
         <div
           hidden={!open}

@@ -7,6 +7,7 @@ import {
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { openPastTheHold } from "@/test/deck-hold";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
@@ -53,7 +54,9 @@ function waiting(copy: OfflineManifestEnvelope) {
 
 function open(name: string) {
   fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
 }
 
 const guidance = new RegExp(t("manifest.deck.recountOfflineGuidance"));

@@ -5,6 +5,7 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import { TapButton } from "@/components/ui/TapButton";
 import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointShortText, rollCallCheckpointText } from "@/i18n/manifest-labels";
 import type { CheckpointGap } from "@/lib/boarding/checkpoint-gaps";
@@ -53,20 +54,18 @@ function GapQuestion({
         {checkpointGapLine(t, gap)}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
+        <TapButton
           onClick={() => (gap.checkpoint === checkpoint ? onStay() : setCheckpoint(gap.checkpoint))}
           className={buttonClass({ variant: "primary", size: "boat" })}
         >
           {backLabel(t, gap.checkpoint)}
-        </button>
-        <button
-          type="button"
+        </TapButton>
+        <TapButton
           onClick={() => setCheckpoint(opening)}
           className={buttonClass({ variant: "secondary", size: "boat" })}
         >
           {t("manifest.checkpointGap.openAnyway")}
-        </button>
+        </TapButton>
       </div>
     </div>
   );
@@ -93,9 +92,8 @@ function CheckpointQuestion({
         aria-label={t("shared.offlineManifest.single.checkpointNavAria")}
       >
         {rollCallCheckpoints(manifest.trip.plannedDives).map((value) => (
-          <button
+          <TapButton
             key={value}
-            type="button"
             aria-pressed={value === checkpoint}
             onClick={() => {
               if (value !== checkpoint && previousGaps.has(value)) setAsking(value);
@@ -107,7 +105,7 @@ function CheckpointQuestion({
               {rollCallCheckpointShortText(t, value)}
             </span>
             <span className="max-sm:sr-only">{rollCallCheckpointText(t, value)}</span>
-          </button>
+          </TapButton>
         ))}
       </nav>
       {asked ? (
@@ -117,13 +115,12 @@ function CheckpointQuestion({
       {openedGap ? (
         <p className="mt-3 text-base font-bold text-danger">
           {checkpointGapLine(t, openedGap)}{" "}
-          <button
-            type="button"
+          <TapButton
             onClick={() => setCheckpoint(openedGap.checkpoint)}
             className="underline underline-offset-2"
           >
             {backLabel(t, openedGap.checkpoint)}
-          </button>
+          </TapButton>
         </p>
       ) : null}
     </>

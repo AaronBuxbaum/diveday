@@ -1445,6 +1445,20 @@
       "plugins": ["./scripts/lint-rules/roleRules.grit"]
     },
     {
+      "includes": [
+        "src/features/boarding/**/*.tsx",
+        "src/components/RollCallMarkTap.tsx",
+        "src/components/PrintButton.tsx",
+        "src/components/RowMenu.tsx",
+        "src/components/MoreMenu.tsx",
+        "src/components/Copyable.tsx",
+        "src/components/ui/InlineConfirm.tsx",
+        "!**/*.test.tsx",
+        "!**/*.test-support.*"
+      ],
+      "plugins": ["./scripts/lint-rules/rawTap.grit"]
+    },
+    {
       "includes": ["e2e/visual*.ts"],
       "plugins": ["./scripts/lint-rules/visualFilter.grit"]
     }

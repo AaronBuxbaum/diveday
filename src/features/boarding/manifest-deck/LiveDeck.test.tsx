@@ -13,6 +13,7 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { openPastTheHold } from "@/test/deck-hold";
 import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
@@ -68,8 +69,16 @@ const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   });
 
+function openPerson(name: string) {
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+}
+
 function openNora() {
-  fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.start") }));
+  });
 }
 
 describe("the live Deck", () => {
@@ -101,7 +110,7 @@ describe("the live Deck", () => {
     await click("Record Nora Quinn aboard");
     expect(await screen.findByText(t("manifest.deck.pendingReceipt"))).toBeVisible();
     await click(t("manifest.deck.find"));
-    await click("Nora Quinn");
+    openPerson("Nora Quinn");
     await waitFor(() =>
       expect(document.querySelector("#deck-flow")).toHaveTextContent(
         t("manifest.deck.pendingReceipt"),
@@ -184,7 +193,7 @@ describe("the live Deck", () => {
       };
       render(live(rollCall, { actions: { rollCall, crewRollCall }, contexts: { [sal]: context } }));
       await click(t("manifest.deck.find"));
-      await click("Sal Moretti");
+      openPerson("Sal Moretti");
       await click("Record Sal Moretti aboard");
       await waitFor(() => expect(settled).toHaveBeenCalled());
     } finally {
@@ -323,7 +332,7 @@ describe("the live Deck", () => {
         expect(screen.getByRole("button", { name: t("manifest.deck.find") })).toBeEnabled(),
       );
       await click(t("manifest.deck.find"));
-      await click("Nora Quinn");
+      openPerson("Nora Quinn");
       if (!screen.queryByLabelText(t("manifest.rollCallNoteLabel")))
         await click(t("manifest.deck.exception"));
       expect(screen.getByLabelText(t("manifest.rollCallNoteLabel"))).toHaveValue("");
@@ -388,7 +397,7 @@ describe("the live Deck", () => {
       }),
     );
     await click(t("manifest.deck.find"));
-    await click("Nora Quinn");
+    openPerson("Nora Quinn");
     await click(t("manifest.deck.exception"));
     await click(t("manifest.boardedCheckAriaLabel"));
     await waitFor(() => expect(action).toHaveBeenCalled());

@@ -10,6 +10,7 @@ import {
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
+import { openPastTheHold } from "@/test/deck-hold";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { instance } from "@/test/narrow";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
@@ -88,7 +89,9 @@ const t = staffTranslator("en-US");
 async function selectPerson(name = "Priya Shah") {
   await screen.findByRole("heading", { name: t("manifest.deck.title") });
   fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
-  fireEvent.click(screen.getByRole("button", { name }));
+  openPastTheHold(() => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
 }
 
 async function openPersonDetails(name = "Priya Shah") {
