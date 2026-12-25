@@ -3,9 +3,8 @@ declare global {
   var __divedayE2EManifestReads: Map<string, number> | undefined;
 }
 
-// mutation-ok: a Map is never falsy, so ?? and || keep the same one
-const counts = globalThis.__divedayE2EManifestReads ?? new Map<string, number>();
-globalThis.__divedayE2EManifestReads = counts;
+globalThis.__divedayE2EManifestReads ??= new Map<string, number>();
+const counts = globalThis.__divedayE2EManifestReads;
 
 export function recordManifestRead(tripId: string): void {
   const count = counts.get(tripId);

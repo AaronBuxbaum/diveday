@@ -27,6 +27,7 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 
 /** `deals_trip_shape` holds that it has a trip (ADR 20261103-a-deal-is-one-row). */
@@ -276,15 +277,11 @@ export async function lastMinuteDealOutcomes(
         )
         .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
-  const outcomes = new Map<string, DealOutcome>();
-  for (const { dealId, seats } of seatRows) {
-    if (!dealId) continue; // mutation-ok: the query asks for named deals only
-    outcomes.set(dealId, { seats, seatsCents: 0 });
-  }
-  for (const row of moneyRows) {
-    if (!row.dealId) continue;
-    const seen = outcomes.get(row.dealId) ?? { seats: 0, seatsCents: 0 };
-    outcomes.set(row.dealId, { ...seen, seatsCents: row.cents });
-  }
-  return outcomes;
+  const sold = new Map(seatRows.map(({ dealId, seats }) => [dealId, { seats }]));
+  return new Map(
+    moneyRows.map(({ dealId, cents }) => [
+      mustExist(dealId, "the deal of a paid checkout"),
+      { seats: 0, ...sold.get(dealId), seatsCents: cents },
+    ]),
+  );
 }

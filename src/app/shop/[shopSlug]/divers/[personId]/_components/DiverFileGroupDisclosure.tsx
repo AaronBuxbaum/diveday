@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { DoorChevron } from "@/components/ui/ledger";
+import { useHashTargetReveal } from "@/components/use-hash-target-reveal";
 import { useOpenFloor } from "@/components/use-open-floor";
 
 /** **One door per file group, at every width.** */
@@ -50,63 +51,7 @@ export function DiverFileGroupDisclosure({
   /** **The server's `open` is a floor, not a state.** */
   const [isOpen, setIsOpen] = useOpenFloor(open);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const openHashTarget = () => {
-      const rawHash = window.location.hash.slice(1);
-      if (!rawHash || !detailsRef.current) return;
-
-      let targetId = rawHash;
-      try {
-        targetId = decodeURIComponent(rawHash);
-      } catch {
-        // Keep the raw hash if a malformed escape was supplied.
-      }
-
-      const target = document.getElementById(targetId);
-      if (!target || !detailsRef.current.contains(target)) return;
-
-      detailsRef.current.open = true;
-      // …and tell React, so its own idea of `open` cannot disagree with the
-      // element's. The `toggle` this mutation fires is asynchronous, and until
-      // it lands React still believes the group is shut.
-      setIsOpen(true);
-      // **The scroll waits for the body to be there.** `open` lands at once, but the group's body
-      // arrives on a transition: `::details-content` goes from `content-visibility: hidden` to
-      // visible a frame or so later (globals.css, "the disclosure's body arrives"), and a
-      // `scrollIntoView` aimed into a subtree the renderer is still skipping moves nothing at all —
-      // no scroll, no error, and the control the fix promised sits one line below the fold.
-      let framesWaited = 0;
-      const scrollOnceRendered = () => {
-        const rendered =
-          typeof target.checkVisibility === "function" ? target.checkVisibility() : true;
-        if (!rendered && framesWaited < 60) {
-          framesWaited += 1;
-          // effect-ok: over the limit when the rule was set
-          window.requestAnimationFrame(scrollOnceRendered);
-          return;
-        }
-        // `start`, as a fragment load does natively: `nearest` stopped as soon as the target's last
-        // line was on screen, so the inbox's door to a message left that message at the foot of the
-        // viewport, 21px from where the record opened (the target's own `scroll-mt-*` keeps it
-        // clear of the sticky header).
-        target.scrollIntoView({ block: "start" });
-        const focusTarget =
-          target instanceof HTMLElement && target.tabIndex >= 0
-            ? target
-            : target.querySelector<HTMLElement>(
-                "button, a, input, select, textarea, [tabindex]:not([tabindex='-1'])",
-              );
-        focusTarget?.focus({ preventScroll: true });
-      };
-      // effect-ok: over the limit when the rule was set
-      window.requestAnimationFrame(scrollOnceRendered);
-    };
-
-    openHashTarget();
-    window.addEventListener("hashchange", openHashTarget);
-    return () => window.removeEventListener("hashchange", openHashTarget);
-  }, [setIsOpen]);
+  useHashTargetReveal(detailsRef, () => setIsOpen(true));
 
   // `flex-wrap` rather than a phone-only column: the caret and the label keep the first line and
   // only the fact drops beneath them, which a `flex-col` would have put the caret on a line of its

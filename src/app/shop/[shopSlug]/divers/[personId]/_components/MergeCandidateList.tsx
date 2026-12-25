@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 
 /** Keep both the initial list and each deliberate continuation to five records. */
@@ -27,19 +28,17 @@ export function MergeCandidateList({
 }) {
   const listId = useId();
   const [shownCount, setShownCount] = useState(CANDIDATES_PER_BATCH);
-  const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const firstNewComparison = useRef<HTMLAnchorElement>(null);
+  const list = useRef<HTMLUListElement>(null);
 
-  // Only a deliberate reveal changes this index. Parent rerenders leave focus alone.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (focusIndex !== null) firstNewComparison.current?.focus();
-  }, [focusIndex]);
+  const revealMore = () => {
+    flushSync(() => setShownCount(Math.min(shownCount + CANDIDATES_PER_BATCH, candidates.length)));
+    list.current?.children[shownCount]?.querySelector("a")?.focus();
+  };
 
   return (
     <>
-      <ul id={listId} className="mt-4 grid gap-2">
-        {candidates.slice(0, shownCount).map((candidate, index) => (
+      <ul ref={list} id={listId} className="mt-4 grid gap-2">
+        {candidates.slice(0, shownCount).map((candidate) => (
           <li
             key={candidate.href}
             className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3"
@@ -50,7 +49,6 @@ export function MergeCandidateList({
               <span className="mt-1 block text-base text-warning-strong">{candidate.reasons}</span>
             </span>
             <Link
-              ref={index === focusIndex ? firstNewComparison : undefined}
               href={candidate.href}
               aria-label={candidate.compareWith}
               className={buttonClass({ variant: "secondary" })}
@@ -65,10 +63,7 @@ export function MergeCandidateList({
           type="button"
           aria-controls={listId}
           className={buttonClass({ variant: "ghost", className: "mt-2" })}
-          onClick={() => {
-            setFocusIndex(shownCount);
-            setShownCount(Math.min(shownCount + CANDIDATES_PER_BATCH, candidates.length));
-          }}
+          onClick={revealMore}
         >
           {showMore}
         </button>

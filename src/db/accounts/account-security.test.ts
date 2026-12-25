@@ -151,6 +151,28 @@ describe("refreshing account recovery codes", () => {
     expect(await verifyAccountSecondFactor(db, account.id, result.codes[0] ?? "")).toBe(true);
   });
 
+  it("leaves the authenticator code that proved a rotation good for signing in", async () => {
+    const { db, account } = await seededAccount();
+    const { secret } = await enrolledEarlier(db, account.id);
+    const code = totpCode(secret);
+    expect(await refreshAccountRecoveryCodes(db, account.id, code)).toMatchObject({ ok: true });
+    expect(await verifyAccountSecondFactor(db, account.id, code)).toBe(true);
+  });
+
+  it("hands back no codes when they could not be stored", async () => {
+    const { db, account } = await seededAccount();
+    const { secret } = await enrolledEarlier(db, account.id);
+    await db.execute(
+      sql`create function pg_temp.lose_rotation() returns trigger language plpgsql as 'begin return null; end'`,
+    );
+    await db.execute(
+      sql`create trigger lose_rotation before update on account_security for each row execute function pg_temp.lose_rotation()`,
+    );
+    await expect(refreshAccountRecoveryCodes(db, account.id, totpCode(secret))).rejects.toThrow(
+      "the two-factor row this rotation holds",
+    );
+  });
+
   it("refuses rotation when the sealing key is unavailable", async () => {
     const { db, account } = await seededAccount();
     await enrolledEarlier(db, account.id);

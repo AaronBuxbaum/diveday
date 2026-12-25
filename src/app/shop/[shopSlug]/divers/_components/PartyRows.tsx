@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { applyFormFields } from "@/components/apply-form-fields";
+import { useRef, useState } from "react";
 import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
+import { useFillForm } from "@/components/use-fill-form";
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { PersonExtras } from "./PersonExtras";
+
+function keptParty(scope: string) {
+  const fields = readKeptTyped(PARTY_FORM, scope);
+  const numbers = Object.keys(fields ?? {})
+    .map((name) => /^member-(\d+)-name$/.exec(name)?.[1])
+    .filter((value): value is string => value !== undefined)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .slice(0, PARTY_MAX - 1);
+  return fields && numbers.length > 0 ? { fields, numbers } : null;
+}
 
 /**
  * **The rest of a walk-in family, on the same form**. The form's own fields are the first person;
@@ -33,39 +44,26 @@ export function PartyRows({
   const hydrated = useHydrated();
   const anchor = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<number[]>([]);
-  const next = useRef(1);
-  const pending = useRef<Record<string, string> | null>(null);
+  const [next, setNext] = useState(1);
+  const [fill, setFill] = useState<Record<string, string> | null>(null);
 
-  // Rebuild the rows a refused submit carried, then fill them once they exist.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!restore) return;
-    const kept = readKeptTyped(PARTY_FORM, keptScope);
-    if (!kept) return;
-    const numbers = Object.keys(kept)
-      .map((name) => /^member-(\d+)-name$/.exec(name)?.[1])
-      .filter((value): value is string => value !== undefined)
-      .map(Number)
-      .sort((a, b) => a - b)
-      .slice(0, PARTY_MAX - 1);
-    if (numbers.length === 0) return;
-    next.current = Math.max(...numbers) + 1;
-    pending.current = kept;
-    setRows(numbers);
-  }, [restore, keptScope]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = anchor.current?.closest("form");
-    if (!form || !pending.current || rows.length === 0) return;
-    applyFormFields(form, pending.current);
-    pending.current = null;
-  }, [rows]);
+  // Rebuild the rows a refused submit carried, and fill them once they exist.
+  const refused = hydrated && restore ? keptScope : null;
+  const [restored, setRestored] = useState<string | null>(null);
+  if (refused !== restored) {
+    setRestored(refused);
+    const kept = refused === null ? null : keptParty(refused);
+    if (kept) {
+      setRows(kept.numbers);
+      setNext(Math.max(...kept.numbers) + 1);
+      setFill(kept.fields);
+    }
+  }
+  useFillForm(anchor, fill);
 
   const add = () => {
-    const number = next.current;
-    next.current += 1;
-    setRows((current) => [...current, number]);
+    setNext(next + 1);
+    setRows([...rows, next]);
   };
 
   return (
