@@ -323,6 +323,22 @@ describe("filing a report of a missing diver", () => {
     expect(push.sent).toHaveLength(0);
   });
 
+  it("pushes up to six hours after the incident and fifteen minutes after the filing", async () => {
+    const minutes = (count: number) => count * 60 * 1000;
+    const filedAt = nowDate().getTime();
+    const { db, target } = await draft({
+      ...missing,
+      occurredAt: new Date(filedAt - minutes(6 * 60)),
+    });
+    const { provider } = recorder("failed");
+    await fileIncidentReport(db, { ...target, provider });
+    expect(push.calls).toBe(1);
+    await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15)), provider });
+    expect(push.calls).toBe(2);
+    await sendMissingDiverAlerts(db, { now: new Date(filedAt + minutes(15) + 1), provider });
+    expect(push.calls).toBe(2);
+  });
+
   it("carries the incident time and the emergency reference link in the mail", async () => {
     const { db, target } = await draft(missing);
     const { sent, provider } = recorder();
@@ -335,14 +351,14 @@ describe("filing a report of a missing diver", () => {
     );
   });
 
-  it("counts a report still untold past the overdue wait", async () => {
+  it("counts a report still untold once the overdue wait is up", async () => {
     const { db, target } = await draft(missing);
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
     const soon = new Date(nowDate().getTime() + 5 * 60 * 1000);
     expect(
       await sendMissingDiverAlerts(db, { now: soon, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 0 });
-    const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS + 60_000);
+    const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS);
     expect(
       await sendMissingDiverAlerts(db, { now: later, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 1 });
@@ -515,7 +531,7 @@ describe("texting the owners about a missing diver", () => {
     const retry = recorder();
     expect(
       await sendMissingDiverAlerts(db, { provider: retry.provider, smsProvider: again.provider }),
-    ).toMatchObject({ alerted: 1 });
+    ).toMatchObject({ alerted: 1, emails: 1, texts: 0 });
     expect(retry.sent.map((notification) => notification.to)).toEqual([account.email]);
     expect(again.sent).toHaveLength(0);
   });
@@ -592,5 +608,42 @@ describe("texting the owners about a missing diver", () => {
       smsProvider: sms.provider,
     });
     expect(sms.sent).toHaveLength(1);
+  });
+
+  it("counts every email, text and all-clear its pass sent", async () => {
+    const { db, shop, owner, target } = await draft(missing);
+    const second = await secondOwner(db, shop.id);
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE, [second.id]: SECOND_PHONE });
+    vi.stubEnv("APP_HOST", "");
+    await fileIncidentReport(db, target);
+    vi.unstubAllEnvs();
+    const mail = recorder();
+    const sms = fakeSms();
+    const senders = { provider: mail.provider, smsProvider: sms.provider };
+    const pass = await sendMissingDiverAlerts(db, { ...senders, reportId: target.reportId });
+    expect(pass).toMatchObject({ emails: mail.sent.length, texts: sms.sent.length });
+    expect(mail.sent.length).toBeGreaterThan(1);
+    expect(sms.sent).toHaveLength(2);
+
+    await markFound(target.reportId, owner.id);
+    const longAgo = new Date(nowDate().getTime() - 2 * MISSING_DIVER_LEASE_MS);
+    await db
+      .update(incidentReports)
+      .set({ missingAllClearClaimedAt: longAgo })
+      .where(eq(incidentReports.id, target.reportId));
+    expect(
+      await sendMissingDiverAlerts(db, { ...senders, reportId: target.reportId }),
+    ).toMatchObject({ allClearsRetried: 0 });
+    expect(await sendMissingDiverAlerts(db, senders)).toMatchObject({ allClearsRetried: 1 });
+  });
+
+  it("leaves a report untold at a shop with no owner to tell", async () => {
+    const { db, owner, target } = await draft(missing);
+    await demoteOwnerToManager(db, owner.id);
+    const mail = recorder();
+    await fileIncidentReport(db, { ...target, provider: mail.provider });
+    expect(mail.sent).toEqual([]);
+    expect(await sentAtOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
   });
 });
