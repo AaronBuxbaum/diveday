@@ -66,53 +66,56 @@ export async function listOrderLinesForExport(
   shopId: string,
   filter: ShopOrderFilter,
 ): Promise<OrderExportLine[]> {
-  const rows = await db
-    .select({
-      orderId: orders.id,
-      createdAt: orders.createdAt,
-      status: orders.status,
-      currency: orders.currency,
-      totalCents: orders.totalCents,
-      taxCents: orders.taxCents,
-      amountPaidCents: orders.amountPaidCents,
-      refundedCents: orders.refundedCents,
-      paidAt: orders.paidAt,
-      collection: orders.collection,
-      diverName: peopleWithRemoved.fullName,
-      tripTitle: tripsWithDeleted.title,
-      tripStartsAt: tripsWithDeleted.startsAt,
-      lineId: orderLineItems.id,
-      lineKind: orderLineItems.kind,
-      lineDescription: orderLineItems.description,
-      lineQuantity: orderLineItems.quantity,
-      lineUnitAmountCents: orderLineItems.unitAmountCents,
-    })
-    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
-    // The joins `listShopOrders` makes, in its shape, so `shopOrderWhere`'s
-    // name, departure and trip conditions read the same columns here.
-    .leftJoin(
-      includingRemoved(peopleWithRemoved),
-      and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
-    )
-    .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    .leftJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
-    )
-    .leftJoin(
-      orderLineItems,
-      and(eq(orderLineItems.orderId, orders.id), eq(orderLineItems.shopId, shopId)),
-    )
-    .where(shopOrderWhere(shopId, filter))
-    .orderBy(
-      desc(orders.createdAt),
-      asc(peopleWithRemoved.fullName),
-      desc(orders.id),
-      asc(orderLineItems.createdAt),
-      asc(orderLineItems.description),
-      asc(orderLineItems.id),
-    )
-    .limit(ORDER_EXPORT_MAX_LINES);
+  const rows = await includingRehearsals(
+    db
+      .select({
+        orderId: orders.id,
+        createdAt: orders.createdAt,
+        status: orders.status,
+        currency: orders.currency,
+        totalCents: orders.totalCents,
+        taxCents: orders.taxCents,
+        amountPaidCents: orders.amountPaidCents,
+        refundedCents: orders.refundedCents,
+        paidAt: orders.paidAt,
+        collection: orders.collection,
+        diverName: peopleWithRemoved.fullName,
+        tripTitle: tripsWithDeleted.title,
+        tripStartsAt: tripsWithDeleted.startsAt,
+        lineId: orderLineItems.id,
+        lineKind: orderLineItems.kind,
+        lineDescription: orderLineItems.description,
+        lineQuantity: orderLineItems.quantity,
+        lineUnitAmountCents: orderLineItems.unitAmountCents,
+      })
+      .from(orders)
+      // The joins `listShopOrders` makes, in its shape, so `shopOrderWhere`'s
+      // name, departure and trip conditions read the same columns here.
+      .leftJoin(
+        includingRemoved(peopleWithRemoved),
+        and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
+      .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+      .leftJoin(
+        includingDeleted(tripsWithDeleted),
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
+      .leftJoin(
+        orderLineItems,
+        and(eq(orderLineItems.orderId, orders.id), eq(orderLineItems.shopId, shopId)),
+      )
+      .where(shopOrderWhere(shopId, filter))
+      .orderBy(
+        desc(orders.createdAt),
+        asc(peopleWithRemoved.fullName),
+        desc(orders.id),
+        asc(orderLineItems.createdAt),
+        asc(orderLineItems.description),
+        asc(orderLineItems.id),
+      )
+      .limit(ORDER_EXPORT_MAX_LINES),
+    "a rehearsal seat is never invoiced",
+  );
   return rows.map((row) => ({
     orderId: row.orderId,
     createdAt: row.createdAt,

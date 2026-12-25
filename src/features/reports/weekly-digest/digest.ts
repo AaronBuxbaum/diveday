@@ -180,11 +180,7 @@ async function countIncidentsFiled(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(incidentReports)
-    .innerJoin(
-      includingDeleted(tripsWithDeleted),
-      and(eq(tripsWithDeleted.id, incidentReports.tripId), notRehearsal(tripsWithDeleted)),
-    )
+    .from(includingRehearsals(incidentReports, "a hand crushed on a training day is a real injury"))
     .where(
       and(
         eq(incidentReports.shopId, shopId),
@@ -223,52 +219,52 @@ async function readEmergencyReads(
   const reads = count();
   const [rows, readers] = await queryAll(db, [
     () =>
-      db
-        .select({
-          params: activityEvents.params,
-          at: activityEvents.occurredAt,
-          departureTitle: tripsWithDeleted.title,
-          departureStartsAt: tripsWithDeleted.startsAt,
-        })
-        .from(activityEvents)
-        .innerJoin(
-          includingRehearsals(includingDeleted(tripsWithDeleted), EVERY_EMERGENCY_READ),
-          departure,
-        )
-        .where(
-          and(
-            eq(activityEvents.shopId, shopId),
-            eq(activityEvents.code, "medical_alert_emergency_read"),
-            gte(activityEvents.occurredAt, from),
-            lt(activityEvents.occurredAt, to),
-          ),
-        )
-        .orderBy(
-          activityEvents.occurredAt,
-          sql`${activityEvents.params}->>'diver'`,
-          activityEvents.id,
-        )
-        .limit(EMERGENCY_READS_LISTED),
+      includingRehearsals(
+        db
+          .select({
+            params: activityEvents.params,
+            at: activityEvents.occurredAt,
+            departureTitle: tripsWithDeleted.title,
+            departureStartsAt: tripsWithDeleted.startsAt,
+          })
+          .from(activityEvents)
+          .innerJoin(includingDeleted(tripsWithDeleted), departure)
+          .where(
+            and(
+              eq(activityEvents.shopId, shopId),
+              eq(activityEvents.code, "medical_alert_emergency_read"),
+              gte(activityEvents.occurredAt, from),
+              lt(activityEvents.occurredAt, to),
+            ),
+          )
+          .orderBy(
+            activityEvents.occurredAt,
+            sql`${activityEvents.params}->>'diver'`,
+            activityEvents.id,
+          )
+          .limit(EMERGENCY_READS_LISTED),
+        EVERY_EMERGENCY_READ,
+      ),
     // The same scope, counted per reader.
     () =>
-      db
-        .select({ reader: readerName, count: reads })
-        .from(activityEvents)
-        .innerJoin(
-          includingRehearsals(includingDeleted(tripsWithDeleted), EVERY_EMERGENCY_READ),
-          departure,
-        )
-        .where(
-          and(
-            eq(activityEvents.shopId, shopId),
-            eq(activityEvents.code, "medical_alert_emergency_read"),
-            gte(activityEvents.occurredAt, from),
-            lt(activityEvents.occurredAt, to),
-          ),
-        )
-        .groupBy(activityEvents.actorPersonId)
-        .orderBy(desc(reads), readerName)
-        .limit(EMERGENCY_READERS_LISTED),
+      includingRehearsals(
+        db
+          .select({ reader: readerName, count: reads })
+          .from(activityEvents)
+          .innerJoin(includingDeleted(tripsWithDeleted), departure)
+          .where(
+            and(
+              eq(activityEvents.shopId, shopId),
+              eq(activityEvents.code, "medical_alert_emergency_read"),
+              gte(activityEvents.occurredAt, from),
+              lt(activityEvents.occurredAt, to),
+            ),
+          )
+          .groupBy(activityEvents.actorPersonId)
+          .orderBy(desc(reads), readerName)
+          .limit(EMERGENCY_READERS_LISTED),
+        EVERY_EMERGENCY_READ,
+      ),
   ]);
   if (readers.length === 0) return NO_EMERGENCY_READS;
   return {
@@ -336,7 +332,9 @@ export async function readWeeklyDigestFacts(
   // One readiness pass, shared with Today below so the two cannot disagree.
   const evidence = await inHorizonReadiness(db, shop.id, now);
   const thisWeekTrips = evidence.trips
-    .filter((trip) => trip.startsAt.getTime() < weeks.thisWeek.endUtc.getTime())
+    .filter(
+      (trip) => !trip.isRehearsal && trip.startsAt.getTime() < weeks.thisWeek.endUtc.getTime(),
+    )
     // This week's departures have a current booking ceiling, so seat counts
     // and the deal recommendation use the passenger places actually on sale.
     // Last week's report below keeps the capacity recorded for that history.

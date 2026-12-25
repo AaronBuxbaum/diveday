@@ -44,66 +44,72 @@ export async function lastAtSites(
   );
   const [dived, movedAway] = await queryAll(db, [
     () =>
-      db
-        .selectDistinctOn([executedDives.actualSiteId], {
-          siteId: executedDives.actualSiteId,
-          divedAt,
-          recordedByName: peopleWithRemoved.fullName,
-          conditions: executedDives.observedConditions,
-          actualSiteName: actualSite.name,
-        })
-        .from(includingRehearsals(executedDives, SAME_WATER))
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, executedDives.tripId))
-        .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(
-          includingRemoved(peopleWithRemoved),
-          eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
-        )
-        .where(
-          and(
-            eq(executedDives.shopId, input.shopId),
-            isNull(executedDives.deletedAt),
-            inArray(executedDives.actualSiteId, siteIds),
-            earlier(),
-            isNull(tripsWithDeleted.deletedAt),
-          ),
-        )
-        .orderBy(executedDives.actualSiteId, desc(divedAt), desc(executedDives.diveNumber)),
+      includingRehearsals(
+        db
+          .selectDistinctOn([executedDives.actualSiteId], {
+            siteId: executedDives.actualSiteId,
+            divedAt,
+            recordedByName: peopleWithRemoved.fullName,
+            conditions: executedDives.observedConditions,
+            actualSiteName: actualSite.name,
+          })
+          .from(executedDives)
+          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, executedDives.tripId))
+          .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
+          .leftJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+          )
+          .where(
+            and(
+              eq(executedDives.shopId, input.shopId),
+              isNull(executedDives.deletedAt),
+              inArray(executedDives.actualSiteId, siteIds),
+              earlier(),
+              isNull(tripsWithDeleted.deletedAt),
+            ),
+          )
+          .orderBy(executedDives.actualSiteId, desc(divedAt), desc(executedDives.diveNumber)),
+        SAME_WATER,
+      ),
     () =>
-      db
-        .selectDistinctOn([tripDives.diveSiteId], {
-          siteId: tripDives.diveSiteId,
-          divedAt,
-          recordedByName: peopleWithRemoved.fullName,
-          conditions: executedDives.observedConditions,
-          actualSiteName: actualSite.name,
-        })
-        .from(includingRehearsals(tripDives, SAME_WATER))
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
-        .innerJoin(
-          executedDives,
-          and(
-            eq(executedDives.tripId, tripDives.tripId),
-            eq(executedDives.diveNumber, tripDives.diveNumber),
-            eq(executedDives.shopId, input.shopId),
-            isNull(executedDives.deletedAt),
-          ),
-        )
-        .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(
-          includingRemoved(peopleWithRemoved),
-          eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
-        )
-        .where(
-          and(
-            inArray(tripDives.diveSiteId, siteIds),
-            isNotNull(executedDives.actualSiteId),
-            ne(executedDives.actualSiteId, tripDives.diveSiteId),
-            earlier(),
-            isNull(tripsWithDeleted.deletedAt),
-          ),
-        )
-        .orderBy(tripDives.diveSiteId, desc(divedAt), desc(tripDives.diveNumber)),
+      includingRehearsals(
+        db
+          .selectDistinctOn([tripDives.diveSiteId], {
+            siteId: tripDives.diveSiteId,
+            divedAt,
+            recordedByName: peopleWithRemoved.fullName,
+            conditions: executedDives.observedConditions,
+            actualSiteName: actualSite.name,
+          })
+          .from(tripDives)
+          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
+          .innerJoin(
+            executedDives,
+            and(
+              eq(executedDives.tripId, tripDives.tripId),
+              eq(executedDives.diveNumber, tripDives.diveNumber),
+              eq(executedDives.shopId, input.shopId),
+              isNull(executedDives.deletedAt),
+            ),
+          )
+          .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
+          .leftJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+          )
+          .where(
+            and(
+              inArray(tripDives.diveSiteId, siteIds),
+              isNotNull(executedDives.actualSiteId),
+              ne(executedDives.actualSiteId, tripDives.diveSiteId),
+              earlier(),
+              isNull(tripsWithDeleted.deletedAt),
+            ),
+          )
+          .orderBy(tripDives.diveSiteId, desc(divedAt), desc(tripDives.diveNumber)),
+        SAME_WATER,
+      ),
   ]);
   const record = (row: (typeof dived)[number]): SiteHistoryRecord => ({
     divedAt: row.divedAt,

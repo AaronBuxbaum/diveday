@@ -400,6 +400,10 @@ describe("rehearsal coverage: the static walk", () => {
       "a filter only inside a subquery",
       "db.select().from(bookings).where(exists(db.select().from(trips).where(notRehearsal(trips))))",
     ],
+    [
+      "a departure joined to a table that means them",
+      'db.select().from(includingRehearsals(bookings, "why")).innerJoin(trips, eq(1, 1))',
+    ],
     ["raw SQL", "sql`exists (select 1 from ${bookings} as seat)`"],
     ["a bare count", "db.$count(bookings, eq(bookings.shopId, shopId))"],
   ])("finds a read that forgets the filter: %s", (_, code) => {

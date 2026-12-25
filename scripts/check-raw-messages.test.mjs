@@ -38,6 +38,12 @@ describe("the patterns still match the shapes the tree writes", () => {
 });
 
 describe("rawMessageProblems", () => {
+  it("refuses to pass when it was handed no file", () => {
+    expect(rawMessageProblems({ files: [], messages: bundled })).toEqual([
+      "no source file was read, so nothing was checked",
+    ]);
+  });
+
   it("leaves a plain raw template, a fed call and a formatted plain message alone", () => {
     expect(
       problemsOf(

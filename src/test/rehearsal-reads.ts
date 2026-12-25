@@ -127,7 +127,7 @@ function leavesRehearsalsOut(condition: Node, scope: Scope): boolean {
 type Source = "departure" | "included" | "other" | "unknown";
 
 const holdsDepartureRows = (sources: readonly Source[]) =>
-  !sources.includes("included") && sources.some((source) => source !== "other");
+  sources.some((source) => source === "departure" || source === "unknown");
 
 function sourceOf(table: Node, scope: Scope): Source {
   const wrapper = calledName(table);
