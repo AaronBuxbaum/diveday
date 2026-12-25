@@ -11,8 +11,7 @@ import { log } from "@/lib/platform/log";
 
 /**
  * What a send to an address that already bounced for good (or complained)
- * reports. Non-retryable, so it is never queued, and coded, so a delivery row
- * reads "suppressed" rather than an error someone should chase.
+ * reports: a failure, so a text may stand in, and never queued.
  */
 const SUPPRESSED_RECIPIENT_DELIVERY = {
   status: "failed",

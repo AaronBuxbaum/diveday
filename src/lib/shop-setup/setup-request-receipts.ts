@@ -1,4 +1,4 @@
-import { deliveryAsStored, type NotificationDelivery } from "@/lib/messages/notifications/provider";
+import type { StoredDelivery } from "@/lib/messages/notifications";
 
 /** Durable best-effort receipt state; terminal states are never reclaimed. */
 const SETUP_RECEIPT_STATES = [
@@ -30,8 +30,7 @@ export type SetupReceiptOutcome =
   | { status: "failed" | "unknown"; errorCode: SetupReceiptError };
 
 /** SES acceptance is not delivery; an ambiguous result is never retried. */
-export function setupReceiptOutcome(answer: NotificationDelivery): SetupReceiptOutcome {
-  const delivery = deliveryAsStored(answer);
+export function setupReceiptOutcome(delivery: StoredDelivery): SetupReceiptOutcome {
   if (delivery.status === "sent") {
     return /^[A-Za-z0-9_-]{1,256}$/.test(delivery.providerMessageId)
       ? { status: "accepted", providerMessageId: delivery.providerMessageId }

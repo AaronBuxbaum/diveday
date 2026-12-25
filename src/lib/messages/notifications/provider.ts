@@ -88,10 +88,10 @@ export const DEMO_SHOP_HELD_DELIVERY: WithheldDelivery = {
   reason: "demo_shop",
 };
 
+export type StoredDelivery = Exclude<NotificationDelivery, WithheldDelivery>;
+
 /** A withheld send as a row or a log line spells it: `failed`, with the code that says it was on purpose. */
-export function deliveryAsStored(
-  delivery: NotificationDelivery,
-): Exclude<NotificationDelivery, WithheldDelivery> {
+export function deliveryAsStored(delivery: NotificationDelivery): StoredDelivery {
   if (delivery.status !== "withheld") return delivery;
   return {
     status: "failed",

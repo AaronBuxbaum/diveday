@@ -126,6 +126,7 @@ export {
   type NotificationDelivery,
   type NotificationProvider,
   notificationProviderSignal,
+  type StoredDelivery,
   WITHHELD_ERROR_CODES,
   type WithheldDelivery,
 } from "./provider";

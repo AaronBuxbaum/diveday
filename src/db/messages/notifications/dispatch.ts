@@ -17,6 +17,7 @@ import {
   notificationProviderSignal,
   notificationTripTitle,
   notify,
+  type StoredDelivery,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -39,7 +40,6 @@ import {
 import { withShopSender } from "./send";
 
 type FailedDelivery = Extract<NotificationDelivery, { status: "failed" }>;
-type StoredDelivery = ReturnType<typeof deliveryAsStored>;
 
 type RetrySend = {
   claimed: ClaimedRetry;
