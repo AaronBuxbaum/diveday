@@ -226,6 +226,10 @@ async function lockBothTrips(tx: DbExecutor, { shopId, fromTripId, toTripId }: M
   return { source, target };
 }
 
+function wasTurnedAway(booking: BookingRow): boolean {
+  return booking.status === "no_show" && booking.turnedAwayAt !== null;
+}
+
 async function seatStaysPut(
   tx: DbExecutor,
   booking: BookingRow,
@@ -237,7 +241,7 @@ async function seatStaysPut(
   // the desk's money line sends staff here before the boat leaves. It lands booked on
   // the new departure; the turn-away was about the old one and stays on its
   // trail. A plain no-show does not move: that is the day's own record.
-  const turnedAway = booking.status === "no_show" && booking.turnedAwayAt !== null;
+  const turnedAway = wasTurnedAway(booking);
   if (booking.status !== "booked" && !turnedAway) return { ok: false, reason: "not_movable" };
   // Credit-to-new-fare allocation is unsupported; preserve the source payment
   // and all boarding evidence rather than releasing it as part of a move.
@@ -460,7 +464,7 @@ async function moveBookingIn(tx: DbExecutor, input: MoveSeatInput): Promise<Move
       ),
   );
   if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
-  const turnedAway = booking.status === "no_show" && booking.turnedAwayAt !== null;
+  const turnedAway = wasTurnedAway(booking);
   const stays = await seatStaysPut(tx, booking, source, now);
   if (stays) return stays;
   if (!tripTakesSeatFrom(target, "staff") || target.isRehearsal || source.isRehearsal) {

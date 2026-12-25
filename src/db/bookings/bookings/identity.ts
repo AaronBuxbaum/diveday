@@ -15,7 +15,6 @@ import {
   includingRemoved,
   lostItems,
   notificationSendQueue,
-  people,
   peopleWithRemoved,
   trips,
   tripsWithDeleted,
@@ -34,7 +33,7 @@ import {
 } from "@/lib/bookings/held-seat";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { toEmailOrNull } from "@/lib/people/email";
-import { firstRow } from "@/lib/platform/must-exist";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -280,7 +279,6 @@ type SplitRefusal =
   | "medical_hold"
   | "date_of_birth_required"
   | "age_unstated"
-  | "email_in_use"
   | "held_contact_conflict"
   | "departure_closed";
 type Split =
@@ -415,17 +413,6 @@ async function medicalHoldStands(
   return live.some((row) => row.status === "medical_review" && !row.medicalClearedAt);
 }
 
-// An address another live record holds stays with it: the shared inbox is
-// usually exactly that, and `people_shop_email_unique` would refuse it.
-async function emailHeldByAnother(tx: DbExecutor, shopId: string, email: string): Promise<boolean> {
-  const [taken] = await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
-    .limit(1);
-  return taken !== undefined;
-}
-
 async function moveSeatsToPerson(
   tx: DbExecutor,
   input: SplitBookingIdentityInput,
@@ -537,8 +524,6 @@ async function splitHeldSeat(
     if (refused) return { refused };
   }
   if (await medicalHoldStands(tx, input.shopId, seatIds)) return { refused: "medical_hold" };
-  if (email && (await emailHeldByAnother(tx, input.shopId, email)))
-    return { refused: "email_in_use" };
 
   const person = await createPerson(tx, {
     shopId: input.shopId,
@@ -553,8 +538,8 @@ async function splitHeldSeat(
         : { adultAttestedAt: now, adultAttestedByPersonId: input.actorPersonId }),
       // The contact the desk recorded for the person on this seat while
       // it was held is theirs: it goes onto their record.
-      emergencyContactName: heldContact?.name ?? null,
-      emergencyContactPhone: heldContact?.phone ?? null,
+      emergencyContactName: orNull(heldContact?.name),
+      emergencyContactPhone: orNull(heldContact?.phone),
     },
   });
   await moveSeatsToPerson(tx, input, {
@@ -599,8 +584,7 @@ export async function splitBookingIdentity(
       splitHeldSeat(tx, input, { fullName, dateOfBirth, email }),
     );
   } catch (error) {
-    // Two splits racing for the same address: the loser is told it is taken,
-    // the same as if it had lost the read above.
+    // An address another live record holds stays with it: usually the shared inbox.
     if (violatesUniqueIndex(error, "people_shop_email_unique"))
       return { ok: false, reason: "email_in_use" };
     throw error;

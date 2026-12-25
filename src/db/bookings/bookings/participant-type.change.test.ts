@@ -1,5 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { formBuddyTeam } from "@/db/boarding/buddy-teams";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { change, limits } from "@/db/boarding/participant-types.test-support";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
@@ -23,10 +27,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { insertCard } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { diverSignatureFields } from "@/test/waiver-signature";
-import { formBuddyTeam } from "./buddy-teams";
-import { recordRollCall } from "./manifests";
-import { change, limits } from "./participant-types.test-support";
-import { listTripReadiness } from "./readiness";
 
 const ctx = fileScopedShopContext();
 
