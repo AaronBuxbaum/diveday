@@ -137,6 +137,65 @@ describe("listRollCallGaps", () => {
     );
   });
 
+  it("dates the count from the latest mark that still stands, divers and crew together", async () => {
+    const { db, shop } = ctx;
+    const { bookingIds, trip, staffId, say, gaps } = await boat({ endedHoursAgo: 3 });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffId });
+    const [first = "", second = "", undone = ""] = bookingIds;
+    await say(first, "after_dive_1", "boarded");
+    await say(second, "after_dive_1", "boarded");
+    const at = (minutes: number) => new Date(trip.startsAt.getTime() + HOUR + minutes * 60_000);
+    const mark = {
+      shopId: shop.id,
+      tripId: trip.id,
+      recordedByPersonId: staffId,
+      checkpoint: "after_dive_1" as const,
+      source: "live" as const,
+    };
+    await seedRollCallEvidence(db, {
+      ...mark,
+      ...crewSubject(staffId),
+      status: "boarded",
+      occurredAt: at(1.5),
+    });
+    await seedRollCallEvidence(db, {
+      ...mark,
+      bookingId: undone,
+      status: "boarded",
+      occurredAt: at(8),
+    });
+    await seedRollCallEvidence(
+      db,
+      { ...mark, bookingId: undone, status: "cleared", occurredAt: at(9) },
+      { observesPrevious: true },
+    );
+    expect(new Set((await gaps()).map((gap) => gap.latestMarkAt?.getTime()))).toEqual(
+      new Set([at(2).getTime()]),
+    );
+  });
+
+  it("asks after a diver two phones disagree about at the dock", async () => {
+    const { db, shop } = ctx;
+    const { bookingIds, trip, staffId, say, gaps } = await boat({ endedHoursAgo: 3 });
+    const [disputed = "", ...others] = bookingIds;
+    for (const id of others)
+      for (const checkpoint of ["after_dive_1", "after_dive_2"] as const)
+        await say(id, checkpoint, "boarded");
+    await seedRollCallEvidence(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      bookingId: disputed,
+      recordedByPersonId: staffId,
+      status: "not_boarded",
+      checkpoint: "departure",
+      source: "live",
+      occurredAt: new Date(trip.startsAt.getTime() + 120_000),
+    });
+    expect(await gaps()).toMatchObject([
+      { reason: "departure_uncounted", diveNumber: 0, uncounted: 1, total: 3 },
+    ]);
+  });
+
   it("raises nothing once everyone is counted back after every dive", async () => {
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
     for (const id of bookingIds) await say(id, "after_dive_1", "boarded");

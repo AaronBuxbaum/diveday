@@ -124,7 +124,7 @@ function recordReload(
   const { pending } = counters.current;
   if (!navigator.onLine) setMessage(envelope ? copy.offlineWithSavedCopy : copy.offlineNoSavedCopy);
   if (pending > 0) setMessage((current) => (current === copy.reconcileCaughtUp ? "" : current));
-  if (envelope && navigator.onLine && (externalSync || (before > 0 && pending === 0))) refresh();
+  if (envelope && navigator.onLine && (externalSync || before > pending)) refresh();
 }
 
 function useSavedAndCounters(
@@ -230,7 +230,6 @@ export function useOfflineManifestSync(
   const reconcileQueued = useRef(false);
 
   const reconcile = useCallback(async () => {
-    if (!navigator.onLine) return;
     if (reconcileInFlight.current) {
       reconcileQueued.current = true;
       return reconcileInFlight.current;

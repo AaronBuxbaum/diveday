@@ -375,6 +375,7 @@ export async function sendStaleRollCallAlerts(
   }
   // Ids and counts only.
   log("roll_call_alert.pass", "info", summary);
-  if (failures.length !== 0) throw failures[0];
+  const [firstFailure] = failures;
+  if (failures.length !== 0) throw firstFailure;
   return summary;
 }

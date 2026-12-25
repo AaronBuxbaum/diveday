@@ -345,13 +345,11 @@ export async function listRollCallGaps(
 }
 
 function latestEventAt(standings: readonly GapStanding[], day: number, checkpoint: string) {
-  let latest: Date | null = null;
-  for (const standing of standings) {
-    for (const mark of standing.get(day)?.values() ?? []) {
-      if (mark.checkpoint !== checkpoint || mark.status === "cleared") continue;
-      if (!latest || mark.occurredAt > latest) latest = mark.occurredAt;
-    }
-  }
+  const [latest = null] = standings
+    .flatMap((standing) => [...(standing.get(day)?.values() ?? [])])
+    .filter((mark) => mark.checkpoint === checkpoint && mark.status !== "cleared")
+    .map((mark) => mark.occurredAt)
+    .sort((one, other) => other.getTime() - one.getTime());
   return latest;
 }
 

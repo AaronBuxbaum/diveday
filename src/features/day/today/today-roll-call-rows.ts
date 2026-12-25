@@ -205,15 +205,14 @@ export function pushBoatClashRows(actions: TodayAction[], ctx: TodayRowsContext)
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { departures, boatClashes } = ctx.wave.crewClashState;
   const ordered = inClockOrder(departures, ctx);
-  const position = ordered.map((trip) => trip.id);
+  const earlier = new Set<string>();
   for (const trip of ordered) {
-    const standing: BoatClash[] = (boatClashes.get(trip.id) ?? []).filter((clash) => {
-      const partnerSaysIt =
-        position.includes(clash.otherTripId) &&
-        boatClashes.get(clash.otherTripId)?.some((other) => other.otherTripId === trip.id);
-      if (!partnerSaysIt) return true;
-      return position.indexOf(trip.id) < position.indexOf(clash.otherTripId);
-    });
+    const standing: BoatClash[] = (boatClashes.get(trip.id) ?? []).filter(
+      ({ otherTripId }) =>
+        !earlier.has(otherTripId) ||
+        !boatClashes.get(otherTripId)?.some((other) => other.otherTripId === trip.id),
+    );
+    earlier.add(trip.id);
     if (standing.length === 0) continue;
     const when = at(trip.startsAt, timeZone, locale);
     actions.push({
