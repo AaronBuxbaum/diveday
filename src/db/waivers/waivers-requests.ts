@@ -281,9 +281,9 @@ async function lockReleaseHolder(
   | IssueWaiverRefusal
   | { ok: true; personId: string; booking: ReleaseSeat | null; dateOfBirth: string | null }
 > {
-  const candidate = input.bookingId
-    ? ((await releaseSeat(tx, input.shopId, input.bookingId).limit(1))[0] ?? null)
-    : null;
+  const [candidate = null] = input.bookingId
+    ? await releaseSeat(tx, input.shopId, input.bookingId)
+    : [];
   if (input.bookingId && !candidate) return { ok: false, reason: "booking_not_found" };
   const personId = candidate?.personId ?? input.personId;
   if (!personId) return { ok: false, reason: "person_not_found" };
