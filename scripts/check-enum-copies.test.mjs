@@ -28,6 +28,21 @@ describe("check-enum-copies", () => {
     expect(result.stderr).toContain("src/app/actions.ts:1, src/lib/modes.ts:1");
   });
 
+  it("refuses a second list under the enum's name, which would hide a copy", () => {
+    const result = run({
+      ...schema,
+      "src/lib/other.ts": 'const DIVE_MODES = ["boat", "shore"] as const;\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("dive_mode: two different lists are named DIVE_MODES");
+  });
+
+  it("refuses a schema with no enum in it", () => {
+    const result = run({ "src/db/schema/trips.ts": "export const none = 1;\n" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("no pgEnum found");
+  });
+
   it("refuses an enum whose list it cannot read", () => {
     const result = run({
       "src/db/schema/trips.ts": 'export const diveMode = pgEnum("dive_mode", modes());\n',

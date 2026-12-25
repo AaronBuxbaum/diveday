@@ -40,7 +40,7 @@ function read(file, source, found) {
         value = value.expression;
       }
       const words = wordsOf(value);
-      if (words) found.constants.set(id.name, words);
+      if (words) found.constants.set(id.name, [...(found.constants.get(id.name) ?? []), words]);
     },
     ArrayExpression(node) {
       const words = wordsOf(node);
@@ -63,11 +63,17 @@ async function main() {
   const problems = [];
   const reported = new Set();
   for (const { name, list } of found.enums) {
-    const words = wordsOf(list) ?? found.constants.get(list.name);
+    const typed = wordsOf(list);
+    const lists = typed ? [typed] : (found.constants.get(list.name) ?? []);
+    const [words] = lists;
     if (!words) {
       problems.push(
         `${name}: its values are not a list this guard can read. Name an array of strings.`,
       );
+      continue;
+    }
+    if (new Set(lists.map(keyOf)).size > 1) {
+      problems.push(`${name}: two different lists are named ${list.name}. Rename one.`);
       continue;
     }
     const key = keyOf(words);
@@ -85,7 +91,9 @@ async function main() {
     console.error(`enum-copies:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(`enum-copies: ${found.enums.length} database enums, each typed once`);
+  console.log(
+    `enum-copies: no list of three or more values is typed twice, over ${found.enums.length} database enums`,
+  );
 }
 
 await main();

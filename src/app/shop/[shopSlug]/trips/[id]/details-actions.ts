@@ -1,5 +1,11 @@
 "use server";
 
+/**
+ * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
+ * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
+ * `terms-actions.ts` and `print-actions.ts`.
+ */
+
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
@@ -26,11 +32,6 @@ import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
 import { minorToMajor } from "@/lib/money/money";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { deleteStoredImage, storeArrivalImage } from "@/lib/platform/storage";
-/**
- * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
- * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
- * `terms-actions.ts` and `print-actions.ts`.
- */
 import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";

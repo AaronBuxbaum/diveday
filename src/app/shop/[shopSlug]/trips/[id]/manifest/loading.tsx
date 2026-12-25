@@ -23,8 +23,6 @@ import { TRIP_STAGES } from "@/lib/trips/trip-stages";
  * a full-width 48px bar for the switch and a 144px count panel, and the roll
  * call arrived about 174px below the grey list it replaced (K-263).
  */
-/** The five stage taps (`StageStrip`). */
-
 export default function ManifestLoading() {
   return (
     <Pending>
