@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { cards } from "@/db/schema";
+import { bookings, cards } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -140,6 +140,33 @@ describe("trip readiness (in-memory PGlite)", () => {
     const { db, rosterEntry } = await readinessContext();
     const other = "00000000-0000-4000-8000-000000000000";
     expect(await getBookingReadinessDetail(db, other, rosterEntry.booking.id)).toBeNull();
+  });
+
+  it("still names what a cancelled booking's departure asks, and clears nothing", async () => {
+    const { db, shop, reef, rosterEntry } = await readinessContext();
+    await upsertTripRequirements(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      requiresWaiver: false,
+      minimumCertificationLevel: "rescue",
+      requiredSpecialties: [],
+      requiresNitrox: false,
+      requiresPayment: false,
+    });
+    await db
+      .update(bookings)
+      .set({ status: "cancelled" })
+      .where(and(eq(bookings.shopId, shop.id), eq(bookings.id, rosterEntry.booking.id)));
+    const detail = await getBookingReadinessDetail(db, shop.id, rosterEntry.booking.id);
+    expect(detail).toMatchObject({
+      trip: { id: reef.id },
+      requirement: { minimumCertificationLevel: "rescue" },
+      siteRequirement: null,
+      statedFree: false,
+      trainingNoCardAsked: false,
+      paidOnlyExtras: false,
+      readiness: { status: "blocked", blockers: [{ code: "readiness_unavailable" }] },
+    });
   });
 
   it("fails closed to null for an unknown booking id", async () => {

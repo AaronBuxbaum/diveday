@@ -216,24 +216,30 @@ export async function getBookingReadinessDetail(
 
   const readinessRows = await listTripReadiness(db, shopId, row.tripId);
   const match = readinessRows.find((entry) => entry.booking.id === bookingId);
-  // A cancelled booking still resolves (so the page can say so plainly) but the
-  // readiness engine only knows non-cancelled roster rows; fail closed if it's
-  // gone from the roster for any other reason.
-  const readiness = match?.readiness ?? unavailableReadiness();
-  const requirement = match?.requirement ?? (await getTripRequirements(db, shopId, row.tripId));
-
-  return {
+  const departure = {
     shop: { name: row.shopName, timezone: row.timezone },
     trip: { id: row.tripId, title: row.tripTitle, startsAt: row.startsAt, endsAt: row.endsAt },
-    requirement,
-    // Null on the fallback path above: a booking the roster no longer knows has
-    // already fallen through to `unavailableReadiness()`, so there is no gate
-    // to state either way.
-    siteRequirement: match?.siteRequirement ?? null,
-    statedFree: match?.statedFree ?? false,
-    trainingNoCardAsked: match?.trainingNoCardAsked ?? false,
-    paidOnlyExtras: match?.paidOnlyExtras ?? false, // mutation-ok: a seat with no payment already owes
-    readiness,
+  };
+  // A cancelled booking is off the roster but still resolves, so the page can say so plainly. Fail closed.
+  if (!match) {
+    return {
+      ...departure,
+      requirement: await getTripRequirements(db, shopId, row.tripId),
+      siteRequirement: null,
+      statedFree: false,
+      trainingNoCardAsked: false,
+      paidOnlyExtras: false,
+      readiness: unavailableReadiness(),
+    };
+  }
+  return {
+    ...departure,
+    requirement: match.requirement,
+    siteRequirement: match.siteRequirement,
+    statedFree: match.statedFree,
+    trainingNoCardAsked: match.trainingNoCardAsked,
+    paidOnlyExtras: match.paidOnlyExtras,
+    readiness: match.readiness,
   };
 }
 
