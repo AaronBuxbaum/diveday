@@ -348,7 +348,9 @@ describe("who still needs counting", () => {
     current.crewWithKeys[0] = { ...current.crewWithKeys[0], id: "", key: "" };
     deck(current);
     fireEvent.click(screen.getAllByRole("button", { name: "Needs attention" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Dana Divemaster" }));
+    openPastTheHold(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Dana Divemaster" }));
+    });
     expect(screen.getByRole("button", { name: "Record Dana Divemaster aboard" })).toBeDisabled();
   });
 
