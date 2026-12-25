@@ -332,7 +332,23 @@ describe("medicalHoldAfterDive", () => {
   });
 });
 
+describe("rollCallCheckpoints outside the plannable range", () => {
+  it.each([
+    [0, 1],
+    [6, 5],
+    [9, 5],
+  ])("reads %i planned dives as %i", (planned, counted) => {
+    expect(rollCallCheckpoints(planned)).toEqual(rollCallCheckpoints(counted));
+    expect(rollCallCheckpoints(planned)).toHaveLength(counted + 1);
+  });
+});
+
 describe("rollCallCheckpointOrdinal", () => {
+  it("puts the dock at 0, dive N at N and an unreadable dive after every real one", () => {
+    expect(rollCallCheckpoints(5).map(rollCallCheckpointOrdinal)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(rollCallCheckpointOrdinal(`after_dive_${Number.NaN}`)).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it("orders the dock before every dive, and dives by number", () => {
     expect(
       (["after_dive_2", "departure", "after_dive_1"] as const)
