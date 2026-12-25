@@ -521,7 +521,7 @@ describe("moveSeat (the consequence path)", () => {
         bookingId: seat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(moved.ok).toBe(true);
     expect(email.sent.filter((item) => item.kind === "fly_safe_correction")).toMatchObject([
@@ -546,7 +546,7 @@ describe("moveSeat (the consequence path)", () => {
       bookingId: seat.bookingId,
       actorPersonId: owner.person.id,
     };
-    expect(await moveSeat(db, input, { emailProvider: email.provider, appOrigin: null })).toEqual({
+    expect(await moveSeat(db, input, { emailProvider: email.provider })).toEqual({
       ok: false,
       reason: "target_unavailable",
     });
@@ -573,7 +573,7 @@ describe("moveSeat (the consequence path)", () => {
         bookingId: seat.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(moved.ok).toBe(true);
     expect(

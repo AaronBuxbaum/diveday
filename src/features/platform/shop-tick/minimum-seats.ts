@@ -54,19 +54,6 @@ export async function sweepMinimumSeats(
       else if (outcome.status !== "unpaid") summary.refundsOwed += 1;
     }
     const recipients = await listMinimumNotMetRecipients(db, departure.shopId, departure.tripId);
-    if (!origin) {
-      // No public origin: every seat is recorded untold.
-      for (const recipient of recipients) {
-        await recordNotificationDelivery(db, {
-          shopId: departure.shopId,
-          bookingId: recipient.bookingId,
-          kind: "trip_minimum_not_met",
-          delivery: { status: "not_configured" },
-        });
-        summary.unreachable += 1;
-      }
-      continue;
-    }
     const scheduleUrl = new URL(publicSchedulePath(departure.shopSlug), `${origin}/`).toString();
     // Email is not read before the drive to the dock, so a phone is texted too.
     const text = await departureCallTexter(

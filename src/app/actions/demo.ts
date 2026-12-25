@@ -142,7 +142,7 @@ export const enterDemoAction = definePublicAction({
   input: demoEntryForm,
   limits: [{ bucket: "demo-create", config: RATE_LIMITS.demoCreate, per: "address" }],
   limited: demoUnavailable,
-  run: async ({ role, source, landing }) => {
+  run: async ({ role: persona, source, landing }) => {
     // E2E servers use synthetic data and pipe stderr into CI. Phase labels and
     // durations contain no shop, account, request or person identifiers.
     const timing = createDemoEntryTiming(runtimeMode().e2eHarness);
@@ -172,7 +172,7 @@ export const enterDemoAction = definePublicAction({
     // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox nor a
     // prospect for the funnel.
     const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
-    if (!quiet) after(() => announceDemoEntry({ slug, role, source }));
+    if (!quiet) after(() => announceDemoEntry({ slug, role: persona, source }));
 
     const shop = await getShopBySlug(db, slug);
     if (shop) {
@@ -182,16 +182,16 @@ export const enterDemoAction = definePublicAction({
     timing?.mark("entry.shop-and-seat");
     // The diver pick previews the customer view — the public schedule needs no
     // sign-in at all, so it skips straight there instead of minting a session.
-    if (role === "diver") {
+    if (persona === "diver") {
       return go(publicSchedulePath(slug));
     }
 
     let targetEmail = ownerEmail;
-    if (role !== "owner") {
+    if (isOneOf(["instructor", "divemaster", "captain"], persona)) {
       // Every minted demo seeds exactly one instructor, divemaster, and captain
       // (src/db/seed/index.ts), so this always resolves in practice; the owner
       // fallback just means a picker click can never dead-end even if that changes.
-      targetEmail = (shop ? await demoRoleEmail(db, shop.id, role) : null) ?? ownerEmail;
+      targetEmail = (shop ? await demoRoleEmail(db, shop.id, persona) : null) ?? ownerEmail;
     }
 
     let pendingSignIn = false;
@@ -208,7 +208,7 @@ export const enterDemoAction = definePublicAction({
     }
     timing?.mark("entry.sign-in");
     if (pendingSignIn) return go("/sign-in?error=two-factor");
-    return go(demoLandingPath(slug, role, landing));
+    return go(demoLandingPath(slug, persona, landing));
   },
 });
 
@@ -304,19 +304,19 @@ export const switchDemoRoleAction = defineTokenAnswer({
     limits: [{ bucket: "demo-switch", config: RATE_LIMITS.demoSwitch, per: "address" }],
     limited: () => leave(go("/")),
   }),
-  run: ([role, shopSlug, start]) => switchDemoRole(role, shopSlug, start),
+  run: ([persona, shopSlug, start]) => switchDemoRole(persona, shopSlug, start),
 });
 
-async function switchDemoRole(role: string, shopSlug: string, start?: string): Promise<void> {
+async function switchDemoRole(persona: string, shopSlug: string, start?: string): Promise<void> {
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
   if (!shop?.isDemo) redirect("/");
 
   // A role this app has never heard of is the same non-event as a role nobody in this shop holds:
   // back to the shop, no query, no error page.
-  if (!SWITCHABLE_DEMO_ROLES.has(role)) redirect(`/shop/${shopSlug}`);
+  if (!SWITCHABLE_DEMO_ROLES.has(persona)) redirect(`/shop/${shopSlug}`);
 
-  if (role === "diver") {
+  if (persona === "diver") {
     const session = await auth();
     // Only a browser already in this shop leaves with a seat in it; a stranger
     // previewing the diver view is still welcome to, without one.
@@ -343,7 +343,9 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
     // Look the target person up by their role *within this shop* rather than by
     // hardcoded seed emails, so role-switching works on any seeded demo tenant
     // (not just Blue Mantis). owner/manager both resolve to the shop's owner.
-    const lookupRole = isOneOf(["instructor", "divemaster", "captain"], role) ? role : "owner";
+    const lookupRole = isOneOf(["instructor", "divemaster", "captain"], persona)
+      ? persona
+      : "owner";
     const targetEmail = await demoRoleEmail(db, shop.id, lookupRole);
 
     if (!targetEmail) {
@@ -371,14 +373,14 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
     }
     if (pendingSignIn) redirect("/sign-in?error=two-factor");
     const destination = demoStartFrom(start);
-    if (destination?.role === role) {
+    if (destination?.role === persona) {
       const tripId = await demoStartDeparture(
         db,
         shop.id,
-        role === "captain" ? targetEmail : undefined,
+        persona === "captain" ? targetEmail : undefined,
       );
       if (tripId)
-        redirect(`/shop/${shopSlug}/trips/${tripId}${role === "captain" ? "/manifest" : ""}`);
+        redirect(`/shop/${shopSlug}/trips/${tripId}${persona === "captain" ? "/manifest" : ""}`);
       redirect(demoLandingPath(shopSlug, destination.role, destination.landing));
     }
     redirect(`/shop/${shopSlug}`);

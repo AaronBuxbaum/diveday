@@ -163,7 +163,6 @@ async function sendContactEmailConfirmation(shop: {
   timezone: string;
 }): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   // Per shop and per recipient: the form takes any address and a demo owner login is one click
   // away, so without these a resend loop is a branded-mail relay to a victim's inbox.
   const [byShop, byRecipient] = await Promise.all([

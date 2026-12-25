@@ -25,7 +25,7 @@ export const issueCourseFormQrAction = defineAnswer({
     { tripId, bookingId },
   ): Promise<{ ok: true; qr: string } | { ok: false }> => {
     const origin = publicAppUrl();
-    if (!origin || !uuidParam(tripId) || !uuidParam(bookingId)) return { ok: false };
+    if (!uuidParam(tripId) || !uuidParam(bookingId)) return { ok: false };
     const issued = await issueCounterCourseForms(db, { shopId, tripId, bookingId });
     if (!issued) return { ok: false };
     const url = new URL(courseFormsLinkPath(issued.token), `${origin}/`).toString();

@@ -50,7 +50,7 @@ export const payFromReady = defineTokenAction({
     const live = ctx.data.kind === "live" ? ctx.data : null;
     const customerEmail = live?.diver.email;
     const paysBalance = live !== null && live.payableBalanceCents !== null;
-    if (!(live?.canPay || paysBalance) || !origin || !customerEmail) {
+    if (!(live?.canPay || paysBalance) || !customerEmail) {
       return go(`${base(token)}?error=pay`);
     }
     const returnBase = `${origin}${base(token)}`;
@@ -214,7 +214,7 @@ export const payForPartySeatFromReady = defineTokenAction({
     const { seatBookingId } = readForm(partySeatPayForm, formData);
     const customerEmail =
       ctx.data.kind === "live" && ctx.data.canPayPartySeats ? ctx.data.diver.email : null;
-    if (!origin || !customerEmail || typeof seatBookingId !== "string") {
+    if (!customerEmail || typeof seatBookingId !== "string") {
       return go(`${base(token)}?error=seat-pay`);
     }
     const returnBase = `${origin}${base(token)}`;

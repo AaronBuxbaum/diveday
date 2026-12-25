@@ -65,11 +65,11 @@ export type SmsReminderWork = {
  * in one insert per shop for exactly the reminders that earn their send and
  * have a channel to carry it: the send loop
  * used to mint one capability per reminder, three statements each, between
- * its sends. Empty with no public origin configured.
+ * its sends.
  */
 export async function mintReminderLinks(
   db: AppDb,
-  origin: string | null,
+  origin: string,
   seats: ReadonlyArray<{
     row: {
       shop: { id: string };
@@ -83,7 +83,6 @@ export async function mintReminderLinks(
 ): Promise<ReminderLinks> {
   const links = new Map<string, ReminderLink>();
   const suppressed = new Set<string>();
-  if (!origin) return new ReminderLinks(links);
   // A phone-only diver on the STOP list, at a shop with no WhatsApp of its own,
   // is refused by the SMS wrapper: no link is minted for a text that cannot go
   //. One read for the pass.

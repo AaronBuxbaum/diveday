@@ -37,7 +37,6 @@ describe("a moved departure's superseded reminder", () => {
         emailProvider: fakeEmail().provider,
         smsProvider: fakeSms().provider,
         whatsAppProviders: new Map(),
-        appOrigin: null,
       });
 
     const nightBefore = new Date(reef.startsAt.getTime() - 20 * HOUR);
@@ -101,7 +100,6 @@ describe("a moved departure's superseded reminder", () => {
         emailProvider: emails.provider,
         smsProvider: fakeSms().provider,
         whatsAppProviders: new Map(),
-        appOrigin: null,
       });
 
     await send(new Date(from.startsAt.getTime() - 20 * HOUR));

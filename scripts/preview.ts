@@ -205,7 +205,7 @@ async function list(): Promise<number> {
     console.log("No previews yet.");
     return 0;
   }
-  const origin = publicAppUrl() ?? "";
+  const origin = publicAppUrl();
   const now = Date.now();
   for (const row of rows) {
     const state = row.expiresAt.getTime() > now ? `open until ${when(row.expiresAt)}` : "ended";
@@ -269,10 +269,6 @@ async function build(site: string | null, flags: Flags): Promise<Built> {
     return { ok: false, code: 2 };
   }
   const origin = publicAppUrl();
-  if (!origin) {
-    console.error("APP_HOST is not set, so there is no address to build the link on.");
-    return { ok: false, code: 1 };
-  }
   const preview = await issuePreview(await getDb(), parsed.input);
   const { input } = parsed;
   console.log(`Built a preview for ${input.name}.`);

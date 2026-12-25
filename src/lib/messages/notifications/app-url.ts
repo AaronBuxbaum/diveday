@@ -13,27 +13,28 @@
  * silently mis-linking.
  */
 
-import { configuredValue } from "@/lib/platform/configured";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * DiveDay's own public origin. Compiled in rather than deployed as
  * configuration -- see `src/lib/platform/configured.ts` for why, and note that this is
- * the value a *missing* `APP_HOST` now resolves to, where it used to leave
- * every bearer-token link relative. `APP_HOST` still overrides it, which is
- * what a fork, a staging deploy, or the e2e build uses.
+ * the value a missing or blank `APP_HOST` resolves to. `APP_HOST` overrides it,
+ * which is what a fork, a staging deploy, or the e2e build uses.
  */
 export const APP_ORIGIN = "https://www.dive.day";
 
 /** The configured origin before validation: the override, or DiveDay's own. */
-export function appHost(env: Environment = liveEnvironment()): string | undefined {
-  return configuredValue(env.APP_HOST, APP_ORIGIN);
+function appHost(env: Environment): string {
+  return env.APP_HOST?.trim() || APP_ORIGIN;
 }
 
 /** A server-only canonical origin for bearer-token links; never derive this from a request header. */
-export function publicAppUrl(env: Environment = liveEnvironment()): string | null {
+export function publicAppUrl(env: Environment = liveEnvironment()): string {
   const result = checkPublicHost(appHost(env), env.NODE_ENV === "production");
-  return result.status === "valid" ? result.origin : null;
+  if (result.status === "valid") return result.origin;
+  throw new Error(
+    `Invalid APP_HOST configuration (${result.reason}): use a bare https:// origin with no path, query or credentials, got "${result.value}".`,
+  );
 }
 
 export type PublicHostProblem =
@@ -44,7 +45,6 @@ export type PublicHostProblem =
   | "has_query";
 
 export type PublicHostCheck =
-  | { status: "unset" }
   | { status: "valid"; origin: string }
   | { status: "invalid"; reason: PublicHostProblem; value: string };
 
@@ -59,13 +59,8 @@ function isLoopbackHostname(hostname: string): boolean {
  * Production requires a bare HTTPS origin; a loopback origin is only permitted
  * outside production, so a real deploy can never point at localhost.
  */
-export function checkPublicHost(
-  rawValue: string | undefined,
-  productionRuntime: boolean,
-): PublicHostCheck {
-  const trimmed = rawValue?.trim();
-  if (!trimmed) return { status: "unset" };
-
+export function checkPublicHost(rawValue: string, productionRuntime: boolean): PublicHostCheck {
+  const trimmed = rawValue.trim();
   let parsed: URL;
   try {
     parsed = new URL(trimmed);

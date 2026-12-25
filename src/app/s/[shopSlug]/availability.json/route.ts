@@ -17,7 +17,7 @@ import { nowDate } from "@/lib/time/clock";
  */
 export const GET = publicRoute({
   openBecause: "the open seats on the public schedule, for a reader that is not a person",
-  run: async (request: NextRequest, { params }: { params: Promise<{ shopSlug: string }> }) => {
+  run: async (_request: NextRequest, { params }: { params: Promise<{ shopSlug: string }> }) => {
     const { shopSlug } = await params;
     const db = await getDb();
     const shop = await getShopBySlug(db, shopSlug);
@@ -26,7 +26,7 @@ export const GET = publicRoute({
     }
     const now = nowDate();
     const trips = await publicAvailabilityTrips(db, shop, now);
-    const origin = publicAppUrl() ?? new URL(request.url).origin;
+    const origin = publicAppUrl();
     return NextResponse.json(availabilityDocument(shop, trips, origin, now), {
       headers: {
         "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300",

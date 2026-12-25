@@ -37,6 +37,8 @@ export const CREWING_ROLES: readonly Role[] = [
 
 export const STAFF_ROLES: readonly Role[] = [...CREWING_ROLES, "desk"];
 
+export const SHOP_OWNER: Role = "owner";
+
 export function mayCrew(roles: readonly string[]): boolean {
   return CREWING_ROLES.some((role) => roles.includes(role));
 }
@@ -109,6 +111,15 @@ export const PERMISSIONS = {
   overrideCertBlock: TRIP_DEFINERS,
   // ADR 20260724-gear-fit-fallback
   overrideGearRequest: ["owner", "manager", "instructor", "divemaster"],
+  grantTripCredit: OWNER_OR_MANAGER,
+  followEveryCoursePulse: OWNER_OR_MANAGER,
+  followTaughtCoursePulse: ["instructor"],
+  recordDrysuitExperience: ["owner", "manager", "instructor", "assistant_instructor", "divemaster"],
+  clearAnyDrysuitExperience: OWNER_OR_MANAGER,
+  decideIncidentRecord: OWNER,
+  subscribeShopCalendar: OWNER_OR_MANAGER,
+  demoMagicSignIn: OWNER,
+  seeWholeToday: OWNER_OR_MANAGER,
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -117,6 +128,19 @@ export type PermissionList = readonly [Permission, ...Permission[]];
 export function can(roles: readonly Role[] | null | undefined, permission: Permission): boolean {
   const holders: readonly Role[] = PERMISSIONS[permission];
   return (roles ?? []).some((role) => holders.includes(role));
+}
+
+export const AUDIENCES = {
+  seatSold: OWNER_OR_MANAGER,
+  afterHoursPing: OWNER_OR_MANAGER,
+  weeklyDigest: OWNER,
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Audience = keyof typeof AUDIENCES;
+
+export function isAmong(roles: readonly Role[], audience: Audience): boolean {
+  const told: readonly Role[] = AUDIENCES[audience];
+  return roles.some((role) => told.includes(role));
 }
 
 /**

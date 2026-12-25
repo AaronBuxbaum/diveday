@@ -105,9 +105,10 @@ describe("a dive package bought as a gift (issue 4629)", () => {
 
   const sweep = (db: Parameters<typeof sendDuePackageGifts>[0], now: Date) => {
     const email = fakeEmail();
-    return sendDuePackageGifts(db, { now, emailProvider: email.provider, appOrigin: null }).then(
-      (summary) => ({ summary, sent: email.sent }),
-    );
+    return sendDuePackageGifts(db, { now, emailProvider: email.provider }).then((summary) => ({
+      summary,
+      sent: email.sent,
+    }));
   };
 
   it("grants the dives to the recipient's email when paid, and the buyer keeps the order", async () => {

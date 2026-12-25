@@ -1,4 +1,4 @@
-import { connection, type NextRequest, NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { diveSpecialty } from "@/db/schema";
 import { listShopsForSitemap } from "@/db/shop-setup/shops";
@@ -13,9 +13,9 @@ import { publicAppUrl } from "@/lib/messages/notifications";
  */
 export const GET = publicRoute({
   openBecause: "an agent reads it first, and it lists only shops that chose to be found",
-  run: async (request: NextRequest) => {
+  run: async () => {
     await connection();
-    const origin = publicAppUrl() ?? new URL(request.url).origin;
+    const origin = publicAppUrl();
     const shops = await listShopsForSitemap(await getDb());
     return new NextResponse(
       renderLlmsTxt({ origin, shops, specialtyCodes: diveSpecialty.enumValues }),

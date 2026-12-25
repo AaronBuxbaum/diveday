@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { SHOP_OWNER, STAFF_ROLES } from "@/lib/accounts/authz";
 import type { DrillKind } from "@/lib/safety/safety-drills";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -41,7 +41,7 @@ export async function seedSafetyDrills(db: DbExecutor, shopId: string) {
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
-  const recorder = staff.find((member) => member.role === "owner")?.id;
+  const recorder = staff.find((member) => member.role === SHOP_OWNER)?.id;
   if (!recorder) return;
   const participants = [...new Set(staff.map((member) => member.id))];
   const today = calendarDateInTimezone(nowDate(), shop.timezone);

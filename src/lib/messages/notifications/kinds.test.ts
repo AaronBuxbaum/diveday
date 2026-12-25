@@ -242,6 +242,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       to: "dana@shop.invalid",
       locale: "en-US",
       ownerName: "Dana Reyes",
+      forgotPasswordUrl: "https://dive.day/forgot-password",
       changedAt: new Date("2026-09-04T00:00:00Z"),
     };
     expect(notificationSubjectEmail(passwordChanged)).toBeNull();

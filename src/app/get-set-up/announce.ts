@@ -59,14 +59,12 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
 }
 
 /**
- * The request's setup link, or null when there is no public origin to build it on or the mint
- * failed.
+ * The request's setup link, or null when the mint failed.
  */
 async function mintSetupLink(
   request: SetupRequest,
 ): Promise<{ url: string; expiresAt: Date } | null> {
   const origin = publicAppUrl();
-  if (!origin) return null;
   try {
     const issued = await issueSetupLink(await getDb(), { setupRequestId: request.id });
     return {

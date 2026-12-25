@@ -49,7 +49,7 @@ import {
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   cacheLife("hours");
-  const origin = publicAppUrl() ?? "http://localhost:3000";
+  const origin = publicAppUrl();
   const entries: Array<{ path: string; priority: number }> = [
     { path: "/", priority: 1 },
     { path: "/product", priority: 0.9 },

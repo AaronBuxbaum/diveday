@@ -3,7 +3,7 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
-import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/messages/notifications";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { getBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome } from "@/db/money/refunds";
 import type { Booking } from "@/db/schema/index";
@@ -94,7 +94,7 @@ type BookingCancelledNoticeInput = {
 
 type BookingCancelledNoticeOptions = {
   provider?: NotificationProvider;
-  origin?: string | null;
+  origin?: string;
   now?: Date;
 };
 
@@ -179,16 +179,7 @@ async function sendNotice(
         .limit(1);
       if (row?.booking.status !== "cancelled") return "not_sent" as const;
       if (!row.person.email) return "no_address" as const;
-      const origin = options.origin === undefined ? publicAppUrl() : options.origin;
-      if (!origin) {
-        await recordNotificationDelivery(tx, {
-          shopId: input.shopId,
-          bookingId: input.bookingId,
-          kind: "booking_cancelled",
-          delivery: { status: "not_configured" },
-        });
-        return "not_sent" as const;
-      }
+      const origin = options.origin ?? publicAppUrl();
       const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
       const delivery = await sendAndRecordNotification(
         tx,

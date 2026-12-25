@@ -10,12 +10,7 @@ import { nowDate } from "@/lib/time/clock";
 /** Caller owns the read/write transaction. Account lock serializes mint with consume/removal. */
 export async function mintDemoLink(db: Pick<PoolClient, "query">, slug: string) {
   const origin = publicAppUrl();
-  if (
-    !origin ||
-    !demoBypassEnabled() ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
-    slug.length > 150
-  )
+  if (!demoBypassEnabled() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 150)
     return null;
   const result = await db.query<{ id: string; email: string }>(
     `select a.id, a.email from user_accounts a join people p on p.id = a.person_id

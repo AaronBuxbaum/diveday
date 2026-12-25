@@ -15,7 +15,7 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { can, isStaff, type Role } from "@/lib/accounts/authz";
 import type { CapabilityPurpose } from "@/lib/accounts/capabilities";
 import { nowDate } from "@/lib/time/clock";
 
@@ -48,12 +48,12 @@ export type IssuedFeed = { token: string; scope: FeedScope };
  * feed is effectively a rolling export of the operation, so it gets the
  * narrower gate.
  */
-const SCOPE_ROLES: Record<FeedScope, readonly string[]> = {
-  assignments: STAFF_ROLES,
-  shop_trips: ["owner", "manager"],
+const MAY_SUBSCRIBE: Record<FeedScope, (roles: readonly Role[]) => boolean> = {
+  assignments: isStaff,
+  shop_trips: (roles) => can(roles, "subscribeShopCalendar"),
 };
 
-async function rolesFor(db: DbExecutor, shopId: string, personId: string): Promise<string[]> {
+async function rolesFor(db: DbExecutor, shopId: string, personId: string): Promise<Role[]> {
   const rows = await db
     .select({ role: personRoles.role })
     .from(personRoles)
@@ -111,8 +111,7 @@ export async function issueCalendarFeed(
     if (!locked) return null;
 
     const roles = await rolesFor(tx, input.shopId, input.personId);
-    const permitted = SCOPE_ROLES[input.scope];
-    if (!roles.some((role) => permitted.includes(role))) return null;
+    if (!MAY_SUBSCRIBE[input.scope](roles)) return null;
 
     // The purpose supersedes per person: the mint revokes this person's live
     // feed of this scope before it inserts the new one.
@@ -182,7 +181,7 @@ export async function verifyCalendarFeed(
   if (row.accountStatus === "disabled") return null;
 
   const roles = await rolesFor(db, feed.shopId, feed.subjectId);
-  if (!roles.some((role) => SCOPE_ROLES[scope].includes(role))) return null;
+  if (!MAY_SUBSCRIBE[scope](roles)) return null;
 
   return {
     feedId: feed.id,

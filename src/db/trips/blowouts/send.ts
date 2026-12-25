@@ -244,11 +244,8 @@ export async function sendPendingBlowoutMessages(
 
   const [shop] = await db.select().from(shops).where(eq(shops.id, input.shopId)).limit(1);
   const origin = publicAppUrl();
-  if (!shop || !origin) {
-    // No shop row (impossible in practice) or no public origin to build
-    // booking links from: nothing can be sent, and marking rows failed would
-    // hide that this is a configuration problem, not a delivery one. Leave
-    // everything pending for a resume once APP_HOST is set.
+  if (!shop) {
+    // No shop row, impossible in practice: everything stays pending.
     summary.failed = pending.length;
     return summary;
   }

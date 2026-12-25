@@ -173,16 +173,6 @@ describe("booking handoff", () => {
         now: NOW,
       }),
     ).toBe("skipped");
-    expect(
-      await offerBookingHandoffByEmail(db, {
-        shopId: shop.id,
-        tripId: nextTrip.id,
-        email: "yara@example.com",
-        origin: null,
-        requestLocale: "en-US",
-        now: NOW,
-      }),
-    ).toBe("skipped");
     expect(sent).not.toHaveBeenCalled();
   });
 });

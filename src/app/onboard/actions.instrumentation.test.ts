@@ -84,8 +84,6 @@ async function useDb(): Promise<TestDb> {
 }
 
 beforeEach(() => {
-  // Off, explicitly (src/lib/platform/configured.ts).
-  vi.stubEnv("APP_HOST", "");
   vi.mocked(getDb).mockReset();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   vi.mocked(sendNotification).mockReset();
@@ -257,7 +255,9 @@ describe("onboardAction instrumentation", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(await signUp()).toBe("/shop/reef-runners");
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(vi.mocked(sendNotification).mock.calls.map(([, { kind }]) => kind)).not.toContain(
+      "operator_alert",
+    );
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });

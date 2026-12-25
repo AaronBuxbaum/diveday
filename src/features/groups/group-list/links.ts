@@ -40,7 +40,7 @@ function groupLinkExpiry(
 }
 
 export function groupLinkUrl(purpose: GroupPurpose, token: string): string {
-  const origin = publicAppUrl() ?? "http://localhost:3000";
+  const origin = publicAppUrl();
   return new URL(`${PATHS[purpose]}/${token}`, `${origin}/`).toString();
 }
 

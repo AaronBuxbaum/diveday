@@ -125,7 +125,7 @@ export async function mintAVisualLink(
     if (!issued) throw new Error("Visual fixture could not issue its bookkeeper confirmation");
     token = issued.token;
     if (family === "bookkeeper-stop") {
-      await consumeBookkeeperConfirmation(db, { token, now, origin: null });
+      await consumeBookkeeperConfirmation(db, { token, now });
       const previous = parseMonthKey(bookkeeperMonthOnSet(now, shop.timezone));
       if (!previous) throw new Error("Visual fixture has no bookkeeper month");
       const claim = await claimBookkeeperMonth(db, {

@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { MAX_FIRST_DAY_NAME, type parseFirstDayFields } from "@/features/shop-setup/first-day";
 import type { DiverTranslator } from "@/i18n/messages";
 import { timezonePickerLabels } from "@/i18n/timezone-picker-labels";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { suggestShopSlug } from "@/lib/shop-setup/onboarding";
 import { DEFAULT_TIMEZONE } from "@/lib/time/timezones";
 import type { onboardErrorField } from "../onboard-errors";
@@ -36,7 +36,7 @@ export function ShopSection({
   // Never a literal — a fork, a staging deploy and the e2e fleet each run on
   // their own `APP_HOST`, and a hard-coded `dive.day` would tell all three the
   // wrong thing (ADR 20260827-first-light, decision 1).
-  const storefrontHost = new URL(publicAppUrl() ?? APP_ORIGIN).host;
+  const storefrontHost = new URL(publicAppUrl()).host;
   return (
     <section className="flex flex-col gap-4">
       <GroupLabel as="h2">{t("account.onboard.shopSectionTitle")}</GroupLabel>

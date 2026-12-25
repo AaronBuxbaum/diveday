@@ -130,7 +130,7 @@ export type SendDueRecapsOptions = {
   smsProvider?: SmsProvider;
   /** Keyed by shop id; defaults to what the scanned shops have connected. */
   whatsAppProviders?: Map<string, CourtesyProvider>;
-  appOrigin?: string | null;
+  appOrigin?: string;
 };
 
 type RecapScanScope = { shopId?: string; tripId?: string };
@@ -204,8 +204,7 @@ export async function sendTripRecaps(
 }
 
 /**
- * Idempotent by the one-row-per-(booking, kind) delivery dedup. With no app
- * origin there is no link, so the run records `not_configured` instead of sending.
+ * Idempotent by the one-row-per-(booking, kind) delivery dedup.
  */
 export async function sendDueRecaps(
   db: AppDb,
@@ -367,7 +366,7 @@ type RecapWords = {
 async function composeRecaps(
   db: AppDb,
   rows: RecapRow[],
-  run: RecapWords & { alreadySent: Set<string | null>; origin: string | null; now: Date },
+  run: RecapWords & { alreadySent: Set<string | null>; origin: string; now: Date },
   summary: RecapRunSummary,
 ) {
   const { alreadySent, origin, now, flySafeByBooking, highlightByTrip } = run;
@@ -385,15 +384,16 @@ async function composeRecaps(
       continue;
     }
 
-    const recapUrl = origin
-      ? new URL(recapLinkPath(booking.id, booking.recapLinkEpoch), `${origin}/`).toString()
-      : null;
+    const recapUrl = new URL(
+      recapLinkPath(booking.id, booking.recapLinkEpoch),
+      `${origin}/`,
+    ).toString();
     const phone = smsRecipient(person.phone);
     // ADR 20260731-per-person-notification-locale
     const locale = recipientLocale(person.locale, shop.defaultLocale);
-    const smsBody = recapUrl ? recapText(locale, { shopName: shop.name, recapUrl }) : "";
+    const smsBody = recapText(locale, { shopName: shop.name, recapUrl });
 
-    if (recapUrl && person.email && !person.courtesyEmailOptOutAt) {
+    if (person.email && !person.courtesyEmailOptOutAt) {
       const unsubscribeToken = await issuePersonCourtesyEmailUnsubscribeToken(db, {
         shopId: shop.id,
         personId: person.id,
@@ -422,7 +422,7 @@ async function composeRecaps(
           highlight: highlightByTrip.get(trip.id) ?? undefined,
         },
       });
-    } else if (recapUrl && phone) {
+    } else if (phone) {
       smsWork.push({
         bookingId: booking.id,
         shopId: shop.id,
@@ -431,12 +431,12 @@ async function composeRecaps(
         smsBody,
         locale,
       });
-    } else if (recapUrl && person.email && person.courtesyEmailOptOutAt) {
+    } else if (person.email) {
       // Opted out of courtesy email and no phone to fall back to — not a
       // delivery problem, so no `not_configured` row; just don't send.
       summary.optedOut += 1;
     } else {
-      // No app origin (no link to send) or no reachable channel — record the gap.
+      // No reachable channel — record the gap.
       await recordNotificationDelivery(db, {
         shopId: shop.id,
         bookingId: booking.id,
@@ -552,7 +552,7 @@ async function sendRecaps(
     db,
     options.smsProvider ?? smsProviderFromEnvironment(),
   );
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  const origin = options.appOrigin ?? publicAppUrl();
   const rows = await recapRows(db, scope, now);
   const summary: RecapRunSummary = {
     scanned: rows.length,

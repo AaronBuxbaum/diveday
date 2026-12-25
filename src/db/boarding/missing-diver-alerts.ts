@@ -411,7 +411,7 @@ export async function sendMissingDiverAlerts(
     /** Only this report: the one just filed. Omitted, every filed report of the lookback. */
     reportId?: string;
     now?: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
     smsProvider?: SmsProvider;
   } = {},
@@ -427,17 +427,9 @@ export async function sendMissingDiverAlerts(
     overdue: 0,
     allClearsRetried: 0,
   };
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
+  const origin = input.origin ?? publicAppUrl();
   const due = await alertsDue(db, input.reportId, now);
   summary.checked = due.length;
-  if (!origin) {
-    // Nothing can be linked, so nothing is sent: said loudly, because a filed
-    // report is waiting on it. Counts only, never a name.
-    if (due.length > 0)
-      log("incident.missing_diver_alert_no_origin", "error", { reports: due.length });
-    summary.overdue = due.filter((report) => isOverdue(report, now)).length;
-    return summary;
-  }
   const pass: AlertPass = {
     now,
     origin,
@@ -566,12 +558,12 @@ export async function sendMissingDiverAllClear(
     shopId: string;
     reportId: string;
     now?: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
     smsProvider?: SmsProvider;
   },
 ): Promise<MissingDiverAllClearOutcome> {
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
+  const origin = input.origin ?? publicAppUrl();
   const sms = stopListedSmsProvider(db, input.smsProvider ?? smsProviderFromEnvironment());
   let outcome: MissingDiverAllClearOutcome = "skipped";
   // Each owner one try per call: a failure waits for the next call.
@@ -689,24 +681,20 @@ async function owedAllClear(db: AppDb, report: { id: string; shopId: string }): 
  * The all-clear's emails to these people, each re-read from their login at
  * send time and only within this shop; each one sent is written into
  * `incident_alert_recipients` at once. Null when the departure is one
- * that never alerts, or nothing can be linked.
+ * that never alerts.
  */
 async function sendAllClearTo(
   db: AppDb,
   input: {
     report: FoundReport;
     personIds: readonly string[];
-    origin: string | null;
+    origin: string;
     provider?: NotificationProvider;
   },
 ): Promise<{ sent: number; failed: number } | null> {
   const { report, origin } = input;
   const context = await allClearContext(db, report);
   if (!context) return null;
-  if (!origin) {
-    log("incident.missing_diver_all_clear_no_origin", "error", {});
-    return null;
-  }
   const recipients = await reachedLogins(db, report.shopId, [...new Set(input.personIds)]);
   const stillMissing = await stillReportedMissing(db, report);
   const reportPath = shopPath(context.slug, "trips", report.tripId, "incidents", report.id);

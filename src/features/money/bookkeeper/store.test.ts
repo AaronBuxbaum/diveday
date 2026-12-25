@@ -51,7 +51,7 @@ async function confirmed(db: AppDb, shopId: string, email = BOOKS, now = OCT_20)
   await set(db, shopId, email, PERSON, now);
   const issued = await issueBookkeeperConfirmation(db, { shopId, email, now });
   if (!issued) throw new Error("no link");
-  await consumeBookkeeperConfirmation(db, { token: issued.token, now, origin: null });
+  await consumeBookkeeperConfirmation(db, { token: issued.token, now });
   return issued.token;
 }
 
@@ -175,17 +175,15 @@ describe("the confirm link", () => {
     });
     // Past its week, it confirms nothing.
     const late = new Date(issued.expiresAt.getTime() + 1);
-    expect(
-      await consumeBookkeeperConfirmation(db, { token: issued.token, now: late, origin: null }),
-    ).toBeNull();
-    expect(
-      await consumeBookkeeperConfirmation(db, { token: issued.token, now: OCT_20, origin: null }),
-    ).toEqual({ shopId });
+    expect(await consumeBookkeeperConfirmation(db, { token: issued.token, now: late })).toBeNull();
+    expect(await consumeBookkeeperConfirmation(db, { token: issued.token, now: OCT_20 })).toEqual({
+      shopId,
+    });
     expect(await wasBookkeeperConfirmed(db, { token: issued.token })).toEqual({
       shopName: "books-link",
     });
     expect(
-      await consumeBookkeeperConfirmation(db, { token: issued.token, now: OCT_20, origin: null }),
+      await consumeBookkeeperConfirmation(db, { token: issued.token, now: OCT_20 }),
     ).toBeNull();
     // A confirmed address mints no second link.
     expect(await issueBookkeeperConfirmation(db, { shopId, email: BOOKS, now: OCT_20 })).toBeNull();
@@ -198,12 +196,10 @@ describe("the confirm link", () => {
     const first = await issueBookkeeperConfirmation(db, { shopId, email: BOOKS, now: OCT_20 });
     const second = await issueBookkeeperConfirmation(db, { shopId, email: BOOKS, now: OCT_20 });
     if (!first || !second) throw new Error("no link");
-    expect(
-      await consumeBookkeeperConfirmation(db, { token: first.token, now: OCT_20, origin: null }),
-    ).toBeNull();
-    expect(
-      await consumeBookkeeperConfirmation(db, { token: second.token, now: OCT_20, origin: null }),
-    ).toEqual({ shopId });
+    expect(await consumeBookkeeperConfirmation(db, { token: first.token, now: OCT_20 })).toBeNull();
+    expect(await consumeBookkeeperConfirmation(db, { token: second.token, now: OCT_20 })).toEqual({
+      shopId,
+    });
   });
 
   it("leaves the month claim alone however late the link is used (issue #4061)", async () => {
@@ -216,7 +212,6 @@ describe("the confirm link", () => {
     await consumeBookkeeperConfirmation(db, {
       token: issued?.token ?? "",
       now: OCT_20,
-      origin: null,
     });
     expect((await rowOf(db, shopId))?.bookkeeperSentMonth).toBe("2026-09");
     expect(late.getTime()).toBeGreaterThan(OCT_20.getTime());
@@ -285,7 +280,7 @@ describe("the month-end claim", () => {
     expect(after?.bookkeeperEmail).toBe("new@example.com");
     expect(after?.bookkeeperSentMonth).toBe(before?.bookkeeperSentMonth);
     // So the old recipient's November link stops nothing on the new address.
-    expect(await stopBookkeeperByToken(db, { token: november.stopToken, origin: null })).toBeNull();
+    expect(await stopBookkeeperByToken(db, { token: november.stopToken })).toBeNull();
     expect((await readBookkeeper(db, shopId))?.email).toBe("new@example.com");
   });
 
@@ -345,18 +340,20 @@ describe("the stop link (second-pass N1)", () => {
       shopName: "books-stop",
       alreadyStopped: false,
     });
-    expect(
-      await stopBookkeeperByToken(db, { token: won.stopToken, now: OCT_20, origin: null }),
-    ).toEqual({ shopName: "books-stop", alreadyStopped: false });
+    expect(await stopBookkeeperByToken(db, { token: won.stopToken, now: OCT_20 })).toEqual({
+      shopName: "books-stop",
+      alreadyStopped: false,
+    });
     expect(await readBookkeeper(db, shopId)).toBeNull();
     expect(await listBookkeeperShops(db)).toEqual([]);
     expect(await stopLines(db, shopId)).toEqual([
       { code: "bookkeeper_email_stopped", reason: "bookkeeper_stopped" },
     ]);
     // A second click says so, and writes nothing more.
-    expect(
-      await stopBookkeeperByToken(db, { token: won.stopToken, now: OCT_20, origin: null }),
-    ).toEqual({ shopName: "books-stop", alreadyStopped: true });
+    expect(await stopBookkeeperByToken(db, { token: won.stopToken, now: OCT_20 })).toEqual({
+      shopName: "books-stop",
+      alreadyStopped: true,
+    });
     expect(await stopLines(db, shopId)).toHaveLength(1);
     expect(await resolveBookkeeperStopToken(db, "not-a-token")).toBeNull();
   });
@@ -374,7 +371,7 @@ describe("the stop link (second-pass N1)", () => {
     // (ADR 20261016, security review N1; l8 review B1).
     await keepOnlyNewestBookkeeperStop(db, { shopId, stopToken: november.stopToken });
     expect(await resolveBookkeeperStopToken(db, october.stopToken)).toBeNull();
-    expect(await stopBookkeeperByToken(db, { token: october.stopToken, origin: null })).toBeNull();
+    expect(await stopBookkeeperByToken(db, { token: october.stopToken })).toBeNull();
     expect((await readBookkeeper(db, shopId))?.email).toBe(BOOKS);
     expect(await resolveBookkeeperStopToken(db, november.stopToken)).toEqual({
       shopName: "books-stop-old",
@@ -397,7 +394,7 @@ describe("the stop link (second-pass N1)", () => {
     await set(db, shopId, "new@example.com");
     for (const link of [november, december]) {
       expect(await resolveBookkeeperStopToken(db, link.stopToken)).toBeNull();
-      expect(await stopBookkeeperByToken(db, { token: link.stopToken, origin: null })).toBeNull();
+      expect(await stopBookkeeperByToken(db, { token: link.stopToken })).toBeNull();
     }
     expect((await readBookkeeper(db, shopId))?.email).toBe("new@example.com");
   });
@@ -409,17 +406,16 @@ describe("the stop link (second-pass N1)", () => {
     const october = await claim(db, shopId, "2026-10");
     const november = await claim(db, shopId, "2026-11");
     if (!october || !november) throw new Error("no claim");
-    await stopBookkeeperByToken(db, { token: november.stopToken, now: OCT_20, origin: null });
+    await stopBookkeeperByToken(db, { token: november.stopToken, now: OCT_20 });
     expect(await readBookkeeper(db, shopId)).toBeNull();
     await confirmed(db, shopId, BOOKS, new Date("2026-10-21T15:00:00Z"));
 
-    expect(
-      await stopBookkeeperByToken(db, { token: november.stopToken, now: OCT_20, origin: null }),
-    ).toEqual({ shopName: "books-stop-again", alreadyStopped: true });
+    expect(await stopBookkeeperByToken(db, { token: november.stopToken, now: OCT_20 })).toEqual({
+      shopName: "books-stop-again",
+      alreadyStopped: true,
+    });
     // The other unspent link was withdrawn with the stop.
-    expect(
-      await stopBookkeeperByToken(db, { token: october.stopToken, now: OCT_20, origin: null }),
-    ).toBeNull();
+    expect(await stopBookkeeperByToken(db, { token: october.stopToken, now: OCT_20 })).toBeNull();
     expect((await readBookkeeper(db, shopId))?.email).toBe(BOOKS);
   });
 
@@ -429,7 +425,7 @@ describe("the stop link (second-pass N1)", () => {
     await confirmed(db, shopId);
     const shore = await issueShoreAlertStopToken(db, { shopId, email: BOOKS });
     expect(await resolveBookkeeperStopToken(db, shore)).toBeNull();
-    expect(await stopBookkeeperByToken(db, { token: shore, origin: null })).toBeNull();
+    expect(await stopBookkeeperByToken(db, { token: shore })).toBeNull();
     expect((await readBookkeeper(db, shopId))?.email).toBe(BOOKS);
   });
 });

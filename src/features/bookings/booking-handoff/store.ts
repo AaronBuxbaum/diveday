@@ -213,7 +213,7 @@ export async function offerBookingHandoffByEmail(
     shopId: string;
     tripId: string;
     email: string;
-    origin: string | null;
+    origin: string;
     requestLocale: DiverLocale;
     now?: Date;
   },
@@ -221,7 +221,7 @@ export async function offerBookingHandoffByEmail(
 ): Promise<HandoffOfferOutcome> {
   const now = input.now ?? nowDate();
   const email = toEmailOrNull(input.email);
-  if (!email || !input.origin) return "skipped";
+  if (!email) return "skipped";
   const [match] = await db
     .select({
       personId: people.id,

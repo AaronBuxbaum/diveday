@@ -205,18 +205,17 @@ async function sendStoredBookingConfirmation(
       // readiness link: the mail goes without one, and without
       // the Sign step, which the lead or the desk signs with a guardian.
       const waiverOnly = seatAddressIsLeadTyped(row.booking);
-      const readinessCapability =
-        origin && !waiverOnly
-          ? await issueBookingCapability(tx, {
-              shopId,
-              bookingId: row.booking.id,
-              purpose: "readiness",
-              expectedPersonId: observed.person.id,
-              expectedTripId: observed.trip.id,
-              delivered: true,
-            })
-          : null;
-      if (origin && !waiverOnly && !readinessCapability) return null;
+      const readinessCapability = !waiverOnly
+        ? await issueBookingCapability(tx, {
+            shopId,
+            bookingId: row.booking.id,
+            purpose: "readiness",
+            expectedPersonId: observed.person.id,
+            expectedTripId: observed.trip.id,
+            delivered: true,
+          })
+        : null;
+      if (!waiverOnly && !readinessCapability) return null;
       const notification: Notification = {
         kind: "booking_confirmation",
         bookingId: row.booking.id,

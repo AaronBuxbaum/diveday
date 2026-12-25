@@ -227,7 +227,7 @@ export async function resolveShoreAlertStopToken(
  */
 export async function stopShoreAlertsByToken(
   db: AppDb,
-  input: { token: string; now?: Date; origin?: string | null; provider?: NotificationProvider },
+  input: { token: string; now?: Date; origin?: string; provider?: NotificationProvider },
 ): Promise<ShoreAlertStopContext | null> {
   const now = input.now ?? nowDate();
   const stopped = await db.transaction(async (tx) => {
@@ -292,15 +292,14 @@ async function tellOwnersShoreAlertsStopped(
   input: {
     shop: { id: string; name: string; slug: string; isDemo: boolean; defaultLocale: string };
     stoppedAt: Date;
-    origin?: string | null;
+    origin?: string;
     provider?: NotificationProvider;
   },
 ): Promise<void> {
   const { shop } = input;
   // A demo shop never sent an alert, so it has no stop link to use.
   if (shop.isDemo) return;
-  const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return;
+  const origin = input.origin ?? publicAppUrl();
   try {
     let sent = 0;
     const owners = await ownerLogins(db, shop.id);

@@ -51,7 +51,7 @@ it("identifies classroom capacity by its full Field accessible name", () => {
 
 const CALLED_AT = new Date("2099-07-20T18:00:00Z");
 
-function preparedOffer() {
+function preparedOffer({ dateRequestsEnabled = true } = {}) {
   const startsAt = new Date("2099-07-22T09:00:00Z");
   const endsAt = new Date("2099-07-22T10:00:00Z");
   const page: Parameters<typeof ClassroomRecovery>[0]["page"] = {
@@ -133,7 +133,7 @@ function preparedOffer() {
       tripId="source-trip"
       locale="en-US"
       timezone="UTC"
-      dateRequestsEnabled
+      dateRequestsEnabled={dateRequestsEnabled}
       contactEmail="desk@example.com"
       contactPhone={null}
       t={staffTranslator("en-US")}
@@ -154,15 +154,11 @@ it("shows a portable canonical inquiry URL with its classroom context in prepare
   expect(copy).toHaveTextContent(url);
   expect(screen.getByRole("link", { name: url })).toHaveAttribute("href", url);
 });
-it.each(["", "https://unsafe.example.com/embedded/path"])(
-  "keeps contact fallback when canonical origin is unavailable: %s",
-  (origin) => {
-    vi.stubEnv("APP_HOST", origin);
-    const copy = preparedOffer();
-    expect(copy).toHaveTextContent("mailto:desk@example.com");
-    expect(screen.getByRole("link", { name: "mailto:desk@example.com" })).toHaveAttribute(
-      "href",
-      "mailto:desk@example.com",
-    );
-  },
-);
+it("falls back to the shop's own contact when it takes no date requests", () => {
+  const copy = preparedOffer({ dateRequestsEnabled: false });
+  expect(copy).toHaveTextContent("mailto:desk@example.com");
+  expect(screen.getByRole("link", { name: "mailto:desk@example.com" })).toHaveAttribute(
+    "href",
+    "mailto:desk@example.com",
+  );
+});

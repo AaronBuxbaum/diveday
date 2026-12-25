@@ -38,7 +38,7 @@ export async function sendConditionsNotices(
     .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId)))
     .limit(1);
   const origin = publicAppUrl();
-  if (!row || !origin) return outcome;
+  if (!row) return outcome;
   const { trip, shop } = row;
   const stillTrue = payload.call === "hold" ? trip.conditionsHold : !trip.conditionsHold;
   if (!stillTrue || trip.status !== "scheduled" || hasSailed(trip.startsAt, nowDate())) {

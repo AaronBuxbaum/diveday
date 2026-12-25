@@ -256,7 +256,7 @@ describe("moveParty", () => {
         leadBookingId: lead.bookingId,
         actorPersonId: owner.person.id,
       },
-      { emailProvider: email.provider, appOrigin: null },
+      { emailProvider: email.provider },
     );
     expect(moved.ok).toBe(false);
     expect(email.sent).toEqual([]);

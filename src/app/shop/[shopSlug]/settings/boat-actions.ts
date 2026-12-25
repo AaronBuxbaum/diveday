@@ -160,7 +160,6 @@ async function sendShoreAlertConfirmation(shop: {
   shoreAlertEmail: string;
 }): Promise<boolean> {
   const origin = publicAppUrl();
-  if (!origin) return false;
   const [byShop, byRecipient] = await Promise.all([
     checkRateLimit(
       rateLimitKey("shore-alert-confirmation", "shop", shop.id),

@@ -16,6 +16,7 @@ import {
   tripCreditEntries,
   tripsWithDeleted,
 } from "@/db/schema";
+import { can } from "@/lib/accounts/authz";
 import { centsOrZero } from "@/lib/money/cents";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import type { ShopCurrency } from "@/lib/money/money";
@@ -83,8 +84,7 @@ export async function grantTripCredit(
       if (!(await lockTripCreditPerson(tx, input.shopId, input.personId)))
         return refused("not_found");
       const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
-      if (!roles?.some((role) => role === "owner" || role === "manager"))
-        return refused("not_authorized");
+      if (!can(roles, "grantTripCredit")) return refused("not_authorized");
       const balance = await tripCreditBalance(tx, input.shopId, input.personId, input.currency);
       if (balance === null) return refused("unavailable");
       const [prior] = await tx

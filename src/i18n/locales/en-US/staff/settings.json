@@ -1433,7 +1433,6 @@
   "embed": {
     "title": "Website embed",
     "description": "Put your schedule, a departure or a booking button on your own website.",
-    "notConfigured": "Embed links need a configured public hosting address for this DiveDay instance. Contact {email} to get it set up.",
     "what": "What to embed",
     "shows": "What it shows",
     "showEverything": "Everything on the board",

@@ -167,7 +167,7 @@ export function founderDigestEmail(input: FounderDigestEmailInput): Notification
     )
     .join("");
 
-  const health = `${publicAppUrl() ?? ""}/platform`;
+  const health = `${publicAppUrl()}/platform`;
   return {
     subject: `DiveDay week of ${input.weekStart}: ${input.diveDays} dive ${input.diveDays === 1 ? "day" : "days"}`,
     // i18n-exempt: mail to DiveDay's own founder, one reader who reads English
