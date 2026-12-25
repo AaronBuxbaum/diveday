@@ -97,7 +97,7 @@ describe("waiver_records refuses a release whose lifecycle contradicts itself", 
         from waiver_records where id = ${release.id}`,
     );
 
-    const { rows } = await ctx.db.execute(
+    const { rows } = await ctx.db.execute<{ live: boolean }>(
       sql`select (superseded_at is null) as live from waiver_records
         where booking_id = (select booking_id from waiver_records where id = ${release.id})
         order by live`,
