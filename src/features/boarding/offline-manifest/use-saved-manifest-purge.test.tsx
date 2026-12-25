@@ -34,8 +34,8 @@ vi.mock("@/features/boarding/offline", () => ({
   subscribeOfflineManifestChanges: vi.fn(() => () => {}),
   syncOfflineManifest: vi.fn(),
 }));
-vi.mock("@/lib/boarding/offline-manifests", async (original) => ({
-  ...(await original<typeof import("@/lib/boarding/offline-manifests")>()),
+vi.mock("@/lib/boarding/offline-manifest-identity", async (original) => ({
+  ...(await original<typeof import("@/lib/boarding/offline-manifest-identity")>()),
   fetchOfflineManifestIdentity: vi.fn(() =>
     new Promise<string | null>((resolve) => (identity.resolver = resolve)).then((shopSlug) =>
       shopSlug ? { shopSlug } : null,

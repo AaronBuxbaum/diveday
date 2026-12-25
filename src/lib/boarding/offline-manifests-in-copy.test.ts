@@ -6,8 +6,8 @@ import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,
   latestOfflineRollCall,
-  type OfflineManifestSnapshot,
-} from "./offline-manifests";
+} from "./offline-manifest-latest-records";
+import type { OfflineManifestSnapshot } from "./offline-manifests";
 import { clientRollCallEvidenceId } from "./roll-call-causality";
 
 const ITEM = "item-oxygen";

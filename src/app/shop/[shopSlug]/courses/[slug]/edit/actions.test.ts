@@ -5,7 +5,10 @@ import { getDb } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { readTranslations, recordTranslation } from "@/db/shop-setup/shop-text-translations";
 import { cancelUnusedCourseCodes, recordCourseCodes } from "@/db/training/course-codes";
-import { courseFormListRefusal, setCourseFormRequirements } from "@/db/training/course-forms";
+import {
+  courseFormListRefusal,
+  setCourseFormRequirements,
+} from "@/db/training/course-forms-requirements";
 import {
   editCourse,
   editCourseContent,
@@ -40,7 +43,7 @@ vi.mock("@/db/training/course-codes", () => ({
   recordCourseCodes: vi.fn(async () => ({ ok: true })),
   cancelUnusedCourseCodes: vi.fn(async () => ({ removed: 0 })),
 }));
-vi.mock("@/db/training/course-forms", () => ({
+vi.mock("@/db/training/course-forms-requirements", () => ({
   courseFormListRefusal: vi.fn(async () => null),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),

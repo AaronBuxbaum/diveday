@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { SOLD_AS_DIVER, trip } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest } from "./manifests";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 
 it("carries confirmed physical identity but never a held person's identifier", () => {
   const manifest = buildTripManifest({

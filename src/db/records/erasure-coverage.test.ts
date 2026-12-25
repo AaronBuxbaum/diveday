@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: a run over one seeded diver sees about 30 of the tables the erasure writes (measured; limit 1 below), so the full write set is read from the source.
 import { and, eq, getTableName, isNull } from "drizzle-orm";
 import type { PgTable, PgTransactionConfig } from "drizzle-orm/pg-core";
 import { getTableConfig } from "drizzle-orm/pg-core";

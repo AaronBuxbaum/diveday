@@ -278,8 +278,150 @@ export function nitroxTanksApproved(diver: PrepDiver): boolean {
   return diver.wantsNitrox && diver.hasVerifiedNitroxCard;
 }
 
+type Packing = Pick<
+  DivePrepChecklist,
+  | "diverLines"
+  | "nitroxBlockers"
+  | "heldSeats"
+  | "diversWithIncompleteFit"
+  | "diversNeedingStaffFit"
+> & { grouped: Map<string, PrepLine> };
+
+function addPiece(grouped: Map<string, PrepLine>, item: PrepPiece, diver: PrepDiver): void {
+  const key = `${item.kind}:${prepLineKey(item)}`;
+  const forDiver = { bookingId: diver.bookingId, fullName: diver.fullName };
+  const line = grouped.get(key);
+  if (line) {
+    line.count += 1;
+    line.divers.push(forDiver);
+    return;
+  }
+  grouped.set(key, {
+    kind: item.kind,
+    size: item.size,
+    count: 1,
+    divers: [forDiver],
+    fitAtCheckIn: item.fitAtCheckIn,
+    drysuitWeightCheck: item.drysuitWeightCheck,
+    drysuitFinFit: item.drysuitFinFit,
+    drysuitGloves: item.drysuitGloves,
+    notOffered: item.notOffered,
+  });
+}
+
+function comparePrepLines(a: PrepLine, b: PrepLine): number {
+  const byKind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
+  if (byKind !== 0) return byKind;
+  // Fit-at-check-in sorts last for its kind.
+  if (a.fitAtCheckIn !== b.fitAtCheckIn) return a.fitAtCheckIn ? 1 : -1;
+  if (a.size === null) {
+    if (b.size !== null) return 1;
+    // An in-water weight check (an instruction) sorts above an unrecorded size (a gap).
+    if (a.drysuitWeightCheck !== b.drysuitWeightCheck) return a.drysuitWeightCheck ? -1 : 1;
+    // Likewise drysuit fins above a missing shoe size.
+    if (a.drysuitFinFit !== b.drysuitFinFit) return a.drysuitFinFit ? -1 : 1;
+    if (a.drysuitGloves !== b.drysuitGloves) return a.drysuitGloves ? -1 : 1;
+    return 0;
+  }
+  if (b.size === null) return -1;
+  const bySize = a.size.localeCompare(b.size);
+  if (bySize !== 0) return bySize;
+  // One stated size, two rows (`prepLineKey`): bare-foot pair, then drysuit pair.
+  if (a.drysuitFinFit !== b.drysuitFinFit) return a.drysuitFinFit ? 1 : -1;
+  if (a.drysuitGloves !== b.drysuitGloves) return a.drysuitGloves ? 1 : -1;
+  return 0;
+}
+
+function packHeldSeat(
+  packing: Packing,
+  diver: PrepDiver,
+  offered: ReturnType<typeof catalogScope>,
+): void {
+  const paid = new Set(diver.paidRentalKinds ?? []);
+  packing.heldSeats.push({
+    bookingId: diver.bookingId,
+    personId: diver.personId,
+    fullName: diver.fullName,
+    paidFor: KIND_ORDER.filter((kind) => paid.has(kind)),
+  });
+  const items = paidPiecesAtCheckIn(
+    diver.paidRentalKinds ?? [],
+    offered,
+    heldPieces(diver.heldGearKinds),
+  ).filter((item) => rentsKind(diver.participantType, item.kind));
+  packing.diverLines.push({
+    bookingId: diver.bookingId,
+    personId: diver.personId,
+    fullName: diver.fullName,
+    items,
+    state: "identity_held",
+    lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
+  });
+  for (const item of items) addPiece(packing.grouped, item, diver);
+}
+
+function packDiver(
+  packing: Packing,
+  diver: PrepDiver,
+  scope: {
+    offered: ReturnType<typeof catalogScope>;
+    offeredKinds: readonly string[] | undefined;
+    now: Date;
+  },
+): void {
+  // Asked of every diver, including ones with a row: a partial fit is named and still packed.
+  // A snorkeler is chased for surface kit only.
+  const fit = rentalFitCompleteness(diver.fit, scope.offeredKinds, diver.participantType);
+  if (fit.state !== "complete") {
+    packing.diversWithIncompleteFit.push({
+      fullName: diver.fullName,
+      personId: diver.personId,
+      state: fit.state,
+      missing: fit.state === "incomplete" ? fit.missing : [],
+    });
+  }
+  // No fit on file: nothing to pack, but the roster row stays as the loose end.
+  if (!diver.fit || !fitIsStated(diver.fit)) {
+    packing.diverLines.push({
+      bookingId: diver.bookingId,
+      personId: diver.personId,
+      fullName: diver.fullName,
+      items: [],
+      state: "not_recorded",
+      // A snorkeler is not asked recency (ADR 20261007-participant-types).
+      lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
+    });
+    return;
+  }
+  // Flagged: named here and still packed below, sized items without a size.
+  if (diver.fit.needsStaffFitAt) {
+    packing.diversNeedingStaffFit.push({
+      personId: diver.personId,
+      fullName: diver.fullName,
+      note: diver.fit.needsStaffFitNote?.trim() || null,
+      statedSizes: statedSizeItems(diver.fit),
+      flaggedDaysAgo: Math.max(
+        0,
+        Math.floor((scope.now.getTime() - diver.fit.needsStaffFitAt.getTime()) / DAY_MS),
+      ),
+    });
+  }
+  // One call, both groupings, in `KIND_ORDER`.
+  const items = rentedItems(diver.fit, scope.offered, heldPieces(diver.heldGearKinds)).filter(
+    (item) => rentsKind(diver.participantType, item.kind),
+  );
+  packing.diverLines.push({
+    bookingId: diver.bookingId,
+    personId: diver.personId,
+    fullName: diver.fullName,
+    items,
+    state: items.length > 0 ? "rents" : "own_kit",
+    lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
+  });
+  for (const item of items) addPiece(packing.grouped, item, diver);
+}
+
 /** Builds one departure's packing list. Divers are never dropped; gaps are named in `diversWithIncompleteFit`. */
-// length-ok: over the limit when the rule was set
 export function buildDivePrepChecklist(input: {
   divers: PrepDiver[];
   plannedDives: number;
@@ -296,35 +438,16 @@ export function buildDivePrepChecklist(input: {
   const diveCount = Math.max(1, Math.trunc(input.plannedDives) || 1);
   // One catalog read, so the nag and the packing line never disagree.
   const offered = catalogScope(input.offeredKinds);
-  const grouped = new Map<string, PrepLine>();
-  const diverLines: PrepDiverLine[] = [];
-  const nitroxBlockers: NitroxBlocker[] = [];
-  const diversWithIncompleteFit: DivePrepChecklist["diversWithIncompleteFit"] = [];
   const now = input.now ?? nowDate();
-  const diversNeedingStaffFit: DivePrepChecklist["diversNeedingStaffFit"] = [];
-  const heldSeats: DivePrepChecklist["heldSeats"] = [];
-  let nitroxDivers = 0;
-  const addPiece = (item: PrepPiece, diver: PrepDiver) => {
-    const key = `${item.kind}:${prepLineKey(item)}`;
-    const forDiver = { bookingId: diver.bookingId, fullName: diver.fullName };
-    const line = grouped.get(key);
-    if (line) {
-      line.count += 1;
-      line.divers.push(forDiver);
-      return;
-    }
-    grouped.set(key, {
-      kind: item.kind,
-      size: item.size,
-      count: 1,
-      divers: [forDiver],
-      fitAtCheckIn: item.fitAtCheckIn,
-      drysuitWeightCheck: item.drysuitWeightCheck,
-      drysuitFinFit: item.drysuitFinFit,
-      drysuitGloves: item.drysuitGloves,
-      notOffered: item.notOffered,
-    });
+  const packing: Packing = {
+    grouped: new Map(),
+    diverLines: [],
+    nitroxBlockers: [],
+    heldSeats: [],
+    diversWithIncompleteFit: [],
+    diversNeedingStaffFit: [],
   };
+  let nitroxDivers = 0;
 
   // Riders take nothing, snorkelers surface kit and no cylinder; head counts still count everyone
   // (ADR 20261007-participant-types). A held seat carries nothing of the matched record.
@@ -337,7 +460,7 @@ export function buildDivePrepChecklist(input: {
     const diving = isDiver(diver.participantType);
     if (diving && nitroxTanksApproved(diver)) nitroxDivers += 1;
     else if (diver.wantsNitrox) {
-      nitroxBlockers.push({
+      packing.nitroxBlockers.push({
         bookingId: diver.bookingId,
         personId: diver.personId,
         fullName: diver.fullName,
@@ -345,106 +468,11 @@ export function buildDivePrepChecklist(input: {
       });
     }
 
-    // Sizes wait for the desk; what the seat paid for is racked unsized.
-    if (diver.identityHeld) {
-      const paid = new Set(diver.paidRentalKinds ?? []);
-      heldSeats.push({
-        bookingId: diver.bookingId,
-        personId: diver.personId,
-        fullName: diver.fullName,
-        paidFor: KIND_ORDER.filter((kind) => paid.has(kind)),
-      });
-      const items = paidPiecesAtCheckIn(
-        diver.paidRentalKinds ?? [],
-        offered,
-        heldPieces(diver.heldGearKinds),
-      ).filter((item) => rentsKind(diver.participantType, item.kind));
-      diverLines.push({
-        bookingId: diver.bookingId,
-        personId: diver.personId,
-        fullName: diver.fullName,
-        items,
-        state: "identity_held",
-        lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
-      });
-      for (const item of items) addPiece(item, diver);
-      continue;
-    }
-
-    // Asked of every diver, including ones with a row: a partial fit is named and still packed.
-    // A snorkeler is chased for surface kit only.
-    const fit = rentalFitCompleteness(diver.fit, input.offeredKinds, diver.participantType);
-    if (fit.state !== "complete") {
-      diversWithIncompleteFit.push({
-        fullName: diver.fullName,
-        personId: diver.personId,
-        state: fit.state,
-        missing: fit.state === "incomplete" ? fit.missing : [],
-      });
-    }
-    // No fit on file: nothing to pack, but the roster row stays as the loose end.
-    if (!diver.fit || !fitIsStated(diver.fit)) {
-      diverLines.push({
-        bookingId: diver.bookingId,
-        personId: diver.personId,
-        fullName: diver.fullName,
-        items: [],
-        state: "not_recorded",
-        // A snorkeler is not asked recency (ADR 20261007-participant-types).
-        lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
-      });
-      continue;
-    }
-    // Flagged: named here and still packed below, sized items without a size.
-    if (diver.fit.needsStaffFitAt) {
-      diversNeedingStaffFit.push({
-        personId: diver.personId,
-        fullName: diver.fullName,
-        note: diver.fit.needsStaffFitNote?.trim() || null,
-        statedSizes: statedSizeItems(diver.fit),
-        flaggedDaysAgo: Math.max(
-          0,
-          Math.floor((now.getTime() - diver.fit.needsStaffFitAt.getTime()) / DAY_MS),
-        ),
-      });
-    }
-    // One call, both groupings, in `KIND_ORDER`.
-    const items = rentedItems(diver.fit, offered, heldPieces(diver.heldGearKinds)).filter((item) =>
-      rentsKind(diver.participantType, item.kind),
-    );
-    diverLines.push({
-      bookingId: diver.bookingId,
-      personId: diver.personId,
-      fullName: diver.fullName,
-      items,
-      state: items.length > 0 ? "rents" : "own_kit",
-      lastDivedBand: isDiver(diver.participantType) ? diver.lastDivedBand : null,
-    });
-    for (const item of items) addPiece(item, diver);
+    if (diver.identityHeld) packHeldSeat(packing, diver, offered);
+    else packDiver(packing, diver, { offered, offeredKinds: input.offeredKinds, now });
   }
 
-  const lines = [...grouped.values()].sort((a, b) => {
-    const byKind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
-    if (byKind !== 0) return byKind;
-    // Fit-at-check-in sorts last for its kind.
-    if (a.fitAtCheckIn !== b.fitAtCheckIn) return a.fitAtCheckIn ? 1 : -1;
-    if (a.size === null) {
-      if (b.size !== null) return 1;
-      // An in-water weight check (an instruction) sorts above an unrecorded size (a gap).
-      if (a.drysuitWeightCheck !== b.drysuitWeightCheck) return a.drysuitWeightCheck ? -1 : 1;
-      // Likewise drysuit fins above a missing shoe size.
-      if (a.drysuitFinFit !== b.drysuitFinFit) return a.drysuitFinFit ? -1 : 1;
-      if (a.drysuitGloves !== b.drysuitGloves) return a.drysuitGloves ? -1 : 1;
-      return 0;
-    }
-    if (b.size === null) return -1;
-    const bySize = a.size.localeCompare(b.size);
-    if (bySize !== 0) return bySize;
-    // One stated size, two rows (`prepLineKey`): bare-foot pair, then drysuit pair.
-    if (a.drysuitFinFit !== b.drysuitFinFit) return a.drysuitFinFit ? 1 : -1;
-    if (a.drysuitGloves !== b.drysuitGloves) return a.drysuitGloves ? 1 : -1;
-    return 0;
-  });
+  const lines = [...packing.grouped.values()].sort(comparePrepLines);
   for (const line of lines) {
     line.divers.sort(
       (a, b) => a.fullName.localeCompare(b.fullName) || a.bookingId.localeCompare(b.bookingId),
@@ -465,11 +493,11 @@ export function buildDivePrepChecklist(input: {
     },
     lines,
     // Alphabetical, so the roster is a list to walk down.
-    diverLines: diverLines.sort((a, b) => a.fullName.localeCompare(b.fullName)),
-    nitroxBlockers,
-    heldSeats,
-    diversWithIncompleteFit,
-    diversNeedingStaffFit: diversNeedingStaffFit.sort((a, b) =>
+    diverLines: packing.diverLines.sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    nitroxBlockers: packing.nitroxBlockers,
+    heldSeats: packing.heldSeats,
+    diversWithIncompleteFit: packing.diversWithIncompleteFit,
+    diversNeedingStaffFit: packing.diversNeedingStaffFit.sort((a, b) =>
       a.fullName.localeCompare(b.fullName),
     ),
   };

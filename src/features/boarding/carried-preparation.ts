@@ -1,6 +1,6 @@
 import type { Certification } from "@/db/schema/index";
 import { validVerifiedCertification } from "@/lib/boarding/readiness";
-import type { ShopWaiverStanding } from "@/lib/waivers/waivers";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 
 /**
  * What a diver's preparation still counts for after a blown-out departure: records are filed against

@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { aDiverProfile } from "@/test/diver-profile";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { WaiverGroup } from "./WaiverGroup";

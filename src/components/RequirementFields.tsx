@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChoiceFieldset, ChoiceRow, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import type { Requirement } from "@/lib/waivers/requirement";
 
@@ -33,8 +33,10 @@ export function RequirementFields({
   requirement: Requirement | null | undefined;
   /** The level preselected when there is no stored requirement. */
   defaultLevel: string;
-  // copy-type-ok: there when the rule was set
-  labels: { level: string; noLevel: string; nitrox: string };
+  labels: Pick<
+    StaffMessages["diveSites"]["form"],
+    "minimumCertificationLabel" | "noLevelRequired" | "nitroxCheckbox"
+  >;
   legend: string | undefined;
   legendClassName?: string;
   leading?: ReactNode;
@@ -42,9 +44,9 @@ export function RequirementFields({
   const level = requirement?.minimumCertificationLevel ?? defaultLevel;
   const levelField = (
     <FieldGrid columns={1}>
-      <Field label={labels.level}>
+      <Field label={labels.minimumCertificationLabel}>
         <select name="minimumCertificationLevel" defaultValue={level} className={controlClass}>
-          <option value="">{labels.noLevel}</option>
+          <option value="">{labels.noLevelRequired}</option>
           {REQUIRABLE_CERTIFICATION_LEVEL_KEYS.map(([value, key]) => (
             <option key={value} value={value}>
               {t(key)}
@@ -74,7 +76,7 @@ export function RequirementFields({
         defaultChecked={requirement?.requiresNitrox ?? false}
         className="text-sm font-medium"
       >
-        {labels.nitrox}
+        {labels.nitroxCheckbox}
       </ChoiceRow>
     </>
   );

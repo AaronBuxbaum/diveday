@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import { resolveExpiredGroupHoldOrganizer } from "@/db/bookings/booking-capabilities";
+import { resolveExpiredGroupHoldOrganizer } from "@/db/bookings/booking-capability-stale";
 import type { AppDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims";

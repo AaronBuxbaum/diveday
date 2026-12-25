@@ -110,7 +110,7 @@ async function GuideRoute({ params }: { params: Promise<{ competitor: string }> 
   // anywhere in the page can move the status line. `src/proxy.ts` decides it
   // against this same list before anything streams (ADR
   // 20260912-the-public-namespace-refuses-at-the-edge), and
-  // `e2e/marketing.spec.ts` asserts the status. This check stays because it is
+  // `e2e/marketing-switching.spec.ts` asserts the status. This check stays because it is
   // what renders the refusal; the lookup is a synchronous in-memory match
   // against `MIGRATION_GUIDE_SLUGS`.
   const { competitor } = await params;

@@ -1,4 +1,9 @@
-import type * as tables from "../payments";
+import type * as deals from "../deals";
+import type * as divePackagePurchases from "../dive-package-purchases";
+import type * as divePackages from "../dive-packages";
+import type * as orders from "../orders";
+import type * as payments from "../payments";
+import type * as stripeAccounts from "../stripe-accounts";
 import type { TableFactsOf } from "./table-facts";
 
 export const paymentsFacts = {
@@ -184,4 +189,11 @@ export const paymentsFacts = {
       },
     },
   },
-} satisfies TableFactsOf<typeof tables>;
+} satisfies TableFactsOf<
+  typeof deals &
+    typeof divePackages &
+    typeof divePackagePurchases &
+    typeof orders &
+    typeof payments &
+    typeof stripeAccounts
+>;

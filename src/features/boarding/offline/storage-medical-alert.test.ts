@@ -9,10 +9,8 @@ import {
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { forgetThisDevice } from "@/components/forget-device";
-import {
-  type OfflineManifestPayload,
-  offlineManifestMayHoldMedicalAlertWords,
-} from "@/lib/boarding/offline-manifests";
+import { offlineManifestMayHoldMedicalAlertWords } from "@/lib/boarding/offline-manifest-identity";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { appendOfflineRollCall } from "./queue";
 import {
   beginOfflineTenantVerificationRound,

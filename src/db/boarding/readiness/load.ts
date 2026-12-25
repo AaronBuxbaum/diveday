@@ -1,38 +1,14 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { paymentsByBooking } from "@/db/money/payments";
 import { queryAll } from "@/db/platform/query-helpers";
-import {
-  bookings,
-  cards,
-  courses,
-  diveSites,
-  includingDeleted,
-  shops,
-  tripDives,
-  tripRequirements,
-  trips,
-  tripsWithDeleted,
-} from "@/db/schema";
-import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import {
-  courseFormSignaturesForBookings,
-  requiredCourseFormsForTrips,
-} from "@/db/training/course-forms";
-import { type MarkedSeat, resolveTrainingMarks } from "@/db/training/training-mark-resolve";
-import {
-  getCurrentWaiverGeneration,
-  listSignedWaiversByPerson,
-  listTripsWaiverStatuses,
-} from "@/db/waivers/waivers";
+import { bookings, includingDeleted, shops, trips, tripsWithDeleted } from "@/db/schema";
 import { type BookingAdvisory, depthFinding } from "@/lib/boarding/findings";
-import type { ReadinessResult, SiteCertRequirement } from "@/lib/boarding/readiness";
 import {
   calculateReadiness,
-  combineSiteRequirements,
   noCertificationStands,
   READINESS_BLOCKERS,
+  type ReadinessResult,
+  type SiteCertRequirement,
   unavailableReadiness,
 } from "@/lib/boarding/readiness";
 import {
@@ -41,18 +17,13 @@ import {
   type ParticipantType,
   participantPriceCents,
 } from "@/lib/bookings/participant-types";
-import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import { checkDepthCeiling, diverDepthLimit } from "@/lib/certifications/depth-ceiling";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
-import { firstRow } from "@/lib/platform/must-exist";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { outstandingCourseForms } from "@/lib/training/course-forms";
-import {
-  type CourseSeatInTraining,
-  courseEndedBefore,
-  inTrainingBefore,
-} from "@/lib/training/in-training";
+import { courseEndedBefore, inTrainingBefore } from "@/lib/training/in-training";
 import {
   type TrainingMarkState,
   trainingDiveAsksNoCardForSite,
@@ -61,17 +32,26 @@ import {
   trainingSiteAttributionKnown,
 } from "@/lib/training/training-mark";
 import {
+  overriddenReferral,
+  overriddenRefusal,
+  riderMedicalHold,
+} from "@/lib/waivers/medical-mark";
+import { seatWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import {
   bookingRecordLapsed,
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,
-  overriddenReferral,
-  overriddenRefusal,
   releaseLapseForBooking,
-  riderMedicalHold,
-  seatWaiverStanding,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
 import { getTripMaxDepthMeters, getTripRequirements } from "./requirements";
+import {
+  readSeatEvidence,
+  readTripTerms,
+  type SeatEvidence,
+  type SeatRow,
+  type TripTerms,
+} from "./trip-evidence";
 
 /**
  * The single-trip form of `listTripsReadiness`, adding only the depth advisory
@@ -243,30 +223,6 @@ export async function getBookingReadinessDetail(
   };
 }
 
-/** Seats with a training mark; a seat whose departure `courseByTrip` lacks reads as a course seat, which the rule refuses. */
-function markedSeatsOf(
-  rows: readonly { booking: typeof bookings.$inferSelect; person: { id: string } }[],
-  courseByTrip: ReadonlyMap<string, { courseId: string | null; startsAt: Date }>,
-): MarkedSeat[] {
-  const seats: MarkedSeat[] = [];
-  for (const { booking, person } of rows) {
-    if (booking.trainingEnrollmentBookingId === null) continue;
-    const trip = courseByTrip.get(booking.tripId);
-    seats.push({
-      bookingId: booking.id,
-      tripId: booking.tripId,
-      enrollmentBookingId: booking.trainingEnrollmentBookingId,
-      seat: {
-        personId: person.id,
-        participantType: booking.participantType,
-        onCourseSession: !trip || trip.courseId !== null,
-        departureStartsAt: trip?.startsAt ?? new Date(0),
-      },
-    });
-  }
-  return seats;
-}
-
 /** Whose forms a seat is asked: a standing mark's enrollment's, else the seat's own; a non-standing mark raises `training_mark_invalid`. */
 function formsBookingOf(
   bookingId: string,
@@ -342,13 +298,6 @@ function seatTrainingDive(
   };
 }
 
-/** Rows grouped by the person they belong to, in the order they came. */
-function byPerson<T extends { personId: string }>(rows: readonly T[]): Map<string, T[]> {
-  const grouped = new Map<string, T[]>();
-  for (const row of rows) grouped.set(row.personId, [...(grouped.get(row.personId) ?? []), row]);
-  return grouped;
-}
-
 /**
  * The guardian rule's "Under 18": the seat's own booker's, a standing mark's course seat's, or any other seat of
  * theirs still ahead, since it is said about a person (fail closed). A date of birth on file still decides.
@@ -366,7 +315,48 @@ function minorDeclaredOf(
   );
 }
 
-// length-ok: over the limit when the rule was set
+function courseFormsGate(
+  shopId: string,
+  row: SeatRow,
+  timezone: string,
+  { courseFormsByTrip, courseFormSignatures, trainingMarks }: SeatEvidence,
+) {
+  const formsBooking = formsBookingOf(
+    row.booking.id,
+    row.booking.tripId,
+    trainingMarks.get(row.booking.id),
+  );
+  const requiredCourseForms = courseFormsByTrip.get(formsBooking.tripId);
+  return requiredCourseForms
+    ? {
+        shopId,
+        bookingId: formsBooking.bookingId,
+        personId: row.person.id,
+        required: requiredCourseForms,
+        signatures: courseFormSignatures,
+        timezone,
+      }
+    : undefined;
+}
+
+function coursesBeside(
+  row: SeatRow,
+  courseRow: { startsAt: Date },
+  { courseSeatsByPerson }: SeatEvidence,
+  now: Date,
+) {
+  const seats = courseSeatsByPerson.get(row.person.id) ?? [];
+  const departure = { id: row.booking.tripId, startsAt: courseRow.startsAt };
+  return {
+    // Measured against this departure: only a course that finishes before
+    // it sails can be the card this diver boards on.
+    certificationsInTraining: inTrainingBefore(seats, departure, now),
+    // Sessions already over without a card: named on the blocker so the
+    // record points at that roster. Clears nothing.
+    coursesEnded: courseEndedBefore(seats, departure, now),
+  };
+}
+
 export async function listTripsReadiness(
   db: DbExecutor,
   shopId: string,
@@ -376,330 +366,167 @@ export async function listTripsReadiness(
 ) {
   if (tripIds.length === 0) return [];
 
-  const [requirements, siteRequirements, waiverRows, currentTemplate, shopRow, courseRows] =
-    await queryAll(db, [
-      () =>
-        db
-          .select()
-          .from(tripRequirements)
-          .where(
-            and(eq(tripRequirements.shopId, shopId), inArray(tripRequirements.tripId, tripIds)),
-          ),
-      // Every site every trip visits (every `trip_dives` row) — see
-      // `tripVisitedSites`; `dive_sites.shop_id` is re-proven here.
-      () =>
-        db
-          .select({
-            tripId: trips.id,
-            minimumCertificationLevel: diveSites.minimumCertificationLevel,
-            requiredSpecialties: diveSites.requiredSpecialties,
-            requiresNitrox: diveSites.requiresNitrox,
-          })
-          .from(trips)
-          .innerJoin(
-            diveSites,
-            sql`${diveSites.id} in (
-            select ${tripDives.diveSiteId} from ${tripDives} where ${tripDives.tripId} = ${trips.id}
-          )`,
-          )
-          .where(
-            and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)),
-          ),
-      () => listTripsWaiverStatuses(db, shopId, tripIds),
-      // The live terms; for the departure log, the ones the boat left under
-      () => getCurrentWaiverGeneration(db, shopId, options.termsAsOf),
-      () =>
-        db.select({ timezone: shops.timezone }).from(shops).where(eq(shops.id, shopId)).limit(1),
-      () =>
-        db
-          .select({
-            id: trips.id,
-            startsAt: trips.startsAt,
-            endsAt: trips.endsAt,
-            courseId: trips.courseId,
-            plannedDives: trips.plannedDives,
-            minimumAge: courses.minimumAge,
-            priceCents: trips.priceCents,
-            snorkelerPriceCents: trips.snorkelerPriceCents,
-            riderPriceCents: trips.riderPriceCents,
-          })
-          .from(trips)
-          .leftJoin(courses, eq(courses.id, trips.courseId))
-          .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId))),
-    ]);
+  const terms = await readTripTerms(db, shopId, tripIds, options.termsAsOf);
+  const evidence = await readSeatEvidence(db, shopId, terms, now);
+  return terms.waiverRows.map((row) => seatReadiness(shopId, row, terms, evidence, now, options));
+}
 
-  const shop = firstRow(shopRow, "the shop whose readiness is asked");
-  const timezone = shop.timezone;
+type EffectiveWaiver = ReturnType<typeof seatRelease>["effectiveWaiver"];
 
-  const requirementsByTrip = new Map(requirements.map((r) => [r.tripId, r]));
-  // A fold, not `new Map(rows.map(...))`: the join returns one row per site a
-  // trip visits, so building the map by construction would be last-write-wins
-  // and would silently drop every site but one.
-  const siteRowsByTrip = new Map<string, SiteCertRequirement[]>();
-  for (const sr of siteRequirements) {
-    const current = siteRowsByTrip.get(sr.tripId) ?? [];
-    current.push({
-      minimumCertificationLevel: sr.minimumCertificationLevel,
-      requiredSpecialties: sr.requiredSpecialties,
-      requiresNitrox: sr.requiresNitrox,
-    });
-    siteRowsByTrip.set(sr.tripId, current);
-  }
-  const siteRequirementsByTrip = new Map<string, SiteCertRequirement | null>(
-    [...siteRowsByTrip].map(([tripId, sites]) => [tripId, combineSiteRequirements(sites)]),
+/** The physician's answers a seat's governing release stands over: warnings beside the gate, never the gate. */
+function medicalOverrides(
+  row: SeatRow,
+  effectiveWaiver: EffectiveWaiver,
+  signedWaivers: SeatReleaseInput["personSignedWaivers"],
+  timezone: string,
+) {
+  const referral = overriddenReferral(effectiveWaiver, signedWaivers, timezone);
+
+  return {
+    overriddenReferralAt: referral?.at ?? null,
+    // The referral itself, so the roster and the manifest can link the
+    // warning to it (amending H-20261007-after-physician-says-no).
+    overriddenReferral: referral,
+    // The physician's "no" a clean new release stands over:
+    // the seat boards, and every surface warns with a link to the refusal.
+    overriddenRefusal: overriddenRefusal(effectiveWaiver, signedWaivers),
+    // A rider boards on a release a medical holds (H-20261009-rider-snorkeler-medical), and the crew
+    // still reads it as a "riding only" warning, from the same record the
+    // rider path chose.
+    riderMedicalHold: isHeldToMedical(row.booking.participantType)
+      ? null
+      : riderMedicalHold(effectiveWaiver, signedWaivers),
+  };
+}
+
+function seatReadiness(
+  shopId: string,
+  row: SeatRow,
+  terms: TripTerms,
+  evidence: SeatEvidence,
+  now: Date,
+  options: ReadinessAsOf,
+) {
+  const { timezone, requirementsByTrip, siteRequirementsByTrip, siteRowsByTrip } = terms;
+  const { trainingMarks } = evidence;
+  const signedWaivers = evidence.signedWaiversByPerson.get(row.person.id) ?? [];
+  const tripId = row.booking.tripId;
+  const requirement = requirementsByTrip.get(tripId) ?? null;
+  const siteRequirement = siteRequirementsByTrip.get(tripId) ?? null;
+  const courseRow = terms.courseByTrip.get(tripId);
+  const trainingMark = trainingMarks.get(row.booking.id);
+  const payment = evidence.paymentByBooking.get(row.booking.id);
+  const minorDeclared = minorDeclaredOf(
+    row.booking,
+    trainingMark,
+    evidence.minorDeclaredElsewhere.has(row.person.id),
   );
-  const courseByTrip = new Map(courseRows.map((c) => [c.id, c]));
+  const { siteAttributionUnknown, trainingReach, trainingForSite } = seatTrainingDive(
+    courseRow?.plannedDives,
+    siteRowsByTrip.get(tripId)?.length ?? 0,
+    trainingMark,
+  );
+  // A kind of seat the shop states as free has no payment to clear. Read
+  // off the departure's own price for that kind, never inferred from a
+  // missing one (`paymentGateIsUnclearable`).
+  const statedFree =
+    !isDiver(row.booking.participantType) &&
+    courseRow !== undefined &&
+    participantPriceCents(courseRow, row.booking.participantType) === 0;
+  const courseMinimumAge = courseRow?.minimumAge ?? null;
+  const courseDate = courseRow?.startsAt
+    ? calendarDateInTimezone(courseRow.startsAt, timezone)
+    : null;
 
-  const bookingIds = waiverRows.map((row) => row.booking.id);
-  const personIds = waiverRows.map((row) => row.person.id);
-  const courseTripIds = courseRows.filter((c) => c.courseId !== null).map((c) => c.id);
-  // One wave after the roster; course forms and signatures chain so a fun-dive render pays nothing for them (ADR 20261008-course-forms, `staff-render-cost.test.ts`). `queryAll`, so a transaction runs them in turn.
-  const evidence = () =>
-    queryAll(db, [
-      // One read of the ledger, every kind, sorted by
-      // `splitCardsByKind` into the three lists the gates take.
-      () =>
-        db
-          .select()
-          .from(cards)
-          .where(
-            and(
-              eq(cards.shopId, shopId),
-              inArray(cards.personId, personIds),
-              isNull(cards.deletedAt),
-            ),
-          )
-          .then(splitCardsByKind),
-      () => listSignedWaiversByPerson(db, shopId, personIds),
-      () => listCourseSeatsInTraining(db, shopId, personIds),
-    ]);
-  const noEvidence: Awaited<ReturnType<typeof evidence>> = [splitCardsByKind([]), new Map(), []];
-  // Seats staff marked as a training dive: read only when a
-  // mark exists, so an ordinary fun dive still pays nothing here.
-  const markedSeats = markedSeatsOf(waiverRows, courseByTrip);
-  const [
-    paymentByBooking,
-    [courseFormsByTrip, courseFormSignatures, trainingMarks],
-    [
-      {
-        certifications: certificationRows,
-        specialtyCertifications: specialtyRows,
-        nitroxCertifications: nitroxRows,
-      },
-      signedWaiversByPerson,
-      courseSeatRows,
-    ],
-  ] = await queryAll(db, [
-    () => paymentsByBooking(db, shopId, bookingIds),
-    async () => {
-      const marks = await resolveTrainingMarks(db, shopId, markedSeats);
-      const enrollments = [...marks.values()].filter((mark) => mark.valid);
-      const forms = await requiredCourseFormsForTrips(
-        db,
-        shopId,
-        [...new Set([...courseTripIds, ...enrollments.map((mark) => mark.enrollmentTripId)])],
-        now,
-      );
-      const signatures =
-        forms.size === 0
-          ? []
-          : await courseFormSignaturesForBookings(db, shopId, [
-              ...bookingIds,
-              ...enrollments.map((mark) => mark.enrollmentBookingId),
-            ]);
-      return [forms, signatures, marks] as const;
-    },
-    () => (personIds.length === 0 ? Promise.resolve(noEvidence) : evidence()),
-  ]);
-
-  const currentTemplateGeneration = currentTemplate?.materialGeneration ?? null;
-  // Only where it can change the answer: no date on file, no stamp of its own.
-  const minorDeclaredElsewhere = await peopleMinorDeclared(db, {
-    shopId,
-    personIds: waiverRows
-      .filter((row) => row.person.dateOfBirth === null && row.booking.minorDeclaredAt === null)
-      .map((row) => row.person.id),
+  const { effectiveWaiver, releaseLapse, ownLapsed } = seatRelease({
+    booking: row.booking,
+    bookingWaiver: row.waiver,
+    personSignedWaivers: signedWaivers,
+    currentTemplateVersion: terms.currentTemplateGeneration,
     now,
-    seats: [
-      ...new Map(
-        waiverRows.flatMap((row) => row.minorDeclaredSeats).map((seat) => [seat.bookingId, seat]),
-      ).values(),
-    ],
+    startsAt: courseRow?.startsAt ?? null,
+    endsAt: courseRow?.endsAt ?? null,
+    asOf: options.recordsAsOf?.(row.booking.id),
   });
-  const minorDeclared = (row: (typeof waiverRows)[number], mark: TrainingMarkState | undefined) =>
-    minorDeclaredOf(row.booking, mark, minorDeclaredElsewhere.has(row.person.id));
+  const courseForms = courseFormsGate(shopId, row, timezone, evidence);
 
-  const certificationsByPerson = byPerson(certificationRows);
-  const specialtiesByPerson = byPerson(specialtyRows);
-  const courseSeatsByPerson = byPerson<CourseSeatInTraining>(courseSeatRows);
-  const nitroxByPerson = byPerson(nitroxRows);
-
-  return waiverRows.map((row) => {
-    const tripId = row.booking.tripId;
-    const requirement = requirementsByTrip.get(tripId) ?? null;
-    const siteRequirement = siteRequirementsByTrip.get(tripId) ?? null;
-    const courseRow = courseByTrip.get(tripId);
-    const { siteAttributionUnknown, trainingReach, trainingForSite } = seatTrainingDive(
-      courseRow?.plannedDives,
-      siteRowsByTrip.get(tripId)?.length ?? 0,
-      trainingMarks.get(row.booking.id),
-    );
-    // A kind of seat the shop states as free has no payment to clear. Read
-    // off the departure's own price for that kind, never inferred from a
-    // missing one (`paymentGateIsUnclearable`).
-    const statedFree =
-      !isDiver(row.booking.participantType) &&
-      courseRow !== undefined &&
-      participantPriceCents(courseRow, row.booking.participantType) === 0;
-    const courseMinimumAge = courseRow?.minimumAge ?? null;
-    const courseDate = courseRow?.startsAt
-      ? calendarDateInTimezone(courseRow.startsAt, timezone)
-      : null;
-
-    const { effectiveWaiver, releaseLapse, ownLapsed } = seatRelease({
-      booking: row.booking,
-      bookingWaiver: row.waiver,
-      personSignedWaivers: signedWaiversByPerson.get(row.person.id) ?? [],
-      currentTemplateVersion: currentTemplateGeneration,
-      now,
-      startsAt: courseRow?.startsAt ?? null,
-      endsAt: courseRow?.endsAt ?? null,
-      asOf: options.recordsAsOf?.(row.booking.id),
-    });
-    const referral = overriddenReferral(
-      effectiveWaiver,
-      signedWaiversByPerson.get(row.person.id) ?? [],
-      timezone,
-    );
-
-    const trainingMark = trainingMarks.get(row.booking.id);
-    const formsBooking = formsBookingOf(row.booking.id, tripId, trainingMark);
-    const requiredCourseForms = courseFormsByTrip.get(formsBooking.tripId);
-    const courseForms = requiredCourseForms
-      ? {
-          shopId,
-          bookingId: formsBooking.bookingId,
-          personId: row.person.id,
-          required: requiredCourseForms,
-          signatures: courseFormSignatures,
-          timezone,
-        }
-      : undefined;
-
-    return {
-      ...row,
-      /** Course forms owed whatever `COURSE_FORMS_BLOCK_BOARDING` says: a blocker or a warning. */
-      owedCourseForms: courseForms
-        ? outstandingCourseForms({
-            ...courseForms,
-            signer: {
-              dateOfBirth: row.person.dateOfBirth,
-              minorDeclared: minorDeclared(row, trainingMark),
-              timezone,
-            },
-          })
-        : [],
-      bookingWaiver: row.waiver,
-      waiver: effectiveWaiver,
-      /** The seat's waiver standing as a roster word; the blockers above are the gate. */
-      seatWaiver: seatWaiverStanding({
-        effective: effectiveWaiver,
-        own: row.waiver,
-        releaseLapse,
-        guardianMissing: seatGuardianMissing(effectiveWaiver, {
-          dateOfBirth: row.person.dateOfBirth,
-          minorDeclared: minorDeclared(row, trainingMark),
-          timezone,
-        }),
-        ownLapsed,
-        sealFailed: row.personSealFailed,
+  return {
+    ...row,
+    /** Course forms owed whatever `COURSE_FORMS_BLOCK_BOARDING` says: a blocker or a warning. */
+    owedCourseForms: courseForms
+      ? outstandingCourseForms({
+          ...courseForms,
+          signer: {
+            dateOfBirth: row.person.dateOfBirth,
+            minorDeclared,
+            timezone,
+          },
+        })
+      : [],
+    bookingWaiver: row.waiver,
+    waiver: effectiveWaiver,
+    /** The seat's waiver standing as a roster word; the blockers above are the gate. */
+    seatWaiver: seatWaiverStanding({
+      effective: effectiveWaiver,
+      own: row.waiver,
+      releaseLapse,
+      guardianMissing: seatGuardianMissing(effectiveWaiver, {
+        dateOfBirth: row.person.dateOfBirth,
+        minorDeclared,
+        timezone,
       }),
-      // Only this function holds both the governing record and the signed history; deriving it twice would give a safety question two answers.
-      overriddenReferralAt: referral?.at ?? null,
-      // The referral itself, so the roster and the manifest can link the
-      // warning to it (amending H-20261007-after-physician-says-no).
-      overriddenReferral: referral,
-      // The physician's "no" a clean new release stands over:
-      // the seat boards, and every surface warns with a link to the refusal.
-      overriddenRefusal: overriddenRefusal(
-        effectiveWaiver,
-        signedWaiversByPerson.get(row.person.id) ?? [],
-      ),
-      // A rider boards on a release a medical holds (H-20261009-rider-snorkeler-medical), and the crew
-      // still reads it as a "riding only" warning, from the same record the
-      // rider path chose.
-      riderMedicalHold: isHeldToMedical(row.booking.participantType)
-        ? null
-        : riderMedicalHold(effectiveWaiver, signedWaiversByPerson.get(row.person.id) ?? []),
+      ownLapsed,
+      sealFailed: row.personSealFailed,
+    }),
+    ...medicalOverrides(row, effectiveWaiver, signedWaivers, timezone),
+    requirement,
+    siteRequirement,
+    statedFree,
+    trainingSiteAttributionUnknown: siteAttributionUnknown,
+    trainingNoCardAsked:
+      isDiver(row.booking.participantType) &&
+      trainingDiveAsksNoCardForSite(requirement, siteRequirement, trainingForSite, trainingReach),
+    certifications: evidence.certificationsByPerson.get(row.person.id) ?? [],
+    specialtyCertifications: evidence.specialtiesByPerson.get(row.person.id) ?? [],
+    nitroxCertifications: evidence.nitroxByPerson.get(row.person.id) ?? [],
+    paymentStatus: orNull(payment?.status),
+    paymentProvider: orNull(payment?.provider),
+    paidOnlyExtras: payment?.paidOnlyExtras === true,
+    readiness: calculateReadiness({
       requirement,
       siteRequirement,
+      waiver: effectiveWaiver,
+      waiverSealFailed: row.personSealFailed,
+      releaseLapse,
+      certifications: evidence.certificationsByPerson.get(row.person.id) ?? [],
+      ...(courseRow && coursesBeside(row, courseRow, evidence, now)),
+      // The diver's own "I'm not certified yet", said on their link or a
+      // public form: it names why the gate is unmet, and clears nothing.
+      noCertificationDeclared: noCertificationStands(row.person),
+      specialtyCertifications: evidence.specialtiesByPerson.get(row.person.id) ?? [],
+      nitroxCertifications: evidence.nitroxByPerson.get(row.person.id) ?? [],
+      paymentStatus: orNull(payment?.status),
+      paidOnlyExtras: payment?.paidOnlyExtras === true,
+      identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
+      courseMinimumAge,
+      courseDate,
+      dateOfBirth: row.person.dateOfBirth,
+      // The booker's "Under 18" on this seat, for the guardian rule alone.
+      minorDeclared,
+      // The guardian rule measures the diver's age on the shop-local day
+      // they signed (src/lib/people/guardian.ts), so the engine needs the zone.
+      timezone,
+      // What this seat is doing aboard: a snorkeler or a rider is asked for
+      // no card (ADR 20261007-participant-types).
+      participantType: row.booking.participantType,
       statedFree,
-      trainingSiteAttributionUnknown: siteAttributionUnknown,
-      trainingNoCardAsked:
-        isDiver(row.booking.participantType) &&
-        trainingDiveAsksNoCardForSite(requirement, siteRequirement, trainingForSite, trainingReach),
-      certifications: certificationsByPerson.get(row.person.id) ?? [],
-      specialtyCertifications: specialtiesByPerson.get(row.person.id) ?? [],
-      nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
-      paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
-      paymentProvider: paymentByBooking.get(row.booking.id)?.provider ?? null,
-      paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras === true,
-      readiness: calculateReadiness({
-        requirement,
-        siteRequirement,
-        waiver: effectiveWaiver,
-        waiverSealFailed: row.personSealFailed,
-        releaseLapse,
-        certifications: certificationsByPerson.get(row.person.id) ?? [],
-        // Measured against this departure: only a course that finishes before
-        // it sails can be the card this diver boards on.
-        certificationsInTraining: courseRow
-          ? inTrainingBefore(
-              courseSeatsByPerson.get(row.person.id) ?? [],
-              {
-                id: tripId,
-                startsAt: courseRow.startsAt,
-              },
-              now,
-            )
-          : [],
-        // Sessions already over without a card: named on the blocker so the
-        // record points at that roster. Clears nothing.
-        coursesEnded: courseRow
-          ? courseEndedBefore(
-              courseSeatsByPerson.get(row.person.id) ?? [],
-              { id: tripId, startsAt: courseRow.startsAt },
-              now,
-            )
-          : [],
-        // The diver's own "I'm not certified yet", said on their link or a
-        // public form: it names why the gate is unmet, and clears nothing.
-        noCertificationDeclared: noCertificationStands(row.person),
-        specialtyCertifications: specialtiesByPerson.get(row.person.id) ?? [],
-        nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
-        paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
-        paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras === true,
-        identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
-        courseMinimumAge,
-        courseDate,
-        dateOfBirth: row.person.dateOfBirth,
-        // The booker's "Under 18" on this seat, for the guardian rule alone.
-        minorDeclared: minorDeclared(row, trainingMark),
-        // The guardian rule measures the diver's age on the shop-local day
-        // they signed (src/lib/people/guardian.ts), so the engine needs the zone.
-        timezone,
-        // What this seat is doing aboard: a snorkeler or a rider is asked for
-        // no card (ADR 20261007-participant-types).
-        participantType: row.booking.participantType,
-        statedFree,
-        courseForms,
-        trainingMarkInvalid: trainingMark !== undefined && !trainingMark.valid,
-        // A standing mark with the course's instructor aboard takes the
-        // course's own minimum level.
-        trainingDive: trainingForSite,
-        trainingDiveReach: trainingReach,
-        now,
-      }),
-    };
-  });
+      courseForms,
+      trainingMarkInvalid: trainingMark !== undefined && !trainingMark.valid,
+      // A standing mark with the course's instructor aboard takes the
+      // course's own minimum level.
+      trainingDive: trainingForSite,
+      trainingDiveReach: trainingReach,
+      now,
+    }),
+  };
 }

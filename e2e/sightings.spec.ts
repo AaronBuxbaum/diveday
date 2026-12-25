@@ -1,7 +1,8 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { openDeckDetails } from "./deck-helpers";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openDeckDetails, openTripTab } from "./helpers";
+import { openTripTab } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 

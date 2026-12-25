@@ -22,10 +22,8 @@ import {
   rollCallLabel,
   rollCallRowState,
 } from "@/lib/boarding/manifests";
-import {
-  isOfflineManifestExpired,
-  type OfflineRollCallResult,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
+import { isOfflineManifestExpired } from "@/lib/boarding/offline-manifests";
 import { PACKET_PAPER, storefrontAddress } from "@/lib/platform/print-sheets";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";

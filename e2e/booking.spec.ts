@@ -4,22 +4,24 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
   choosePartySize,
-  createTrip,
   daysFromNow,
   e2eNow,
-  findTripOnBoard,
   openFirstBookableScheduleTrip,
   openNamedScheduleTrip,
-  openTripAbout,
-  openTripAboutRow,
-  openTripActivity,
-  openTripFromBoard,
-  openTripMore,
   signInAsOwner,
   signOut,
   threadStatus,
 } from "./helpers";
 import { guestAction, openBookingActions, openRosterDetails, rosterRow } from "./roster-helpers";
+import {
+  createTrip,
+  findTripOnBoard,
+  openTripAbout,
+  openTripAboutRow,
+  openTripActivity,
+  openTripFromBoard,
+  openTripMore,
+} from "./trip-page-helpers";
 
 // Sentences come from the bundles by key, so a rewording does not break the walk.
 const diver = diverTranslator("en-US");

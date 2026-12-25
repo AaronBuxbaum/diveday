@@ -1,14 +1,9 @@
 import { z } from "zod";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineCopySaved, openDeckDetails } from "./deck-helpers";
 import { expect, test } from "./fixtures";
-import {
-  offlineCopySaved,
-  openDeckDetails,
-  STAFF_DAY_HEADING,
-  signInAs,
-  signInAsOwner,
-} from "./helpers";
+import { STAFF_DAY_HEADING, signInAs, signInAsOwner } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
 import { eveningAnswer } from "./wire-shapes";

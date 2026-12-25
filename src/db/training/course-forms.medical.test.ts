@@ -11,13 +11,11 @@ import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { insertShop } from "@/test/rows";
+import { createCourseForm, listCourseForms, recordCourseFormVersion } from "./course-forms";
 import {
-  createCourseForm,
-  listCourseForms,
-  recordCourseFormVersion,
   requiredCourseFormsForTrips,
   setCourseFormRequirements,
-} from "./course-forms";
+} from "./course-forms-requirements";
 
 const fileCtx = fileScopedShopContext();
 

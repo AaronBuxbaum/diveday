@@ -4,38 +4,36 @@ import { factValue } from "./fact-values";
 import { AT_SEA_DAY_TITLE } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  addFoundGuest,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
   openDiveLog,
   openManifestPerson,
+  personPanel,
+} from "./deck-helpers";
+import { expect, signedInAsOwner, test } from "./fixtures";
+import { openRosterDetails, openRosterNotes, rosterRow } from "./roster-helpers";
+import { seedFacts } from "./shop-facts";
+import {
+  addFoundGuest,
   openTripAboutRow,
   openTripFromBoard,
   openTripPhase,
   openTripTab,
-  personPanel,
   seededTripId,
-} from "./helpers";
-import { openRosterDetails, openRosterNotes, rosterRow } from "./roster-helpers";
-import { seedFacts } from "./shop-facts";
+} from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard, staffCopy } from "./visual-harness";
 import {
   ADVANCED_CHARTER,
   AOW_COURSE,
-  capture,
   DEEP_CHARTER,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
   liveRosterConfirmation,
   openReefTrip,
   openSailedTrip,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

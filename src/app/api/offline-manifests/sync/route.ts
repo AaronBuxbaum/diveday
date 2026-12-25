@@ -14,7 +14,7 @@ import {
 } from "@/features/boarding/offline-manifest-snapshots";
 import { staffApiRoute } from "@/features/platform/staff-api-route";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
-import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifest-identity";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import {
   clientRollCallEvidenceId,

@@ -2,14 +2,14 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { openDiverFileGroup } from "./helpers";
+import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   addReturningGuest,
   findTripOnBoard,
-  openDiverFileGroup,
   openNewGuestForm,
   openTripTab,
-} from "./helpers";
-import { guestAction, openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

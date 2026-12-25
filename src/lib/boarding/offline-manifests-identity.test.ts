@@ -2,7 +2,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { fetchOfflineManifestIdentity, isOfflineManifestReturn } from "./offline-manifests";
+import { fetchOfflineManifestIdentity, isOfflineManifestReturn } from "./offline-manifest-identity";
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));

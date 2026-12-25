@@ -1,6 +1,6 @@
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
 import { WEEKDAY_EXPORT_CODES, weekdaysIn } from "@/lib/trips/recurrence";
-import type { ShopExportContext } from ".";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 export const TRIP_LOG_FILES: ExportFileSpec<ShopExportContext>[] = [

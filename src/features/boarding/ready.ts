@@ -36,7 +36,7 @@ import { type TicketSighting, ticketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
 import { courseDaysForMeetings, readLearningMaterials } from "@/lib/training/courses";
 import { hasSailed } from "@/lib/trips/trips";
-import { shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import type {
   LiveReadyPage,
   ReadyPageData,

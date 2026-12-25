@@ -5,7 +5,8 @@ import {
 } from "@/features/boarding/offline";
 import { pluralForm } from "@/i18n/fill";
 import { requestBackgroundFlush } from "@/lib/boarding/background-flush";
-import { fetchOfflineManifestIdentity } from "@/lib/boarding/offline-manifests";
+import { fetchOfflineManifestIdentity } from "@/lib/boarding/offline-manifest-identity";
+
 import { failureMessage, queueCounts, type SyncCard } from "./sync-card";
 
 function sentMessage(t: SyncCard["t"], { pending, rejected }: ReturnType<typeof queueCounts>) {

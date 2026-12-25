@@ -6,7 +6,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
-import { editSeriesCadence } from "@/db/trips/trips-series";
+import { editSeriesCadence } from "@/db/trips/trips-series-edit";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";

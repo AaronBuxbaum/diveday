@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
-import { openTripTab, tripPathByTitle } from "./helpers";
+import { openTripTab, tripPathByTitle } from "./trip-page-helpers";
 
 signedInAsOwner();
 const t = staffTranslator("en-US");

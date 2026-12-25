@@ -11,7 +11,6 @@ import { reviewedBy } from "./review";
  * Nitrox request on the wreck charter — so the prep list shows a real
  * mix split and a real card gate the moment a fresh checkout boots.
  */
-// length-ok: over the limit when the rule was set
 export async function seedNitrox(
   db: DbExecutor,
   {
@@ -61,9 +60,33 @@ export async function seedNitrox(
     },
   ]);
 
-  // The Duane wreck readiness track (see the extended-roster certs/specialty
-  // above): three EANx cards verified, one still pending — the same "almost
-  // ready" spread the rest of the roster gets.
+  await seedDuaneNitroxCards(db, shopId, cast, reviewerId);
+  await seedImportedNitroxCard(db, shopId, cast.hana.id);
+  await seedImportedVisits(db, shopId, cast.hana.id);
+  await seedImportedPayments(db, shopId, cast.hana.id);
+
+  // A Nitrox request from a diver whose card is verified, on the
+  // nitrox-required wreck charter.
+  const wreckBookingForCert = bookingRows.find(
+    (b) => b.tripId === wreck.id && b.personId === cast.priya.id,
+  );
+  if (wreckBookingForCert) {
+    await db
+      .update(bookings)
+      .set({ wantsNitrox: true })
+      .where(eq(bookings.id, wreckBookingForCert.id));
+  }
+}
+
+// The Duane wreck readiness track (see the extended-roster certs/specialty
+// above): three EANx cards verified, one still pending — the same "almost
+// ready" spread the rest of the roster gets.
+async function seedDuaneNitroxCards(
+  db: DbExecutor,
+  shopId: string,
+  cast: Cast<{ id: string; fullName: string }>,
+  reviewerId: string,
+): Promise<void> {
   const duaneNitroxPlan: Array<[number, "verified" | "pending"]> = [
     [18, "verified"],
     [19, "verified"],
@@ -89,11 +112,18 @@ export async function seedNitrox(
     })
     .filter((row) => row !== null);
   if (duaneNitroxRows.length > 0) await db.insert(cards).values(duaneNitroxRows);
+}
+
+async function seedImportedNitroxCard(
+  db: DbExecutor,
+  shopId: string,
+  hanaId: string,
+): Promise<void> {
   await db.insert(cards).values([
     {
       kind: "nitrox" as const,
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       agency: "padi" as const,
       identifier: "EANX-0013",
       status: "verified" as const,
@@ -104,10 +134,13 @@ export async function seedNitrox(
       importedFromLabel: "Coral Coast Divers",
     },
   ]);
+}
+
+async function seedImportedVisits(db: DbExecutor, shopId: string, hanaId: string): Promise<void> {
   await db.insert(priorVisits).values([
     {
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       visitedOn: dateAt(-384),
       title: "Two-tank morning — Molasses Reef",
       statusLabel: "Completed",
@@ -119,7 +152,7 @@ export async function seedNitrox(
     },
     {
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       visitedOn: dateAt(-201),
       title: "Night dive — Benwood Wreck",
       statusLabel: "Cancelled",
@@ -131,7 +164,7 @@ export async function seedNitrox(
     },
     {
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       visitedOn: dateAt(-97),
       title: "Drysuit specialty — pool session",
       statusLabel: "Completed",
@@ -142,15 +175,18 @@ export async function seedNitrox(
       importedAt: nowDate(),
     },
   ]);
-  // Source payment/receipt evidence deliberately sits beside the imported
-  // visits rather than becoming an order. The Orders visual surface needs a
-  // real unverified row to keep its warning treatment reviewable; the refund
-  // gives the aggregate its two-direction shape without touching Stripe or a
-  // booking-payment gate.
+}
+
+// Source payment/receipt evidence deliberately sits beside the imported
+// visits rather than becoming an order. The Orders visual surface needs a
+// real unverified row to keep its warning treatment reviewable; the refund
+// gives the aggregate its two-direction shape without touching Stripe or a
+// booking-payment gate.
+async function seedImportedPayments(db: DbExecutor, shopId: string, hanaId: string): Promise<void> {
   await db.insert(importedPaymentHistory).values([
     {
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       occurredOn: dateAt(-384),
       direction: "payment" as const,
       title: "Two-tank morning — Molasses Reef",
@@ -168,7 +204,7 @@ export async function seedNitrox(
     },
     {
       shopId,
-      personId: cast.hana.id,
+      personId: hanaId,
       occurredOn: dateAt(-201),
       direction: "refund" as const,
       title: "Night dive — Benwood Wreck",
@@ -185,16 +221,4 @@ export async function seedNitrox(
       importedAt: nowDate(),
     },
   ]);
-
-  // A Nitrox request from a diver whose card is verified, on the
-  // nitrox-required wreck charter.
-  const wreckBookingForCert = bookingRows.find(
-    (b) => b.tripId === wreck.id && b.personId === cast.priya.id,
-  );
-  if (wreckBookingForCert) {
-    await db
-      .update(bookings)
-      .set({ wantsNitrox: true })
-      .where(eq(bookings.id, wreckBookingForCert.id));
-  }
 }

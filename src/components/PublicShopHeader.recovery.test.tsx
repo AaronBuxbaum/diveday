@@ -18,7 +18,7 @@ const props = {
   localeLabel: "English",
   languages: [],
   setLocale: async () => {},
-  languagePickerCopy: { ariaLabel: "Change language", heading: "Language" },
+  languagePickerCopy: { languageAriaLabel: "Change language", languageHeading: "Language" },
 };
 describe("public shop recovery entry", () => {
   it("keeps a returning diver at the known shop, including an unlisted shop", () => {

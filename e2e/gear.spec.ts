@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { e2eNow, seededTripId } from "./helpers";
+import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { seededTripId } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

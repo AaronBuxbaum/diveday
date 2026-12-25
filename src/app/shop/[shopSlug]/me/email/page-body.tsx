@@ -55,7 +55,7 @@ export async function EmailSettingsPageBody({
       <div className="space-y-10">
         {/* Empty on a browser that cannot push: the switch renders nothing. */}
         <div className="rounded-inset bg-surface-sunken/70 p-4 empty:hidden">
-          <PhoneAlerts t={t} />
+          <PhoneAlerts locale={locale} timeZone={shop.timezone} />
         </div>
         <SectionCard aria-label={t("emailSettings.digest.heading")}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">

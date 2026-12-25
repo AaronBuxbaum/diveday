@@ -17,16 +17,15 @@ import { fileScopedShopContext } from "@/test/db";
 import { withRacingStatement } from "@/test/racing-statement";
 import { insertBooking, insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { emailFreshWaiverLink, issueAndDeliverWaiver } from "./waiver-issue";
 import {
   confirmClaimedSeat,
-  emailFreshWaiverLink,
-  issueAndDeliverPersonWaiver,
-  issueAndDeliverWaiver,
   openJoinSignStep,
   resendConfirmationWithWaiver,
   sendReleasesOnceIdentityKnown,
   settleJoinWaiverDelivery,
-} from "./waiver-issue";
+} from "./waiver-join-send";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 import { completeWaiver, issueWaiverRequest } from "./waivers";
 
 const ctx = fileScopedShopContext({ realShop: true });

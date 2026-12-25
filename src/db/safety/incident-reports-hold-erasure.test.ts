@@ -4,13 +4,9 @@ import { incidentReports } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
-import {
-  fileIncidentReport,
-  getIncidentReport,
-  recordIncidentDraft,
-  setIncidentLegalHold,
-  startIncidentReport,
-} from "./incident-reports";
+import { getIncidentReport } from "./incident-report-reads";
+import { startIncidentReport } from "./incident-report-start";
+import { fileIncidentReport, recordIncidentDraft, setIncidentLegalHold } from "./incident-reports";
 
 const ctx = fileScopedShopContext();
 

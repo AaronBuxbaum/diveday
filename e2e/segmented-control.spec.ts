@@ -1,6 +1,7 @@
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { openTripTab } from "./helpers";
-import { openReefTrip, staffCopy } from "./visual-harness";
+import { openTripTab } from "./trip-page-helpers";
+import { staffCopy } from "./visual-harness";
+import { openReefTrip } from "./visual-scenes";
 
 test.describe("prep grouping pill", () => {
   signedInAsOwner();

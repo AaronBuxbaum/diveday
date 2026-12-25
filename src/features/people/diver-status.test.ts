@@ -5,7 +5,7 @@ import {
   type ReadinessBlockerCode,
   type ReadinessResult,
 } from "@/lib/boarding/readiness";
-import { shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { aLevelCard, aSpecialtyCard } from "@/test/cards";
 import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
 import { aDiverProfile, aSignedWaiver } from "@/test/diver-profile";

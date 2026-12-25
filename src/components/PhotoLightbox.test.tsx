@@ -4,7 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { PhotoLightbox } from "./PhotoLightbox";
 
-const words = { label: "Photo, enlarged", close: "Close", previous: "Previous", next: "Next" };
+const words = {
+  photoLarge: "Photo, enlarged",
+  photoClose: "Close",
+  photoPrevious: "Previous",
+  photoNext: "Next",
+};
 const photos = [
   { src: "/a.jpg", alt: "Mantis II" },
   { src: "/b.jpg", alt: "The reef" },
@@ -66,6 +71,6 @@ it("keeps only list items in the thumbnail list and the dialog beside it", () =>
   const list = screen.getByRole("list", { name: "Shop photos" });
   expect(Array.from(list.children).map((child) => child.tagName)).toEqual(["LI", "LI"]);
   fireEvent.click(screen.getByRole("button", { name: "The reef" }));
-  const dialog = screen.getByRole("dialog", { name: words.label });
+  const dialog = screen.getByRole("dialog", { name: words.photoLarge });
   expect(list.contains(dialog)).toBe(false);
 });

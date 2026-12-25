@@ -10,7 +10,8 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken } from "./waivers-completion";
+import { getWaiverForToken } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,

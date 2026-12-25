@@ -12,15 +12,17 @@ import {
 import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
   fetchOfflineManifestIdentity,
-  OFFLINE_FALLBACK_PARAM,
-  OFFLINE_MANIFEST_SHELL_VERSION,
   OFFLINE_MANIFEST_SIGN_IN_PATH,
-  type OfflineFallbackReason,
-  type OfflineManifestEnvelope,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
+} from "@/lib/boarding/offline-manifest-identity";
+import {
+  OFFLINE_FALLBACK_PARAM,
+  OFFLINE_MANIFEST_SHELL_VERSION,
+  type OfflineFallbackReason,
+  type OfflineManifestEnvelope,
   offlineNetworkWorkCount,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";

@@ -7,11 +7,9 @@ import {
   peopleWithRemoved,
   trips,
 } from "@/db/schema";
-import {
-  listCourseForms,
-  requiredCourseFormsForTrips,
-  writePaperCourseForm,
-} from "@/db/training/course-forms";
+import { listCourseForms } from "@/db/training/course-forms";
+import { requiredCourseFormsForTrips } from "@/db/training/course-forms-requirements";
+import { writePaperCourseForm } from "@/db/training/course-forms-sign";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";

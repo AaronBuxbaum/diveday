@@ -562,7 +562,7 @@ type WeekRow = {
 /**
  * **The staff week** — Schedule's Week view
  * (`src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx`, the
- * pager from `src/components/ui/week-pager.tsx`): the week and its seat tally,
+ * pager from `src/components/WeekPager.tsx`): the week and its seat tally,
  * then the weekend's departures by day, each with its time, title, sites, boat
  * and price, the crew line where the crew is not the usual one ("nobody yet"
  * in warning ink), the seats filled with their bar, the row's menu, and the

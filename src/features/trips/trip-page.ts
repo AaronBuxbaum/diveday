@@ -1,6 +1,6 @@
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-report-reads";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
 import { getCoursePulse } from "@/features/training/course-pulse";
 import {

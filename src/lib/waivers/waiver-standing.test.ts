@@ -4,15 +4,14 @@ import { calculateReadiness, type ReadinessBlockerCode } from "@/lib/boarding/re
 import { mustExist } from "@/lib/platform/must-exist";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
 import {
   effectiveWaiverForBooking,
   isCleanCompletion,
   isUnresolvedMedicalHold,
   releaseLapsedForBooking,
-  shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
   type WaiverStateFields,
-  waiverStanding,
 } from "./waivers";
 
 /**

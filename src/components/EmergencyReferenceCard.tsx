@@ -1,4 +1,5 @@
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import {
   type DepartureEmergencyReference,
   hasEmergencyReference,
@@ -11,58 +12,25 @@ import {
  * viewer — paper being the fallback under the fallback. Every value is the
  * shop's own; DiveDay authors none of them.
  *
- * Takes its words as props: the offline viewer is a Client Component with no
- * translator, and staff copy never crosses that boundary (AGENTS.md).
+ * Worded by the offline copy's own translator type, which the staff translator satisfies, so the
+ * saved copy names every line with no network.
  *
  * **No colour alone and no icon alone.** This is a safety surface, so every
  * line states what it is in words — a crew member reading a wet screen in glare
  * is the standard user here (design principle 6).
  */
-export type EmergencyReferenceCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  /** The absence, stated, when the shop has recorded nothing — never a hidden panel. */
-  // copy-type-ok: there when the rule was set
-  empty: string;
-  // copy-type-ok: there when the rule was set
-  vesselLabel: string;
-  // copy-type-ok: there when the rule was set
-  callSignLabel: string;
-  // copy-type-ok: there when the rule was set
-  mmsiLabel: string;
-  /**
-   * "Working channel (VHF):" — the boat's working channel.
-   * Never a bare "Channel": on a card headed "In an emergency" that reads as
-   * the channel to call on (dock review B1).
-   */
-  // copy-type-ok: there when the rule was set
-  workingChannelLabel: string;
-  /**
-   * "not recorded", for a boat whose row holds no working channel. Absent,
-   * the row is omitted instead (the saved offline copy, B51: a fact not recorded is never shown as
-   * a fact there).
-   * The distress line under it stays either way.
-   */
-  // copy-type-ok: there when the rule was set
-  workingChannelNotRecorded?: string;
-  /** The fixed line under it: distress and calling stay on VHF 16. */
-  // copy-type-ok: there when the rule was set
-  distressChannel: string;
-  // copy-type-ok: there when the rule was set
-  shoreContactLabel: string;
-  // copy-type-ok: there when the rule was set
-  planLabel: string;
-};
-
 export function EmergencyReferenceCard({
   reference,
-  copy,
+  t,
+  statesMissingChannel,
   className = "",
   headingId = "emergency-reference-heading",
 }: {
   /** The departure's own boat rides on it when there is one (`emergencyReferenceForDeparture`). */
   reference: DepartureEmergencyReference;
-  copy: EmergencyReferenceCopy;
+  t: OfflineManifestTranslator;
+  /** Says "not recorded" for a boat with no working channel. The saved copy leaves the row out. */
+  statesMissingChannel: boolean;
   className?: string;
   /** Unique when several responsive/print copies share a page. */
   headingId?: string;
@@ -80,7 +48,7 @@ export function EmergencyReferenceCard({
       className={`${TONE_PANEL_CLASS} border-danger/40 bg-danger/5 ${className}`}
     >
       <h2 id={headingId} className="text-base font-semibold text-danger">
-        {copy.heading}
+        {t("manifest.emergency.heading")}
       </h2>
       {filled || reference.boat ? (
         <div className="mt-3 flex flex-col gap-2 text-sm">
@@ -116,17 +84,18 @@ export function EmergencyReferenceCard({
           {reference.boat ? (
             <>
               <p className="text-pretty">
-                <span className="font-medium">{copy.vesselLabel}</span> {reference.boat.name}
+                <span className="font-medium">{t("manifest.emergency.vesselLabel")}</span>{" "}
+                {reference.boat.name}
               </p>
               {reference.boat.callSign ? (
                 <p>
-                  <span className="font-medium">{copy.callSignLabel}</span>{" "}
+                  <span className="font-medium">{t("manifest.emergency.callSignLabel")}</span>{" "}
                   <span className="font-mono">{reference.boat.callSign}</span>
                 </p>
               ) : null}
               {reference.boat.mmsi ? (
                 <p>
-                  <span className="font-medium">{copy.mmsiLabel}</span>{" "}
+                  <span className="font-medium">{t("manifest.emergency.mmsiLabel")}</span>{" "}
                   <span className="font-mono tabular-nums">{reference.boat.mmsi}</span>
                 </p>
               ) : null}
@@ -135,32 +104,34 @@ export function EmergencyReferenceCard({
                   a working channel and always followed by the fixed line
                   that distress stays on 16 (dock review B1). An empty one
                   says so rather than vanishing. */}
-              {reference.boat.workingChannel || copy.workingChannelNotRecorded ? (
+              {reference.boat.workingChannel || statesMissingChannel ? (
                 <p>
-                  <span className="font-medium">{copy.workingChannelLabel}</span>{" "}
+                  <span className="font-medium">{t("manifest.emergency.workingChannelLabel")}</span>{" "}
                   {reference.boat.workingChannel ? (
                     <span className="font-mono tabular-nums">{reference.boat.workingChannel}</span>
                   ) : (
-                    copy.workingChannelNotRecorded
+                    t("manifest.emergency.workingChannelNotRecorded")
                   )}
                 </p>
               ) : null}
-              <p className="font-medium">{copy.distressChannel}</p>
+              <p className="font-medium">{t("manifest.emergency.distressChannel")}</p>
               {reference.vessel ? <p className="text-pretty">{reference.vessel}</p> : null}
             </>
           ) : reference.vessel ? (
             <p className="text-pretty">
-              <span className="font-medium">{copy.vesselLabel}</span> {reference.vessel}
+              <span className="font-medium">{t("manifest.emergency.vesselLabel")}</span>{" "}
+              {reference.vessel}
             </p>
           ) : null}
           {reference.shoreContact ? (
             <p className="text-pretty">
-              <span className="font-medium">{copy.shoreContactLabel}</span> {reference.shoreContact}
+              <span className="font-medium">{t("manifest.emergency.shoreContactLabel")}</span>{" "}
+              {reference.shoreContact}
             </p>
           ) : null}
           {reference.plan ? (
             <div>
-              <p className="font-medium">{copy.planLabel}</p>
+              <p className="font-medium">{t("manifest.emergency.planLabel")}</p>
               {/* The shop's own words, kept as they were typed — a plan is
                   read in the order it was written. */}
               <p className="mt-0.5 whitespace-pre-line">{reference.plan}</p>
@@ -175,7 +146,7 @@ export function EmergencyReferenceCard({
         // open Settings, so "add them in Settings" would be an errand they
         // cannot run. The errand belongs on the Settings hub, where the same
         // absence reads "Nothing recorded" beside the form that fixes it.
-        <p className="mt-2 text-sm text-muted">{copy.empty}</p>
+        <p className="mt-2 text-sm text-muted">{t("manifest.emergency.empty")}</p>
       )}
     </section>
   );

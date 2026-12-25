@@ -9,7 +9,7 @@ import {
 } from "@/db/bookings/bookings";
 import { bookings, peopleWithRemoved } from "@/db/schema";
 import { recordBookingEmergencyContact } from "@/db/waivers/waivers";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { fileScopedShopContext } from "@/test/db";

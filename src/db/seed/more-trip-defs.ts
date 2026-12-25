@@ -28,11 +28,18 @@ export type ExtraTripDef = {
   priceCents?: number;
 };
 
-// length-ok: over the limit when the rule was set
-export function nearTripDefs(
-  draw: (n: number) => number[],
-  drawBoarded: (n: number) => number[],
-): ExtraTripDef[] {
+type Draw = (n: number) => number[];
+
+export function extraTripDefs(draw: Draw, drawBoarded: Draw): ExtraTripDef[] {
+  return [
+    ...firstTenDaysTripDefs(draw, drawBoarded),
+    ...restOfTheMonthTripDefs(draw),
+    ...nextMonthTripDefs(draw),
+    ...farOutTripDefs(draw),
+  ];
+}
+
+function firstTenDaysTripDefs(draw: Draw, drawBoarded: Draw): ExtraTripDef[] {
   return [
     {
       title: DEMO_COMPLETED_TRIP_TITLE,
@@ -108,6 +115,11 @@ export function nearTripDefs(
       courseTitle: "Rescue Diver",
       roster: [29, 40, 42],
     },
+  ];
+}
+
+function restOfTheMonthTripDefs(draw: Draw): ExtraTripDef[] {
+  return [
     {
       title: "Sunset Two-Tank — Christ of the Abyss (weather hold)",
       description: "Canceled ahead of a small-craft advisory; rescheduling with everyone booked.",
@@ -195,8 +207,7 @@ export function nearTripDefs(
   ];
 }
 
-// length-ok: over the limit when the rule was set
-export function laterTripDefs(draw: (n: number) => number[]): ExtraTripDef[] {
+function nextMonthTripDefs(draw: Draw): ExtraTripDef[] {
   return [
     {
       title: "Three-Day SSI Certification — Open Water",
@@ -287,6 +298,11 @@ export function laterTripDefs(draw: (n: number) => number[]): ExtraTripDef[] {
       secondSiteName: "French Reef",
       roster: draw(10),
     },
+  ];
+}
+
+function farOutTripDefs(draw: Draw): ExtraTripDef[] {
+  return [
     {
       title: "Diver Stress & Rescue — SSI two-day",
       description: "Recognize stress and respond to diver emergencies.",

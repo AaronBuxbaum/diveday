@@ -32,11 +32,8 @@ import {
   insertShop,
   insertWaiverRecord,
 } from "@/test/rows";
-import {
-  DIVER_MERGE_COUNT_GROUPS,
-  listDiverMergeCandidates,
-  mergeDiverRecords,
-} from "./diver-merge";
+import { mergeDiverRecords } from "./diver-merge";
+import { DIVER_MERGE_COUNT_GROUPS, listDiverMergeCandidates } from "./diver-merge-preview";
 import { DIVER_HISTORY_TABLES } from "./diver-merge-repoint";
 
 async function mergeFixtures() {

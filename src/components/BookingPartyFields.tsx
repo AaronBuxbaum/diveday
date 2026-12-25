@@ -25,43 +25,9 @@ const diverSlots = Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, (_, index) => `
 /** Per-input error keyed by the field's form name, e.g. `email-0` or `phone`. */
 export type BookingFieldErrors = Record<string, string>;
 
-/**
- * The party editor for booking and waitlist forms. Controlled so a failed
- * server parse re-renders with everything the diver typed still in place
- * (the audit's "six divers' names, gone" was the redirect throwing it away).
- *
- * Email is the diver's only lifeline — confirmation, waiver, readiness link —
- * so it carries `autoComplete`/`inputMode` for autofill and a one-tap "did you
- * mean gmail.com?" correction. The nudge never blocks: the form submits
- * whatever was typed regardless.
- *
- * **Names and addresses, and nothing about anyone's diving.** This form does
- * not collect certification; the scoped `/ready/<token>` link lets its bearer
- * submit pending evidence for that booking afterward.
- *
- * **Steps of one sheet, not boxes inside a box** (ADR
- * 20260827-the-divers-thread, decision 2). Each diver's fieldset used to wear
- * its own `rounded-xl border` inside the booking card's own border, so a party
- * of three read as four nested frames; they are hairline-separated now and the
- * card is the only edge on the page.
- */
-// length-ok: over the limit when the rule was set
-export function BookingPartyFields({
-  maxPartySize,
-  initialSize = 1,
-  groupRequestHref,
-  leadPhone = false,
-  fieldErrors,
-  rememberForShop,
-  getTrustedServerTime,
-  lead,
-  onLeadEmailSettled,
-  participantChoices,
-  onTypesChange,
-  leadOnly = false,
-  countControl = "choices",
-  junior,
-}: {
+type ParticipantChoices = ReadonlyArray<{ type: ParticipantType; label: string }>;
+
+type BookingPartyFieldsProps = {
   maxPartySize: number;
   initialSize?: number;
   /** Booking uses a bounded stepper; waitlist retains its existing count choices. */
@@ -95,7 +61,7 @@ export function BookingPartyFields({
    * books as a diver, exactly as before. The server checks the answer against
    * the departure again, so this list is a convenience, not a gate.
    */
-  participantChoices?: ReadonlyArray<{ type: ParticipantType; label: string }>;
+  participantChoices?: ParticipantChoices;
   /**
    * Told the party's types whenever one changes or the party resizes, so the
    * caller's money block can price each seat: one entry a person. Pass a stable reference.
@@ -109,18 +75,49 @@ export function BookingPartyFields({
    * where the course page states its own rule) the box asks nothing more.
    */
   junior?: JuniorFacts;
-}) {
+};
+
+/**
+ * The party editor for booking and waitlist forms. Controlled so a failed
+ * server parse re-renders with everything the diver typed still in place
+ * (the audit's "six divers' names, gone" was the redirect throwing it away).
+ *
+ * Email is the diver's only lifeline — confirmation, waiver, readiness link —
+ * so it carries `autoComplete`/`inputMode` for autofill and a one-tap "did you
+ * mean gmail.com?" correction. The nudge never blocks: the form submits
+ * whatever was typed regardless.
+ *
+ * **Names and addresses, and nothing about anyone's diving.** This form does
+ * not collect certification; the scoped `/ready/<token>` link lets its bearer
+ * submit pending evidence for that booking afterward.
+ *
+ * **Steps of one sheet, not boxes inside a box** (ADR
+ * 20260827-the-divers-thread, decision 2). Each diver's fieldset used to wear
+ * its own `rounded-xl border` inside the booking card's own border, so a party
+ * of three read as four nested frames; they are hairline-separated now and the
+ * card is the only edge on the page.
+ */
+export function BookingPartyFields({
+  maxPartySize,
+  initialSize = 1,
+  groupRequestHref,
+  leadPhone = false,
+  fieldErrors,
+  rememberForShop,
+  getTrustedServerTime,
+  lead,
+  onLeadEmailSettled,
+  participantChoices,
+  onTypesChange,
+  leadOnly = false,
+  countControl = "choices",
+  junior,
+}: BookingPartyFieldsProps) {
   const t = useTranslations();
-  const [{ size, increasedToLimit }, setCount] = useState(() => ({
-    size: initialBookingPartySize(initialSize, maxPartySize),
-    increasedToLimit: false,
-  }));
+  const { size, increasedToLimit, limit, changeSize } = usePartySize(initialSize, maxPartySize);
   const hydrated = useHydrated();
-  const changeSize = (next: number) =>
-    setCount({ size: next, increasedToLimit: next === limit && next > size });
   const { party, updateMember, rememberedDiver, forgetRememberedDiver, forgetCouldNotConfirm } =
     usePartyMembers(lead, rememberForShop, getTrustedServerTime);
-  const [phone, setPhone] = useState(lead?.phone ?? "");
   const [blurred, setBlurred] = useState<Record<number, boolean>>({});
   // Per-member (index > 0 only): "use the main contact's email instead of typing one". The field
   // is left out of the submission when checked (a disabled input never lands in FormData), so the
@@ -129,17 +126,7 @@ export function BookingPartyFields({
   // or a couple booking together.
   const [leadEmailChoice, setLeadEmailChoice] = useState<Record<number, boolean>>({});
   const usesLeadEmail = (index: number) => index > 0 && (leadEmailChoice[index] ?? true);
-  const [types, setTypes] = useState<ParticipantType[]>(() =>
-    Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, () => "diver" as const),
-  );
-  const asksType = (participantChoices?.length ?? 0) > 1;
-  const chooseType = (index: number, value: string) => {
-    const chosen = participantChoices?.find((choice) => choice.type === value)?.type;
-    if (!chosen || chosen === types[index]) return;
-    setTypes((current) => current.map((type, i) => (i === index ? chosen : type)));
-  };
-  const limit = Math.max(1, Math.min(MAX_PUBLIC_PARTY_SIZE, maxPartySize));
-  useEffect(() => onTypesChange?.(types.slice(0, size)), [types, size, onTypesChange]);
+  const { types, asksType, chooseType } = useSeatTypes(participantChoices, size, onTypesChange);
 
   return (
     <>
@@ -181,23 +168,10 @@ export function BookingPartyFields({
               </legend>
               <div className="mt-2">
                 {index === 0 && rememberedDiver ? (
-                  <p className="mb-3 text-sm text-muted">
-                    {t.rich("party.rememberedChip", {
-                      name: rememberedDiver.fullName,
-                      strong: (chunks) => (
-                        <strong className="font-semibold text-foreground">{chunks}</strong>
-                      ),
-                      button: (chunks) => (
-                        <button
-                          type="button"
-                          onClick={forgetRememberedDiver}
-                          className="relative text-base font-medium text-primary before:absolute before:-inset-x-1 before:-inset-y-3 before:min-h-11 before:content-[''] hover:underline"
-                        >
-                          {chunks}
-                        </button>
-                      ),
-                    })}
-                  </p>
+                  <RememberedDiver
+                    name={rememberedDiver.fullName}
+                    onForget={forgetRememberedDiver}
+                  />
                 ) : null}
                 {index === 0 && forgetCouldNotConfirm ? (
                   <p role="status" className="mb-3 text-sm text-muted">
@@ -209,96 +183,35 @@ export function BookingPartyFields({
                   address at its right padding; the card is narrow enough on
                   every screen that each box wants its whole width. */}
                 <FieldGrid columns={1}>
-                  <Field
-                    label={
-                      index === 0
-                        ? t("party.nameLabel")
-                        : t("party.diverNameLabel", { number: index + 1 })
-                    }
-                    className="text-base"
+                  <NameField
+                    index={index}
+                    value={member.fullName}
                     error={nameError}
-                  >
-                    <input
-                      name={`fullName-${index}`}
-                      required={index === 0}
-                      placeholder={index > 0 ? t("party.guestN", { number: index + 1 }) : undefined}
-                      maxLength={120}
-                      // Every slot gets a real autofill token; `section-*` scopes repeated
-                      // `name`/`email` tokens per fieldset, so diver 2's offer never collides
-                      // with diver 1's.
-                      autoComplete={index === 0 ? "name" : `section-diver${index} name`}
-                      value={member.fullName}
-                      onChange={(event) => updateMember(index, { fullName: event.target.value })}
-                      className={controlClass}
-                    />
-                  </Field>
+                    onChange={(fullName) => updateMember(index, { fullName })}
+                  />
                   {asksType && participantChoices ? (
-                    <Field
-                      label={t("participants.joiningAs")}
-                      className="text-base"
+                    <JoiningAsField
+                      index={index}
+                      type={types[index] ?? "diver"}
+                      choices={participantChoices}
+                      hydrated={hydrated}
                       error={fieldErrors?.[`participantType-${index}`]}
-                    >
-                      <select
-                        name={`participantType-${index}`}
-                        value={types[index] ?? "diver"}
-                        ref={(select) => {
-                          // A choice made before React took over is only in the page: keep it.
-                          if (select && !hydrated) chooseType(index, select.value);
-                        }}
-                        onChange={(event) => chooseType(index, event.target.value)}
-                        className={controlClass}
-                      >
-                        {participantChoices.map((choice) => (
-                          <option key={choice.type} value={choice.type}>
-                            {choice.label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                      onChoose={(value) => chooseType(index, value)}
+                    />
                   ) : null}
                   {!usesLeadEmail(index) ? (
-                    <Field
-                      label={
-                        index === 0
-                          ? t("party.emailLabel")
-                          : t("party.diverEmailLabel", { number: index + 1 })
-                      }
-                      className="text-base"
+                    <EmailField
+                      index={index}
+                      value={member.email}
+                      suggestion={suggestion}
                       error={emailError}
-                      description={
-                        suggestion ? (
-                          <button
-                            type="button"
-                            onClick={() => updateMember(index, { email: suggestion })}
-                            className={buttonClass({
-                              variant: "link",
-                              size: "sm",
-                              flush: true,
-                              className: "justify-self-start",
-                            })}
-                          >
-                            {t("party.didYouMeanEmail", { email: suggestion })}
-                          </button>
-                        ) : undefined
-                      }
-                    >
-                      <input
-                        name={`email-${index}`}
-                        type="email"
-                        required
-                        maxLength={200}
-                        inputMode="email"
-                        autoComplete={index === 0 ? "email" : `section-diver${index} email`}
-                        value={member.email}
-                        onChange={(event) => updateMember(index, { email: event.target.value })}
-                        onBlur={() => {
-                          setBlurred((current) => ({ ...current, [index]: true }));
-                          const settled = member.email.trim();
-                          if (index === 0 && settled) onLeadEmailSettled?.(settled);
-                        }}
-                        className={controlClass}
-                      />
-                    </Field>
+                      onChange={(email) => updateMember(index, { email })}
+                      onBlur={() => {
+                        setBlurred((current) => ({ ...current, [index]: true }));
+                        const settled = member.email.trim();
+                        if (index === 0 && settled) onLeadEmailSettled?.(settled);
+                      }}
+                    />
                   ) : null}
                   {index > 0 ? (
                     <LeadEmailChoice
@@ -310,29 +223,7 @@ export function BookingPartyFields({
                     />
                   ) : null}
                   {index === 0 && leadPhone ? (
-                    <Field
-                      label={t("party.phoneLabel")}
-                      hint={t("party.phoneHint")}
-                      // The consent's words show once the field holds a number, the moment they
-                      // start to apply. They are always in the server HTML and hidden by CSS while
-                      // the box is empty, so a form posted before hydration, or autofilled without
-                      // an event, still carried them (H-20260724-channel-sends-booking-waiver).
-                      description={<SmsConsentNote t={t} />}
-                      className={`text-base ${SMS_CONSENT_ONCE_FILLED}`}
-                      error={fieldErrors?.phone}
-                    >
-                      <input
-                        name="phone"
-                        type="tel"
-                        maxLength={30}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        placeholder=" "
-                        value={phone}
-                        onChange={(event) => setPhone(event.target.value)}
-                        className={controlClass}
-                      />
-                    </Field>
+                    <PhoneField initial={lead?.phone ?? ""} error={fieldErrors?.phone} />
                   ) : null}
                   {/* The boxes close the diver's block, together: "Under 18" stood
                       between Joining as and Email, a 44px row with the grid's
@@ -354,4 +245,213 @@ export function BookingPartyFields({
       })}
     </>
   );
+}
+
+function RememberedDiver({ name, onForget }: { name: string; onForget: () => void }) {
+  const t = useTranslations();
+  return (
+    <p className="mb-3 text-sm text-muted">
+      {t.rich("party.rememberedChip", {
+        name,
+        strong: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
+        button: (chunks) => (
+          <button
+            type="button"
+            onClick={onForget}
+            className="relative text-base font-medium text-primary before:absolute before:-inset-x-1 before:-inset-y-3 before:min-h-11 before:content-[''] hover:underline"
+          >
+            {chunks}
+          </button>
+        ),
+      })}
+    </p>
+  );
+}
+
+function NameField({
+  index,
+  value,
+  error,
+  onChange,
+}: {
+  index: number;
+  value: string;
+  error: string | undefined;
+  onChange: (value: string) => void;
+}) {
+  const t = useTranslations();
+  return (
+    <Field
+      label={index === 0 ? t("party.nameLabel") : t("party.diverNameLabel", { number: index + 1 })}
+      className="text-base"
+      error={error}
+    >
+      <input
+        name={`fullName-${index}`}
+        required={index === 0}
+        placeholder={index > 0 ? t("party.guestN", { number: index + 1 }) : undefined}
+        maxLength={120}
+        // Every slot gets a real autofill token; `section-*` scopes repeated
+        // `name`/`email` tokens per fieldset, so diver 2's offer never collides
+        // with diver 1's.
+        autoComplete={index === 0 ? "name" : `section-diver${index} name`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={controlClass}
+      />
+    </Field>
+  );
+}
+
+function JoiningAsField({
+  index,
+  type,
+  choices,
+  hydrated,
+  error,
+  onChoose,
+}: {
+  index: number;
+  type: ParticipantType;
+  choices: ParticipantChoices;
+  hydrated: boolean;
+  error: string | undefined;
+  onChoose: (value: string) => void;
+}) {
+  const t = useTranslations();
+  return (
+    <Field label={t("participants.joiningAs")} className="text-base" error={error}>
+      <select
+        name={`participantType-${index}`}
+        value={type}
+        ref={(select) => {
+          // A choice made before React took over is only in the page: keep it.
+          if (select && !hydrated) onChoose(select.value);
+        }}
+        onChange={(event) => onChoose(event.target.value)}
+        className={controlClass}
+      >
+        {choices.map((choice) => (
+          <option key={choice.type} value={choice.type}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function EmailField({
+  index,
+  value,
+  suggestion,
+  error,
+  onChange,
+  onBlur,
+}: {
+  index: number;
+  value: string;
+  suggestion: string | null;
+  error: string | undefined;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <Field
+      label={
+        index === 0 ? t("party.emailLabel") : t("party.diverEmailLabel", { number: index + 1 })
+      }
+      className="text-base"
+      error={error}
+      description={
+        suggestion ? (
+          <button
+            type="button"
+            onClick={() => onChange(suggestion)}
+            className={buttonClass({
+              variant: "link",
+              size: "sm",
+              flush: true,
+              className: "justify-self-start",
+            })}
+          >
+            {t("party.didYouMeanEmail", { email: suggestion })}
+          </button>
+        ) : undefined
+      }
+    >
+      <input
+        name={`email-${index}`}
+        type="email"
+        required
+        maxLength={200}
+        inputMode="email"
+        autoComplete={index === 0 ? "email" : `section-diver${index} email`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
+        className={controlClass}
+      />
+    </Field>
+  );
+}
+
+function PhoneField({ initial, error }: { initial: string; error: string | undefined }) {
+  const t = useTranslations();
+  const [phone, setPhone] = useState(initial);
+  return (
+    <Field
+      label={t("party.phoneLabel")}
+      hint={t("party.phoneHint")}
+      // The consent's words show once the field holds a number, the moment they
+      // start to apply. They are always in the server HTML and hidden by CSS while
+      // the box is empty, so a form posted before hydration, or autofilled without
+      // an event, still carried them (H-20260724-channel-sends-booking-waiver).
+      description={<SmsConsentNote t={t} />}
+      className={`text-base ${SMS_CONSENT_ONCE_FILLED}`}
+      error={error}
+    >
+      <input
+        name="phone"
+        type="tel"
+        maxLength={30}
+        autoComplete="tel"
+        inputMode="tel"
+        placeholder=" "
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
+        className={controlClass}
+      />
+    </Field>
+  );
+}
+
+function usePartySize(initialSize: number, maxPartySize: number) {
+  const [{ size, increasedToLimit }, setCount] = useState(() => ({
+    size: initialBookingPartySize(initialSize, maxPartySize),
+    increasedToLimit: false,
+  }));
+  const limit = Math.max(1, Math.min(MAX_PUBLIC_PARTY_SIZE, maxPartySize));
+  const changeSize = (next: number) =>
+    setCount({ size: next, increasedToLimit: next === limit && next > size });
+  return { size, increasedToLimit, limit, changeSize };
+}
+
+function useSeatTypes(
+  participantChoices: ParticipantChoices | undefined,
+  size: number,
+  onTypesChange: ((types: ParticipantType[]) => void) | undefined,
+) {
+  const [types, setTypes] = useState<ParticipantType[]>(() =>
+    Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, () => "diver" as const),
+  );
+  const asksType = (participantChoices?.length ?? 0) > 1;
+  const chooseType = (index: number, value: string) => {
+    const chosen = participantChoices?.find((choice) => choice.type === value)?.type;
+    if (!chosen || chosen === types[index]) return;
+    setTypes((current) => current.map((type, i) => (i === index ? chosen : type)));
+  };
+  useEffect(() => onTypesChange?.(types.slice(0, size)), [types, size, onTypesChange]);
+  return { types, asksType, chooseType };
 }

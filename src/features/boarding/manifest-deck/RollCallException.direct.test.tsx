@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { controls } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
-import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifest-latest-records";
 import { instance } from "@/test/narrow";
 import { RollCallException } from "./RollCallException";
 

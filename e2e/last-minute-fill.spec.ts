@@ -4,8 +4,10 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { instance } from "../src/test/narrow";
 import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { HELD_SEND_TIMEOUT_MS, openDiverFileGroup, tripPathByTitle } from "./helpers";
+import { openDiverFileGroup } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { tripPathByTitle } from "./trip-page-helpers";
+import { HELD_SEND_TIMEOUT_MS } from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

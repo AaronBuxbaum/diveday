@@ -3,7 +3,8 @@ import {
   baseInput,
   verifiedCard,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
+import { buildIncidentExport } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 describe("departure-log certification evidence", () => {
   it("distinguishes an empty capture from unavailable evidence and refuses to seal it with an older recipe", () => {

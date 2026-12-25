@@ -1,6 +1,7 @@
 import type { CsvValue } from "@/lib/records/export";
 import { EXPORT_FILE_NOTES } from "@/lib/records/export";
-import type { DiverExportContext, ShopExportContext } from ".";
+import type { DiverExportContext } from "./diver-context";
+import type { ShopExportContext } from "./shop-context";
 import type { ExportFileSpec } from "./tables";
 
 /**

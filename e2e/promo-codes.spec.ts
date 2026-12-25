@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
-import { daysFromNow, e2eNow, findTripOnBoard } from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { findTripOnBoard } from "./trip-page-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

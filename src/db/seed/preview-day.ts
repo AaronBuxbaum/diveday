@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
-import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
+import { realignTripLinkExpiry } from "@/db/bookings/booking-capability-lifecycle";
 import type { DbExecutor } from "@/db/client";
 import {
   boats,

@@ -1,17 +1,9 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  bookASeatAndOpenThread,
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  openTripAbout,
-  openTripAboutRow,
-  signInAsOwner,
-  signOut,
-} from "./helpers";
+import { bookASeatAndOpenThread, daysFromNow, e2eNow, signInAsOwner, signOut } from "./helpers";
 import { openRosterDetails, rosterRow } from "./roster-helpers";
+import { createTrip, openTripAbout, openTripAboutRow } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

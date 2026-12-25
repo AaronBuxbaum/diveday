@@ -4,18 +4,12 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { offlineCopySaved, openDeckDetails, openDeckPerson, openOnThisPhone } from "./deck-helpers";
 import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  counterPath,
-  offlineCopySaved,
-  openDeckDetails,
-  openDeckPerson,
-  openOnThisPhone,
-  openTripFromBoard,
-  openTripTab,
-} from "./helpers";
+import { counterPath } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

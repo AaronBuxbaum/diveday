@@ -10,7 +10,7 @@ import type { AppDb } from "@/db/client";
 import { listCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { personClashesByTrip } from "@/db/people/person-clashes";
-import { flySafeToldUncorrected } from "@/db/safety/fly-safe-correction";
+import { flySafeToldUncorrected } from "@/db/safety/fly-safe-told";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { tripBlowoutCause } from "@/db/trips/blowouts";
 import {

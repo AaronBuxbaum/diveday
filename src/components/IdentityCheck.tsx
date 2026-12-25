@@ -1,41 +1,8 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
-
-/** Words for {@link IdentityCheck}, resolved by the page (staff copy is server-side). */
-export type IdentityCheckWords = {
-  // copy-type-ok: there when the rule was set
-  different: string;
-  // copy-type-ok: there when the rule was set
-  newNameLabel: string;
-  // copy-type-ok: there when the rule was set
-  dateOfBirthLabel: string;
-  // copy-type-ok: there when the rule was set
-  emailLabel: string;
-  // copy-type-ok: there when the rule was set
-  phoneLabel: string;
-  // copy-type-ok: there when the rule was set
-  optional: string;
-  // copy-type-ok: there when the rule was set
-  adultAttested: string;
-  // copy-type-ok: there when the rule was set
-  split: string;
-  // copy-type-ok: there when the rule was set
-  splitting: string;
-  // copy-type-ok: there when the rule was set
-  another: string;
-  // copy-type-ok: there when the rule was set
-  anotherLegend: string;
-  // copy-type-ok: there when the rule was set
-  anotherNote: string;
-  // copy-type-ok: there when the rule was set
-  openRecord: string;
-  // copy-type-ok: there when the rule was set
-  repoint: string;
-  // copy-type-ok: there when the rule was set
-  repointing: string;
-};
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * **Both answers to a held seat's question** (H-20260724-one-person-per-email).
@@ -70,7 +37,7 @@ export type IdentityCheckWords = {
 export function IdentityCheck({
   bookingId,
   bookedAs,
-  words,
+  t,
   confirm,
   splitAction,
   asksDateOfBirth,
@@ -82,7 +49,7 @@ export function IdentityCheck({
 }: {
   bookingId: string;
   bookedAs: string | null;
-  words: IdentityCheckWords;
+  t: StaffTranslator;
   /** The "Same person" control: a form around an `InlineConfirm`. */
   confirm: ReactNode;
   splitAction: (formData: FormData) => void | Promise<void>;
@@ -118,11 +85,11 @@ export function IdentityCheck({
             className: "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
           })}
         >
-          {words.different}
+          {t("shared.identityCheck.different")}
         </summary>
         <form action={splitAction} className="mt-2 flex flex-col gap-3 sm:w-96">
           <input type="hidden" name="bookingId" value={bookingId} />
-          <Field label={words.newNameLabel} markRequired={false}>
+          <Field label={t("shared.identityCheck.newNameLabel")} markRequired={false}>
             <input
               name="fullName"
               required
@@ -131,16 +98,19 @@ export function IdentityCheck({
               className={controlClass}
             />
           </Field>
-          <Field label={words.dateOfBirthLabel}>
+          <Field label={t("shared.identityCheck.dateOfBirthLabel")}>
             <DateField name="dateOfBirth" required={asksDateOfBirth} max={maxDateOfBirth} />
           </Field>
           {asksDateOfBirth ? null : (
             <ChoiceRow type="checkbox" name="adultAttested" value="yes">
-              {words.adultAttested}
+              {t("shared.identityCheck.adultAttested")}
             </ChoiceRow>
           )}
           <FieldGrid columns={2}>
-            <Field label={words.emailLabel} hint={words.optional}>
+            <Field
+              label={t("shared.identityCheck.emailLabel")}
+              hint={t("shared.identityCheck.optional")}
+            >
               <input
                 name="email"
                 type="email"
@@ -149,7 +119,10 @@ export function IdentityCheck({
                 className={controlClass}
               />
             </Field>
-            <Field label={words.phoneLabel} hint={words.optional}>
+            <Field
+              label={t("shared.identityCheck.phoneLabel")}
+              hint={t("shared.identityCheck.optional")}
+            >
               <input
                 name="phone"
                 type="tel"
@@ -169,63 +142,80 @@ export function IdentityCheck({
             </ChoiceRow>
           ) : null}
           <SubmitButton
-            pendingLabel={words.splitting}
+            pendingLabel={t("shared.identityCheck.splitting")}
             className={buttonClass({ variant: "primary", size: "sm", className: "self-start" })}
           >
-            {words.split}
+            {t("shared.identityCheck.split")}
           </SubmitButton>
         </form>
       </details>
       {otherPeople.length > 0 ? (
-        <details className="group/repoint">
-          <summary
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
-            })}
-          >
-            {words.another}
-          </summary>
-          <form action={repointAction} className="mt-2 flex flex-col gap-3 sm:w-96">
-            <input type="hidden" name="bookingId" value={bookingId} />
-            <fieldset className="flex flex-col gap-1">
-              <legend className="pb-1 text-sm font-semibold">{words.anotherLegend}</legend>
-              {otherPeople.map((other) => (
-                <div key={other.personId} className="flex flex-wrap items-center gap-x-3">
-                  <ChoiceRow type="radio" name="toPersonId" value={other.personId} required>
-                    {other.fullName}
-                  </ChoiceRow>
-                  <a
-                    href={other.href}
-                    target="_blank"
-                    rel="noopener"
-                    className={buttonClass({ variant: "link", size: "sm", flush: true })}
-                  >
-                    {words.openRecord}
-                  </a>
-                </div>
-              ))}
-            </fieldset>
-            {sameNameSeats ? (
-              <ChoiceRow
-                type="checkbox"
-                name="sameNameSeatIds"
-                value={sameNameSeats.bookingIds.join(",")}
-              >
-                {sameNameSeats.label}
-              </ChoiceRow>
-            ) : null}
-            <p className="text-sm text-muted">{words.anotherNote}</p>
-            <SubmitButton
-              pendingLabel={words.repointing}
-              className={buttonClass({ variant: "primary", size: "sm", className: "self-start" })}
-            >
-              {words.repoint}
-            </SubmitButton>
-          </form>
-        </details>
+        <AnotherPersonForm {...{ bookingId, t, sameNameSeats, otherPeople, repointAction }} />
       ) : null}
     </div>
+  );
+}
+
+function AnotherPersonForm({
+  bookingId,
+  t,
+  sameNameSeats,
+  otherPeople,
+  repointAction,
+}: Pick<
+  ComponentProps<typeof IdentityCheck>,
+  "bookingId" | "t" | "sameNameSeats" | "otherPeople" | "repointAction"
+>) {
+  return (
+    <details className="group/repoint">
+      <summary
+        className={buttonClass({
+          variant: "secondary",
+          size: "sm",
+          className: "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+        })}
+      >
+        {t("shared.identityCheck.another")}
+      </summary>
+      <form action={repointAction} className="mt-2 flex flex-col gap-3 sm:w-96">
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <fieldset className="flex flex-col gap-1">
+          <legend className="pb-1 text-sm font-semibold">
+            {t("shared.identityCheck.anotherLegend")}
+          </legend>
+          {otherPeople.map((other) => (
+            <div key={other.personId} className="flex flex-wrap items-center gap-x-3">
+              <ChoiceRow type="radio" name="toPersonId" value={other.personId} required>
+                {other.fullName}
+              </ChoiceRow>
+              <a
+                href={other.href}
+                target="_blank"
+                rel="noopener"
+                className={buttonClass({ variant: "link", size: "sm", flush: true })}
+              >
+                {t("shared.identityCheck.openRecord")}
+              </a>
+            </div>
+          ))}
+        </fieldset>
+        {sameNameSeats ? (
+          <ChoiceRow
+            type="checkbox"
+            name="sameNameSeatIds"
+            value={sameNameSeats.bookingIds.join(",")}
+          >
+            {sameNameSeats.label}
+          </ChoiceRow>
+        ) : null}
+        <p className="text-sm text-muted">{t("shared.identityCheck.anotherNote")}</p>
+        <SubmitButton
+          pendingLabel={t("shared.identityCheck.repointing")}
+          className={buttonClass({ variant: "primary", size: "sm", className: "self-start" })}
+        >
+          {t("shared.identityCheck.repoint")}
+        </SubmitButton>
+      </form>
+    </details>
   );
 }

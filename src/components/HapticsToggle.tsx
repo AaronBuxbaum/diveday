@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { hapticsAvailable, hapticsEnabled, setHapticsEnabled } from "./haptics";
 import { Switch } from "./ui/Switch";
 
@@ -28,8 +29,7 @@ export function HapticsToggle({
   copy,
   className = "",
 }: {
-  // copy-type-ok: there when the rule was set
-  copy: { label: string };
+  copy: StaffMessages["shared"]["haptics"];
   className?: string;
 }) {
   const [enabled, setEnabled] = useState(true);
@@ -54,7 +54,7 @@ export function HapticsToggle({
         setEnabled(next);
         setHapticsEnabled(next);
       }}
-      label={copy.label}
+      label={copy.toggleLabel}
       className={className}
     />
   );

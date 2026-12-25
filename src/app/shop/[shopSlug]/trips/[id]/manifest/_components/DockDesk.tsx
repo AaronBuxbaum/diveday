@@ -69,6 +69,8 @@ export function DockDesk({
       {shop.lostFoundEnabled ? (
         <LostItemsSection
           t={t}
+          locale={locale}
+          timeZone={shop.timezone}
           shopId={shop.id}
           tripId={tripId}
           open={leftAboardOpen({ ...trip, now, timeZone: shop.timezone, stage, cancelled })}

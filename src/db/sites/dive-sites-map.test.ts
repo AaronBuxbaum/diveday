@@ -5,14 +5,13 @@ import { globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 import { seedDiveSiteCatalog } from "@/db/seed/dive-site-catalog";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { countQueries } from "@/test/query-count";
+import { listGlobalDiveSiteMapRows, listGlobalDiveSiteTemplates } from "./dive-site-templates";
 import {
   createDiveSite,
   deleteDiveSite,
   listDiveSiteMapRows,
   listDiveSites,
   listDiveSitesPage,
-  listGlobalDiveSiteMapRows,
-  listGlobalDiveSiteTemplates,
 } from "./dive-sites";
 
 const ctx = fileScopedShopContext();

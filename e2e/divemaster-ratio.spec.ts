@@ -1,6 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, test } from "./fixtures";
-import { openSettingsRow, openTripAbout, seededTripId } from "./helpers";
+import { openSettingsRow } from "./helpers";
+import { openTripAbout, seededTripId } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

@@ -21,7 +21,8 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { insertPerson } from "@/test/rows";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { emailFreshWaiverLink, issueAndDeliverPersonWaiver } from "./waiver-issue";
+import { emailFreshWaiverLink } from "./waiver-issue";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
 import {
   completeWaiver,
   getWaiverForToken,

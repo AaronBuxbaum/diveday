@@ -19,11 +19,9 @@ import {
   listBookingNotes,
   listDiverNotesForTrip,
   listDiverRecordNotes,
-  listTripActivity,
-  pagedDiverActivity,
-  recordDiverSelfCancel,
   restoreInternalNote,
-} from "./operations";
+} from "./internal-notes";
+import { listTripActivity, pagedDiverActivity, recordDiverSelfCancel } from "./operations";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

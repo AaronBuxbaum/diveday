@@ -1,14 +1,8 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  createTrip,
-  daysFromNow,
-  e2eNow,
-  openAddAGuest,
-  openTripAbout,
-  openTripFromBoard,
-} from "./helpers";
+import { daysFromNow, e2eNow } from "./helpers";
 import { E2E_CRON_SECRET } from "./servers";
+import { createTrip, openAddAGuest, openTripAbout, openTripFromBoard } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

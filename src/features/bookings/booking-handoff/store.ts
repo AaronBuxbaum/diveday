@@ -1,11 +1,13 @@
 import { and, asc, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import {
-  consumeBookingCapability,
   issueBookingCapability,
-  revokeBookingCapabilities,
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
+import {
+  consumeBookingCapability,
+  revokeBookingCapabilities,
+} from "@/db/bookings/booking-capability-lifecycle";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";

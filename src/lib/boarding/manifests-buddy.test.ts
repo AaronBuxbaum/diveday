@@ -15,12 +15,12 @@ import {
   type RollCallRecord,
   splitBuddyTeamIds,
 } from "./manifests";
+import { latestOfflineRollCall } from "./offline-manifest-latest-records";
+import { serializeManifests } from "./offline-manifest-serialize";
 import {
-  latestOfflineRollCall,
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
   type OfflineRollCallEvent,
-  serializeManifests,
 } from "./offline-manifests";
 
 describe("buddy teams — the split-team alert (ADR 20260804-buddy-teams)", () => {
