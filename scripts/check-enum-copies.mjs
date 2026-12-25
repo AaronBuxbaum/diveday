@@ -65,7 +65,9 @@ async function main() {
   for (const { name, list } of found.enums) {
     const words = wordsOf(list) ?? found.constants.get(list.name);
     if (!words) {
-      problems.push(`${name}: its values are not a list this guard can read. Name an array of strings.`);
+      problems.push(
+        `${name}: its values are not a list this guard can read. Name an array of strings.`,
+      );
       continue;
     }
     const key = keyOf(words);
