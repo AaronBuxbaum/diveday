@@ -151,7 +151,7 @@ describe("notify", () => {
     for (const to of ["priya.sharma@mail.example", "a.visitor@gmail.com"]) {
       await expect(
         notify({ ...booking, to, sender: { demoShop: true } }, provider),
-      ).resolves.toEqual({ status: "failed", retryable: false, errorCode: "demo_shop_held" });
+      ).resolves.toEqual({ status: "withheld", reason: "demo_shop" });
     }
     expect(client.send).not.toHaveBeenCalled();
   });

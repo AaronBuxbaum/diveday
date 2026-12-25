@@ -8,21 +8,14 @@ import {
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
+import type { Notification, WithheldDelivery } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
 
-/**
- * What a send held back for a rehearsal reports. Non-retryable, so it is never
- * queued, and coded, so a delivery row reads "rehearsal" rather than an error
- * someone should chase. The same shape the provider gives a reserved test
- * address (`reservedTestRecipientDelivery`).
- */
-export const REHEARSAL_HELD_DELIVERY = {
-  status: "failed",
-  retryable: false,
-  errorCode: "rehearsal_departure",
-} as const satisfies NotificationDelivery;
+export const REHEARSAL_HELD_DELIVERY: WithheldDelivery = {
+  status: "withheld",
+  reason: "rehearsal",
+};
 
 /** The handles a notification carries that lead back to a departure. */
 type TripHandles = {

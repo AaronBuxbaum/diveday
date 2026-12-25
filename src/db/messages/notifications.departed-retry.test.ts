@@ -82,4 +82,22 @@ describe("the daily drain and a departure that has sailed (notifications-02)", (
     });
     expect(mine(drained)).toHaveLength(1);
   });
+
+  it("parks a queued message the demo shop's hold keeps back, under the hold's own code", async () => {
+    const { db, reef } = await queuedWaiverLink();
+    const held = fakeEmail({ status: "withheld", reason: "demo_shop" });
+    const drain = () =>
+      drainNotificationRetries(db, {
+        provider: held.provider,
+        now: new Date(reef.startsAt.getTime() - 3 * HOUR_MS),
+      });
+    await drain();
+    await drain();
+    expect(mine(held)).toHaveLength(1);
+    const [row] = await db
+      .select({ status: notificationSendQueue.status, errorCode: notificationSendQueue.errorCode })
+      .from(notificationSendQueue)
+      .where(eq(notificationSendQueue.shopId, ctx.shop.id));
+    expect(row).toEqual({ status: "failed", errorCode: "demo_shop_held" });
+  });
 });

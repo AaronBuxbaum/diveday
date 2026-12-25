@@ -7,6 +7,7 @@ import { unshownOrder } from "@/db/platform/query-helpers";
 import { notificationDeliveries } from "@/db/schema";
 import {
   type CourtesyProviders,
+  deliveryAsStored,
   type NotificationProvider,
   notificationProviderSignal,
   sendCourtesyMessage,
@@ -221,8 +222,9 @@ export type WaiverDeliveryOptions = {
 
 /** What an email send came to, in the words a waiver send reports. */
 export function emailDelivery(
-  result: Awaited<ReturnType<typeof sendAndRecordNotification>>,
+  delivery: Awaited<ReturnType<typeof sendAndRecordNotification>>,
 ): WaiverDelivery {
+  const result = deliveryAsStored(delivery);
   if (result.status === "sent") return "sent";
   if (result.status === "not_configured") return "unconfigured";
   return result.errorCode === "invalid_test_recipient" ? "test_recipient" : "failed";
