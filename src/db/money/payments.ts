@@ -457,7 +457,6 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
           return current;
         }
       }
-      if (current?.alsoByHand && current.providerRef !== input.providerRef) return current;
       if (current && refusal === "partly_refunded") return current;
       if (current && refusal === "final") {
         if (input.provider === "stripe" && current.provider === null)

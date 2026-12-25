@@ -6,6 +6,7 @@ import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { centsOrZero } from "@/lib/money/cents";
 import {
   handedBackAt,
+  handTakings,
   heldBySeatSource,
   type ReceiptSource,
   returnedCents,
@@ -60,7 +61,23 @@ async function entriesBySeat(
 export const seatHoldsMoneyFrom = (receiptId: AnyPgColumn) =>
   sql`coalesce((select line.source_held_cents > 0 from booking_payment_events line where line.shop_id = ${bookings.shopId} and line.booking_id = ${bookings.id} and (line.source_kind = 'decision' or ${receiptId} in (line.checkout_id, line.order_id)) order by line.occurred_at desc, line.seq desc limit 1), false)`;
 
-export const handMoneyOnSeat = sql`(${bookingPaymentEvents.sourceKind} = 'hand' and ${bookingPaymentEvents.sourceHeldCents} > 0 and not exists (select 1 from booking_payment_events later where later.shop_id = ${bookingPaymentEvents.shopId} and later.booking_id = ${bookingPaymentEvents.bookingId} and later.source_kind in ('hand', 'decision') and (later.occurred_at, later.seq) > (${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq})))`;
+export async function handMoneyTakenBetween(
+  db: DbExecutor,
+  shopId: string,
+  bookingIds: readonly string[],
+  startUtc: Date,
+  endUtc: Date,
+): Promise<Map<string, number>> {
+  const entries = await entriesBySeat(db, shopId, bookingIds);
+  return new Map(
+    [...entries].map(([bookingId, newest]) => [
+      bookingId,
+      handTakings(newest)
+        .filter(({ takenAt }) => takenAt >= startUtc && takenAt < endUtc)
+        .reduce((sum, { cents }) => sum + cents, 0),
+    ]),
+  );
+}
 
 export async function seatEntriesNewestFirst(
   db: DbExecutor,

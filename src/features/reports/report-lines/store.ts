@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { packageOrderStillBacks } from "@/db/money/dive-packages";
-import { handMoneyOnSeat } from "@/db/money/seat-sources";
+import { handMoneyTakenBetween } from "@/db/money/seat-sources";
 import { queryAll } from "@/db/platform/query-helpers";
 import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
@@ -36,6 +36,7 @@ import {
 import { notRehearsal } from "@/db/trips/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
+import { centsOrZero } from "@/lib/money/cents";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   checkoutKeptRatio,
@@ -334,13 +335,13 @@ function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, 
 }
 
 // Money a staff member took by hand and the seat still holds (cash at the
-// desk, a transfer), on its departure's line, by the day the mark was last
-// set. Card money on the same seat is counted through its checkout or invoice
+// desk, a transfer), on its departure's line, by the day each part was taken.
+// Card money on the same seat is counted through its checkout or invoice
 // above, and never moves the cash to another month.
-function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return db
-    .select({
-      amountCents: bookingPaymentEvents.sourceHeldCents,
+async function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
+  const seats = await db
+    .selectDistinct({
+      bookingId: bookings.id,
       courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
     })
     .from(bookingPaymentEvents)
@@ -359,11 +360,17 @@ function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc:
     .where(
       and(
         eq(bookingPaymentEvents.shopId, shopId),
-        handMoneyOnSeat,
+        eq(bookingPaymentEvents.sourceKind, "hand"),
         gte(bookingPaymentEvents.occurredAt, startUtc),
         lt(bookingPaymentEvents.occurredAt, endUtc),
       ),
     );
+  const bookingIds = seats.map(({ bookingId }) => bookingId);
+  const taken = await handMoneyTakenBetween(db, shopId, bookingIds, startUtc, endUtc);
+  return seats.map(({ bookingId, courseTrip }) => ({
+    courseTrip,
+    amountCents: taken.get(bookingId),
+  }));
 }
 
 // History carried from the shop's previous system, net of its refunds, on
@@ -463,7 +470,7 @@ async function moneyParts(
   for (const row of markedSeats) {
     parts.push({
       line: row.courseTrip ? "courses" : "funDives",
-      cents: row.amountCents ?? 0,
+      cents: centsOrZero(row.amountCents),
       keptRatio: 1,
     });
   }

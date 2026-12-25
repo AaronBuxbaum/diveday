@@ -124,6 +124,32 @@ export function handedBackAt(
   return null;
 }
 
+type HandTaking = { cents: number; takenAt: Date };
+
+function keepOldest(takings: readonly HandTaking[], cents: number): HandTaking[] {
+  let left = cents;
+  return takings.flatMap((taking) => {
+    const kept = Math.min(left, taking.cents);
+    left -= kept;
+    return kept > 0 ? [{ ...taking, cents: kept }] : [];
+  });
+}
+
+export function handTakings(
+  newestFirst: readonly (SeatSourceEntry & { occurredAt: Date })[],
+): HandTaking[] {
+  let takings: HandTaking[] = [];
+  let taken = 0;
+  for (const { sourceKind, sourceHeldCents, occurredAt } of newestFirst.toReversed()) {
+    if (sourceKind !== "hand" && sourceKind !== "decision") continue;
+    const held = centsOrZero(sourceHeldCents);
+    if (held > taken) takings.push({ cents: held - taken, takenAt: occurredAt });
+    else takings = keepOldest(takings, held);
+    taken = held;
+  }
+  return takings;
+}
+
 type SeatEntry = SeatSourceEntry & { status: PaymentStatusValue };
 
 export function returnedCents(

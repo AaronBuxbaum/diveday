@@ -62,11 +62,11 @@ describe("paymentTransitionRefusal", () => {
 
   property(
     "a refunded seat takes new money by hand into paid or deposit paid, and nothing else",
-    [arbProvider, arbMove],
-    (provider, next) => {
+    [arbProvider, fc.boolean(), arbMove],
+    (provider, alsoByHand, next) => {
       fc.pre(!isFinalPaymentStatus(next.status));
       const allowed = paymentTransitionAllowed(
-        { status: "refunded", provider, alsoByHand: false },
+        { status: "refunded", provider, alsoByHand },
         next,
         "hand",
       );
@@ -116,12 +116,10 @@ describe("paymentTransitionRefusal", () => {
   /** Refusals are exactly those two cases: everything else moves. */
   property(
     "an unpaid, deposit-paid or paid booking accepts any status",
-    [arbProvider, arbMove, arbWriter],
-    (provider, next, by) => {
+    [arbProvider, fc.boolean(), arbMove, arbWriter],
+    (provider, alsoByHand, next, by) => {
       for (const status of ["unpaid", "deposit_paid", "paid"] as const) {
-        expect(paymentTransitionAllowed({ status, provider, alsoByHand: false }, next, by)).toBe(
-          true,
-        );
+        expect(paymentTransitionAllowed({ status, provider, alsoByHand }, next, by)).toBe(true);
       }
     },
   );

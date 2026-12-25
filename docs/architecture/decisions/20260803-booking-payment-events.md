@@ -216,8 +216,12 @@ by matching the seat's one Stripe reference.
 - **Reports takes off a payment's tax and pass-through fee while the seat still holds money from that
   payment.** It asks the payment's own newest entry. Matching the reference missed one of two payments
   whose refunds both failed after cash was taken, so its tax was counted as revenue.
-- **Cash stays in the month it was taken.** The money lines read the hand entry's own time; they used
-  the seat's newest entry, so a card payment in July moved June's cash into July.
+- **Cash stays in the month it was taken.** The money lines count what each hand entry added, at that
+  entry's own time. They used the seat's newest entry, so any payment or mark in July moved June's cash
+  into July. Cash given back comes off the newest cash first, in the month that cash was taken.
+- **An invoice settled at the desk joins a seat paid by card and by hand** as its own payment. It was
+  dropped without a word, so the seat read part-paid and Reports were short. A seat with money already
+  refunded still misses one; the model tests name that fault.
 - **Weather refunds compare each payment with its own previous entry,** and a refund that failed is
   taken off again even when the seat stays partly refunded.
 - **A seat paid by hand with no amount** still reads "not recorded", never $0.

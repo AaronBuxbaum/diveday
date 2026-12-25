@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   handedBackAt,
+  handTakings,
   namesReceipt,
   receiptColumns,
   receiptHeldCents,
@@ -333,6 +334,59 @@ describe("handedBackAt", () => {
     expect(handedBackAt([paid(3), decided("refunded", 2)], CHECKOUT)).toBeNull();
     expect(handedBackAt([decided("unpaid", 2), paid(1)], CHECKOUT)).toBeNull();
     expect(handedBackAt([decided("unpaid", 2)], ORDER)).toBeNull();
+  });
+});
+
+describe("handTakings", () => {
+  const day = (date: number) => new Date(Date.UTC(2031, 5, date));
+  const entry = (
+    sourceKind: SeatSourceLine["sourceKind"],
+    sourceHeldCents: number | null,
+    date: number,
+  ) => ({ checkoutId: null, orderId: null, sourceKind, sourceHeldCents, occurredAt: day(date) });
+  const taken = (cents: number, date: number) => ({ cents, takenAt: day(date) });
+
+  it.each([
+    ["nothing on a seat with no entries", [], []],
+    ["one mark at its own time", [entry("hand", 3_000, 1)], [taken(3_000, 1)]],
+    [
+      "each part when it was taken",
+      [entry("hand", 3_000, 1), entry("hand", 12_000, 2)],
+      [taken(3_000, 1), taken(9_000, 2)],
+    ],
+    [
+      "nothing new for a mark that takes no money",
+      [entry("hand", 3_000, 1), entry("hand", 3_000, 2)],
+      [taken(3_000, 1)],
+    ],
+    [
+      "a card payment between two marks as no hand money",
+      [entry("hand", 3_000, 1), entry("checkout", 5_000, 2), entry("hand", 4_000, 3)],
+      [taken(3_000, 1), taken(1_000, 3)],
+    ],
+    [
+      "part given back, off the newest money first",
+      [entry("hand", 3_000, 1), entry("hand", 12_000, 2), entry("hand", 5_000, 3)],
+      [taken(3_000, 1), taken(2_000, 2)],
+    ],
+    [
+      "more given back than the newest money, off the older too",
+      [entry("hand", 3_000, 1), entry("hand", 12_000, 2), entry("hand", 1_000, 3)],
+      [taken(1_000, 1)],
+    ],
+    [
+      "exactly the newest money given back",
+      [entry("hand", 3_000, 1), entry("hand", 12_000, 2), entry("hand", 3_000, 3)],
+      [taken(3_000, 1)],
+    ],
+    [
+      "only what came after the seat was cleared",
+      [entry("hand", 3_000, 1), entry("decision", 0, 2), entry("hand", 2_000, 3)],
+      [taken(2_000, 3)],
+    ],
+    ["nothing for an amount nobody recorded", [entry("hand", null, 1)], []],
+  ])("counts %s", (_what, oldestFirst, takings) => {
+    expect(handTakings(oldestFirst.toReversed())).toEqual(takings);
   });
 });
 

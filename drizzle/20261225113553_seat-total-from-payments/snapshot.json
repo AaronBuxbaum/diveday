@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "53f5b9b9-5641-4d1d-b28a-ec191d4fe7b0",
+  "id": "e4dd9934-72d4-4f01-9090-6d4865d15c80",
   "prevIds": [
     "ceefbd49-ebf4-40bd-ab6a-041f0909b3ef",
     "6d255577-53ed-4d29-993e-370c22645cdf"
@@ -96,7 +96,7 @@
       "op": "alter",
       "key": "views\u0000[\"public\",\"booking_payments\"]",
       "set": {
-        "definition": "select id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, updated_at, created_at, hand_held_cents, coalesce(provider is not null and (hand_held_cents > 0 or (operation = 'manual_mark' and source_kind in ('hand', 'decision') and (provider = 'stripe' or status <> 'paid'))), false) as also_by_hand from (select newest.*, coalesce((select hand.source_held_cents from booking_payment_events hand where hand.shop_id = newest.shop_id and hand.booking_id = newest.booking_id and hand.source_kind in ('hand', 'decision') order by hand.occurred_at desc, hand.seq desc limit 1), 0) as hand_held_cents from (select distinct on (shop_id, booking_id) id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, occurred_at as updated_at, created_at, operation, source_kind from booking_payment_events order by shop_id, booking_id, occurred_at desc, seq desc) newest) seat"
+        "definition": "select id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, updated_at, created_at, hand_held_cents, coalesce(provider is not null and (hand_held_cents > 0 or (operation = 'manual_mark' and source_kind in ('hand', 'decision') and (provider = 'stripe' or status not in ('paid', 'deposit_paid')))), false) as also_by_hand from (select newest.*, coalesce((select hand.source_held_cents from booking_payment_events hand where hand.shop_id = newest.shop_id and hand.booking_id = newest.booking_id and hand.source_kind in ('hand', 'decision') order by hand.occurred_at desc, hand.seq desc limit 1), 0) as hand_held_cents from (select distinct on (shop_id, booking_id) id, shop_id, booking_id, status, amount_cents, currency, provider, provider_ref, note, method, recorded_by_person_id, occurred_at as updated_at, created_at, operation, source_kind from booking_payment_events order by shop_id, booking_id, occurred_at desc, seq desc) newest) seat"
       }
     }
   ]
