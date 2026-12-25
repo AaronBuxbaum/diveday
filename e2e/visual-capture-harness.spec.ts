@@ -131,6 +131,9 @@ test.describe("capture harness", () => {
         await expect(reveals).not.toHaveCount(0);
         await expect(page.locator("[data-marketing-reveal-ready]")).toHaveCount(0);
         await page.evaluate(() => {
+          for (const button of document.querySelectorAll("[data-tap-waiting]")) {
+            button.removeAttribute("data-tap-waiting");
+          }
           const scroll = window.scrollTo;
           document.documentElement.dataset.captureScrolls = "0";
           window.scrollTo = (...args: unknown[]) => {
