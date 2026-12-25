@@ -1,6 +1,7 @@
 "use client";
 
 import { type ButtonSize, buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 
 /**
@@ -53,9 +54,9 @@ export function ErrorPage({
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 py-16 text-center">
       <h1 className={SHELL_TITLE_CLASS}>{title}</h1>
       <p className="mt-3 text-muted">{body}</p>
-      <button type="button" onClick={onReset} className={buttonClass({ size, className: "mt-6" })}>
+      <TapButton onClick={onReset} className={buttonClass({ size, className: "mt-6" })}>
         {resetLabel}
-      </button>
+      </TapButton>
     </main>
   );
 }

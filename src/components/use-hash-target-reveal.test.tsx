@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TapButton } from "@/components/ui/TapButton";
 import { instance } from "@/test/narrow";
+import { serverMarkup, wake } from "@/test/server-markup";
 import { useHashTargetReveal } from "./use-hash-target-reveal";
 
 function Disclosure({ onReveal }: { onReveal: () => void }) {
@@ -13,7 +15,7 @@ function Disclosure({ onReveal }: { onReveal: () => void }) {
       <details ref={details} data-testid="details">
         <summary>Cards</summary>
         <div id="deep card">
-          <button type="button">Verify</button>
+          <TapButton>Verify</TapButton>
         </div>
       </details>
       <p id="outside">Elsewhere</p>
@@ -35,12 +37,19 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   scrollIntoView.mockClear();
-  window.location.hash = "";
+  window.history.replaceState(null, "", window.location.pathname);
 });
 
 const details = () => instance(screen.getByTestId("details"), HTMLDetailsElement);
 
 describe("useHashTargetReveal", () => {
+  it("focuses a first control the server's page drew, once it is live", async () => {
+    window.history.replaceState(null, "", "#deep%20card");
+    const page = serverMarkup(<Disclosure onReveal={() => {}} />);
+    await wake(page, <Disclosure onReveal={() => {}} />);
+    expect(within(page).getByText("Verify")).toHaveFocus();
+  });
+
   it("opens for an encoded fragment inside it and focuses the target's first control", () => {
     window.location.hash = "#deep%20card";
     const onReveal = vi.fn();

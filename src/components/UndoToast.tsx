@@ -5,6 +5,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ToastShell } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 
 /**
  * A land-then-undo toast: the action already happened, and this keeps the
@@ -81,8 +82,7 @@ export function UndoToast({
             {undoLabel}
           </SubmitButton>
         </form>
-        <button
-          type="button"
+        <TapButton
           aria-label={dismissLabel}
           onClick={() => setDismissedTarget({ fieldsIdentity, message })}
           className={buttonClass({
@@ -92,7 +92,7 @@ export function UndoToast({
           })}
         >
           <DiveDayIcon name="close" />
-        </button>
+        </TapButton>
       </div>
     </ToastShell>
   );

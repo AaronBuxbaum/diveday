@@ -6,6 +6,7 @@ import { useHydrated } from "@/components/use-hydrated";
 export function TapButton({
   type = "button",
   disabled,
+  className,
   ...button
 }: Omit<ComponentProps<"button">, "type"> & { type?: "button" | "submit" }) {
   const live = useHydrated();
@@ -14,6 +15,7 @@ export function TapButton({
       {...button}
       type={type}
       disabled={disabled || !live}
+      className={live ? className : `opacity-70 ${className ?? ""}`.trim()}
       data-tap-waiting={live ? undefined : ""}
     />
   );

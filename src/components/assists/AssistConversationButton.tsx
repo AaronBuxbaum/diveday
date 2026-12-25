@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import { fillField, noteDraft } from "./AssistDraftButton";
 
 /** What the one conversation assist did (`assistConversationAction`). */
@@ -70,15 +71,14 @@ export function AssistConversationButton({
 
   return (
     <>
-      <button
-        type="button"
+      <TapButton
         onClick={tap}
         disabled={pending}
         aria-busy={pending || undefined}
         className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       {followUp ? (
         <Link href={followUp} className={buttonClass({ variant: "secondary", size: "sm" })}>
           {followUpLabel}

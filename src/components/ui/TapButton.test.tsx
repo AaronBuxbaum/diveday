@@ -29,6 +29,15 @@ describe("TapButton", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("dims only while it waits, whatever its own class says", async () => {
+    const ui = <TapButton className="px-2">Go</TapButton>;
+    const page = serverMarkup(ui);
+    const button = within(page).getByRole("button");
+    expect(button).toHaveClass("px-2", "opacity-70");
+    await wake(page, ui);
+    expect(button).toHaveAttribute("class", "px-2");
+  });
+
   it("keeps the caller's disabled after the page is live", async () => {
     const ui = <TapButton disabled>Go</TapButton>;
     const page = serverMarkup(ui);

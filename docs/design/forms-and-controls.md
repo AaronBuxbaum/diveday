@@ -721,8 +721,8 @@ structural rather than remembered.
 
 **A button whose tap is JavaScript is a `TapButton`** (`src/components/ui/TapButton.tsx`). The server
 draws it before its code arrives, and a tap then would be lost, so it is `disabled`, and dimmed, until
-the page is live. One mounted later is live from its first paint. Its class carries a `disabled:`
-opacity, as `buttonClass()` and `menuRowClass()` do. A submit button in a form posts without the code
+the page is live. One mounted later is live from its first paint. It dims itself, so its class need
+not. A submit button in a form posts without the code
 and stays a plain button. Biome rule `rawTap` holds the files it lists.
 
 ```tsx

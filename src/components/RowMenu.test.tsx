@@ -210,3 +210,15 @@ it("waits for the page's code, then opens with focus on its first act", async ()
   await userEvent.keyboard("{Escape}");
   expect(trigger).toHaveFocus();
 });
+
+it("keeps focus for its first act when the server's page already has it open", async () => {
+  const ui = (
+    <RowMenu label="More" open>
+      <TapButton>Mark done</TapButton>
+      <textarea aria-label="Note" />
+    </RowMenu>
+  );
+  const page = serverMarkup(ui);
+  await wake(page, ui);
+  expect(within(page).getByRole("button", { name: "Mark done" })).toHaveFocus();
+});

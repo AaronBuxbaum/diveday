@@ -1,5 +1,6 @@
 import type { KeyboardEventHandler, Ref } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { TapButton } from "@/components/ui/TapButton";
 import type { CommandPaletteCopy } from "./CommandPalette";
 
 /** Search and explicit dismissal share the dialog's top row at every pointer width. */
@@ -44,13 +45,12 @@ export function PaletteSearchField({
         // control owns the other end of the header; options use active-descendant.
         className="min-w-0 flex-1 rounded-ss-panel bg-transparent px-5 py-4 text-base focus-visible:focus-ring-inset"
       />
-      <button
-        type="button"
+      <TapButton
         onClick={onClose}
         className={buttonClass({ variant: "ghost", className: "me-2 shrink-0" })}
       >
         {copy.close}
-      </button>
+      </TapButton>
     </div>
   );
 }

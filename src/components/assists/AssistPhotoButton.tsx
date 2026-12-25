@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { TapButton } from "@/components/ui/TapButton";
 import { fillFormFields } from "./fill-form";
 
 /** A card is legible at this width; a phone's 4000px photo is twelve times the bytes. */
@@ -88,16 +89,15 @@ export function AssistPhotoButton({
         // Not part of what the form posts: the card is evidence by its number.
         form="__assist-photo-detached"
       />
-      <button
+      <TapButton
         ref={button}
-        type="button"
         onClick={() => input.current?.click()}
         disabled={pending}
         aria-busy={pending || undefined}
         className={buttonClass({ variant: "ghost", size: "sm", busy: pending, className })}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </TapButton>
       <FormStatus tone="neutral">{empty && emptyLabel ? emptyLabel : null}</FormStatus>
     </>
   );

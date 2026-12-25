@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useEffectEvent } from "react";
+import { useHydrated } from "@/components/use-hydrated";
 
 const MAX_FRAMES_WAITED = 60;
 
@@ -57,7 +58,9 @@ export function useHashTargetReveal(
   onReveal: () => void,
 ): void {
   const revealed = useEffectEvent(onReveal);
+  const live = useHydrated();
   useEffect(() => {
+    if (!live) return;
     const reveal = () => {
       const element = details.current;
       const target = element && hashTargetIn(element);
@@ -69,5 +72,5 @@ export function useHashTargetReveal(
     reveal();
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
-  }, [details]);
+  }, [details, live]);
 }
