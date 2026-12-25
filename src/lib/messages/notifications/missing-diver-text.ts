@@ -50,7 +50,7 @@ export async function textOwnersOnce(input: {
   };
   const count = { sent: 0, failed: 0, skipped: 0 };
   for (const owner of input.owners) {
-    if (await input.stop?.()) break;
+    if (await input.stop?.().catch(() => false)) break;
     count[await textOwner(owner).catch(unsent)] += 1;
   }
   return { sent: count.sent, failed: count.failed };

@@ -322,6 +322,23 @@ describe("the all-clear", () => {
     expect(sms.sent).toEqual([]);
   });
 
+  it("reads partial and stays unsent when every email goes and a text does not", async () => {
+    const { db, f, reportId, target } = await foundAfterTheAlarm();
+    await setPhone(db, f.owner.id, "+13055550101");
+    await writeAlertFact(db, reportId, "texted", f.owner.id);
+    const sms = fakeSms({ status: "failed", retryable: true, errorCode: "x" });
+    const mail = recorder();
+    expect(
+      await sendMissingDiverAllClear(db, {
+        ...target,
+        provider: mail.provider,
+        smsProvider: sms.provider,
+      }),
+    ).toBe("partial");
+    expect(mail.sent).toHaveLength(1);
+    expect((await stateOf(db, reportId)).allClearAt).toBeNull();
+  });
+
   it("reads partial, is logged as an error and stays unsent while an email fails", async () => {
     const { db, reportId, target } = await foundAfterTheAlarm();
     expect(
