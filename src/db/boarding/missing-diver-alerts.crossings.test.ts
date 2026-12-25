@@ -113,6 +113,38 @@ describe("the alarm's pass", () => {
     expect(await stateOf(db, reportId)).toMatchObject({ sentAt: null });
   });
 
+  it("still tells every owner about a report somebody filed, whatever the roll call says", async () => {
+    const { db, f, reportId } = await untold();
+    await db
+      .update(incidentReports)
+      .set({
+        status: "filed",
+        filedAt: nowDate(),
+        filedByPersonId: f.crew.id,
+        occurredAt: nowDate(),
+        whatHappened: "Did not surface with the group",
+        firstAidGiven: false,
+        oxygenGiven: false,
+        emergencyServicesCalled: false,
+        locationText: "North wall",
+        missingAlertRaisedAt: null,
+        missingAlertRaisedByPersonId: null,
+      })
+      .where(eq(incidentReports.id, reportId));
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: f.seat.booking.id,
+      status: "boarded",
+      occurredAt: nowDate(),
+      observation: { observesPrevious: true },
+    });
+    const { provider, sent } = recorder("sent");
+    const pass = await sendMissingDiverAlerts(db, { origin: "https://dive.day", provider });
+    expect(pass).toMatchObject({ checked: 1, alerted: 1, emails: 2, texts: 0, released: 0 });
+    expect(sent.map((notification) => notification.kind)).toEqual([ALARM, ALARM]);
+  });
+
   it("leaves a report to the pass that took it after both had read it as free", async () => {
     const { db, f, seat, reportId } = await untold();
     const bookingId = await secondSeat(db, f);

@@ -369,6 +369,7 @@ describe("filing a report of a missing diver", () => {
     expect(
       await sendMissingDiverAlerts(db, { now: soon, provider: recorder("failed").provider }),
     ).toMatchObject({ released: 1, overdue: 0 });
+    expect(MISSING_DIVER_OVERDUE_MS).toBe(1_800_000);
     const later = new Date(nowDate().getTime() + MISSING_DIVER_OVERDUE_MS);
     expect(
       await sendMissingDiverAlerts(db, { now: later, provider: recorder("failed").provider }),
