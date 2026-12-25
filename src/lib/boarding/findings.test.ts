@@ -222,6 +222,16 @@ describe("the adapters", () => {
         level: "open_water",
       },
     });
+    const exceeds = {
+      status: "exceeds",
+      siteDepth: 30,
+      limitDepth: 12,
+      unit: "meters",
+      basis: "certification",
+      level: "open_water",
+      verificationReasons: ["card_status"],
+    } satisfies DepthCeilingCheck;
+    expect(depthFinding(exceeds)?.params).toMatchObject({ verificationReasons: ["card_status"] });
     // The textbook Florida 60 ft reef under a 60 ft card says nothing.
     expect(depthFinding(checkDepthCeiling(18.288, limit, "feet"))).toBeNull();
   });
@@ -237,6 +247,16 @@ describe("the adapters", () => {
     };
     if (!depth) throw new Error("fixture");
     expect(depthAdvisoryIn([recency, depth])).toBe(depth);
+    const tooDeep = depthFinding({
+      status: "exceeds",
+      siteDepth: 30,
+      limitDepth: 18,
+      unit: "meters",
+      basis: "certification",
+      level: "open_water",
+    });
+    if (!tooDeep) throw new Error("fixture");
+    expect(depthAdvisoryIn([recency, tooDeep])).toBe(tooDeep);
     expect(depthAdvisoryIn([recency])).toBeUndefined();
     expect(depthAdvisoryIn(undefined)).toBeUndefined();
   });

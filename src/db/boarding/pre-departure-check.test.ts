@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { preDepartureCheckEvents } from "@/db/schema";
+import { preDepartureCheckEvents, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED } from "@/lib/boarding/pre-departure-check";
@@ -419,5 +419,78 @@ describe("recordPreDepartureCheck (in-memory PGlite)", () => {
     expect(
       (await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).get(created.id)?.state,
     ).toBe("checked");
+  });
+});
+
+describe("a check the database or the device got wrong", () => {
+  const tapped = async () => {
+    const { db, shop, reef, owner } = await checklistContext();
+    const created = await createChecklistItem(db, {
+      shopId: shop.id,
+      personId: owner.id,
+      label: "Test: radio checked",
+    });
+    if (!created.ok) throw new Error("setup: expected item to be created");
+    const now = nowDate();
+    const send = (over: Partial<Parameters<typeof recordPreDepartureCheck>[1]>) =>
+      recordPreDepartureCheck(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        checklistItemId: created.id,
+        recordedByPersonId: owner.id,
+        status: "checked",
+        source: "offline",
+        clientEventId: crypto.randomUUID(),
+        offlineSnapshotSavedAt: now,
+        occurredAt: now,
+        ...over,
+      });
+    return { db, shop, reef, owner, now, send };
+  };
+
+  it("does not mistake another failure for a duplicate line", async () => {
+    const { db, shop, owner } = await checklistContext();
+    await expect(
+      createChecklistItem(db, { shopId: shop.id, personId: owner.id, label: "Radio\u0000" }),
+    ).rejects.toThrow();
+  });
+
+  it("refuses an offline tap whose saved copy cannot be placed in time", async () => {
+    const { db, shop, reef, now, send } = await tapped();
+    const refused = { ok: false, reason: "snapshot_invalid" };
+    expect(await send({ offlineSnapshotSavedAt: undefined })).toEqual(refused);
+    expect(await send({ clientEventId: undefined })).toEqual(refused);
+    const longAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+    expect(await send({ occurredAt: longAgo })).toEqual(refused);
+    expect((await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).size).toBe(0);
+  });
+
+  it("answers a resend with the check already stored, and refuses a trip that was deleted", async () => {
+    const { db, reef, send } = await tapped();
+    const once = { clientEventId: crypto.randomUUID() };
+    expect(await send(once)).toMatchObject({ ok: true });
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, reef.id));
+    expect(await send(once)).toMatchObject({ ok: true, duplicate: true });
+    expect(await send({})).toEqual({ ok: false, reason: "trip_unavailable" });
+  });
+
+  it("records a live tap as its own check, whatever stored id it carries", async () => {
+    const { db, shop, reef, send } = await tapped();
+    const once = { clientEventId: crypto.randomUUID() };
+    const stored = await send(once);
+    const live = await send({ ...once, source: "live" });
+    expect(live).toStrictEqual({ ok: true, eventId: expect.any(String) });
+    expect(live).not.toMatchObject(stored);
+    expect((await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).size).toBe(1);
+  });
+
+  it("takes an offline tap with no time of its own as made when it arrived", async () => {
+    const { db, shop, reef, now, send } = await tapped();
+    expect(await send({ occurredAt: undefined })).toMatchObject({ ok: true });
+    const [kept] = (await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).values();
+    expect(kept?.occurredAt.getTime()).toBeGreaterThanOrEqual(now.getTime());
   });
 });

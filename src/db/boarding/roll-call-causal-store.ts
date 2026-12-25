@@ -1,5 +1,4 @@
-// file-length-ok: over the limit when the rule was set
-import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
@@ -18,7 +17,13 @@ import {
   projectEffectiveRollCalls,
 } from "@/lib/boarding/effective-roll-call";
 import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
-import { compareMarkOrder, type RollCallRecord } from "@/lib/boarding/roll-call";
+import {
+  compareMarkOrder,
+  type RollCallCheckpoint,
+  type RollCallRecord,
+  rollCallCheckpointOrdinal,
+  rollCallCheckpoints,
+} from "@/lib/boarding/roll-call";
 import {
   canonicalRollCallEvidenceId,
   causalScopeAllowsObservation,
@@ -27,9 +32,10 @@ import {
   type RollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
 import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/boarding/roll-call-days";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
-import { markKindIs } from "./roll-call-subject";
+import { markKindIs, markSubjectId } from "./roll-call-subject";
 
 export type RollCallCausalSubject = {
   shopId: string;
@@ -38,93 +44,80 @@ export type RollCallCausalSubject = {
 } & ({ bookingId: string } | { personId: string });
 
 type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;
+type DatedEvent = { event: CausalEvent; day: number };
 
-/** Recompute each subject/checkpoint/day once from its original statements. */
-function projectCausalEvents(
-  rows: readonly CausalEvent[],
-  fallbackDayFor: (row: CausalEvent) => number,
-  isEligible: (row: CausalEvent) => boolean,
-) {
-  const scopes = new Map<string, CausalEvent[]>();
-  for (const row of rows) {
-    if (!isEligible(row)) continue;
-    const key = JSON.stringify([
-      row.shopId,
-      row.tripId,
-      row.subjectKind,
-      row.bookingId,
-      row.crewPersonId,
-      row.checkpoint,
-    ]);
-    const scope = scopes.get(key) ?? [];
-    scope.push(row);
-    scopes.set(key, scope);
-  }
-  const projected = new Map<string, CausalEvent>();
-  for (const scope of scopes.values()) {
-    const first = scope[0];
-    if (!first) continue;
-    const fallbackDay = fallbackDayFor(first);
-    const evidence = scopedCausalEvidence(scope, first.checkpoint, fallbackDay);
-    const projections = projectEffectiveRollCalls(
-      evidence.map((item, index) => {
-        const row = scope[index];
-        if (!row) throw new Error("roll-call evidence row missing");
-        return {
-          ...item,
-          subject: "current",
-          checkpoint: first.checkpoint,
-          day: row.meetingDay ?? fallbackDay,
-        };
-      }),
-      () => true,
-    );
-    const latest = new Map<number, CausalEvent>();
-    for (const row of scope) {
-      const day = row.meetingDay ?? fallbackDay;
-      if ((latest.get(day)?.seq ?? -1) < row.seq) latest.set(day, row);
-    }
-    for (const [day, row] of latest) {
-      const projection = projections.get(effectiveRollCallKey("current", first.checkpoint, day));
-      if (!projection) throw new Error("roll-call projection missing");
-      projected.set(row.id, {
-        ...row,
-        status: projection.status ?? "cleared",
-        causalFrontier: projection.frontier,
-        evidenceConflict: projection.conflict,
-        evidenceOrderingUnknown: projection.orderingUnknown,
-      });
-    }
-  }
-  return projected;
-}
+const EVERY_CHECKPOINT = rollCallCheckpoints(5);
 
-function latestMark(marks: readonly CausalEvent[]): CausalEvent | undefined {
-  return marks.toSorted((a, b) => b.seq - a.seq)[0];
-}
+const isLaterThan = (a: number, b: number) => Math.sign(a - b) === 1;
 
-/** Keep only eligible rows, replacing each day's latest row with the effective fold. */
-function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
+function newestByKey<K, T extends { event: CausalEvent }>(
   rows: readonly T[],
-  isEligible: (event: CausalEvent) => boolean,
-): T[] {
-  const eligible = rows.filter(({ event }) => isEligible(event));
-  const fallbackDays = new Map(
-    eligible
-      .filter(({ event }) => event.meetingDay === null)
-      .map(({ event, day }) => [event.tripId, day]),
+  keyOf: (row: T) => K,
+): Map<K, T> {
+  return new Map(
+    rows
+      .toSorted((a, b) => compareMarkOrder(a.event, b.event))
+      .map((row): [K, T] => [keyOf(row), row]),
   );
-  const projections = projectCausalEvents(
-    eligible.map(({ event }) => event),
-    (event) => fallbackDays.get(event.tripId) ?? 0,
+}
+
+function statementsInScope(rows: readonly EvidenceRow[], checkpoint: RollCallCheckpoint) {
+  const evidence = evidenceReader(rows, checkpoint);
+  return rows.map((row) => ({ ...evidence(row), subject: "current", checkpoint, day: row.day }));
+}
+
+function projectedColumns(
+  projections: ReturnType<typeof projectEffectiveRollCalls>,
+  checkpoint: RollCallCheckpoint,
+  day: number,
+) {
+  const projection = mustExist(
+    projections.get(effectiveRollCallKey("current", checkpoint, day)),
+    "a projection for a day with a statement",
+  );
+  return {
+    status: projection.status ?? ("cleared" as const),
+    causalFrontier: projection.frontier,
+    evidenceConflict: projection.conflict,
+    evidenceOrderingUnknown: projection.orderingUnknown,
+  };
+}
+
+function projectScope(rows: readonly DatedEvent[], checkpoint: RollCallCheckpoint): DatedEvent[] {
+  const projections = projectEffectiveRollCalls(
+    statementsInScope(
+      rows.map(({ event, day }) => ({ ...event, day })),
+      checkpoint,
+    ),
     () => true,
   );
-  return eligible.map((row) => ({ ...row, event: projections.get(row.event.id) ?? row.event }));
+  return [...newestByKey(rows, ({ day }) => day).values()].map(({ event, day }) => ({
+    event: { ...event, ...projectedColumns(projections, checkpoint, day) },
+    day,
+  }));
+}
+
+/** Replace each day's latest row with the effective fold of its subject and checkpoint. */
+function effectiveCausalRows<T extends DatedEvent>(rows: readonly T[]): T[] {
+  const scopes = new Map<string, { checkpoint: RollCallCheckpoint; rows: T[] }>();
+  for (const row of rows) {
+    const { checkpoint } = row.event;
+    const key = `${personKey(row.event)}/${checkpoint}`;
+    const scope = scopes.get(key) ?? { checkpoint, rows: [] };
+    scope.rows.push(row);
+    scopes.set(key, scope);
+  }
+  const projected = new Map(
+    [...scopes.values()]
+      .flatMap((scope) => projectScope(scope.rows, scope.checkpoint))
+      .map(({ event }) => [event.id, event]),
+  );
+  return rows.map((row) => ({ ...row, event: projected.get(row.event.id) ?? row.event }));
 }
 
 /** Compare verified offline capture generations to the current seat and meeting in one batched read. */
 // no-shop-ok: reads and writes only within the shop of the row it is handed
-export async function effectiveCausalRowsForDb<T extends { event: CausalEvent; day: number }>(
+export async function effectiveCausalRowsForDb<T extends DatedEvent>(
   db: DbExecutor,
   rows: readonly T[],
   options: { allSubjectEvents?: boolean } = {},
@@ -132,102 +125,74 @@ export async function effectiveCausalRowsForDb<T extends { event: CausalEvent; d
   return (await rollCallProjectionForDb(db, rows, options)).rows;
 }
 
+function subjectIdOf(event: CausalEvent): string {
+  const id = markSubjectId(event);
+  return event.subjectKind === "crew" ? `crew:${id}` : id;
+}
+
+const personKey = (event: CausalEvent) => `${event.tripId}/${subjectIdOf(event)}`;
+
 export function recountKey(event: CausalEvent, day: number): string {
-  return recountScopeKey(
-    event.shopId,
-    event.tripId,
-    event.bookingId ?? (event.crewPersonId ? `crew:${event.crewPersonId}` : null),
-    event.checkpoint,
-    day,
-  );
+  return recountScopeKey(event.shopId, event.tripId, subjectIdOf(event), event.checkpoint, day);
 }
 function recountScopeKey(
   shopId: string,
   tripId: string,
-  bookingId: string | null,
-  checkpoint: string,
+  subjectId: string,
+  checkpoint: RollCallCheckpoint,
   day: number,
 ): string {
   return JSON.stringify([
     shopId.toLowerCase(),
     tripId.toLowerCase(),
-    bookingId?.toLowerCase() ?? null,
+    subjectId.toLowerCase(),
     checkpoint,
     day,
   ]);
 }
 
-function currentUnknownKey(
-  shopId: string,
-  tripId: string,
-  subjectId: string,
-  checkpoint: string,
-  day: number,
-) {
-  return `current:${recountScopeKey(shopId, tripId, subjectId, checkpoint, day)}`;
-}
-
 /** Unresolved earlier and unknown-day presence stays visible at later counts. */
 export function recountApplies(
   recount: ReadonlySet<string>,
-  ask: { shopId: string; tripId: string; subjectId: string; checkpoint: string; day: number },
+  ask: {
+    shopId: string;
+    tripId: string;
+    subjectId: string;
+    checkpoint: RollCallCheckpoint;
+    day: number;
+  },
 ): boolean {
   const { shopId, tripId, subjectId, checkpoint, day } = ask;
-  const current =
-    checkpoint === "departure" ? 0 : Number(/^after_dive_(\d+)$/.exec(checkpoint)?.[1] ?? -1);
-  if (current < 0) return false;
-  for (let index = 0; index <= 6; index++) {
-    const source = index === 0 ? "departure" : `after_dive_${index}`;
-    if (
-      recount.has(recountScopeKey(shopId, tripId, subjectId, source, -1)) &&
-      !recount.has(currentUnknownKey(shopId, tripId, subjectId, checkpoint, day))
-    )
-      return true;
-    for (let earlier = 0; earlier < day; earlier++)
-      if (recount.has(recountScopeKey(shopId, tripId, subjectId, source, earlier))) return true;
-    if (index <= current && recount.has(recountScopeKey(shopId, tripId, subjectId, source, day)))
-      return true;
-  }
-  return false;
+  const keyAt = (at: RollCallCheckpoint, onDay: number) =>
+    recountScopeKey(shopId, tripId, subjectId, at, onDay);
+  if (recountHasUnknownDay(recount, ask) && !recount.has(`current:${keyAt(checkpoint, day)}`))
+    return true;
+  const asked = rollCallCheckpointOrdinal(checkpoint);
+  const earlierDays = Array.from({ length: day }, (_, earlier) => earlier);
+  return EVERY_CHECKPOINT.some(
+    (at) =>
+      (rollCallCheckpointOrdinal(at) <= asked && recount.has(keyAt(at, day))) ||
+      earlierDays.some((earlier) => recount.has(keyAt(at, earlier))),
+  );
 }
 
 export function recountHasUnknownDay(
   recount: ReadonlySet<string>,
   { shopId, tripId, subjectId }: { shopId: string; tripId: string; subjectId: string },
 ): boolean {
-  for (let index = 0; index <= 6; index++) {
-    if (
-      recount.has(
-        recountScopeKey(
-          shopId,
-          tripId,
-          subjectId,
-          index === 0 ? "departure" : `after_dive_${index}`,
-          -1,
-        ),
-      )
-    )
-      return true;
-  }
-  return false;
+  return EVERY_CHECKPOINT.some((at) =>
+    recount.has(recountScopeKey(shopId, tripId, subjectId, at, -1)),
+  );
 }
 
-/** Load all offline sources for subjects represented in a possibly checkpoint-limited reader. */
-async function offlineSourcesForRows<T extends { event: CausalEvent; day: number }>(
+function marksAboutSubjectsOf(
   db: DbExecutor,
-  rows: readonly T[],
-) {
-  if (rows.length === 0) return [];
-  const tripIds = [...new Set(rows.map(({ event }) => event.tripId))];
-  const shops = [...new Set(rows.map(({ event }) => event.shopId))];
-  const seats = [
-    ...new Set(rows.flatMap(({ event }) => (event.bookingId ? [event.bookingId] : []))),
-  ];
-  const crew = [
-    ...new Set(rows.flatMap(({ event }) => (event.crewPersonId ? [event.crewPersonId] : []))),
-  ];
-  if (!seats.length && !crew.length) return [];
-  const events = await db
+  rows: readonly DatedEvent[],
+  source: CausalEvent["source"],
+): Promise<DatedEvent[]> {
+  const events = rows.map(({ event }) => event);
+  const present = (ids: (string | null)[]) => [...new Set(ids.filter((id) => id !== null))];
+  return db
     .select({
       event: rollCallEventsBothSubjects,
       day: rollCallDayIndex(rollCallEventsBothSubjects),
@@ -235,262 +200,168 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
     .from(rollCallEventsBothSubjects)
     .where(
       and(
-        inArray(rollCallEventsBothSubjects.tripId, tripIds),
-        inArray(rollCallEventsBothSubjects.shopId, shops),
-        eq(rollCallEventsBothSubjects.source, "offline"),
+        inArray(rollCallEventsBothSubjects.tripId, present(events.map((event) => event.tripId))),
+        inArray(rollCallEventsBothSubjects.shopId, present(events.map((event) => event.shopId))),
+        eq(rollCallEventsBothSubjects.source, source),
+        source === "live" ? isNotNull(rollCallEventsBothSubjects.meetingDay) : undefined,
         or(
-          inArray(rollCallEventsBothSubjects.bookingId, seats),
-          inArray(rollCallEventsBothSubjects.crewPersonId, crew),
+          inArray(
+            rollCallEventsBothSubjects.bookingId,
+            present(events.map((event) => event.bookingId)),
+          ),
+          inArray(
+            rollCallEventsBothSubjects.crewPersonId,
+            present(events.map((event) => event.crewPersonId)),
+          ),
         ),
       ),
     );
-  const existing = new Set(rows.map(({ event }) => event.id));
-  return events.filter(({ event }) => !existing.has(event.id));
 }
 
-/** Keep invalidated positive evidence visible as an unresolved count, not an older answer. */
-// length-ok: over the limit when the rule was set
-// no-shop-ok: reads and writes only within the shop of the row it is handed
-export async function rollCallProjectionForDb<T extends { event: CausalEvent; day: number }>(
-  db: DbExecutor,
-  rows: readonly T[],
-  options: { allSubjectEvents?: boolean } = {},
-): Promise<{ rows: T[]; recount: Set<string> }> {
-  const sources = options.allSubjectEvents
-    ? rows
-    : [...rows, ...(await offlineSourcesForRows(db, rows))];
-  const bound = sources.filter(
-    ({ event }) =>
-      event.source === "offline" &&
-      (offlineRollCallWitnessEnabled() ||
-        event.offlineMeetingGeneration !== null ||
-        event.offlineAssignmentGeneration !== null ||
-        event.offlineCrewAssignmentId !== null),
-  );
-  if (bound.length === 0)
-    return { rows: effectiveCausalRows(rows, () => true), recount: new Set() };
-  const ids = [
-    ...new Set(bound.flatMap(({ event }) => (event.bookingId ? [event.bookingId] : []))),
-  ];
-  const current =
-    ids.length === 0
-      ? []
-      : await db
-          .select({
-            id: bookings.id,
-            shopId: bookings.shopId,
-            tripId: bookings.tripId,
-            assignment: bookings.offlineAssignmentGeneration,
-            meeting: trips.offlineMeetingGeneration,
-          })
-          .from(bookings)
-          .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-          .where(inArray(bookings.id, ids));
-  const byId = new Map(current.map((row) => [row.id, row]));
+async function currentPlaces(db: DbExecutor, events: readonly CausalEvent[]) {
+  const seatIds = [...new Set(events.flatMap(({ bookingId }) => bookingId ?? []))];
   const crewTripIds = [
-    ...new Set(
-      bound.filter(({ event }) => event.subjectKind === "crew").map(({ event }) => event.tripId),
-    ),
+    ...new Set(events.filter((event) => event.subjectKind === "crew").map((event) => event.tripId)),
   ];
-  const currentCrew = crewTripIds.length
+  const seats = seatIds.length
+    ? await db
+        .select({
+          tripId: bookings.tripId,
+          subjectId: bookings.id,
+          assignment: bookings.offlineAssignmentGeneration,
+          meeting: trips.offlineMeetingGeneration,
+        })
+        .from(bookings)
+        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .where(inArray(bookings.id, seatIds))
+    : [];
+  const crew = crewTripIds.length
     ? await db
         .select({
           tripId: trips.id,
-          shopId: trips.shopId,
-          meeting: trips.offlineMeetingGeneration,
           personId: tripAssignments.personId,
-          incarnation: tripAssignments.offlineIncarnation,
+          assignment: tripAssignments.offlineIncarnation,
+          meeting: trips.offlineMeetingGeneration,
         })
         .from(tripAssignments)
         .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
         .where(inArray(trips.id, crewTripIds))
     : [];
-  const crewById = new Map(currentCrew.map((row) => [`${row.tripId}:${row.personId}`, row]));
-  const eligible = (event: CausalEvent) => {
-    if (event.source !== "offline") return true;
-    if (event.subjectKind === "crew") {
-      if (event.offlineMeetingGeneration === null && event.offlineCrewAssignmentId === null)
-        return !offlineRollCallWitnessEnabled();
-      const crew = crewById.get(`${event.tripId}:${event.crewPersonId}`);
-      return (
-        crew !== undefined &&
-        crew.shopId === event.shopId &&
-        crew.meeting === event.offlineMeetingGeneration &&
-        crew.incarnation === event.offlineCrewAssignmentId
-      );
-    }
-    if (event.offlineMeetingGeneration === null && event.offlineAssignmentGeneration === null)
-      return !offlineRollCallWitnessEnabled();
-    if (!event.bookingId || event.subjectKind !== "seat") return false;
-    const seat = byId.get(event.bookingId);
-    return (
-      seat !== undefined &&
-      seat.shopId === event.shopId &&
-      seat.tripId === event.tripId &&
-      event.offlineMeetingGeneration === seat.meeting &&
-      event.offlineAssignmentGeneration === seat.assignment
-    );
+  return new Map<string, { meeting: number; assignment: number | string }>([
+    ...seats.map((seat) => [`${seat.tripId}/${seat.subjectId}`, seat] as const),
+    ...crew.map((place) => [`${place.tripId}/crew:${place.personId}`, place] as const),
+  ]);
+}
+
+const namesGeneration = (event: CausalEvent) =>
+  event.offlineMeetingGeneration !== null ||
+  event.offlineAssignmentGeneration !== null ||
+  event.offlineCrewAssignmentId !== null;
+
+const isVerifiedRecount = ({ event }: DatedEvent) =>
+  event.captureContext?.liveRecountVerified === true;
+
+/**
+ * Whether a live count answers what a stale offline mark of the same person said: any count at the
+ * same checkpoint, or a verified recount later that day, or a verified "aboard" on a later day.
+ */
+function settles(live: DatedEvent, stale: DatedEvent): boolean {
+  if (
+    personKey(live.event) !== personKey(stale.event) ||
+    !isLaterThan(live.event.seq, stale.event.seq) ||
+    live.event.statementStatus === "cleared"
+  )
+    return false;
+  const sameDay = live.day === stale.day;
+  const sameCount = sameDay && live.event.checkpoint === stale.event.checkpoint;
+  if (!sameCount && (stale.day < 0 || !isVerifiedRecount(live))) return false;
+  return sameDay
+    ? rollCallCheckpointOrdinal(live.event.checkpoint) >=
+        rollCallCheckpointOrdinal(stale.event.checkpoint)
+    : isLaterThan(live.day, stale.day) && live.event.statementStatus === "boarded";
+}
+
+/** Keep invalidated positive evidence visible as an unresolved count, not an older answer. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
+export async function rollCallProjectionForDb<T extends DatedEvent>(
+  db: DbExecutor,
+  rows: readonly T[],
+  options: { allSubjectEvents?: boolean } = {},
+): Promise<{ rows: T[]; recount: Set<string> }> {
+  const listed = new Set(rows.map(({ event }) => event.id));
+  const unlisted =
+    options.allSubjectEvents || rows.length === 0
+      ? []
+      : (await marksAboutSubjectsOf(db, rows, "offline")).filter(
+          ({ event }) => !listed.has(event.id),
+        );
+  const offline = [...rows, ...unlisted].filter(({ event }) => event.source === "offline");
+  const places = await currentPlaces(
+    db,
+    offline.map(({ event }) => event),
+  );
+  const standsNow = (event: CausalEvent) => {
+    const place = places.get(personKey(event));
+    const assignment =
+      event.subjectKind === "crew"
+        ? event.offlineCrewAssignmentId
+        : event.offlineAssignmentGeneration;
+    return place?.meeting === event.offlineMeetingGeneration && place?.assignment === assignment;
   };
-  const recount = new Set<string>();
-  const liveByKey = new Map<string, CausalEvent[]>();
-  const stale = bound.filter(({ event }) => !eligible(event));
-  const tripIds = [...new Set(stale.map(({ event }) => event.tripId))];
-  const shopIds = [...new Set(stale.map(({ event }) => event.shopId))];
-  const seatIds = [
-    ...new Set(stale.flatMap(({ event }) => (event.bookingId ? [event.bookingId] : []))),
-  ];
-  const crewIds = [
-    ...new Set(stale.flatMap(({ event }) => (event.crewPersonId ? [event.crewPersonId] : []))),
-  ];
-  const laterLive =
-    !options.allSubjectEvents && tripIds.length && (seatIds.length || crewIds.length)
-      ? await db
-          .select()
-          .from(rollCallEventsBothSubjects)
-          .where(
-            and(
-              inArray(rollCallEventsBothSubjects.tripId, tripIds),
-              inArray(rollCallEventsBothSubjects.shopId, shopIds),
-              eq(rollCallEventsBothSubjects.source, "live"),
-              or(
-                inArray(rollCallEventsBothSubjects.bookingId, seatIds),
-                inArray(rollCallEventsBothSubjects.crewPersonId, crewIds),
-              ),
-            ),
-          )
-      : [];
-  const evidenceRows = [
-    ...rows.map(({ event, day }) => ({ event, day })),
-    ...laterLive.flatMap((event) =>
-      event.meetingDay === null ? [] : [{ event, day: event.meetingDay }],
-    ),
-  ];
-  const maxDay = evidenceRows.reduce((maximum, row) => Math.max(maximum, row.day), 0);
-  for (const { event, day } of evidenceRows) {
-    if (event.source !== "live") continue;
-    const key = recountKey(event, day);
-    const events = liveByKey.get(key) ?? [];
-    events.push(event);
-    liveByKey.set(key, events);
-  }
-  for (const { event, day } of bound) {
-    const statement = event.statementStatus ?? event.status;
-    if (
-      eligible(event) ||
-      (!event.bookingId && !event.crewPersonId) ||
-      statement === "cleared" ||
-      (event.checkpoint === "departure" && statement !== "boarded")
-    )
-      continue;
-    const key = recountKey(event, day);
-    const currentMark = event.bookingId ? byId.get(event.bookingId) : undefined; // mutation-ok: nothing is filed under null
-    const crew = event.crewPersonId
-      ? crewById.get(`${event.tripId}:${event.crewPersonId}`)
-      : undefined;
-    const subjectId = event.bookingId ?? `crew:${event.crewPersonId}`;
-    const ordinal =
-      event.checkpoint === "departure"
-        ? 0
-        : Number(/^after_dive_(\d+)$/.exec(event.checkpoint)?.[1] ?? -1);
-    const keys = [{ key, laterDay: false }];
-    if (day >= 0 && ordinal >= 0)
-      for (let later = ordinal + 1; later <= 6; later++)
-        keys.push({
-          key: recountScopeKey(event.shopId, event.tripId, subjectId, `after_dive_${later}`, day),
-          laterDay: false,
-        });
-    if (day >= 0)
-      for (let nextDay = day + 1; nextDay <= maxDay; nextDay++)
-        for (let index = 0; index <= 6; index++)
-          keys.push({
-            key: recountScopeKey(
-              event.shopId,
-              event.tripId,
-              subjectId,
-              index === 0 ? "departure" : `after_dive_${index}`,
-              nextDay,
-            ),
-            laterDay: true,
-          });
-    const resolved = keys.some((candidate) => {
-      const live = latestMark(liveByKey.get(candidate.key) ?? []);
-      return (
-        live !== undefined &&
-        live.seq > event.seq &&
-        (live.statementStatus ?? live.status) !== "cleared" &&
-        (!candidate.laterDay || (live.statementStatus ?? live.status) === "boarded") &&
-        (candidate.key === key || live.captureContext?.liveRecountVerified === true) &&
-        ((currentMark !== undefined &&
-          currentMark.shopId === event.shopId &&
-          currentMark.tripId === event.tripId &&
-          live.offlineMeetingGeneration === currentMark.meeting &&
-          live.offlineAssignmentGeneration === currentMark.assignment) ||
-          (crew !== undefined &&
-            crew.shopId === event.shopId &&
-            live.offlineMeetingGeneration === crew.meeting &&
-            live.offlineCrewAssignmentId === crew.incarnation))
-      );
-    });
-    if (!resolved) recount.add(key);
-  }
+  const eligible = (event: CausalEvent) =>
+    event.source !== "offline" ||
+    (namesGeneration(event) ? standsNow(event) : !offlineRollCallWitnessEnabled());
+  const stale = offline.filter(({ event }) => !eligible(event));
+  if (stale.length === 0) return { rows: effectiveCausalRows(rows), recount: new Set() };
+
+  const laterLive = options.allSubjectEvents ? [] : await marksAboutSubjectsOf(db, stale, "live");
+  const standingLive = [
+    ...newestByKey(
+      [...rows, ...laterLive].filter(({ event }) => event.source === "live"),
+      ({ event, day }) => recountKey(event, day),
+    ).values(),
+  ].filter(({ event }) => event.statementStatus !== "cleared" && standsNow(event));
+
+  const recount = new Set(
+    stale
+      .filter(({ event }) =>
+        event.checkpoint === "departure"
+          ? event.statementStatus === "boarded"
+          : event.statementStatus !== "cleared",
+      )
+      .filter((mark) => !standingLive.some((live) => settles(live, mark)))
+      .map(({ event, day }) => recountKey(event, day)),
+  );
   // A current, witnessed physical count can answer the present checkpoint without
   // assigning an unknown historical observation to a made-up day.
-  for (const [key, events] of liveByKey) {
-    const live = latestMark(events);
-    if (
-      !live ||
-      live.meetingDay === null ||
-      live.captureContext?.liveRecountVerified !== true ||
-      (live.statementStatus ?? live.status) === "cleared"
-    )
-      continue;
-    const subjectId = live.bookingId ?? (live.crewPersonId ? `crew:${live.crewPersonId}` : null);
-    if (!subjectId || !recountHasUnknownDay(recount, { ...live, subjectId })) continue;
-    if (
-      stale.some(
-        ({ event, day }) =>
-          day === -1 &&
-          event.shopId === live.shopId &&
-          event.tripId === live.tripId &&
-          (event.bookingId ?? (event.crewPersonId ? `crew:${event.crewPersonId}` : null)) ===
-            subjectId &&
-          event.seq >= live.seq,
-      )
-    )
-      continue;
-    const seat = live.bookingId ? byId.get(live.bookingId) : undefined;
-    const crew = live.crewPersonId
-      ? crewById.get(`${live.tripId}:${live.crewPersonId}`)
-      : undefined;
-    if (
-      (seat &&
-        seat.shopId === live.shopId &&
-        seat.tripId === live.tripId &&
-        live.offlineMeetingGeneration === seat.meeting &&
-        live.offlineAssignmentGeneration === seat.assignment) ||
-      (crew &&
-        crew.shopId === live.shopId &&
-        live.offlineMeetingGeneration === crew.meeting &&
-        live.offlineCrewAssignmentId === crew.incarnation)
-    )
-      recount.add(`current:${key}`);
-  }
-  const kept = rows.filter(({ event, day }) => {
-    const subjectId = event.bookingId ?? (event.crewPersonId ? `crew:${event.crewPersonId}` : null);
-    return (
-      eligible(event) && (!subjectId || !recountApplies(recount, { ...event, subjectId, day }))
+  for (const live of standingLive.filter(isVerifiedRecount)) {
+    const { event, day } = live;
+    if (!recountHasUnknownDay(recount, { ...event, subjectId: subjectIdOf(event) })) continue;
+    const arrivedSince = stale.some(
+      (mark) =>
+        mark.day === -1 &&
+        personKey(mark.event) === personKey(event) &&
+        isLaterThan(mark.event.seq, event.seq),
     );
-  });
-  return { rows: effectiveCausalRows(kept, () => true), recount };
+    if (!arrivedSince) recount.add(`current:${recountKey(event, day)}`);
+  }
+  const kept = rows.filter(
+    ({ event, day }) =>
+      eligible(event) && !recountApplies(recount, { ...event, subjectId: subjectIdOf(event), day }),
+  );
+  return { rows: effectiveCausalRows(kept), recount };
 }
 
 /** Unknown historical meeting days are never reconstructed from a device clock. */
 export async function causalMeetingDay(db: DbExecutor, trip: ShopTrip, captured?: number) {
-  const [days] = await db
-    .select({ n: count() })
-    .from(tripScheduleDays)
-    .where(onShopTrip(tripScheduleDays.tripId, trip));
-  const total = Math.max(days?.n ?? 0, 1);
+  const days = firstRow(
+    await db
+      .select({ n: count() })
+      .from(tripScheduleDays)
+      .where(onShopTrip(tripScheduleDays.tripId, trip)),
+    "a count of meeting days",
+  );
+  const total = Math.max(days.n, 1);
   return captured !== undefined && Number.isInteger(captured) && captured >= 0 && captured < total
     ? captured
     : total === 1
@@ -498,14 +369,15 @@ export async function causalMeetingDay(db: DbExecutor, trip: ShopTrip, captured?
       : -1;
 }
 
-/**
- * Maintain only derived fields under the caller's existing trip lock. Original
- * intent, actor, notes and audit instants remain immutable. A sequence orders
- * projection revisions; it does not establish observation between statements.
- */
-export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCausalSubject) {
+async function currentMarksOf(
+  db: DbExecutor,
+  subject: RollCallCausalSubject,
+): Promise<DatedEvent[]> {
   const loaded = await db
-    .select()
+    .select({
+      event: rollCallEventsBothSubjects,
+      day: rollCallDayIndex(rollCallEventsBothSubjects),
+    })
     .from(rollCallEventsBothSubjects)
     .where(
       and(
@@ -518,63 +390,30 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
-  const fallbackDay = await causalMeetingDay(db, subject);
-  const rows = (
-    await effectiveCausalRowsForDb(
-      db,
-      loaded.map((event) => ({ event, day: event.meetingDay ?? fallbackDay })),
-    )
-  ).map(({ event }) => event);
-  const evidence = scopedCausalEvidence(rows, subject.checkpoint, fallbackDay);
-  const projections = projectEffectiveRollCalls(
-    evidence.map((item, index) => {
-      const row = rows[index];
-      if (!row) throw new Error("roll-call evidence row missing");
-      return {
-        ...item,
-        subject: "current",
-        checkpoint: subject.checkpoint,
-        day: row.meetingDay ?? fallbackDay,
-      };
-    }),
-    () => true,
-  );
-  const groups = new Map<number, typeof rows>();
-  for (const row of rows) {
-    const day = row.meetingDay ?? fallbackDay;
-    const group = groups.get(day) ?? [];
-    group.push(row);
-    groups.set(day, group);
-  }
-  for (const [day, group] of groups) {
-    const latest = group.reduce((a, b) => (a.seq > b.seq ? a : b));
-    const projection = projections.get(effectiveRollCallKey("current", subject.checkpoint, day));
-    if (!projection) throw new Error("roll-call projection missing");
+  return effectiveCausalRowsForDb(db, loaded);
+}
+
+/**
+ * Maintain only derived fields under the caller's existing trip lock. Original
+ * intent, actor, notes and audit instants remain immutable. A sequence orders
+ * projection revisions; it does not establish observation between statements.
+ */
+export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCausalSubject) {
+  const projected = projectScope(await currentMarksOf(db, subject), subject.checkpoint);
+  for (const { event, day } of projected) {
     await db
       .update(rollCallEventsBothSubjects)
       .set({
-        statementStatus: sql`coalesce(${rollCallEventsBothSubjects.statementStatus}, ${rollCallEventsBothSubjects.status})`,
         meetingDay: day,
+        status: event.status,
+        causalFrontier: event.causalFrontier,
+        evidenceConflict: event.evidenceConflict,
+        evidenceOrderingUnknown: event.evidenceOrderingUnknown,
       })
       .where(
         and(
           eq(rollCallEventsBothSubjects.shopId, subject.shopId),
-          eq(rollCallEventsBothSubjects.id, latest.id),
-          markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
-        ),
-      );
-    await db
-      .update(rollCallEventsBothSubjects)
-      .set({
-        status: projection.status ?? "cleared",
-        causalFrontier: projection.frontier,
-        evidenceConflict: projection.conflict,
-        evidenceOrderingUnknown: projection.orderingUnknown,
-      })
-      .where(
-        and(
-          eq(rollCallEventsBothSubjects.shopId, subject.shopId),
-          eq(rollCallEventsBothSubjects.id, latest.id),
+          eq(rollCallEventsBothSubjects.id, event.id),
           markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         ),
       );
@@ -582,10 +421,13 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
 }
 
 /** Server-side manifest reads share one scoped event set; raw rows stay local. */
-// length-ok: over the limit when the rule was set
 export async function manifestRollCallReads(db: DbExecutor, shopId: string, tripId: string) {
   const loaded = await db
-    .select({ event: rollCallEventsBothSubjects, recorder: peopleWithRemoved.fullName })
+    .select({
+      event: rollCallEventsBothSubjects,
+      recorder: peopleWithRemoved.fullName,
+      day: rollCallDayIndex(rollCallEventsBothSubjects),
+    })
     .from(rollCallEventsBothSubjects)
     .innerJoin(
       includingRemoved(peopleWithRemoved),
@@ -602,144 +444,20 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, tripId))
     .orderBy(asc(tripScheduleDays.startsAt), asc(tripScheduleDays.dayNumber));
-  const projection = await rollCallProjectionForDb(
-    db,
-    loaded.map((row) => ({
-      ...row,
-      day: row.event.meetingDay ?? (windows.length > 1 ? -1 : 0),
-    })),
-  );
-  const { rows, recount } = projection;
+  const { rows, recount } = await rollCallProjectionForDb(db, loaded);
   const meetingDay = rollCallDayOf(rollCallDayStarts(windows), nowDate());
-  const latest = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) {
-    const e = row.event;
-    const key = `${e.subjectKind}:${e.bookingId ?? e.crewPersonId}/${e.checkpoint}/${e.meetingDay ?? (windows.length > 1 ? -1 : 0)}`;
-    if ((latest.get(key)?.event.seq ?? -1) < e.seq) latest.set(key, row);
-  }
-  const standing = standingByDay(
-    [...latest.values()]
-      .sort((a, b) => a.event.seq - b.event.seq)
-      .map(({ event }) => ({
-        subject: `${event.subjectKind}:${event.bookingId ?? event.crewPersonId}`,
-        checkpoint: event.checkpoint,
-        status: event.status,
-        day: event.meetingDay ?? (windows.length > 1 ? -1 : 0),
-        id: event.id,
-        retracts: event.retractsEventId,
-        evidenceConflict: event.evidenceConflict,
-      })),
-  );
-  const carriedIds = new Set(
-    [...carriedMissing(standing, meetingDay).values()].map((mark) => mark.id),
-  );
-  // Unknown-day withdrawals remain visible until actually observed. They do
-  // not establish attendance, but an untargeted undo can revoke certainty.
-  for (const { event } of latest.values()) {
-    if (
-      (event.meetingDay ?? (windows.length > 1 ? -1 : 0)) < 0 &&
-      event.status === "cleared" &&
-      event.causalFrontier.length > 0
-    )
-      carriedIds.add(event.id);
-  }
-  const contexts = new Map<string, RollCallCausalContext>();
-  for (const row of latest.values()) {
-    const e = row.event;
-    const day = e.meetingDay ?? (windows.length > 1 ? -1 : 0);
-    if (day !== meetingDay && !carriedIds.has(e.id)) continue;
-    const key = `${e.subjectKind}:${e.bookingId ?? e.crewPersonId}/${e.checkpoint}`;
-    const previous = contexts.get(key);
-    const ids = [
-      ...new Set([
-        ...(previous?.observedEvidenceIds ?? []),
-        ...(e.causalFrontier ?? [canonicalRollCallEvidenceId(e)]),
-      ]),
-    ];
-    const evidence = rows.toSorted(inStatementOrder).flatMap(({ event, recorder }) =>
-      ids.includes(canonicalRollCallEvidenceId(event))
-        ? [
-            {
-              id: canonicalRollCallEvidenceId(event),
-              eventId: event.id,
-              status: event.statementStatus ?? event.status,
-              recordedByName: recorder,
-              occurredAt: event.occurredAt.toISOString(),
-              note: event.note,
-              meetingDay: event.meetingDay ?? (windows.length > 1 ? -1 : 0),
-              observedEvidenceIds: event.observedEvidenceIds ?? undefined,
-              reconcilesEvidence: event.reconcilesEvidence,
-              retracts: event.retractsEventId
-                ? canonicalRollCallEvidenceId(
-                    rows.find((hit) => hit.event.id === event.retractsEventId)?.event ?? {
-                      id: event.retractsEventId,
-                    },
-                  )
-                : undefined,
-            },
-          ]
-        : [],
-    );
-    const scoped = rows.filter(
-      ({ event }) =>
-        event.subjectKind === e.subjectKind &&
-        event.bookingId === e.bookingId &&
-        event.crewPersonId === e.crewPersonId &&
-        event.checkpoint === e.checkpoint,
-    );
-    const validated = new Map(
-      scopedCausalEvidence(
-        scoped.map((scopedRow) => scopedRow.event),
-        e.checkpoint,
-        windows.length > 1 ? -1 : 0,
-      ).map((node) => [node.id, node]),
-    );
-    const pending = [...ids];
-    const visited = new Set<string>();
-    const ancestry: RollCallEvidence[] = [];
-    while (pending.length > 0) {
-      const id = pending.pop();
-      if (!id || visited.has(id)) continue;
-      visited.add(id);
-      const node = validated.get(id);
-      if (!node) continue;
-      ancestry.push(node);
-      pending.push(...(node.observed ?? []), ...(node.retracts ? [node.retracts] : []));
-    }
-    contexts.set(key, {
-      meetingDay,
-      ancestry,
-      observedEvidenceIds: ids,
-      conflict:
-        new Set(evidence.filter((item) => item.status !== "cleared").map((item) => item.status))
-          .size > 1,
-      orderingUnknown: (previous?.orderingUnknown ?? false) || e.evidenceOrderingUnknown,
-      unknownMeetingDay: (previous?.unknownMeetingDay ?? false) || day === -1,
-      evidence,
-    });
-  }
+  const contexts = causalContexts(rows, meetingDay);
   const crewView = manifestRollCallView(
     rows
       .filter(({ event }) => event.subjectKind === "crew")
       .sort((a, b) => compareMarkOrder(a.event, b.event))
-      .map(({ event, recorder }) => ({
-        event,
-        recorder,
-        day: event.meetingDay ?? (windows.length > 1 ? -1 : 0),
-        subject: event.crewPersonId ?? "",
-        checkpoint: event.checkpoint,
-        status: event.status,
-        evidenceConflict: event.evidenceConflict,
-        id: event.id,
-        retracts: event.retractsEventId,
-      })),
+      .map((row) => ({ ...row, ...asDayMark(row) })),
     meetingDay,
   );
   const crewRollCalls = new Map<string, RollCallRecord>();
-  for (const { event, recorder, day } of crewView.values()) {
-    if (event.status === "cleared") continue;
+  for (const { event, recorder, day, status } of crewView.values()) {
     crewRollCalls.set(`${event.checkpoint}\u0000${event.crewPersonId}`, {
-      state: event.status,
+      state: status,
       occurredAt: event.occurredAt,
       recordedByName: recorder,
       note: event.note,
@@ -748,6 +466,100 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
     });
   }
   return { causal: { meetingDay, contexts }, crewRollCalls, recount };
+}
+
+const asDayMark = ({ event, day }: DatedEvent) => ({
+  subject: `${event.subjectKind}:${markSubjectId(event)}`,
+  checkpoint: event.checkpoint,
+  status: event.status,
+  day,
+  id: event.id,
+  retracts: event.retractsEventId,
+  evidenceConflict: event.evidenceConflict,
+});
+
+export type StoredCausalContext = RollCallCausalContext & { ancestry: RollCallEvidence[] };
+
+function causalContexts(
+  rows: readonly (DatedEvent & { recorder: string })[],
+  meetingDay: number,
+): Map<string, StoredCausalContext> {
+  const keyOf = ({ event }: DatedEvent) =>
+    `${event.subjectKind}:${markSubjectId(event)}/${event.checkpoint}`;
+  const latest = [...newestByKey(rows, (row) => `${keyOf(row)}/${row.day}`).values()];
+  const standing = standingByDay(
+    latest.toSorted((a, b) => compareMarkOrder(a.event, b.event)).map(asDayMark),
+  );
+  const carriedIds = new Set(
+    [...carriedMissing(standing, meetingDay).values()].map((mark) => mark.id),
+  );
+  const shown = latest.filter(
+    ({ event, day }) =>
+      day === meetingDay ||
+      carriedIds.has(event.id) ||
+      // Unknown-day withdrawals remain visible until actually observed. They do
+      // not establish attendance, but an untargeted undo can revoke certainty.
+      (day < 0 && event.status === "cleared" && event.causalFrontier.length > 0),
+  );
+  const contexts = new Map<string, StoredCausalContext>();
+  for (const row of shown) {
+    const key = keyOf(row);
+    const previous = contexts.get(key);
+    const ids = [
+      ...new Set([...(previous?.observedEvidenceIds ?? []), ...row.event.causalFrontier]),
+    ];
+    const scoped = rows.filter((other) => keyOf(other) === key);
+    const read = evidenceReader(
+      scoped.map(({ event, day }) => ({ ...event, day })),
+      row.event.checkpoint,
+    );
+    const statements = scoped
+      .toSorted(inStatementOrder)
+      .map((said) => ({ ...said, node: read({ ...said.event, day: said.day }) }));
+    const evidence = statements
+      .filter(({ node }) => ids.includes(node.id))
+      .map(({ event, recorder, day, node }) => ({
+        id: node.id,
+        eventId: event.id,
+        status: node.status,
+        recordedByName: recorder,
+        occurredAt: event.occurredAt.toISOString(),
+        note: event.note,
+        meetingDay: day,
+        observedEvidenceIds: event.observedEvidenceIds ?? undefined,
+        reconcilesEvidence: event.reconcilesEvidence,
+        retracts: node.retracts,
+      }));
+    contexts.set(key, {
+      meetingDay,
+      ancestry: ancestryOf(
+        ids,
+        statements.map(({ node }) => node),
+      ),
+      observedEvidenceIds: ids,
+      conflict:
+        new Set(evidence.filter((item) => item.status !== "cleared").map((item) => item.status))
+          .size > 1,
+      orderingUnknown: previous?.orderingUnknown || row.event.evidenceOrderingUnknown,
+      unknownMeetingDay: previous?.unknownMeetingDay || row.day === -1,
+      evidence,
+    });
+  }
+  return contexts;
+}
+
+function ancestryOf(
+  ids: readonly string[],
+  statements: readonly RollCallEvidence[],
+): RollCallEvidence[] {
+  const byId = new Map(statements.map((node) => [node.id, node]));
+  const reached = new Set(ids);
+  for (const id of reached) {
+    const node = byId.get(id);
+    for (const observed of node?.observed ?? []) reached.add(observed);
+    if (node?.retracts) reached.add(node.retracts);
+  }
+  return [...reached].flatMap((id) => byId.get(id) ?? []);
 }
 
 /** An ordinary undo names one standing statement; it is never an opinion about everybody else. */
@@ -761,96 +573,73 @@ export async function causalRetractionTarget(
     meetingDay?: number;
   },
 ): Promise<string | undefined> {
-  const loaded = await db
-    .select()
-    .from(rollCallEventsBothSubjects)
-    .where(
-      and(
-        eq(rollCallEventsBothSubjects.shopId, subject.shopId),
-        eq(rollCallEventsBothSubjects.tripId, subject.tripId),
-        eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-        markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
-        "bookingId" in subject
-          ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
-          : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
-      ),
-    );
-  const fallbackDay = await causalMeetingDay(db, subject);
-  const rows = (
-    await effectiveCausalRowsForDb(
-      db,
-      loaded.map((event) => ({ event, day: event.meetingDay ?? fallbackDay })),
-    )
-  ).map(({ event }) => event);
+  const rows = await currentMarksOf(db, subject);
   const target = rows.find(
-    (row) =>
-      row.id === input.retractsEventId?.toLowerCase() ||
-      row.clientEventId === input.retractsClientEventId?.toLowerCase(),
+    ({ event }) =>
+      event.id === input.retractsEventId?.toLowerCase() ||
+      event.clientEventId === input.retractsClientEventId?.toLowerCase(),
   );
-  if (
-    !target ||
-    (input.observedEvidenceIds !== undefined &&
-      !input.observedEvidenceIds.includes(canonicalRollCallEvidenceId(target)))
-  )
-    return undefined;
-  const observerDay = await causalMeetingDay(db, subject, input.meetingDay);
-  const targetDay = target.meetingDay ?? fallbackDay;
-  if (
-    input.observedEvidenceIds !== undefined &&
-    !causalScopeAllowsObservation(
-      observerDay,
-      targetDay,
-      target.statementStatus ?? target.status,
-      subject.checkpoint,
+  if (!target) return undefined;
+  const targetId = canonicalRollCallEvidenceId(target.event);
+  if (input.observedEvidenceIds !== undefined) {
+    const observerDay = await causalMeetingDay(db, subject, input.meetingDay);
+    if (
+      !input.observedEvidenceIds.includes(targetId) ||
+      !causalScopeAllowsObservation(
+        observerDay,
+        target.day,
+        target.event.statementStatus,
+        subject.checkpoint,
+      )
     )
-  )
-    return undefined;
-  const ids = new Map(rows.map((row) => [row.id, canonicalRollCallEvidenceId(row)]));
+      return undefined;
+  }
+  const ids = new Map(rows.map(({ event }) => [event.id, canonicalRollCallEvidenceId(event)]));
   const projection = foldEffectiveRollCallEvidence(
-    rows.map((row) => ({
-      id: canonicalRollCallEvidenceId(row),
-      status: row.statementStatus ?? row.status,
-      observed: row.observedEvidenceIds ?? undefined,
-      reconciles: row.reconcilesEvidence,
-      retracts: row.retractsEventId ? ids.get(row.retractsEventId) : undefined,
+    rows.map(({ event }) => ({
+      id: canonicalRollCallEvidenceId(event),
+      status: event.statementStatus,
+      observed: event.observedEvidenceIds ?? undefined,
+      reconciles: event.reconcilesEvidence,
+      retracts: event.retractsEventId ? ids.get(event.retractsEventId) : undefined,
     })),
     subject.checkpoint,
     () => true,
   );
-  return projection.frontier.includes(canonicalRollCallEvidenceId(target)) ? target.id : undefined;
+  return projection.frontier.includes(targetId) ? target.event.id : undefined;
 }
+
+type EvidenceRow = { id: string; clientEventId?: string | null; day: number } & {
+  statementStatus: CausalEvent["statementStatus"];
+  observedEvidenceIds?: readonly string[] | null;
+  reconcilesEvidence?: boolean;
+  retractsEventId?: string | null;
+};
 
 /** Validate resolved references against tenant/subject/checkpoint-scoped rows and explicit days.
  * Unknown queued identities remain immutable references until their evidence arrives.
  */
 export function scopedCausalEvidence(
-  rows: readonly Pick<
-    typeof rollCallEventsBothSubjects.$inferSelect,
-    | "id"
-    | "clientEventId"
-    | "status"
-    | "statementStatus"
-    | "observedEvidenceIds"
-    | "reconcilesEvidence"
-    | "retractsEventId"
-    | "meetingDay"
-  >[],
+  rows: readonly EvidenceRow[],
   checkpoint: string,
-  fallbackDay = -1,
 ): RollCallEvidence[] {
+  return rows.map(evidenceReader(rows, checkpoint));
+}
+
+function evidenceReader(rows: readonly EvidenceRow[], checkpoint: string) {
   const known = new Map(rows.map((row) => [canonicalRollCallEvidenceId(row), row]));
   const canonical = new Map(rows.map((row) => [row.id, canonicalRollCallEvidenceId(row)]));
-  return rows.map((row) => ({
+  return (row: EvidenceRow): RollCallEvidence => ({
     id: canonicalRollCallEvidenceId(row),
-    status: row.statementStatus ?? row.status,
+    status: row.statementStatus,
     observed: row.observedEvidenceIds?.filter((id) => {
       const target = known.get(id);
       return (
         !target ||
         causalScopeAllowsObservation(
-          row.meetingDay ?? fallbackDay,
-          target.meetingDay ?? fallbackDay,
-          target.statementStatus ?? target.status,
+          row.day,
+          target.day,
+          target.statementStatus,
           checkpoint,
           row.reconcilesEvidence,
         )
@@ -858,7 +647,7 @@ export function scopedCausalEvidence(
     }),
     reconciles: row.reconcilesEvidence,
     retracts: row.retractsEventId ? canonical.get(row.retractsEventId) : undefined,
-  }));
+  });
 }
 
 /** Prepare the complete projection before INSERT; an unprojected row is never committable. */
@@ -875,75 +664,12 @@ export async function prepareCausalRollCall(
     retractsEventId?: string;
   },
 ) {
-  const id = input.eventId ?? crypto.randomUUID();
-  const identity = canonicalRollCallEvidenceId({ id, clientEventId: input.clientEventId });
-  const day = await causalMeetingDay(db, subject, input.meetingDay);
-  const fallbackDay = await causalMeetingDay(db, subject);
-  const loaded = await db
-    .select()
-    .from(rollCallEventsBothSubjects)
-    .where(
-      and(
-        eq(rollCallEventsBothSubjects.shopId, subject.shopId),
-        eq(rollCallEventsBothSubjects.tripId, subject.tripId),
-        eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-        markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
-        "bookingId" in subject
-          ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
-          : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
-      ),
-    );
-  const rows = (
-    await effectiveCausalRowsForDb(
-      db,
-      loaded.map((event) => ({ event, day: event.meetingDay ?? fallbackDay })),
-    )
-  ).map(({ event }) => event);
-  const known = new Map(rows.map((row) => [canonicalRollCallEvidenceId(row), row]));
-  const raw = scopedCausalEvidence(rows, subject.checkpoint, fallbackDay);
-  const target = rows.find((row) => row.id === input.retractsEventId);
-  const next: RollCallEvidence = {
-    id: identity,
-    status: input.status,
-    reconciles: input.reconcilesEvidence,
-    observed: input.observedEvidenceIds?.filter((value) => {
-      const earlier = known.get(value);
-      return (
-        !earlier ||
-        causalScopeAllowsObservation(
-          day,
-          earlier.meetingDay ?? fallbackDay,
-          earlier.statementStatus ?? earlier.status,
-          subject.checkpoint,
-          input.reconcilesEvidence,
-        )
-      );
-    }),
-    retracts: target ? canonicalRollCallEvidenceId(target) : undefined,
-  };
-  const projection = projectEffectiveRollCalls(
-    [
-      ...raw.map((item, index) => {
-        const row = rows[index];
-        if (!row) throw new Error("roll-call evidence row missing");
-        return {
-          ...item,
-          subject: "current",
-          checkpoint: subject.checkpoint,
-          day: row.meetingDay ?? fallbackDay,
-        };
-      }),
-      { ...next, subject: "current", checkpoint: subject.checkpoint, day },
-    ],
+  const { status: statementStatus, eventId: id = crypto.randomUUID(), meetingDay, ...said } = input;
+  const day = await causalMeetingDay(db, subject, meetingDay);
+  const stored = (await currentMarksOf(db, subject)).map((row) => ({ ...row.event, day: row.day }));
+  const projections = projectEffectiveRollCalls(
+    statementsInScope([...stored, { ...said, id, statementStatus, day }], subject.checkpoint),
     () => true,
-  ).get(effectiveRollCallKey("current", subject.checkpoint, day));
-  if (!projection) throw new Error("roll-call projection missing");
-  return {
-    id,
-    meetingDay: day,
-    status: projection.status ?? "cleared",
-    causalFrontier: projection.frontier,
-    evidenceConflict: projection.conflict,
-    evidenceOrderingUnknown: projection.orderingUnknown,
-  };
+  );
+  return { id, meetingDay: day, ...projectedColumns(projections, subject.checkpoint, day) };
 }
