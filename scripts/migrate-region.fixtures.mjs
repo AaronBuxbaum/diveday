@@ -1,8 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PRIMARY_REGION } from "../config/aws-regions.mjs";
+import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 export const OLD_REGION = PRIMARY_REGION === "us-east-2" ? "us-east-1" : "us-east-2";
 
@@ -209,10 +209,11 @@ exit 0
 }
 
 export function run(directory, ...arguments_) {
-  return spawnSync(
+  return runBounded(
     process.execPath,
     [join(process.cwd(), "scripts", "migrate-region.mjs"), ...arguments_],
     {
+      timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
       cwd: directory,
       env: {
         ...process.env,
