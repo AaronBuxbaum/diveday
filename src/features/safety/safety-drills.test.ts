@@ -58,6 +58,21 @@ describe("recordSafetyDrill", () => {
     expect(drill?.participants).toHaveLength(2);
   });
 
+  it("refuses somebody who may not see the Safety tab", async () => {
+    const { db, shop } = ctx;
+    const { today } = await cast();
+    const diver = await insertPerson(db, shop.id, { fullName: "Ada" });
+    await expect(
+      recordSafetyDrill(db, {
+        shopId: shop.id,
+        recordedByPersonId: diver.id,
+        kind: "fire",
+        heldOn: today,
+        participantIds: [],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "not_allowed" });
+  });
+
   it("refuses a date in the future, a date that is not one, and an unknown kind", async () => {
     const { db, shop } = ctx;
     const { ownerId } = await cast();
