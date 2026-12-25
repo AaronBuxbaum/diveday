@@ -1,21 +1,18 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import {
-  OfferDiscountDisclosure,
-  OfferDiscountProvider,
-  OfferDiscountRider,
-} from "./OfferDiscount";
+import { renderStaff } from "@/test/staff-intl";
+import { OfferDiscountDisclosure } from "./OfferDiscountDisclosure";
+import { OfferDiscountProvider, OfferDiscountRider } from "./OfferDiscountProvider";
 import { OfferSeat } from "./OfferSeat";
-import { offerSeatCopy } from "./offer-seat-copy";
 import "@/test/client-navigation";
 
 // The held send reaches the router once a deal's outcome carries a notice.
 
 afterEach(cleanup);
 
-const copy = offerSeatCopy(staffTranslator("en-US"));
+const t = staffTranslator("en-US");
 const interests = [
   {
     interestId: "11111111-1111-4111-8111-111111111111",
@@ -25,19 +22,11 @@ const interests = [
   { interestId: "22222222-2222-4222-8222-222222222222", name: "Rafa Ortiz", email: null },
 ];
 
-const discountCopy = {
-  toggle: "Add a discount to offers",
-  hint: "Each offer below goes out with this discount.",
-  amountAriaLabel: "Discount",
-  kindAriaLabel: "Discount type",
-  currencySymbol: "$",
-};
-
 /** Two rows of Who wants in: each its own Offer, one discount disclosure above. */
 function renderRows({ discount = false }: { discount?: boolean } = {}) {
-  return render(
+  return renderStaff(
     <OfferDiscountProvider>
-      {discount ? <OfferDiscountDisclosure copy={discountCopy} /> : null}
+      {discount ? <OfferDiscountDisclosure currencySymbol="$" /> : null}
       {interests.map((interest) => (
         <OfferSeat
           key={interest.interestId}
@@ -49,7 +38,6 @@ function renderRows({ discount = false }: { discount?: boolean } = {}) {
           shopName="Blue Mantis"
           tripTitle="Wreck Trip"
           tripWhen="Sat 15 Aug"
-          copy={copy}
           discountFields={discount ? <OfferDiscountRider /> : null}
         />
       ))}
@@ -76,7 +64,7 @@ describe("OfferSeat", () => {
       interests[1]?.interestId,
     ]);
     // Every row's words are the same; its name for a reader says whose it is.
-    expect(screen.getAllByText("Offer a seat")).toHaveLength(2);
+    expect(screen.getAllByText(t("trips.whoWantsIn.offerSeat"))).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Offer Nora Quinn a seat" })).toBeEnabled();
     // No tick boxes anywhere: one act per row.
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -100,8 +88,12 @@ describe("OfferSeat", () => {
       fireEvent(disclosure, new Event("toggle"));
     });
     act(() => {
-      fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "15" } });
-      fireEvent.change(screen.getByLabelText("Discount type"), { target: { value: "amount" } });
+      fireEvent.change(screen.getByLabelText(t("trips.lastMinute.discountPercentAriaLabel")), {
+        target: { value: "15" },
+      });
+      fireEvent.change(screen.getByLabelText(t("trips.lastMinute.discountKindAriaLabel")), {
+        target: { value: "amount" },
+      });
     });
     for (const name of ["Nora Quinn", "Rafa Ortiz"]) {
       const sent = new FormData(formOf(name));
@@ -125,7 +117,9 @@ describe("OfferSeat", () => {
       fireEvent(disclosure, new Event("toggle"));
     });
     act(() => {
-      fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText(t("trips.lastMinute.discountPercentAriaLabel")), {
+        target: { value: "" },
+      });
     });
     for (const name of ["Nora Quinn", "Rafa Ortiz"]) {
       expect(screen.getByRole("button", { name: `Offer ${name} a seat` })).toBeDisabled();
@@ -133,11 +127,15 @@ describe("OfferSeat", () => {
     }
     // An amount, or the disclosure closed, gives the act back.
     act(() => {
-      fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "10" } });
+      fireEvent.change(screen.getByLabelText(t("trips.lastMinute.discountPercentAriaLabel")), {
+        target: { value: "10" },
+      });
     });
     expect(screen.getByRole("button", { name: "Offer Nora Quinn a seat" })).toBeEnabled();
     act(() => {
-      fireEvent.change(screen.getByLabelText("Discount"), { target: { value: " " } });
+      fireEvent.change(screen.getByLabelText(t("trips.lastMinute.discountPercentAriaLabel")), {
+        target: { value: " " },
+      });
     });
     act(() => {
       disclosure.open = false;
@@ -147,7 +145,7 @@ describe("OfferSeat", () => {
   });
 
   it("keeps the Today row's own words for a single named offer", () => {
-    render(
+    renderStaff(
       <OfferSeat
         formId="offer-seat-today"
         tripId="33333333-3333-4333-8333-333333333333"
@@ -157,7 +155,6 @@ describe("OfferSeat", () => {
         shopName="Blue Mantis"
         tripTitle="Wreck Trip"
         tripWhen="Sat 15 Aug"
-        copy={copy}
       />,
     );
     expect(screen.getByRole("button", { name: "Offer a seat to Nora Quinn" })).toBeEnabled();

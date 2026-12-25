@@ -24,7 +24,7 @@ import {
 } from "@/db/waivers/waivers";
 import { combineSiteRequirements, type SiteCertRequirement } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
-import { orNull } from "@/lib/platform/must-exist";
+import { firstRow, orNull } from "@/lib/platform/must-exist";
 import type { CourseSeatInTraining } from "@/lib/training/in-training";
 
 /** Seats with a training mark; a seat whose departure `courseByTrip` lacks reads as a course seat, which the rule refuses. */
@@ -116,8 +116,7 @@ export async function readTripTerms(
           .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId))),
     ]);
 
-  const [shop] = shopRow;
-  if (!shop) throw new Error(`listTripsReadiness: shop ${shopId} not found`);
+  const shop = firstRow(shopRow, "the shop whose readiness is asked");
   const timezone = shop.timezone;
 
   const requirementsByTrip = new Map(requirements.map((r) => [r.tripId, r]));

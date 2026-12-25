@@ -85,13 +85,7 @@ function withDiscardedNote(tripId: string, shopSlug: string, reference: string) 
 function RootList() {
   const saved = useSavedManifest(t);
   return (
-    <OfflineManifestList
-      t={t}
-      shellVersionCopy={{ staleBanner: "", updateBanner: "", refreshButton: "" }}
-      list={saved.list}
-      message={saved.message}
-      discardNotice={null}
-    />
+    <OfflineManifestList t={t} list={saved.list} message={saved.message} discardNotice={null} />
   );
 }
 

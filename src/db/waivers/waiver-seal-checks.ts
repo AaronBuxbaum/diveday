@@ -24,7 +24,7 @@ import { log } from "@/lib/platform/log";
 import {
   computeWaiverIntegrityHash,
   isWaiverIntegrityVersion,
-  waiverIntegrityVerdict,
+  verifyWaiverIntegrity,
 } from "@/lib/waivers/waiver-integrity";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
 import { acknowledgedWaiverSeals } from "./waiver-seal-acknowledgements";
@@ -93,6 +93,7 @@ export function waiverSealPassHealthy(summary: WaiverSealCheckSummary): boolean 
  * Each broken release is logged by its shop's id and its own, and nothing
  * else: never a diver's name or a medical answer leaves it.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function recheckWaiverSeals(
   db: DbExecutor,
   options: { now: Date; batchSize?: number; limit?: number },
@@ -157,9 +158,11 @@ export async function recheckWaiverSeals(
       const verdicts = rows.map((row) => {
         const { integrityHash, integrityVersion } = row.record;
         const sealed = Boolean(integrityHash && integrityVersion);
-        let verdict = sealed
-          ? waiverIntegrityVerdict(row.record, options.now)
-          : { integrityValid: false, integrityCheckedAt: options.now };
+        const verdictOn = (record: typeof row.record) => ({
+          integrityValid: verifyWaiverIntegrity(record) === "valid",
+          integrityCheckedAt: options.now,
+        });
+        let verdict = verdictOn(row.record);
         let resealed = false;
         if (
           !verdict.integrityValid &&
@@ -170,14 +173,10 @@ export async function recheckWaiverSeals(
             ...row.record,
             integrityHash: computeWaiverIntegrityHash(row.record, integrityVersion),
           };
-          verdict = waiverIntegrityVerdict(again, options.now);
+          verdict = verdictOn(again);
           row.record = again;
           resealed = true;
         }
-        // A sealed row always verifies to a verdict; one that somehow read
-        // otherwise stops the pass rather than being selected again forever.
-        if (verdict.integrityValid === null)
-          throw new Error("recheckWaiverSeals: a due row read as unsealed");
         return { row, sealed, verdict, resealed };
       });
       // Read in the batch's transaction, after the rows are locked, so the

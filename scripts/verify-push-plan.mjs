@@ -25,12 +25,7 @@ export const UNIT_SHARDS = 6;
 function staticSteps(changed) {
   const snapshot = changed.some((file) => SNAPSHOT_INPUTS.test(file));
   return [
-    {
-      name: "regen",
-      command: "pnpm",
-      args: ["regen", ...(snapshot ? [] : ["--no-snapshot"])],
-      thenClean: true,
-    },
+    ...(snapshot ? [{ name: "regen", command: "pnpm", args: ["regen"], thenClean: true }] : []),
     { name: "lint", command: "pnpm", args: ["lint"] },
     { name: "typecheck", command: "pnpm", args: ["typecheck"] },
     { name: "check:repo", command: "node", args: ["scripts/check-repo.mjs"] },

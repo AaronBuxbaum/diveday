@@ -44,6 +44,7 @@ export async function expireGroupHoldsOnTrip(
  * Walks every due (shop, trip) pair in keyset pages, so a pair whose seats cannot cancel
  * never starves the pairs after it.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function expireGroupHolds(
   db: AppDb,
   now: Date = nowDate(),

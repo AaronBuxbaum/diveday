@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { boatSegmentClass } from "@/components/boat-segments";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -173,6 +173,14 @@ describe("OfflineCheckpointNav: the switch and its question", () => {
     const question = screen.getByRole("alert");
     expect(document.activeElement).toBe(question);
     expect(question).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("never scrolls the boat's screen to the question", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    open(twoDiveCopy(), "after_dive_1");
+    fireEvent.click(screen.getByRole("button", { name: /after dive 2/i }));
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    focus.mockRestore();
   });
 
   it("drops the question once another checkpoint opens", () => {

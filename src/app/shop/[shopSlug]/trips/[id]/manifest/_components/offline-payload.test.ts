@@ -118,7 +118,7 @@ describe("offlineManifestPayload", () => {
       locale: "en-US",
       t,
     };
-    const roster = {
+    const roster: Parameters<typeof offlineManifestPayload>[0]["roster"] = {
       manifests: [tripManifest({ checkpoint: "departure", divers: [diver()] })],
       erasureEpoch: 0,
       snapshotRevision: 0,

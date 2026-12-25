@@ -1,3 +1,4 @@
+import { PEEK_PRO, SWITCHING_SOURCES } from "@/content/switching-sources";
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { ImportScopeRowId } from "@/lib/records/import";
 
@@ -248,18 +249,7 @@ const eve: MigrationGuide = {
     "marketing.guides.eve.exportNotes.note3",
   ],
   cutover: CUTOVER_SECTION,
-  sources: [
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "EVE sales module",
-      url: "https://evediving.com/page/sales_module",
-    },
-    {
-      // i18n-exempt: cited source title
-      label: "EVE courses module",
-      url: "https://evediving.com/page/courses_module",
-    },
-  ],
+  sources: SWITCHING_SOURCES.eve,
 };
 
 const diveshop360: MigrationGuide = {
@@ -307,18 +297,7 @@ const diveshop360: MigrationGuide = {
   ],
   importerNote: "marketing.guides.diveshop360.importerNote",
   cutover: CUTOVER_SECTION,
-  sources: [
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "DiveShop360 FAQ — the datasets you can export",
-      url: "https://diveshop360.com/faq",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "DiveShop360 integrations",
-      url: "https://diveshop360.com/integrations",
-    },
-  ],
+  sources: SWITCHING_SOURCES.diveshop360,
 };
 
 const smartwaiver: MigrationGuide = {
@@ -367,18 +346,7 @@ const smartwaiver: MigrationGuide = {
   ],
   importerNote: "marketing.guides.smartwaiver.importerNote",
   cutover: CUTOVER_SECTION,
-  sources: [
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Smartwaiver participant CSV export",
-      url: "https://support.smartwaiver.com/hc/en-us/articles/360056592012-How-do-I-export-my-completed-waiver-data",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Smartwaiver signed PDF downloads",
-      url: "https://support.smartwaiver.com/hc/en-us/articles/360057047891-Can-I-download-copies-of-my-signed-waivers-as-PDFs",
-    },
-  ],
+  sources: SWITCHING_SOURCES.smartwaiver,
 };
 
 const fareharbor: MigrationGuide = {
@@ -478,38 +446,7 @@ const fareharbor: MigrationGuide = {
       },
     ],
   },
-  sources: [
-    {
-      // i18n-exempt: cited source title
-      label: "FareHarbor Contacts report and download",
-      url: "https://help.fareharbor.com/hc/en-us/articles/40898088413595-Contacts-report",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "FareHarbor — booking software for tours & activities",
-      url: "https://fareharbor.com/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Booking Holdings acquires FareHarbor (2018)",
-      url: "https://www.bookingholdings.com/press-releases/booking-holdings-announces-it-has-signed-an-agreement-to-acquire-fareharbor/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "FareHarbor Distribution Network — for operators",
-      url: "https://fareharbor.com/scale/distribution-network/operators/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "FareHarbor Help — downloading a manifest or report as CSV",
-      url: "https://help.fareharbor.com/hc/en-us/articles/40897898334619-How-do-I-download-a-manifest-or-report",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "FareHarbor provider terms",
-      url: "https://fareharbor.com/legal/tos-providers/",
-    },
-  ],
+  sources: SWITCHING_SOURCES.fareharbor,
 };
 
 const rezdy: MigrationGuide = {
@@ -573,43 +510,7 @@ const rezdy: MigrationGuide = {
   ],
   importerNote: "marketing.guides.rezdy.importerNote",
   cutover: CUTOVER_SECTION,
-  sources: [
-    {
-      // i18n-exempt: cited source title
-      label: "Rezdy customers and main booking contacts",
-      url: "https://support.rezdy.com/hc/en-us/articles/19867758531612-Customers-Mutual-Guests",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy — booking software for tours & activities",
-      url: "https://rezdy.com/booking-software/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy Channel Manager — the reseller marketplace",
-      url: "https://rezdy.com/channel-manager/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy pricing — subscription plus a per-booking fee",
-      url: "https://rezdy.com/pricing/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy Help — the Sales / Orders report and its CSV export",
-      url: "https://support.rezdy.com/hc/en-us/articles/19867797356316-How-To-Use-the-Sales-Orders-Report",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy developer docs — the operator-accessible API",
-      url: "https://developers.rezdy.com/",
-    },
-    {
-      // i18n-exempt: cited source title — the document's own name is not translated
-      label: "Rezdy, Checkfront & Regiondo join one group (2023)",
-      url: "https://rezdy.com/blog/rezdy-checkfront-regiondo/",
-    },
-  ],
+  sources: SWITCHING_SOURCES.rezdy,
 };
 
 /**
@@ -618,8 +519,7 @@ const rezdy: MigrationGuide = {
  */
 const peek: MigrationGuide = {
   slug: "peek",
-  // i18n-exempt: competitor product name
-  competitor: "Peek Pro",
+  competitor: PEEK_PRO,
   cardSummary: "marketing.guides.peek.cardSummary",
   metaTitle: "marketing.guides.peek.metaTitle",
   metaDescription: "marketing.guides.peek.metaDescription",
@@ -666,23 +566,7 @@ const peek: MigrationGuide = {
     "marketing.guides.peek.exportNotes.note2",
   ],
   cutover: CUTOVER_SECTION,
-  sources: [
-    {
-      // i18n-exempt: cited source title
-      label: "Peek Pro rentals, waivers and resource management",
-      url: "https://www.peekpro.com/rentals",
-    },
-    {
-      // i18n-exempt: cited source title
-      label: "Peek Pro booking and revenue features",
-      url: "https://www.peekpro.com/product/grow-revenue",
-    },
-    {
-      // i18n-exempt: cited source title
-      label: "Peek customer portal and operator settings",
-      url: "https://support.peek.com/hc/en-us/articles/29197460170388-Using-Your-Customer-Portal",
-    },
-  ],
+  sources: SWITCHING_SOURCES.peek,
 };
 
 export const MIGRATION_GUIDES: MigrationGuide[] = [

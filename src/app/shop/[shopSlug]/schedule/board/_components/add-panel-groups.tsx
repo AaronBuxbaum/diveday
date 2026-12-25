@@ -84,63 +84,51 @@ export function PayAtBookingGroup({
             label={t("schedule.builder.cancellationWindowLabel")}
             hint={t("schedule.builder.optional")}
             description={t("schedule.builder.cancellationWindowDescription")}
+            suffix={t("schedule.builder.hoursBeforeSuffix")}
           >
-            <div className="flex items-center gap-2">
-              <input
-                defaultValue={price.defaults?.cancellation ?? ""}
-                name="cancellationWindowHours"
-                type="number"
-                step={1}
-                min={0}
-                max={720}
-                placeholder="48"
-                className={`${controlClass} tabular-nums max-w-28`}
-              />
-              <span className="whitespace-nowrap text-sm text-muted">
-                {t("schedule.builder.hoursBeforeSuffix")}
-              </span>
-            </div>
+            <input
+              defaultValue={price.defaults?.cancellation ?? ""}
+              name="cancellationWindowHours"
+              type="number"
+              step={1}
+              min={0}
+              max={720}
+              placeholder="48"
+              className={`${controlClass} tabular-nums max-w-28`}
+            />
           </Field>
           <Field
             label={t("schedule.builder.minimumBookingsLabel")}
             hint={t("schedule.builder.optional")}
             description={t("schedule.builder.minimumBookingsDescription")}
+            suffix={t("schedule.builder.diversSuffix")}
           >
-            <div className="flex items-center gap-2">
-              <input
-                defaultValue={price.defaults?.minimum ?? ""}
-                name="minimumBookings"
-                type="number"
-                step={1}
-                min={1}
-                max={MAX_MINIMUM_BOOKINGS}
-                placeholder="4"
-                className={`${controlClass} tabular-nums max-w-28`}
-              />
-              <span className="whitespace-nowrap text-sm text-muted">
-                {t("schedule.builder.diversSuffix")}
-              </span>
-            </div>
+            <input
+              defaultValue={price.defaults?.minimum ?? ""}
+              name="minimumBookings"
+              type="number"
+              step={1}
+              min={1}
+              max={MAX_MINIMUM_BOOKINGS}
+              placeholder="4"
+              className={`${controlClass} tabular-nums max-w-28`}
+            />
           </Field>
           <Field
             label={t("schedule.builder.minimumDecisionLabel")}
             hint={t("schedule.builder.optional")}
             description={t("schedule.builder.minimumDecisionDescription")}
+            suffix={t("schedule.builder.hoursBeforeSuffix")}
           >
-            <div className="flex items-center gap-2">
-              <input
-                name="minimumDecisionHours"
-                type="number"
-                step={1}
-                min={MIN_DECISION_HOURS}
-                max={MAX_DECISION_HOURS}
-                placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
-                className={`${controlClass} tabular-nums max-w-28`}
-              />
-              <span className="whitespace-nowrap text-sm text-muted">
-                {t("schedule.builder.hoursBeforeSuffix")}
-              </span>
-            </div>
+            <input
+              name="minimumDecisionHours"
+              type="number"
+              step={1}
+              min={MIN_DECISION_HOURS}
+              max={MAX_DECISION_HOURS}
+              placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
+              className={`${controlClass} tabular-nums max-w-28`}
+            />
           </Field>
         </FieldGrid>
       </fieldset>
@@ -266,7 +254,7 @@ export function PatternCrew({
   const t = useStaffTranslations();
   if (crew.length === 0) return null;
   return (
-    <Field label={t("schedule.builder.crewLabel")}>
+    <Field label={t("schedule.builder.crewLabel")} group>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <ul className="contents">
           {crew.map((member) => (

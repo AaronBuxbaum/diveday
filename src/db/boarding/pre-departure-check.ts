@@ -3,6 +3,7 @@ import { canPerson, requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -166,23 +167,28 @@ export async function createChecklistItem(
   }
   try {
     return await db.transaction(async (tx) => {
-      const [tail] = await tx
-        .select({ sortOrder: preDepartureChecklistItems.sortOrder })
+      const tail = await tx
+        .select({
+          next: sql`coalesce(max(${preDepartureChecklistItems.sortOrder}), -1) + 1`.mapWith(
+            asInteger,
+          ),
+        })
         .from(preDepartureChecklistItems)
         .where(
           and(
             eq(preDepartureChecklistItems.shopId, input.shopId),
             isNull(preDepartureChecklistItems.deletedAt),
           ),
-        )
-        .orderBy(sql`${preDepartureChecklistItems.sortOrder} desc`)
-        .limit(1);
-      const [row] = await tx
+        );
+      const inserted = await tx
         .insert(preDepartureChecklistItems)
-        .values({ shopId: input.shopId, label, sortOrder: (tail?.sortOrder ?? -1) + 1 })
+        .values({
+          shopId: input.shopId,
+          label,
+          sortOrder: firstRow(tail, "the end of the checklist").next,
+        })
         .returning({ id: preDepartureChecklistItems.id });
-      if (!row) throw new Error("createChecklistItem: insert returned no row");
-      return { ok: true, id: row.id };
+      return { ok: true, id: firstRow(inserted, "the checklist line just written").id };
     });
   } catch (error) {
     // The unique index is partial (live rows only), and Postgres's
@@ -479,11 +485,10 @@ function noteUnverified(input: PreDepartureCheckInput): boolean {
 
 async function replayedCheck(tx: DbExecutor, input: PreDepartureCheckInput) {
   if (input.source !== "offline" || !input.clientEventId) return null;
-  return replayVerdict(
-    await storedCheckEvent(tx, input.shopId, input.clientEventId),
-    checkSubject(input.tripId, input.checklistItemId, input.status),
-    "pre_departure_check_events",
-  );
+  const event = await storedCheckEvent(tx, input.shopId, input.clientEventId);
+  if (!event) return null;
+  const subject = checkSubject(input.tripId, input.checklistItemId, input.status);
+  return replayVerdict(event, subject, "pre_departure_check_events");
 }
 
 async function writePreDepartureCheck(

@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
+import { mustExist } from "@/lib/platform/must-exist";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -57,6 +58,7 @@ export async function courseFormSignaturesForBookings(
 }
 
 /** Who may open a forms page: a `course_forms` link (`formsOnly`) or the diver's `readiness` link; null otherwise. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyCourseFormsLink(
   db: DbExecutor,
   token: string,
@@ -199,14 +201,13 @@ async function toEnrollment(
   };
 }
 
-/** Whether a forms-opening link to this seat was revoked at or after `since`; null `since` fails closed. */
+/** Whether a forms-opening link to this seat was revoked at or after `since`. */
 async function linksTakenBackSince(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
-  since: Date | null,
+  since: Date,
 ): Promise<boolean> {
-  if (!since) return true;
   const [row] = await db
     .select({ id: bookingCapabilities.id })
     .from(bookingCapabilities)
@@ -255,7 +256,8 @@ export async function enrollmentFor(
   const target = await enrollmentRow(db, shopId, state.enrollmentBookingId);
   if (!target || target.courseId === null || target.personId !== row.personId) return null;
   // Links taken back from the course seat since the mark do not reopen through the charter (security review U2).
-  if (await linksTakenBackSince(db, shopId, target.bookingId, row.trainingMarkedAt)) return null;
+  const markedAt = mustExist(row.trainingMarkedAt, "when the seat was marked");
+  if (await linksTakenBackSince(db, shopId, target.bookingId, markedAt)) return null;
   const enrollment = await toEnrollment(db, shopId, target);
   return {
     ...enrollment,
@@ -326,7 +328,10 @@ export async function getCourseFormsForBooking(
     outstanding: owed.map(({ form, gap }) => ({
       ...form,
       gap,
-      body: fillCourseFormText(bodyById.get(form.versionId) ?? "", enrollment.context),
+      body: fillCourseFormText(
+        mustExist(bodyById.get(form.versionId), "the words of an owed form"),
+        enrollment.context,
+      ),
     })),
   };
 }

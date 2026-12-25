@@ -299,6 +299,7 @@ test.describe("print", () => {
     await page.emulateMedia({ media: "print" });
     await expect(page.getByText(DEMO_MEDICAL_ALERT)).toBeVisible();
     await page.emulateMedia({ media: "screen" });
+    await expect(page.getByText(DEMO_MEDICAL_ALERT)).toBeHidden();
     await capturePrint(page, "trip-packet-medical-alerts");
   });
 

@@ -336,6 +336,7 @@ async function weeksOnBoardInYard(
  * idempotent, since creation, the trip page and the nightly cron all run it. Templates from the furthest-out
  * instance. Null with no template or an archived course: never guess the cert gate.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function materializeWindow(
   tx: AppTransaction,
   input: {

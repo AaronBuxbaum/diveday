@@ -8,8 +8,7 @@ paths:
 # Rules for `e2e/`
 
 The **e2e-and-visual** and **visual-triage** skills are the procedures; the **debug** skill covers a
-red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds; the reasoning and the incidents are in
-[docs/agents/repo-checks/rules-e2e.md](../../docs/agents/repo-checks/rules-e2e.md).
+red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds.
 
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
   `pnpm e2e:build`; `scripts/guard-bash.mjs` refuses the bare form.
@@ -19,7 +18,7 @@ red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds; the rea
   configuration (`RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`; ADR
   20260815-per-test-private-shops).
 - **No timing guesses**: `waitForTimeout`, `networkidle`, spec-level `retries:` and retry loops fail
-  `pnpm check:repo e2e-hygiene` unless the line says `diveday:allow-e2e-hygiene <rule>: <why>`. The suite
+  `pnpm check:repo e2e-hygiene`; use `holdClientChunk` or `staysTheSame` for a test about time. The suite
   runs `retries: 0`; CI allows one `--last-failed` rerun only when the structured per-test proof in
   `scripts/e2e-retry-policy.mjs` classifies every failure as a wedge; mixed or unknown failures stay
   red (#2633). On main only, a visual shard reruns any failed capture once and files one that passed

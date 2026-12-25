@@ -36,6 +36,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import {
+  everWaitedForTheDesk,
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
@@ -64,14 +65,18 @@ async function withBookingPaymentLock<T>(
   bookingId: string,
   fn: (
     tx: AppTransaction,
-    booking: { status: (typeof bookings.$inferSelect)["status"] },
+    booking: Pick<typeof bookings.$inferSelect, "status" | "seatReopenedAt">,
   ) => Promise<T | null>,
 ): Promise<T | null> {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
     const [booking] = await lockSeatRows(
       tx
-        .select({ id: bookings.id, status: bookings.status })
+        .select({
+          id: bookings.id,
+          status: bookings.status,
+          seatReopenedAt: bookings.seatReopenedAt,
+        })
         .from(bookings)
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
     );
@@ -372,6 +377,23 @@ function stripeReceiptOnCancelledSeat(bookingStatus: string, input: SetPaymentIn
   );
 }
 
+function reopenedSinceHandedBack(seatReopenedAt: Date | null, seat: BookingPayment | null) {
+  return (
+    seat?.status === "refunded" &&
+    seat.provider === null &&
+    seatReopenedAt !== null &&
+    seatReopenedAt >= seat.updatedAt
+  );
+}
+
+async function isFirstWordOfReceipt(tx: AppTransaction, input: SeatReceiptInput) {
+  return (
+    input.provider === "stripe" &&
+    !(await providerSourceWasApplied(tx, input)) &&
+    !(await everWaitedForTheDesk(tx, input.shopId, input.receiptSource))
+  );
+}
+
 async function paidWholeByAnotherSeatSource(
   tx: AppTransaction,
   input: SeatReceiptInput,
@@ -456,7 +478,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
       });
       return null;
     }
-    const current = await currentPayment(tx, input.shopId, input.bookingId);
+    const newest = await currentPayment(tx, input.shopId, input.bookingId);
+    const startsAgain =
+      reopenedSinceHandedBack(booking.seatReopenedAt, newest) &&
+      (await isFirstWordOfReceipt(tx, input));
+    const current = startsAgain ? null : newest;
     const status = await statusTheFareAllows(tx, input, current);
     if (!isFinalPaymentStatus(status)) {
       const refusal = paymentTransitionRefusal(current, { status }, "provider");

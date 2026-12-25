@@ -16,11 +16,7 @@ export async function recordJuniorCardStatus(
     byPersonId: string;
     juniorStatus: "junior" | "full";
   },
-): Promise<
-  { ok: true } | { ok: false; reason: "not_found" | "not_authorized" | "not_verified" | "invalid" }
-> {
-  if (input.juniorStatus !== "junior" && input.juniorStatus !== "full")
-    return { ok: false, reason: "invalid" };
+): Promise<{ ok: true } | { ok: false; reason: "not_found" | "not_authorized" | "not_verified" }> {
   const result = await db.transaction(async (tx) => {
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.byPersonId);
     if (!roles || !isStaff(roles) || input.byPersonId === input.personId)

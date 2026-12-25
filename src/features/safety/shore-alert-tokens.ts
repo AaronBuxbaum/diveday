@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   issueCapability,
   mintCapability,
@@ -17,6 +17,7 @@ import {
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications/index";
+import { toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
@@ -39,8 +40,6 @@ import { nowDate } from "@/lib/time/clock";
 
 export type IssuedShoreAlertConfirmation = { token: string; tokenId: string; expiresAt: Date };
 
-const lower = (email: string) => email.trim().toLowerCase();
-
 /** Mints one more confirmation link for the shop's address; earlier ones keep working. */
 export async function issueShoreAlertConfirmation(
   db: AppDb,
@@ -61,7 +60,7 @@ async function shopNaming(db: DbExecutor, shopId: string, address: string) {
   const [shop] = await db
     .select({ name: shops.name })
     .from(shops)
-    .where(and(eq(shops.id, shopId), sql`lower(${shops.shoreAlertEmail}) = ${address}`))
+    .where(and(eq(shops.id, shopId), eq(shops.shoreAlertEmail, address)))
     .limit(1);
   return shop ?? null;
 }
@@ -155,12 +154,7 @@ export async function consumeShoreAlertConfirmation(
       const stamped = await tx
         .update(shops)
         .set({ shoreAlertConfirmedAt: now })
-        .where(
-          and(
-            eq(shops.id, claimed.shopId),
-            sql`lower(${shops.shoreAlertEmail}) = ${claimed.subjectId}`,
-          ),
-        )
+        .where(and(eq(shops.id, claimed.shopId), eq(shops.shoreAlertEmail, claimed.subjectId)))
         .returning({ id: shops.id });
       if (stamped.length === 0) throw ADDRESS_CHANGED_UNDER_CLAIM;
       return { shopId: claimed.shopId };
@@ -183,7 +177,7 @@ export async function issueShoreAlertStopToken(
   return issueCapability(db, {
     purpose: "shore_alert_stop",
     shopId: input.shopId,
-    subjectId: lower(input.email),
+    subjectId: toEmail(input.email),
   });
 }
 
@@ -214,7 +208,7 @@ export async function resolveShoreAlertStopToken(
     .where(eq(shops.id, capability.shopId))
     .limit(1);
   if (!shop) return null;
-  const named = shop.current !== null && lower(shop.current) === capability.subjectId;
+  const named = shop.current === capability.subjectId;
   return {
     shopId: capability.shopId,
     shopName: shop.name,
@@ -262,12 +256,7 @@ export async function stopShoreAlertsByToken(
         shoreAlertConsentByPersonId: null,
         shoreAlertConfirmedAt: null,
       })
-      .where(
-        and(
-          eq(shops.id, claimed.shopId),
-          sql`lower(${shops.shoreAlertEmail}) = ${claimed.subjectId}`,
-        ),
-      )
+      .where(and(eq(shops.id, claimed.shopId), eq(shops.shoreAlertEmail, claimed.subjectId)))
       .returning({
         id: shops.id,
         name: shops.name,

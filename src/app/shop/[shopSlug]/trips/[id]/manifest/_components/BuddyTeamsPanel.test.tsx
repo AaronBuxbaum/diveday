@@ -60,6 +60,7 @@ function renderPanel(
       addBuddyTeamMemberAction={noop}
       removeBuddyTeamMemberAction={noop}
       dissolveBuddyTeamAction={noop}
+      copyFor={{ locale: "en-US", timeZone: "America/New_York" }}
       t={t}
     />,
   );

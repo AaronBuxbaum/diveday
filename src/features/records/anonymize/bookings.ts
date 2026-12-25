@@ -39,7 +39,7 @@ export async function scrubBookingRows(
     tx
       .select({ id: bookings.id })
       .from(bookings)
-      // diveday:allow-update-lock: erasure serializes with the roll-call writer before clearing personal snapshots.
+      // Erasure serializes with the roll-call writer before clearing personal snapshots.
       .where(and(eq(bookings.shopId, shopId), inArray(bookings.personId, personChain)))
       .orderBy(asc(bookings.id)),
   );
@@ -251,7 +251,7 @@ export async function scrubInterests(
     const byEmail = await tx
       .update(interests)
       .set(blankInterest)
-      .where(and(dateInterest, sql`lower(${interests.email}) = ${ctx.email}`))
+      .where(and(dateInterest, eq(interests.email, ctx.email)))
       .returning({ id: interests.id });
     reached.push(...byEmail.map((row) => row.id));
   }

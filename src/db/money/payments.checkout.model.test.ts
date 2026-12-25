@@ -25,7 +25,7 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { walkEveryState } from "@/test/model-walk";
-import { type FaultName, type MoneyStep, replayMoney, walkMoney } from "@/test/seat-money-model";
+import { type MoneyStep, replayMoney, walkMoney } from "@/test/seat-money-model";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { getBookingPayment } from "./payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
@@ -369,12 +369,16 @@ function modelStep(state: State, step: Step): State {
     return settle(stripeAfterCard(stripe, cents));
   }
   const newest = stripe.refunds.findLastIndex((refund) => !refund.failed);
-  return settle({
-    ...stripe,
-    refunds: stripe.refunds.map((refund, at) =>
-      at === newest ? { ...refund, failed: true } : refund,
-    ),
-  });
+  const heldAfterCancel = books.seat === "cancelled" && books.payment !== null;
+  return settle(
+    {
+      ...stripe,
+      refunds: stripe.refunds.map((refund, at) =>
+        at === newest ? { ...refund, failed: true } : refund,
+      ),
+    },
+    heldAfterCancel ? { owed: books.owed ?? "refund_failed" } : {},
+  );
 }
 
 function expectMoneyAgrees(state: State, latePaymentPinned: boolean) {
@@ -487,8 +491,8 @@ describe("the money on one seat paid through a Stripe checkout, in every reachab
     expect(await walkTheSeat(true)).toMatchInlineSnapshot(`
       {
         "refused": 0,
-        "states": 125,
-        "steps": 419,
+        "states": 129,
+        "steps": 427,
       }
     `);
   }, 120_000);
@@ -532,50 +536,36 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
       {
         "faults": {
           "a desk invoice misses the seat": 28,
-          "a failed group refund stays listed after it is made again": 2,
-          "a repeated group refund is not parked": 2,
           "a repeated payment message lands a waiting payment twice": 2,
           "a waiting payment is still listed whole after its refund": 14,
         },
-        "states": 730,
+        "states": 734,
         "steps": 1335,
       }
     `);
   }, 120_000);
 });
 
-const GROUP_FAULTS: readonly {
-  fault: FaultName;
-  order: readonly MoneyStep[];
-  wrong: string;
-  sourcesSay: number;
-}[] = [
-  {
-    fault: "a repeated group refund is not parked",
-    order: ["pay deposit", "refund deposit 2000", "refund of deposit fails", "refund deposit 2000"],
-    wrong: "shop holds 4000, app says 6000",
-    sourcesSay: 6_000,
-  },
-  {
-    fault: "a failed group refund stays listed after it is made again",
-    order: [
-      "cancel ana",
-      "pay deposit",
-      "refund deposit rest",
-      "refund of deposit fails",
-      "refund deposit 2000",
-    ],
-    wrong: "shop holds 4000, app says 6000",
-    sourcesSay: 6_000,
-  },
+const GROUP_REFUNDS_MADE_AGAIN: readonly (readonly MoneyStep[])[] = [
+  ["pay deposit", "refund deposit 2000", "refund of deposit fails", "refund deposit 2000"],
+  [
+    "cancel ana",
+    "pay deposit",
+    "refund deposit rest",
+    "refund of deposit fails",
+    "refund deposit 2000",
+  ],
 ];
 
-describe("known faults in a group's money: a case fails here once its fault is fixed", () => {
-  it.each(GROUP_FAULTS)("$fault", async ({ fault, order, wrong, sourcesSay }) => {
-    expect(await replayMoney(ctx, { seats: PAIR, order })).toEqual({
-      fault,
-      wrong: [wrong],
-      sourcesSay,
-    });
-  });
+describe("a group's refund made again after it failed", () => {
+  it.each(GROUP_REFUNDS_MADE_AGAIN.map((order) => ({ order })))(
+    "adds up: $order",
+    async ({ order }) => {
+      expect(await replayMoney(ctx, { seats: PAIR, order })).toMatchObject({
+        fault: null,
+        wrong: [],
+        sourcesSay: 4_000,
+      });
+    },
+  );
 });

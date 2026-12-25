@@ -52,38 +52,16 @@ export type AddDiverContext = {
   className?: string;
 };
 
-/**
- * Adding a diver leads with the shop's existing people so a returning diver is *picked*, never
- * re-typed — the "enter once, reuse everywhere" path that keeps the roster from spawning a second
- * person row and orphaning the first diver's certs, waivers, and rental fit.
- */
-// length-ok: over the limit when the rule was set
-export function AddDiverSection({ context }: { context: AddDiverContext }) {
-  const {
-    shopSlug,
-    tripId,
-    full,
-    query,
-    candidates,
-    recentInviteDates,
-    addBookingAction,
-    addToWaitlistAction,
-    addKnownToWaitlistAction,
-    addExistingDiverAction,
-    offerAction,
-    status,
-    locale,
-    timeZone,
-    confirmName,
-    confirmEmail,
-    confirmPhone,
-    confirmMatches,
-    shopRentalItems,
-    waitlistOn = true,
-    request,
-  } = context;
-  const t = staffTranslator(locale);
-  const searched = query.length > 0;
+function requestFieldsOf(request: SeatRequestContext | undefined) {
+  // What a search must carry so the next render is the same band: the request (`add` is a flash
+  // param and does not survive).
+  return request ? { request: request.id } : undefined;
+}
+
+function newDiverDoor(
+  { shopSlug, tripId, query, request }: AddDiverContext,
+  door: { waitlist?: true } = {},
+): string {
   // What every door for someone new carries from the request: its id, and the
   // name, email and phone they asked with when they are not on file.
   const fromRequest = request
@@ -94,32 +72,33 @@ export function AddDiverSection({ context }: { context: AddDiverContext }) {
         phone: request.prefill?.phone,
       }
     : {};
-  // What a search must carry so the next render is the same band: the request (`add` is a flash
-  // param and does not survive).
-  const requestFields = request ? { request: request.id } : undefined;
-  const searchFields = requestFields;
-  const bookNewDiver = newDiverHref(shopSlug, {
-    query,
-    surface: "departure",
+  return newDiverHref(shopSlug, { query, surface: "departure", tripId, ...door, ...fromRequest });
+}
+
+/**
+ * Adding a diver leads with the shop's existing people so a returning diver is *picked*, never
+ * re-typed — the "enter once, reuse everywhere" path that keeps the roster from spawning a second
+ * person row and orphaning the first diver's certs, waivers, and rental fit.
+ */
+export function AddDiverSection({ context }: { context: AddDiverContext }) {
+  const {
     tripId,
-    ...fromRequest,
-  });
-  const waitNewDiver = newDiverHref(shopSlug, {
-    query,
-    surface: "departure",
-    tripId,
-    waitlist: true,
-    ...fromRequest,
-  });
-  // A door for someone new that carries the request says so, as a pick does:
-  // its label and its payload agree (round-2 domain review).
-  const forRequest = Boolean(request);
-  const bookLabel = forRequest
-    ? t("trips.addDiver.addForRequest")
-    : t("trips.addDiver.addNewDiverAction", { query });
-  // An empty result carries the doors for someone new itself, so the search
-  // draws none beside it then: one "Add diver" on the band at a time.
-  const noMatch = searched && candidates.length === 0;
+    full,
+    addBookingAction,
+    addToWaitlistAction,
+    addKnownToWaitlistAction,
+    addExistingDiverAction,
+    status,
+    locale,
+    timeZone,
+    confirmName,
+    confirmEmail,
+    confirmPhone,
+    confirmMatches,
+    waitlistOn = true,
+    request,
+  } = context;
+  const t = staffTranslator(locale);
   return (
     <div className="flex flex-col gap-4">
       <FormStatus tone={status?.tone}>{status?.text}</FormStatus>
@@ -134,7 +113,7 @@ export function AddDiverSection({ context }: { context: AddDiverContext }) {
           // On a full boat the match joins who's waiting: a seat would only be refused.
           seatKnownAction={full ? addKnownToWaitlistAction : addExistingDiverAction}
           seatNewAction={full ? addToWaitlistAction : addBookingAction}
-          hiddenFields={requestFields}
+          hiddenFields={requestFieldsOf(request)}
           t={t}
           locale={locale}
           timeZone={timeZone}
@@ -144,138 +123,186 @@ export function AddDiverSection({ context }: { context: AddDiverContext }) {
       {full && !waitlistOn ? (
         <p className="text-sm text-muted">{t("trips.addDiver.fullDescription")}</p>
       ) : full ? (
-        <>
-          <p className="text-sm text-muted">{t("trips.addDiver.fullDescription")}</p>
-          {request ? (
-            <p className="text-sm text-muted">{t("trips.addDiver.fullRequestStaysOpen")}</p>
-          ) : null}
-          <PersonSearchForm
-            query={query}
-            hiddenFields={searchFields}
-            label={t("trips.addDiver.findLabel")}
-            placeholder={t("trips.addDiver.findPlaceholder")}
-            addDiverHref={noMatch ? undefined : waitNewDiver}
-            addDiverLabel={t("trips.addDiver.addDiver")}
-          />
-          {searched ? (
-            candidates.length > 0 ? (
-              <PersonCandidateList
-                context={{
-                  candidates,
-                  tripId,
-                  seatAction: addKnownToWaitlistAction,
-                  requestId: request?.id,
-                  personHref: (personId) => `/shop/${shopSlug}/divers/${personId}`,
-                  addLabel: t("trips.addDiver.addToWaitlist"),
-                  pendingLabel: t("words.busy.adding"),
-                  addPersonAriaLabel: (name) => t("trips.addDiver.addPersonToWaitlist", { name }),
-                  noEmailOnFile: t("trips.addDiver.noEmailOnFile"),
-                }}
-                rowClassName="bg-surface"
-              />
-            ) : (
-              <HandEntryPrompt
-                heading={t("trips.addDiver.noMatchesHeading")}
-                body={t("trips.addDiver.noMatches", { query })}
-                actionLabel={t("trips.addDiver.addToWaitlist")}
-                href={waitNewDiver}
-              />
-            )
-          ) : null}
-        </>
+        <WaitListSearch context={context} />
       ) : (
-        <>
-          <PersonSearchForm
-            query={query}
-            hiddenFields={searchFields}
-            label={t("trips.addDiver.findLabel")}
-            placeholder={t("trips.addDiver.findPlaceholder")}
-            // At the counter the band is one field: someone new is offered by
-            // the search's own result, never a second door beside it.
-            addDiverHref={noMatch ? undefined : bookNewDiver}
-            addDiverLabel={
-              forRequest ? t("trips.addDiver.addForRequest") : t("trips.addDiver.addDiver")
-            }
-          />
-
-          {searched ? (
-            candidates.length > 0 ? (
-              <PersonCandidateList
-                context={{
-                  candidates,
-                  tripId,
-                  seatAction: addExistingDiverAction,
-                  requestId: request?.id,
-                  invite: offerAction
-                    ? {
-                        action: offerAction,
-                        label: t("trips.addDiver.offerSeat"),
-                        pendingLabel: t("trips.addDiver.offerSeating"),
-                        personAriaLabel: (name) => t("trips.addDiver.offerSeatAria", { name }),
-                      }
-                    : undefined,
-                  personHref: (personId) => `/shop/${shopSlug}/divers/${personId}`,
-                  // "Same as last time": the fit already on file carries onto the
-                  // trip, so staff confirm rather than re-enter.
-                  extraLine: ({ person, rentalFit }) => {
-                    const invitedAt = offerAction ? recentInviteDates?.get(person.id) : undefined;
-                    const days = invitedAt
-                      ? Math.max(
-                          0,
-                          Math.floor((nowDate().getTime() - invitedAt.getTime()) / DAY_MS),
-                        )
-                      : null;
-                    return (
-                      <>
-                        <p className="mt-0.5 text-xs text-muted">
-                          {rentalFit
-                            ? t("trips.addDiver.rentalFitOnFile", {
-                                fit: rentalFitLineText(
-                                  t,
-                                  locale,
-                                  rentalFitLine(rentalFit, shopRentalItems),
-                                ),
-                              })
-                            : t("trips.addDiver.noRentalFitYet")}
-                        </p>
-                        {days === null ? null : (
-                          <p className="mt-0.5 text-xs text-muted">
-                            {days === 0
-                              ? t("trips.addDiver.invitedToday")
-                              : t("trips.addDiver.invitedDaysAgo", { days })}
-                          </p>
-                        )}
-                      </>
-                    );
-                  },
-                  // A pick that answers the request says so, seat by seat:
-                  // the search also finds people who are not the party.
-                  addLabel: t(
-                    request ? "trips.addDiver.addForRequest" : "trips.addDiver.addToTrip",
-                  ),
-                  pendingLabel: t("words.busy.adding"),
-                  addPersonAriaLabel: (name) =>
-                    t(
-                      request
-                        ? "trips.addDiver.addPersonForRequestAria"
-                        : "trips.addDiver.addPersonAriaLabel",
-                      { name },
-                    ),
-                  noEmailOnFile: t("trips.addDiver.noEmailOnFile"),
-                }}
-                rowClassName="bg-surface"
-              />
-            ) : (
-              <HandEntryPrompt
-                heading={t("trips.addDiver.noMatchesHeading")}
-                body={t("trips.addDiver.noMatches", { query })}
-                actionLabel={bookLabel}
-                href={bookNewDiver}
-              />
-            )
-          ) : null}
-        </>
+        <SeatSearch context={context} />
       )}
     </div>
+  );
+}
+
+function WaitListSearch({ context }: { context: AddDiverContext }) {
+  const { shopSlug, tripId, query, candidates, addKnownToWaitlistAction, locale, request } =
+    context;
+  const t = staffTranslator(locale);
+  const newDiver = newDiverDoor(context, { waitlist: true });
+  const searched = query.length > 0;
+  // An empty result carries the doors for someone new itself, so the search
+  // draws none beside it then: one "Add diver" on the band at a time.
+  const noMatch = searched && candidates.length === 0;
+  return (
+    <>
+      <p className="text-sm text-muted">{t("trips.addDiver.fullDescription")}</p>
+      {request ? (
+        <p className="text-sm text-muted">{t("trips.addDiver.fullRequestStaysOpen")}</p>
+      ) : null}
+      <PersonSearchForm
+        query={query}
+        hiddenFields={requestFieldsOf(request)}
+        label={t("trips.addDiver.findLabel")}
+        placeholder={t("trips.addDiver.findPlaceholder")}
+        addDiverHref={noMatch ? undefined : newDiver}
+        addDiverLabel={t("trips.addDiver.addDiver")}
+      />
+      {searched ? (
+        candidates.length > 0 ? (
+          <PersonCandidateList
+            context={{
+              candidates,
+              tripId,
+              seatAction: addKnownToWaitlistAction,
+              requestId: request?.id,
+              personHref: (personId) => `/shop/${shopSlug}/divers/${personId}`,
+              addLabel: t("trips.addDiver.addToWaitlist"),
+              pendingLabel: t("words.busy.adding"),
+              addPersonAriaLabel: (name) => t("trips.addDiver.addPersonToWaitlist", { name }),
+              noEmailOnFile: t("trips.addDiver.noEmailOnFile"),
+            }}
+            rowClassName="bg-surface"
+          />
+        ) : (
+          <HandEntryPrompt
+            heading={t("trips.addDiver.noMatchesHeading")}
+            body={t("trips.addDiver.noMatches", { query })}
+            actionLabel={t("trips.addDiver.addToWaitlist")}
+            href={newDiver}
+          />
+        )
+      ) : null}
+    </>
+  );
+}
+
+function SeatSearch({ context }: { context: AddDiverContext }) {
+  const {
+    shopSlug,
+    tripId,
+    query,
+    candidates,
+    recentInviteDates,
+    addExistingDiverAction,
+    offerAction,
+    locale,
+    request,
+  } = context;
+  const t = staffTranslator(locale);
+  const newDiver = newDiverDoor(context);
+  // A door for someone new that carries the request says so, as a pick does:
+  // its label and its payload agree (round-2 domain review).
+  const forRequest = Boolean(request);
+  const bookLabel = forRequest
+    ? t("trips.addDiver.addForRequest")
+    : t("trips.addDiver.addNewDiverAction", { query });
+  const searched = query.length > 0;
+  const noMatch = searched && candidates.length === 0;
+  return (
+    <>
+      <PersonSearchForm
+        query={query}
+        hiddenFields={requestFieldsOf(request)}
+        label={t("trips.addDiver.findLabel")}
+        placeholder={t("trips.addDiver.findPlaceholder")}
+        // At the counter the band is one field: someone new is offered by
+        // the search's own result, never a second door beside it.
+        addDiverHref={noMatch ? undefined : newDiver}
+        addDiverLabel={
+          forRequest ? t("trips.addDiver.addForRequest") : t("trips.addDiver.addDiver")
+        }
+      />
+
+      {searched ? (
+        candidates.length > 0 ? (
+          <PersonCandidateList
+            context={{
+              candidates,
+              tripId,
+              seatAction: addExistingDiverAction,
+              requestId: request?.id,
+              invite: offerAction
+                ? {
+                    action: offerAction,
+                    label: t("trips.addDiver.offerSeat"),
+                    pendingLabel: t("trips.addDiver.offerSeating"),
+                    personAriaLabel: (name) => t("trips.addDiver.offerSeatAria", { name }),
+                  }
+                : undefined,
+              personHref: (personId) => `/shop/${shopSlug}/divers/${personId}`,
+              // "Same as last time": the fit already on file carries onto the
+              // trip, so staff confirm rather than re-enter.
+              extraLine: ({ person, rentalFit }) => (
+                <LastTimeLines
+                  context={context}
+                  rentalFit={rentalFit}
+                  invitedAt={offerAction ? recentInviteDates?.get(person.id) : undefined}
+                />
+              ),
+              // A pick that answers the request says so, seat by seat:
+              // the search also finds people who are not the party.
+              addLabel: t(request ? "trips.addDiver.addForRequest" : "trips.addDiver.addToTrip"),
+              pendingLabel: t("words.busy.adding"),
+              addPersonAriaLabel: (name) =>
+                t(
+                  request
+                    ? "trips.addDiver.addPersonForRequestAria"
+                    : "trips.addDiver.addPersonAriaLabel",
+                  { name },
+                ),
+              noEmailOnFile: t("trips.addDiver.noEmailOnFile"),
+            }}
+            rowClassName="bg-surface"
+          />
+        ) : (
+          <HandEntryPrompt
+            heading={t("trips.addDiver.noMatchesHeading")}
+            body={t("trips.addDiver.noMatches", { query })}
+            actionLabel={bookLabel}
+            href={newDiver}
+          />
+        )
+      ) : null}
+    </>
+  );
+}
+
+function LastTimeLines({
+  context: { locale, shopRentalItems },
+  rentalFit,
+  invitedAt,
+}: {
+  context: AddDiverContext;
+  rentalFit: BookableDiver["rentalFit"];
+  invitedAt: Date | undefined;
+}) {
+  const t = staffTranslator(locale);
+  const days = invitedAt
+    ? Math.max(0, Math.floor((nowDate().getTime() - invitedAt.getTime()) / DAY_MS))
+    : null;
+  return (
+    <>
+      <p className="mt-0.5 text-xs text-muted">
+        {rentalFit
+          ? t("trips.addDiver.rentalFitOnFile", {
+              fit: rentalFitLineText(t, locale, rentalFitLine(rentalFit, shopRentalItems)),
+            })
+          : t("trips.addDiver.noRentalFitYet")}
+      </p>
+      {days === null ? null : (
+        <p className="mt-0.5 text-xs text-muted">
+          {days === 0
+            ? t("trips.addDiver.invitedToday")
+            : t("trips.addDiver.invitedDaysAgo", { days })}
+        </p>
+      )}
+    </>
   );
 }

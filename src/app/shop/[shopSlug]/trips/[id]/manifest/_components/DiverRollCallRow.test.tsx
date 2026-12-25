@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { instance } from "@/test/narrow";
+import { renderOnDeck } from "@/test/render-on-deck";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import {
   boardedAt,
@@ -13,7 +14,6 @@ import {
   diverContext,
   notBackAt,
   renderList,
-  renderOnDeck,
   t,
 } from "./diver-roll-call.test-support";
 

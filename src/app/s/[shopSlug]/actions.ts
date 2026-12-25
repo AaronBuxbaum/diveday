@@ -17,14 +17,15 @@ import {
   toDiveDeclaration,
 } from "@/lib/certifications/dive-declaration";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { toEmail } from "@/lib/people/email";
+import { diverNameSchema, diverPhoneSchema, emailSchema } from "@/lib/people/person-fields";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 const joinSchema = z.object({
   // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: diverNameSchema,
-  email: diverEmailSchema,
+  email: emailSchema,
   phone: blankAsAbsent(diverPhoneSchema),
   // A real day, or nothing: a picker-less browser posts whatever was typed.
   availableFrom: blankAsAbsent(z.string().refine(isValidCalendarDate)),
@@ -88,7 +89,7 @@ export const askAnytimeAction = defineTokenAnswer({
   },
 });
 
-const findMyBookingSchema = z.object({ email: diverEmailSchema });
+const findMyBookingSchema = z.object({ email: emailSchema });
 
 export type FindMyBookingFormState = { success?: boolean };
 
@@ -119,7 +120,7 @@ async function answerFindMyBooking(
 ): Promise<FindMyBookingFormState> {
   const parsed = parseForm(findMyBookingSchema, formData);
   if (!parsed.ok) return { success: true };
-  const email = parsed.data.email.trim().toLowerCase();
+  const email = toEmail(parsed.data.email);
 
   const dbi = await getDb();
   const shop = await getShopBySlug(dbi, shopSlug);

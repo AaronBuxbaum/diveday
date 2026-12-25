@@ -59,7 +59,7 @@ async function fixture() {
     .where(eq(userAccounts.personId, staff.person.id));
 
   await setShopShoreAlertContact(db, shop.id, {
-    email: SHORE,
+    email: toEmail(SHORE),
     consentAt: at,
     consentByPersonId: staff.person.id,
     confirmedAt: at,
@@ -185,7 +185,7 @@ describe("the one unsubscribe resolver", () => {
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("fixture staff missing");
     await setShopShoreAlertContact(db, shop.id, {
-      email: SHORE,
+      email: toEmail(SHORE),
       consentAt: at,
       consentByPersonId: staff.person.id,
       confirmedAt: at,
@@ -263,7 +263,7 @@ describe("the one unsubscribe resolver", () => {
       await setBookkeeper(db, {
         shopId: shop.id,
         timeZone: shop.timezone,
-        email: "new-books@example.com",
+        email: toEmail("new-books@example.com"),
         personId: staff.person.id,
         now: at,
       });

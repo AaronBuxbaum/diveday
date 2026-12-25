@@ -1,5 +1,6 @@
 import type { TripGuests } from "@/features/trips/trip-guests";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { toEmail } from "@/lib/people/email";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 import { requirementDemandsNothing } from "@/lib/waivers/requirement";
@@ -35,7 +36,7 @@ export function bulkOfferCandidates(input: {
     const keys = [
       `interest:${row.interestId}`,
       row.personId ? `person:${row.personId}` : null,
-      row.email ? `email:${row.email.trim().toLowerCase()}` : null,
+      row.email ? `email:${toEmail(row.email)}` : null,
     ].filter((key): key is string => key !== null);
     const fresh = keys.every((key) => !seen.has(key));
     for (const key of keys) seen.add(key);

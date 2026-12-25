@@ -12,7 +12,7 @@ import {
   smsRecipient,
 } from "@/lib/messages/notifications";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
-import { mustExist, orNull } from "@/lib/platform/must-exist";
+import { firstRow, mustExist, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
 import {
@@ -28,21 +28,20 @@ import { personContactLeadTyped, seatMinorDeclared } from "./waiver-signing";
 import { recordWaiverDelivery } from "./waivers";
 import { openPersonRelease } from "./waivers-requests";
 
-async function personAndShop(db: DbExecutor, shopId: string, personId: string) {
-  const [found] = await db
+function personAndShop(db: DbExecutor, shopId: string, personId: string) {
+  return db
     .select({ person: getViewSelectedFields(people), shop: shops })
     .from(people)
     .innerJoin(shops, eq(shops.id, people.shopId))
     .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
-  return found;
 }
 
 type PersonRelease = {
   shopId: string;
   personId: string;
   recordId: string;
-  ctx: NonNullable<Awaited<ReturnType<typeof personAndShop>>>;
+  ctx: Awaited<ReturnType<typeof personAndShop>>[number];
   /** The send's one instant. */
   at: Date;
   options: WaiverDeliveryOptions;
@@ -72,19 +71,19 @@ async function copyCounterLink(
     code: "waiver_link_copied",
     waiverRecordId: recordId,
   });
-  if (!recorded) throw new CopyLinkNotRecorded();
-  if (minor) {
-    // The desk's word, naming this very link: signing asks for it.
-    const confirmed = await recordDiverActivity(tx, {
-      shopId,
-      personId,
-      actorPersonId: linkCopiedBy,
-      code: "waiver_counter_guardian_confirmed",
-      waiverRecordId: recordId,
-      linkId: link.id,
-    });
-    if (!confirmed) throw new CopyLinkNotRecorded();
-  }
+  // The desk's word, naming this very link: signing asks for it.
+  const trailed =
+    recorded &&
+    (!minor ||
+      (await recordDiverActivity(tx, {
+        shopId,
+        personId,
+        actorPersonId: linkCopiedBy,
+        code: "waiver_counter_guardian_confirmed",
+        waiverRecordId: recordId,
+        linkId: link.id,
+      })));
+  if (!trailed) throw new CopyLinkNotRecorded();
   return { token: link.token, delivery: publicAppUrl() ? "link_only" : "no_app_origin" };
 }
 
@@ -116,7 +115,6 @@ async function sendReleaseLink(
           locale: recipientLocale(ctx.person.locale, ctx.shop.defaultLocale),
           completionUrl,
           providers: options.textProviders,
-          signal: notificationProviderSignal(),
         })
       : await emailReleaseLink(tx, release, { to, completionUrl, expiresAt: link.expiresAt });
   if (sent.delivery !== "sent") {
@@ -155,9 +153,8 @@ async function deliverPersonRelease(
   shopId: string,
   personId: string,
   options: WaiverDeliveryOptions,
-): Promise<PersonWaiverResult | null> {
-  const ctx = await personAndShop(tx, shopId, personId);
-  if (!ctx) return null;
+): Promise<PersonWaiverResult> {
+  const ctx = firstRow(await personAndShop(tx, shopId, personId), "the row the send lock holds");
   const { actorPersonId = null, now, channel = "email" } = options;
   const outcome = await openPersonRelease(tx, { shopId, personId, actorPersonId, now });
   const about = { bookingId: null, diverName: ctx.person.fullName };
@@ -215,7 +212,7 @@ export async function issueAndDeliverPersonWaiver(
   personId: string,
   options: WaiverDeliveryOptions = {},
 ): Promise<PersonWaiverResult> {
-  const observed = await personAndShop(db, shopId, personId);
+  const [observed] = await personAndShop(db, shopId, personId);
   if (!observed) return { ok: false, bookingId: null, diverName: null, reason: "error" };
   const fenced = await withErasureCoordinatedPersonSend(
     db,

@@ -34,6 +34,7 @@ import { runningLateShown } from "@/lib/boarding/running-late";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
+import { readinessOrBlocked } from "./rules";
 import type {
   ArrivalOfflineInput,
   CheckInOutcome,
@@ -132,10 +133,7 @@ export async function listCheckInQueue(
     onTheWater: boardedBookingIds.has(row.bookingId)
       ? "boarded"
       : (afterDiveByTrip.get(row.tripId)?.get(row.bookingId) ?? null),
-    readiness: readinessByBooking.get(row.bookingId) ?? {
-      status: "blocked",
-      blockers: [{ code: "readiness_unavailable" }],
-    },
+    readiness: readinessOrBlocked(readinessByBooking.get(row.bookingId)),
   }));
 }
 
@@ -225,25 +223,17 @@ function sameArrivalOperation(
 }
 
 /**
- * The two orderings an offline arrival is subject to, shared by check-in and undo:
- * - Newest wins, strictly (`>`), so a device's batch sharing one millisecond applies in queue order.
- * - A retraction is a compare-and-set on the arrival it names (ADR 20260815-an-offline-retraction-names-its-target).
+ * A retraction is a compare-and-set on the arrival it names (ADR 20260815-an-offline-retraction-names-its-target).
  * An undo that names nothing is newest-wins only: older builds queued it without the field.
  */
-function offlineArrivalRefusal(input: {
-  newest: NewestArrival | undefined;
-  occurredAt: Date;
-  retractsClientEventId?: string;
-}): "newer_event_exists" | typeof ARRIVAL_RETRACTION_SUPERSEDED | null {
-  const { newest } = input;
-  if (newest && newest.occurredAt > input.occurredAt) return "newer_event_exists";
-  if (
-    input.retractsClientEventId &&
-    newest?.clientEventId?.toLowerCase() !== input.retractsClientEventId.toLowerCase()
-  ) {
-    return ARRIVAL_RETRACTION_SUPERSEDED;
-  }
-  return null;
+function retractionSuperseded(
+  standing: NewestArrival | undefined,
+  retractsClientEventId: string | undefined,
+): boolean {
+  return (
+    retractsClientEventId !== undefined &&
+    standing?.clientEventId?.toLowerCase() !== retractsClientEventId.toLowerCase()
+  );
 }
 
 /**
@@ -270,6 +260,80 @@ function offlineTapAboutAnotherSeatOrDay(
   return booking.tripStartsAt < window.from || booking.tripStartsAt > window.to;
 }
 
+async function lockArrivalSeat(
+  tx: DbExecutor,
+  input: {
+    shopId: string;
+    bookingId: string;
+    recordedByPersonId: string;
+  } & ArrivalOfflineInput,
+) {
+  const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
+  if (!recordedBy) return { ok: false, reason: "staff_not_found" } as const;
+  const seat = await lockSeat(tx, input);
+  if (!seat) return { ok: false, reason: "not_found" } as const;
+  const [booking] = await seat.seatRows(
+    tx
+      .select({
+        id: bookings.id,
+        status: bookings.status,
+        arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
+        claimedAt: bookings.claimedAt,
+        seatReopenedAt: bookings.seatReopenedAt,
+        tripStartsAt: tripsWithDeleted.startsAt,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
+        personId: peopleWithRemoved.id,
+        personName: peopleWithRemoved.fullName,
+      })
+      .from(bookings)
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+      .where(
+        and(
+          eq(bookings.id, input.bookingId),
+          eq(bookings.shopId, input.shopId),
+          eq(bookings.tripId, seat.departureId),
+        ),
+      ),
+    [bookings, peopleWithRemoved],
+  );
+  if (!booking || (input.expectedTripId && input.expectedTripId !== booking.tripId)) {
+    const reason = input.source === "offline" ? "snapshot_invalid" : "not_found";
+    return { ok: false, reason } as const;
+  }
+  return { ok: true, booking, recordedBy } as const;
+}
+
+/**
+ * Why a queued tap may not apply now, or null; shared by check-in and undo. Newest wins, strictly (`>`),
+ * so a device's batch sharing one millisecond applies in queue order.
+ */
+function queuedTapRefusal(
+  input: ArrivalOfflineInput,
+  tap: {
+    booking: Parameters<typeof offlineTapAboutAnotherSeatOrDay>[0];
+    standing: NewestArrival | undefined;
+    occurredAt: Date;
+    now: Date;
+  },
+): "snapshot_invalid" | "newer_event_exists" | null {
+  const { occurredAt: tappedAt = tap.now } = input;
+  const outOfBounds = offlineEventOutOfBounds({
+    clientEventId: input.clientEventId,
+    offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
+    occurredAt: tappedAt,
+  });
+  if (outOfBounds || offlineTapAboutAnotherSeatOrDay(tap.booking, input)) return "snapshot_invalid";
+  return tap.standing && tap.standing.occurredAt > tap.occurredAt ? "newer_event_exists" : null;
+}
+
+function queuedTapEvidence(source: "live" | "offline", input: ArrivalOfflineInput) {
+  const { clientEventId, offlineSnapshotSavedAt }: ArrivalOfflineInput =
+    source === "live" ? {} : input;
+  return { clientEventId, offlineSnapshotSavedAt };
+}
+
 /** Record a counter check-in atomically. Check-in is not boarding: the manifest gates readiness itself. */
 export async function checkInBooking(
   db: AppDb,
@@ -285,43 +349,9 @@ export async function checkInBooking(
   // A device clock ahead of ours must not outrank a later live tap.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
-    const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
-    if (!recordedBy) return { ok: false, reason: "staff_not_found" };
-
-    const seat = await lockSeat(tx, input);
-    if (!seat) return { ok: false, reason: "not_found" };
-    const tripId = seat.departureId;
-    if (input.expectedTripId && input.expectedTripId !== tripId) {
-      return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
-    }
-    const [booking] = await seat.seatRows(
-      tx
-        .select({
-          id: bookings.id,
-          status: bookings.status,
-          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-          claimedAt: bookings.claimedAt,
-          seatReopenedAt: bookings.seatReopenedAt,
-          tripStartsAt: tripsWithDeleted.startsAt,
-          tripId: tripsWithDeleted.id,
-          tripStatus: tripsWithDeleted.status,
-          personId: peopleWithRemoved.id,
-          personName: peopleWithRemoved.fullName,
-        })
-        .from(bookings)
-        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.tripId, tripId),
-          ),
-        )
-        .limit(1),
-      [bookings, peopleWithRemoved],
-    );
-    if (!booking) return { ok: false, reason: "not_found" };
+    const locked = await lockArrivalSeat(tx, input);
+    if (!locked.ok) return locked;
+    const { booking, recordedBy } = locked;
     // Before anything a retried sync could repeat.
     if (source === "offline" && input.clientEventId) {
       const applied = await appliedArrivalEvent(tx, input.shopId, input.clientEventId);
@@ -341,23 +371,9 @@ export async function checkInBooking(
       return { ok: false, reason: "not_bookable" };
     }
     if (source === "offline") {
-      if (
-        offlineEventOutOfBounds({
-          clientEventId: input.clientEventId,
-          offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
-          occurredAt: input.occurredAt ?? now,
-        })
-      ) {
-        return { ok: false, reason: "snapshot_invalid" };
-      }
-      if (offlineTapAboutAnotherSeatOrDay(booking, input)) {
-        return { ok: false, reason: "snapshot_invalid" };
-      }
-      const refusal = offlineArrivalRefusal({
-        newest: await newestOnWholeTrail(tx, booking, input.shopId, newest),
-        occurredAt,
-      });
-      if (refusal) return { ok: false, reason: "newer_event_exists" };
+      const standing = await newestOnWholeTrail(tx, booking, input.shopId, newest);
+      const refusal = queuedTapRefusal(input, { booking, standing, occurredAt, now });
+      if (refusal) return { ok: false, reason: refusal };
     }
 
     // Live readiness, re-read now on both doors: an offline tap gets no way around it.
@@ -372,12 +388,7 @@ export async function checkInBooking(
     }
 
     // Arrival is not a seat status. An arrived diver is no longer late.
-    const [updated] = await tx
-      .update(bookings)
-      .set({ runningLateAt: null })
-      .where(and(eq(bookings.id, booking.id), eq(bookings.status, "booked")))
-      .returning({ id: bookings.id });
-    if (!updated) return { ok: false, reason: "not_bookable" };
+    await tx.update(bookings).set({ runningLateAt: null }).where(eq(bookings.id, booking.id));
 
     // The only record of an arrival: every reader of "checked in" reads this trail.
     await tx.insert(bookingArrivalEvents).values({
@@ -387,8 +398,7 @@ export async function checkInBooking(
       recordedByPersonId: recordedBy,
       status: "arrived",
       source,
-      clientEventId: source === "offline" ? (input.clientEventId ?? null) : null,
-      offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
+      ...queuedTapEvidence(source, input),
       occurredAt,
     });
     // Inside this transaction, so a check-in whose handoff line failed to write cannot commit.
@@ -423,41 +433,9 @@ export async function undoCheckInBooking(
   // A device clock ahead of ours must not outrank a later live tap.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
-    const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
-    if (!recordedBy) return { ok: false, reason: "staff_not_found" };
-
-    const seat = await lockSeat(tx, input);
-    if (!seat) return { ok: false, reason: "not_found" };
-    const tripId = seat.departureId;
-    if (input.expectedTripId && input.expectedTripId !== tripId) {
-      return { ok: false, reason: input.source === "offline" ? "snapshot_invalid" : "not_found" };
-    }
-    const [booking] = await seat.seatRows(
-      tx
-        .select({
-          id: bookings.id,
-          status: bookings.status,
-          arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
-          claimedAt: bookings.claimedAt,
-          seatReopenedAt: bookings.seatReopenedAt,
-          tripStartsAt: tripsWithDeleted.startsAt,
-          tripId: tripsWithDeleted.id,
-          personName: peopleWithRemoved.fullName,
-        })
-        .from(bookings)
-        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-        .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-        .where(
-          and(
-            eq(bookings.id, input.bookingId),
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.tripId, tripId),
-          ),
-        )
-        .limit(1),
-      [bookings, peopleWithRemoved],
-    );
-    if (!booking) return { ok: false, reason: "not_found" };
+    const locked = await lockArrivalSeat(tx, input);
+    if (!locked.ok) return locked;
+    const { booking, recordedBy } = locked;
     if (source === "offline" && input.clientEventId) {
       const applied = await appliedArrivalEvent(tx, input.shopId, input.clientEventId);
       if (applied) {
@@ -475,24 +453,12 @@ export async function undoCheckInBooking(
       return { ok: true, bookingId: booking.id, personName: booking.personName, duplicate: true };
     }
     if (source === "offline") {
-      if (
-        offlineEventOutOfBounds({
-          clientEventId: input.clientEventId,
-          offlineSnapshotSavedAt: input.offlineSnapshotSavedAt,
-          occurredAt: input.occurredAt ?? now,
-        })
-      ) {
-        return { ok: false, reason: "snapshot_invalid" };
-      }
-      if (offlineTapAboutAnotherSeatOrDay(booking, input)) {
-        return { ok: false, reason: "snapshot_invalid" };
-      }
-      const refusal = offlineArrivalRefusal({
-        newest: await newestOnWholeTrail(tx, booking, input.shopId, newest),
-        occurredAt,
-        retractsClientEventId: input.retractsClientEventId,
-      });
+      const standing = await newestOnWholeTrail(tx, booking, input.shopId, newest);
+      const refusal = queuedTapRefusal(input, { booking, standing, occurredAt, now });
       if (refusal) return { ok: false, reason: refusal };
+      if (retractionSuperseded(standing, input.retractsClientEventId)) {
+        return { ok: false, reason: ARRIVAL_RETRACTION_SUPERSEDED };
+      }
       // Aboard outranks the desk: an offline "never turned up" synced after the rail boarded the diver is
       // refused. Offline only. A read of roll call, never a write (ADR 20260907-the-counter-survives-offline).
       if (
@@ -513,8 +479,7 @@ export async function undoCheckInBooking(
       recordedByPersonId: recordedBy,
       status: "cleared",
       source,
-      clientEventId: source === "offline" ? (input.clientEventId ?? null) : null,
-      offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
+      ...queuedTapEvidence(source, input),
       occurredAt,
     });
     await recordActivityRow(tx, {

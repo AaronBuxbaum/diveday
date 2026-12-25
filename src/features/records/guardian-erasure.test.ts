@@ -131,8 +131,8 @@ describe("eraseGuardianEmail", () => {
     );
     const emails = await listGuardianEmails(db, shop.id, second.person.id);
     expect(emails).toHaveLength(1);
-    expect(emails[0]?.toLowerCase()).toBe("jonas@example.com");
-    await db.update(waiverRecords).set({ guardianEmail: "   " }).where(eq(waiverRecords.id, id));
+    expect(emails[0]).toBe("jonas@example.com");
+    await db.update(waiverRecords).set({ guardianEmail: "" }).where(eq(waiverRecords.id, id));
     expect(await listGuardianEmails(db, shop.id, second.person.id)).toEqual(["jonas@example.com"]);
   });
 

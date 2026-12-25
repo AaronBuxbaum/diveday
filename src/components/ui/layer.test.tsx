@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { scrimOf } from "@/test/scrim";
 import { Dialog } from "./layer";
 
 afterEach(cleanup);
@@ -35,7 +36,7 @@ describe("Dialog", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "inside" }));
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("presentation"));
+    fireEvent.click(scrimOf(screen.getByRole("dialog")));
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);

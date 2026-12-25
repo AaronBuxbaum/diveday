@@ -207,11 +207,16 @@ export function SegmentedControl({
     return watchTrack(nav, currentKey, () => place(false));
   }, [currentKey]);
 
+  const placedColumns = useRef(columns);
   // A layout effect, so the first paint is already the right shape.
   const count = items.length;
   useLayoutEffect(() => {
     const nav = navRef.current;
     if (nav) setColumns(columnsFor(nav, count));
+    // A change of shape moves the options without resizing the track, so re-place the pill.
+    if (placedColumns.current === columns) return;
+    placedColumns.current = columns;
+    placePill.current(false);
   });
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -220,11 +225,6 @@ export function SegmentedControl({
     observer.observe(nav);
     return () => observer.disconnect();
   }, [count]);
-  // A change of shape moves the options without resizing the track, so re-place the pill.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `columns` is a trigger, not a value the effect body reads.
-  useLayoutEffect(() => {
-    placePill.current(false);
-  }, [columns]);
 
   // Block-level `grid`, never `inline-grid`, so margins still collapse; `w-fit` gives content width
   // and `1fr` columns make every option the same width. Its own compositor layer keeps the border

@@ -80,6 +80,15 @@ describe("useOfflineManifestSaved on opening", () => {
   });
 });
 
+it("keeps one copy of the next trip across redraws", () => {
+  const { result, rerender } = mount("trip-1");
+  rerender({ id: "trip-2" });
+  const { savedRevision, setSaved } = result.current;
+  rerender({ id: "trip-2" });
+  expect(result.current.savedRevision).toBe(savedRevision);
+  expect(result.current.setSaved).toBe(setSaved);
+});
+
 describe("useOfflineManifestSaved's own writes", () => {
   it("shows a copy of this trip and refuses another trip's", () => {
     const { result } = mount();
@@ -243,7 +252,7 @@ describe("useOfflineManifestSaved's reads", () => {
     window.dispatchEvent(new Event("focus"));
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     document.dispatchEvent(new Event("visibilitychange"));
-    setSaved(copyFor("trip-1"), -1);
+    setSaved(copyFor("trip-1"), Symbol());
     expect(load).toHaveBeenCalledTimes(1);
   });
 

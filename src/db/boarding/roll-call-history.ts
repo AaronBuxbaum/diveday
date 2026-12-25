@@ -6,7 +6,7 @@ import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
-import { scopedCausalEvidence } from "./roll-call-causal-evidence";
+import { scopedCausalEvidence } from "./roll-call-causal-store";
 import { markBookingId, markCrewPersonId } from "./roll-call-subject";
 
 /**
@@ -93,10 +93,7 @@ export async function recordedRollCallRows(
     scopes.set(key, scope);
   }
   return [...scopes.values()].flatMap(({ checkpoint, group }) => {
-    const evidence = scopedCausalEvidence(
-      group.map((row) => ({ ...row, meetingDay: row.day })),
-      checkpoint,
-    );
+    const evidence = scopedCausalEvidence(group, checkpoint);
     const frontier = new Set(foldRollCallEvidence(evidence, checkpoint).frontier);
     return group
       .filter(

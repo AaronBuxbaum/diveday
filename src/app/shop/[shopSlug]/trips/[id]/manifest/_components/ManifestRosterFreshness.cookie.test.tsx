@@ -2,16 +2,15 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { navigateTo, router } from "@/test/client-navigation";
-import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, ManifestRosterFreshness } from "./ManifestRosterFreshness";
+import { readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const trip = "11111111-1111-4111-8111-111111111111";
-const copy = { unconfirmed: "Not checked", confirmed: "Checked" };
+const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
 beforeEach(() => {
   navigateTo("/manifest", "checkpoint=departure");
   window.history.replaceState(null, "", "/manifest?checkpoint=departure");
-  // biome-ignore lint/suspicious/noDocumentCookie: reset the real browser cookie for this challenge test.
-  document.cookie = `${manifestHistoryCookieName(trip)}=; Path=/; Max-Age=0`;
+  clearManifestHistoryCookie(trip);
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
 });
 afterEach(() => {
@@ -28,7 +27,7 @@ it("requests a correlated refresh without modifying the URL or browser history",
       readCompletedLabel="read completed"
       tripId={trip}
       renderId="initial"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
@@ -46,12 +45,12 @@ it("refreshes but remains unconfirmed if the device refuses the challenge cookie
       readCompletedLabel="read completed"
       tripId={trip}
       renderId="initial"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
   expect(readManifestHistoryCookie(document.cookie, trip)).toBeUndefined();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("does not call a delayed server render freshly checked after the read deadline", async () => {
@@ -65,7 +64,7 @@ it("does not call a delayed server render freshly checked after the read deadlin
       readCompletedLabel="read completed"
       tripId={trip}
       renderId="initial"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
@@ -80,11 +79,11 @@ it("does not call a delayed server render freshly checked after the read deadlin
       renderId="new"
       renderToken={token}
       renderProof="proof"
-      copy={copy}
+      {...lines}
     />,
   );
   expect(fetcher).not.toHaveBeenCalled();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });
 
 it("keeps an abort-ignoring verifier unconfirmed after the device sleeps past the deadline", async () => {
@@ -106,7 +105,7 @@ it("keeps an abort-ignoring verifier unconfirmed after the device sleeps past th
       readCompletedLabel="read completed"
       tripId={trip}
       renderId="initial"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
@@ -120,12 +119,12 @@ it("keeps an abort-ignoring verifier unconfirmed after the device sleeps past th
       renderId="new"
       renderToken={token}
       renderProof="proof"
-      copy={copy}
+      {...lines}
     />,
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
   clock.mockReturnValue(10_101);
   await act(async () => respond(new Response(null, { status: 204 })));
-  expect(screen.queryByText(copy.confirmed)).toBeNull();
-  expect(screen.getByText(copy.unconfirmed)).toBeVisible();
+  expect(screen.queryByText(lines.confirmedLine)).toBeNull();
+  expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
 });

@@ -316,6 +316,13 @@ it("requires a second deliberate action before discarding an unresolved observat
     ),
   );
   expect(onReviewEnvelope).toHaveBeenCalledWith(envelope);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", {
+        name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+      }),
+    ).toBeEnabled(),
+  );
 });
 
 it("shows the witnessed original person's current name separately from the current roster", async () => {
@@ -418,7 +425,7 @@ it("does not display a delayed identity response after the verified tenant chang
       event={event}
       controls={{
         ...controls(),
-        reviewTenant: async () => (tenantCurrent ? { shopSlug: "blue-mantis", round: 1 } : null),
+        reviewTenant: async () => ({ shopSlug: tenantCurrent ? "blue-mantis" : "reef", round: 1 }),
         onReviewEnvelope: vi.fn(),
       }}
     />,

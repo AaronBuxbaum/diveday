@@ -1,7 +1,7 @@
 /**
  * Properties of `calculateReadiness` (src/lib/boarding/readiness/): the boarding gate
- * fails closed. Rules: `.claude/rules/domain.md` "Certifications" and
- * "Waivers". Example tests: readiness.test.ts.
+ * fails closed. Rules: `src/features/certifications/README.md` and
+ * `src/features/waivers/README.md`. Example tests: readiness.test.ts.
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";

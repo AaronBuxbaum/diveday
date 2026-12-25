@@ -1,6 +1,5 @@
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import {
   completeDateRequestOfferParty,
   dateRequestOfferBookingFor,
@@ -397,7 +396,6 @@ async function reopenSeat(
     .update(bookings)
     .set({
       status: "booked",
-      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       // A new life for the seat: the desk's trail is read from here on
       // (ADR 20261104-arrival-is-a-trail, decision 5).
       arrivalTrailAfterSeq: arrivalTrailHighWater,

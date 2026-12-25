@@ -16,7 +16,7 @@ import {
   recordCrewRollCall,
   recordRollCall,
 } from "./manifests";
-import { effectiveCausalRowsForDb } from "./roll-call-recount";
+import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 
 beforeAll(() => vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1"));
 afterAll(() => vi.unstubAllEnvs());

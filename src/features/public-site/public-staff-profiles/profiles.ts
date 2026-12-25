@@ -76,8 +76,7 @@ export async function writeOwnStaffProfile(
           isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
-      // diveday:allow-update-lock: serialize edits and media retirement on the profile's own row.
-      .for("update");
+      .for("no key update");
     if (
       !row ||
       (input.expected !== undefined &&

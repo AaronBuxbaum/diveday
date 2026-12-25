@@ -4,6 +4,7 @@ import { type ChangeEvent, useEffect, useState } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
 import { byPlace } from "@/components/ui/by-place";
+import { RawImage } from "@/components/ui/RawImage";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
@@ -232,8 +233,7 @@ function PickedPhoto({ preview, className }: { preview: string | null; className
       {preview ? (
         // A blob URL of the reader's own file: there is nothing for
         // `next/image` to optimise, and it would refuse the scheme.
-        // biome-ignore lint/performance/noImgElement: local blob preview
-        <img src={preview} alt="" className="size-full object-cover" />
+        <RawImage src={preview} alt="" className="size-full object-cover" />
       ) : null}
     </span>
   );

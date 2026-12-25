@@ -31,37 +31,35 @@ type DisputeSeatScope = {
   identityHeld: boolean;
 };
 
-// Person-scoped, at or before the departure; an imported paper by its day. The status is never selected: a referral is medical.
+// Person-scoped, at or before the departure (a held seat's is withheld by `assembleDisputeSheet`); an imported paper by its day. The status is never selected: a referral is medical.
 function disputeWaiver(db: DbExecutor, seat: DisputeSeatScope) {
-  const { shopId, timezone, identityHeld } = seat;
-  return identityHeld
-    ? Promise.resolve([])
-    : db
-        .select({
-          signedAt: waiverRecords.signedAt,
-          signedName: waiverRecords.signedName,
-          signatureMethod: waiverRecords.signatureMethod,
-          templateTitle: waiverRecords.templateTitle,
-          templateVersion: waiverRecords.templateVersion,
-        })
-        .from(waiverRecords)
-        .where(
+  const { shopId, timezone } = seat;
+  return db
+    .select({
+      signedAt: waiverRecords.signedAt,
+      signedName: waiverRecords.signedName,
+      signatureMethod: waiverRecords.signatureMethod,
+      templateTitle: waiverRecords.templateTitle,
+      templateVersion: waiverRecords.templateVersion,
+    })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, seat.personId),
+        inArray(waiverRecords.status, ["completed", "medical_review"]),
+        isNotNull(waiverRecords.signedAt),
+        or(
+          lte(waiverRecords.signedAt, seat.startsAt),
           and(
-            eq(waiverRecords.shopId, shopId),
-            eq(waiverRecords.personId, seat.personId),
-            inArray(waiverRecords.status, ["completed", "medical_review"]),
-            isNotNull(waiverRecords.signedAt),
-            or(
-              lte(waiverRecords.signedAt, seat.startsAt),
-              and(
-                eq(waiverRecords.signatureMethod, "imported"),
-                lt(waiverRecords.signedAt, shopDayBounds(seat.startsAt, timezone).to),
-              ),
-            ),
+            eq(waiverRecords.signatureMethod, "imported"),
+            lt(waiverRecords.signedAt, shopDayBounds(seat.startsAt, timezone).to),
           ),
-        )
-        .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
-        .limit(1);
+        ),
+      ),
+    )
+    .orderBy(...unshownOrder(desc(waiverRecords.signedAt), desc(waiverRecords.id)))
+    .limit(1);
 }
 
 function disputeActivity(db: DbExecutor, seat: DisputeSeatScope) {

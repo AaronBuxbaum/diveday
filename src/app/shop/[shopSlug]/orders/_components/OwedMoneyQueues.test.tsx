@@ -43,6 +43,29 @@ describe("Money that needs you", () => {
     expect(render({})).toBe("");
   });
 
+  const parkedRefund: (typeof empty)["unattributedRefunds"][number] = {
+    intentId: "i1",
+    checkoutId: "c1",
+    amountCents: 2_500,
+    currency: "usd",
+    chargeId: null,
+    refundedAt: startsAt,
+    tripId: "t1",
+    tripTitle: "Molasses Reef",
+    tripStartsAt: startsAt,
+    seats: [],
+    cancelledSeats: [],
+    cameBackCents: 3_000,
+  };
+
+  it("offers the failed refund a new one was made for, only where one came back", () => {
+    const html = render({ unattributedRefunds: [parkedRefund] });
+    expect(html).toContain('name="failedRefund" value="yes"');
+    expect(html).toContain("Failed refund sent again · $30.00");
+    const none = render({ unattributedRefunds: [{ ...parkedRefund, cameBackCents: 0 }] });
+    expect(none).not.toContain("failedRefund");
+  });
+
   const owedSeat: OwedCancellationRefund = {
     bookingId: "b1",
     tripId: "t1",

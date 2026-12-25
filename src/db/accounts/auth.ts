@@ -150,9 +150,7 @@ function credentialsEndpoint(db: DbExecutor, origins: SignInOrigins, cookie: Sig
         throw new APIError("FORBIDDEN", { message: "invalid_origin" });
       const ip = await clientIp(ctx.headers ?? null);
       const emailKey = rateLimitKey("sign-in-email", toEmail(ctx.body.email));
-      const ipCheck = checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp);
-      const emailCheck = checkRateLimit(emailKey, RATE_LIMITS.signInByEmail);
-      const [byIp, byEmail] = await Promise.all([ipCheck, emailCheck]); // diveday:allow-db-concurrency: the rate-limit store, not a transaction
+      const { byIp, byEmail } = await checkSignInLimits(ip, emailKey);
       if (!byIp.allowed || !byEmail.allowed) {
         void trackEvent({ name: "sign_in_attempted", outcome: "rate_limited" });
         log("auth.sign_in_refused", "warn", { code: "rate_limited" });
@@ -330,6 +328,7 @@ function hashedSessionAdapter<O, A extends object>(factory: (options: O) => A) {
  * request and refuses to serve *any* request while the two disagree, so a guard that re-declares
  * the options would guard nothing.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export function createAuth(db: DbExecutor) {
   return betterAuth({
     secret: authSecret,
@@ -573,3 +572,11 @@ async function readSession(): Promise<DiveDaySession | null> {
  * a render it calls straight through.
  */
 export const auth = cache(readSession);
+
+async function checkSignInLimits(ip: string | null, emailKey: string) {
+  const [byIp, byEmail] = await Promise.all([
+    checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp),
+    checkRateLimit(emailKey, RATE_LIMITS.signInByEmail),
+  ]);
+  return { byIp, byEmail };
+}

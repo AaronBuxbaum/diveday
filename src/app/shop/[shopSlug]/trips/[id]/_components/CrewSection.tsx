@@ -2,101 +2,24 @@
 
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { EmptyState } from "@/components/EmptyState";
-import { StoredPhoto } from "@/components/StoredPhoto";
-import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, FormStatus } from "@/components/ui/form";
 import type { TripCrewChange } from "@/db/trips/trips";
-import { fill } from "@/i18n/fill";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { mayCrew } from "@/lib/accounts/authz";
-import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
+import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
+import { CrewMemberRow } from "./CrewMemberRow";
+import { CrewNotesList } from "./CrewNotesList";
+import type { CrewNotes } from "./trip-crew-notes";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
 
-export type CrewSectionCopy = {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  /** Shown when the course has zero instructors assigned (`courseCrewGap` "no_instructor"). */
-  // copy-type-ok: there when the rule was set
-  courseNeedsInstructor: string;
-  /** Pre-rendered — already carries the booked/capacity numbers — or null when the gap isn't `over_ratio`. */
-  // copy-type-ok: there when the rule was set
-  overRatioWarning: string | null;
-  /**
-   * The shop's own diver-to-divemaster target, pre-rendered with the numbers in it, or null when
-   * this departure already meets it (`src/features/crew-and-boats/divemaster-ratio.ts`).
-   */
-  // copy-type-ok: there when the rule was set
-  underTargetNote: string | null;
-  /**
-   * Pre-rendered, or null when every booked diver who signalled a language preference is covered by
-   * the assigned crew's recorded languages — same tone and reasoning as `underTargetNote`.
-   */
-  // copy-type-ok: there when the rule was set
-  languageGapNote: string | null;
-  /**
-   * Pre-rendered with the names in it, or null when no rostered professional's recorded rating
-   * lapses before this departure.
-   */
-  // copy-type-ok: there when the rule was set
-  ratingLapsedNote: string | null;
-  /** No staff exist in the shop at all yet, so there's nobody to assign. */
-  // copy-type-ok: there when the rule was set
-  noStaff: string;
-  /** Staff exist, but nobody is on this trip's crew yet. */
-  // copy-type-ok: there when the rule was set
-  notAssignedYet: string;
-  // copy-type-ok: there when the rule was set
-  assignLabel: string;
-  // copy-type-ok: there when the rule was set
-  assignOption: string;
-  /** `{name}` placeholder, filled per crew member client-side. */
-  // copy-type-ok: there when the rule was set
-  unassignAria: string;
-  // copy-type-ok: there when the rule was set
-  assignFailed: string;
-  /**
-   * The one refusal with a reason worth reading: the person just picked is already crewing another
-   * departure at these hours, so `changeTripCrew` turned the assignment down (`crew_clash`,
-   * src/db/trips/trips-crew.ts).
-   */
-  // copy-type-ok: there when the rule was set
-  assignClash: string;
-  /** `{departure}` — the other boat this person is on at the same hours. */
-  // copy-type-ok: there when the rule was set
-  clash: string;
-  // copy-type-ok: there when the rule was set
-  onShift: string;
-  // copy-type-ok: there when the rule was set
-  notOnShift: string;
-  // copy-type-ok: there when the rule was set
-  awayWarning?: string;
-  /** Null when the shop keeps no crew schedule, so there is no week to go to. */
-  // copy-type-ok: there when the rule was set
-  manageShifts: string | null;
-  /** The per-trip role picker: its `{name}` aria template, its "not specified" option, and each job. */
-  // copy-type-ok: there when the rule was set
-  roleAria: string;
-  // copy-type-ok: there when the rule was set
-  roleUnspecified: string;
-  roleOptions: Record<TripCrewRole, string>;
-};
-
 /** Day-of crew editing for one trip. */
-function CoverWarning() {
-  const t = useStaffTranslations();
-  return <span className="font-medium text-warning-strong">{t("trips.crew.coverWarning")}</span>;
-}
-
 export function CrewSection(props: ComponentProps<typeof TripCrewSection>) {
   return <TripCrewSection key={props.tripId} {...props} />;
 }
 
-// length-ok: over the limit when the rule was set
 function TripCrewSection({
   tripId,
   staff,
@@ -110,7 +33,8 @@ function TripCrewSection({
   bookingInstructorPresent = false,
   shopSlug,
   updateCrewAction,
-  copy,
+  crewSchedule,
+  notes,
 }: {
   tripId: string;
   staff: StaffList;
@@ -141,8 +65,12 @@ function TripCrewSection({
     tripId: string;
     change: TripCrewChange;
   }) => Promise<{ ok: boolean; refusal?: "crew_clash" | "refused" }>;
-  copy: CrewSectionCopy;
+  /** The shop keeps a crew schedule, so there is a week to go to. */
+  crewSchedule: boolean;
+  /** The departure's advisory sentences, each null when it has nothing to say. */
+  notes: CrewNotes;
 }) {
+  const t = useStaffTranslations();
   const {
     availableStaff,
     crew,
@@ -162,31 +90,27 @@ function TripCrewSection({
   return (
     /* The About row is the disclosure control; this section uses its text as
        the accessible name and keeps the crew anchor clear of the sticky header. */
-    <section id="crew" aria-label={copy.heading} className="flex flex-col gap-3 pt-1 scroll-mt-24">
-      {crewGapCode === "no_instructor" && !bookingInstructorPresent ? (
-        <p className={`${INSET_NOTE_BOX} bg-warning-tint font-medium text-warning-strong`}>
-          {copy.courseNeedsInstructor}
-        </p>
-      ) : null}
-      {crewGapCode === "over_ratio" && copy.overRatioWarning ? (
-        <p className={`${INSET_NOTE_BOX} bg-warning-tint font-medium text-warning-strong`}>
-          {copy.overRatioWarning}
-        </p>
-      ) : null}
-      {copy.ratingLapsedNote ? <p className={INSET_NOTE_CLASS}>{copy.ratingLapsedNote}</p> : null}
-      {copy.underTargetNote ? <p className={INSET_NOTE_CLASS}>{copy.underTargetNote}</p> : null}
-      {copy.languageGapNote ? <p className={INSET_NOTE_CLASS}>{copy.languageGapNote}</p> : null}
+    <section
+      id="crew"
+      aria-label={t("trips.crew.heading")}
+      className="flex flex-col gap-3 pt-1 scroll-mt-24"
+    >
+      <CrewNotesList
+        notes={notes}
+        needsInstructor={crewGapCode === "no_instructor" && !bookingInstructorPresent}
+        overRatio={crewGapCode === "over_ratio"}
+      />
 
       {staff.length === 0 ? (
         // Use the shared empty-section treatment inside the About card.
-        <EmptyState title={copy.noStaff} nested />
+        <EmptyState title={t("trips.crew.noCrew")} nested />
       ) : (
         <div className="flex flex-col gap-3">
           {assignable.length > 0 ? (
             // The placeholder is visible text; aria-label supplies the accessible name.
             <div className="sm:w-fit">
               <select
-                aria-label={copy.assignLabel}
+                aria-label={t("trips.crew.assignLabel")}
                 defaultValue=""
                 data-hydrated={hydrated ? "true" : "false"}
                 onChange={(event) => {
@@ -196,11 +120,11 @@ function TripCrewSection({
                 }}
                 className={controlClass}
               >
-                <option value="">{copy.assignOption}</option>
+                <option value="">{t("trips.crew.assignOption")}</option>
                 {assignable.map((entry) => (
                   <option key={entry.id} value={entry.id}>
                     {entry.fullName}
-                    {away.has(entry.id) && copy.awayWarning ? ` — ${copy.awayWarning}` : ""}
+                    {away.has(entry.id) ? ` — ${t("trips.crew.awayWarning")}` : ""}
                   </option>
                 ))}
               </select>
@@ -210,85 +134,24 @@ function TripCrewSection({
           {crew.length === 0 ? (
             // Keep the shared empty-section grammar; this inline state needs
             // no icon and stays nested in the Crew card.
-            <EmptyState title={copy.notAssignedYet} icon={false} nested />
+            <EmptyState title={t("trips.crew.notAssignedYet")} icon={false} nested />
           ) : (
             // The roster is inset within the Crew card.
             <ul className="divide-y divide-border rounded-inset bg-surface-sunken">
               {crew.map((entry) => (
-                <li
+                <CrewMemberRow
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      {entry.photoUrl ? (
-                        <StoredPhoto
-                          src={entry.photoUrl}
-                          alt=""
-                          className="size-8 shrink-0 rounded-full"
-                          sizes="32px"
-                        />
-                      ) : null}
-                      <span className="font-medium">{entry.fullName}</span>
-                      {away.has(entry.id) && copy.awayWarning ? (
-                        <span className="font-medium text-warning-strong">{copy.awayWarning}</span>
-                      ) : null}
-                      {coverPersonIds.includes(entry.id) ? <CoverWarning /> : null}
-                      {onShift === null ? null : onShift.has(entry.id) ? (
-                        <span className="sr-only">{copy.onShift}</span>
-                      ) : (
-                        <Badge tone="warning" size="sm">
-                          {copy.notOnShift}
-                        </Badge>
-                      )}
-                    </div>
-                    {clashes
-                      .filter((clash) => clash.personId === entry.id)
-                      .map((clash) => (
-                        <span
-                          key={clash.otherTripId}
-                          role="status"
-                          className="flex items-start gap-1 font-medium text-warning-strong"
-                        >
-                          <DiveDayIcon name="warning" className="mt-0.5 size-3.5 shrink-0" />
-                          <span>{fill(copy.clash, { departure: clash.otherTitle })}</span>
-                        </span>
-                      ))}
-                  </div>
-                  <span className="flex items-center gap-2">
-                    {/* This is the role for this departure; blank means
-                        unspecified. See ADR 20260803-per-trip-crew-role. */}
-                    <span className="w-44 shrink-0">
-                      <select
-                        aria-label={fill(copy.roleAria, { name: entry.fullName })}
-                        value={roles[entry.id] ?? ""}
-                        onChange={(event) => {
-                          const next = event.currentTarget.value;
-                          const role = TRIP_CREW_ROLES.find((known) => known === next) ?? null;
-                          void handleRole(entry.id, role);
-                        }}
-                        // `md`, the height of the `icon` remove square beside
-                        // it: a row with a text control in it is an `md` row.
-                        className={controlClass}
-                      >
-                        <option value="">{copy.roleUnspecified}</option>
-                        {TRIP_CREW_ROLES.map((role) => (
-                          <option key={role} value={role}>
-                            {copy.roleOptions[role]}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleUnassign(entry.id)}
-                      className={buttonClass({ variant: "danger-ghost", size: "icon" })}
-                      aria-label={fill(copy.unassignAria, { name: entry.fullName })}
-                    >
-                      <DiveDayIcon name="close" className="size-4" />
-                    </button>
-                  </span>
-                </li>
+                  member={entry}
+                  role={roles[entry.id] ?? null}
+                  standing={{
+                    away: away.has(entry.id),
+                    needsCover: coverPersonIds.includes(entry.id),
+                    onShift: onShift === null ? null : onShift.has(entry.id),
+                    clashes: clashes.filter((clash) => clash.personId === entry.id),
+                  }}
+                  onRole={(role) => void handleRole(entry.id, role)}
+                  onUnassign={() => void handleUnassign(entry.id)}
+                />
               ))}
             </ul>
           )}
@@ -296,12 +159,12 @@ function TripCrewSection({
             {assignRefusal === null
               ? null
               : assignRefusal.code === "crew_clash"
-                ? fill(copy.assignClash, { name: assignRefusal.name })
-                : copy.assignFailed}
+                ? t("trips.crew.assignClash", { name: assignRefusal.name })
+                : t("trips.crew.assignFailed")}
           </FormStatus>
         </div>
       )}
-      {copy.manageShifts === null ? null : (
+      {crewSchedule ? (
         <Link
           href={`/shop/${shopSlug}/staffing`}
           className={buttonClass({
@@ -311,9 +174,9 @@ function TripCrewSection({
             className: "self-start",
           })}
         >
-          {copy.manageShifts}
+          {t("trips.crew.manageShifts")}
         </Link>
-      )}
+      ) : null}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { and, asc, count, eq, exists, gte, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, tripDives, trips, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingRehearsals, tripDives, trips, tripsWithDeleted } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
   liveBookingJoin,
@@ -37,8 +37,8 @@ export async function listUpcomingTripsForSite(
       diveMode: trips.diveMode,
     })
     .from(tripDives)
-    // diveday:allow-rehearsal: the staff site page; a rehearsal is staff's own.
-    .innerJoin(trips, eq(trips.id, tripDives.tripId))
+    // The staff site page; a rehearsal is staff's own.
+    .innerJoin(includingRehearsals(trips), eq(trips.id, tripDives.tripId))
     .where(
       and(
         eq(tripDives.diveSiteId, diveSiteId),

@@ -15,12 +15,8 @@ import {
   drawDownCancelledSeatHold,
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
-import { setSeatSource } from "@/db/money/payments";
-import {
-  providerOfMoneyHeld,
-  seatHeldFromCheckout,
-  stripeHeldAfterRefund,
-} from "@/db/money/seat-checkouts";
+import { seatHeldFromCheckout } from "@/db/money/seat-checkouts";
+import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
@@ -37,6 +33,7 @@ import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { parkStripeReversal } from "./cancellation";
 import { enqueueCheckoutRefundEvent } from "./refund-claim";
+import { takeRepeatedRefund } from "./repeated-refund";
 
 /**
  * What a refund made **outside DiveDay** did here — a code, never a sentence.
@@ -161,6 +158,7 @@ async function ownRefundInFlight(
  * did. Tenant-safe by construction: the target is found by the event's own
  * account (`findStripePaymentTarget`).
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,
@@ -289,16 +287,12 @@ async function seatsHoldingMoneyFrom(
   return holding;
 }
 
-async function wholeRefundSettled(
-  tx: AppTransaction,
+function nothingLeftOnCharge(
   checkout: BookingCheckout,
+  mostRefundableCents: number,
   reversedTotal: number,
-  holding: BookingPayment[],
-  cancelledSeatHolds: { id: string; amountCents: number }[],
-): Promise<boolean> {
-  const asked = checkout.settledTotalCents ?? checkout.totalCents; // mutation-ok: ?? and || agree, since no paid checkout settles at 0
-  if (reversedTotal < Math.min(asked, capturedTotalCents(checkout))) return false; // mutation-ok: a paid checkout states its settled total, so both sides agree, and false reads like undefined
-  return giveBackEmptiedCheckout(tx, checkout.shopId, checkout, holding, cancelledSeatHolds);
+): boolean {
+  return reversedTotal >= Math.min(mostRefundableCents, capturedTotalCents(checkout));
 }
 
 async function refundOrderCharge(
@@ -351,31 +345,14 @@ async function takeRefundOffOnlySeat(
   onlySeat: BookingPayment,
   delta: number,
 ): Promise<void> {
-  const manualHeldCents = onlySeat.provider === "mixed" ? onlySeat.manualHeldCents : 0; // mutation-ok: a seat this refund reaches holds Stripe money, so only a mixed one carries hand money
-  const stripeRemaining = await stripeHeldAfterRefund(
-    tx,
-    current.shopId,
-    { ...onlySeat, manualHeldCents },
-    current.id,
-    delta,
-  );
   const { shopId, bookingId } = onlySeat;
   const paidSeat = { shopId, bookingId, checkoutId: current.id };
   const shareCents = await shareNotReturnedToSeat(tx, paidSeat);
-  const remaining = stripeRemaining + manualHeldCents;
-  await setSeatSource(tx, {
-    source: { from: { checkoutId: current.id }, gaveBack: delta },
-    shopId: current.shopId,
-    bookingId: onlySeat.bookingId,
-    // The same shape an order refund writes: a partial leaves what the shop
-    // still holds and stays `partly_refunded`, which still clears boarding.
-    status: remaining > 0 ? "partly_refunded" : "refunded",
-    amountCents: remaining,
-    currency: onlySeat.currency,
-    manualHeldCents,
-    method: manualHeldCents ? onlySeat.method : null, // mutation-ok: a seat with no hand money records no method, so both arms agree there
-    provider: providerOfMoneyHeld(onlySeat, manualHeldCents),
-    providerRef: onlySeat.providerRef,
+  await takeRefundOffSeat(tx, {
+    shopId,
+    bookingId,
+    from: { checkoutId: current.id },
+    cents: delta,
     operation: "stripe_dashboard_refund",
   });
   await countRefundToSeat(tx, paidSeat, Math.min(delta, shareCents));
@@ -390,14 +367,15 @@ async function leaveRefundUnattributed(
     delta: number;
     holding: BookingPayment[];
     cancelledSeatHolds: Awaited<ReturnType<typeof cancelledSeatHoldsWithMoney>>;
+    mayBeAnothers: boolean;
   },
 ): Promise<ExternalRefundOutcome> {
-  const { delta, holding, cancelledSeatHolds } = refund;
+  const { delta, holding, cancelledSeatHolds, mayBeAnothers } = refund;
   const heldOnCancelledSeats = cancelledSeatHolds.reduce(
     (total, hold) => total + hold.amountCents,
     0,
   );
-  if (holding.length === 0 && delta >= heldOnCancelledSeats) {
+  if (!mayBeAnothers && holding.length === 0 && delta >= heldOnCancelledSeats) {
     for (const hold of cancelledSeatHolds)
       await drawDownCancelledSeatHold(tx, current.shopId, hold, hold.amountCents);
     // No seat of this checkout holds money from it any more: every seat was
@@ -477,10 +455,24 @@ async function refundCheckoutCharge(
     const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
     const [onlySeat, ...others] = holding;
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
-    if (await wholeRefundSettled(tx, current, reversedTotal, holding, cancelledSeatHolds))
+    const emptied = nothingLeftOnCharge(current, captured, reversedTotal);
+    const heldForSomeone = holding.length + cancelledSeatHolds.length > 0;
+    const repeated = await takeRepeatedRefund(
+      tx,
+      { id: current.id, shopId: current.shopId, bookingIds: coveredIds },
+      delta,
+      emptied ? "nothing_on_the_charge" : heldForSomeone ? "seats_hold_money" : "nothing_on_a_seat",
+    );
+    if (repeated === "taken_from_what_came_back") return { status: "checkout_refunded" };
+    if (
+      emptied &&
+      (await giveBackEmptiedCheckout(tx, current.shopId, current, holding, cancelledSeatHolds))
+    )
       return { status: "checkout_refunded" };
+    const mayBeAnothers = repeated === "may_be_another_seats_money";
     const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !onlySeat;
     if (
+      !mayBeAnothers &&
       onlyHold &&
       otherHolds.length === 0 &&
       holdIsTheOnlyAnswer &&
@@ -489,8 +481,13 @@ async function refundCheckoutCharge(
       await drawDownCancelledSeatHold(tx, current.shopId, onlyHold, delta);
       return { status: "checkout_refunded" };
     }
-    if (!onlySeat || others.length > 0 || cancelledSeatHolds.length > 0) {
-      return leaveRefundUnattributed(tx, current, input, { delta, holding, cancelledSeatHolds });
+    if (mayBeAnothers || !onlySeat || others.length > 0 || cancelledSeatHolds.length > 0) {
+      return leaveRefundUnattributed(tx, current, input, {
+        delta,
+        holding,
+        cancelledSeatHolds,
+        mayBeAnothers,
+      });
     }
     await takeRefundOffOnlySeat(tx, current, onlySeat, delta);
     return { status: "checkout_refunded" };

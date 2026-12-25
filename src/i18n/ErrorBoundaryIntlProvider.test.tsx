@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { useTranslations } from "next-intl";
 import { afterEach, describe, expect, it } from "vitest";
-import { ErrorBoundaryIntlProvider } from "./ErrorBoundaryIntlProvider";
+import { ErrorBoundaryIntlProvider, useBoundaryTranslations } from "./ErrorBoundaryIntlProvider";
 import { ERROR_BOUNDARY_MESSAGES_BY_LOCALE } from "./error-boundary-messages";
 import { DEFAULT_DIVER_LOCALE } from "./settings";
 
@@ -19,8 +18,7 @@ import { DEFAULT_DIVER_LOCALE } from "./settings";
  * read here.
  */
 function Title() {
-  const t = useTranslations("errorBoundary");
-  return <p>{t("title")}</p>;
+  return <p>{useBoundaryTranslations("errorBoundary")("title")}</p>;
 }
 
 function renderWithLang(lang: string) {
@@ -50,6 +48,10 @@ describe("ErrorBoundaryIntlProvider", () => {
     expect(
       await screen.findByText(ERROR_BOUNDARY_MESSAGES_BY_LOCALE[DEFAULT_DIVER_LOCALE].title),
     ).toBeDefined();
+  });
+
+  it("refuses to render without the provider, rather than showing blank words", () => {
+    expect(() => render(<Title />)).toThrow("needs an ErrorBoundaryIntlProvider");
   });
 
   it("carries every locale's copy, so the pick can never miss", () => {

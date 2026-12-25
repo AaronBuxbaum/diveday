@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { nowDate } from "@/lib/time/clock";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import { FillSeatsCard } from "./FillSeatsCard";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
 import "@/test/client-navigation";
@@ -31,7 +33,7 @@ const trip = {
 };
 
 function renderCard(over: Partial<Parameters<typeof FillSeatsCard>[0]> = {}) {
-  return render(
+  return renderStaff(
     <FillSeatsCard
       heading="Fill the last 2"
       groups={[
@@ -143,16 +145,9 @@ describe("Offer seats, in the fill card", () => {
       send: "Send the offer",
       next: "Offer the next in line",
     },
-    result: { sent: "{sent} of {total} sent.", alreadyEmailed: "Already emailed: {names}." },
     locale: "en-US",
   };
-  const discount = {
-    toggle: "Add a discount to offers",
-    hint: "Each offer goes out with this discount.",
-    amountAriaLabel: "Discount",
-    kindAriaLabel: "Discount type",
-    currencySymbol: "$",
-  };
+  const discount = { currencySymbol: "$" };
   const panelOf = (container: HTMLElement) =>
     container.querySelector<HTMLElement>("[data-offer-seats-panel]");
 
@@ -200,11 +195,47 @@ describe("Offer seats, in the fill card", () => {
     cleanup();
     const without = renderCard({ discount });
     expect(without.container.querySelectorAll("[data-offer-discount]")).toHaveLength(1);
-    expect(screen.getByText("Add a discount to offers")).toBeVisible();
+    expect(screen.getByText(t("trips.whoWantsIn.addDiscount"))).toBeVisible();
   });
 
   it("draws no batch with nobody to offer", () => {
     const { container } = renderCard();
     expect(container.querySelector("#offer-seats")).toBeNull();
+  });
+});
+
+describe("the wait-list rows", () => {
+  it("labels each group when there are two, folds the rest, and says cards and offers made", () => {
+    const { container } = renderCard({
+      groups: [
+        {
+          id: "departure",
+          heading: "Asked for this trip",
+          rows: [
+            {
+              ...row("i1", "Ravi Menon"),
+              certification: { text: "Rescue, not checked", unchecked: true },
+              offeredAt: nowDate(),
+            },
+          ],
+          more: [row("i3", "Lena Fox")],
+        },
+        { id: "date", heading: "Asked for this day", rows: [row("i2", "Mia Chen")] },
+        { id: "anytime", heading: "Any day", rows: [] },
+      ],
+      carry: <p>Carry who’s waiting</p>,
+    });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Asked for this trip",
+      "Asked for this day",
+    ]);
+    expect(screen.getByText("Rescue, not checked")).toHaveClass("text-warning-strong");
+    expect(
+      screen.getByText(t("trips.whoWantsIn.offeredAgo", { time: t("trips.whoWantsIn.justNow") })),
+    ).toBeVisible();
+    const more = container.querySelector("details.group\\/more");
+    expect(more).toHaveTextContent(t("trips.whoWantsIn.showMore", { count: 1 }));
+    expect(more).toHaveTextContent("Lena Fox");
+    expect(screen.getByText("Carry who’s waiting")).toBeVisible();
   });
 });

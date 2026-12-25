@@ -1,8 +1,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { listTripBuddyTeams } from "@/db/boarding/buddy-team-reads";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { manifestRollCallReads } from "@/db/boarding/roll-call-manifest-reads";
-import { recountApplies, recountHasUnknownDay } from "@/db/boarding/roll-call-recount";
+import type { StoredCausalContext } from "@/db/boarding/roll-call-causal-store";
+import {
+  manifestRollCallReads,
+  recountApplies,
+  recountHasUnknownDay,
+} from "@/db/boarding/roll-call-causal-store";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { listTripGearAssignments } from "@/db/gear/gear";
@@ -36,6 +40,7 @@ import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { log } from "@/lib/platform/log";
 import { mustExist } from "@/lib/platform/must-exist";
+import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { medicalWaiverMark } from "@/lib/waivers/medical-mark";
@@ -52,12 +57,12 @@ async function readManifest(
   db: DbExecutor,
   shopId: string,
   trip: ManifestTrip,
-  checkpoints: RollCallCheckpoint[],
+  checkpoints: NonEmptyList<RollCallCheckpoint>,
 ) {
   const tripId = trip.id;
   const rollCallReads = await manifestRollCallReads(db, shopId, tripId);
   const [
-    shop,
+    foundShop,
     roster,
     readinessRows,
     certified,
@@ -105,7 +110,7 @@ async function readManifest(
   const trainingMarks = await standingTrainingMarks(db, shopId, trip, roster);
   return {
     ...rollCallReads,
-    shop: mustExist(shop, "the shop a departure belongs to"),
+    shop: mustExist(foundShop, "the shop a departure belongs to"),
     roster,
     readinessRows,
     certified,
@@ -156,7 +161,7 @@ async function trainingClearerNames(
   db: DbExecutor,
   shopId: string,
   roster: RosterSeats,
-): Promise<Map<string, string>> {
+): Promise<Map<string | null, string>> {
   const clearedByIds = [
     ...new Set(
       roster
@@ -164,7 +169,7 @@ async function trainingClearerNames(
         .filter((id): id is string => id !== null),
     ),
   ];
-  return new Map(
+  return new Map<string | null, string>(
     clearedByIds.length === 0
       ? []
       : (
@@ -313,6 +318,7 @@ function manifestDivers(
   const tripDate = calendarDateInTimezone(trip.startsAt, shop.timezone);
   return roster.map(({ booking, person, checkedIn }) => {
     const readinessRow = readinessByBooking.get(booking.id);
+    const cue = welcomeInputs.get(booking.id);
     return {
       bookingId: booking.id,
       ...(!booking.identityUnconfirmedAt && !person.anonymizedAt ? { personId: person.id } : {}),
@@ -340,12 +346,12 @@ function manifestDivers(
             // The desk's contact for the person on the seat,
             // shown in place of the matched record's, which is withheld.
             heldEmergencyContact:
-              booking.heldEmergencyContactName && booking.heldEmergencyContactPhone
-                ? {
+              booking.heldEmergencyContactName === null
+                ? null
+                : {
                     name: booking.heldEmergencyContactName,
-                    phone: booking.heldEmergencyContactPhone,
-                  }
-                : null,
+                    phone: mustExist(booking.heldEmergencyContactPhone, "the held contact's phone"),
+                  },
           }
         : undefined,
       // The shop's own catalog. Without it the rail and the offline snapshot
@@ -366,12 +372,13 @@ function manifestDivers(
         booking.identityUnconfirmedAt !== null,
         readinessRow?.trainingSiteAttributionUnknown !== false,
       ),
-      trainingMarkCleared: booking.trainingClearedAt
+      trainingMarkCleared: booking.trainingClearedReason
         ? {
-            reason: booking.trainingClearedReason ?? "forms_owed",
-            byName: booking.trainingClearedByPersonId
-              ? (clearedByName.get(booking.trainingClearedByPersonId) ?? null)
-              : null,
+            reason: booking.trainingClearedReason,
+            byName: mustExist(
+              clearedByName.get(booking.trainingClearedByPersonId),
+              "who cleared a training mark",
+            ),
           }
         : null,
       // Null whenever the shop holds no date of birth, so the captain's list
@@ -387,12 +394,10 @@ function manifestDivers(
       // is home — the whole expiry lives in `welcomeCueFor`, so nothing here
       // has to remember to stop rendering it.
       welcomeCue: welcomeCueFor({
-        ...(welcomeInputs.get(booking.id) ?? {
-          sharedAt: null,
-          lastDivedAt: null,
-          nonDiver: false,
-          diveDayCount: null,
-        }),
+        sharedAt: cue?.sharedAt,
+        lastDivedAt: cue?.lastDivedAt,
+        nonDiver: cue?.nonDiver,
+        diveDayCount: cue?.diveDayCount,
         tripEndsAt: trip.endsAt,
       }),
       advisories: readinessRow?.advisories,
@@ -434,7 +439,7 @@ export async function getTripManifests(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<TripManifest[] | null> {
+): Promise<NonEmptyList<TripManifest> | null> {
   const trip = await getTripWithBooked(db, shopId, tripId);
   if (!trip) return null;
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
@@ -447,14 +452,12 @@ export async function getTripManifests(
   const diverInputs = manifestDivers(trip, reads, teamByBooking);
   // Carry a not-boarded result forward across the ordered checkpoints so an
   // after-dive list doesn't reset to "awaiting" for a diver who already left.
-  const effectiveByBooking = new Map(
-    diverInputs.map((diver) => [
-      diver.bookingId,
-      carryForwardNotBoarded(
-        checkpoints.map((_, index) => (rollCalls[index] ?? new Map()).get(diver.bookingId)),
-      ),
-    ]),
-  );
+  const divers = diverInputs.map((diver) => ({
+    ...diver,
+    effective: carryForwardNotBoarded(
+      rollCalls.map((atCheckpoint) => atCheckpoint.get(diver.bookingId)),
+    ),
+  }));
   // Crew results carry forward exactly like a diver's: a crew member marked
   // not boarded **at the dock** stays ashore at every later checkpoint until
   // an explicit result breaks the chain, and an after-dive `not_boarded` never
@@ -469,7 +472,7 @@ export async function getTripManifests(
   );
   const historical = (subjectId: string) =>
     recountHasUnknownDay(recount, { shopId, tripId, subjectId });
-  return checkpoints.map((checkpoint, index) =>
+  return mapNonEmpty(checkpoints, (checkpoint, index) =>
     buildTripManifest({
       trip: tripInput,
       checkpoint,
@@ -488,30 +491,22 @@ export async function getTripManifests(
         buddyTeams: teamsByCrewId.get(member.id) ?? [],
         clashes: clashesByCrewId.get(member.id) ?? [],
       })),
-      divers: diverInputs.map((diver) => ({
+      divers: divers.map(({ effective, ...diver }) => ({
         ...diver,
         historicalReviewRequired: historical(diver.bookingId),
         ...manifestRecount(
           recountApplies(recount, { ...onTrip, subjectId: diver.bookingId, checkpoint }),
           causalRecord(
-            effectiveByBooking.get(diver.bookingId)?.[index],
+            effective[index],
             causal.contexts.get(`seat:${diver.bookingId}/${checkpoint}`),
             checkpoint,
           ),
         ),
         rollCallContext: manifestCausalContext(causal, `seat:${diver.bookingId}/${checkpoint}`),
-        boardedEarlier: wasBoardedEarlier(effectiveByBooking, diver.bookingId, index),
+        boardedEarlier: boardedBefore(effective.slice(0, index)),
       })),
     }),
   );
-}
-
-function wasBoardedEarlier(
-  byBooking: Map<string, ReturnType<typeof carryForwardNotBoarded>>,
-  bookingId: string,
-  index: number,
-) {
-  return boardedBefore((byBooking.get(bookingId) ?? []).slice(0, index));
 }
 
 function manifestCausalContext(
@@ -577,18 +572,20 @@ function emptyCausalContext(
 
 function causalRecord(
   record: RollCallRecord | undefined,
-  context: import("@/lib/boarding/roll-call-causality").RollCallCausalContext | undefined,
+  context: StoredCausalContext | undefined,
   checkpoint: string,
 ): RollCallRecord | undefined {
   if (!context) return record;
   const projection = foldRollCallEvidence(
-    context.ancestry ?? context.evidence.map((item) => ({ id: item.id, status: item.status })),
+    context.ancestry,
     checkpoint,
     new Set(context.observedEvidenceIds),
   );
   if (!projection.status || projection.status === "cleared") return undefined;
-  const shown = context.evidence.find((item) => item.status === projection.status);
-  if (!shown) return undefined;
+  const shown = mustExist(
+    context.evidence.find((item) => item.status === projection.status),
+    "the statement a standing result came from",
+  );
   // The storage projection may supersede its own immutable statement;
   // attribute and undo the actual frontier fact.
   return {

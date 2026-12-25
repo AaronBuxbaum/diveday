@@ -515,7 +515,7 @@ describe("resolveRevokedBookingCapability (self-cancel confirmation, docs ADR 20
         token: issued?.token ?? "",
         purpose: "readiness",
       }),
-    ).toEqual({ bookingId });
+    ).toEqual({ shopId: shop.id, bookingId });
   });
 
   it("rejects an unknown/garbage token, same as the strict check", async () => {

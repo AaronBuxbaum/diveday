@@ -109,21 +109,44 @@ describe("claimBookingsForCheckout / releaseBookingCheckoutClaim", () => {
     const intent = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
 
     expect(
-      await claimBookingsForCheckout(db, { bookingIds: [bookingId], intentId: intent.id }),
+      await claimBookingsForCheckout(db, {
+        shopId: shop.id,
+        bookingIds: [bookingId],
+        intentId: intent.id,
+      }),
     ).toBe(true);
     const [claimed] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(claimed?.pendingCheckoutIntentId).toBe(intent.id);
 
-    await releaseBookingCheckoutClaim(db, [bookingId], intent.id);
+    await releaseBookingCheckoutClaim(db, {
+      shopId: shop.id,
+      bookingIds: [bookingId],
+      intentId: intent.id,
+    });
     const [released] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(released?.pendingCheckoutIntentId).toBeNull();
+  });
+
+  it("claims nothing for a shop the booking does not belong to, and frees nothing for it", async () => {
+    const { db, shop, bookingId } = await bookedContext();
+    const intent = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
+    const other = { shopId: crypto.randomUUID(), bookingIds: [bookingId], intentId: intent.id };
+    expect(await claimBookingsForCheckout(db, other)).toBe(false);
+    await claimBookingsForCheckout(db, { ...other, shopId: shop.id });
+    await releaseBookingCheckoutClaim(db, other);
+    const [row] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
+    expect(row?.pendingCheckoutIntentId).toBe(intent.id);
   });
 
   it("refuses a second concurrent claim on a booking already actively claimed", async () => {
     const { db, shop, bookingId } = await bookedContext();
     const first = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
     expect(
-      await claimBookingsForCheckout(db, { bookingIds: [bookingId], intentId: first.id }),
+      await claimBookingsForCheckout(db, {
+        shopId: shop.id,
+        bookingIds: [bookingId],
+        intentId: first.id,
+      }),
     ).toBe(true);
 
     // A second attempt for the same booking — e.g. a diver double-clicking
@@ -131,7 +154,11 @@ describe("claimBookingsForCheckout / releaseBookingCheckoutClaim", () => {
     // Stripe while the first attempt is still unresolved (CR-005).
     const second = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
     expect(
-      await claimBookingsForCheckout(db, { bookingIds: [bookingId], intentId: second.id }),
+      await claimBookingsForCheckout(db, {
+        shopId: shop.id,
+        bookingIds: [bookingId],
+        intentId: second.id,
+      }),
     ).toBe(false);
 
     // The booking is still held by the first attempt, not partially
@@ -154,6 +181,7 @@ describe("claimBookingsForCheckout / releaseBookingCheckoutClaim", () => {
     const holder = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
     expect(
       await claimBookingsForCheckout(db, {
+        shopId: shop.id,
         bookingIds: [held.bookingId],
         intentId: holder.id,
       }),
@@ -164,6 +192,7 @@ describe("claimBookingsForCheckout / releaseBookingCheckoutClaim", () => {
       kind: "checkout_session",
     });
     const claimed = await claimBookingsForCheckout(db, {
+      shopId: shop.id,
       bookingIds: [freeBookingId, held.bookingId],
       intentId: challenger.id,
     });
@@ -182,12 +211,17 @@ describe("claimBookingsForCheckout / releaseBookingCheckoutClaim", () => {
       kind: "checkout_session",
     });
     expect(
-      await claimBookingsForCheckout(db, { bookingIds: [bookingId], intentId: abandoned.id }),
+      await claimBookingsForCheckout(db, {
+        shopId: shop.id,
+        bookingIds: [bookingId],
+        intentId: abandoned.id,
+      }),
     ).toBe(true);
     // Never resolved — as if the process died right after claiming.
 
     const rescuer = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
     const claimed = await claimBookingsForCheckout(db, {
+      shopId: shop.id,
       bookingIds: [bookingId],
       intentId: rescuer.id,
       // Treat the abandoned intent as stale even though it just started. The

@@ -42,9 +42,6 @@ const TRANSACTION_TYPES = new Set(["DbExecutor", "AppTransaction"]);
 /** The two ways to fan out. `Promise.race`/`any` are not this hazard: they still queue, but nothing here uses them and a rule nobody can violate is noise. */
 const FAN_OUT_MEMBERS = new Set(["all", "allSettled"]);
 
-/** For a `Promise.all` that is genuinely not over queries on that executor (HTTP, say); a check with no way out gets deleted the first time it is wrong. */
-const ESCAPE_HATCH = /diveday:allow-db-concurrency:\s*\S/;
-
 /** `src/db/platform/query-helpers.ts` is where `queryAll` decides this, so it is where the fan-out lives. */
 const ALLOWED_FILES = new Set([path.normalize("src/db/platform/query-helpers.ts")]);
 
@@ -204,7 +201,6 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
     if (!FAN_OUT_MEMBERS.has(tokens[index + 2]?.text ?? "")) continue;
     const line = lineOf(token.start);
     const text = (lines[line - 1] ?? "").trim();
-    if (ESCAPE_HATCH.test(text)) continue;
     findings.push({ line, text });
   }
 
@@ -341,7 +337,7 @@ async function main() {
       "Use `queryAll(db, [...])` from src/db/platform/query-helpers.ts, which fans out on the pool and runs sequentially in a transaction — do not serialize a hot roster read by hand.",
     );
     console.error(
-      "If the Promise.all is genuinely not over queries on that executor, say so on the line: `diveday:allow-db-concurrency: <why>`.",
+      "A Promise.all over something else (HTTP, hashing) belongs in a function that takes no executor.",
     );
   }
   if (violations.length > 0 || misplaced.length > 0 || parentLocks.length > 0) process.exit(1);

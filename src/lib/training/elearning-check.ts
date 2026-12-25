@@ -1,4 +1,5 @@
 import { foldText } from "@/lib/certifications/agency-check";
+import { toEmail, toEmailOrNull } from "@/lib/people/email";
 import { escapeRegExp } from "@/lib/platform/escape-regexp";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
@@ -145,7 +146,7 @@ export function elearningCheckQuery(input: {
   // A course's agency is free text: "PADI" and " padi " are PADI.
   const agency = foldText(input.agency);
   if (!isOneOf(ELEARNING_AGENCIES, agency)) return null;
-  const email = input.email?.trim().toLowerCase() ?? "";
+  const email = toEmailOrNull(input.email) ?? "";
   if (!EMAIL.test(email)) return null;
   const words = input.fullName.trim().split(/\s+/).filter(Boolean);
   const [firstName, ...rest] = words;
@@ -258,7 +259,7 @@ export function judgeElearningPage(input: {
   const nameLines = rawLines.map((line) => foldText(line.replace(ADDRESS, " ")));
   const first = foldText(input.firstName);
   const last = foldText(input.lastName);
-  const email = input.email.trim().toLowerCase();
+  const email = toEmail(input.email);
   const foldedEmail = foldText(email);
   const words = courseWords(input.courseTitle);
   if (!first || !last || !foldedEmail || words.length === 0) return { verdict: "unreadable" };

@@ -7,10 +7,12 @@ import {
   courseFormRequirements,
   courseForms,
   courseFormVersions,
-  people,
+  includingRemoved,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import {
   COURSE_FORM_INTEGRITY_VERSION_ERASED,
@@ -63,12 +65,18 @@ export async function listCourseForms(
       ),
     )
     .orderBy(asc(courseForms.id), desc(courseFormVersions.version));
-  const current = new Map<string, CourseFormSummary>();
-  const createdAt = new Map<string, number>();
+  const current = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
-    if (current.has(row.id)) continue;
-    createdAt.set(row.id, row.createdAt.getTime());
-    current.set(row.id, {
+    if (!current.has(row.id)) current.set(row.id, row);
+  }
+  return [...current.values()]
+    .sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        byCodePoint(a.title, b.title) ||
+        byCodePoint(a.id, b.id),
+    )
+    .map((row) => ({
       id: row.id,
       title: row.title,
       body: row.body,
@@ -76,14 +84,7 @@ export async function listCourseForms(
       versionId: row.versionId,
       updatedAt: row.versionCreatedAt,
       medicalScreening: row.medicalScreening,
-    });
-  }
-  return [...current.values()].sort(
-    (a, b) =>
-      (createdAt.get(a.id) ?? 0) - (createdAt.get(b.id) ?? 0) ||
-      byCodePoint(a.title, b.title) ||
-      byCodePoint(a.id, b.id),
-  );
+    }));
 }
 
 /** A comparison no runtime locale can change. */
@@ -103,11 +104,13 @@ export async function createCourseForm(
   },
 ): Promise<{ id: string }> {
   return db.transaction(async (tx) => {
-    const [form] = await tx
-      .insert(courseForms)
-      .values({ shopId: input.shopId, medicalScreening: input.medicalScreening ?? false })
-      .returning({ id: courseForms.id });
-    if (!form) throw new Error("createCourseForm: insert returned no row");
+    const form = firstRow(
+      await tx
+        .insert(courseForms)
+        .values({ shopId: input.shopId, medicalScreening: input.medicalScreening ?? false })
+        .returning({ id: courseForms.id }),
+      "the course form just added",
+    );
     await tx.insert(courseFormVersions).values({
       shopId: input.shopId,
       formId: form.id,
@@ -151,14 +154,16 @@ export async function recordCourseFormVersion(
       // Two editors saving at once must not both claim the next number.
       .for("update");
     if (!form) return { ok: false, reason: "not_found" } as const;
-    const [current] = await tx
-      .select()
-      .from(courseFormVersions)
-      .where(
-        and(eq(courseFormVersions.formId, form.id), eq(courseFormVersions.shopId, input.shopId)),
-      )
-      .orderBy(desc(courseFormVersions.version))
-      .limit(1);
+    const current = firstRow(
+      await tx
+        .select()
+        .from(courseFormVersions)
+        .where(
+          and(eq(courseFormVersions.formId, form.id), eq(courseFormVersions.shopId, input.shopId)),
+        )
+        .orderBy(desc(courseFormVersions.version)),
+      "the course form's current version",
+    );
     const next = {
       title: normalizeCourseFormText(input.title),
       body: normalizeCourseFormText(input.body),
@@ -174,30 +179,37 @@ export async function recordCourseFormVersion(
         .where(and(eq(courseForms.id, form.id), eq(courseForms.shopId, input.shopId)));
       // Not a version, so this line is the mark's whole history: who flipped a
       // gate the boarding rail reads, and which way.
-      const [actor] = await tx
-        .select({ name: people.fullName })
-        .from(people)
-        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
-        .limit(1);
+      const actor = firstRow(
+        await tx
+          .select({ name: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.id, input.actorPersonId),
+              eq(peopleWithRemoved.shopId, input.shopId),
+            ),
+          ),
+        "the staffer who changed the form",
+      );
       await recordActivityRow(tx, {
         shopId: input.shopId,
         actorPersonId: input.actorPersonId,
         code: "course_form_medical_changed",
         params: {
-          actor: actor?.name ?? "",
+          actor: actor.name,
           form: next.title,
           marked: input.medicalScreening ? "yes" : "no",
         },
         occurredAt: nowDate(),
       });
     }
-    if (current && !courseFormTextChanged(current, next)) {
+    if (!courseFormTextChanged(current, next)) {
       return { ok: true, versioned: false, marked } as const;
     }
     await tx.insert(courseFormVersions).values({
       shopId: input.shopId,
       formId: form.id,
-      version: (current?.version ?? 0) + 1,
+      version: current.version + 1,
       title: next.title,
       body: next.body,
       createdByPersonId: input.actorPersonId,

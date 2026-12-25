@@ -10,21 +10,13 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { WHO_WANTS_IN_ID } from "@/lib/trips/trip-clock";
-import {
-  BulkOffer,
-  type BulkOfferBatch,
-  type BulkOfferResultCopy,
-  OfferSeatsReveal,
-} from "./BulkOffer";
+import { BulkOffer, type BulkOfferBatch, OfferSeatsReveal } from "./BulkOffer";
 import { CopyLinkButton } from "./CopyLinkButton";
-import {
-  type OfferDiscountCopy,
-  OfferDiscountDisclosure,
-  OfferDiscountProvider,
-  OfferDiscountRider,
-} from "./OfferDiscount";
+import { OfferDiscountDisclosure } from "./OfferDiscountDisclosure";
+import { OfferDiscountProvider, OfferDiscountRider } from "./OfferDiscountProvider";
 import { OfferSeat } from "./OfferSeat";
-import { offeredAgoText, offerSeatCopy } from "./offer-seat-copy";
+import { OFFER_SEATS_ID } from "./offer-seats-id";
+import { offeredAgoText } from "./offered-ago-text";
 import { INLINE_SUMMARY, QUIET_ACTION } from "./trip-ink";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
 
@@ -38,9 +30,6 @@ export type WhoWantsInGroup = {
   more?: WhoWantsInRow[];
 };
 
-/** Where the page's "Offer seats" lands: the batch's own disclosure. */
-export const OFFER_SEATS_ID = "offer-seats";
-
 const ROW_CLASS = "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6";
 const ROW_LINK = QUIET_ACTION;
 
@@ -49,7 +38,6 @@ const ROW_LINK = QUIET_ACTION;
  * card. An interest reserves nothing and is never ranked by fit (ADR
  * 20260813-wait-list-is-a-lead-list): each group keeps the order people asked in.
  */
-// length-ok: over the limit when the rule was set
 export function FillSeatsCard({
   heading,
   groups,
@@ -72,9 +60,10 @@ export function FillSeatsCard({
   /**
    * "Offer seats": the batch the page's primary opens (`#offer-seats`), named before it is sent.
    */
-  bulk?: { batch: BulkOfferBatch; result: BulkOfferResultCopy; locale: string } | null;
+  bulk?: { batch: BulkOfferBatch; locale: string } | null;
   canOffer: boolean;
-  discount: OfferDiscountCopy | null;
+  /** The shop's currency, for a role that may discount; null offers no discount. */
+  discount: { currencySymbol: string } | null;
   /** "Add a guest yourself": where its Add goes; null when the trip takes nobody. */
   addHref: string | null;
   /** The add form itself, once asked for (`?add=1`). */
@@ -91,7 +80,6 @@ export function FillSeatsCard({
   const shown = groups.filter((group) => group.rows.length + (group.more?.length ?? 0) > 0);
   const labelled = shown.length > 1;
   const now = nowDate();
-  const copy = offerSeatCopy(t);
   const renderRow = (row: WhoWantsInRow) => (
     <li key={row.interestId} className={ROW_CLASS}>
       <PersonAvatar name={row.name} photoPath={null} size="sm" />
@@ -128,7 +116,6 @@ export function FillSeatsCard({
           tripTitle={trip.title}
           tripWhen={trip.when}
           label={t("trips.whoWantsIn.offer")}
-          copy={copy}
           discountFields={discount ? <OfferDiscountRider key="discount" /> : null}
           quiet
         />
@@ -139,37 +126,13 @@ export function FillSeatsCard({
   // The add row, last among the ways to fill a seat; first once its form is
   // open, so the form opens right under the guests it adds to.
   const addLine = addLabel ?? t("trips.clock.filling.addYourself");
-  const addRow = addHref ? (
-    <li>
-      <div className={ROW_CLASS}>
-        {addForm ? (
-          <span className="font-semibold">{addLine}</span>
-        ) : (
-          <Link href={addHref} scroll={false} className={ROW_LINK}>
-            {addLine}
-          </Link>
-        )}
-      </div>
-      {addForm}
-    </li>
-  ) : null;
+  const addRow = addHref ? <AddRow line={addLine} href={addHref} form={addForm} /> : null;
 
   // Past guests are invited only by a role that may act on the wait list.
   const past = pastGuests && canOffer ? pastGuests : null;
   const discountToggle =
-    canOffer && discount && shown.length > 0 ? <OfferDiscountDisclosure copy={discount} /> : null;
+    canOffer && discount && shown.length > 0 ? <OfferDiscountDisclosure {...discount} /> : null;
   const hasBatch = Boolean(bulk && bulk.batch.interests.length > 0);
-  const linkRow = (
-    <>
-      <span className="min-w-0 flex-1">{t("trips.clock.filling.bookingLink")}</span>
-      <CopyLinkButton
-        path={publicTripPath(trip.shopSlug, trip.id)}
-        label={t("trips.detail.copyBookingLink")}
-        copiedLabel={t("words.did.copied")}
-        failedLabel={t("trips.detail.linkCopyFailed")}
-      />
-    </>
-  );
 
   return (
     <section
@@ -189,14 +152,12 @@ export function FillSeatsCard({
           <OfferSeatsReveal id={OFFER_SEATS_ID}>
             <BulkOffer
               batch={bulk.batch}
-              result={bulk.result}
               locale={bulk.locale}
               tripId={trip.id}
               bookingPath={publicTripPath(trip.shopSlug, trip.id)}
               shopName={trip.shopName}
               tripTitle={trip.title}
               tripWhen={trip.when}
-              copy={copy}
               discount={hasBatch ? discountToggle : null}
               discountFields={discount ? <OfferDiscountRider key="discount" /> : null}
             />
@@ -206,53 +167,116 @@ export function FillSeatsCard({
         <ul className="divide-y divide-border">
           {addForm ? addRow : null}
           {shown.map((group) => (
-            <li key={group.id}>
-              {labelled ? (
-                <GroupLabel as="h3" className="px-4 pt-3 sm:px-6">
-                  {group.heading}
-                </GroupLabel>
-              ) : null}
-              <ul className="divide-y divide-border">{group.rows.map(renderRow)}</ul>
-              {group.more && group.more.length > 0 ? (
-                <details className="group/more">
-                  <summary
-                    className={`${INLINE_SUMMARY} mx-4 text-sm text-muted sm:mx-6 group-open/more:hidden`}
-                  >
-                    <SummaryCaret className="group-open/more:rotate-90" />
-                    {t("trips.whoWantsIn.showMore", { count: group.more.length })}
-                  </summary>
-                  <ul className="divide-y divide-border">{group.more.map(renderRow)}</ul>
-                </details>
-              ) : null}
-            </li>
+            <WaitListGroup
+              key={group.id}
+              group={group}
+              labelled={labelled}
+              renderRow={renderRow}
+              t={t}
+            />
           ))}
           {carry ? <li className="px-4 pb-4 sm:px-6">{carry}</li> : null}
-          {past ? (
-            <li>
-              <AutoOpenDetails openOnHash="invite-suggestions" className="group/share">
-                <summary
-                  className={`${ROW_CLASS} cursor-pointer list-none flex-nowrap items-start [&::-webkit-details-marker]:hidden`}
-                >
-                  <SummaryCaret className="group-open/share:rotate-90" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-primary">
-                      {t("trips.clock.filling.share")}
-                    </span>
-                    <span className="block text-sm text-muted">
-                      {t("trips.clock.filling.shareLine", { count: past.count })}
-                    </span>
-                  </span>
-                </summary>
-                {bookingLink ? <div className={`${ROW_CLASS} pt-0`}>{linkRow}</div> : null}
-                <div className="border-t border-border">{past.list}</div>
-              </AutoOpenDetails>
-            </li>
-          ) : bookingLink ? (
-            <li className={ROW_CLASS}>{linkRow}</li>
+          {past || bookingLink ? (
+            <ShareRow past={past} bookingLink={bookingLink} trip={trip} t={t} />
           ) : null}
           {addForm ? null : addRow}
         </ul>
       </OfferDiscountProvider>
     </section>
+  );
+}
+
+function WaitListGroup({
+  group,
+  labelled,
+  renderRow,
+  t,
+}: {
+  group: WhoWantsInGroup;
+  labelled: boolean;
+  renderRow: (row: WhoWantsInRow) => ReactNode;
+  t: StaffTranslator;
+}) {
+  return (
+    <li>
+      {labelled ? (
+        <GroupLabel as="h3" className="px-4 pt-3 sm:px-6">
+          {group.heading}
+        </GroupLabel>
+      ) : null}
+      <ul className="divide-y divide-border">{group.rows.map(renderRow)}</ul>
+      {group.more && group.more.length > 0 ? (
+        <details className="group/more">
+          <summary
+            className={`${INLINE_SUMMARY} mx-4 text-sm text-muted sm:mx-6 group-open/more:hidden`}
+          >
+            <SummaryCaret className="group-open/more:rotate-90" />
+            {t("trips.whoWantsIn.showMore", { count: group.more.length })}
+          </summary>
+          <ul className="divide-y divide-border">{group.more.map(renderRow)}</ul>
+        </details>
+      ) : null}
+    </li>
+  );
+}
+
+function AddRow({ line, href, form }: { line: string; href: string; form: ReactNode }) {
+  return (
+    <li>
+      <div className={ROW_CLASS}>
+        {form ? (
+          <span className="font-semibold">{line}</span>
+        ) : (
+          <Link href={href} scroll={false} className={ROW_LINK}>
+            {line}
+          </Link>
+        )}
+      </div>
+      {form}
+    </li>
+  );
+}
+
+function ShareRow({
+  past,
+  bookingLink,
+  trip,
+  t,
+}: {
+  past: { count: number; list: ReactNode } | null;
+  bookingLink: boolean;
+  trip: { id: string; shopSlug: string };
+  t: StaffTranslator;
+}) {
+  const linkRow = (
+    <>
+      <span className="min-w-0 flex-1">{t("trips.clock.filling.bookingLink")}</span>
+      <CopyLinkButton
+        path={publicTripPath(trip.shopSlug, trip.id)}
+        label={t("trips.detail.copyBookingLink")}
+        copiedLabel={t("words.did.copied")}
+        failedLabel={t("trips.detail.linkCopyFailed")}
+      />
+    </>
+  );
+  if (!past) return <li className={ROW_CLASS}>{linkRow}</li>;
+  return (
+    <li>
+      <AutoOpenDetails openOnHash="invite-suggestions" className="group/share">
+        <summary
+          className={`${ROW_CLASS} cursor-pointer list-none flex-nowrap items-start [&::-webkit-details-marker]:hidden`}
+        >
+          <SummaryCaret className="group-open/share:rotate-90" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-primary">{t("trips.clock.filling.share")}</span>
+            <span className="block text-sm text-muted">
+              {t("trips.clock.filling.shareLine", { count: past.count })}
+            </span>
+          </span>
+        </summary>
+        {bookingLink ? <div className={`${ROW_CLASS} pt-0`}>{linkRow}</div> : null}
+        <div className="border-t border-border">{past.list}</div>
+      </AutoOpenDetails>
+    </li>
   );
 }

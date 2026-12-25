@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useRef } from "react";
+import { useLandedFragment } from "@/components/use-landed-fragment";
 import { useOpenFloor } from "@/components/use-open-floor";
 
 /**
@@ -48,20 +49,12 @@ export function AboutRowDetails({
   const [isOpen, setIsOpen] = useOpenFloor(open);
   const ref = useRef<HTMLDetailsElement>(null);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const openOnHash = () => {
-      const target = window.location.hash
-        ? document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
-        : null;
-      if (!target || !ref.current?.contains(target)) return;
-      setIsOpen(true);
-      target.scrollIntoView({ block: "start" });
-    };
-    openOnHash();
-    window.addEventListener("hashchange", openOnHash);
-    return () => window.removeEventListener("hashchange", openOnHash);
-  }, [setIsOpen]);
+  useLandedFragment((fragment) => {
+    const target = document.getElementById(fragment);
+    if (!target || !ref.current?.contains(target)) return;
+    setIsOpen(true);
+    target.scrollIntoView({ block: "start" });
+  });
 
   return (
     <details

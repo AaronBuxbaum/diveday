@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { emailSchema } from "@/lib/people/person-fields";
 import { MAX_COURSE_DIVES } from "@/lib/trips/trip-dive-limits";
-import { emailAddressSchema, localeSchema, tripTitleSchema } from "./kind-fields";
+import { localeSchema, tripTitleSchema } from "./kind-fields";
 
 /**
  * A roll call still open after the boat should be home (`sendStaleRollCallAlerts`): staff safety mail
@@ -12,7 +13,7 @@ export const rollCallStaleSchema = z.object({
   shopId: z.uuid(),
   personId: z.uuid(),
   tripId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -38,7 +39,7 @@ export const howItWentSchema = z.object({
   shopId: z.uuid(),
   personId: z.uuid(),
   tripId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -62,7 +63,7 @@ export const incidentMissingDiverSchema = z.object({
   personId: z.uuid(),
   tripId: z.uuid(),
   incidentReportId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -82,7 +83,7 @@ export const incidentMissingDiverFoundSchema = z.object({
   personId: z.uuid(),
   tripId: z.uuid(),
   incidentReportId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -104,7 +105,7 @@ export const rollCallStaleShoreSchema = z.object({
   kind: z.literal("roll_call_stale_shore"),
   shopId: z.uuid(),
   tripId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   /** The shop's own phone, when it has one on file: who to call first. */
@@ -125,7 +126,7 @@ export const shoreAlertStoppedSchema = z.object({
   kind: z.literal("shore_alert_stopped"),
   shopId: z.uuid(),
   personId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),

@@ -36,10 +36,10 @@ export function fill(
  * for every other category. Use ICU messages when more forms are needed.
  * When omitted, `locale` defaults to the runtime's locale.
  */
-export function pluralForm(
+export function pluralForm<Form extends string>(
   count: number,
-  forms: { one: string; other: string },
+  forms: { one: Form; other: Form },
   locale?: string,
-): string {
+): Form {
   return cachedPluralRules(locale).select(count) === "one" ? forms.one : forms.other;
 }

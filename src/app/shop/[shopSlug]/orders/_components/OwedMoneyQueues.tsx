@@ -369,6 +369,20 @@ export function UnattributedRefundsQueue({
                   </SubmitButton>
                 </form>
               ))}
+              {held.cameBackCents > 0 ? (
+                <form action={matchStripeRefundAction}>
+                  <input type="hidden" name="intentId" value={held.intentId} />
+                  <input type="hidden" name="failedRefund" value="yes" />
+                  <SubmitButton
+                    pendingLabel={t("orders.index.unattributedRefunds.matching")}
+                    className={buttonClass({ variant: "secondary" })}
+                  >
+                    {t("orders.index.unattributedRefunds.failedRefund", {
+                      amount: formatMoneyCents(held.cameBackCents, held.currency, locale),
+                    })}
+                  </SubmitButton>
+                </form>
+              ) : null}
             </div>
           </li>
         ))}

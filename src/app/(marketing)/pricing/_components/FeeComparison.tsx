@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
+import { FEE_TOTAL_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import {
   COMPARED_SYSTEMS,
   type ComparedSystem,
@@ -206,11 +206,7 @@ function FeeTable({
                 key={system}
                 className={`px-2 py-4 sm:px-3 ${system === "diveday" ? "rounded-b-panel bg-surface" : ""}`}
               >
-                <span
-                  // diveday:allow-type-ramp: smaller on a phone, where a third of the width holds "$1,941.90"
-                  className="block text-lg font-semibold tracking-tight tabular-nums sm:text-3xl"
-                  aria-live="polite"
-                >
+                <span className={`block ${FEE_TOTAL_CLASS}`} aria-live="polite">
                   {money(row.totalCents)}
                 </span>
                 {received > 0 ? (

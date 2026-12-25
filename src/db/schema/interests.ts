@@ -21,6 +21,7 @@ import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { currencyCode } from "./currency";
 import { deals } from "./deals";
+import { contactAddressCheck, emailCheck } from "./email-check";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -165,6 +166,7 @@ export const interests = pgTable(
             or ${table.availableFrom} <= ${table.availableUntil}))
       )`,
     ),
+    emailCheck("interests_email_canonical", table.email),
     check(
       "interests_has_a_person",
       sql`${table.scope} = 'date' or ${table.personId} is not null or ${table.parentInterestId} is not null`,
@@ -308,6 +310,7 @@ export const interestReplies = pgTable(
       columns: [table.shopId, table.interestId],
       foreignColumns: [interests.shopId, interests.id],
     }).onDelete("cascade"),
+    contactAddressCheck("interest_replies_to_address_canonical", table.toAddress),
     check(
       "interest_replies_body_bounded",
       sql`${table.body} is null or (length(btrim(${table.body})) > 0 and length(${table.body}) <= ${sql.raw(String(INTEREST_REPLY_MAX))})`,

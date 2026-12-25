@@ -25,6 +25,7 @@ import {
   recipientLocale,
   smsRecipient,
 } from "@/lib/messages/notifications";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import {
   canTextNumber,
@@ -112,7 +113,6 @@ async function deliverCourseFormsLink(
         completionUrl: url,
         providers: options.textProviders,
         courseForms: true,
-        signal: notificationProviderSignal(),
       })
     ).delivery;
   } else if (!ctx.person.email) {
@@ -214,11 +214,9 @@ async function deliverThreadLink(
       locale,
       completionUrl: url,
       providers: options.textProviders,
-      signal: notificationProviderSignal(),
     });
     return record(texted.delivery, texted.providerMessageId);
   }
-  if (!email) return record("no_email");
   const mailed = await sendAndRecordNotification(
     tx,
     {
@@ -226,7 +224,7 @@ async function deliverThreadLink(
       waiverRecordId: input.waiverRecordId,
       bookingId: input.bookingId,
       shopId,
-      to: email,
+      to: mustExist(email, "an address to mail the release to"),
       locale,
       diverName: ctx.person.fullName,
       shopName: ctx.shop.name,
@@ -282,36 +280,38 @@ export async function issueAndDeliverWaiver(
       expectedPhone: observed.person.phone,
     },
     async (tx) => {
-      const [ctx] = await tx
-        .select({
-          person: bookingRecipient(peopleWithRemoved),
-          trip: tripsWithDeleted,
-          shop: shops,
-          seat: {
-            contactTypedByLeadAt: bookings.contactTypedByLeadAt,
-            claimedAt: bookings.claimedAt,
-            partyLeadBookingId: bookings.partyLeadBookingId,
-          },
-        })
-        .from(bookings)
-        .innerJoin(
-          includingRemoved(peopleWithRemoved),
-          and(
-            eq(peopleWithRemoved.id, bookings.personId),
-            eq(peopleWithRemoved.shopId, bookings.shopId),
-          ),
-        )
-        .innerJoin(
-          includingDeleted(tripsWithDeleted),
-          and(
-            eq(tripsWithDeleted.id, bookings.tripId),
-            eq(tripsWithDeleted.shopId, bookings.shopId),
-          ),
-        )
-        .innerJoin(shops, eq(shops.id, bookings.shopId))
-        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
-        .limit(1);
-      if (!ctx) return null;
+      const ctx = firstRow(
+        await tx
+          .select({
+            person: bookingRecipient(peopleWithRemoved),
+            trip: tripsWithDeleted,
+            shop: shops,
+            seat: {
+              contactTypedByLeadAt: bookings.contactTypedByLeadAt,
+              claimedAt: bookings.claimedAt,
+              partyLeadBookingId: bookings.partyLeadBookingId,
+            },
+          })
+          .from(bookings)
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            and(
+              eq(peopleWithRemoved.id, bookings.personId),
+              eq(peopleWithRemoved.shopId, bookings.shopId),
+            ),
+          )
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
+          .innerJoin(shops, eq(shops.id, bookings.shopId))
+          .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
+          .limit(1),
+        "the row the send lock holds",
+      );
 
       const expectedPersonId = options.expectedPersonId ?? observed.person.id;
       const expectedTripId = options.expectedTripId ?? observed.trip.id;
@@ -386,6 +386,7 @@ export type WaiverLinkRescue =
  * caller, and a bare outcome code back. A dead URL can only trigger a delivery to its owner. A live release link
  * (`hasLivePersonWaiverRequest`) answers `current_link_live` and sends nothing.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function emailFreshWaiverLink(
   db: AppDb,
   token: string,

@@ -25,6 +25,7 @@ import {
   sendableOfflineRollCallEvents,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { failAfter } from "@/lib/platform/deadline";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
@@ -40,6 +41,14 @@ import {
   wipeOfflineMedicalAlerts,
   withManifestLock,
 } from "./storage";
+
+/** An expired copy kept only for unsynced evidence records nothing new (H-20260724-product-now-uses-explicit). */
+async function recordableManifest(tripId: string): Promise<OfflineManifestEnvelope> {
+  const envelope = await loadOfflineManifest(tripId);
+  if (!envelope) throw new OfflineManifestError("unavailable");
+  if (isOfflineManifestExpired(envelope.snapshot)) throw new OfflineManifestError("expired");
+  return envelope;
+}
 
 /**
  * Queue one roll-call result for a diver or crew member, the subject read once through
@@ -69,7 +78,7 @@ export async function appendOfflineRollCall(
     >,
 ): Promise<OfflineManifestEnvelope> {
   const capturedAt = nowDate().toISOString();
-  const occurredAt = input.occurredAt ?? capturedAt;
+  const { occurredAt = capturedAt, clientEventId = crypto.randomUUID() } = input;
   // A delayed entry is an audit instant, never causal observation.
   if (
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(occurredAt) ||
@@ -79,14 +88,8 @@ export async function appendOfflineRollCall(
   ) {
     throw new OfflineManifestError("not_allowed");
   }
-  const eventIdentity = input.clientEventId ?? crypto.randomUUID(); // mutation-ok: a replayed tap keeps its id, and the button never sends an empty one
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    // An expired copy kept only for unsynced evidence records no new roll call (H-20260724-product-now-uses-explicit).
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     const subject = offlineRollCallSubject(input);
     if (!subject) throw new OfflineManifestError("not_allowed");
     if (
@@ -134,7 +137,7 @@ export async function appendOfflineRollCall(
             meetingDay: input.meetingDay ?? envelope.snapshot.rollCallMeetingDay ?? 0,
           }
         : {}),
-      clientEventId: eventIdentity,
+      clientEventId,
       snapshotId: input.snapshotId ?? envelope.snapshot.snapshotId,
       snapshotSavedAt: input.snapshotSavedAt ?? envelope.snapshot.savedAt,
       erasureEpochToken: input.snapshotId
@@ -184,11 +187,7 @@ export async function appendOfflineChecklistCheck(
   >,
 ): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     if (!canRecordOfflineChecklistCheck(envelope.snapshot, input.checklistItemId)) {
       throw new OfflineManifestError("not_allowed");
     }
@@ -216,11 +215,7 @@ export async function appendOfflineArrival(
   input: Pick<OfflineArrivalEvent, "bookingId" | "status" | "retractsClientEventId">,
 ): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
-    const envelope = await loadOfflineManifest(tripId);
-    if (!envelope) throw new OfflineManifestError("unavailable");
-    if (isOfflineManifestExpired(envelope.snapshot)) {
-      throw new OfflineManifestError("expired");
-    }
+    const envelope = await recordableManifest(tripId);
     if (!canRecordOfflineArrival(envelope.snapshot, input.bookingId)) {
       throw new OfflineManifestError("not_allowed");
     }
@@ -246,9 +241,8 @@ export const SYNC_TIMEOUT_MS = 10_000;
 
 const SETTLED_STATUSES = ["applied", "duplicate", "rejected"] as const;
 
-function syncResponse(body: unknown): OfflineSyncResponse | null {
+export function syncResponse(body: unknown): OfflineSyncResponse | null {
   const results = fieldOf(body, "results");
-  // mutation-ok: reading results that are no list throws, and a throw is sync_unreachable too
   if (!Array.isArray(results)) return null;
   return {
     results: results.flatMap(syncResult),
@@ -259,7 +253,6 @@ function syncResponse(body: unknown): OfflineSyncResponse | null {
 
 function syncResult(result: unknown): OfflineSyncResult[] {
   const clientEventId = fieldOf(result, "clientEventId");
-  // mutation-ok: an answer with no id matches no queued tap, kept or dropped
   if (typeof clientEventId !== "string") return [];
   const status = fieldOf(result, "status");
   const storedOccurredAt = fieldOf(result, "storedOccurredAt");
@@ -287,29 +280,15 @@ function syncResult(result: unknown): OfflineSyncResult[] {
  * `sync_paused` and `sign_in_required`; all leave events pending with their ids. An abandoned request may
  * still land, which is safe because the server dedupes on `(shop_id, client_event_id)` under each writer's lock.
  */
-async function postPendingEvents(batch: {
-  expectedShopSlug?: string;
-  events: OfflineRollCallEvent[];
-  reviewEvents: OfflineRollCallEvent[];
-  checklistEvents: OfflineChecklistEvent[];
-  arrivalEvents: OfflineArrivalEvent[];
-  refreshTripId: string;
-}): Promise<OfflineSyncResponse> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    // effect-ok: over the limit when the rule was set
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new OfflineManifestError("sync_unreachable"));
-    }, SYNC_TIMEOUT_MS);
-  });
-  const roundTrip = (async () => {
+async function postPendingEvents(
+  batch: SyncBatch & { expectedShopSlug?: string; refreshTripId: string },
+): Promise<OfflineSyncResponse> {
+  const roundTrip = async (signal: AbortSignal) => {
     const response = await fetch("/api/offline-manifests/sync", {
       method: "POST",
       headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
       body: JSON.stringify({ ...batch, includeStoredInstants: true, includeCausalSnapshots: true }),
-      signal: controller.signal,
+      signal,
     });
     if (!response.ok) {
       // The staff session ended: say so rather than "no connection".
@@ -326,22 +305,16 @@ async function postPendingEvents(batch: {
     const answer = syncResponse(await response.json());
     if (!answer) throw new OfflineManifestError("sync_unreachable");
     return answer;
-  })();
+  };
   try {
-    // Raced as well as aborted: a fetch that ignores its signal cannot outlast the deadline.
-    return await Promise.race([roundTrip, deadline]);
+    return await failAfter(
+      SYNC_TIMEOUT_MS,
+      () => new OfflineManifestError("sync_unreachable"),
+      roundTrip,
+    );
   } catch (error) {
-    if (
-      error instanceof OfflineManifestError &&
-      (error.code === "shop_changed" ||
-        error.code === "sync_paused" ||
-        error.code === "sign_in_required")
-    )
-      throw error;
+    if (error instanceof OfflineManifestError) throw error;
     throw new OfflineManifestError("sync_unreachable");
-  } finally {
-    clearTimeout(timer);
-    void roundTrip.catch(() => undefined);
   }
 }
 
@@ -378,56 +351,47 @@ async function discardSyncReceiptNotes(
   });
 }
 
-// length-ok: over the limit when the rule was set
-export async function syncOfflineManifest(
-  tripId: string,
-  expectedShopSlug?: string,
-  requestTenantRound?: number | null,
-  options: { refreshWhenQuiet?: boolean } = {},
-): Promise<OfflineManifestEnvelope | null> {
-  const envelope = await loadOfflineManifest(tripId);
-  if (!envelope) return null;
-  const pending = sendableOfflineRollCallEvents(envelope.events);
-  const reviewEvents = heldOfflineRollCallNotes(envelope.events);
-  const pendingChecklist = envelope.checklistEvents.filter(
-    (event) => event.syncStatus === "pending" && !event.reviewRequired,
-  );
-  const pendingArrivals = envelope.arrivalEvents.filter((event) => event.syncStatus === "pending");
-  if ((!options.refreshWhenQuiet && offlineNetworkWorkCount(envelope) === 0) || !navigator.onLine)
-    return envelope;
-  const tenantRound = requestTenantRound ?? (await beginOfflineTenantVerificationRound());
-  const body = await postPendingEvents({
-    ...(expectedShopSlug ? { expectedShopSlug } : {}),
-    events: pending,
-    reviewEvents,
-    checklistEvents: pendingChecklist,
-    arrivalEvents: pendingArrivals,
-    refreshTripId: tripId,
-  });
-  await discardSyncReceiptNotes(
-    tripId,
-    envelope.snapshot.shop.slug,
-    tenantRound,
-    new Set(
-      [...pending, ...reviewEvents, ...pendingChecklist, ...pendingArrivals].map(
-        (event) => event.clientEventId,
-      ),
+type SyncBatch = {
+  events: OfflineRollCallEvent[];
+  reviewEvents: OfflineRollCallEvent[];
+  checklistEvents: OfflineChecklistEvent[];
+  arrivalEvents: OfflineArrivalEvent[];
+};
+
+function unsentBatch(envelope: OfflineManifestEnvelope): SyncBatch {
+  return {
+    events: sendableOfflineRollCallEvents(envelope.events),
+    reviewEvents: heldOfflineRollCallNotes(envelope.events),
+    checklistEvents: envelope.checklistEvents.filter(
+      (event) => event.syncStatus === "pending" && !event.reviewRequired,
     ),
-    body.results,
+    arrivalEvents: envelope.arrivalEvents.filter((event) => event.syncStatus === "pending"),
+  };
+}
+
+/** Both id kinds are `crypto.randomUUID()`, and the route returns one flat `results` list. */
+function batchIds(batch: SyncBatch): ReadonlySet<string> {
+  return new Set(
+    [...batch.events, ...batch.reviewEvents, ...batch.checklistEvents, ...batch.arrivalEvents].map(
+      (event) => event.clientEventId,
+    ),
   );
-  const refreshed = body.refreshedManifests;
+}
+
+/** The refreshed copy a sync answered with, refused unless it is this shop's, this trip's and newer. */
+function refreshedCopy(refreshed: unknown, tripId: string, held: OfflineManifestEnvelope) {
   const payload = offlineManifestPayloads(refreshed).find(
-    (item) => item.manifests[0]?.trip.id === tripId,
+    (item) => item.manifests[0].trip.id === tripId,
   );
   if (!refreshed || !payload) throw new OfflineManifestError("sync_unreachable");
   if (
-    offlineManifestShopSlug(refreshed) !== envelope.snapshot.shop.slug ||
-    payload.shop?.slug !== envelope.snapshot.shop.slug
+    offlineManifestShopSlug(refreshed) !== held.snapshot.shop.slug ||
+    payload.shop?.slug !== held.snapshot.shop.slug
   )
     throw new OfflineManifestError("shop_changed");
   if (!payload.snapshotId || !payload.manifests.every((item) => item.trip.id === tripId))
     throw new OfflineManifestError("sync_unreachable");
-  const beforeClaims = offlineSnapshotTokenClaims(envelope.snapshot.erasureEpochToken);
+  const beforeClaims = offlineSnapshotTokenClaims(held.snapshot.erasureEpochToken);
   const receivedClaims = offlineSnapshotTokenClaims(payload.erasureEpochToken);
   if (
     !receivedClaims ||
@@ -438,100 +402,145 @@ export async function syncOfflineManifest(
   ) {
     throw new OfflineManifestError("sync_unreachable");
   }
-  // Never settle success against an old frontier.
-  await wipeOfflineMedicalAlerts(
-    offlineManifestViewerPersonId(refreshed) ?? undefined,
-    tenantRound,
+  return payload;
+}
+
+type SyncAnswers = {
+  postedIds: ReadonlySet<string>;
+  byId: ReadonlyMap<string, OfflineSyncResult>;
+  revision: number | undefined;
+};
+
+function syncAnswers(
+  body: OfflineSyncResponse,
+  postedIds: ReadonlySet<string>,
+  tripId: string,
+): SyncAnswers {
+  const revision = fieldOf(body.snapshotRevisions, tripId);
+  return {
+    postedIds,
+    byId: new Map(
+      body.results
+        .filter((result) => postedIds.has(result.clientEventId))
+        .map((result) => [result.clientEventId, result]),
+    ),
+    revision:
+      typeof revision === "number" && Number.isSafeInteger(revision) && revision >= 0
+        ? revision
+        : undefined,
+  };
+}
+
+type QueuedStatement = {
+  clientEventId: string;
+  syncedAtRevision?: number;
+  reviewRequired?: boolean;
+  rejectionReason?: string;
+  syncStatus: "pending" | "applied" | "rejected";
+};
+
+const HELD_REASONS = {
+  rollCall: [
+    "booking_unavailable",
+    "trip_unavailable",
+    "crew_not_assigned",
+    "causal_dependency_unresolved",
+    "review_required",
+  ],
+  checklist: ["review_required"],
+  arrival: [],
+} as const satisfies Record<string, readonly string[]>;
+
+function settledBy<T extends QueuedStatement>(
+  answers: SyncAnswers,
+  queue: keyof typeof HELD_REASONS,
+  event: T,
+) {
+  const rollCall = queue === "rollCall";
+  if (event.syncStatus !== "pending") return event;
+  const result = answers.byId.get(event.clientEventId);
+  if (!result)
+    return rollCall && answers.postedIds.has(event.clientEventId)
+      ? { ...event, reviewRequired: true, rejectionReason: "unanswered_observation" }
+      : event;
+  if (result.status === "unrecognized")
+    return rollCall
+      ? { ...event, reviewRequired: true, rejectionReason: "unrecognized_observation" }
+      : event;
+  const review =
+    event.reviewRequired ||
+    (result.status === "rejected" && isOneOf(HELD_REASONS[queue], result.reason));
+  return {
+    ...event,
+    ...(result.noteDisposition ? { note: null } : {}),
+    syncStatus: review ? "pending" : result.status === "rejected" ? "rejected" : "applied",
+    ...(review ? { reviewRequired: true } : {}),
+    rejectionReason: event.reviewRequired ? event.rejectionReason : result.reason,
+    ...(!review && result.status !== "rejected" && result.storedOccurredAt
+      ? { storedOccurredAt: result.storedOccurredAt }
+      : {}),
+    ...(!review && result.status !== "rejected" && answers.revision !== undefined
+      ? { syncedAtRevision: answers.revision }
+      : {}),
+    ...(result.noteDisposition ? { noteDisposition: result.noteDisposition } : {}),
+  };
+}
+
+function settleRollCallEvents(events: OfflineRollCallEvent[], answers: SyncAnswers) {
+  const settled = events.map((event) => settledBy(answers, "rollCall", event));
+  const held = heldOfflineRollCallIds(settled);
+  return settled.map((event) =>
+    event.syncStatus === "pending" && held.has(event.clientEventId) && !event.reviewRequired
+      ? { ...event, reviewRequired: true, rejectionReason: "causal_dependency_unresolved" }
+      : event,
   );
+}
+
+export async function syncOfflineManifest(
+  tripId: string,
+  expectedShopSlug?: string,
+  requestTenantRound?: number | null,
+  options: { refreshWhenQuiet?: boolean } = {},
+): Promise<OfflineManifestEnvelope | null> {
+  const envelope = await loadOfflineManifest(tripId);
+  if (!envelope) return null;
+  const batch = unsentBatch(envelope);
+  if ((!options.refreshWhenQuiet && offlineNetworkWorkCount(envelope) === 0) || !navigator.onLine)
+    return envelope;
+  const tenantRound = requestTenantRound ?? (await beginOfflineTenantVerificationRound());
+  const body = await postPendingEvents({
+    ...(expectedShopSlug ? { expectedShopSlug } : {}),
+    ...batch,
+    refreshTripId: tripId,
+  });
+  const postedIds = batchIds(batch);
+  await discardSyncReceiptNotes(
+    tripId,
+    envelope.snapshot.shop.slug,
+    tenantRound,
+    postedIds,
+    body.results,
+  );
+  const refreshed = body.refreshedManifests;
+  const payload = refreshedCopy(refreshed, tripId, envelope);
+  // Never settle success against an old frontier.
+  await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(refreshed), tenantRound);
   await saveOfflineManifest(payload, {
     keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(refreshed, tripId),
     tenantRound,
   });
-  // Both id kinds are `crypto.randomUUID()`, and the route returns one flat `results` list.
-  const postedIds = new Set(
-    [...pending, ...reviewEvents, ...pendingChecklist, ...pendingArrivals].map(
-      (event) => event.clientEventId,
-    ),
-  );
-  const byId = new Map(
-    body.results
-      .filter((result) => postedIds.has(result.clientEventId))
-      .map((result) => [result.clientEventId, result]),
-  );
+  const answers = syncAnswers(body, postedIds, tripId);
   // Re-read and merge under the lock: writing back the pre-fetch envelope would discard a tap made meanwhile.
   return withManifestLock(tripId, async () => {
     const current = await loadOfflineManifest(tripId);
     if (!current) return null;
-    const revision = fieldOf(body.snapshotRevisions, tripId);
-    const syncedAtRevision =
-      typeof revision === "number" && Number.isSafeInteger(revision) && revision >= 0
-        ? revision
-        : undefined;
-    const applyResult = <
-      T extends {
-        clientEventId: string;
-        syncedAtRevision?: number;
-        reviewRequired?: boolean;
-        rejectionReason?: string;
-        syncStatus: "pending" | "applied" | "rejected";
-      },
-    >(
-      event: T,
-      rollCall = false,
-      checklist = false,
-    ) => {
-      if ((rollCall || checklist) && event.syncStatus !== "pending") return event;
-      const result = byId.get(event.clientEventId);
-      if (!result)
-        return rollCall && postedIds.has(event.clientEventId)
-          ? { ...event, reviewRequired: true, rejectionReason: "unanswered_observation" }
-          : event;
-      if (result.status === "unrecognized")
-        return rollCall
-          ? { ...event, reviewRequired: true, rejectionReason: "unrecognized_observation" }
-          : event;
-      const review =
-        (rollCall || checklist) &&
-        (event.reviewRequired ||
-          (result.status === "rejected" &&
-            [
-              ...(rollCall
-                ? [
-                    "booking_unavailable",
-                    "trip_unavailable",
-                    "crew_not_assigned",
-                    "causal_dependency_unresolved",
-                  ]
-                : []),
-              "review_required",
-            ].includes(result.reason ?? "")));
-      return {
-        ...event,
-        ...(result.noteDisposition ? { note: null } : {}),
-        syncStatus: review ? "pending" : result.status === "rejected" ? "rejected" : "applied",
-        ...(review ? { reviewRequired: true } : {}),
-        rejectionReason: event.reviewRequired ? event.rejectionReason : result.reason,
-        ...(!review && result.status !== "rejected" && result.storedOccurredAt
-          ? { storedOccurredAt: result.storedOccurredAt }
-          : {}),
-        // A replayed answer keeps the first revision.
-        ...(!review && result.status !== "rejected" && syncedAtRevision !== undefined
-          ? { syncedAtRevision: event.syncedAtRevision ?? syncedAtRevision }
-          : {}),
-        ...(result.noteDisposition ? { noteDisposition: result.noteDisposition } : {}),
-      };
-    };
-    current.events = current.events.map((event) => applyResult(event, true));
-    const held = heldOfflineRollCallIds(current.events);
-    current.events = current.events.map((event) =>
-      event.syncStatus === "pending" && held.has(event.clientEventId) && !event.reviewRequired
-        ? { ...event, reviewRequired: true, rejectionReason: "causal_dependency_unresolved" }
-        : event,
-    );
+    current.events = settleRollCallEvents(current.events, answers);
     current.checklistEvents = current.checklistEvents.map((event) =>
-      applyResult(event, false, true),
+      settledBy(answers, "checklist", event),
     );
-    current.arrivalEvents = current.arrivalEvents.map((event) => applyResult(event));
+    current.arrivalEvents = current.arrivalEvents.map((event) =>
+      settledBy(answers, "arrival", event),
+    );
     const persisted = await persistEnvelope(current, tenantRound, "sync");
     if (!persisted) throw new OfflineManifestError("round_superseded");
     return current;

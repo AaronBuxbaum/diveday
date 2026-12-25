@@ -272,3 +272,19 @@ describe("the sentence about a missing person", () => {
     expect(noteBox()).toBeNull();
   });
 });
+
+it.each([
+  [
+    "nothing recorded",
+    none,
+    ["bg-surface", "border-border-strong"],
+    ["bg-surface-sunken", "text-danger"],
+  ],
+  ["not boarded at the dock", ashore, ["bg-surface-sunken"], ["bg-surface", "text-danger"]],
+  ["not back aboard", missing, ["bg-danger-tint", "text-danger"], ["border-border-strong"]],
+] as const)("inks its button for %s", (_case, rowState, ink, never) => {
+  exception({ rowState });
+  const worn = markButton()?.className.split(" ") ?? [];
+  expect(worn).toEqual(expect.arrayContaining([...ink]));
+  expect(worn.filter((token) => never.some((other) => other === token))).toEqual([]);
+});
