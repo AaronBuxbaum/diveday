@@ -90,10 +90,6 @@ async function sessionsOfCheckouts(tx: AppTransaction, shopId: string, sources: 
   return new Map(checkouts.map((checkout) => [checkout.id, checkout.stripeSessionId]));
 }
 
-/**
- * How a seat whose money is owed back gets it: a plan to reverse its next Stripe charge, or why staff return it by hand.
- * A counter mark is owed a refund too, commonly with no recorded amount, so it is never dropped as "unpaid".
- */
 export async function sendBackToCard(
   tx: AppTransaction,
   payment: BookingPayment,

@@ -105,7 +105,7 @@ export async function refundBookingOnShopCancellation(
         return { proceed: false, outcome: { status: "already_refunded" } };
       }
       if (!isCapturedPaymentStatus(payment?.status)) {
-        const status = (await spentPackageDive(tx, input)) ? "dive_returned" : "unpaid";
+        const status = (await everSpentPackageDive(tx, input)) ? "dive_returned" : "unpaid";
         return { proceed: false, outcome: { status } };
       }
 
@@ -147,12 +147,11 @@ export async function queueBookingRefundOnShopCancellation(
     if (isCapturedPaymentStatus(payment?.status)) {
       return { status: payment.provider === "dive_package" ? "dive_returned" : "queued" };
     }
-    return { status: (await spentPackageDive(tx, input)) ? "dive_returned" : "unpaid" };
+    return { status: (await everSpentPackageDive(tx, input)) ? "dive_returned" : "unpaid" };
   });
 }
 
-/** Whether a package dive ever paid this seat, including one already given back. */
-async function spentPackageDive(
+async function everSpentPackageDive(
   tx: AppTransaction,
   seat: { shopId: string; bookingId: string },
 ): Promise<boolean> {
