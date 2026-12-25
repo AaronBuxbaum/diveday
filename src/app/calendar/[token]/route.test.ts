@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { userAccounts } from "@/db/schema";
 import { issueCalendarFeed } from "@/features/crew-and-boats/calendar-sync";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
@@ -11,8 +12,8 @@ import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
 
-const poll = (token: string) =>
-  GET(new Request(`https://dive.day/calendar/${token}`), { params: Promise.resolve({ token }) });
+const poll = (token: string, host = "dive.day") =>
+  GET(new Request(`https://${host}/calendar/${token}`), { params: Promise.resolve({ token }) });
 
 async function ownerFeed() {
   const { personId } = await signInAs("owner");
@@ -36,6 +37,13 @@ describe("GET /calendar/[token]", () => {
     expect(checkRateLimit.mock.calls).toEqual([
       [rateLimitKey("calendar-feed", token), RATE_LIMITS.calendarFeed],
     ]);
+  });
+
+  it("links each departure at DiveDay's own address, whatever address the poll came to", async () => {
+    const { token } = await ownerFeed();
+    const file = (await (await poll(token, "elsewhere.invalid")).text()).replaceAll("\r\n ", "");
+    expect(file).toContain(`URL:${publicAppUrl()}/shop/${ctx.shop.slug}/trips/`);
+    expect(file).not.toContain("elsewhere.invalid");
   });
 
   it("answers one 404 for a made-up token and for a staffer whose account ended", async () => {
