@@ -126,7 +126,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   rounding; a redemption counts once per paid checkout; a last-minute promo's `max_redemptions` is
   capped at the open seats.
 - **Export and import**: every table states its export in `src/db/schema/facts/` (`file`, `foldedInto` or
-  `excluded`), every exported column is exported or excluded (the coverage test); access is re-checked against the database on each request; an imported card
+  `excluded`), and a column left out of an exported table says why there in `exportWithout`; access is re-checked against the database on each request; an imported card
   lands verified and flagged, and a number another diver holds is reported, never reassigned; an
   imported waiver never overrides a live medical hold; imported prior visits write inert,
   deduplicated history and never an operational table.

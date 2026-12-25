@@ -83,6 +83,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*` (`check:db-mocks`); a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
+- **Every table says in `src/db/schema/facts/` what an erasure does with it** (`erasure`: `swept`, `kept` or `outside`, the last two with a reason).
 - **A column that references `people` gets one entry in its table's `people` facts (`src/db/schema/facts/`)**: its kind, what a
   merge does with it, what an erasure does (`erase`; an `actor` defaults to `keep`), and whether a
   diver's own export reads it as theirs by person id (`export`: `own` or `withheld` with a reason;

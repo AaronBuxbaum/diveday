@@ -22,11 +22,12 @@ function personColumnsOf(table: PgTable): string[] {
 }
 
 describe("table facts", () => {
-  it("answer retention and export for exactly the schema's tables", () => {
+  it("answer retention, export and erasure for exactly the schema's tables", () => {
     const answered = Object.entries(TABLE_FACTS).map(([key, facts]) => {
       const table = schemaTableOf(key);
       expect(facts.retention, `${key} retention`).toBeTruthy();
       expect(facts.export, `${key} export`).toBeTruthy();
+      expect(facts.erasure, `${key} erasure`).toBeTruthy();
       if (typeof facts.retention === "object" && "unbounded" in facts.retention)
         expect(facts.retention.unbounded.length, `${key} says why it is kept`).toBeGreaterThan(40);
       return table ? getTableName(table) : key;
@@ -46,6 +47,7 @@ describe("table facts", () => {
   it("do not compile for a person column with no fate, or a fate that says too little", () => {
     const moods = pgTable("moods", {
       id: uuid("id").primaryKey(),
+      shopId: uuid("shop_id"),
       personId: uuid("person_id"),
       notedByPersonId: uuid("noted_by_person_id"),
       checkedBy: uuid("checked_by"),
@@ -57,7 +59,11 @@ describe("table facts", () => {
 
     expectTypeOf<keyof People>().toEqualTypeOf<"personId" | "notedByPersonId" | "checkedBy">();
     expectTypeOf<Omit<People, "notedByPersonId">>().not.toExtend<People>();
-    expectTypeOf<{ retention: "window"; export: "file" }>().not.toExtend<Stated>();
+    expectTypeOf<Omit<Stated, "people">>().not.toExtend<Stated>();
+    expectTypeOf<Omit<Stated, "erasure">>().not.toExtend<Stated>();
+    expectTypeOf<
+      keyof NonNullable<Extract<Stated, { export: "file" }>["exportWithout"]>
+    >().toEqualTypeOf<"id" | "personId" | "notedByPersonId" | "checkedBy">();
     expectTypeOf<{ kind: "actor"; merge: "leave"; why: string }>().toExtend<Actor>();
     expectTypeOf<{ kind: "actor"; merge: "leave" }>().not.toExtend<Actor>();
     expectTypeOf<{ kind: "actor"; merge: "move" }>().not.toExtend<Actor>();

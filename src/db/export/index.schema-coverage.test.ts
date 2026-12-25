@@ -1,11 +1,7 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTablesWhere } from "@/test/schema-tables";
-import {
-  EXCLUDED_COLUMNS,
-  SHOP_SCOPED,
-} from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
+import { columnsLeftOutOfExport, schemaTablesWhere } from "@/test/schema-tables";
 import { loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext();
@@ -28,15 +24,29 @@ describe("schema coverage", () => {
     // ride in a rollup (contacts.csv) rather than their own table's CSV.
     const exportedColumns = new Set(input.tables.flatMap((table) => table.header));
 
+    const leftOut = columnsLeftOutOfExport();
     const undecided: Record<string, string[]> = {};
     for (const [name, table] of schemaTablesWhere((facts) => facts.export === "file")) {
       const missing = Object.values(getTableColumns(table))
         .map((column) => column.name)
         .filter((column) => !exportedColumns.has(column))
-        .filter((column) => column !== SHOP_SCOPED)
-        .filter((column) => !(EXCLUDED_COLUMNS[name] ?? []).includes(column));
+        .filter((column) => column !== "shop_id")
+        .filter((column) => !leftOut.get(name)?.has(column));
       if (missing.length > 0) undecided[name] = missing;
     }
     expect(undecided).toEqual({});
+  });
+
+  it("leaves a column out of its table's own file when the facts say so", async () => {
+    const { db, shop } = ctx;
+    const input = await loadShopExportBundleInput(db, shop.id);
+    if (!input) throw new Error("seeded shop failed to load");
+    const headers = new Map(input.tables.map(({ file, header }) => [file, header]));
+    const shipped = [...columnsLeftOutOfExport()].flatMap(([table, columns]) =>
+      (headers.get(`${table}.csv`) ?? [])
+        .filter((column) => columns.has(column))
+        .map((column) => `${table}.${column}`),
+    );
+    expect(shipped).toEqual([]);
   });
 });

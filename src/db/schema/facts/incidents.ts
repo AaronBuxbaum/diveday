@@ -5,6 +5,18 @@ export const incidentsFacts = {
   incidentReports: {
     retention: "window",
     export: "file",
+    exportWithout: {
+      missingAlertLeaseUntil: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingAlertLeaseToken: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingAllClearClaimedAt: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingAllClearLeaseUntil: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingAllClearLeaseToken: "a send lease (H-20261016-missing-diver-report-alerts)",
+      missingSubjectRowId:
+        "the alert's subject by row id, which does not survive a re-import (H-20261016-missing-diver-report-alerts)",
+    },
+    erasure: {
+      kept: "the shop's liability record: the narrative is staff prose and is kept verbatim; the diver is unlinked through the seat and the erased name (ADR 20261012-incident-reports, H-20261013-incident-report-erasure)",
+    },
     people: {
       createdByPersonId: { kind: "actor", merge: "leave", why: "who started the incident report" },
       filedByPersonId: { kind: "actor", merge: "leave", why: "who filed the incident report" },
@@ -28,6 +40,7 @@ export const incidentsFacts = {
   incidentReportPeople: {
     retention: { outside: "cascades with its incident report, which has the window" },
     export: "file",
+    erasure: "swept",
     // Staff named in an incident report; divers are named by booking (ADR 20261012-incident-reports).
     people: {
       personId: {
@@ -45,6 +58,9 @@ export const incidentsFacts = {
   incidentReportAddenda: {
     retention: { outside: "cascades with its incident report, which has the window" },
     export: "file",
+    erasure: {
+      kept: "dated staff additions to a filed report; kept verbatim for the same reason as the report",
+    },
     people: {
       authorPersonId: { kind: "actor", merge: "leave", why: "who wrote the addendum" },
     },
@@ -52,6 +68,9 @@ export const incidentsFacts = {
   incidentAlertRecipients: {
     retention: { outside: "cascades with its incident report, which has the window" },
     export: { foldedInto: "incident_reports.csv: who the alarm reached and who was cleared" },
+    erasure: {
+      kept: "which owners the missing-diver alarm reached, by id and time; part of the same liability record, and it holds no name or address",
+    },
     people: {
       personId: {
         kind: "crew",

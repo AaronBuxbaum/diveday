@@ -8,6 +8,12 @@ export const tripCreditFacts = {
         "These entries are the promotional balance itself; pruning a grant, debit, or restoration changes spendable value. Requested erasure anonymizes the beneficiary, not the economic journal. ADR 20261116-promotional-trip-credit-ledger.",
     },
     export: "file",
+    exportWithout: {
+      seq: "a database-wide tiebreak whose gaps count other shops' rows",
+    },
+    erasure: {
+      kept: "Promotional value and its economic journal retain anonymous beneficiary ids; erasure removes personal data from the person record, never changes outstanding balances (ADR 20261116-promotional-trip-credit-ledger).",
+    },
     people: {
       personId: {
         kind: "subject",

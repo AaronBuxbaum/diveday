@@ -8,6 +8,7 @@ export const personRolesFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: { foldedInto: "people.csv and trip_assignments.csv `roles`" },
+    erasure: "swept",
     people: {
       personId: {
         kind: "subject",

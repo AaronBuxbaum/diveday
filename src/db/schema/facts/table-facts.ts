@@ -2,6 +2,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 
 type RetentionFate = "window" | { unbounded: string } | { outside: string };
 type ExportFate = "file" | { foldedInto: string } | { excluded: string };
+type ErasureFate = "swept" | { kept: string } | { outside: string };
 
 type Moved = { merge: "move"; singleton?: true };
 type Refused = { merge: "refuse"; withoutShop?: true };
@@ -46,7 +47,16 @@ type PeopleFacts<Columns extends PgTable["_"]["columns"]> = [PersonColumnKey<Col
   ? { people?: never }
   : { people: Record<PersonColumnKey<Columns>, PersonFate<keyof Columns & string>> };
 
-export type TableFacts = { retention: RetentionFate; export: ExportFate };
+type ExportFacts<Column extends string> =
+  | { export: "file"; exportWithout?: { [C in Exclude<Column, "shopId">]?: string } }
+  | { export: Exclude<ExportFate, "file">; exportWithout?: never };
+
+export type TableFacts = {
+  retention: RetentionFate;
+  export: ExportFate;
+  exportWithout?: Record<string, string>;
+  erasure: ErasureFate;
+};
 
 type TableKey<Schema> = {
   [K in keyof Schema]: Schema[K] extends PgTable ? K : never;
@@ -55,7 +65,9 @@ type TableKey<Schema> = {
 type TableAt<Schema, K extends keyof Schema> = Schema[K] extends PgTable ? Schema[K] : never;
 
 export type TableFactsOf<Schema> = {
-  [K in TableKey<Schema>]: TableFacts & PeopleFacts<TableAt<Schema, K>["_"]["columns"]>;
+  [K in TableKey<Schema>]: Pick<TableFacts, "retention" | "erasure"> &
+    ExportFacts<keyof TableAt<Schema, K>["_"]["columns"] & string> &
+    PeopleFacts<TableAt<Schema, K>["_"]["columns"]>;
 };
 
 export type TablesKept<
