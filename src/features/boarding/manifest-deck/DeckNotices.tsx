@@ -210,7 +210,7 @@ export function OfflineDeckDelivery({
 /** Said only when the device refused to keep the saved boats; unreadable storage says nothing. */
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refusal] = useState(storageRefusal);
-  const refused = useSyncExternalStore(refusal.subscribe, refusal.refused, () => false);
+  const refused = useSyncExternalStore(refusal.subscribe, refusal.refused, refusal.refused);
   return refused ? (
     <p className="mt-1 text-base text-muted">{t("manifest.deck.storageMayClear")}</p>
   ) : null;

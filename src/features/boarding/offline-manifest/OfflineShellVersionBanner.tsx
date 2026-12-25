@@ -22,24 +22,21 @@ function watchOfflineShell() {
         standing = "stale";
         onChange();
       });
-      const leave = () => {
-        left = true;
-      };
-      if (!("serviceWorker" in navigator)) return leave;
-      const { serviceWorker } = navigator;
+      const serviceWorker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+      const controlled = () => Boolean(serviceWorker?.controller);
       // The first worker taking control is an install, not an update.
-      let hadController = serviceWorker.controller !== null;
+      let hadController = controlled();
       const onControllerChange = () => {
         if (hadController) {
           standing = "updateReady";
           onChange();
         }
-        hadController = serviceWorker.controller !== null;
+        hadController = controlled();
       };
-      serviceWorker.addEventListener("controllerchange", onControllerChange);
+      serviceWorker?.addEventListener("controllerchange", onControllerChange);
       return () => {
-        leave();
-        serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        left = true;
+        serviceWorker?.removeEventListener("controllerchange", onControllerChange);
       };
     },
   };

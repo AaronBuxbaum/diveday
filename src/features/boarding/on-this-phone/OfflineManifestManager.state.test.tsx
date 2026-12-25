@@ -165,6 +165,7 @@ describe("the device card's chips", () => {
     state(saved((c) => c.events.push(rollCallEvent("applied"))));
     render(manager());
     expect(screen.queryByText(/pending/)).toBeNull();
+    expect(document.querySelector('summary [role="status"]:empty')).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

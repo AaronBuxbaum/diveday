@@ -144,6 +144,26 @@ it("keeps the reason a tap was refused", async () => {
   ]);
 });
 
+it.each([
+  ["applied", 7],
+  ["rejected", undefined],
+])("notes the shop's revision only on a tap it took: %s", async (status, syncedAtRevision) => {
+  const { clientEventId } = await queuedTap();
+  server.use(
+    http.post("/api/offline-manifests/sync", () =>
+      HttpResponse.json({
+        results: [{ clientEventId, status, reason: "stale_snapshot" }],
+        snapshotRevisions: { [tripId]: 7 },
+        refreshedManifests: refreshedCopy(),
+      }),
+    ),
+  );
+
+  const [event] = (await syncOfflineManifest(tripId))?.events ?? [];
+  expect(event?.syncStatus).toBe(status);
+  expect(event?.syncedAtRevision).toBe(syncedAtRevision);
+});
+
 it("keeps a refusal's reason only when it is text", async () => {
   const { clientEventId } = await queuedTap();
   answerWith({ clientEventId, status: "rejected", reason: { code: 5 } });

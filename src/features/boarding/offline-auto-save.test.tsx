@@ -508,11 +508,13 @@ describe("OfflineManifestAutoSave", () => {
       setOnline(true);
       installed(false);
       vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
-      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const first = deferred<Response>();
+      vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
       const { queryByText } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
       expect(queryByText(SAVING)).toBeNull();
+      first.resolve(upcomingResponse([]));
     });
   });
 });

@@ -92,6 +92,13 @@ it("says nothing about a shell of this build", async () => {
   expect(container).toBeEmptyDOMElement();
 });
 
+it("warns of an older shell, and leaves quietly, in a browser with no service worker", async () => {
+  vi.mocked(getActiveOfflineShellVersion).mockResolvedValue("v0-older");
+  const { unmount } = render(<OfflineShellVersionBanner t={t} />);
+  expect(await screen.findByText(copy.staleBanner)).toBeVisible();
+  expect(unmount).not.toThrow();
+});
+
 it("stops listening once the banner is gone", async () => {
   vi.mocked(getActiveOfflineShellVersion).mockResolvedValue("v0-older");
   const worker = lendServiceWorker({ scriptURL: "/manifest-sw.js?v=1" });
