@@ -10,13 +10,13 @@ import {
 import {
   IDLE_WAIVER_SEND_STATE,
   type WaiverSendChannel,
-  type WaiverSendCopy,
   type WaiverSendState,
   waiverLinkPath,
   waiverSendStateFromOutcome,
 } from "@/app/actions/waiver-send-types";
 import { copyToClipboard } from "@/components/Copyable";
 import { SendHold } from "@/components/SendHold";
+import { sendHoldCopy } from "@/components/send-hold-copy";
 import { Toast } from "@/components/Toast";
 import { type ButtonEdge, buttonClass } from "@/components/ui/button";
 import {
@@ -26,7 +26,8 @@ import {
   type WaiverDeliveryMarkName,
 } from "@/components/WaiverActionIcon";
 import type { WaiverChannelDeliveryState, WaiverChannelDeliveryStates } from "@/db/waivers/waivers";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /** The words on the three delivery buttons, resolved server-side. */
 export type WaiverDeliveryCopy = {
@@ -80,17 +81,19 @@ function stateWord(state: WaiverChannelDeliveryState, copy: WaiverDeliveryCopy):
  * The one-line toast for an outcome the buttons' own rings can't carry: a genuine send (names who
  * it reached), a double-tap that changed nothing, or a hard failure unrelated to any one channel.
  */
-function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | null {
-  if (state.sent.length > 0) return fill(copy.sent, { names: state.sent.join(", ") });
+function outcomeToast(state: WaiverSendState, t: StaffTranslator): string | null {
+  if (state.sent.length > 0) return t("shared.waiverSend.sent", { names: state.sent.join(", ") });
   if (state.alreadyDone.length > 0) {
-    return fill(state.alreadyDone.length === 1 ? copy.alreadyDoneOne : copy.alreadyDoneOther, {
+    return t("shared.waiverSend.alreadyDone", {
+      count: state.alreadyDone.length,
       names: state.alreadyDone.join(", "),
     });
   }
-  if (state.errors.length > 0) return fill(copy.errors, { names: state.errors.join(", ") });
+  if (state.errors.length > 0)
+    return t("shared.waiverSend.errors", { names: state.errors.join(", ") });
   // An email or text that went nowhere on purpose: no ring says it.
   if (state.links.some((link) => link.reason === "guardian_needed"))
-    return copy.reasonGuardianNeededRelease;
+    return t("shared.waiverSend.reasonGuardianNeededRelease");
   return null;
 }
 
@@ -176,7 +179,6 @@ export function WaiverDeliveryActions({
   hasPhone,
   channelStates,
   copy,
-  sendCopy,
   children,
 }: {
   personId: string;
@@ -189,7 +191,6 @@ export function WaiverDeliveryActions({
    */
   channelStates: WaiverChannelDeliveryStates;
   copy: WaiverDeliveryCopy;
-  sendCopy: WaiverSendCopy;
   /**
    * The paper attestation, which belongs *in* the row as a fourth peer but not
    * in the form (it posts a different action). Passed as a slot so the row and
@@ -202,6 +203,7 @@ export function WaiverDeliveryActions({
   // Email and text hold for eight seconds with Undo in the row (ADR 20260906-before-you-ask,
   // decision 2); "Copy link" is a copy, not a send, and the server releases it at once. The outcome
   // lands here in the shape the toast below has always read.
+  const t = useStaffTranslations();
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   const [tapped, setTapped] = useState<WaiverSendChannel | null>(null);
   // Bumped on every tap so a repeat of the same outcome still remounts the
@@ -223,7 +225,7 @@ export function WaiverDeliveryActions({
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (state.status !== "done") return;
-    const message = outcomeToast(state, sendCopy);
+    const message = outcomeToast(state, t);
     if (message) {
       setToast({ attempt, message });
       return;
@@ -246,12 +248,13 @@ export function WaiverDeliveryActions({
     const url = new URL(path, window.location.origin).toString();
     let alive = true;
     void copyToClipboard(url).then((ok) => {
-      if (alive) setToast({ attempt, message: ok ? sendCopy.copied : sendCopy.copyFailed });
+      if (alive)
+        setToast({ attempt, message: t(ok ? "words.did.copied" : "shared.waiverSend.copyFailed") });
     });
     return () => {
       alive = false;
     };
-  }, [state, sendCopy, attempt]);
+  }, [state, t, attempt]);
 
   return (
     <>
@@ -262,9 +265,9 @@ export function WaiverDeliveryActions({
           undo={undoHeldSendAction}
           release={releaseHeldSendAction}
           onOutcome={(outcome) =>
-            setState(waiverSendStateFromOutcome(outcome, sendCopy.unnamedDiver))
+            setState(waiverSendStateFromOutcome(outcome, t("shared.waiverSend.unnamedDiver")))
           }
-          copy={sendCopy.hold}
+          copy={sendHoldCopy(t)}
         >
           <input type="hidden" name="holdKind" value="waiver_send" />
           <input type="hidden" name="surface" value="diver" />
@@ -274,7 +277,7 @@ export function WaiverDeliveryActions({
               channel="email"
               icon="email"
               label={copy.email}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.email}
               stateLabel={stateWord(channelStates.email, copy)}
               tapped={tapped}
@@ -286,7 +289,7 @@ export function WaiverDeliveryActions({
               channel="sms"
               icon="text"
               label={copy.text}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.sms}
               stateLabel={stateWord(channelStates.sms, copy)}
               tapped={tapped}
@@ -300,13 +303,13 @@ export function WaiverDeliveryActions({
           {askGuardian ? (
             <div className="basis-full">
               <input type="hidden" name="guardianPresent" value="yes" />
-              <p role="status">{sendCopy.guardianCheck}</p>
+              <p role="status">{t("shared.waiverSend.guardianCheck")}</p>
               <div className="mt-2">
                 <ChannelButton
                   channel="link"
                   icon="link"
-                  label={sendCopy.guardianConfirm}
-                  pendingLabel={sendCopy.sending}
+                  label={t("shared.waiverSend.guardianConfirm")}
+                  pendingLabel={t("words.busy.sending")}
                   tapped={tapped}
                   onTap={tap}
                 />
@@ -317,7 +320,7 @@ export function WaiverDeliveryActions({
               channel="link"
               icon="link"
               label={copy.link}
-              pendingLabel={sendCopy.sending}
+              pendingLabel={t("words.busy.sending")}
               tapped={tapped}
               onTap={tap}
             />

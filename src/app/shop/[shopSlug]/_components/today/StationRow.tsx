@@ -1,4 +1,3 @@
-import { type WaiverSendCopy, waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckRow";
 import {
   OfferSeat,
@@ -9,6 +8,7 @@ import {
   offerSeatCopy,
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/offer-seat-copy";
 import { rowTone, type TodayAction } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
@@ -26,10 +26,19 @@ import { SpineRow } from "./SpineRow";
 import { rowLine } from "./spine-reading";
 import { WaiverSendControl } from "./WaiverSendControl";
 
+const SEND_WORDS = [
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "words.busy.sending",
+  "words.did.copied",
+  "trips.partyWaiverQueue.counter",
+] as const;
+
 export type RowControls = {
   shopSlug: string;
   shopName: string;
-  waiverCopy: WaiverSendCopy;
+  locale: string;
+  timeZone: string;
   resendCopy: ResendConfirmationCopy;
   offerCopy: OfferSeatCopy;
   paymentCopy: PaymentActionCopy;
@@ -43,12 +52,11 @@ export type RowControls = {
  * the controls are Client Components, so a translator never crosses the boundary.
  */
 export function rowControls(
-  base: Pick<RowControls, "shopSlug" | "shopName" | "readerPersonId" | "t">,
+  base: Pick<RowControls, "shopSlug" | "shopName" | "locale" | "timeZone" | "readerPersonId" | "t">,
 ): RowControls {
   const { t } = base;
   return {
     ...base,
-    waiverCopy: waiverSendCopy(t),
     resendCopy: {
       resending: t("today.resendConfirmation.resending"),
       confirmationResent: t("today.resendConfirmation.confirmationResent"),
@@ -134,12 +142,17 @@ export function StationRow({
     });
   }
   const control = action.waiver ? (
-    <WaiverSendControl
-      surface="today"
-      bookingIds={action.waiver.bookingIds}
-      label={action.actionLabel}
-      copy={controls.waiverCopy}
-    />
+    <StaffIntlProvider
+      locale={controls.locale}
+      timeZone={controls.timeZone}
+      namespaces={SEND_WORDS}
+    >
+      <WaiverSendControl
+        surface="today"
+        bookingIds={action.waiver.bookingIds}
+        label={action.actionLabel}
+      />
+    </StaffIntlProvider>
   ) : action.resend ? (
     <ResendConfirmationControl
       bookingIds={action.resend.bookingIds}

@@ -8,7 +8,7 @@ import { HeldAfterDiveCard, NoShowCard } from "./AfterDiveDoors";
 import { AfterState } from "./AfterState";
 import { readAfterTheDive } from "./after-dive-reads";
 import { readyAfterStateProps } from "./after-state-actions";
-import { OwnPhotoAndDays } from "./OwnPhoto";
+import { OwnPhotoAndDays } from "./OwnPhotoAndDays";
 
 /**
  * **After the dive, the same link** (ADR 20260827-the-divers-thread, decision

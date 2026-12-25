@@ -50,11 +50,13 @@ export default async function ThreadDoctorReferralPage({
     getDoctorReferral(db, state.record),
   ]);
   if (!shop || !referral) redirect(waiverPath);
-  const t = diverTranslator(await requestLocale(shop.defaultLocale));
+  const locale = await requestLocale(shop.defaultLocale);
+  const t = diverTranslator(locale);
   return (
     <DoctorReferralBody
       referral={referral}
       shop={shop}
+      locale={locale}
       t={t}
       backPath={waiverPath}
       revealAction={revealDoctorAnswersFromReady.bind(null, token)}

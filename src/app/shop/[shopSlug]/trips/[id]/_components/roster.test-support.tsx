@@ -231,6 +231,11 @@ export function renderRoster(options: RosterFixtureOptions) {
       timeZone="America/New_York"
       namespaces={[
         "trips.roster",
+        "shared.waiverSend",
+        "shared.sendHold.undo",
+        "words.busy.sending",
+        "words.did.copied",
+        "trips.partyWaiverQueue.counter",
         "words.dismiss",
         "shared.forgiving",
         "divers.certifications.agencyCheck.noAccess",

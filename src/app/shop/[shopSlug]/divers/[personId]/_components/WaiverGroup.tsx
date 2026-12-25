@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
 import { medicalClearanceCopy } from "@/components/medical-clearance-copy";
 import { FILE_ROW_INSET, WaiverStateRow } from "@/components/person/rows";
@@ -9,6 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
 import { smsRecipient } from "@/lib/messages/notifications";
@@ -44,6 +44,13 @@ import { WaiverDeliveryActions } from "./WaiverDeliveryActions";
  * own release is held still waits for a physician. Nothing is offered for a
  * diver already covered by a newer clean signature.
  */
+
+const SEND_WORDS = [
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "words.busy.sending",
+  "words.did.copied",
+] as const;
 
 /** The anchor the status ledger's "Send the waiver" lands on — the row of routes. */
 const SEND_ANCHOR = "waiver-send";
@@ -429,7 +436,13 @@ export function WaiverGroup({
                   {waiverDetail(diver, t, locale, timezone)}
                 </p>
               ) : null}
-              <SendRoutes diver={diver} personId={personId} t={t}>
+              <SendRoutes
+                diver={diver}
+                personId={personId}
+                locale={locale}
+                timezone={timezone}
+                t={t}
+              >
                 {heldForMedical ? null : paperRelease}
               </SendRoutes>
             </div>
@@ -501,36 +514,41 @@ function EarlierRecordLine({
 function SendRoutes({
   diver,
   personId,
+  locale,
+  timezone,
   t,
   children,
 }: {
   diver: DiverProfile;
   personId: string;
+  locale: string;
+  timezone: string;
   t: StaffTranslator;
   children: ReactNode;
 }) {
   return (
-    <WaiverDeliveryActions
-      personId={personId}
-      hasEmail={Boolean(diver.person.email)}
-      // The same rule the send itself applies: a number with no
-      // unambiguous country code cannot be texted, so offering the
-      // button would only ever produce "no number we can text".
-      hasPhone={Boolean(smsRecipient(diver.person.phone))}
-      channelStates={diver.waiverChannels}
-      copy={{
-        email: t("divers.stats.sendWaiverViaEmail"),
-        text: t("divers.stats.sendWaiverViaSms"),
-        link: t("divers.stats.copyWaiverLink"),
-        stateSent: t("divers.stats.waiverChannelSent"),
-        stateCopied: t("words.did.copied"),
-        stateFailed: t("divers.stats.waiverChannelFailed"),
-        stateUnavailable: t("divers.stats.waiverChannelUnavailable"),
-      }}
-      sendCopy={waiverSendCopy(t)}
-    >
-      {children}
-    </WaiverDeliveryActions>
+    <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={SEND_WORDS}>
+      <WaiverDeliveryActions
+        personId={personId}
+        hasEmail={Boolean(diver.person.email)}
+        // The same rule the send itself applies: a number with no
+        // unambiguous country code cannot be texted, so offering the
+        // button would only ever produce "no number we can text".
+        hasPhone={Boolean(smsRecipient(diver.person.phone))}
+        channelStates={diver.waiverChannels}
+        copy={{
+          email: t("divers.stats.sendWaiverViaEmail"),
+          text: t("divers.stats.sendWaiverViaSms"),
+          link: t("divers.stats.copyWaiverLink"),
+          stateSent: t("divers.stats.waiverChannelSent"),
+          stateCopied: t("words.did.copied"),
+          stateFailed: t("divers.stats.waiverChannelFailed"),
+          stateUnavailable: t("divers.stats.waiverChannelUnavailable"),
+        }}
+      >
+        {children}
+      </WaiverDeliveryActions>
+    </StaffIntlProvider>
   );
 }
 

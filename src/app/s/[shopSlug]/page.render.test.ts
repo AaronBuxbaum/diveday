@@ -18,7 +18,7 @@ import { ScheduleReviewsSection } from "./_components/ScheduleReviewsSection";
 import { ScheduleShelves } from "./_components/ScheduleShelves";
 import { ShopPick } from "./_components/ShopPick";
 import { ShopWelcome } from "./_components/ShopWelcome";
-import { WeekLedger } from "./_components/WeekLedger";
+import { UpcomingDepartures } from "./_components/UpcomingDepartures";
 
 vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
@@ -184,17 +184,19 @@ describe("the public schedule's welcome band", () => {
     const elements = await schedule();
     expect(positionOf(elements, ShopWelcome)).toBeGreaterThan(-1);
     expect(positionOf(elements, ShopPick)).toBeGreaterThan(positionOf(elements, ShopWelcome));
-    expect(positionOf(elements, ShopPick)).toBeLessThan(positionOf(elements, WeekLedger));
+    expect(positionOf(elements, ShopPick)).toBeLessThan(positionOf(elements, UpcomingDepartures));
   });
 
   it("stands above the timetable, and the full story stays below it", async () => {
     const elements = await schedule();
     expect(positionOf(elements, ShopWelcome)).toBeGreaterThan(-1);
-    expect(positionOf(elements, ShopWelcome)).toBeLessThan(positionOf(elements, WeekLedger));
+    expect(positionOf(elements, ShopWelcome)).toBeLessThan(
+      positionOf(elements, UpcomingDepartures),
+    );
     const story = elements.findIndex(
       (element) => element.type === ScheduleShelves && element.props.only !== "courses",
     );
-    expect(story).toBeGreaterThan(positionOf(elements, WeekLedger));
+    expect(story).toBeGreaterThan(positionOf(elements, UpcomingDepartures));
   });
 
   it("jumps to the board only when there is one and to courses only when the shop teaches", async () => {

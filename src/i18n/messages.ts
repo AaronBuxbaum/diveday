@@ -1,5 +1,4 @@
 import { createTranslator } from "next-intl";
-import { recordFrom } from "@/lib/platform/typed-record";
 import enUSContent from "./locales/en-US/content";
 import enUSChrome from "./locales/en-US/diver.json";
 import enUSWords from "./locales/en-US/words.json";
@@ -8,6 +7,7 @@ import esESChrome from "./locales/es-ES/diver.json";
 import esESWords from "./locales/es-ES/words.json";
 import { messageFallback } from "./message-fallback";
 import { translatorOnError } from "./on-error";
+import { type MessageSection, type MessageSectionsIn, pickMessages } from "./pick-messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
@@ -45,12 +45,9 @@ export function messagesFor(locale: string | null | undefined): DiverMessages {
 export type DiverMessageNamespace = keyof DiverMessages;
 
 /**
- * **The namespaces only a server reads**: the marketing site, the notification
- * bodies, and the switching guides. Nothing on a diver's page renders them
- * client-side, so `DiverIntlProvider` refuses them by type rather than letting
- * a stray name serialize one of the bundle's largest sections into a page's
- * RSC payload. `fallback` is not here: the public trip page's client booking
- * form reads `fallback.full` and `fallback.spotsLeft`.
+ * **The namespaces no page ships whole**: the marketing site, the notification bodies, and the
+ * switching guides. `DiverIntlProvider` refuses each by type; a client component names the section
+ * it reads (`marketing.home.walk`).
  */
 export const SERVER_ONLY_DIVER_NAMESPACES = [
   "marketing",
@@ -58,34 +55,21 @@ export const SERVER_ONLY_DIVER_NAMESPACES = [
   "switching",
 ] as const satisfies readonly DiverMessageNamespace[];
 
-/** A namespace `DiverIntlProvider` may hand to the client. */
+/** What `DiverIntlProvider` may hand to the client: a namespace (`booking`) or a section of one (`waiver.doctor`). */
 export type ClientDiverMessageNamespace = Exclude<
-  DiverMessageNamespace,
+  MessageSectionsIn<DiverMessages>,
   (typeof SERVER_ONLY_DIVER_NAMESPACES)[number]
 >;
 
-function pickKeys<T, K extends keyof T & string>(record: T, keys: readonly K[]): Pick<T, K>;
-function pickKeys(record: Record<string, unknown>, keys: readonly string[]) {
-  return recordFrom(keys, (key) => record[key]);
-}
-
 /**
- * The bundle for a shop's locale, narrowed to only the requested top-level
- * namespaces — an object pick over `DIVER_MESSAGES`.
- *
- * `DiverIntlProvider` serializes whatever this returns into the RSC payload
- * of every page that mounts it, so a page that only renders a couple of
- * Client Components (a contact form, a rental-fit form) should only ever ship
- * those components' namespaces, not the full bundle: `diver.json` alone is
- * ~260 KB of chrome, before the server-only `content/` sections. See that
- * file's doc comment for why every other config prop stays explicit too.
+ * The bundle for a shop's locale, narrowed to the named namespaces and sections. All of it is
+ * serialized into the page, so name the smallest that covers the subtree.
  */
-export function messagesForNamespaces<K extends DiverMessageNamespace>(
+export function messagesForNamespaces(
   locale: string | null | undefined,
-  namespaces: readonly K[],
-): Pick<DiverMessages, K> {
-  const bundle = messagesFor(locale);
-  return pickKeys(bundle, namespaces);
+  namespaces: readonly MessageSectionsIn<DiverMessages>[],
+): MessageSection {
+  return pickMessages(messagesFor(locale), "diver bundle", namespaces);
 }
 
 /**

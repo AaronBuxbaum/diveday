@@ -85,13 +85,163 @@ function readyNitroxPlan(data: ReadyThreadData): NitroxMod[] {
 }
 
 /**
+ * A chosen hold needs a payment door even when the trip's boarding
+ * checklist does not require payment. Keep that safety checklist unchanged.
+ */
+function GroupHoldPayment({ context }: { context: ReadyThreadSectionsContext }) {
+  const { token, data, locale, t } = context;
+  const live = data.kind === "live" ? data : null;
+  if (!data.groupHoldUntil || !live?.canPay || live.detail.requirement?.requiresPayment)
+    return null;
+  return (
+    <div className="space-y-3">
+      <p className="text-base text-muted">
+        {t("seatClaim.holdUntil", {
+          when: formatPlannedDateTimeTz(data.groupHoldUntil, locale, data.detail.shop.timezone),
+        })}
+      </p>
+      <form action={payFromReady.bind(null, token)}>
+        <SubmitButton pendingLabel={t("ready.openingPayment")} className={buttonClass()}>
+          {t("ready.payForTrip")}
+        </SubmitButton>
+      </form>
+    </div>
+  );
+}
+
+function FlySafePlan({
+  plan,
+  shop,
+  locale,
+  t,
+}: {
+  plan: ReadyThreadSectionsContext["flySafePlan"];
+  shop: ReadyThreadData["detail"]["shop"];
+  locale: DiverLocale;
+  t: DiverTranslator;
+}) {
+  if (!plan) return null;
+  return (
+    <p data-testid="ready-fly-safe-plan" className="text-base">
+      {"from" in plan
+        ? t(`ready.${plannedFlySafeMessageKey(plan.reason)}`, {
+            shopName: shop.name,
+            when: formatPlannedDateTimeTz(plan.from, locale, shop.timezone),
+            count: plan.hours,
+          })
+        : t("notifications.tripReminder.flySafe", { count: plan.hours })}
+    </p>
+  );
+}
+
+/**
+ * The nitrox depths to plan with, once a verified
+ * card backs the request. A planning aid for the briefing and the
+ * diver's own computer, never a fill: the tank is analyzed at the
+ * dock, and that mix is the one dived.
+ */
+function NitroxPlan({ data, t }: { data: ReadyThreadData; t: DiverTranslator }) {
+  const nitroxPlan = readyNitroxPlan(data);
+  if (nitroxPlan.length === 0) return null;
+  return (
+    <section data-testid="ready-nitrox-plan" className="text-base">
+      <p>{t("ready.nitroxPlan.lead")}</p>
+      <ul className="mt-1">
+        {nitroxPlan.map((mod) => (
+          <li key={mod.o2Percent} className="tabular-nums">
+            {t("ready.nitroxPlan.line", {
+              o2: mod.o2Percent,
+              meters: mod.meters,
+              feet: mod.feet,
+            })}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1">{t("ready.nitroxPlan.stillApply")}</p>
+      <p className="mt-1 text-muted">
+        {t("ready.nitroxPlan.notAFill")} {t("ready.nitroxPlan.richerIsShallower")}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * The diver may release their own seat; moving it is the shop's
+ * (ADR 20260821-the-diver-may-release-their-own-seat). It sits last,
+ * under everything the page is actually for, and above the shop card
+ * whose phone number answers every plan change this button does not.
+ * Rendered only when `selfCancelBooking` would actually honour it, so
+ * there is no control here that could only come back refused.
+ */
+function CancelSeat({ context }: { context: ReadyThreadSectionsContext }) {
+  const { token, data, locale, t, fullShop, partySeatClaims } = context;
+  if (!data.canCancelBooking) return null;
+  const { detail } = data;
+  const live = data.kind === "live" ? data : null;
+  const cancelPreviewKey = CANCEL_PREVIEW_KEY[data.cancelPreview];
+  // A lead's cancel takes their unclaimed seats with it; the confirm says
+  // which go and which stay before the tap (batch 6 item 10).
+  const partyCancel = partyCancelSeats(partySeatClaims);
+  const hasParty = partyCancel.goes.length + partyCancel.stays.length > 0;
+
+  return (
+    // `gap-3`, not a margin on the form: the preview renders only when
+    // there is a refund to preview, and the form's own `mt-3` stood
+    // "Cancel my spot" 36px under the rule without one (K-156).
+    <section className={`flex flex-col gap-3 ${THREAD_FOOT_SECTION_CLASS}`}>
+      {/* Past the free window, the ask comes before the forfeit (H-20261014-ask-to-move). */}
+      {live?.moveAsk ? (
+        <MoveAsk
+          state={live.moveAsk}
+          tripId={data.trip.id}
+          locale={locale}
+          timeZone={detail.shop.timezone}
+          shopName={detail.shop.name}
+          shopPhone={fullShop?.contactPhone ?? null}
+          action={askToMoveAction.bind(null, token)}
+          t={t}
+        />
+      ) : null}
+      {cancelPreviewKey ? <p className="text-base text-muted">{t(cancelPreviewKey)}</p> : null}
+      <form action={cancelMyBookingAction.bind(null, token)}>
+        <InlineConfirm
+          triggerLabel={t("ready.cancelSpot")}
+          triggerClassName={buttonClass({ variant: "danger", size: "sm" })}
+          message={[
+            t(hasParty ? "ready.cancelConfirmParty" : "ready.cancelConfirm", {
+              trip: detail.trip.title,
+            }),
+            hasParty ? null : cancelPreviewKey ? t(cancelPreviewKey) : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          extra={
+            hasParty ? (
+              <PartyCancelPlan
+                seats={partyCancel}
+                preview={cancelPreviewKey ? t(cancelPreviewKey) : null}
+                locale={locale}
+                t={t}
+              />
+            ) : undefined
+          }
+          confirmLabel={t("ready.cancelConfirmButton")}
+          cancelLabel={t("words.dismiss.neverMind")}
+          pendingLabel={t("words.busy.canceling")}
+          confirmClassName={buttonClass({ variant: "danger", size: "sm" })}
+        />
+      </form>
+    </section>
+  );
+}
+
+/**
  * The readiness thread under its spine: running late, where to go, the crew,
  * what changed, course materials, the party's section, the packing list, the
  * log entry it turns into, and last the diver's own cancel door. One `space-y-10` run, so no section
  * carries a top margin of its own (K-233). Under the run, the page's paper
  * (`ReadyDaySheet`): on a printer the thread is that sheet and nothing else.
  */
-// length-ok: over the limit when the rule was set
 export function ThreadSections({ context }: { context: ReadyThreadSectionsContext }) {
   const {
     token,
@@ -107,7 +257,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
     partyAllSet,
     flySafePlan,
   } = context;
-  const nitroxPlan = readyNitroxPlan(data);
   const { detail } = data;
   const live = data.kind === "live" ? data : null;
   const partySeats = partyClaimSeats(partySeatClaims);
@@ -121,12 +270,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
   const siteNames = tripDives
     .map(({ diveSite }) => diveSite?.name)
     .filter((name): name is string => Boolean(name));
-
-  const cancelPreviewKey = CANCEL_PREVIEW_KEY[data.cancelPreview];
-  // A lead's cancel takes their unclaimed seats with it; the confirm says
-  // which go and which stay before the tap (batch 6 item 10).
-  const partyCancel = partyCancelSeats(partySeatClaims);
-  const hasParty = partyCancel.goes.length + partyCancel.stays.length > 0;
 
   return (
     <>
@@ -165,22 +308,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           contactPhone={data.shop.contactPhone}
           t={t}
         />
-        {/* A chosen hold needs a payment door even when the trip's boarding
-            checklist does not require payment. Keep that safety checklist unchanged. */}
-        {data.groupHoldUntil && live?.canPay && !live.detail.requirement?.requiresPayment ? (
-          <div className="space-y-3">
-            <p className="text-base text-muted">
-              {t("seatClaim.holdUntil", {
-                when: formatPlannedDateTimeTz(data.groupHoldUntil, locale, detail.shop.timezone),
-              })}
-            </p>
-            <form action={payFromReady.bind(null, token)}>
-              <SubmitButton pendingLabel={t("ready.openingPayment")} className={buttonClass()}>
-                {t("ready.payForTrip")}
-              </SubmitButton>
-            </form>
-          </div>
-        ) : null}
+        <GroupHoldPayment context={context} />
         <PartySection
           locale={locale}
           seats={partySeats}
@@ -224,41 +352,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             locale={locale}
           />
         ) : null}
-        {flySafePlan ? (
-          <p data-testid="ready-fly-safe-plan" className="text-base">
-            {"from" in flySafePlan
-              ? t(`ready.${plannedFlySafeMessageKey(flySafePlan.reason)}`, {
-                  shopName: detail.shop.name,
-                  when: formatPlannedDateTimeTz(flySafePlan.from, locale, detail.shop.timezone),
-                  count: flySafePlan.hours,
-                })
-              : t("notifications.tripReminder.flySafe", { count: flySafePlan.hours })}
-          </p>
-        ) : null}
-        {/* The nitrox depths to plan with, once a verified
-                card backs the request. A planning aid for the briefing and the
-                diver's own computer, never a fill: the tank is analyzed at the
-                dock, and that mix is the one dived. */}
-        {nitroxPlan.length > 0 ? (
-          <section data-testid="ready-nitrox-plan" className="text-base">
-            <p>{t("ready.nitroxPlan.lead")}</p>
-            <ul className="mt-1">
-              {nitroxPlan.map((mod) => (
-                <li key={mod.o2Percent} className="tabular-nums">
-                  {t("ready.nitroxPlan.line", {
-                    o2: mod.o2Percent,
-                    meters: mod.meters,
-                    feet: mod.feet,
-                  })}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1">{t("ready.nitroxPlan.stillApply")}</p>
-            <p className="mt-1 text-muted">
-              {t("ready.nitroxPlan.notAFill")} {t("ready.nitroxPlan.richerIsShallower")}
-            </p>
-          </section>
-        ) : null}
+        <FlySafePlan plan={flySafePlan} shop={detail.shop} locale={locale} t={t} />
+        <NitroxPlan data={data} t={t} />
         <LogEntryPreview
           fill
           line={t("ready.logEntryWaiting")}
@@ -267,63 +362,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           isCourse={Boolean(fullTrip?.course)}
           t={t}
         />
-        {/* The diver may release their own seat; moving it is the shop's
-                (ADR 20260821-the-diver-may-release-their-own-seat). It sits last,
-                under everything the page is actually for, and above the shop card
-                whose phone number answers every plan change this button does not.
-                Rendered only when `selfCancelBooking` would actually honour it, so
-                there is no control here that could only come back refused. */}
-        {data.canCancelBooking ? (
-          // `gap-3`, not a margin on the form: the preview renders only when
-          // there is a refund to preview, and the form's own `mt-3` stood
-          // "Cancel my spot" 36px under the rule without one (K-156).
-          <section className={`flex flex-col gap-3 ${THREAD_FOOT_SECTION_CLASS}`}>
-            {/* Past the free window, the ask comes before the forfeit (H-20261014-ask-to-move). */}
-            {live?.moveAsk ? (
-              <MoveAsk
-                state={live.moveAsk}
-                tripId={data.trip.id}
-                locale={locale}
-                timeZone={detail.shop.timezone}
-                shopName={detail.shop.name}
-                shopPhone={fullShop?.contactPhone ?? null}
-                action={askToMoveAction.bind(null, token)}
-                t={t}
-              />
-            ) : null}
-            {cancelPreviewKey ? (
-              <p className="text-base text-muted">{t(cancelPreviewKey)}</p>
-            ) : null}
-            <form action={cancelMyBookingAction.bind(null, token)}>
-              <InlineConfirm
-                triggerLabel={t("ready.cancelSpot")}
-                triggerClassName={buttonClass({ variant: "danger", size: "sm" })}
-                message={[
-                  t(hasParty ? "ready.cancelConfirmParty" : "ready.cancelConfirm", {
-                    trip: detail.trip.title,
-                  }),
-                  hasParty ? null : cancelPreviewKey ? t(cancelPreviewKey) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                extra={
-                  hasParty ? (
-                    <PartyCancelPlan
-                      seats={partyCancel}
-                      preview={cancelPreviewKey ? t(cancelPreviewKey) : null}
-                      locale={locale}
-                      t={t}
-                    />
-                  ) : undefined
-                }
-                confirmLabel={t("ready.cancelConfirmButton")}
-                cancelLabel={t("words.dismiss.neverMind")}
-                pendingLabel={t("words.busy.canceling")}
-                confirmClassName={buttonClass({ variant: "danger", size: "sm" })}
-              />
-            </form>
-          </section>
-        ) : null}
+        <CancelSeat context={context} />
       </div>
       {/* The thread's paper: on a printer this page is this sheet alone. */}
       {fullShop && fullTrip ? (

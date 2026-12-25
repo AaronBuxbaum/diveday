@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { JumpNav } from "@/components/JumpNav";
 import { PhoneFootBar } from "@/components/PhoneFootBar";
 import { auth } from "@/db/accounts/auth";
-import { getDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
 import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listUpcomingSessionsForCourse } from "@/db/trips/trips";
 import { isLiveShopStaff } from "@/features/accounts/session";
@@ -24,8 +24,9 @@ import {
 import { getCourseBySlug } from "@/features/training/courses";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { dateRequestCopy } from "@/i18n/date-request-copy";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
+import type { DiverLocale } from "@/i18n/settings";
 import { courseDepthFormat } from "@/i18n/unit-labels";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
@@ -93,8 +94,139 @@ export async function generateMetadata({
   };
 }
 
+type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
+type StoredCourse = NonNullable<Awaited<ReturnType<typeof getCourseBySlug>>>;
+
+async function courseSessions(db: AppDb, shop: Shop, courseId: string) {
+  const scheduled = await listUpcomingSessionsForCourse(db, shop.id, courseId);
+  // Who leads each date, named on its row in the same terms the session's own page uses: only
+  // instructors who agreed to be named, and nobody away on its days.
+  const crews = await diverCrewsWithAway(db, shop.id, scheduled, shop.timezone);
+  const sessions = scheduled.map((run) => ({
+    ...run,
+    instructors: (crews.get(run.id) ?? [])
+      .filter((member) => member.tripRole === "instructor" && !member.away)
+      .map((member) => member.firstName),
+  }));
+  return { scheduled, sessions };
+}
+
+/**
+ * Every `{depth18}` in the shop's own prose becomes "18 meters" or "60 feet" here, once, before
+ * anything reads a field — a component that reached past this for `stored.overview` would be
+ * publishing the raw marker.
+ */
+async function courseInReadersWords(
+  db: AppDb,
+  shop: Shop,
+  stored: StoredCourse,
+  locale: DiverLocale,
+  t: DiverTranslator,
+) {
+  const openWater = locale === "es-ES" ? withLocalizedOpenWaterTemplateCopy(stored, t) : stored;
+  const resolved = resolveCourseContentDepths(
+    withLocalizedTemplateCopy(openWater, locale),
+    courseDepthFormat(t, shop.depthUnit),
+  );
+  // The shop's own Spanish summary for a reader in Spanish (`shop-translate`).
+  return withTranslatedFields(db, {
+    shop,
+    locale,
+    kind: "course",
+    row: resolved,
+    fields: ["summary"],
+  });
+}
+
+type ReadersCourse = Awaited<ReturnType<typeof courseInReadersWords>>;
+
+/**
+ * The one way down a long page (the same grammar Settings and the diver
+ * record wear) — only the sections this course actually renders, in page
+ * order, so a half-written page never promises an anchor with nothing at it.
+ */
+function courseJumpItems(course: ReadersCourse, t: DiverTranslator) {
+  return [
+    course.overview?.trim() ? { id: "about", label: t("course.jumpAbout") } : null,
+    course.scheduleDays.length > 0 || course.groupSizeText
+      ? { id: "how-it-runs", label: t("course.jumpSchedule") }
+      : null,
+    course.includes.length > 0 || course.excludes.length > 0
+      ? { id: "included", label: t("course.jumpIncluded") }
+      : null,
+    { id: "dates", label: t("course.jumpDates") },
+    course.faqs.length > 0 ? { id: "faqs", label: t("course.jumpQuestions") } : null,
+    { id: "get-in-touch", label: t("course.jumpContact") },
+  ].filter((item) => item !== null);
+}
+
+/**
+ * A hidden course is a staff preview, not a public document — emitting a
+ * Course graph for a page divers cannot reach would advertise something that
+ * isn't on sale (docs ADR 20260729-booking-page-structured-data).
+ */
+async function courseStructuredData(db: AppDb, shop: Shop, course: ReadersCourse) {
+  if (!course.isActive) return null;
+  return coursePageJsonLd(
+    shop,
+    {
+      slug: course.slug,
+      title: course.title,
+      agency: course.agency,
+      summary: course.summary,
+      priceCents: courseTotalCents(course),
+      durationText: course.durationText,
+    },
+    publicAppUrl(),
+    shop.reviewsEnabled ? await getShopReviewAggregate(db, shop.id) : null,
+  );
+}
+
+function HiddenCourseNote({ editHref, t }: { editHref: string; t: DiverTranslator }) {
+  return (
+    <p
+      role="status"
+      className="mb-6 rounded-inset border border-warning/25 bg-warning/10 px-4 py-3 text-sm font-medium"
+    >
+      {t("course.hidden")}{" "}
+      <Link href={editHref} className="font-semibold text-primary hover:underline">
+        {t("course.backToEditing")}
+      </Link>
+    </p>
+  );
+}
+
+function AskAnotherDate({
+  shop,
+  slug,
+  locale,
+  t,
+}: {
+  shop: Shop;
+  slug: string;
+  locale: DiverLocale;
+  t: DiverTranslator;
+}) {
+  return (
+    <div className="mt-4">
+      <DiverIntlProvider
+        locale={locale}
+        timeZone={shop.timezone}
+        namespaces={["inquiry", "common", "course"]}
+      >
+        <DateRequestForm
+          submitRequest={submitInquiryAction.bind(null, shop.slug, slug)}
+          collapsible
+          contactEmail={shop.contactEmail}
+          contactPhone={shop.contactPhone}
+          copy={{ ...dateRequestCopy(t, "course"), heading: t("course.askAnotherDate") }}
+        />
+      </DiverIntlProvider>
+    </div>
+  );
+}
+
 /** The public course page, ungated like everything under /s/. */
-// length-ok: over the limit when the rule was set
 export default async function CoursePage({
   params,
 }: {
@@ -115,33 +247,9 @@ export default async function CoursePage({
   const staffView = await isLiveShopStaff(db, shop.id, session);
   if (!stored.isActive && !staffView) notFound();
 
-  const scheduled = await listUpcomingSessionsForCourse(db, shop.id, stored.id);
-  // Who leads each date, named on its row in the same terms the session's own page uses: only
-  // instructors who agreed to be named, and nobody away on its days.
-  const crews = await diverCrewsWithAway(db, shop.id, scheduled, shop.timezone);
-  const sessions = scheduled.map((run) => ({
-    ...run,
-    instructors: (crews.get(run.id) ?? [])
-      .filter((member) => member.tripRole === "instructor" && !member.away)
-      .map((member) => member.firstName),
-  }));
+  const { scheduled, sessions } = await courseSessions(db, shop, stored.id);
   const { locale, t } = await requestTranslator(shop.defaultLocale);
-  // Every `{depth18}` in the shop's own prose becomes "18 meters" or "60 feet" here, once, before
-  // anything reads a field — a component that reached past this for `stored.overview` would be
-  // publishing the raw marker.
-  const openWater = locale === "es-ES" ? withLocalizedOpenWaterTemplateCopy(stored, t) : stored;
-  const resolved = resolveCourseContentDepths(
-    withLocalizedTemplateCopy(openWater, locale),
-    courseDepthFormat(t, shop.depthUnit),
-  );
-  // The shop's own Spanish summary for a reader in Spanish (`shop-translate`).
-  const course = await withTranslatedFields(db, {
-    shop,
-    locale,
-    kind: "course",
-    row: resolved,
-    fields: ["summary"],
-  });
+  const course = await courseInReadersWords(db, shop, stored, locale, t);
 
   const certificationRequired = course.minimumCertificationLevel
     ? t("course.certificationOrHigher", {
@@ -155,43 +263,12 @@ export default async function CoursePage({
   // Requests are retained for staff even when the shop has no email for a nudge.
   const inquiryHref = "#get-in-touch";
 
-  // The one way down a long page (the same grammar Settings and the diver
-  // record wear) — only the sections this course actually renders, in page
-  // order, so a half-written page never promises an anchor with nothing at it.
-  const jumpItems = [
-    course.overview?.trim() ? { id: "about", label: t("course.jumpAbout") } : null,
-    course.scheduleDays.length > 0 || course.groupSizeText
-      ? { id: "how-it-runs", label: t("course.jumpSchedule") }
-      : null,
-    course.includes.length > 0 || course.excludes.length > 0
-      ? { id: "included", label: t("course.jumpIncluded") }
-      : null,
-    { id: "dates", label: t("course.jumpDates") },
-    course.faqs.length > 0 ? { id: "faqs", label: t("course.jumpQuestions") } : null,
-    { id: "get-in-touch", label: t("course.jumpContact") },
-  ].filter((item) => item !== null);
+  const jumpItems = courseJumpItems(course, t);
 
   // The phone's one persistent door (UX audit #8).
   const footBar = courseFootBar(sessions, inquiryHref, t, shop.waitlistEnabled);
 
-  // A hidden course is a staff preview, not a public document — emitting a
-  // Course graph for a page divers cannot reach would advertise something that
-  // isn't on sale (docs ADR 20260729-booking-page-structured-data).
-  const structuredData = course.isActive
-    ? coursePageJsonLd(
-        shop,
-        {
-          slug: course.slug,
-          title: course.title,
-          agency: course.agency,
-          summary: course.summary,
-          priceCents: courseTotalCents(course),
-          durationText: course.durationText,
-        },
-        publicAppUrl(),
-        shop.reviewsEnabled ? await getShopReviewAggregate(db, shop.id) : null,
-      )
-    : null;
+  const structuredData = await courseStructuredData(db, shop, course);
 
   const totalCents = courseTotalCents(course);
   const currency = toShopCurrency(shop.currency);
@@ -231,18 +308,7 @@ export default async function CoursePage({
       />
       {structuredData ? <JsonLd data={structuredData} /> : null}
       {course.isActive ? null : (
-        <p
-          role="status"
-          className="mb-6 rounded-inset border border-warning/25 bg-warning/10 px-4 py-3 text-sm font-medium"
-        >
-          {t("course.hidden")}{" "}
-          <Link
-            href={`/shop/${shopSlug}/courses/${slug}/edit`}
-            className="font-semibold text-primary hover:underline"
-          >
-            {t("course.backToEditing")}
-          </Link>
-        </p>
+        <HiddenCourseNote editHref={`/shop/${shopSlug}/courses/${slug}/edit`} t={t} />
       )}
       <CourseHero
         course={course}
@@ -280,21 +346,7 @@ export default async function CoursePage({
         inquiryHref={inquiryHref}
         t={t}
       />
-      <div className="mt-4">
-        <DiverIntlProvider
-          locale={locale}
-          timeZone={shop.timezone}
-          namespaces={["inquiry", "common", "course"]}
-        >
-          <DateRequestForm
-            submitRequest={submitInquiryAction.bind(null, shopSlug, slug)}
-            collapsible
-            contactEmail={shop.contactEmail}
-            contactPhone={shop.contactPhone}
-            copy={{ ...dateRequestCopy(t, "course"), heading: t("course.askAnotherDate") }}
-          />
-        </DiverIntlProvider>
-      </div>
+      <AskAnotherDate shop={shop} slug={slug} locale={locale} t={t} />
       <CourseFaqs faqs={course.faqs} t={t} />
 
       {footBar ? <PhoneFootBar href={footBar.href}>{footBar.label}</PhoneFootBar> : null}

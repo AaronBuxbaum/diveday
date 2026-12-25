@@ -17,7 +17,7 @@ import { getDb } from "@/db/client";
 import { GROUP_RENTABLE_KINDS } from "@/features/groups/diver-status";
 import { GROUP_TEXT_MAX } from "@/features/groups/group-forms";
 import { readDiverAnswers } from "@/features/groups/group-list";
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
@@ -38,11 +38,209 @@ export const instant = true;
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
+type FieldsProps = {
+  diver: NonNullable<Awaited<ReturnType<typeof readDiverAnswers>>>["diver"];
+  t: DiverTranslator;
+};
+
+function CardFields({ diver, t }: FieldsProps) {
+  return (
+    <>
+      <ChoiceFieldset legend={t("groupList.answers.cardTitle")} bodyClassName="flex flex-col gap-3">
+        <FieldGrid columns={2}>
+          <Field label={t("groupList.answers.cardAgency")}>
+            <select
+              name="cardAgency"
+              defaultValue={diver.cardAgency ?? ""}
+              className={controlClass}
+            >
+              <option value="">{t("groupList.answers.choose")}</option>
+              {CERTIFICATION_AGENCIES.map((agency) => (
+                <option key={agency} value={agency}>
+                  {t(`common.certification.agencies.${agency}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t("groupList.answers.cardLevel")}>
+            <select name="cardLevel" defaultValue={diver.cardLevel ?? ""} className={controlClass}>
+              <option value="">{t("groupList.answers.choose")}</option>
+              {CERTIFICATION_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {t(`course.certificationLevels.${level}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </FieldGrid>
+        <Field label={t("groupList.answers.cardNumber")} hint={t("common.optional")}>
+          <input
+            name="cardNumber"
+            maxLength={60}
+            autoComplete="off"
+            defaultValue={diver.cardNumber ?? ""}
+            className={controlClass}
+          />
+        </Field>
+      </ChoiceFieldset>
+
+      <ChoiceFieldset legend={t("groupList.answers.nitrox")} bodyClassName="grid grid-cols-2 gap-2">
+        <ChoicePill
+          type="radio"
+          name="nitrox"
+          value="yes"
+          size="md"
+          defaultChecked={diver.nitrox === true}
+        >
+          {t("groupList.answers.nitroxYes")}
+        </ChoicePill>
+        <ChoicePill
+          type="radio"
+          name="nitrox"
+          value="no"
+          size="md"
+          defaultChecked={diver.nitrox === false}
+        >
+          {t("groupList.answers.nitroxNo")}
+        </ChoicePill>
+      </ChoiceFieldset>
+    </>
+  );
+}
+
+function SizeField({
+  name,
+  label,
+  size,
+  t,
+}: {
+  name: string;
+  label: string;
+  size: string | null;
+  t: DiverTranslator;
+}) {
+  return (
+    <Field label={label}>
+      <select name={name} defaultValue={size ?? ""} className={controlClass}>
+        <option value="">{t("groupList.answers.choose")}</option>
+        {SIZES.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function GearFields({ diver, t }: FieldsProps) {
+  const gear = diver.rents === null ? "" : diver.rents.length === 0 ? "own" : "rent";
+  return (
+    <div className="group/gear flex flex-col gap-3">
+      <ChoiceFieldset
+        legend={t("groupList.answers.gearTitle")}
+        bodyClassName="grid gap-2 sm:grid-cols-2"
+      >
+        <ChoicePill type="radio" name="gear" value="own" size="md" defaultChecked={gear === "own"}>
+          {t("groupList.answers.gearOwn")}
+        </ChoicePill>
+        <ChoicePill
+          type="radio"
+          name="gear"
+          value="rent"
+          size="md"
+          defaultChecked={gear === "rent"}
+        >
+          {t("groupList.answers.gearRent")}
+        </ChoicePill>
+      </ChoiceFieldset>
+      <div className="hidden flex-col gap-4 group-has-[input[value=rent]:checked]/gear:flex">
+        <ChoiceFieldset
+          legend={t("groupList.answers.rentsLegend")}
+          bodyClassName="grid grid-cols-2 gap-2"
+        >
+          {GROUP_RENTABLE_KINDS.map((kind) => {
+            const key = RENTABLE_ITEM_TABLE[kind].groupKit
+              ? RENTABLE_ITEM_TABLE[kind].labelKey
+              : undefined;
+            return key ? (
+              <ChoicePill
+                key={kind}
+                type="checkbox"
+                name="rents"
+                value={kind}
+                defaultChecked={diver.rents?.includes(kind) ?? false}
+              >
+                {t(key)}
+              </ChoicePill>
+            ) : null;
+          })}
+        </ChoiceFieldset>
+        <FieldGrid columns={2}>
+          <SizeField name="bcdSize" label={t("rental.bcdSize")} size={diver.bcdSize} t={t} />
+          <SizeField
+            name="wetsuitSize"
+            label={t("rental.wetsuitSize")}
+            size={diver.wetsuitSize}
+            t={t}
+          />
+          <Field label={t("rental.bootSize")} hint={t("common.optional")}>
+            <input
+              name="bootSize"
+              maxLength={RENTAL_FIT_TEXT_LIMITS.size}
+              defaultValue={diver.bootSize ?? ""}
+              placeholder={t("rental.finSizePlaceholder")}
+              className={controlClass}
+            />
+          </Field>
+          <Field label={t("rental.finSize")} hint={t("common.optional")}>
+            <input
+              name="finSize"
+              maxLength={RENTAL_FIT_TEXT_LIMITS.size}
+              defaultValue={diver.finSize ?? ""}
+              placeholder={t("rental.finSizePlaceholder")}
+              className={controlClass}
+            />
+          </Field>
+        </FieldGrid>
+      </div>
+    </div>
+  );
+}
+
+function EmergencyFields({ diver, t }: FieldsProps) {
+  return (
+    <ChoiceFieldset
+      legend={t("groupList.answers.emergencyTitle")}
+      bodyClassName="flex flex-col gap-3"
+    >
+      <FieldGrid columns={2}>
+        <Field label={t("groupList.answers.emergencyName")} hint={t("common.optional")}>
+          <input
+            name="emergencyName"
+            maxLength={GROUP_TEXT_MAX}
+            defaultValue={diver.emergencyName ?? ""}
+            className={controlClass}
+          />
+        </Field>
+        <Field label={t("groupList.answers.emergencyPhone")} hint={t("common.optional")}>
+          <input
+            name="emergencyPhone"
+            type="tel"
+            maxLength={40}
+            defaultValue={diver.emergencyPhone ?? ""}
+            className={controlClass}
+          />
+        </Field>
+      </FieldGrid>
+    </ChoiceFieldset>
+  );
+}
+
 /**
  * **A diver's own answers** (glossary, "Group list"): what the boat asks of everyone it carries,
  * behind the diver's own emailed link.
  */
-// length-ok: over the limit when the rule was set
 export default async function AnswersPage({
   params,
   searchParams,
@@ -69,7 +267,6 @@ export default async function AnswersPage({
       ? t("groupList.errors.required")
       : t("groupList.answers.lastDiveInvalid")
     : null;
-  const gear = diver.rents === null ? "" : diver.rents.length === 0 ? "own" : "rent";
   const thisMonth = calendarDateInTimezone(nowDate(), "UTC").slice(0, 7);
   return (
     <div className="flex flex-1 flex-col">
@@ -102,74 +299,7 @@ export default async function AnswersPage({
             />
           </Field>
 
-          <ChoiceFieldset
-            legend={t("groupList.answers.cardTitle")}
-            bodyClassName="flex flex-col gap-3"
-          >
-            <FieldGrid columns={2}>
-              <Field label={t("groupList.answers.cardAgency")}>
-                <select
-                  name="cardAgency"
-                  defaultValue={diver.cardAgency ?? ""}
-                  className={controlClass}
-                >
-                  <option value="">{t("groupList.answers.choose")}</option>
-                  {CERTIFICATION_AGENCIES.map((agency) => (
-                    <option key={agency} value={agency}>
-                      {t(`common.certification.agencies.${agency}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("groupList.answers.cardLevel")}>
-                <select
-                  name="cardLevel"
-                  defaultValue={diver.cardLevel ?? ""}
-                  className={controlClass}
-                >
-                  <option value="">{t("groupList.answers.choose")}</option>
-                  {CERTIFICATION_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {t(`course.certificationLevels.${level}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </FieldGrid>
-            <Field label={t("groupList.answers.cardNumber")} hint={t("common.optional")}>
-              <input
-                name="cardNumber"
-                maxLength={60}
-                autoComplete="off"
-                defaultValue={diver.cardNumber ?? ""}
-                className={controlClass}
-              />
-            </Field>
-          </ChoiceFieldset>
-
-          <ChoiceFieldset
-            legend={t("groupList.answers.nitrox")}
-            bodyClassName="grid grid-cols-2 gap-2"
-          >
-            <ChoicePill
-              type="radio"
-              name="nitrox"
-              value="yes"
-              size="md"
-              defaultChecked={diver.nitrox === true}
-            >
-              {t("groupList.answers.nitroxYes")}
-            </ChoicePill>
-            <ChoicePill
-              type="radio"
-              name="nitrox"
-              value="no"
-              size="md"
-              defaultChecked={diver.nitrox === false}
-            >
-              {t("groupList.answers.nitroxNo")}
-            </ChoicePill>
-          </ChoiceFieldset>
+          <CardFields diver={diver} t={t} />
 
           <Field label={t("groupList.answers.lastDive")} hint={t("groupList.answers.lastDiveHint")}>
             <DateField
@@ -180,102 +310,7 @@ export default async function AnswersPage({
             />
           </Field>
 
-          <div className="group/gear flex flex-col gap-3">
-            <ChoiceFieldset
-              legend={t("groupList.answers.gearTitle")}
-              bodyClassName="grid gap-2 sm:grid-cols-2"
-            >
-              <ChoicePill
-                type="radio"
-                name="gear"
-                value="own"
-                size="md"
-                defaultChecked={gear === "own"}
-              >
-                {t("groupList.answers.gearOwn")}
-              </ChoicePill>
-              <ChoicePill
-                type="radio"
-                name="gear"
-                value="rent"
-                size="md"
-                defaultChecked={gear === "rent"}
-              >
-                {t("groupList.answers.gearRent")}
-              </ChoicePill>
-            </ChoiceFieldset>
-            <div className="hidden flex-col gap-4 group-has-[input[value=rent]:checked]/gear:flex">
-              <ChoiceFieldset
-                legend={t("groupList.answers.rentsLegend")}
-                bodyClassName="grid grid-cols-2 gap-2"
-              >
-                {GROUP_RENTABLE_KINDS.map((kind) => {
-                  const key = RENTABLE_ITEM_TABLE[kind].groupKit
-                    ? RENTABLE_ITEM_TABLE[kind].labelKey
-                    : undefined;
-                  return key ? (
-                    <ChoicePill
-                      key={kind}
-                      type="checkbox"
-                      name="rents"
-                      value={kind}
-                      defaultChecked={diver.rents?.includes(kind) ?? false}
-                    >
-                      {t(key)}
-                    </ChoicePill>
-                  ) : null;
-                })}
-              </ChoiceFieldset>
-              <FieldGrid columns={2}>
-                <Field label={t("rental.bcdSize")}>
-                  <select
-                    name="bcdSize"
-                    defaultValue={diver.bcdSize ?? ""}
-                    className={controlClass}
-                  >
-                    <option value="">{t("groupList.answers.choose")}</option>
-                    {SIZES.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t("rental.wetsuitSize")}>
-                  <select
-                    name="wetsuitSize"
-                    defaultValue={diver.wetsuitSize ?? ""}
-                    className={controlClass}
-                  >
-                    <option value="">{t("groupList.answers.choose")}</option>
-                    {SIZES.map((size) => (
-                      <option key={size} value={size}>
-                        {size}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t("rental.bootSize")} hint={t("common.optional")}>
-                  <input
-                    name="bootSize"
-                    maxLength={RENTAL_FIT_TEXT_LIMITS.size}
-                    defaultValue={diver.bootSize ?? ""}
-                    placeholder={t("rental.finSizePlaceholder")}
-                    className={controlClass}
-                  />
-                </Field>
-                <Field label={t("rental.finSize")} hint={t("common.optional")}>
-                  <input
-                    name="finSize"
-                    maxLength={RENTAL_FIT_TEXT_LIMITS.size}
-                    defaultValue={diver.finSize ?? ""}
-                    placeholder={t("rental.finSizePlaceholder")}
-                    className={controlClass}
-                  />
-                </Field>
-              </FieldGrid>
-            </div>
-          </div>
+          <GearFields diver={diver} t={t} />
 
           <Field label={t("rental.weightSetup")} hint={t("common.optional")}>
             <input
@@ -287,30 +322,7 @@ export default async function AnswersPage({
             />
           </Field>
 
-          <ChoiceFieldset
-            legend={t("groupList.answers.emergencyTitle")}
-            bodyClassName="flex flex-col gap-3"
-          >
-            <FieldGrid columns={2}>
-              <Field label={t("groupList.answers.emergencyName")} hint={t("common.optional")}>
-                <input
-                  name="emergencyName"
-                  maxLength={GROUP_TEXT_MAX}
-                  defaultValue={diver.emergencyName ?? ""}
-                  className={controlClass}
-                />
-              </Field>
-              <Field label={t("groupList.answers.emergencyPhone")} hint={t("common.optional")}>
-                <input
-                  name="emergencyPhone"
-                  type="tel"
-                  maxLength={40}
-                  defaultValue={diver.emergencyPhone ?? ""}
-                  className={controlClass}
-                />
-              </Field>
-            </FieldGrid>
-          </ChoiceFieldset>
+          <EmergencyFields diver={diver} t={t} />
 
           <SubmitButton
             pendingLabel={t("words.busy.saving")}

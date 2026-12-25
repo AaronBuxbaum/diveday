@@ -14,11 +14,11 @@ import { openRosterDetails, rosterRow } from "./roster-helpers";
 
 const staff = staffTranslator("en-US");
 
-const yesReassuranceCopy = diverTranslator("en-US")("waiver.yesReassurance");
+const yesReassuranceCopy = diverTranslator("en-US")("waiver.questionnaire.yesReassurance");
 const errorMedicalCopy = diverTranslator("en-US")("waiver.errorMedical");
 const errorContactPairCopy = diverTranslator("en-US")("waiver.errorContactPair");
 const courtesyEsCopy = diverTranslator("es-ES")("waiver.courtesyNotice");
-const followUpsOpenCopy = diverTranslator("en-US")("waiver.outcomeFollowUpsOpen");
+const followUpsOpenCopy = diverTranslator("en-US")("waiver.questionnaire.outcomeFollowUpsOpen");
 
 const medicalReviewCopy = staffTranslator("en-US")("shared.readiness.blockers.medicalReview");
 

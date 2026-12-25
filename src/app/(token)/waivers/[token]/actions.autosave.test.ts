@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { postForged } from "@/test/post-forged";
 import "@/test/fake-next-server";
 import "@/test/fake-i18n-request";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -152,7 +153,6 @@ describe("saving a counter draft on each step (issue 3985)", () => {
 
   it("refuses anything but a string posted as the link", async () => {
     const { shop } = await counterSeat();
-    // @ts-expect-error a server action can be posted anything, so this posts an object as the link
-    expect(await autosaveWaiverDraftAction({}, firstStep(shop))).toBe("closed");
+    expect(await postForged(autosaveWaiverDraftAction, {}, firstStep(shop))).toBe("closed");
   });
 });
