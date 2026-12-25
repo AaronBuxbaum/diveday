@@ -8,7 +8,6 @@ import {
   type ScheduleView,
   scheduleDayWords,
   scheduleEmbedWindow,
-  scheduleFilterCopy,
   scheduleFiltersFor,
   scheduleMonthBounds,
   scheduleMonthRail,
@@ -292,14 +291,6 @@ describe("scheduleSeatState", () => {
     });
     expect(scheduleSeatState(t, { capacity: 10, booked: 9 }).text).toBe("1 seat");
     expect(scheduleSeatState(t, { capacity: 10, booked: 2 }).text).toBe("8 seats");
-  });
-});
-
-describe("scheduleFilterCopy", () => {
-  it("offers the declarable levels in ladder order", () => {
-    const copy = scheduleFilterCopy(t);
-    expect(copy.canDiveLevels[0]?.value).toBe("open_water");
-    expect(copy.disclosure).toBe(t("schedule.filters.disclosure"));
   });
 });
 

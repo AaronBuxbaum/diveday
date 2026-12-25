@@ -9,8 +9,8 @@ import {
   type ReactNode,
   useId,
 } from "react";
+import { InputFocusedOnArrival } from "@/components/InputFocusedOnArrival";
 import { ErrorToast, Toast } from "@/components/Toast";
-import { FocusedInput } from "@/components/ui/FocusedInput";
 import { LabelledGroup } from "@/components/ui/LabelledGroup";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { type NoticeTone, noticeRole } from "@/components/ui/tone";
@@ -205,7 +205,7 @@ export function Field({
     isValidElement<ControlProps>(children) &&
     ((typeof children.type === "string" && CONTROL_TAGS.has(children.type)) ||
       children.type === ForgivingInput ||
-      children.type === FocusedInput ||
+      children.type === InputFocusedOnArrival ||
       children.type === DateField);
   const fieldId = scopedFieldId(useId(), isControl ? children.props.name : undefined);
   const descriptionId = description ? `${fieldId}-description` : undefined;

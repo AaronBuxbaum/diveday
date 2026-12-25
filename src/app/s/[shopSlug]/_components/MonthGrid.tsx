@@ -1,6 +1,5 @@
 import { DiveDayIcon } from "@/components/DiveDayIcon";
-import { byPlace } from "@/components/ui/by-place";
-import type { MonthGridCell } from "./month-grid";
+import type { MonthGridCell } from "@/features/public-site/month-grid";
 import { dayAnchorId } from "./WeekLedger";
 
 /**
@@ -24,6 +23,10 @@ export function MonthGrid({
   /** Days that have a row in the list below, so a link has somewhere to land. */
   linkedDays: ReadonlySet<string>;
 }) {
+  const squares = weeks.flat();
+  const days = squares.filter((cell) => cell !== null);
+  const blanksBefore = squares.findIndex((cell) => cell !== null);
+  const blanksAfter = squares.length - days.length - blanksBefore;
   return (
     <section aria-label={label} className="mb-4">
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
@@ -34,9 +37,15 @@ export function MonthGrid({
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1">
-        {byPlace(weeks.flat(), (cell) =>
-          cell === null ? <span /> : <Day cell={cell} {...{ roomLabel, fullText, linkedDays }} />,
-        )}
+        {weekdays.slice(0, blanksBefore).map((weekday) => (
+          <span key={`before-${weekday}`} />
+        ))}
+        {days.map((cell) => (
+          <Day key={cell.dayKey} cell={cell} {...{ roomLabel, fullText, linkedDays }} />
+        ))}
+        {weekdays.slice(weekdays.length - blanksAfter).map((weekday) => (
+          <span key={`after-${weekday}`} />
+        ))}
       </div>
     </section>
   );

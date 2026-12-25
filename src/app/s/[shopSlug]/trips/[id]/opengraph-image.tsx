@@ -1,6 +1,13 @@
 import { ImageResponse } from "next/og";
-import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
-import { RawImage } from "@/components/ui/RawImage";
+import {
+  CARD_STYLE,
+  OG_CACHE,
+  OG_COLORS,
+  OG_WORDMARK,
+  OgShopLogo,
+  ogCredit,
+  ogFooter,
+} from "@/app/_og/card";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
@@ -73,15 +80,7 @@ export default async function TripOpenGraphImage({
   return new ImageResponse(
     <div style={CARD_STYLE}>
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        {shop.logoUrl?.startsWith("https://") ? (
-          <RawImage
-            src={shop.logoUrl}
-            alt=""
-            width="64"
-            height="64"
-            style={{ objectFit: "cover" }}
-          />
-        ) : null}
+        <OgShopLogo logoUrl={shop.logoUrl} size={64} />
         <div style={{ display: "flex", fontSize: 34, fontWeight: 600 }}>{shop.name}</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

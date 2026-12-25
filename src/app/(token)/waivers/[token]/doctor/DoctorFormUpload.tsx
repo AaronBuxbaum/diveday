@@ -1,36 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useActionState, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/form";
-import { MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
+import { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import type { DoctorFormState } from "./doctor-core";
 
 const IDLE: DoctorFormState = { status: "idle" };
-
-export type DoctorFormCopy = {
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  choose: string;
-  // copy-type-ok: there when the rule was set
-  chooseAnother: string;
-  // copy-type-ok: there when the rule was set
-  submit: string;
-  // copy-type-ok: there when the rule was set
-  sending: string;
-  // copy-type-ok: there when the rule was set
-  sent: string;
-  // copy-type-ok: there when the rule was set
-  invalid: string;
-  // copy-type-ok: there when the rule was set
-  rate: string;
-  // copy-type-ok: there when the rule was set
-  closed: string;
-  // copy-type-ok: there when the rule was set
-  unavailable: string;
-};
 
 /**
  * **Send the signed doctor's form from the doctor's page** (ADR 20261024-diver-sent-doctors-form).
@@ -42,40 +20,40 @@ export type DoctorFormCopy = {
  */
 export function DoctorFormUpload({
   action,
-  copy,
   fallback,
 }: {
   /** The send, bound by the page to its own door's credential. */
   action: (previous: DoctorFormState, formData: FormData) => Promise<DoctorFormState>;
-  copy: DoctorFormCopy;
   /** The shop's email or counter, under the picker until a form is sent. */
   fallback: ReactNode;
 }) {
+  const t = useTranslations("waiver.doctor");
+  const words = useTranslations("words");
   const [state, formAction] = useActionState(action, IDLE);
   const [picked, setPicked] = useState<string | null>(null);
   const [tooBig, setTooBig] = useState(false);
 
   if (state.status === "sent") {
-    return <p className="mt-3 text-base text-foreground">{copy.sent}</p>;
+    return <p className="mt-3 text-base text-foreground">{t("formSent")}</p>;
   }
   if (state.status === "closed") {
-    return <p className="mt-3 text-base text-muted">{copy.closed}</p>;
+    return <p className="mt-3 text-base text-muted">{t("unlockClosed")}</p>;
   }
 
   const refusal = tooBig
-    ? copy.invalid
+    ? t("formInvalid", { mb: MAX_IMAGE_MB })
     : state.status === "invalid"
-      ? copy.invalid
+      ? t("formInvalid", { mb: MAX_IMAGE_MB })
       : state.status === "rate"
-        ? copy.rate
+        ? t("formRate")
         : state.status === "unavailable"
-          ? copy.unavailable
+          ? t("formUnavailable")
           : undefined;
 
   return (
     <>
       <form action={formAction} className="mt-4 flex flex-wrap items-end gap-3">
-        <Field label={copy.label} error={refusal} htmlFor="doctorForm" className="min-w-56">
+        <Field label={t("formLabel")} error={refusal} htmlFor="doctorForm" className="min-w-56">
           {/* The clearance control's file picker, for the same reason: a bare
             `<input type="file">` speaks the device's language, not the
             page's. `sr-only`, never `hidden`, so the browser can focus it. */}
@@ -86,7 +64,7 @@ export function DoctorFormUpload({
                 className: "cursor-pointer has-[:focus-visible]:focus-ring",
               })}
             >
-              {picked ? copy.chooseAnother : copy.choose}
+              {picked ? t("formChooseAnother") : t("formChoose")}
               <input
                 id="doctorForm"
                 type="file"
@@ -108,8 +86,11 @@ export function DoctorFormUpload({
             {picked ? <span className="min-w-0 truncate text-sm text-muted">{picked}</span> : null}
           </div>
         </Field>
-        <SubmitButton pendingLabel={copy.sending} className={buttonClass({ variant: "primary" })}>
-          {copy.submit}
+        <SubmitButton
+          pendingLabel={words("busy.sending")}
+          className={buttonClass({ variant: "primary" })}
+        >
+          {t("formSubmit")}
         </SubmitButton>
       </form>
       {fallback}

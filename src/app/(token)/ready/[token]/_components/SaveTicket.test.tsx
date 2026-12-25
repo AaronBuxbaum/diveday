@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
+import { renderDiver } from "@/test/intl";
 import { SaveTicket } from "./SaveTicket";
 
 vi.mock("@/lib/after-the-dive/postcard-image", async (importOriginal) => {
@@ -18,7 +20,7 @@ const TICKET: PostcardImage = {
   privateLine: null,
   recordedBy: "Booked with Blue Mantis Divers",
 };
-const COPY = { save: "Save as image", saving: "Saving…", failed: "That didn’t save." };
+const t = diverTranslator("en-US");
 
 let clicked: HTMLAnchorElement[];
 
@@ -49,8 +51,8 @@ afterEach(() => {
 // Issue #4386: the ticket leaves through the recap postcard's own export.
 describe("SaveTicket", () => {
   it("draws the ticket with no borrowed drawing and hands the browser a PNG", async () => {
-    render(<SaveTicket postcard={TICKET} fileName="dive-ticket.png" copy={COPY} />);
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
+    renderDiver(<SaveTicket postcard={TICKET} fileName="dive-ticket.png" />);
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
     await waitFor(() => expect(clicked).toHaveLength(1));
     expect(vi.mocked(drawPostcard).mock.calls[0][1]).toEqual(TICKET);
     expect(vi.mocked(drawPostcard).mock.calls[0][3]).toBeNull();
@@ -59,9 +61,9 @@ describe("SaveTicket", () => {
 
   it("says so when the export fails", async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    render(<SaveTicket postcard={TICKET} fileName="dive-ticket.png" copy={COPY} />);
-    fireEvent.click(screen.getByRole("button", { name: COPY.save }));
-    expect(await screen.findByText(COPY.failed)).toBeTruthy();
+    renderDiver(<SaveTicket postcard={TICKET} fileName="dive-ticket.png" />);
+    fireEvent.click(screen.getByRole("button", { name: t("recap.saveImage.save") }));
+    expect(await screen.findByText(t("recap.saveImage.failed"))).toBeTruthy();
     expect(clicked).toHaveLength(0);
   });
 });

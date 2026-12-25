@@ -4,11 +4,15 @@ import { JsonLd } from "@/components/JsonLd";
 import { anElement, callComponent, onlyDrawn } from "@/test/element-of";
 import { requestWith } from "@/test/harness";
 import { text } from "@/test/narrow";
-import { everyElement } from "@/test/server-tree";
+import { drawn, everyElement } from "@/test/server-tree";
 
 /** /pricing for the configured offer (ADR 20261108-configured-pricing). */
 
 const { default: PricingPage, generateMetadata } = await import("./page");
+const { PricingCompare, PricingFaq, PricingHero, PricingNotes } = await import(
+  "./_components/PricingSections"
+);
+const SECTIONS = new Set<unknown>([PricingCompare, PricingFaq, PricingHero, PricingNotes]);
 const { pricingFaq } = await import("./faq");
 const { diverTranslator } = await import("@/i18n/messages");
 const { continuityPromise } = await import("@/lib/public-site/marketing");
@@ -32,7 +36,7 @@ async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-U
   });
   const body = everyElement(await PricingPage()).find((child) => "offer" in child.props);
   if (!body) throw new Error("no pricing body in the page");
-  const tree = await callComponent(body);
+  const tree = await drawn(callComponent(body), SECTIONS);
   const jsonLdProps = onlyDrawn(tree, JsonLd).props;
   const script = JsonLd(jsonLdProps);
   const jsonLd = text(script?.props.dangerouslySetInnerHTML?.__html);

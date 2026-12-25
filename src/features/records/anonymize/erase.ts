@@ -178,23 +178,67 @@ async function linkedToHeldIncident(
   return linked.some((report) => report.legalHoldAt !== null);
 }
 
-async function lockPersonToErase(tx: AppTransaction, shopId: string, personId: string) {
-  // Sign-in's account -> person lock order; the target is re-read under its row lock.
-  await boundLockWaits(tx);
-  await tx
-    .select({ id: userAccounts.id })
-    .from(userAccounts)
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
-    .where(and(eq(userAccounts.personId, personId), eq(peopleWithRemoved.shopId, shopId)))
-    .for("update", { of: userAccounts });
-  const [person] = await tx
-    .select()
-    .from(includingRemoved(peopleWithRemoved))
-    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
-    .limit(1)
-    // diveday:allow-update-lock: a row naming this person that commits after the scrub would stay behind.
-    .for("update");
-  return person;
+type ErasureSweep = {
+  input: { shopId: string; personId: string; actorPersonId: string };
+  outcome: {
+    raisedMediaDeletionIds: string[];
+    raisedProcessorErasures: ProcessorErasureObligation[];
+    bookkeeperCleared: boolean;
+  };
+  options: { customerProvider?: CustomerProvider; mediaDeleteFn?: DeleteFn };
+  now: Date;
+};
+
+/** Phase 2: the diver is erased locally whatever happens. Nothing throws; failures are recorded as still owed. */
+async function sweepAfterErasure(db: AppDb, { input, outcome, options, now }: ErasureSweep) {
+  let owedMediaDeletions = 0;
+  for (const id of outcome.raisedMediaDeletionIds) {
+    try {
+      if (!(await retryMediaDeletion(db, input.shopId, id, options.mediaDeleteFn)))
+        owedMediaDeletions++;
+    } catch {
+      owedMediaDeletions++;
+    }
+  }
+  // A purge that ran before an ambiguous PUT finished is no proof the object is gone.
+  const photoOwners = await db.transaction(async (tx) => [
+    input.personId,
+    ...(await mergedIntoChain(tx, input.shopId, input.personId)),
+  ]);
+  const uncertainPrivatePhotos = await db
+    .select({ url: privatePersonPhotoUploads.url })
+    .from(privatePersonPhotoUploads)
+    .where(
+      and(
+        eq(privatePersonPhotoUploads.shopId, input.shopId),
+        inArray(privatePersonPhotoUploads.personId, photoOwners),
+        eq(privatePersonPhotoUploads.state, "retired"),
+        eq(privatePersonPhotoUploads.cleanAfterPut, false),
+      ),
+    );
+  owedMediaDeletions += uncertainPrivatePhotos.length;
+  const { stillOwed } = await attemptProcessorErasures(
+    db,
+    outcome.raisedProcessorErasures,
+    options.customerProvider ?? customerProviderFromEnvironment(),
+  );
+  if (stillOwed > 0) {
+    log("anonymize.processor_erasure_owed", "warn", {
+      shopId: input.shopId,
+      personId: input.personId,
+      owed: stillOwed,
+    });
+  }
+  // Owners hear that the month-end files stopped, without the address. Never throws.
+  if (outcome.bookkeeperCleared) {
+    await tellOwnersAboutBookkeeper(db, {
+      shopId: input.shopId,
+      what: { event: "cleared", by: "erasure" },
+      at: now,
+      actorPersonId: input.actorPersonId,
+    });
+  }
+  return { owedMediaDeletions, owedProcessorErasures: stillOwed };
 }
 
 /**
@@ -220,7 +264,28 @@ export async function anonymizeDiver(
     }
     if (input.actorPersonId === input.personId) return { ok: false, reason: "self" } as const;
 
-    const person = await lockPersonToErase(tx, input.shopId, input.personId);
+    // Sign-in's account -> person lock order; the target is re-read under its row lock.
+    await boundLockWaits(tx);
+    await tx
+      .select({ id: userAccounts.id })
+      .from(userAccounts)
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, userAccounts.personId),
+      )
+      .where(
+        and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
+      .for("update", { of: userAccounts });
+    const [person] = await tx
+      .select()
+      .from(includingRemoved(peopleWithRemoved))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
+      .limit(1)
+      // diveday:allow-update-lock: restore and rename must not invalidate an erasure confirmation after it is checked.
+      .for("update");
     if (!person) return { ok: false, reason: "not_found" } as const;
     if (person.mergedIntoPersonId) {
       return { ok: false, reason: "merged", survivorId: person.mergedIntoPersonId } as const;
@@ -291,60 +356,12 @@ export async function anonymizeDiver(
 
   if (!outcome.ok) return outcome;
 
-  // Phase 2: the diver is erased locally whatever happens. Nothing throws; failures are recorded as still owed.
-  let owedMediaDeletions = 0;
-  for (const id of outcome.raisedMediaDeletionIds) {
-    try {
-      if (!(await retryMediaDeletion(db, input.shopId, id, options.mediaDeleteFn)))
-        owedMediaDeletions++;
-    } catch {
-      owedMediaDeletions++;
-    }
-  }
-  // A purge that ran before an ambiguous PUT finished is no proof the object is gone.
-  const photoOwners = await db.transaction(async (tx) => [
-    input.personId,
-    ...(await mergedIntoChain(tx, input.shopId, input.personId)),
-  ]);
-  const uncertainPrivatePhotos = await db
-    .select({ url: privatePersonPhotoUploads.url })
-    .from(privatePersonPhotoUploads)
-    .where(
-      and(
-        eq(privatePersonPhotoUploads.shopId, input.shopId),
-        inArray(privatePersonPhotoUploads.personId, photoOwners),
-        eq(privatePersonPhotoUploads.state, "retired"),
-        eq(privatePersonPhotoUploads.cleanAfterPut, false),
-      ),
-    );
-  owedMediaDeletions += uncertainPrivatePhotos.length;
-  const { stillOwed } = await attemptProcessorErasures(
-    db,
-    outcome.raisedProcessorErasures,
-    options.customerProvider ?? customerProviderFromEnvironment(),
-  );
-  if (stillOwed > 0) {
-    log("anonymize.processor_erasure_owed", "warn", {
-      shopId: input.shopId,
-      personId: input.personId,
-      owed: stillOwed,
-    });
-  }
-  // Owners hear that the month-end files stopped, without the address. Never throws.
-  if (outcome.bookkeeperCleared) {
-    await tellOwnersAboutBookkeeper(db, {
-      shopId: input.shopId,
-      what: { event: "cleared", by: "erasure" },
-      at: now,
-      actorPersonId: input.actorPersonId,
-    });
-  }
+  const owed = await sweepAfterErasure(db, { input, outcome, options, now });
   return {
     ok: true,
     alreadyAnonymized: outcome.alreadyAnonymized,
     queuedMediaDeletions: outcome.queuedMediaDeletions,
-    owedMediaDeletions,
-    owedProcessorErasures: stillOwed,
+    ...owed,
   };
 }
 

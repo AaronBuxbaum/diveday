@@ -1,34 +1,10 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DateField, Field } from "@/components/ui/form";
-import { useRevealAnswers } from "./DoctorPaper";
-import type { DoctorAnswersState } from "./doctor-core";
-
-const LOCKED: DoctorAnswersState = { status: "locked" };
-
-export type DoctorAnswersCopy = {
-  // copy-type-ok: there when the rule was set
-  prompt: string;
-  // copy-type-ok: there when the rule was set
-  birthdate: string;
-  // copy-type-ok: there when the rule was set
-  submit: string;
-  // copy-type-ok: there when the rule was set
-  submitting: string;
-  // copy-type-ok: there when the rule was set
-  mismatch: string;
-  // copy-type-ok: there when the rule was set
-  rate: string;
-  // copy-type-ok: there when the rule was set
-  closed: string;
-  // copy-type-ok: there when the rule was set
-  whole: string;
-  // copy-type-ok: there when the rule was set
-  note: string;
-};
+import { useDoctorUnlock } from "./DoctorPaper";
 
 /**
  * **The doctor's page's answers, behind the diver's date of birth** (security
@@ -39,20 +15,9 @@ export type DoctorAnswersCopy = {
  * page's sheet as well (`DoctorPaper`), so printing after unlocking prints
  * them, which is the point; nothing here is ever printed itself.
  */
-export function DoctorAnswers({
-  action,
-  copy,
-}: {
-  /** The unlock, bound by the page to its own door's credential. */
-  action: (previous: DoctorAnswersState, formData: FormData) => Promise<DoctorAnswersState>;
-  copy: DoctorAnswersCopy;
-}) {
-  const [state, formAction] = useActionState(action, LOCKED);
-  const reveal = useRevealAnswers();
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (state.status === "open" || state.status === "whole") reveal(state);
-  }, [state, reveal]);
+export function DoctorAnswers() {
+  const t = useTranslations("waiver.doctor");
+  const { state, submit } = useDoctorUnlock();
 
   if (state.status === "open") {
     return (
@@ -68,34 +33,35 @@ export function DoctorAnswers({
           ))}
         </ul>
         {state.source ? <p className="mt-3 text-sm text-muted">{state.source}</p> : null}
-        <p className="mt-3 text-base text-muted">{copy.note}</p>
+        <p className="mt-3 text-base text-muted">{t("answersNote")}</p>
       </>
     );
   }
 
-  if (state.status === "whole") return <p className="mt-3 text-base text-muted">{copy.whole}</p>;
+  if (state.status === "whole")
+    return <p className="mt-3 text-base text-muted">{t("answersWhole")}</p>;
 
   const refusal =
     state.status === "mismatch"
-      ? copy.mismatch
+      ? t("unlockMismatch")
       : state.status === "rate"
-        ? copy.rate
+        ? t("unlockRate")
         : state.status === "closed"
-          ? copy.closed
+          ? t("unlockClosed")
           : undefined;
 
   return (
     <>
-      <p className="mt-3 text-base text-muted">{copy.prompt}</p>
-      <form action={formAction} className="mt-4 flex flex-wrap items-end gap-3">
-        <Field label={copy.birthdate} error={refusal} className="min-w-56">
+      <p className="mt-3 text-base text-muted">{t("answersLocked")}</p>
+      <form action={submit} className="mt-4 flex flex-wrap items-end gap-3">
+        <Field label={t("birthdateLabel")} error={refusal} className="min-w-56">
           <DateField name="birthdate" required autoComplete="bday" />
         </Field>
         <SubmitButton
-          pendingLabel={copy.submitting}
+          pendingLabel={t("unlocking")}
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.submit}
+          {t("unlock")}
         </SubmitButton>
       </form>
     </>

@@ -1,26 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { auth } from "@/db/accounts/auth";
 import { requestLocale, setRequestLocale } from "@/test/fake-i18n-request";
+import "@/test/fake-sign-in";
 
-const auth = vi.fn();
-
-// harness-mock-ok: there when the rule was set
-vi.mock("@/db/accounts/auth", () => ({ auth: () => auth() }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
 
 const { MarketingNav } = await import("./MarketingNav");
 
+type Session = Awaited<ReturnType<typeof auth>>;
+
 function pendingSession() {
-  let resolve: (value: unknown) => void = () => {};
-  auth.mockReturnValue(
+  let resolve: (value: Session) => void = () => {};
+  vi.mocked(auth).mockReturnValue(
     new Promise((settle) => {
       resolve = settle;
     }),
   );
-  return (value: unknown) => resolve(value);
+  return (value: Session) => resolve(value);
 }
 
 beforeEach(() => {
-  auth.mockReset();
   setRequestLocale("es-ES");
 });
 
@@ -31,7 +30,16 @@ describe("MarketingNav", () => {
     // The session's database read is still out: a cookies() read queued
     // behind it is the one Next refused once the response had closed.
     expect(requestLocale).toHaveBeenCalledTimes(1);
-    answerSession({ user: { shopSlug: "blue-mantis" } });
+    answerSession({
+      user: {
+        personId: "person-1",
+        shopId: "shop-1",
+        shopSlug: "blue-mantis",
+        roles: ["owner"],
+        name: "Test Owner",
+        email: "owner@example.com",
+      },
+    });
     const element = await nav;
     expect(element.props).toMatchObject({ shopSlug: "blue-mantis", locale: "es-ES" });
   });

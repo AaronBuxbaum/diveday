@@ -67,11 +67,6 @@ async function LocalizedSkipLink() {
 
 const defaultSkipLinkLabel = diverTranslator(DEFAULT_DIVER_LOCALE)("nav.skipToContent");
 
-function InlineScript({ source }: { source: string }) {
-  // biome-ignore lint/security/noDangerouslySetInnerHtml: React renders a script's text no other way, and only the three generated scripts below come here
-  return <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: source }} />;
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -90,9 +85,9 @@ export default function RootLayout({
           name="diveday-build"
           content={inlinedEnvironment.NEXT_PUBLIC_DIVEDAY_BUILD_ID ?? "dev"}
         />
-        <InlineScript source={localeCorrectionScript()} />
-        <InlineScript source={deviceTextSizeScript()} />
-        <InlineScript source={boatModeScript()} />
+        <script suppressHydrationWarning>{localeCorrectionScript()}</script>
+        <script suppressHydrationWarning>{deviceTextSizeScript()}</script>
+        <script suppressHydrationWarning>{boatModeScript()}</script>
       </head>
       <body className="min-h-full flex flex-col">
         <Suspense

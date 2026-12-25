@@ -300,18 +300,18 @@ test("the line a diver writes for themselves never reaches the network (D33)", a
 
   await page.goto(`/recap/${signRecapToken(DEMO_RECAP_BOOKING_ID, 0)}`);
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
-  await page.getByLabel(diver("recap.privateLineLabel")).fill(SENTINEL);
+  await page.getByLabel(diver("recap.saveImage.lineLabel")).fill(SENTINEL);
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: diver("recap.saveAsImage") }).click(),
+    page.getByRole("button", { name: diver("recap.saveImage.save") }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.png$/);
 
   expect(seen.filter((entry) => entry.includes(SENTINEL))).toEqual([]);
 
   await page.reload();
-  await expect(page.getByLabel(diver("recap.privateLineLabel"))).toHaveValue("");
+  await expect(page.getByLabel(diver("recap.saveImage.lineLabel"))).toHaveValue("");
 });
 
 /**

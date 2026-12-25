@@ -4,6 +4,7 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import {
   type ClientDiverMessageNamespace,
   DIVER_MESSAGES,
+  type DiverMessageNamespace,
   SERVER_ONLY_DIVER_NAMESPACES,
 } from "@/i18n/messages";
 import { keysOf } from "@/lib/platform/typed-record";
@@ -14,7 +15,9 @@ import { keysOf } from "@/lib/platform/typed-record";
  * DiverIntlProvider.tsx's doc comment). The server-only namespaces are left
  * out here as the provider leaves them out. */
 const ALL_DIVER_NAMESPACES = keysOf(DIVER_MESSAGES["en-US"]).filter(
-  (namespace): namespace is ClientDiverMessageNamespace =>
+  (
+    namespace,
+  ): namespace is Exclude<DiverMessageNamespace, (typeof SERVER_ONLY_DIVER_NAMESPACES)[number]> =>
     !SERVER_ONLY_DIVER_NAMESPACES.some((serverOnly) => serverOnly === namespace),
 );
 

@@ -1,18 +1,23 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/Logo";
 import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
+import { useCrashRecovery } from "@/components/use-crash-recovery";
 import { CRASH_COPY, crashLocale } from "@/i18n/crash-copy";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { isStaleDeployError } from "@/lib/platform/stale-deploy-error";
 import { fontVariables } from "./_fonts/fonts";
 import "./globals.css";
 
-const RELOADED_KEY = "diveday:stale-deploy-reloaded";
-const RELOAD_LOOP_WINDOW_MS = 60_000;
+function reportCrash(error: Error) {
+  void import("./sentry-client")
+    .then(({ browserSentry }) => browserSentry?.captureException(error))
+    .catch(() => {
+      // The fallback must still work if telemetry cannot load.
+    });
+}
 
 const languageNeverChanges = () => () => {};
 
@@ -34,34 +39,13 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  // A tab older than the last deploy crashes on its first button press, and `reset()` re-renders
-  // the same stale script.
-  const stale = isStaleDeployError(error);
+  const { stale } = useCrashRecovery(error, reportCrash);
   const locale = useSyncExternalStore(
     languageNeverChanges,
     () => crashLocale(navigator.languages),
     () => DEFAULT_DIVER_LOCALE,
   );
   const copy = CRASH_COPY[locale];
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!stale) {
-      void import("./sentry-client")
-        .then(({ browserSentry }) => browserSentry?.captureException(error))
-        .catch(() => {
-          // The fallback must still work if telemetry cannot load.
-        });
-      return;
-    }
-    try {
-      const last = Number(window.sessionStorage.getItem(RELOADED_KEY));
-      if (Date.now() - last < RELOAD_LOOP_WINDOW_MS) return;
-      window.sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
-    } catch {
-      return;
-    }
-    window.location.reload();
-  }, [error, stale]);
 
   return (
     <html lang={locale} className={`${fontVariables} h-full antialiased`}>

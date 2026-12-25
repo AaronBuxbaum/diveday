@@ -1,6 +1,13 @@
 import { ImageResponse } from "next/og";
-import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
-import { RawImage } from "@/components/ui/RawImage";
+import {
+  CARD_STYLE,
+  OG_CACHE,
+  OG_COLORS,
+  OG_WORDMARK,
+  OgShopLogo,
+  ogCredit,
+  ogFooter,
+} from "@/app/_og/card";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
@@ -47,19 +54,7 @@ export default async function ScheduleOpenGraphImage({
   // work stay in the foreground"). The name leads and the credit sits at the foot.
   return new ImageResponse(
     <div style={CARD_STYLE}>
-      {shop.logoUrl?.startsWith("https://") ? (
-        // The uploaded mark is optional, and the card remains readable when a
-        // shop has not set one. An uploaded mark is an absolute storage URL;
-        // the demo's bundled one is a root-relative path the renderer cannot
-        // fetch, so the card leaves it off rather than failing.
-        <RawImage
-          src={shop.logoUrl}
-          alt=""
-          width="96"
-          height="96"
-          style={{ objectFit: "cover", marginBottom: 24 }}
-        />
-      ) : null}
+      <OgShopLogo logoUrl={shop.logoUrl} size={96} marginBottom={24} />
       <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>
         {diverTranslator(shop.defaultLocale)("linkCards.schedule.title")}
       </div>

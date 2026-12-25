@@ -1,83 +1,75 @@
 "use client";
 
+import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { ImageFileInput } from "@/components/ImageFileInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import { RawImage } from "@/components/ui/RawImage";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import type { OwnPhotoState } from "../person-photo-actions";
-
-export type OwnPhotoWords = {
-  // copy-type-ok: there when the rule was set
-  choose: string;
-  // copy-type-ok: there when the rule was set
-  chooseAnother: string;
-  // copy-type-ok: there when the rule was set
-  upload: string;
-  // copy-type-ok: there when the rule was set
-  uploading: string;
-  // copy-type-ok: there when the rule was set
-  remove: string;
-  // copy-type-ok: there when the rule was set
-  saved: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-  // copy-type-ok: there when the rule was set
-  rateLimited: string;
-  // copy-type-ok: there when the rule was set
-  wrongTypeSuffix: string;
-  // copy-type-ok: there when the rule was set
-  tooBigSuffix: string;
-};
 
 export function OwnPhotoControl({
   photoUrl,
   hasPhoto,
   action,
-  words,
+  rateLimited,
 }: {
   photoUrl: string | null;
   hasPhoto: boolean;
   action: (previous: OwnPhotoState, data: FormData) => Promise<OwnPhotoState>;
-  words: OwnPhotoWords;
+  rateLimited: string;
 }) {
+  const t = useTranslations("ready.ownPhoto");
   const [state, formAction] = useActionState(action, { outcome: null });
   const message =
     state.outcome === "saved"
-      ? words.saved
+      ? t("saved")
       : state.outcome === "rate_limited"
-        ? words.rateLimited
+        ? rateLimited
         : state.outcome
-          ? words.failed
+          ? t("failed")
           : null;
   return (
     <form action={formAction} className="mt-4 space-y-3">
       {photoUrl ? (
         // The capability-scoped route checks every request; the shared image optimizer cannot.
-        <RawImage
+        <Image
+          unoptimized
+          width={96}
+          height={96}
           src={photoUrl}
           alt=""
           className="size-24 rounded-full border border-border object-cover"
           referrerPolicy="no-referrer"
         />
       ) : null}
-      <ImageFileInput name="photo" shape="logo" copy={words} />
+      <ImageFileInput
+        name="photo"
+        shape="logo"
+        copy={{
+          choose: t("choose"),
+          chooseAnother: t("chooseAnother"),
+          wrongTypeSuffix: t("wrongTypeSuffix"),
+          tooBigSuffix: t("tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+        }}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton
-          pendingLabel={words.uploading}
+          pendingLabel={t("uploading")}
           className={buttonClass({ variant: "secondary" })}
         >
-          {words.upload}
+          {t("upload")}
         </SubmitButton>
         {hasPhoto ? (
           <SubmitButton
             name="remove"
             value="1"
-            pendingLabel={words.uploading}
+            pendingLabel={t("uploading")}
             className={buttonClass({ variant: "link" })}
           >
-            {words.remove}
+            {t("remove")}
           </SubmitButton>
         ) : null}
       </div>

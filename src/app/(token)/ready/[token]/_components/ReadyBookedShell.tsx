@@ -1,6 +1,6 @@
 import { type ReactNode, Suspense } from "react";
 import { walletUrlForToken } from "@/features/boarding/wallet-pass";
-import { ReadyBookedPage } from "./ReadyMasthead";
+import { ReadyBookedPage } from "./ReadyBookedPage";
 import { ReadyThreadBodySkeleton } from "./ReadyThreadBodySkeleton";
 
 type ReadyBookedShellProps = Parameters<typeof ReadyBookedPage>[0] & {

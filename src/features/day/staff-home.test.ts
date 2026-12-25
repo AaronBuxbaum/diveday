@@ -1,17 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/accounts/authz";
+import { request } from "@/test/harness-state";
 import { staffSession } from "@/test/staff-session";
-
-// harness-mock-ok: there when the rule was set
-vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
+import "@/test/harness";
 
 const { auth } = await import("@/db/accounts/auth");
 const { staffHomeSlug } = await import("./staff-home");
 
 function signedIn(user: { shopSlug: string; roles: Role[] } | null) {
-  vi.mocked(auth).mockResolvedValue(
-    user && staffSession({ shopId: "shop-1", personId: "staff-1", ...user }),
-  );
+  request.session = user && staffSession({ shopId: "shop-1", personId: "staff-1", ...user });
 }
 
 afterEach(() => {

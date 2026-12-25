@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
+import { diverTranslator } from "@/i18n/messages";
 import { forgetReadyPageCopy, keepReadyPageOnDevice } from "@/lib/boarding/ready-offline";
+import { renderDiver } from "@/test/intl";
 import { ReadyOfflineCopy } from "./ReadyOfflineCopy";
 
 vi.mock("@/lib/boarding/ready-offline", async (importOriginal) => ({
@@ -18,21 +21,22 @@ afterEach(() => {
   vi.mocked(forgetReadyPageCopy).mockClear();
 });
 
-const COPY = {
-  savedNote: "Saved on this device for when there’s no signal.",
-  remove: "Remove saved copy",
-  removed: "Removed from this device until you next open this link.",
-  removeFailed: "Could not remove the saved copy. Free up storage and try again online.",
-};
+const t = diverTranslator("en-US");
 
 describe("ReadyOfflineCopy", () => {
   it("draws nothing into the page for the server to render, and carries no date or token", () => {
-    expect(renderToStaticMarkup(<ReadyOfflineCopy copy={COPY} />)).toBe("");
+    expect(
+      renderToStaticMarkup(
+        <DiverIntlProvider locale="en-US" timeZone="UTC" namespaces={["ready.keptCopy"]}>
+          <ReadyOfflineCopy />
+        </DiverIntlProvider>,
+      ),
+    ).toBe("");
   });
 
   it("online, says nothing until a copy is kept, and asks the worker once", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-    render(<ReadyOfflineCopy copy={COPY} />);
+    renderDiver(<ReadyOfflineCopy />);
     expect(screen.queryByRole("status")).toBeNull();
     expect(keepReadyPageOnDevice).toHaveBeenCalledTimes(1);
   });
@@ -44,36 +48,36 @@ describe("ReadyOfflineCopy", () => {
    */
   it("offers to remove the copy once one is kept, and says when it is gone", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-    render(<ReadyOfflineCopy copy={COPY} />);
-    const remove = await screen.findByRole("button", { name: COPY.remove });
-    expect(screen.getByText(COPY.savedNote, { exact: false })).toBeTruthy();
+    renderDiver(<ReadyOfflineCopy />);
+    const remove = await screen.findByRole("button", { name: t("ready.keptCopy.remove") });
+    expect(screen.getByText(t("ready.keptCopy.saved"), { exact: false })).toBeTruthy();
 
     await act(async () => {
       fireEvent.click(remove);
     });
     expect(forgetReadyPageCopy).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: COPY.remove })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(COPY.removed);
+    expect(screen.queryByRole("button", { name: t("ready.keptCopy.remove") })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(t("ready.keptCopy.removed"));
   });
 
   it("offers nothing to remove when nothing was kept", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     vi.mocked(keepReadyPageOnDevice).mockResolvedValueOnce(false);
-    render(<ReadyOfflineCopy copy={COPY} />);
+    renderDiver(<ReadyOfflineCopy />);
     await act(async () => {});
-    expect(screen.queryByRole("button", { name: COPY.remove })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ready.keptCopy.remove") })).toBeNull();
   });
 
   it("does not say the copy was removed when storage cleanup fails", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     vi.mocked(forgetReadyPageCopy).mockResolvedValueOnce(false);
-    render(<ReadyOfflineCopy copy={COPY} />);
-    const remove = await screen.findByRole("button", { name: COPY.remove });
+    renderDiver(<ReadyOfflineCopy />);
+    const remove = await screen.findByRole("button", { name: t("ready.keptCopy.remove") });
     await act(async () => {
       fireEvent.click(remove);
     });
-    expect(screen.getByRole("status")).toHaveTextContent(COPY.removeFailed);
-    expect(screen.queryByText(COPY.removed)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(t("ready.keptCopy.removeFailed"));
+    expect(screen.queryByText(t("ready.keptCopy.removed"))).toBeNull();
   });
 
   /**
@@ -83,24 +87,24 @@ describe("ReadyOfflineCopy", () => {
    */
   it("offline, offers no way to remove the copy and asks the worker for nothing", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    render(<ReadyOfflineCopy copy={COPY} />);
-    expect(screen.queryByRole("button", { name: COPY.remove })).toBeNull();
+    renderDiver(<ReadyOfflineCopy />);
+    expect(screen.queryByRole("button", { name: t("ready.keptCopy.remove") })).toBeNull();
     expect(keepReadyPageOnDevice).not.toHaveBeenCalled();
   });
 
   it("takes the remove control away when the signal drops, and gives it back with signal", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-    render(<ReadyOfflineCopy copy={COPY} />);
-    await screen.findByRole("button", { name: COPY.remove });
+    renderDiver(<ReadyOfflineCopy />);
+    await screen.findByRole("button", { name: t("ready.keptCopy.remove") });
     online.mockReturnValue(false);
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    expect(screen.queryByRole("button", { name: COPY.remove })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ready.keptCopy.remove") })).toBeNull();
     online.mockReturnValue(true);
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-    expect(screen.getByRole("button", { name: COPY.remove })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("ready.keptCopy.remove") })).toBeTruthy();
   });
 });
