@@ -1,5 +1,3 @@
-// The homepage: its hero, the crew's chat, the walkthrough and the doors out of it.
-
 import { e2eBuildEnv } from "../scripts/e2e-build-env.mjs";
 import { heroPriceLine } from "../src/app/_components/hero-price-line";
 import { pricingConfig } from "../src/features/money/pricing-flags";

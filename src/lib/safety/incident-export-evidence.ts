@@ -9,7 +9,6 @@ import {
   NOT_SENT_WAIVER,
 } from "./incident-export-document";
 
-/** What the log says of one diver's cards and release, read from the shop's own records. */
 export type IncidentDiverEvidenceInput = {
   bookingId: string;
   certificationsStartedAt?: string | null;

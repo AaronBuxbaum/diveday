@@ -1,4 +1,3 @@
-// Controls that share a row: one height, one baseline.
 import { left, overlapX, overlapY, right, round1 } from "./geometry.mjs";
 import {
   baselineOf,

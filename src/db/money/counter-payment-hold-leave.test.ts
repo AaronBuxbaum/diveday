@@ -27,7 +27,6 @@ import { commitCounterPaymentHold, holdCounterPayment } from "./counter-payment-
  * `counter-payment-hold.test.ts`'s.
  */
 
-/** Stripe's own answer to "this invoice was paid out of band". */
 const stripe = vi.fn<typeof fetch>(async (url) => {
   if (!/\/invoices\/in_leave_[^/]+\/pay$/.test(String(url))) {
     throw new Error(`unexpected Stripe call: ${String(url)}`);

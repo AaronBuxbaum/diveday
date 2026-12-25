@@ -1,5 +1,3 @@
-// A reg-suit bundle on disk and an S3 that remembers what it was sent.
-
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";

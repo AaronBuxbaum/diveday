@@ -1,4 +1,3 @@
-// Left edges down a stack, and columns down repeated rows.
 import { bottom, contentBox, overlapX, right, round1, top } from "./geometry.mjs";
 import {
   boxLeft,

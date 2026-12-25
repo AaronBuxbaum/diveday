@@ -10,7 +10,6 @@ import { rowCards } from "./row-cards";
 import { rowHistory, waiverClaim } from "./row-history";
 import type { ImportIssue, PreparedRow, RowCells } from "./types";
 
-/** The row's email, or null with a warning when the cell holds something that is not one. */
 function rowEmail(cell: RowCells, issues: ImportIssue[]): Email | null {
   let email = toEmailOrNull(cell("email"));
   if (email) {
@@ -78,7 +77,6 @@ function dateOfBirthFrom(cell: RowCells, issues: ImportIssue[]): string | null {
   return dateOfBirth;
 }
 
-/** Whether the row brings in a diver, merges into an earlier row's, or is skipped. */
 function placeRow({
   rowNumber,
   fullName,
@@ -130,11 +128,9 @@ export type RowContext = {
   assistedCards: boolean;
   manuallyMapped: boolean;
   nitroxNumberMapped: boolean;
-  /** Email to the row number that brought that diver in; this row adds its own. */
   seenEmails: Map<string, number>;
 };
 
-/** One body row of the file, read into what the import would write for it. */
 export function prepareRow(
   cell: RowCells,
   {

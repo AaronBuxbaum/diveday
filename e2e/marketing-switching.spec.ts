@@ -1,5 +1,3 @@
-// The switching hub and its guides, as a shop leaving another system reads them.
-
 import { diverTranslator } from "../src/i18n/messages";
 import { SWITCH_EMAIL } from "../src/lib/platform/platform-mail";
 import { expect, test } from "./fixtures";

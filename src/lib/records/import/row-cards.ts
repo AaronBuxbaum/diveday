@@ -228,7 +228,6 @@ function nitroxCard(
   return nitrox;
 }
 
-/** Every card one row claims: the ladder card, the specialties and the nitrox card. */
 export function rowCards(
   cell: RowCells,
   {

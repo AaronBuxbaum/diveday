@@ -1,5 +1,3 @@
-// Arithmetic on the boxes a snapshot records.
-
 export const left = (b) => b.x;
 export const right = (b) => b.x + b.w;
 export const top = (b) => b.y;

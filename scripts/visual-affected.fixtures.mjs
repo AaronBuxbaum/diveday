@@ -1,8 +1,5 @@
-// The small spec, helper and import graph the visual selection tests share.
-
 import { helperBodies } from "./visual-capture-source.mjs";
 
-/** A `playwright test --list --reporter=json` report of two describes, as the real one nests. */
 export const report = {
   suites: [
     {
@@ -63,7 +60,6 @@ export const helpers = new Map([
   ),
 ]);
 
-/** The import graph `e2e-affected.mjs` builds, by hand: two pages and what they import. */
 export const graph = new Map([
   ["src/app/shop/[shopSlug]/gear/page.tsx", new Set(["src/lib/gear/gear.ts"])],
   ["src/app/s/[shopSlug]/courses/[slug]/page.tsx", new Set(["src/lib/training/courses.ts"])],

@@ -339,7 +339,6 @@ export type IncidentExportDocument = {
   contentHash: string;
 };
 
-/** The stated absence: no waiver stands for this seat. */
 export const NOT_SENT_WAIVER: IncidentWaiverStatus = {
   state: "not_sent",
   signedAt: null,

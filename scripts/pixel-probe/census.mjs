@@ -1,4 +1,3 @@
-// Counting what a run found: families, clusters, and what a person already settled.
 import { MIN_TARGET } from "./catalogue.mjs";
 import { paddingBox, right, round1 } from "./geometry.mjs";
 import {

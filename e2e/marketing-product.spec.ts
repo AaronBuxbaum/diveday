@@ -1,5 +1,3 @@
-// `/product`, pricing's place in the path to it, and the feature pages under it.
-
 import { e2eBuildEnv } from "../scripts/e2e-build-env.mjs";
 import { heroPriceLine } from "../src/app/_components/hero-price-line";
 import { offerFigure } from "../src/app/(marketing)/pricing/faq";
@@ -19,7 +17,6 @@ const waiversDemoNoteCopy = diverTranslator("en-US")("marketing.featureChrome.de
   place: diverTranslator("en-US")("marketing.featurePages.waivers.demoPlace"),
 });
 
-/** The offer the e2e build serves (`PRICING_*` in `e2eBuildEnv`). */
 const offerConfig = pricingConfig(e2eBuildEnv());
 
 const offer = configuredPricing(offerConfig);
@@ -27,7 +24,6 @@ const offer = configuredPricing(offerConfig);
 /** That offer as the copy's figures. */
 const offerParams = planCopyParams(offer, "en-US");
 
-/** The price line a hero renders under its doors for that offer. */
 const offerHeroLine = heroPriceLine(diverTranslator("en-US"), offer, "en-US");
 
 /** The same door as a CSS selector, for counting them in a band. */

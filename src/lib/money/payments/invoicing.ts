@@ -285,7 +285,6 @@ function toCreatedInvoice(body: z.infer<typeof invoiceResponseSchema>, stripeCus
   };
 }
 
-/** The requests one shop's connected account takes, signed with the key chosen for it. */
 function accountCalls(config: StripeKeySource, fetchImpl: Fetch) {
   /** One request on the shop's connected account, with the key chosen for it. */
   async function onAccount(
@@ -314,7 +313,6 @@ function accountCalls(config: StripeKeySource, fetchImpl: Fetch) {
 
 type AccountCalls = ReturnType<typeof accountCalls>;
 
-/** The Stripe customer an invoice bills, with the address Stripe Tax reads. */
 function invoiceCustomerForm(request: CreateInvoiceRequest): URLSearchParams {
   const customerForm = new URLSearchParams({
     email: request.customerEmail,

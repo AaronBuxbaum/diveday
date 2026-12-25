@@ -5,7 +5,6 @@ import { ChromeBar } from "./ChromeBar";
 
 afterEach(cleanup);
 
-/** The marks `globals.css` looks for on the bar; `chrome.test.ts` holds the rules that read them. */
 describe("the chrome bar's marks", () => {
   it("carries the marker the scroll padding asks the document for", () => {
     render(<ChromeBar leading="Blue Mantis Divers" />);

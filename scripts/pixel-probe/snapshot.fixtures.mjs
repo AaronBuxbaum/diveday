@@ -1,16 +1,4 @@
-// A synthetic page: rows of boxes in the shape `collect.mjs` returns.
-
 import { analyzeSnapshot } from "./analyze.mjs";
-
-/**
- * The probe's judgement, driven by synthetic geometry.
- *
- * Every check has at least one case it must leave alone for each case it must
- * flag, because precision is this tool's main risk: a probe that keeps
- * flagging correct code gets ignored, and then it catches nothing. The
- * "leaves alone" cases are the correct shapes calibration found the first
- * version flagging — each says which.
- */
 
 export const BASE = {
   cp: -1,
@@ -81,7 +69,6 @@ export const BASE = {
   ti: null,
 };
 
-/** Build a snapshot from `[index, parent, props]` rows, filling every field. */
 export function page(rows, doc = {}) {
   const elements = rows.map(([i, p, props]) => {
     const el = { ...BASE, i, p, ...props };

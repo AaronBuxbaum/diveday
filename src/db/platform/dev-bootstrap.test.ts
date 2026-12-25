@@ -30,7 +30,6 @@ describe("seedProductionDb (cold-start fast path)", () => {
     await seedIfEmpty(db);
     await expect(isDemoShopSeeded(db)).resolves.toBe(true);
 
-    // The seed and its lock both run inside one transaction, and nothing opens it.
     const transaction = vi.spyOn(db, "transaction");
     const lock = vi.fn(async () => undefined);
     await seedProductionDb(db, { lock });
@@ -43,7 +42,6 @@ describe("seedProductionDb (cold-start fast path)", () => {
 describe("refreshPgliteDemo", () => {
   it("runs the demo keeper for local PGlite and refuses configured databases", async () => {
     const { db, shop } = await seededShopContext();
-    // A playground left alone for four months: every departure is in the past.
     await db.update(tripsWithDeleted).set({
       startsAt: sql`${tripsWithDeleted.startsAt} - interval '120 days'`,
       endsAt: sql`${tripsWithDeleted.endsAt} - interval '120 days'`,

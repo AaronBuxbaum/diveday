@@ -287,7 +287,6 @@ export function rosterCutoff(
     );
 }
 
-/** Each team's number on this document, and what the roster and crew sections print of it. */
 function numberTeams(teams: readonly IncidentBuddyTeamInput[]) {
   // Teams number from their own list order, 1-based, and every surface on this
   // document reads the number off the same map — so the roster, the crew
@@ -329,7 +328,6 @@ function numberTeams(teams: readonly IncidentBuddyTeamInput[]) {
   return { teamNumberById, teamNumbersByCrewId, pairingFor };
 }
 
-/** One seat on the roster: a held seat as the seat alone, any other with its evidence. */
 function rosterEntry(
   diver: TripManifest["divers"][number],
   {
@@ -389,7 +387,6 @@ function rosterEntry(
   };
 }
 
-/** Every recorded act on this departure, oldest first. */
 function buildTimeline(
   input: IncidentExportInput,
   departure: TripManifest,
@@ -489,7 +486,6 @@ function withSurfaceIntervals(executedDives: readonly IncidentExecutedDive[]) {
     });
 }
 
-/** The boat as it was photographed at departure, or null when nothing was kept. */
 function boatSafetySection(input: IncidentExportInput): IncidentExportDocument["boatSafety"] {
   return input.boatSafety
     ? {

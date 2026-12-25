@@ -1,4 +1,3 @@
-// The stamp that says HEAD passed the gate, and where it is kept.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -19,7 +19,6 @@ type ContactImportOptions = {
   manual?: ManualImportMapping;
 };
 
-/** Why a parsed file is too wide, too long or holds too long a cell to read, or null. */
 function gridRefusal(grid: string[][]): PreparedImport["fatal"] {
   const bodyRowCount = grid.length - 1;
   if (widestRow(grid) > MAX_IMPORT_COLUMNS) {

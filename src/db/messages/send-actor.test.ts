@@ -4,7 +4,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { signInAs } from "@/test/harness";
 import { currentSendActor, sentByFor } from "./send-actor";
 
-// `better-auth` is what makes the auth module expensive to load, so its first load is the probe.
 const authLibrary = vi.hoisted(() => ({ loaded: vi.fn() }));
 vi.mock("better-auth", async (importOriginal) => {
   authLibrary.loaded();

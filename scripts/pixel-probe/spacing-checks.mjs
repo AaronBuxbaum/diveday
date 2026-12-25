@@ -1,5 +1,3 @@
-// Uneven gaps, and content that leaves its box.
-
 import { isVerticalStack } from "./edge-checks.mjs";
 import {
   bottom,

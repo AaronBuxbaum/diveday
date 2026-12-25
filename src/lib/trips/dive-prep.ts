@@ -278,7 +278,6 @@ export function nitroxTanksApproved(diver: PrepDiver): boolean {
   return diver.wantsNitrox && diver.hasVerifiedNitroxCard;
 }
 
-/** The packing list while it is being built, one diver at a time. */
 type Packing = Pick<
   DivePrepChecklist,
   | "diverLines"
@@ -310,7 +309,6 @@ function addPiece(grouped: Map<string, PrepLine>, item: PrepPiece, diver: PrepDi
   });
 }
 
-/** The rack order: by kind, then size, with each kind of absent size in a fixed place. */
 function comparePrepLines(a: PrepLine, b: PrepLine): number {
   const byKind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
   if (byKind !== 0) return byKind;
@@ -334,7 +332,6 @@ function comparePrepLines(a: PrepLine, b: PrepLine): number {
   return 0;
 }
 
-/** A held seat. Sizes wait for the desk; what the seat paid for is racked unsized. */
 function packHeldSeat(
   packing: Packing,
   diver: PrepDiver,
@@ -363,7 +360,6 @@ function packHeldSeat(
   for (const item of items) addPiece(packing.grouped, item, diver);
 }
 
-/** A confirmed seat: its pieces from the stated fit, and whatever the desk still has to ask. */
 function packDiver(
   packing: Packing,
   diver: PrepDiver,

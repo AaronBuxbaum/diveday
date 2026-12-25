@@ -1,4 +1,3 @@
-// Whether a focus ring is cut by the box that scrolls or clips around it.
 import { DEFAULT_RING_REACH } from "./catalogue.mjs";
 import { bottom, left, paddingBox, right, round1, top } from "./geometry.mjs";
 import { buildIndex, guide, isVisible, makeFlag } from "./page-index.mjs";

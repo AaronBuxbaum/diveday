@@ -25,7 +25,6 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-/** The outbox: the real send runs, and this provider takes the mail at the end of it. */
 let email = fakeEmail();
 
 const { getCourseBySlug } = await import("@/features/training/courses/store");
@@ -317,7 +316,6 @@ describe("deliverSeatOffer", () => {
         tripId: ctx.trip.id,
         interestId,
       };
-      // A thrown provider error lands on the retry queue.
       let calls = 0;
       const provider = {
         async send() {

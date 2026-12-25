@@ -20,7 +20,6 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
   return { ...actual, publicAppUrl: () => "https://dive.day" };
 });
 
-/** The outbox: the real send runs, and this provider takes the mail at the end of it. */
 let email = fakeEmail();
 
 const { offerSeats } = await import("./interest-offers");

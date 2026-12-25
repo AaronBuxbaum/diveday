@@ -239,7 +239,6 @@ function paymentHistoryFrom(
   return paymentHistory;
 }
 
-/** What one row's booking and money files as: a prior visit or a later booking, and any payment. */
 export function rowHistory(
   cell: RowCells,
   {

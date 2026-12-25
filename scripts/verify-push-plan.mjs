@@ -1,4 +1,3 @@
-// What a push runs: the ordered steps for a diff, the browser specs among them, and what is left to CI.
 import { captureGrep, withinBudget } from "./e2e-affected.mjs";
 import { testArgs, testPlan } from "./test-affected.mjs";
 

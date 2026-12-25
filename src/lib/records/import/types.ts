@@ -4,7 +4,6 @@ import type { Email } from "@/lib/people/email";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ImportAgency, ImportField, ImportLevel } from "./fields";
 
-/** One row's cells, read by the field its column maps to. */
 export type RowCells = (field: ImportField) => string | undefined;
 
 /**

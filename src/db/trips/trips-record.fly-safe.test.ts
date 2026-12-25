@@ -104,13 +104,10 @@ describe("editTrip and the fly-safe correction (#2927)", () => {
   });
 
   it("keeps the save when sending the corrections throws", async () => {
-    // Its own database: the pass runs after the commit, so its refused write
-    // must not abort a transaction the save is still inside.
     const { db, shop, trip } = await toldOnReef(
       "record-throw@example.com",
       await seededShopContext(),
     );
-    // The save writes no seat; the correction's claim on one is what fails.
     await db.execute(
       sql`alter table bookings add constraint outage check (fly_safe_correction_attempts = 0) not valid`,
     );

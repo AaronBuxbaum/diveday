@@ -1,4 +1,3 @@
-// One bounded S3 request at a time: reading, comparing and writing a published object.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { aborted, BLOB_KEY } from "./reg-suit-bundle-validation.mjs";

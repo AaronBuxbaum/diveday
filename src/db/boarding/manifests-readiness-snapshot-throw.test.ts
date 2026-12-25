@@ -9,7 +9,6 @@ import { recordRollCall } from "./manifests";
 
 const ctx = fileScopedShopContext();
 
-/** Readiness reads the cards on file and roll call does not, so its query is the one that fails. */
 async function breakReadiness(): Promise<void> {
   await ctx.db.execute(sql`alter table ${cards} rename to cards_missing`);
 }

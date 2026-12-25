@@ -1,4 +1,3 @@
-// Nested corners, and content that sits off the centre of its box.
 import { CORNER_NEAR } from "./catalogue.mjs";
 import { bottom, contentBox, overlapY, paddingBox, right, round1 } from "./geometry.mjs";
 import {

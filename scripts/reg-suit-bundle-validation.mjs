@@ -1,4 +1,3 @@
-// Reads a downloaded reg-suit bundle as untrusted data and refuses anything outside its limits.
 import { createHash } from "node:crypto";
 import { createReadStream, lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";

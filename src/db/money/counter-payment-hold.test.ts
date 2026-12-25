@@ -27,7 +27,6 @@ import { holdCounterPayment, pendingCounterPayment } from "./counter-payment-hol
  * is the shop row's call (`counter-actions.test.ts`).
  */
 
-// A key is set, so a reach for Stripe from this path would go out, and fails the test.
 const stripe = vi.fn<typeof fetch>(async () => {
   throw new Error("the demo path reached for Stripe");
 });

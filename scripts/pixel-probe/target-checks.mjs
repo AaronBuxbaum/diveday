@@ -1,6 +1,5 @@
-// Whether a control is big enough to press.
 import { MIN_TARGET } from "./catalogue.mjs";
-import { bottom, paddingBox, right, round1, } from "./geometry.mjs";
+import { bottom, paddingBox, right, round1 } from "./geometry.mjs";
 import { guide, isAncestor, isVisible, makeFlag } from "./page-index.mjs";
 
 function labelledByTallLabel(ix, el) {

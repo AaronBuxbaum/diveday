@@ -80,7 +80,6 @@ describe("the staff member who sent it", () => {
   it("is read once for a fan-out and stamped on every member", async () => {
     const { db, shop } = ctx;
     const { personId } = await signInAs("manager");
-    // The session ends as the first one leaves: the second still names who started it.
     const { seen, provider } = recorder(signOut);
     await sendNotificationBatch(db, [held(shop.id), held(shop.id)], provider);
     expect(seen.map((sent) => sent.sender?.sentByPersonId)).toEqual([personId, personId]);

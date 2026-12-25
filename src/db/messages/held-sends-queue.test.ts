@@ -163,7 +163,6 @@ describe("a held send is never dropped", () => {
       intent: null,
       actorPersonId: null,
     });
-    // The database is back, and the next day's pass still leaves it alone.
     await db.execute(sql`alter table ${departureNotes} drop constraint outage`);
     await drainNotificationRetries(db, { now: new Date(afterHold.getTime() + 86_400_000) });
     expect(await notesSent()).toBe(0);

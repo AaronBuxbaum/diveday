@@ -1,4 +1,3 @@
-// The doors into DiveDay and the shop behind them: register, sign in, set up, and the first Today.
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";

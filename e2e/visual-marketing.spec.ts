@@ -1,4 +1,3 @@
-// The public marketing site: the main pages, the switching guides, the feature pages, legal and status.
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { type FeaturePageSlug, featurePagePath } from "../src/lib/public-site/feature-pages";

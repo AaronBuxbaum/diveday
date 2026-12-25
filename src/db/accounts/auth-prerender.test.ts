@@ -5,7 +5,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { connection } from "@/test/fake-next-server";
 import "@/test/harness";
 
-// The harness answers for `auth`; this file is about the real one.
 const { auth } = await vi.importActual<typeof import("./auth")>("./auth");
 
 fileScopedShopContext();

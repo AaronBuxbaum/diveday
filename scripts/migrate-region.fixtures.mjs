@@ -1,17 +1,13 @@
-// A temporary home with fake `aws` and `pnpm` commands, and the run against it.
-
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PRIMARY_REGION } from "../config/aws-regions.mjs";
 
-/** Any region that is not PRIMARY_REGION: the one the estate is being moved out of. */
 export const OLD_REGION = PRIMARY_REGION === "us-east-2" ? "us-east-1" : "us-east-2";
 
 export const directories = [];
 
-/** A fully authorized non-interactive run against the old region. */
 export const teardown = [
   "--from",
   OLD_REGION,
@@ -64,9 +60,7 @@ export function fixture({
   for (const [index, page] of bucketPages.entries()) {
     writeFileSync(join(directory, `page-${index}.json`), JSON.stringify(page));
   }
-  // The documented describe-stack-events shape, not a --query projection: the
-  // detector parsed a projected shape once, threw, caught, and reported "no
-  // reasons", so the retry never fired.
+  // The documented describe-stack-events shape, not a --query projection.
   writeFileSync(
     join(directory, "stack-events.json"),
     JSON.stringify({
@@ -87,11 +81,7 @@ export function fixture({
     writeFileSync(join(directory, `stack-${key}`), status);
   }
   writeFileSync(join(directory, "active-rule-set"), activeRuleSet ?? "");
-  // A real synthesized template when the test supplies one, written where the
-  // cloud assembly puts it. `pnpm infra:synth` is faked, so the fixture stands
-  // in for what it would have produced -- but the *filename* is the fixture's
-  // own, and reading the wrong one is how the first version of the sweep
-  // skipped itself while reporting that it had run.
+  // Named as the cloud assembly names it: `pnpm infra:synth` is faked, and the sweep reads this file.
   if (template) {
     mkdirSync(join(directory, "cdk.out"), { recursive: true });
     writeFileSync(join(directory, "cdk.out", "DiveDay.template.json"), JSON.stringify(template));

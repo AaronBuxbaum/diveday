@@ -1,8 +1,6 @@
-// What a visual spec's own source says of each capture: its lines, its helpers and the paths it names.
 import path from "node:path";
 import { testListLine } from "./e2e-shard.mjs";
 
-/** Helper modules every spec shares: an edit to one is traced helper by helper to the captures that call it. */
 export const HELPER_MODULES = [
   "e2e/helpers.ts",
   "e2e/trip-page-helpers.ts",
@@ -11,7 +9,6 @@ export const HELPER_MODULES = [
   "e2e/course-session-helpers.ts",
 ];
 
-/** The capture harness's own modules: an edit to one recaptures everything, and a capture's paths may be named in one. */
 export const HARNESS_MODULES = [
   "e2e/visual-harness.ts",
   "e2e/visual-scenes.ts",

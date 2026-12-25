@@ -1,5 +1,3 @@
-// What an element is called in a report: its kind, and the classes that make two elements one family.
-
 /**
  * Utilities that place a component rather than draw it: margins, widths, flex
  * and grid item behaviour, order, stacking and inset offsets. One component

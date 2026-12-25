@@ -1,4 +1,3 @@
-// A snapshot as a tree a check can ask: what is visible, what holds it, and where its content starts.
 import { CHECKS } from "./catalogue.mjs";
 import { rectOf, union } from "./geometry.mjs";
 import { signatureOf } from "./signatures.mjs";

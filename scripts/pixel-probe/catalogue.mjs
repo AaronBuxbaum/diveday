@@ -1,5 +1,3 @@
-// What the pixel probe checks, and the measures it checks against.
-
 /** The global focus ring (globals.css): a 3px outline at a 2px offset. */
 export const GLOBAL_RING = { width: 3, offset: 2 };
 /**

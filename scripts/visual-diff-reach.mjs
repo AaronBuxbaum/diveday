@@ -1,4 +1,3 @@
-// What a diff can reach: the routes and boundaries its files draw, or why it cannot be bounded.
 import { importersOf, routeOf } from "./e2e-affected.mjs";
 import { symbolReach } from "./symbol-reach.mjs";
 import { HELPER_MODULES } from "./visual-capture-source.mjs";

@@ -1,4 +1,3 @@
-// What hover and focus change about one element.
 import {
   CHECKS,
   CORNER_NEAR,
@@ -6,7 +5,7 @@ import {
   GLOBAL_RING,
   GLOBAL_RING_INSET,
 } from "./catalogue.mjs";
-import { bottom, rectsDiffer, right, round1, } from "./geometry.mjs";
+import { bottom, rectsDiffer, right, round1 } from "./geometry.mjs";
 import { guide } from "./page-index.mjs";
 import { CORNERS } from "./ring-checks.mjs";
 

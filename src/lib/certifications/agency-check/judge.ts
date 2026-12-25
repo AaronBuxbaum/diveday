@@ -70,7 +70,6 @@ export type AgencyPageInput = {
 /** One record the judge read as this diver's: its lines as written and folded, and its verdict. */
 export type DiverRecord = { raw: string[]; folded: string[]; verdict: RecordVerdict };
 
-/** What one folded line says, in this agency's wording. */
 function lineReader(agency: JudgedAgency) {
   const oneDiver = ONE_RECORD_ONLY.has(agency);
   const everyLevelWording = Object.values(LEVEL_WORDING[agency]).flat().map(foldText);
@@ -124,7 +123,6 @@ function lineReader(agency: JudgedAgency) {
   };
 }
 
-/** The page's lines, how to read them, and which of them carry the diver's name. Null without a name. */
 function readLines(input: AgencyPageInput) {
   const rawLines = input.pageText
     .slice(0, PAGE_TEXT_MAX_LENGTH)
@@ -195,7 +193,6 @@ type PageRecord = {
   echo: boolean;
 };
 
-/** Where a record that starts on this name line ends, exclusive. */
 function recordEnd(
   page: AgencyPage,
   { nameEnd, split, ownDate }: { nameEnd: number; split: boolean; ownDate: boolean },
@@ -230,7 +227,6 @@ function recordEnd(
   return to;
 }
 
-/** Every record on the page under the diver's name, whoever's it turns out to be. */
 function recordsOn(page: AgencyPage): PageRecord[] {
   const { lines, order, namesDiver, splitNameAt } = page;
   const { saysNoRecord, ratingWords } = page.reader;

@@ -18,7 +18,6 @@ async function lockTimeout(db: DbExecutor): Promise<string> {
   return rows[0].lock_timeout;
 }
 
-/** Back to the server default, so the next lock shows whether it sets its own bound. */
 async function unbound(db: DbExecutor): Promise<void> {
   await db.execute(sql`set local lock_timeout = 0`);
 }
