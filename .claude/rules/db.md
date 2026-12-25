@@ -6,8 +6,7 @@ paths:
 
 # Rules for `src/db/` and `drizzle/`
 
-`node scripts/rule-tables.mjs db` prints what a machine holds; the reasoning and incidents no refusal message carries are in
-[docs/agents/repo-checks/rules-db.md](../../docs/agents/repo-checks/rules-db.md). An area's own
+`node scripts/rule-tables.mjs db` prints what a machine holds. An area's own
 invariants are in its README, `src/features/<area>/README.md`: read it before you change the area.
 
 ## Where things are
