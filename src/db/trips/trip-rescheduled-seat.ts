@@ -58,13 +58,14 @@ export async function seatChannels(
   shopId: string,
   options: SendRescheduleNoticesOptions,
 ): Promise<SeatChannels> {
+  const { appOrigin: origin = publicAppUrl() } = options;
   return {
     emailProvider: notificationProviderForDb(options.emailProvider),
     smsProvider: textsFor(db, shopId, options.smsProvider),
     whatsApp:
       (options.whatsAppProviders ?? (await whatsAppProvidersForShops(db, [shopId]))).get(shopId) ??
       null,
-    origin: options.appOrigin ?? publicAppUrl(),
+    origin,
   };
 }
 
