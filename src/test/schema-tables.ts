@@ -39,6 +39,16 @@ export function tablesByErasure(fate: "swept" | "kept" | "outside"): Set<string>
   );
 }
 
+export function exportFilesByTable(): Map<string, readonly string[]> {
+  return new Map(
+    entriesOf(TABLE_FACTS).flatMap(([identifier, facts]) => {
+      const name = facts.export === "file" ? schemaTableNameOf(identifier) : null;
+      if (!name) return [];
+      return [[name, "exportFiles" in facts ? facts.exportFiles : [`${name}.csv`]] as const];
+    }),
+  );
+}
+
 export function columnsLeftOutOfExport(): Map<string, Set<string>> {
   return new Map(
     entriesOf(TABLE_FACTS).flatMap(([identifier, facts]) => {

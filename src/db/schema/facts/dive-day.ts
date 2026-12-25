@@ -8,6 +8,7 @@ export const diveDayFacts = {
         "Roll-call marks are evidence for reconstructing a departure. The requested-erasure sweep handles person references and matching denormalized names.",
     },
     export: "file",
+    exportFiles: ["roll_call_events.csv", "roll_call_crew_events.csv"],
     exportWithout: {
       subjectKind: "decides which of the two roll call files a row lands in",
       crewPersonId: "`person_id` in roll_call_crew_events.csv",
@@ -135,6 +136,7 @@ export const diveDayFacts = {
   buddyTeamMembers: {
     retention: { outside: "part of the departure's record; a window would leave a hole in it" },
     export: "file",
+    exportFiles: ["buddy_teams.csv"],
     exportWithout: {
       id: "a surrogate id that says nothing beyond the pair and the booking, both exported",
     },

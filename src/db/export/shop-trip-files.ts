@@ -32,6 +32,7 @@ export const TRIP_LOG_FILES: ExportFileSpec<ShopExportContext>[] = [
       "plan_change_note",
       "recorded_by_person_id",
       "deleted_at",
+      "deleted_by_person_id",
       "created_at",
       "updated_at",
     ],
@@ -54,6 +55,7 @@ export const TRIP_LOG_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.planChangeNote,
         row.recordedByPersonId,
         row.deletedAt,
+        row.deletedByPersonId,
         row.createdAt,
         row.updatedAt,
       ]),
@@ -109,6 +111,7 @@ export const TRIP_LOG_FILES: ExportFileSpec<ShopExportContext>[] = [
       "recorded_by_person_id",
       "recorded_at",
       "deleted_at",
+      "deleted_by_person_id",
       "updated_at",
     ],
     rows: ({ tripTitle, sightingRows }) =>
@@ -124,6 +127,7 @@ export const TRIP_LOG_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.recordedByPersonId,
         row.recordedAt,
         row.deletedAt,
+        row.deletedByPersonId,
         row.updatedAt,
       ]),
     note: EXPORT_FILE_NOTES["trip_sightings.csv"],
@@ -177,6 +181,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
       "surface_conditions",
       "conditions_updated_at",
       "description",
+      "recap_shoutout",
       // Where this departure meets, when it isn't the shop's own front
       // door — both empty means "the shop".
       "meeting_point_label",
@@ -240,6 +245,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.surfaceConditions,
         row.conditionsUpdatedAt,
         row.description,
+        row.recapShoutout,
         row.meetingPointLabel,
         row.meetingPointAddress,
         row.arrivalLandmark,
@@ -589,6 +595,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
       // means the leg reads the shop's own `boat_ride_minutes`
       // (ADR 20260815-per-leg-travel-minutes).
       "travel_minutes",
+      "created_at",
     ],
     rows: ({ siteName, tripTitle, tripDiveRows }) =>
       tripDiveRows.map((row) => [
@@ -600,6 +607,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
         row.diveSiteId ? siteName.get(row.diveSiteId) : null,
         row.description,
         row.travelMinutes,
+        row.createdAt,
       ]),
     note: EXPORT_FILE_NOTES["trip_dives.csv"],
   },
@@ -615,6 +623,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
       "required_specialties",
       "requires_nitrox",
       "requires_payment",
+      "created_at",
       "updated_at",
     ],
     rows: ({ tripTitle, tripStartsAt, orderedRequirementRows }) =>
@@ -631,6 +640,7 @@ export const TRIP_FILES: ExportFileSpec<ShopExportContext>[] = [
                 row.requiredSpecialties.join("; "),
                 row.requiresNitrox,
                 row.requiresPayment,
+                row.createdAt,
                 row.updatedAt,
               ],
             ]
