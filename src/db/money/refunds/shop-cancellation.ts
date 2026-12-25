@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
@@ -10,7 +9,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ShopCancellationPaymentStory } from "@/lib/messages/notifications";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
-import { nextSourceToRefund, refundSeat } from "./seat-refund";
+import { refundSeat, sendBackToCard } from "./seat-refund";
 
 /**
  * What happened to one seat's money when the *shop* cancelled the departure.
@@ -96,62 +95,23 @@ export async function refundBookingOnShopCancellation(
     async (tx, payment) => {
       const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
       const released = await releasePackageCoverageForBooking(tx, input.shopId, input.bookingId);
-      if (
-        credit.currentCreditReturned &&
-        (payment?.provider === "trip_credit" || !isCapturedPaymentStatus(payment?.status))
-      ) {
+      if (credit.currentCreditReturned) {
         return { proceed: false, outcome: { status: "credit_returned" } };
       }
-      if (released.length > 0 && payment?.provider === "dive_package") {
+      if (released.length !== 0 && payment?.provider === "dive_package") {
         return { proceed: false, outcome: { status: "dive_returned" } };
       }
       if (payment?.status === "refunded") {
         return { proceed: false, outcome: { status: "already_refunded" } };
       }
       if (!isCapturedPaymentStatus(payment?.status)) {
-        const [packageConsumption] = await tx
-          .select({ id: bookingPaymentEvents.id })
-          .from(bookingPaymentEvents)
-          .where(
-            and(
-              eq(bookingPaymentEvents.shopId, input.shopId),
-              eq(bookingPaymentEvents.bookingId, input.bookingId),
-              eq(bookingPaymentEvents.operation, "package_consumed"),
-            ),
-          )
-          .limit(1);
-        if (packageConsumption) {
-          return { proceed: false, outcome: { status: "dive_returned" } };
-        }
-        return { proceed: false, outcome: { status: "unpaid" } };
+        const status = (await spentPackageDive(tx, input)) ? "dive_returned" : "unpaid";
+        return { proceed: false, outcome: { status } };
       }
 
       // A refund is owed unconditionally. Only a Stripe capture can be reversed
       // from here; a counter/cash mark is owed one too, and staff issue it.
-      if (payment.provider !== "stripe" || !payment.providerRef) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
-      }
-      if (!payment.amountCents) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
-      }
-
-      const account = await getShopStripeAccount(tx, input.shopId);
-      if (!account || !canAcceptPayments(account)) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
-      }
-      const { stripeAccountId } = account;
-      const source = await nextSourceToRefund(tx, {
-        ...payment,
-        providerRef: payment.providerRef,
-        amountCents: payment.amountCents,
-      });
-      if (!source) {
-        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
-      }
-      return {
-        proceed: true,
-        plan: { ...source, stripeAccountId, currency: payment.currency },
-      };
+      return sendBackToCard(tx, payment);
     },
     input.owedAfterCancel
       ? {
@@ -178,35 +138,35 @@ export async function queueBookingRefundOnShopCancellation(
   db: AppDb,
   input: { shopId: string; bookingId: string },
 ): Promise<ShopCancellationRefundOutcome> {
-  const credit = await db.transaction(async (tx) => {
-    const released = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
+  return db.transaction(async (tx): Promise<ShopCancellationRefundOutcome> => {
+    const credit = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
     await releasePackageCoverageForBooking(tx, input.shopId, input.bookingId, false);
-    return released;
+    if (credit.currentCreditReturned) return { status: "credit_returned" };
+    const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
+    if (payment?.status === "refunded") return { status: "already_refunded" };
+    if (isCapturedPaymentStatus(payment?.status)) {
+      return { status: payment?.provider === "dive_package" ? "dive_returned" : "queued" };
+    }
+    return { status: (await spentPackageDive(tx, input)) ? "dive_returned" : "unpaid" };
   });
-  const payment = await getBookingPayment(db, input.shopId, input.bookingId);
-  if (
-    credit.currentCreditReturned &&
-    (payment?.provider === "trip_credit" || !isCapturedPaymentStatus(payment?.status))
-  )
-    return { status: "credit_returned" };
-  if (payment?.status === "refunded") return { status: "already_refunded" };
-  if (isCapturedPaymentStatus(payment?.status)) {
-    return payment?.provider === "dive_package"
-      ? { status: "dive_returned" }
-      : { status: "queued" };
-  }
-  const [packageConsumption] = await db
+}
+
+/** Whether a package dive ever paid this seat, including one already given back. */
+async function spentPackageDive(
+  tx: AppTransaction,
+  seat: { shopId: string; bookingId: string },
+): Promise<boolean> {
+  const spent = await tx
     .select({ id: bookingPaymentEvents.id })
     .from(bookingPaymentEvents)
     .where(
       and(
-        eq(bookingPaymentEvents.shopId, input.shopId),
-        eq(bookingPaymentEvents.bookingId, input.bookingId),
+        eq(bookingPaymentEvents.shopId, seat.shopId),
+        eq(bookingPaymentEvents.bookingId, seat.bookingId),
         eq(bookingPaymentEvents.operation, "package_consumed"),
       ),
-    )
-    .limit(1);
-  return packageConsumption ? { status: "dive_returned" } : { status: "unpaid" };
+    );
+  return spent.length !== 0;
 }
 
 /**

@@ -101,8 +101,7 @@ export async function claimBookingRefund<Outcome>(
     payment: BookingPayment | null,
   ) => Promise<BookingRefundDecision<Outcome>>,
 ): Promise<BookingRefundClaim<Outcome>> {
-  const staleBefore =
-    input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
+  const { staleBefore = new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS) } = input;
   const refundIntentsForThisBooking = and(
     eq(paymentOperationIntents.shopId, input.shopId),
     eq(paymentOperationIntents.bookingId, input.bookingId),

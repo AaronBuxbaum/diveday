@@ -11,6 +11,7 @@ import {
 import { setSeatSource } from "@/db/money/payments";
 import { takeRefundOffSeat } from "@/db/money/seat-give-back";
 import { heldOnSeat } from "@/db/money/seat-sources";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import type { BookingPayment, PaymentEventOperation } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
@@ -87,6 +88,38 @@ async function sessionsOfCheckouts(tx: AppTransaction, shopId: string, sources: 
       and(eq(fareCheckouts.shopId, shopId), inArray(fareCheckouts.id, sources.filter(isUuid))),
     );
   return new Map(checkouts.map((checkout) => [checkout.id, checkout.stripeSessionId]));
+}
+
+/**
+ * How a seat whose money is owed back gets it: a plan to reverse its next Stripe charge, or why staff return it by hand.
+ * A counter mark is owed a refund too, commonly with no recorded amount, so it is never dropped as "unpaid".
+ */
+export async function sendBackToCard(
+  tx: AppTransaction,
+  payment: BookingPayment,
+): Promise<
+  BookingRefundDecision<{
+    status: "manual";
+    reason: "not_stripe" | "not_connected" | "not_refundable";
+  }>
+> {
+  const { provider, providerRef, amountCents, currency } = payment;
+  if (provider !== "stripe" || !providerRef) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
+  }
+  if (!amountCents) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+  }
+  const account = await getShopStripeAccount(tx, payment.shopId);
+  if (!account || !canAcceptPayments(account)) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
+  }
+  const source = await nextSourceToRefund(tx, { ...payment, providerRef, amountCents });
+  if (!source) {
+    return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+  }
+  const { stripeAccountId } = account;
+  return { proceed: true, plan: { ...source, stripeAccountId, currency } };
 }
 
 export type SeatRefundResult =
