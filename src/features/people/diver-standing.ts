@@ -1,5 +1,7 @@
 import type { DiverProfile } from "@/features/people/diver-profile";
 import { bookingIsAhead } from "@/features/people/diver-status";
+import { centsOrZero } from "@/lib/money/cents";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { mergeShopHistory, priorVisitStanding } from "@/lib/people/prior-visits";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
@@ -22,9 +24,7 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
  *   who has no dive days still reads when they were last out.
  * - **Spent** is money collected and kept, in the shop's currency only: an
  *   order counts what it still holds, already net of refunds; a booking with no order
- *   counts its payment row when it reads paid or deposit paid. A refunded or
- *   partly refunded booking-payment row counts nothing, because the row does
- *   not say how much stayed. Null unless the reader may see money
+ *   counts what its payment row holds. Null unless the reader may see money
  *   (`canManageOrders`), and null at zero.
  */
 export type DiverStanding = {
@@ -80,9 +80,7 @@ function spentWithShop(diver: DiverProfile, currency: string): DiverStanding["sp
   }
   for (const { booking, payment } of diver.bookingPayments) {
     if (ordered.has(booking.id) || payment.currency !== currency) continue;
-    if (payment.status === "paid" || payment.status === "deposit_paid") {
-      cents += payment.amountCents ?? 0;
-    }
+    if (isCapturedPaymentStatus(payment.status)) cents += centsOrZero(payment.amountCents);
   }
   return cents > 0 ? { cents, currency } : null;
 }
