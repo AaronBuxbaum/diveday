@@ -16,6 +16,8 @@ import {
 } from "@/lib/boarding/offline-manifest-latest-records";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
+import { mustExist } from "@/lib/platform/must-exist";
+import type { DeviceWriteEvent } from "./device-writes";
 import type { SavedCopyAction } from "./saved-copy";
 
 function refusalMessage(t: OfflineManifestTranslator, error: unknown): string {
@@ -37,10 +39,7 @@ export function offlineRecorders({
   expired,
   noteDrafts,
   setNoteDrafts,
-  setBusyBooking,
-  setBusyChecklistItem,
-  setBusyArrival,
-  setActiveWrites,
+  dispatchWrites,
   dispatchSaved,
   setMessage,
   reconcile,
@@ -52,10 +51,7 @@ export function offlineRecorders({
   expired: boolean;
   noteDrafts: Record<string, string>;
   setNoteDrafts: Dispatch<SetStateAction<Record<string, string>>>;
-  setBusyBooking: Dispatch<SetStateAction<string | null>>;
-  setBusyChecklistItem: Dispatch<SetStateAction<string | null>>;
-  setBusyArrival: Dispatch<SetStateAction<string | null>>;
-  setActiveWrites: Dispatch<SetStateAction<number>>;
+  dispatchWrites: Dispatch<DeviceWriteEvent>;
   dispatchSaved: Dispatch<SavedCopyAction>;
   setMessage: Dispatch<SetStateAction<string>>;
   reconcile: () => Promise<void>;
@@ -81,8 +77,7 @@ export function offlineRecorders({
     const sentNote = rollCallNoteAllowed(checkpoint, statement.status, standing)
       ? noteDrafts[subjectId]?.trim() || undefined
       : undefined;
-    setBusyBooking(subjectId);
-    setActiveWrites((count) => count + 1);
+    dispatchWrites({ type: "started", row: "booking", id: subjectId });
     try {
       const next = await appendOfflineRollCall(
         tripId,
@@ -99,9 +94,7 @@ export function offlineRecorders({
       dispatchSaved({ type: "loaded", envelope: next });
       setMessage(t("shared.offlineManifest.single.record.saved"));
       if (navigator.onLine) void reconcile();
-      const saved = next.events.at(-1);
-      // mutation-ok: the store hands back the copy with this tap last; the guard only types it
-      if (!saved) return false;
+      const saved = mustExist(next.events.at(-1), "the tap just saved");
       return {
         ok: true as const,
         observedAt: saved.occurredAt,
@@ -112,8 +105,7 @@ export function offlineRecorders({
       setMessage(refusalMessage(t, error));
       return false;
     } finally {
-      setActiveWrites((count) => count - 1);
-      setBusyBooking((busy) => (busy === subjectId ? null : busy));
+      dispatchWrites({ type: "finished", row: "booking", id: subjectId });
     }
   }
 
@@ -123,8 +115,7 @@ export function offlineRecorders({
       setMessage(t("shared.offlineManifest.single.record.expiredCannotRecord"));
       return;
     }
-    setBusyChecklistItem(checklistItemId);
-    setActiveWrites((count) => count + 1);
+    dispatchWrites({ type: "started", row: "checklistItem", id: checklistItemId });
     try {
       const next = await appendOfflineChecklistCheck(tripId, {
         checklistItemId,
@@ -145,8 +136,7 @@ export function offlineRecorders({
     } catch (error) {
       setMessage(refusalMessage(t, error));
     } finally {
-      setActiveWrites((count) => count - 1);
-      setBusyChecklistItem((busy) => (busy === checklistItemId ? null : busy));
+      dispatchWrites({ type: "finished", row: "checklistItem", id: checklistItemId });
     }
   }
 
@@ -159,8 +149,7 @@ export function offlineRecorders({
       setMessage(t("shared.offlineManifest.single.record.expiredCannotRecord"));
       return;
     }
-    setBusyArrival(bookingId);
-    setActiveWrites((count) => count + 1);
+    dispatchWrites({ type: "started", row: "arrival", id: bookingId });
     try {
       const next = await appendOfflineArrival(tripId, {
         bookingId,
@@ -177,8 +166,7 @@ export function offlineRecorders({
     } catch (error) {
       setMessage(refusalMessage(t, error));
     } finally {
-      setActiveWrites((count) => count - 1);
-      setBusyArrival((busy) => (busy === bookingId ? null : busy));
+      dispatchWrites({ type: "finished", row: "arrival", id: bookingId });
     }
   }
 

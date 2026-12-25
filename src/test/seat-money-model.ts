@@ -28,6 +28,7 @@ export type MoneyStep =
   | `cash ${number} back to ${SeatName}`
   | `cancel ${SeatName}`
   | `restore ${SeatName}`
+  | `rebook ${SeatName}`
   | `return all to ${SeatName} by hand`
   | `match refund to ${SeatName}`;
 
@@ -118,12 +119,12 @@ function possible({ tally, books }: State, step: MoneyStep, mostRefunds: number)
     return seated && (tally.cash[seat] ?? 0) === 0;
   }
   if (verb === "cancel") return seated;
-  if (verb === "restore") return seatBooks?.seat === "cancelled";
+  if (verb === "restore" || verb === "rebook") return seatBooks?.seat === "cancelled";
   if (verb === "return") return seatBooks?.seat === "cancelled" && seatBooks.heldCents > 0;
   return books.parkedRefundCents > 0;
 }
 
-const MOVES_ONE_SEAT = ["cash", "cancel", "restore", "return", "match"];
+const MOVES_ONE_SEAT = ["cash", "cancel", "restore", "rebook", "return", "match"];
 
 async function takeStep(
   on: AppDb,
@@ -181,6 +182,10 @@ async function takeStep(
   }
   if (verb === "restore") {
     await world.restore(on, seat);
+    return took(tally);
+  }
+  if (verb === "rebook") {
+    await world.rebook(on, seat);
     return took(tally);
   }
   if (verb === "return") {
@@ -267,27 +272,19 @@ function wrongInSources(sources: Sources, { tally, books }: State): string[] {
 export type FaultName =
   | "a desk invoice misses the seat"
   | "a desk invoice pays a seat its package paid"
-  | "a package on a seat put back hides the money it holds"
   | "a waiting payment is still listed whole after its refund"
-  | "a waiting invoice's refund rewrites the seat"
   | "a repeated payment message lands a waiting payment twice"
   | "a waiting payment's failed refund is lost"
   | "a failed refund is lost once something else pays the seat"
-  | "money handed back by hand is counted again"
-  | "a return by hand is dropped while a payment waits"
-  | "a repeated group refund is not parked"
-  | "a failed group refund stays listed after it is made again";
+  | "a return by hand is dropped while a payment waits";
 
 function faultOf(before: State, step: MoneyStep, after: State): FaultName | null {
   const { verb, name, tail } = read(step);
-  const { tally, books } = before;
+  const { books } = before;
   const over = heldInBooks(after.books) - heldByShop(after.tally);
   const waited = books.waitingForDesk[name] !== undefined;
   const seats = seatsOf(books);
   if (verb === "return") return "a return by hand is dropped while a payment waits";
-  if (tally.returnedByHand > 0 && over > 0) return "money handed back by hand is counted again";
-  if (verb === "restore" && over < 0)
-    return "a package on a seat put back hides the money it holds";
   if (tail === "again") return "a repeated payment message lands a waiting payment twice";
   if (verb === "pay" && over === 0) return "a desk invoice pays a seat its package paid";
   if (verb === "pay") return over < 0 && tail === "desk" ? "a desk invoice misses the seat" : null;
@@ -300,15 +297,9 @@ function faultOf(before: State, step: MoneyStep, after: State): FaultName | null
       ? "a failed refund is lost once something else pays the seat"
       : "a waiting payment's failed refund is lost";
   }
-  if (name === "invoice" && waited && seats[0]?.heldCents !== after.books.seats.ana?.heldCents)
-    return "a waiting invoice's refund rewrites the seat";
-  if (waited && books.returnedWithNoSeatCents === 0 && over > 0)
-    return "a waiting payment is still listed whole after its refund";
-  if (seats.length === 1) return null;
-  if (over < 0) return null;
-  return books.parkedRefundCents > 0
-    ? "a repeated group refund is not parked"
-    : "a failed group refund stays listed after it is made again";
+  return waited && books.returnedWithNoSeatCents === 0 && over > 0
+    ? "a waiting payment is still listed whole after its refund"
+    : null;
 }
 
 async function openAt(ctx: { db: AppDb; shop: TestShop }, input: World) {

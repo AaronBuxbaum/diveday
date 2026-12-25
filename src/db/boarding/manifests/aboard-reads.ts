@@ -1,6 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
+import { rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { rollCallProjectionForDb } from "@/db/boarding/roll-call-recount";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, crewMarks, seatMarks, tripAssignments } from "@/db/schema";
@@ -55,29 +55,23 @@ export async function listCountedAboardBlockedByTrip(
     .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
     .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])))
     .orderBy(...newestMarkFirst(seatMarks));
-  const seen = new Set<string>();
-  const earliest = new Map<
-    string,
-    { ordinal: number; tripId: string; blocked: CountedAboardBlocked }
-  >();
-  for (const row of rows) {
-    const key = `${row.bookingId}\u0000${row.checkpoint}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (row.status !== "boarded" || row.readinessStatus !== "blocked") continue;
-    const ordinal = rollCallCheckpointOrdinal(row.checkpoint);
-    const held = earliest.get(row.bookingId);
-    if (held && held.ordinal <= ordinal) continue;
-    earliest.set(row.bookingId, {
-      ordinal,
-      tripId: row.tripId,
-      blocked: { checkpoint: row.checkpoint, blockers: row.readinessBlockers ?? [] },
-    });
-  }
-  for (const [bookingId, { tripId, blocked }] of earliest) {
-    const seats = byTrip.get(tripId) ?? new Map<string, CountedAboardBlocked>();
-    seats.set(bookingId, blocked);
-    byTrip.set(tripId, seats);
+  const newestAtCheckpoint = new Map(
+    rows.toReversed().map((row) => [`${row.bookingId}\u0000${row.checkpoint}`, row] as const),
+  );
+  const ordinalOf = (row: (typeof rows)[number]) => rollCallCheckpointOrdinal(row.checkpoint);
+  const lastCheckpointFirst = [...newestAtCheckpoint.values()]
+    .filter((row) => row.status === "boarded" && row.readinessStatus === "blocked")
+    .toSorted((a, b) => ordinalOf(b) - ordinalOf(a));
+  for (const [tripId, blocked] of Map.groupBy(lastCheckpointFirst, (row) => row.tripId)) {
+    byTrip.set(
+      tripId,
+      new Map(
+        blocked.map(({ bookingId, checkpoint, readinessBlockers }) => [
+          bookingId,
+          { checkpoint, blockers: readinessBlockers ?? [] },
+        ]),
+      ),
+    );
   }
   return byTrip;
 }

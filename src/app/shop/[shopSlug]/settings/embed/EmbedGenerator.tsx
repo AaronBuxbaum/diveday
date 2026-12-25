@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { RawImage } from "@/components/ui/RawImage";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { useFrameLoaded } from "@/components/use-frame-loaded";
 import { useQrDataUrl } from "@/components/use-qr-data-url";
@@ -190,8 +191,7 @@ function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
     <div className="flex flex-col items-center gap-3 py-4">
       {qr ? (
         <>
-          {/* biome-ignore lint/performance/noImgElement: a data URL drawn in the browser */}
-          <img src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
+          <RawImage src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
           <a
             href={qr}
             download={`diveday-${shopSlug}.png`}

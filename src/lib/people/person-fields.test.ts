@@ -5,10 +5,10 @@ import {
   DIVER_EMAIL_MAX,
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
-  diverEmailSchema,
   diverNameSchema,
   diverPhoneSchema,
   diverSearchPrefill,
+  emailSchema,
   newDiverHref,
 } from "./person-fields";
 
@@ -44,13 +44,13 @@ describe("diver person-field fragments", () => {
     const domain = `${"b".repeat(63)}.example.com`;
     const address = `${local}@${domain}`;
     expect(address.length).toBeLessThanOrEqual(DIVER_EMAIL_MAX);
-    expect(diverEmailSchema.safeParse(address).success).toBe(true);
+    expect(emailSchema.safeParse(address).success).toBe(true);
   });
 
   it("rejects a non-address and an address past the bound", () => {
-    expect(diverEmailSchema.safeParse("not-an-email").success).toBe(false);
+    expect(emailSchema.safeParse("not-an-email").success).toBe(false);
     const oversized = `${"a".repeat(DIVER_EMAIL_MAX)}@example.com`;
-    expect(diverEmailSchema.safeParse(oversized).success).toBe(false);
+    expect(emailSchema.safeParse(oversized).success).toBe(false);
   });
 
   it("blank-able email takes the empty string, a valid address, and nothing between", () => {

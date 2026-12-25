@@ -12,13 +12,18 @@ import { fileScopedShopContext } from "@/test/db";
 import { drawnOf, elementOf, onlyDrawn } from "@/test/element-of";
 import { elementsOf } from "@/test/server-tree";
 import { redirectedTo } from "@/test/staff-session";
+import { DeparturePaperIdentity } from "../_components/DeparturePaperIdentity";
 import { TripPacket } from "../_components/packet/TripPacket";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
+import { BoatTabSheet } from "./_components/BoatTabSheet";
 import { CancelledRollCallBanner } from "./_components/CancelledRollCallBanner";
 import { DeckCountPanel } from "./_components/DeckCount";
+import { DeckDetails } from "./_components/DeckDetails";
 import { DeckRollCall } from "./_components/DeckRollCall";
 import { DockDesk } from "./_components/DockDesk";
 import { ManifestPaper } from "./_components/ManifestPaper";
+import { PrintedBoatPaper } from "./_components/PrintedBoatProcedure";
+import { PrintedSoulsOnBoard } from "./_components/PrintedSoulsOnBoard";
 import { type Context, expand, manifestPage, ownerSurface } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
@@ -55,7 +60,7 @@ async function holdSeat(ctx: Context, bookingId: string, bookedAs: string) {
     .where(eq(bookings.id, bookingId));
 }
 
-const PAPER = new Set<unknown>([BoatTabPaper, ManifestPaper]);
+const PAPER = new Set<unknown>([BoatTabPaper, ManifestPaper, DeckDetails]);
 
 async function packetPaper(tripId: string) {
   const surface = await ownerSurface(ctx);
@@ -167,7 +172,7 @@ async function rollCallFaces(tripId: string) {
     banners: [screen, packet].flatMap((tree) =>
       elementsOf(tree, CancelledRollCallBanner).map((banner) => banner.props.state),
     ),
-    countPanels: elementsOf(page, DeckCountPanel).length,
+    countPanels: elementsOf(screen, DeckCountPanel).length,
     deck: liveDeckOf(deck),
   };
 }
@@ -218,5 +223,52 @@ describe("a cancelled departure's roll call", () => {
     expect(counting.countPanels).toBe(open.countPanels);
     expect(counting.deck).toEqual(open.deck);
     expect(counting.deck.closed).toBe(false);
+  });
+});
+
+function paperAndScreen(page: unknown) {
+  const { children } = onlyDrawn(page, DeparturePaperIdentity).props;
+  if (!Array.isArray(children)) throw new Error("the page draws a sheet, then its screen");
+  return children;
+}
+
+describe("the Boat tab's sheet beside its screen", () => {
+  it("prints ManifestPaper from the screen's own view, inside the sheet, before the screen", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const page = await manifestPage(ctx, tripId, { checkpoint: "after_dive_1" });
+    const [paper, screen] = paperAndScreen(page);
+    const { view } = onlyDrawn(screen, DeckRollCall).props;
+    expect(view.checkpoint).toBe("after_dive_1");
+    const drawn = onlyDrawn(paper, BoatTabPaper);
+    for (const key of [
+      "checkpoint",
+      "cancelled",
+      "manifest",
+      "rollCall",
+      "boatPaper",
+      "stage",
+    ] as const)
+      expect(drawn.props[key], key).toBe(view[key]);
+
+    const sheet = onlyDrawn(expand(paper, new Set([BoatTabPaper])), BoatTabSheet);
+    const printed = onlyDrawn(sheet.props.children, ManifestPaper).props;
+    const idPrefix = `${tripId}-sheet`;
+    expect(printed.manifest).toBe(view.manifest);
+    expect(printed.rollCall).toEqual({
+      divers: { ...view.rollCall.divers, idPrefix },
+      crew: { ...view.rollCall.crew, idPrefix },
+    });
+  });
+
+  it("draws no print-only copy on the screen", async () => {
+    const tripId = await crewedTripDaysAway(ctx);
+    const page = await manifestPage(ctx, tripId);
+    const [paper, screen] = paperAndScreen(page);
+    const copies = (tree: unknown) =>
+      [PrintedSoulsOnBoard, PrintedBoatPaper].map(
+        (copy) => elementsOf(expand(tree, PAPER), copy).length,
+      );
+    expect(copies(paper)).toEqual([1, 1]);
+    expect(copies(screen)).toEqual([0, 0]);
   });
 });

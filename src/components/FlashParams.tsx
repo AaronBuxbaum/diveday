@@ -7,7 +7,13 @@ import { useEffect } from "react";
  * then this strips the params from the URL so refresh and back-navigation
  * don't replay a stale message as if it just happened.
  */
-export function FlashParams({ params }: { params: string[] }) {
+export function FlashParams({
+  params,
+  keepOnRefresh = false,
+}: {
+  params: string[];
+  keepOnRefresh?: boolean;
+}) {
   useEffect(() => {
     const url = new URL(window.location.href);
     let changed = false;
@@ -17,7 +23,8 @@ export function FlashParams({ params }: { params: string[] }) {
         changed = true;
       }
     }
-    if (changed) window.history.replaceState(null, "", url);
-  }, [params]);
+    const stateNextIgnores = window.history.state;
+    if (changed) window.history.replaceState(keepOnRefresh ? stateNextIgnores : null, "", url);
+  }, [params, keepOnRefresh]);
   return null;
 }

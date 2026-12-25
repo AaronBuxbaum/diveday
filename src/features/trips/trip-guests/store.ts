@@ -280,22 +280,16 @@ function courseSessionFacts(
   };
 }
 
-// length-ok: over the limit when the rule was set
-export async function getTripGuests(
+type Departure = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
+
+async function readDepartureFacts(
   db: AppDb,
   shop: TripGuestsShop,
-  tripId: string,
-  filters: TripGuestsFilters = {},
-  /** The reads shared with `getTripOverview` (`./trip-shared-reads`); omitted, this reads its own. */
-  sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>,
+  trip: Departure,
+  { diverQuery, confirmName }: Pick<TripGuestsFilters, "confirmName"> & { diverQuery: string },
+  shared: TripSharedReads | null | undefined,
 ) {
-  const shared = await sharedReads;
-  // Handed reads that found no departure: the answer is already in.
-  if (sharedReads !== undefined && shared === null) return null;
-  const trip = shared ? shared.trip : await getTripWithBooked(db, shop.id, tripId);
-  if (!trip) return null;
-
-  const diverQuery = filters.diverQuery?.trim() ?? "";
+  const tripId = trip.id;
   const [
     confirmMatches,
     diverCandidates,
@@ -317,7 +311,7 @@ export async function getTripGuests(
     courseNextStepByBooking,
     aboardAtSea,
   ] = await Promise.all([
-    filters.confirmName ? findSimilarDivers(db, shop.id, filters.confirmName) : [],
+    confirmName ? findSimilarDivers(db, shop.id, confirmName) : [],
     // The returning-diver picker books an open boat and wait-lists a full one.
     diverQuery === "" ? [] : listBookableDivers(db, shop.id, tripId, { query: diverQuery }),
     // The roster with what each seat's Paid mark recorded and still owes
@@ -359,36 +353,52 @@ export async function getTripGuests(
       ? aboardAtSeaBookingIds(db, { shopId: shop.id, tripId, now: nowDate() })
       : new Map<string, AboardHold>(),
   ]);
+  return {
+    confirmMatches,
+    diverCandidates,
+    roster,
+    paymentMarksByBooking,
+    requirement,
+    siteRequirement,
+    readinessRows,
+    prepDivers,
+    departureInterests,
+    dateInterestsInReach,
+    inviteSuggestions,
+    lastMinuteList,
+    lastMinutePromos,
+    lastMinutePromoRecipients,
+    bookingNotes,
+    diverNotes,
+    activity,
+    stripeAccount,
+    courseNextStepByBooking,
+    aboardAtSea,
+  };
+}
 
-  // The last-minute pipeline: who said they are around on this date, who among
-  // them could actually be cleared for it, and in what order to offer the seat.
-  const tripDateIso = toDateInputValue(utcToWallTime(trip.startsAt, shop.timezone));
-  const lastMinuteMatched = lastMinuteList.filter(({ interest }) =>
-    lastMinuteEntryMatchesTripDate(interest, tripDateIso),
-  );
-  // **Seated means hidden**: an interest reserves nothing and the booking transaction
-  // never writes to this table (ADR 20261017-one-interest-with-a-scope, R1), so who
-  // wants in is read against the seats at read time.
-  const seatedPersonIds = seatedPersonIdsOf(roster);
-  // A seated diver's interest is hidden. **The wait list's switch hides
-  // nobody**: a diver already waiting when it went
-  // off, and a reply to a date request (that feature's own row), stay on the
-  // panel until someone handles them; only joining is closed.
-  const interests = departureInterests.filter(
-    ({ interest }) => interest.personId === null || !seatedPersonIds.has(interest.personId),
-  );
-  const dateInterests = dateInterestsInReach.filter(
-    (r) => !r.personId || !seatedPersonIds.has(r.personId),
-  );
-  // The interests the diver asked for: what the demand banner counts and the deal
-  // list orders by. The shop's own outreach (`asked_by`) is in `interests` too.
-  const waitlist = interests.filter(({ interest }) => interest.askedBy === "diver");
-  const waitlistPersonIds = waitlist.flatMap(({ interest }) =>
-    interest.personId ? [interest.personId] : [],
-  );
-  const heldSeats = roster.filter(({ booking }) => booking.identityUnconfirmedAt);
-  const dealRequirement = unionRequirements(requirement, siteRequirement);
+type DepartureFacts = Awaited<ReturnType<typeof readDepartureFacts>>;
 
+async function readRosterFacts(
+  db: AppDb,
+  shop: TripGuestsShop,
+  trip: Departure,
+  {
+    roster,
+    heldSeats,
+    paymentMarksByBooking,
+    diverCandidates,
+    lastMinutePersonIds,
+    interestedPersonIds,
+    dealRequirement,
+  }: Pick<DepartureFacts, "roster" | "paymentMarksByBooking" | "diverCandidates"> & {
+    heldSeats: DepartureFacts["roster"];
+    lastMinutePersonIds: string[];
+    interestedPersonIds: string[];
+    dealRequirement: ReturnType<typeof unionRequirements>;
+  },
+) {
+  const tripId = trip.id;
   // **One wave after the roster**: each of
   // these takes only the roster, the trip, the wait list or the last-minute
   // list, all in hand, so none waits on another. They used to be five reads
@@ -457,11 +467,7 @@ export async function getTripGuests(
       { courseId: trip.courseId },
     ),
     listCertificationSummaries(db, shop.id, [
-      ...new Set([
-        ...lastMinuteMatched.map(({ person }) => person.id),
-        ...waitlistPersonIds,
-        ...dateInterests.flatMap((row) => (row.personId ? [row.personId] : [])),
-      ]),
+      ...new Set([...lastMinutePersonIds, ...interestedPersonIds]),
     ]),
     // Who finished the course's materials, read across every departure of the
     // course, so a tick on the pool weekend shows on the open-water one (ADR
@@ -525,12 +531,7 @@ export async function getTripGuests(
       })),
     ),
     // The list's specialty cards when the departure asks for one, as the send reads them.
-    specialtiesForFit(
-      db,
-      shop.id,
-      lastMinuteMatched.map(({ person }) => person.id),
-      dealRequirement,
-    ),
+    specialtiesForFit(db, shop.id, lastMinutePersonIds, dealRequirement),
     textableSeats(db, shop.id, roster.map(textReachOf)),
     fixListFacts(db, {
       shopId: shop.id,
@@ -542,6 +543,120 @@ export async function getTripGuests(
         .map(({ booking }) => booking.id),
     }),
   ]);
+  return {
+    recentInvites,
+    sameNameHeldSeats,
+    sameNamePeople,
+    heldLastDiveDays,
+    packageDivesByPerson,
+    certificationSummaries,
+    courseMaterialsDone,
+    courseProgress,
+    agencyCheckCardsByPerson,
+    issuedCardByPerson,
+    dependentCharters,
+    trainingMarks,
+    specialtiesByPerson,
+    textableBookings,
+    fixListFactsRead,
+  };
+}
+
+export async function getTripGuests(
+  db: AppDb,
+  shop: TripGuestsShop,
+  tripId: string,
+  filters: TripGuestsFilters = {},
+  /** The reads shared with `getTripOverview` (`./trip-shared-reads`); omitted, this reads its own. */
+  sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>,
+) {
+  const shared = await sharedReads;
+  // Handed reads that found no departure: the answer is already in.
+  if (sharedReads !== undefined && shared === null) return null;
+  const trip = shared ? shared.trip : await getTripWithBooked(db, shop.id, tripId);
+  if (!trip) return null;
+
+  const diverQuery = filters.diverQuery?.trim() ?? "";
+  const {
+    confirmMatches,
+    diverCandidates,
+    roster,
+    paymentMarksByBooking,
+    requirement,
+    siteRequirement,
+    readinessRows,
+    prepDivers,
+    departureInterests,
+    dateInterestsInReach,
+    inviteSuggestions,
+    lastMinuteList,
+    lastMinutePromos,
+    lastMinutePromoRecipients,
+    bookingNotes,
+    diverNotes,
+    activity,
+    stripeAccount,
+    courseNextStepByBooking,
+    aboardAtSea,
+  } = await readDepartureFacts(db, shop, trip, { ...filters, diverQuery }, shared);
+
+  // The last-minute pipeline: who said they are around on this date, who among
+  // them could actually be cleared for it, and in what order to offer the seat.
+  const tripDateIso = toDateInputValue(utcToWallTime(trip.startsAt, shop.timezone));
+  const lastMinuteMatched = lastMinuteList.filter(({ interest }) =>
+    lastMinuteEntryMatchesTripDate(interest, tripDateIso),
+  );
+  // **Seated means hidden**: an interest reserves nothing and the booking transaction
+  // never writes to this table (ADR 20261017-one-interest-with-a-scope, R1), so who
+  // wants in is read against the seats at read time.
+  const seatedPersonIds = seatedPersonIdsOf(roster);
+  // A seated diver's interest is hidden. **The wait list's switch hides
+  // nobody**: a diver already waiting when it went
+  // off, and a reply to a date request (that feature's own row), stay on the
+  // panel until someone handles them; only joining is closed.
+  const interests = departureInterests.filter(
+    ({ interest }) => interest.personId === null || !seatedPersonIds.has(interest.personId),
+  );
+  const dateInterests = dateInterestsInReach.filter(
+    (r) => !r.personId || !seatedPersonIds.has(r.personId),
+  );
+  // The interests the diver asked for: what the demand banner counts and the deal
+  // list orders by. The shop's own outreach (`asked_by`) is in `interests` too.
+  const waitlist = interests.filter(({ interest }) => interest.askedBy === "diver");
+  const waitlistPersonIds = waitlist.flatMap(({ interest }) =>
+    interest.personId ? [interest.personId] : [],
+  );
+  const heldSeats = roster.filter(({ booking }) => booking.identityUnconfirmedAt);
+  const dealRequirement = unionRequirements(requirement, siteRequirement);
+
+  const {
+    recentInvites,
+    sameNameHeldSeats,
+    sameNamePeople,
+    heldLastDiveDays,
+    packageDivesByPerson,
+    certificationSummaries,
+    courseMaterialsDone,
+    courseProgress,
+    agencyCheckCardsByPerson,
+    issuedCardByPerson,
+    dependentCharters,
+    trainingMarks,
+    specialtiesByPerson,
+    textableBookings,
+    fixListFactsRead,
+  } = await readRosterFacts(db, shop, trip, {
+    roster,
+    heldSeats,
+    paymentMarksByBooking,
+    diverCandidates,
+    lastMinutePersonIds: lastMinuteMatched.map(({ person }) => person.id),
+    interestedPersonIds: [
+      ...waitlistPersonIds,
+      ...dateInterests.flatMap((row) => (row.personId ? [row.personId] : [])),
+    ],
+    dealRequirement,
+  });
 
   const heldSeatLastDiveDay = lastDiveDayBySeat(heldSeats, heldLastDiveDays);
 

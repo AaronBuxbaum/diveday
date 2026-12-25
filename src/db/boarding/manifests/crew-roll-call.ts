@@ -285,10 +285,12 @@ async function crewCapture(
       : review;
   }
   if (!offlineRollCallWitnessEnabled()) return { ok: true as const, witness: null };
-  const { offlineSnapshotId: snapshotId, meetingDay, rollCallWitness } = input;
-  if (!snapshotId || meetingDay === undefined || !rollCallWitness) return review; // mutation-ok: a proof with a part missing never verifies
-  const signed = { snapshotId, meetingDay };
-  const witness = offlineCrewWitness(context, { ...signed, witness: rollCallWitness });
+  const { observedEvidenceIds = [] } = input;
+  const witness = offlineCrewWitness(context, {
+    snapshotId: input.offlineSnapshotId,
+    meetingDay: input.meetingDay,
+    witness: input.rollCallWitness,
+  });
   if (!witness) return review;
   const replayed = await tap.witnessedReplay(
     (stored) =>
@@ -298,9 +300,10 @@ async function crewCapture(
   if (replayed) return replayed;
   const frontierStands = await offlineCrewFrontierValid(tx, {
     ...context,
-    ...signed,
+    snapshotId: witness.snapshotId,
+    meetingDay: witness.meetingDay,
     captured: witness.frontier,
-    observed: input.observedEvidenceIds ?? [],
+    observed: observedEvidenceIds,
   });
   return frontierStands ? { ok: true as const, witness } : review;
 }

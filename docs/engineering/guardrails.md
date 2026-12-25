@@ -91,9 +91,7 @@ These are the holes. Each is something a person would otherwise have to catch.
    is checked against it for every pair.)
 6. **The sweep covers a known shape.** It calls the database functions that take a shop and checks
    their answers for another shop's ids and marked names. It does not call a function whose
-   parameters it cannot fill yet (the count is banked and can only fall), or one that takes no shop
-   and trusts its caller to have checked an id (the reviewed list in
-   `src/test/cross-shop/not-shop-scoped.ts`). A list of requests is read (the public booking write
+   parameters it cannot fill yet (the count is banked and can only fall). A function that takes no shop says why above it (`grep -rn no-shop-ok src/db`); "its caller checked the id" is not a reason, so that one takes the shop. A list of requests is read (the public booking write
    is swept), and a function whose type cannot be read is called with arguments written by hand
    (`src/test/cross-shop/hand-filled.ts`, the notification senders). After a write as the second
    shop it also counts that shop's rows whose foreign key points at the first shop's (a leak by
@@ -110,7 +108,7 @@ These are the holes. Each is something a person would otherwise have to catch.
    remains, and the reason this page says "closely watched" rather than "impossible". Two
    things narrow it: the referee and the risk card run from the base branch's copy of their
    scripts, so a pull request cannot edit the rule that reads it, and an edit to the card, the CI
-   verdict, the drill block-or-warn setting, the sweep's skip list or its hand-written calls (`src/test/cross-shop/hand-filled*.ts`) always asks a person. A line
+   verdict, the drill block-or-warn setting, a new `no-shop-ok` tag or a hand-written sweep call (`src/test/cross-shop/hand-filled*.ts`) always asks a person. A line
    only added to the workflow, the verdict or the drills is shown as something to watch and never
    as protection, because `continue-on-error` is an added line. The CI workflow file itself runs from the
    pull request, so one that deletes a guard's step silences that guard for its own run, and

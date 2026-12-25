@@ -178,9 +178,11 @@ export async function queueBookingRefundOnShopCancellation(
   db: AppDb,
   input: { shopId: string; bookingId: string },
 ): Promise<ShopCancellationRefundOutcome> {
-  const credit = await db.transaction((tx) =>
-    releaseTripCreditForBooking(tx, input.shopId, input.bookingId),
-  );
+  const credit = await db.transaction(async (tx) => {
+    const released = await releaseTripCreditForBooking(tx, input.shopId, input.bookingId);
+    await releasePackageCoverageForBooking(tx, input.shopId, input.bookingId, false);
+    return released;
+  });
   const payment = await getBookingPayment(db, input.shopId, input.bookingId);
   if (
     credit.currentCreditReturned &&

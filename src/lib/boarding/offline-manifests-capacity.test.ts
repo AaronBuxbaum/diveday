@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import { aTripManifest } from "@/test/manifest";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifest-serialize";
@@ -33,9 +34,9 @@ it("keeps the boat's total-person certificate limit through the saved JSON", () 
   expect(payload.manifests[0]?.trip.certifiedTotalPersons).toBe(12);
 });
 
-it("saves meeting day zero when there is no roll to read one from", () => {
+it("saves meeting day zero when nobody aboard carries a roll to read one from", () => {
   const payload = serializeManifests({
-    manifests: [],
+    manifests: [aTripManifest({ crew: [], divers: [] })],
     shop: {
       slug: "blue-mantis",
       name: "Blue Mantis",

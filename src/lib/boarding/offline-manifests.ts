@@ -1,3 +1,4 @@
+import type { NonEmptyList } from "@/lib/platform/non-empty-list";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import type { CalendarDate } from "@/lib/time/calendar-date";
@@ -115,7 +116,7 @@ export type OfflineManifestPayload = {
       stillThere?: string;
     }>;
   };
-  manifests: Array<
+  manifests: NonEmptyList<
     Omit<TripManifest, "trip" | "divers" | "crew" | "completeness"> & {
       trip: Omit<TripManifest["trip"], "startsAt" | "endsAt"> & {
         startsAt: string;
@@ -311,6 +312,12 @@ export type OfflineRollCallEvent = {
   /** The snapshot revision DiveDay answered at (`offlineEventInCopy`); absent until synced. */
   syncedAtRevision?: number;
 };
+
+export function offlineRollCallReference(
+  event: Pick<OfflineRollCallEvent, "bookingId" | "crewPersonId" | "clientEventId">,
+): string {
+  return event.bookingId ?? event.crewPersonId ?? event.clientEventId;
+}
 
 /**
  * Who one queued event is about, or null for neither or both: guessing would record a result

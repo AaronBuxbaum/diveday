@@ -287,6 +287,7 @@ describe("getDisputeSheet", () => {
 
     const sheet = await sheetFor(seat);
     expect(sheet?.diverName).toBe("Mx Booked Stranger");
+    expect(sheet?.waiver).toBeNull();
     expect(sheet?.activity.length).toBe(codes.length + 1);
     const printed = JSON.stringify(sheet);
     expect(printed).not.toContain(seat.entry.person.fullName);

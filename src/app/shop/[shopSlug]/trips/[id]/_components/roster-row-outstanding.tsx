@@ -16,7 +16,6 @@ import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
 import { CourseFormsRowControl } from "./CourseFormsRowControl";
 import { ElearningCheck } from "./ElearningCheck";
-import { elearningCheckCopy } from "./elearning-check-copy";
 import { PartyPaymentSection } from "./PartyPaymentSection";
 import { PaymentStatusControl } from "./PaymentStatusControl";
 import {
@@ -190,66 +189,32 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
   ) : null;
 }
 
-// length-ok: over the limit when the rule was set
-export function rowOutstanding(
-  seat: RowOutstandingInput,
-  { folio = false }: { folio?: boolean } = {},
-) {
-  const {
-    booking,
-    person,
-    t,
-    arrival,
-    WAIVER_CONTROLS,
-    shopSlug,
-    shopTimezone,
-    locale,
-    tripId,
-    requiresPayment,
-    certifyDefaultLevel,
-    courseHasMaterials,
-    readinessByBooking,
-    courseNextStepByBooking,
-    elearningQueryByBooking,
-    elearningChecksOff,
-    markRosterWaiverInPersonAction,
-    partyLeadId,
-    record,
-    certifyDiverAction,
-    saveCourseNextStepAction,
-    markCardProcessedAction,
-    issuedCard,
-    setCourseMaterialsDoneAction,
-    setCourseStepDoneAction,
-    setElearningCodeAction,
-    elearningCode,
-    courseProgress,
-    referralStudentAction,
-    elearningCheckAction,
-    recordPaperCourseFormAction,
-    actions,
-    trainingMarks,
-    materialsDone,
-    waiverStatus,
-    waiverControl,
-    refusalRetired,
-    identityUnconfirmed,
-    flaggedPrompts,
-    requiresGuardian,
-    blockerTexts,
-    namesakeRefused,
-    identityContact,
-    deskPrivateLines,
-    textable,
-  } = seat;
-  // This seat's training mark on a charter; none on a course session.
-  const trainingMark = trainingMarks?.bySeat.get(booking.id) ?? null;
+/** This seat's training mark on a charter; none on a course session. */
+function trainingMarkOf({ booking, trainingMarks }: RowOutstandingInput) {
+  return trainingMarks?.bySeat.get(booking.id) ?? null;
+}
+
+function onSnorkelerMedicalHold({ booking, blockerTexts }: RowOutstandingInput): boolean {
   // Only a seat in the water on a medical hold: a rider is never held on one.
-  const snorkelerMedicalHold =
+  return (
     booking.participantType === "snorkeler" &&
     blockerTexts.some(
       ({ blocker }) => blocker.code === "medical_review" || blocker.code === "medical_not_cleared",
-    );
+    )
+  );
+}
+
+function counterLeadFor(seat: RowOutstandingInput): string | null {
+  const {
+    booking,
+    person,
+    partyLeadId,
+    record,
+    waiverControl,
+    blockerTexts,
+    identityUnconfirmed,
+    textable,
+  } = seat;
   // A solo seat with no email and no text that can reach it can be sent nothing, so it signs on the
   // counter QR (ADR 20261105-waiver-folds-into-the-thread): its own one-seat queue. Kept once the
   // release waits on a physician, where the desk prints the form.
@@ -261,67 +226,86 @@ export function rowOutstanding(
     !identityUnconfirmed &&
     !person.email &&
     !textable;
-  const counterLeadId = partyLeadId ?? (counterSeat ? booking.id : null);
+  return partyLeadId ?? (counterSeat ? booking.id : null);
+}
+
+function waiverRemedyFor(seat: RowOutstandingInput) {
+  const {
+    booking,
+    person,
+    t,
+    shopSlug,
+    tripId,
+    partyLeadId,
+    record,
+    markRosterWaiverInPersonAction,
+    waiverStatus,
+    waiverControl,
+    refusalRetired,
+    requiresGuardian,
+    namesakeRefused,
+  } = seat;
+  const counterLeadId = counterLeadFor(seat);
   const paperOverRefusal =
     waiverStatus === "medical_not_cleared" &&
     !refusalRetired &&
     isHeldToMedical(booking.participantType);
-  const waiverRemedy =
-    waiverControl.action || paperOverRefusal || (counterLeadId && !record) ? (
-      <div className="mt-3">
-        {counterLeadId && !record ? (
-          <Link
-            href={shopPath(shopSlug, "trips", tripId, "party", counterLeadId, "waivers")}
-            className="me-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-          >
-            {partyLeadId ? t("trips.partyWaiverQueue.review") : t("trips.partyWaiverQueue.counter")}
-          </Link>
-        ) : null}
-        {waiverControl.action ? (
-          <WaiverSendControl
-            surface="roster"
-            tripId={tripId}
-            bookingIds={[booking.id]}
-            label={waiverControl.label}
-            hint={waiverControl.hint}
-            pendingLabel={
-              waiverControl.action === "send"
-                ? t("words.busy.sending")
-                : t("trips.roster.resending")
-            }
-            confirmMessage={
-              waiverControl.confirm
-                ? t("trips.roster.confirmResendWaiver", { name: person.fullName })
-                : undefined
-            }
-            className={buttonClass({ variant: waiverControl.variant, size: "sm" })}
-            wrapperClassName=""
-          />
-        ) : null}
-        {waiverControl.action || paperOverRefusal ? (
-          <PaperWaiverControl
-            action={markRosterWaiverInPersonAction}
-            bookingId={booking.id}
-            surface="roster"
-            requiresGuardian={requiresGuardian}
-            // A diver is standing at this departure, so the staffer here can truthfully say they
-            // watched both a namesake parent and child sign — the counter is the other such door,
-            // the diver's record deliberately not one.
-            offersNamesake
-            // Drawn on this row's own refusal, or on a page notice that
-            // named this booking, and on no other minor on the boat.
-            noticedNamesake={namesakeRefused}
-            // A page-level notice that landed the staffer back here reopens
-            // the form; a refusal of this form no longer navigates at all.
-            defaultOpen={namesakeRefused}
-            // The fallback under the row's leading action reads in quiet
-            // ink — a teal link out-shouted the bordered send pill above it
-            variant="ghost"
-          />
-        ) : null}
-      </div>
-    ) : null;
-  const certificationRemedy = blockerTexts.some(
+  return waiverControl.action || paperOverRefusal || (counterLeadId && !record) ? (
+    <div className="mt-3">
+      {counterLeadId && !record ? (
+        <Link
+          href={shopPath(shopSlug, "trips", tripId, "party", counterLeadId, "waivers")}
+          className="me-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+        >
+          {partyLeadId ? t("trips.partyWaiverQueue.review") : t("trips.partyWaiverQueue.counter")}
+        </Link>
+      ) : null}
+      {waiverControl.action ? (
+        <WaiverSendControl
+          surface="roster"
+          tripId={tripId}
+          bookingIds={[booking.id]}
+          label={waiverControl.label}
+          hint={waiverControl.hint}
+          pendingLabel={
+            waiverControl.action === "send" ? t("words.busy.sending") : t("trips.roster.resending")
+          }
+          confirmMessage={
+            waiverControl.confirm
+              ? t("trips.roster.confirmResendWaiver", { name: person.fullName })
+              : undefined
+          }
+          className={buttonClass({ variant: waiverControl.variant, size: "sm" })}
+          wrapperClassName=""
+        />
+      ) : null}
+      {waiverControl.action || paperOverRefusal ? (
+        <PaperWaiverControl
+          action={markRosterWaiverInPersonAction}
+          bookingId={booking.id}
+          surface="roster"
+          requiresGuardian={requiresGuardian}
+          // A diver is standing at this departure, so the staffer here can truthfully say they
+          // watched both a namesake parent and child sign — the counter is the other such door,
+          // the diver's record deliberately not one.
+          offersNamesake
+          // Drawn on this row's own refusal, or on a page notice that
+          // named this booking, and on no other minor on the boat.
+          noticedNamesake={namesakeRefused}
+          // A page-level notice that landed the staffer back here reopens
+          // the form; a refusal of this form no longer navigates at all.
+          defaultOpen={namesakeRefused}
+          // The fallback under the row's leading action reads in quiet
+          // ink — a teal link out-shouted the bordered send pill above it
+          variant="ghost"
+        />
+      ) : null}
+    </div>
+  ) : null;
+}
+
+function certificationRemedyFor({ person, t, shopSlug, blockerTexts }: RowOutstandingInput) {
+  return blockerTexts.some(
     ({ blocker }) => READINESS_BLOCKERS[blocker.code].category === "certification",
   ) ? (
     <Link
@@ -331,7 +315,21 @@ export function rowOutstanding(
       {t("trips.roster.reviewCertificationsLink")}
     </Link>
   ) : null;
-  const courseFormsRemedy = identityUnconfirmed ? null : (
+}
+
+function courseFormsRemedyFor(seat: RowOutstandingInput) {
+  const {
+    booking,
+    person,
+    t,
+    tripId,
+    readinessByBooking,
+    recordPaperCourseFormAction,
+    waiverControl,
+    identityUnconfirmed,
+    requiresGuardian,
+  } = seat;
+  return identityUnconfirmed ? null : (
     <CourseFormsRowControl
       tripId={tripId}
       bookingId={booking.id}
@@ -344,8 +342,11 @@ export function rowOutstanding(
       t={t}
     />
   );
-  const paymentRemedy = paymentRemedyFor(seat, folio);
-  const referenceFacts = (
+}
+
+function referenceFactsFor(seat: RowOutstandingInput) {
+  const { arrival, WAIVER_CONTROLS, waiverStatus, flaggedPrompts, identityContact } = seat;
+  return (
     <>
       {arrival ? identityContact : null}
       {flaggedPrompts.length > 0 ? (
@@ -360,6 +361,127 @@ export function rowOutstanding(
       ) : null}
     </>
   );
+}
+
+function courseControlsFor(seat: RowOutstandingInput) {
+  const {
+    booking,
+    person,
+    t,
+    shopTimezone,
+    locale,
+    certifyDefaultLevel,
+    courseHasMaterials,
+    courseNextStepByBooking,
+    certifyDiverAction,
+    saveCourseNextStepAction,
+    markCardProcessedAction,
+    issuedCard,
+    setCourseMaterialsDoneAction,
+    setCourseStepDoneAction,
+    setElearningCodeAction,
+    elearningCode,
+    courseProgress,
+    referralStudentAction,
+    materialsDone,
+  } = seat;
+  return (
+    <SeatCourseControls
+      bookingId={booking.id}
+      personId={person.id}
+      t={t}
+      certifyDiverAction={certifyDiverAction}
+      certifyDefaultLevel={certifyDefaultLevel}
+      saveCourseNextStepAction={saveCourseNextStepAction}
+      nextStep={courseNextStepByBooking?.get(booking.id) ?? ""}
+      markCardProcessedAction={markCardProcessedAction}
+      processedCard={
+        issuedCard
+          ? {
+              kind: issuedCard.kind,
+              certificationId: issuedCard.certificationId,
+              processing: issuedCard.processing,
+              agency: processingAgencyName(issuedCard.agency, t),
+              doneLine: issuedCard.processedAt
+                ? t("trips.roster.processedLine", {
+                    agency: processingAgencyName(issuedCard.agency, t),
+                    date: formatShortDate(issuedCard.processedAt, locale, shopTimezone),
+                  })
+                : null,
+            }
+          : null
+      }
+      setCourseMaterialsDoneAction={setCourseMaterialsDoneAction}
+      setCourseStepDoneAction={setCourseStepDoneAction}
+      progress={courseProgress}
+      setElearningCodeAction={setElearningCodeAction}
+      elearningCode={elearningCode}
+      materialsDoneLine={
+        materialsDone
+          ? materialsDone.byName
+            ? t("trips.roster.materialsDoneLineBy", {
+                date: formatShortDate(materialsDone.at, locale, shopTimezone),
+                name: materialsDone.byName,
+              })
+            : t("trips.roster.materialsDoneLine", {
+                date: formatShortDate(materialsDone.at, locale, shopTimezone),
+              })
+          : null
+      }
+      certifyMaterialsNote={
+        courseHasMaterials && !materialsDone ? t("trips.roster.certifyMaterialsNote") : null
+      }
+      referralStudentAction={referralStudentAction}
+      referral={referralControls(booking, t, locale, shopTimezone)}
+    />
+  );
+}
+
+function seatHasWork(seat: RowOutstandingInput): boolean {
+  const { booking, arrival, record, identityContact, deskPrivateLines, flaggedPrompts } = seat;
+  // Whether the panel's first band has anything in it — every condition
+  // `outstanding` draws on, so an empty band never leaves its rule behind.
+  return (
+    Boolean(counterLeadFor(seat) && !record) ||
+    Boolean(arrival && identityContact) ||
+    deskPrivateLines.length > 0 ||
+    Boolean(arrival && booking.reEntryAsk) ||
+    flaggedPrompts.length > 0 ||
+    onSnorkelerMedicalHold(seat) ||
+    Boolean(seat.certifyDiverAction) ||
+    Boolean(seat.saveCourseNextStepAction) ||
+    Boolean(seat.setCourseMaterialsDoneAction) ||
+    Boolean(seat.setCourseStepDoneAction) ||
+    Boolean(seat.setElearningCodeAction) ||
+    trainingMarkOf(seat) !== null ||
+    seat.requiresPayment
+  );
+}
+
+export function rowOutstanding(
+  seat: RowOutstandingInput,
+  { folio = false }: { folio?: boolean } = {},
+) {
+  const {
+    booking,
+    t,
+    arrival,
+    shopTimezone,
+    locale,
+    readinessByBooking,
+    elearningQueryByBooking,
+    elearningChecksOff,
+    elearningCheckAction,
+    actions,
+    materialsDone,
+    identityUnconfirmed,
+    blockerTexts,
+    deskPrivateLines,
+  } = seat;
+  const trainingMark = trainingMarkOf(seat);
+  const snorkelerMedicalHold = onSnorkelerMedicalHold(seat);
+  const paymentRemedy = paymentRemedyFor(seat, folio);
+  const referenceFacts = referenceFactsFor(seat);
   const outstanding = (
     <>
       {!folio ? referenceFacts : null}
@@ -389,56 +511,7 @@ export function rowOutstanding(
         </>
       ) : null}
 
-      {isDiver(booking.participantType) ? (
-        <SeatCourseControls
-          bookingId={booking.id}
-          personId={person.id}
-          t={t}
-          certifyDiverAction={certifyDiverAction}
-          certifyDefaultLevel={certifyDefaultLevel}
-          saveCourseNextStepAction={saveCourseNextStepAction}
-          nextStep={courseNextStepByBooking?.get(booking.id) ?? ""}
-          markCardProcessedAction={markCardProcessedAction}
-          processedCard={
-            issuedCard
-              ? {
-                  kind: issuedCard.kind,
-                  certificationId: issuedCard.certificationId,
-                  processing: issuedCard.processing,
-                  agency: processingAgencyName(issuedCard.agency, t),
-                  doneLine: issuedCard.processedAt
-                    ? t("trips.roster.processedLine", {
-                        agency: processingAgencyName(issuedCard.agency, t),
-                        date: formatShortDate(issuedCard.processedAt, locale, shopTimezone),
-                      })
-                    : null,
-                }
-              : null
-          }
-          setCourseMaterialsDoneAction={setCourseMaterialsDoneAction}
-          setCourseStepDoneAction={setCourseStepDoneAction}
-          progress={courseProgress}
-          setElearningCodeAction={setElearningCodeAction}
-          elearningCode={elearningCode}
-          materialsDoneLine={
-            materialsDone
-              ? materialsDone.byName
-                ? t("trips.roster.materialsDoneLineBy", {
-                    date: formatShortDate(materialsDone.at, locale, shopTimezone),
-                    name: materialsDone.byName,
-                  })
-                : t("trips.roster.materialsDoneLine", {
-                    date: formatShortDate(materialsDone.at, locale, shopTimezone),
-                  })
-              : null
-          }
-          certifyMaterialsNote={
-            courseHasMaterials && !materialsDone ? t("trips.roster.certifyMaterialsNote") : null
-          }
-          referralStudentAction={referralStudentAction}
-          referral={referralControls(booking, t, locale, shopTimezone)}
-        />
-      ) : null}
+      {isDiver(booking.participantType) ? courseControlsFor(seat) : null}
       {/* The materials tick, read off PADI's own eLearning page when the
           DiveDay browser extension is here (H-20261008-padi-elearning-check). */}
       {elearningCheckAction && isDiver(booking.participantType) ? (
@@ -447,7 +520,6 @@ export function rowOutstanding(
           bookingId={booking.id}
           materialsDone={Boolean(materialsDone)}
           action={elearningCheckAction}
-          copy={elearningCheckCopy(t)}
           offNote={elearningChecksOff ? t("shared.padiChecksOff") : null}
         />
       ) : null}
@@ -472,32 +544,15 @@ export function rowOutstanding(
     </>
   );
 
-  // Whether the panel's first band has anything in it — every condition
-  // `outstanding` draws on, so an empty band never leaves its rule behind.
-  const hasWork =
-    Boolean(counterLeadId && !record) ||
-    Boolean(arrival && identityContact) ||
-    deskPrivateLines.length > 0 ||
-    Boolean(arrival && booking.reEntryAsk) ||
-    flaggedPrompts.length > 0 ||
-    snorkelerMedicalHold ||
-    Boolean(certifyDiverAction) ||
-    Boolean(saveCourseNextStepAction) ||
-    Boolean(setCourseMaterialsDoneAction) ||
-    Boolean(setCourseStepDoneAction) ||
-    Boolean(setElearningCodeAction) ||
-    trainingMark !== null ||
-    requiresPayment;
-
   /** **Reference**: what is merely true about this seat, one tap away. */
   return {
     outstanding,
     referenceFacts,
     paymentRemedy,
-    hasWork,
-    waiverRemedy,
-    certificationRemedy,
-    courseFormsRemedy,
+    hasWork: seatHasWork(seat),
+    waiverRemedy: waiverRemedyFor(seat),
+    certificationRemedy: certificationRemedyFor(seat),
+    courseFormsRemedy: courseFormsRemedyFor(seat),
     hasCourseForms:
       !identityUnconfirmed &&
       (readinessByBooking.get(booking.id)?.owedCourseForms?.length ?? 0) > 0,

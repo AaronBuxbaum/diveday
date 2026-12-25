@@ -1,10 +1,7 @@
 import { buddyBuilderView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/buddy-builder-view";
 import type { DeckRollCall } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/DeckRollCall";
 import { offlineManifestPayload } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/offline-payload";
-import {
-  printedBoatProcedureCopy,
-  printedKitRegister,
-} from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure";
+import { printedKitRegister } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure";
 import { manifestPaperIdentity } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/paper-identity";
 import { preDepartureCheckView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/pre-departure-check-view";
 import { manifestRollCallProps } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/roll-call-props";
@@ -108,7 +105,8 @@ export function aDeckView({
           divers: divers.map(boardedAtTheDock),
           crew: crew.map(boardedAtTheDock),
         });
-  const completeManifests = checkpoint === "departure" ? [manifest] : [departureManifest, manifest];
+  const completeManifests: DeckView["completeManifests"] =
+    checkpoint === "departure" ? [manifest] : [departureManifest, manifest];
   const isDeparture = checkpoint === "departure";
   const actions = deckActions(rollCall, crewRollCall);
   const offlineRoster = {
@@ -209,7 +207,6 @@ export function aDeckView({
       idPrefix: undefined,
       reference: emergencyReference,
       t,
-      copy: printedBoatProcedureCopy(t),
       kitRegister: printedKitRegister(null, t, LOCALE),
     },
     checklistProps: {

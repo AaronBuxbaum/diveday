@@ -64,7 +64,7 @@ export {
   moveBooking,
   moveParty,
 } from "./move";
-export { releasePackageCoverageForBooking } from "./packages";
+export { releasePackageCoverageForBooking, settleConfirmedPackageCoverage } from "./packages";
 export { setBookingParticipantType } from "./participant-type";
 export { getBookingForTrip, getShopBookingTripId } from "./reads";
 export { type RestoreBookingOutcome, restoreBooking } from "./restore";

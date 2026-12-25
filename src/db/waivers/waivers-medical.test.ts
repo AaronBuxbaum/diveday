@@ -226,6 +226,11 @@ describe("physician medical clearance", () => {
       expect((await getMedicalClearanceDocument(db, shop.id, record.id))?.url).toBe(url);
     });
 
+    it("reads nothing for an id that is not one", async () => {
+      const { db, shop } = await heldContext();
+      expect(await getMedicalClearanceDocument(db, shop.id, "not-a-uuid")).toBeNull();
+    });
+
     it("never reaches another shop's record, on the id alone", async () => {
       // The route scopes by the session's own shop and passes it here; this is
       // the second half of that, in SQL, so a route that one day forgot cannot

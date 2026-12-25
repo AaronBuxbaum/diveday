@@ -9,8 +9,7 @@ paths:
 
 # Rules for `infra/` and configuration
 
-Loaded when the CDK stack, the env registry or a deploy script is read. The reasoning and incidents
-no refusal message carries: [docs/agents/repo-checks/rules-infra.md](../../docs/agents/repo-checks/rules-infra.md).
+Loaded when the CDK stack, the env registry or a deploy script is read.
 
 - **Environment variables — adding one, or asking who supplies one**: one registry,
   `config/env-registry.mjs`: per key, who produces it (`stack` / `derived` / `manual`, or nobody:

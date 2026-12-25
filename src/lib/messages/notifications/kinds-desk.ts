@@ -4,13 +4,9 @@ import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-decla
 import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
 import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
 import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
+import { emailSchema } from "@/lib/people/person-fields";
 import { DEPARTURE_NOTE_MAX, departureNoteProblem } from "@/lib/trips/departure-notes";
-import {
-  calendarDateSchema,
-  emailAddressSchema,
-  localeSchema,
-  tripTitleSchema,
-} from "./kind-fields";
+import { calendarDateSchema, localeSchema, tripTitleSchema } from "./kind-fields";
 
 /** One piece of customer gear in a bench message: the kind as a code, make and model as typed. */
 const customerGearPieceSchema = z.object({
@@ -34,7 +30,7 @@ export const flySafeCorrectionSchema = z.object({
   correctionId: z.uuid().optional(),
   seatId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   tripTitle: tripTitleSchema,
@@ -52,7 +48,7 @@ export const departureNoteSchema = z.object({
   /** Not `bookingId`: a note is counted on `departure_notes.delivered`, not per booking. */
   seatId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -73,7 +69,7 @@ export const lostItemFoundSchema = z.object({
   kind: z.literal("lost_item_found"),
   itemId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -89,7 +85,7 @@ export const lostItemFoundSchema = z.object({
 export const setupRequestReceiptSchema = z.object({
   kind: z.literal("setup_request_receipt"),
   setupRequestId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
 });
 
@@ -97,7 +93,7 @@ export const interestReceivedAckSchema = z.object({
   kind: z.literal("interest_received_ack"),
   interestId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   courseTitle: z.string().trim().min(1).max(200).optional(),
@@ -120,7 +116,7 @@ export const interestReceivedAckSchema = z.object({
 export const bookkeeperMonthEndSchema = z.object({
   kind: z.literal("bookkeeper_month_end"),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   /** The month the files are for, `YYYY-MM`. */
@@ -147,7 +143,7 @@ export const courseCertifiedSchema = z.object({
   kind: z.literal("course_certified"),
   certificationId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -174,7 +170,7 @@ export const packageGiftSchema = z.object({
   kind: z.literal("package_gift"),
   giftId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   buyerName: z.string().trim().min(1).max(120),
@@ -192,7 +188,7 @@ export const partyPaymentReceiptSchema = z.object({
   kind: z.literal("party_payment_receipt"),
   checkoutId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -212,7 +208,7 @@ export const seatAlreadyHeldSchema = z.object({
   kind: z.literal("seat_already_held"),
   heldBookingId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -231,7 +227,7 @@ export const partyNotBookedSchema = z.object({
   kind: z.literal("party_not_booked"),
   shopId: z.uuid(),
   tripId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   leadName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -247,7 +243,7 @@ export const workOrderReadySchema = z.object({
   noticeId: z.uuid(),
   workOrderId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -264,7 +260,7 @@ export const gearServiceDueSchema = z.object({
   kind: z.literal("gear_service_due"),
   noticeId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   diverName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -283,7 +279,7 @@ export const crewScheduleChangeSchema = z.object({
   kind: z.literal("crew_schedule_change"),
   noticeId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -313,7 +309,7 @@ export const deskAfterHoursSchema = z.object({
   kind: z.literal("desk_after_hours"),
   shopId: z.uuid(),
   personId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -332,7 +328,7 @@ export const seatSoldDigestSchema = z.object({
   kind: z.literal("seat_sold_digest"),
   shopId: z.uuid(),
   personId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -363,7 +359,7 @@ export const stripePaymentsRestrictedSchema = z.object({
   kind: z.literal("stripe_payments_restricted"),
   shopId: z.uuid(),
   personId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -381,7 +377,7 @@ export const moveAskSoonSchema = z.object({
   shopId: z.uuid(),
   personId: z.uuid(),
   messageId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),
@@ -396,7 +392,7 @@ export const moveAskSoonSchema = z.object({
 export const bookkeeperConfirmationSchema = z.object({
   kind: z.literal("bookkeeper_confirmation"),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   confirmUrl: z.url().max(2_000),
@@ -412,7 +408,7 @@ export const bookkeeperNoticeSchema = z.object({
   kind: z.literal("bookkeeper_notice"),
   shopId: z.uuid(),
   personId: z.uuid().nullable(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120).nullable(),
   shopName: z.string().trim().min(1).max(120),
@@ -421,7 +417,7 @@ export const bookkeeperNoticeSchema = z.object({
   /** On `cleared`: the bookkeeper's own stop link, or an erasure; absent when staff removed it. */
   by: z.enum(["recipient", "erasure"]).optional(),
   /** The bookkeeper's address: absent on a `cleared` by staff or by erasure. */
-  email: emailAddressSchema.optional(),
+  email: emailSchema.optional(),
   /** Who saved it: on `set`, `changed`, `vouched` and a staff `cleared`. */
   actorName: z.string().trim().min(1).max(120).optional(),
   /** `YYYY-MM`, on `sent`. */

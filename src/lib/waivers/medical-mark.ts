@@ -1,4 +1,5 @@
 import { type GuardianSignature, guardianSignatureOf } from "@/lib/people/guardian";
+import { mustExist } from "@/lib/platform/must-exist";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { flaggedMedicalPrompts } from "./medical";
 import { physicianAnswerDay, physicianEvaluationDay } from "./physician-answer-day";
@@ -141,17 +142,20 @@ export function overriddenReferral(
  * within one day, and stands in when no day was stored.
  */
 function decisionOrder(record: WaiverRecord): [number, number] {
-  const recorded = (record.medicalClearedAt ?? record.medicalClearanceDeclinedAt)?.getTime() ?? 0;
+  const recorded = mustExist(
+    [record.medicalClearedAt, record.medicalClearanceDeclinedAt].find((at) => at !== null),
+    "a physician's answer",
+  ).getTime();
   const day = record.medicalClearanceEvaluatedOn
     ? Date.parse(`${record.medicalClearanceEvaluatedOn}T00:00:00.000Z`)
     : Number.NaN;
   return [Number.isFinite(day) ? day : recorded, recorded];
 }
 
-function decidedAfter(a: WaiverRecord, b: WaiverRecord): boolean {
+function compareDecisions(a: WaiverRecord, b: WaiverRecord): number {
   const [dayA, recordedA] = decisionOrder(a);
   const [dayB, recordedB] = decisionOrder(b);
-  return dayA !== dayB ? dayA > dayB : recordedA > recordedB;
+  return dayA - dayB || recordedA - recordedB;
 }
 
 /**
@@ -316,13 +320,13 @@ function unansweredRefusal(
         signatureTime(record) < signedBefore &&
         signatureTime(record) > signedAfter,
     )
-    .sort((a, b) => (decidedAfter(a, b) ? -1 : decidedAfter(b, a) ? 1 : 0));
+    .sort((a, b) => compareDecisions(b, a));
   for (const refusal of refusals) {
     const refused = flaggedPromptsOf(refusal);
     const answered = records.some(
       (record) =>
         record.medicalClearedAt &&
-        decidedAfter(record, refusal) &&
+        compareDecisions(record, refusal) > 0 &&
         refused.every((prompt) => flaggedPromptsOf(record).includes(prompt)),
     );
     if (!answered && refusal.medicalClearanceDeclinedAt) {

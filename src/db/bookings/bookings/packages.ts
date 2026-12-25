@@ -1,14 +1,29 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   consumeEntitlementsForBooking,
+  listSpendableEntitlements,
   releaseEntitlementsForBooking,
 } from "@/db/money/dive-packages";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
+import { heldForExtrasAlone } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
-import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
+import type { BookingPayment } from "@/db/schema";
+import {
+  bookingPaymentEvents,
+  bookingPayments,
+  bookings,
+  includingDeleted,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+
+function moneyOn(seat: BookingPayment) {
+  const { amountCents, manualHeldCents, currency, provider, providerRef, method } = seat;
+  return { amountCents, manualHeldCents, currency, provider, providerRef, method };
+}
 
 export async function settlePackageCoverage(
   tx: DbExecutor,
@@ -34,6 +49,13 @@ export async function settlePackageCoverage(
   if (input.identityUnconfirmed || !isDiver(input.participantType) || input.trip.isRehearsal) {
     return [];
   }
+  const spendable = await listSpendableEntitlements(tx, input.shopId, input.personId);
+  if (spendable.length === 0) return [];
+  const seat = { shopId: input.shopId, bookingId: input.bookingId };
+  const before = await getBookingPayment(tx, input.shopId, input.bookingId);
+  const holdsMoney = isCapturedPaymentStatus(before?.status);
+  if (before?.status === "waived") return [];
+  if (holdsMoney && !(await heldForExtrasAlone(tx, seat))) return [];
   const spent = await consumeEntitlementsForBooking(tx, {
     shopId: input.shopId,
     personId: input.personId,
@@ -41,15 +63,17 @@ export async function settlePackageCoverage(
     trip: input.trip,
   });
   if (spent.length === input.trip.plannedDives) {
-    await setSeatSource(tx, {
-      source: { from: "dive_package" },
-      shopId: input.shopId,
-      bookingId: input.bookingId,
-      status: "paid",
+    const paidByDives = {
       amountCents: 0,
       currency: await getShopCurrency(tx, input.shopId),
       provider: "dive_package",
       providerRef: spent[0]?.id ?? null,
+    };
+    await setSeatSource(tx, {
+      ...(before && holdsMoney ? moneyOn(before) : paidByDives),
+      ...seat,
+      source: { from: "dive_package" },
+      status: "paid",
       operation: "package_consumed",
     });
   }
@@ -84,8 +108,43 @@ export async function releasePackageCoverageForBooking(
       providerRef: null,
       operation: "package_released",
     });
+  } else if (payment?.status === "paid" && (await heldForExtrasAlone(tx, { shopId, bookingId }))) {
+    await setSeatSource(tx, {
+      ...moneyOn(payment),
+      source: { from: "dive_package" },
+      shopId,
+      bookingId,
+      status: "deposit_paid",
+      operation: "package_released",
+    });
   }
   return released;
+}
+
+async function callOffReturnedDives(
+  tx: DbExecutor,
+  seat: { shopId: string; bookingId: string; calledOffAt?: Date | null },
+): Promise<boolean> {
+  const { shopId, bookingId, calledOffAt } = seat;
+  const [newest] = await tx
+    .select({
+      operation: bookingPaymentEvents.operation,
+      occurredAt: bookingPaymentEvents.occurredAt,
+    })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        inArray(bookingPaymentEvents.operation, ["package_consumed", "package_released"]),
+      ),
+    )
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
+  return (
+    calledOffAt != null &&
+    newest !== undefined &&
+    (newest.operation === "package_consumed" || newest.occurredAt >= calledOffAt)
+  );
 }
 
 /**
@@ -113,10 +172,15 @@ export async function releasePackageCoverageForBooking(
  */
 export async function settleConfirmedPackageCoverage(
   tx: DbExecutor,
-  input: { shopId: string; bookingId: string; personId: string },
+  input: { shopId: string; bookingId: string; personId: string; calledOffAt?: Date | null },
 ) {
   const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
-  if (payment && payment.status !== "unpaid") return;
+  if (
+    payment?.status === "refunded" &&
+    !(await callOffReturnedDives(tx, input)) &&
+    !(await heldForExtrasAlone(tx, input))
+  )
+    return;
   const [row] = await tx
     .select({
       status: bookings.status,

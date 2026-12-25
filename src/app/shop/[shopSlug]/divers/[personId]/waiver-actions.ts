@@ -225,6 +225,7 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
   evidence_required: "medical-clearance-evidence-required",
   diver_form_physician_required: "medical-clearance-diver-form-physician",
   diver_form_not_opened: "medical-clearance-diver-form-not-opened",
+  diver_form_gone: "diver-form-gone",
   staff_not_found: "waiver-error",
 };
 

@@ -33,6 +33,13 @@ const record: Omit<CourseFormRecord, "integrityHash" | "integrityVersion"> = {
   createdAt: at,
 };
 
+it("reads a record missing either half of its seal as unsealed", () => {
+  const sealed = { ...record, ...courseFormSeal(record, 1) };
+  expect(verifyCourseFormIntegrity(sealed)).toBe("valid");
+  expect(verifyCourseFormIntegrity({ ...sealed, integrityHash: null })).toBe("unsealed");
+  expect(verifyCourseFormIntegrity({ ...sealed, integrityVersion: null })).toBe("unsealed");
+});
+
 describe("course-form signing key history", () => {
   it("verifies signed and erased evidence after rotation without permitting restored names", () => {
     const first = "a".repeat(40);

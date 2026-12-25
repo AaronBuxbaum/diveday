@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/platform/log-shipping", () => ({ flushLogs: vi.fn() }));
+vi.mock("@/features/platform/platform-health", () => ({ noteCronOk: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({
   sentry: { captureCheckIn: vi.fn(), captureException: vi.fn() },
 }));
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 const { flushLogs } = await import("@/features/platform/log-shipping");
+const { noteCronOk } = await import("@/features/platform/platform-health");
 const { sentry } = await import("@/features/platform/sentry-server");
 const { log } = await import("@/lib/platform/log");
 const { cronRoute } = await import("./cron-route");
@@ -30,6 +32,7 @@ beforeEach(() => {
   vi.mocked(sentry.captureException).mockReset();
   vi.mocked(flushLogs).mockReset();
   vi.mocked(log).mockReset();
+  vi.mocked(noteCronOk).mockReset();
 });
 
 function expectNothingHappened(run: ReturnType<typeof vi.fn>) {
@@ -37,6 +40,7 @@ function expectNothingHappened(run: ReturnType<typeof vi.fn>) {
   expect(sentry.captureCheckIn).not.toHaveBeenCalled();
   expect(sentry.captureException).not.toHaveBeenCalled();
   expect(log).not.toHaveBeenCalled();
+  expect(noteCronOk).not.toHaveBeenCalled();
   expect(flushLogs).not.toHaveBeenCalled();
 }
 
@@ -95,6 +99,7 @@ describe("cronRoute pass", () => {
       status: "ok",
     });
     expect(log).toHaveBeenCalledWith("cron_daily_sweeps.scan_complete", "info", { swept: 2 });
+    expect(noteCronOk).toHaveBeenCalledExactlyOnceWith("daily-sweeps", expect.any(Date));
     expect(flushLogs).toHaveBeenCalledTimes(1);
   });
 
@@ -136,6 +141,7 @@ describe("cronRoute pass", () => {
       monitorSlug: "diveday-daily-sweeps",
       status: "error",
     });
+    expect(noteCronOk).not.toHaveBeenCalled();
     expect(flushLogs).toHaveBeenCalledTimes(1);
   });
 });

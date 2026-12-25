@@ -103,6 +103,7 @@ export async function getLatestCheckoutForBooking(
  * stands. Returns whether a row moved, which is what lets the webhook fall
  * through to the tip table on the shared session-id space.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordCheckoutStripeCustomer(
   db: DbExecutor,
   input: {
@@ -135,6 +136,7 @@ export async function recordCheckoutStripeCustomer(
  * checkout (ADR 20261009-stripe-reversals-reach-diveday). Write-once like the
  * Customer id above, with the same account cross-check.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordCheckoutPaymentIntent(
   db: DbExecutor,
   input: { stripeSessionId: string; paymentIntentId: string; expectedAccountId?: string },

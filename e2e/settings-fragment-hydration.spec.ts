@@ -33,7 +33,6 @@ test.describe("Settings fragment hydration", () => {
     const browserPage = await page.context().newPage();
     const chunk = await holdClientChunk(browserPage, "settings-selection-change");
     try {
-      // diveday:allow-e2e-hygiene pre-hydration-click: this spec holds the SettingsSelection chunk to reproduce the click during its layout change.
       await browserPage.goto("/shop/blue-mantis/settings#data", {
         waitUntil: "commit",
       });
@@ -72,7 +71,6 @@ test.describe("Settings fragment hydration", () => {
     const chunk = await holdClientChunk(browserPage, "settings-selection-change");
     let settling: Promise<void> | undefined;
     try {
-      // diveday:allow-e2e-hygiene pre-hydration-click: no click here; the spec holds the SettingsSelection chunk and settles by hand.
       await browserPage.goto("/shop/blue-mantis/settings", {
         waitUntil: "commit",
       });
@@ -114,7 +112,6 @@ test.describe("Settings fragment hydration", () => {
     const chunk = await holdClientChunk(browserPage, "data-auto-open-details");
     let settling: Promise<void> | undefined;
     try {
-      // diveday:allow-e2e-hygiene pre-hydration-click: no click here; the spec holds the disclosure chunk and settles by hand.
       await browserPage.goto("/shop/blue-mantis/settings/emergency-reference", {
         waitUntil: "commit",
       });

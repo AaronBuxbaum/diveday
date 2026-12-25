@@ -105,3 +105,29 @@ it("names the original subject only when the saved copy is the capture snapshot"
   expect(item).toHaveTextContent("Trip reference trip-1");
   expect(item).not.toHaveTextContent("Two-Tank Reef");
 });
+
+it.each([
+  ["crew-dana", "not_boarded", "Dana Divemaster", "Not boarded"],
+  ["crew-gone", "cleared", "A crew member", "Withdrawal"],
+] as const)("names crew mark %s (%s) as crew", (crewPersonId, status, name, mark) => {
+  const trip = view();
+  trip.envelope.events = [
+    {
+      clientEventId: "mark-crew",
+      snapshotId: "snap-trip-1",
+      snapshotSavedAt: "2026-08-01T12:00:00.000Z",
+      tripId: "trip-1",
+      crewPersonId,
+      checkpoint: "departure",
+      status,
+      occurredAt: "2026-08-01T13:00:00.000Z",
+      syncStatus: "rejected",
+      rejectionReason: "not_bookable",
+    },
+  ];
+  render(<MissingRollCallRefusals view={trip} controls={controls()} />);
+  expect(screen.getByRole("status")).toHaveTextContent(`${name} at Before departure`);
+  const details = screen.getByText("Details").closest("details");
+  expect(details).toHaveTextContent(`Reference ${crewPersonId}`);
+  expect(details).toHaveTextContent(`Marked ${mark}`);
+});

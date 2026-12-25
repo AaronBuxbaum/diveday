@@ -47,6 +47,7 @@ const FILES_EACH_TAGS_GUARD_READS = {
   "source-read": HELD_BY_TEST_GUARDS,
   "db-mock": HELD_BY_TEST_GUARDS,
   "db-client-mock": HELD_BY_TEST_GUARDS,
+  "no-shop": HELD_BY_PRODUCT_GUARDS,
   "harness-mock": HELD_BY_TEST_GUARDS,
 };
 const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
+import { SAMPLE, SAMPLE_RELEASE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { AppBar, MOCK_BODY, MOCK_PRIMARY_BUTTON } from "./MarketingScreenFallbacks";
@@ -98,21 +99,16 @@ export function WaiverSigningFallback({
           <div>
             <p className="border-b border-border pb-1.5 text-xs font-medium text-muted">
               {t("fallback.waiverSigning.version", {
-                title: "Blue Mantis Diving Release",
+                title: SAMPLE.release,
                 version: 1,
               })}
             </p>
-            {/* i18n-exempt: release wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit (DEFAULT_WAIVER_BODY) */}
-            <p className="mt-2 text-xs font-semibold">
-              Release of Liability, Waiver of Claims, and Assumption of Risk
-            </p>
-            {/* i18n-exempt: release wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit (DEFAULT_WAIVER_BODY) */}
+            <p className="mt-2 text-xs font-semibold">{SAMPLE_RELEASE.heading}</p>
             <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">
-              I understand that scuba diving, snorkeling, and boat travel carry inherent risks
+              {SAMPLE_RELEASE.opening}
             </p>
             <div className="mt-3 rounded-lg border border-border bg-surface p-3">
-              {/* i18n-exempt: medical form wording stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit (src/lib/waivers/medical.ts) */}
-              <p className="text-sm font-medium">I am over 45 years of age.</p>
+              <p className="text-sm font-medium">{SAMPLE_RELEASE.medicalQuestion}</p>
               <div className="mt-2 flex gap-2">
                 <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs">
                   <StatusMark variant="pending" className="text-muted" />

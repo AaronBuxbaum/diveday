@@ -1,13 +1,13 @@
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { instance } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
@@ -116,7 +116,7 @@ describe("declareNoCertificationFromReady", () => {
     expect(live).toEqual([]);
     // The seat's own gate decides whether the door shows; when it does, it is
     // the shop's first try-it course.
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     const intro = await firstActiveIntroCourse(db, shop.id);
     expect(data.diver.certificationNotYet?.introCourse?.title ?? null).toBe(intro?.title ?? null);
     expect(data.diver.certificationNotYet).not.toBeNull();
@@ -184,7 +184,7 @@ describe("showCertificationAtCheckInFromReady", () => {
       status: "pending",
     });
     expect(live[0].selfDeclaredAt).not.toBeNull();
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(
       data &&
         buildDiverChecklist(data.detail.requirement, data.detail.readiness, {

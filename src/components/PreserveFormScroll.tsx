@@ -77,9 +77,11 @@ function PreserveFormScrollEffects() {
     return () => document.removeEventListener("submit", rememberPosition);
   }, [pathname]);
 
-  // Search params are intentionally a dependency: notices from server actions
-  // change them while leaving this persistent shop layout mounted.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see explanation above
+  // Keyed on the query too: a notice from a server action changes only that, and this layout stays mounted.
+  return <RestoreScroll key={`${pathname}?${searchParams}`} pathname={pathname} />;
+}
+
+function RestoreScroll({ pathname }: { pathname: string }) {
   useLayoutEffect(() => {
     /**
      * **Say when the viewport has been put where it is going**, in every branch
@@ -119,7 +121,7 @@ function PreserveFormScrollEffects() {
       window.scrollTo({ top: y, behavior: "instant" });
       landed();
     });
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return null;
 }

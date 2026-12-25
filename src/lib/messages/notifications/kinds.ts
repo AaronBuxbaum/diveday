@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { emailSchema } from "@/lib/people/person-fields";
 import { founderDigestSchema } from "./founder-digest-kind";
-import { emailAddressSchema } from "./kind-fields";
 import {
   addressConfirmationSchema,
   demoStartedAlertSchema,
@@ -93,7 +93,7 @@ export const notificationSenderSchema = z.object({
    * nobody pressed a button for.
    */
   sentByPersonId: z.uuid().optional(),
-  replyTo: emailAddressSchema.optional(),
+  replyTo: emailSchema.optional(),
   /** One line, already in postal order (`shopAddressLines(...).join(", ")`). */
   postalAddress: z.string().trim().min(1).max(300).optional(),
   /**
@@ -136,7 +136,7 @@ export const notificationSenderSchema = z.object({
     .max(40)
     .refine((value) => !/\p{Cc}/u.test(value))
     .optional(),
-  contactEmail: emailAddressSchema.optional(),
+  contactEmail: emailSchema.optional(),
   /** The shop's brand colour, `#rrggbb` (`shops.brand_color`), for the wrapper's accents. */
   brandColor: z
     .string()

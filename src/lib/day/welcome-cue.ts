@@ -59,7 +59,7 @@ type CueInput = {
    * predicate the reminder sweep once used, so "first-timer" keeps one meaning
    * across the app.
    */
-  lastDivedAt: Date | null;
+  lastDivedAt: Date | null | undefined;
   /** This seat is a snorkeler's or a rider's, so its first time is not a first dive. */
   nonDiver?: boolean;
   /**
@@ -113,12 +113,12 @@ export function welcomeCueFor({
   sharedAt,
   ...input
 }: CueInput & {
-  sharedAt: Date | null;
+  sharedAt: Date | null | undefined;
   /**
    * Required here, though optional on the diver's own offer: a staff caller
    * that forgot it would silently never say a milestone (H-20261014-boat-count-milestones).
    */
-  diveDayCount: number | null;
+  diveDayCount: number | null | undefined;
 }): WelcomeCue | null {
   if (!sharedAt) return null;
   return milestoneCue(input) ?? offerableWelcomeCue(input);

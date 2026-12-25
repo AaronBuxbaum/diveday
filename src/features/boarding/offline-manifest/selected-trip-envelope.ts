@@ -36,7 +36,7 @@ export function useSelectedTripEnvelopeHandler({
         dispatchSaved,
       );
       dispatchSaved({ type: "loaded", envelope: saved });
-      const plannedDives = saved?.snapshot.manifests[0]?.trip.plannedDives;
+      const plannedDives = saved?.snapshot.manifests[0].trip.plannedDives;
       if (plannedDives !== undefined) {
         setCheckpoint((current) =>
           isRollCallCheckpoint(current, plannedDives) ? current : "departure",

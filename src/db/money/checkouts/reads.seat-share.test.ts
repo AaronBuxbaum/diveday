@@ -5,7 +5,6 @@ import {
   heldForSeatByCheckout,
   seatAsks,
   shareNotReturnedToSeat,
-  sharesNotReturnedToSeats,
 } from "@/db/money/checkout-shares";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import {
@@ -64,7 +63,6 @@ it("has the seat's share left to give back, and nothing for a seat it never serv
     bookingId,
     checkoutId: checkout.id,
   }));
-  expect(await sharesNotReturnedToSeats(ctx.db, ctx.shop.id, pairs)).toEqual([REEF_PRICE_CENTS, 0]);
   expect(
     await Promise.all(
       pairs.map((pair) => shareNotReturnedToSeat(ctx.db, { shopId: ctx.shop.id, ...pair })),

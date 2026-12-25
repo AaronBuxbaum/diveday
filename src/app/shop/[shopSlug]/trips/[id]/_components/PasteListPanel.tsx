@@ -74,7 +74,6 @@ export function PasteListPanel({
   );
 }
 
-// length-ok: over the limit when the rule was set
 function PasteListRound({
   action,
   choiceField,
@@ -93,153 +92,25 @@ function PasteListRound({
   const t = useStaffTranslations();
 
   if (state?.step === "seated") {
-    const seated = state.outcomes.filter((outcome) => outcome.ok);
-    const refused = state.outcomes.filter((outcome) => !outcome.ok);
     return (
-      <div className="flex flex-col gap-4" data-testid="paste-list-result">
-        <p className="font-semibold">{t("trips.pasteList.added", { count: seated.length })}</p>
-        {seated.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm">
-            {seated.map((outcome) => (
-              <li key={outcome.row}>
-                <span className="font-medium">{outcome.fullName}</span>
-                <span className="text-muted">
-                  {" · "}
-                  {outcome.held
-                    ? t("trips.pasteList.held")
-                    : outcome.reached.length > 0
-                      ? outcome.reached
-                          .map((channel) => t(`trips.pasteList.reached.${channel}`))
-                          .join(", ")
-                      : t("trips.pasteList.nothingSent")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {refused.length > 0 ? (
-          <>
-            <p className="font-semibold">
-              {t("trips.pasteList.notAdded", { count: refused.length })}
-            </p>
-            <ul className="flex flex-col gap-1 text-sm" data-testid="paste-list-refused">
-              {refused.map((outcome) => (
-                <li key={outcome.row}>
-                  <span className="font-medium">{outcome.fullName}</span>
-                  <span className="text-muted">
-                    {" · "}
-                    {outcome.ok
-                      ? null
-                      : t(`trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason]}`)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <FieldActions>
-          <button
-            type="button"
-            className={buttonClass({ variant: "secondary" })}
-            onClick={() => {
-              restart();
-              router.replace(withoutAddBand(window.location.href), { scroll: false });
-            }}
-          >
-            {t("trips.pasteList.done")}
-          </button>
-        </FieldActions>
-      </div>
+      <SeatedResult
+        outcomes={state.outcomes}
+        onDone={() => {
+          restart();
+          router.replace(withoutAddBand(window.location.href), { scroll: false });
+        }}
+      />
     );
   }
 
   if (state?.step === "preview") {
     return (
-      <form action={formAction} className="flex flex-col gap-4" data-testid="paste-list-preview">
-        <input type="hidden" name="step" value="seat" />
-        <input type="hidden" name="list" value={state.text} />
-        <div className="text-sm">
-          <p className="font-semibold">
-            {t("trips.pasteList.toAdd", { count: state.rows.length })}
-          </p>
-          {state.skipped.length > 0 ? (
-            <>
-              <p className="text-muted">
-                {t("trips.pasteList.skipped", { count: state.skipped.length })}
-              </p>
-              <ul className="text-muted" data-testid="paste-list-skipped">
-                {state.skipped.map((skip) => (
-                  <li key={skip.row} className="break-words">
-                    {skip.text}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {state.duplicates > 0 ? (
-            <p className="text-muted">
-              {t("trips.pasteList.duplicates", { count: state.duplicates })}
-            </p>
-          ) : null}
-        </div>
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-          {state.rows.map((row) => (
-            <li
-              key={`${row.row}-${row.fullName}`}
-              className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-start sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="font-medium break-words">{row.fullName}</p>
-                {row.email || row.phone ? (
-                  <p className="text-sm text-muted break-words">
-                    {[row.email, row.phone].filter(Boolean).join(" · ")}
-                  </p>
-                ) : null}
-                {row.dropped.includes("email") ? (
-                  <p className="text-sm text-muted">{t("trips.pasteList.droppedEmail")}</p>
-                ) : null}
-                {row.dropped.includes("phone") ? (
-                  <p className="text-sm text-muted">{t("trips.pasteList.droppedPhone")}</p>
-                ) : null}
-              </div>
-              {row.candidates.length > 0 ? (
-                <select
-                  name={choiceField}
-                  defaultValue={row.choice}
-                  aria-label={t("trips.pasteList.whoLabel", { name: row.fullName })}
-                  className={`${controlClass} sm:max-w-xs`}
-                >
-                  <option value="new">{t("trips.pasteList.newPerson")}</option>
-                  {row.candidates.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.email || candidate.phone
-                        ? t("trips.pasteList.onFileWith", {
-                            name: candidate.fullName,
-                            contact: candidate.email ?? candidate.phone ?? "",
-                          })
-                        : t("trips.pasteList.onFile", { name: candidate.fullName })}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <>
-                  <input type="hidden" name={choiceField} value="new" />
-                  <p className="text-sm text-muted">{t("trips.pasteList.newPerson")}</p>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted">{t("trips.pasteList.linksGo")}</p>
-        <FieldActions>
-          <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
-            {t("trips.pasteList.seat", { count: state.rows.length })}
-          </SubmitButton>
-          <button type="button" className={buttonClass({ variant: "secondary" })} onClick={restart}>
-            {t("trips.pasteList.startOver")}
-          </button>
-        </FieldActions>
-      </form>
+      <PreviewForm
+        preview={state}
+        formAction={formAction}
+        choiceField={choiceField}
+        restart={restart}
+      />
     );
   }
 
@@ -294,5 +165,177 @@ function PasteListRound({
         </label>
       </FieldActions>
     </form>
+  );
+}
+
+function SeatedResult({
+  outcomes,
+  onDone,
+}: {
+  outcomes: Extract<PasteListState, { step: "seated" }>["outcomes"];
+  onDone: () => void;
+}) {
+  const t = useStaffTranslations();
+  const seated = outcomes.filter((outcome) => outcome.ok);
+  const refused = outcomes.filter((outcome) => !outcome.ok);
+  return (
+    <div className="flex flex-col gap-4" data-testid="paste-list-result">
+      <p className="font-semibold">{t("trips.pasteList.added", { count: seated.length })}</p>
+      {seated.length > 0 ? (
+        <ul className="flex flex-col gap-1 text-sm">
+          {seated.map((outcome) => (
+            <li key={outcome.row}>
+              <span className="font-medium">{outcome.fullName}</span>
+              <span className="text-muted">
+                {" · "}
+                {outcome.held
+                  ? t("trips.pasteList.held")
+                  : outcome.reached.length > 0
+                    ? outcome.reached
+                        .map((channel) => t(`trips.pasteList.reached.${channel}`))
+                        .join(", ")
+                    : t("trips.pasteList.nothingSent")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {refused.length > 0 ? (
+        <>
+          <p className="font-semibold">
+            {t("trips.pasteList.notAdded", { count: refused.length })}
+          </p>
+          <ul className="flex flex-col gap-1 text-sm" data-testid="paste-list-refused">
+            {refused.map((outcome) => (
+              <li key={outcome.row}>
+                <span className="font-medium">{outcome.fullName}</span>
+                <span className="text-muted">
+                  {" · "}
+                  {outcome.ok ? null : t(`trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason]}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <FieldActions>
+        <button type="button" className={buttonClass({ variant: "secondary" })} onClick={onDone}>
+          {t("trips.pasteList.done")}
+        </button>
+      </FieldActions>
+    </div>
+  );
+}
+
+type ListPreview = Extract<PasteListState, { step: "preview" }>;
+
+function PreviewForm({
+  preview,
+  formAction,
+  choiceField,
+  restart,
+}: {
+  preview: ListPreview;
+  formAction: (formData: FormData) => void;
+  choiceField: string;
+  restart: () => void;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <form action={formAction} className="flex flex-col gap-4" data-testid="paste-list-preview">
+      <input type="hidden" name="step" value="seat" />
+      <input type="hidden" name="list" value={preview.text} />
+      <div className="text-sm">
+        <p className="font-semibold">
+          {t("trips.pasteList.toAdd", { count: preview.rows.length })}
+        </p>
+        {preview.skipped.length > 0 ? (
+          <>
+            <p className="text-muted">
+              {t("trips.pasteList.skipped", { count: preview.skipped.length })}
+            </p>
+            <ul className="text-muted" data-testid="paste-list-skipped">
+              {preview.skipped.map((skip) => (
+                <li key={skip.row} className="break-words">
+                  {skip.text}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {preview.duplicates > 0 ? (
+          <p className="text-muted">
+            {t("trips.pasteList.duplicates", { count: preview.duplicates })}
+          </p>
+        ) : null}
+      </div>
+      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        {preview.rows.map((row) => (
+          <PreviewRow key={`${row.row}-${row.fullName}`} row={row} choiceField={choiceField} />
+        ))}
+      </ul>
+      <p className="text-sm text-muted">{t("trips.pasteList.linksGo")}</p>
+      <FieldActions>
+        <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
+          {t("trips.pasteList.seat", { count: preview.rows.length })}
+        </SubmitButton>
+        <button type="button" className={buttonClass({ variant: "secondary" })} onClick={restart}>
+          {t("trips.pasteList.startOver")}
+        </button>
+      </FieldActions>
+    </form>
+  );
+}
+
+function PreviewRow({
+  row,
+  choiceField,
+}: {
+  row: ListPreview["rows"][number];
+  choiceField: string;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <li className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
+        <p className="font-medium break-words">{row.fullName}</p>
+        {row.email || row.phone ? (
+          <p className="text-sm text-muted break-words">
+            {[row.email, row.phone].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
+        {row.dropped.includes("email") ? (
+          <p className="text-sm text-muted">{t("trips.pasteList.droppedEmail")}</p>
+        ) : null}
+        {row.dropped.includes("phone") ? (
+          <p className="text-sm text-muted">{t("trips.pasteList.droppedPhone")}</p>
+        ) : null}
+      </div>
+      {row.candidates.length > 0 ? (
+        <select
+          name={choiceField}
+          defaultValue={row.choice}
+          aria-label={t("trips.pasteList.whoLabel", { name: row.fullName })}
+          className={`${controlClass} sm:max-w-xs`}
+        >
+          <option value="new">{t("trips.pasteList.newPerson")}</option>
+          {row.candidates.map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {candidate.email || candidate.phone
+                ? t("trips.pasteList.onFileWith", {
+                    name: candidate.fullName,
+                    contact: candidate.email ?? candidate.phone ?? "",
+                  })
+                : t("trips.pasteList.onFile", { name: candidate.fullName })}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <>
+          <input type="hidden" name={choiceField} value="new" />
+          <p className="text-sm text-muted">{t("trips.pasteList.newPerson")}</p>
+        </>
+      )}
+    </li>
   );
 }

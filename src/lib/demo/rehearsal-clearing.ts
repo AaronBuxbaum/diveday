@@ -1,9 +1,9 @@
-import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { DAY_MS } from "@/lib/time/clock";
 import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { hasCrossed, rungOffsetMs } from "@/lib/trips/departure-clock";
 
 /** The fewest whole days a rehearsal stays on the board after it comes home. */
-export const REHEARSAL_KEPT_DAYS = FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS + 1;
+export const REHEARSAL_KEPT_DAYS = rungOffsetMs("rehearsal_clears") / DAY_MS;
 
 /**
  * **When the nightly delete may take a rehearsal** (ADR
@@ -25,7 +25,7 @@ export const REHEARSAL_KEPT_DAYS = FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS + 1;
 export function rehearsalMayClear(endsAt: Date, now: Date, timeZone: string): boolean {
   const today = { ...utcToWallTime(now, timeZone), hour: 0, minute: 0 };
   const yesterdayStarts = wallTimeToUtc(addCalendarDays(today, -1), timeZone);
-  const lookBackEnds = endsAt.getTime() + REHEARSAL_KEPT_DAYS * DAY_MS;
-  // biome-ignore lint/plugin/departureOffset: whole days and a local night, far past any late return
-  return endsAt.getTime() < yesterdayStarts.getTime() && lookBackEnds <= now.getTime();
+  return (
+    endsAt.getTime() < yesterdayStarts.getTime() && hasCrossed("rehearsal_clears", { endsAt }, now)
+  );
 }

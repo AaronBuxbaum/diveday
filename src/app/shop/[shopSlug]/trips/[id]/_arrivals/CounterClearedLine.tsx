@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 /** Animate only a client-side false-to-true transition; an already-cleared
  * first render stays static. The instrument mounts this unconditionally so the
@@ -14,22 +14,12 @@ export function CounterClearedLine({
   /** The words, resolved by the server component above. */
   children: React.ReactNode;
 }) {
-  // `null` until the first effect runs, which is what distinguishes "this
-  // mounted already cleared" from "it cleared a moment ago".
-  const previous = useRef<boolean | null>(null);
+  const [seen, setSeen] = useState(cleared);
   const [entering, setEntering] = useState(false);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const firstPaint = previous.current === null;
-    const rose = previous.current === false && cleared;
-    previous.current = cleared;
-    if (firstPaint) return;
-    if (rose) setEntering(true);
-    // An undone check-in takes the moment away again; the next one that earns
-    // it should animate, so the flag has to fall with the condition.
-    else if (!cleared) setEntering(false);
-  }, [cleared]);
+  if (cleared !== seen) {
+    setSeen(cleared);
+    setEntering(cleared);
+  }
 
   if (!cleared) return null;
   return (

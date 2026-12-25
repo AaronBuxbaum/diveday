@@ -32,6 +32,7 @@ import { getAccountIdForPerson } from "./user-accounts";
 /** One challenge a shift: refunds, exports and backup changes ask again after twelve hours. */
 const STEP_UP_TTL_MS = 12 * HOUR_MS;
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function getAccountSecurity(db: DbExecutor, userAccountId: string) {
   const [row] = await db
     .select()
@@ -40,6 +41,7 @@ export async function getAccountSecurity(db: DbExecutor, userAccountId: string) 
   return row ?? null;
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function beginTotpEnrollment(db: DbExecutor, userAccountId: string) {
   const key = secretKeyFromEnvironment();
   if (key.status !== "ok") return null;
@@ -79,6 +81,7 @@ type RecoveryCodeRefreshResult =
  * factor. The account row lock serializes rotation with disable and with
  * another rotation, so the set handed back last is the only one that works.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function refreshAccountRecoveryCodes(
   db: AppDb,
   userAccountId: string,
@@ -127,6 +130,7 @@ export async function refreshAccountRecoveryCodes(
  * spends its time step, as sign-in does, so the one typed here cannot be
  * replayed at sign-in inside its window.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function enableTotp(
   db: DbExecutor,
   userAccountId: string,
@@ -159,6 +163,7 @@ export async function enableTotp(
  * signing in. A recovery code is always removed
  * atomically from the stored hash list.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function verifyAccountSecondFactor(
   db: DbExecutor,
   userAccountId: string,
@@ -234,6 +239,7 @@ async function spendRecoveryCode(
  * `scripts/check-sealing-keys.ts`). An enrolment never confirmed
  * locks nobody out and is left out; so are recovery codes all spent.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function storedSealings(db: DbExecutor): Promise<StoredSealing[]> {
   const rows = await db
     .select({
@@ -253,6 +259,7 @@ export async function storedSealings(db: DbExecutor): Promise<StoredSealing[]> {
  * The account's TOTP secret, or null when there is none or no key opens it.
  * Read-only: the security page shows it during enrolment.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function getTotpSecret(db: DbExecutor, userAccountId: string) {
   return openTotpSecret(await getAccountSecurity(db, userAccountId))?.plaintext ?? null;
 }
@@ -319,6 +326,7 @@ async function listAccountSessions(db: DbExecutor, userAccountId: string) {
     .orderBy(accountSessions.createdAt, asc(accountSessions.userAgent), asc(accountSessions.id));
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function revokeAccountSession(
   db: DbExecutor,
   userAccountId: string,
@@ -331,6 +339,7 @@ export async function revokeAccountSession(
   return Boolean(row);
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function disableTotp(db: DbExecutor, userAccountId: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     await tx
@@ -357,6 +366,7 @@ export async function disableTotp(db: DbExecutor, userAccountId: string): Promis
   });
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function revokeAllAccountSessions(
   db: DbExecutor,
   userAccountId: string,
@@ -374,6 +384,7 @@ export async function revokeAllAccountSessions(
   });
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function grantStepUp(
   db: DbExecutor,
   input: {
@@ -407,6 +418,7 @@ export async function grantStepUp(
   return firstRow(granted, "the grant just written");
 }
 
+// no-shop-ok: an account belongs to a person, not a shop
 export async function hasStepUp(
   db: DbExecutor,
   input: {

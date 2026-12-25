@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
 import { demoIllustration } from "@/content/demo-illustrations";
+import { DEMO_EMERGENCY_LINES } from "@/content/demo-notes";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -159,16 +160,22 @@ async function grantRoles(db: DbExecutor, staff: readonly StaffPerson[]): Promis
     );
 }
 
-/** Cost 4 keeps seeding fast; real account flows use a production cost. */
+/** Hashed side by side: the fan-out is bcrypt, never a query. */
+async function withPlaceholderPasswords<Login>(logins: readonly Login[]) {
+  return Promise.all(
+    logins.map(async (login) => ({
+      ...login,
+      // Cost 4 keeps seeding fast; real account flows use a production cost.
+      hashedPassword: await hash(crypto.randomUUID(), 4),
+    })),
+  );
+}
+
 async function insertLogins(
   db: DbExecutor,
   logins: readonly { personId: string; email: string }[],
 ): Promise<void> {
-  const accountRows = logins.map(async (login) => ({
-    ...login,
-    hashedPassword: await hash(crypto.randomUUID(), 4),
-  }));
-  const accounts = await Promise.all(accountRows); // diveday:allow-db-concurrency: bcrypt, not queries
+  const accounts = await withPlaceholderPasswords(logins);
   await db.insert(userAccounts).values(accounts);
 }
 
@@ -231,14 +238,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
       contactEmail: demoEmail("front.desk"),
       // Seeded because the offline manifest renders them.
       emergencyReference: {
-        lines: [
-          // i18n-exempt: a shop types its own labels here, like its packing list.
-          { label: "Recompression chamber", phone: "+1 305 555 0177" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "Coast Guard (Sector Key West)", phone: "+1 305 555 0188" },
-          // i18n-exempt: the shop's own words, not DiveDay's.
-          { label: "DAN emergency hotline", phone: "+1 919 555 0111" },
-        ],
+        lines: DEMO_EMERGENCY_LINES,
         // Only the fallback now: a departure on a
         // boat prints that boat's own name, call sign and MMSI, seeded below.
         vessel: "Both boats keep VHF 16",

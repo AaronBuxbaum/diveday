@@ -5,7 +5,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { filterChipClass } from "@/components/ui/FilterChips";
 import { controlClass, Field } from "@/components/ui/form";
 import type { ExecutedDive } from "@/db/schema";
-import type { ExecutedDiveLabels } from "./ExecutedDiveLog";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SPECIES_SHOWN_FIELD } from "./species-shown";
 
 type Species = { slug: string | null; name: string | null };
@@ -22,15 +22,14 @@ export function SpeciesPicker({
   options,
   guide,
   row,
-  labels,
 }: {
   /** Every species DiveDay carries, the site's own first. */
   options: ReadonlyArray<Option>;
   /** The site's guide species: the chips offered before anything is searched. */
   guide: ReadonlyArray<Option>;
   row: ExecutedDive | undefined;
-  labels: ExecutedDiveLabels;
 }) {
+  const t = useStaffTranslations();
   const [species, setSpecies] = useState<Species[]>(() => {
     const saved = row?.observedSpeciesEntries ?? [];
     return saved.length
@@ -84,9 +83,9 @@ export function SpeciesPicker({
     <div className="sm:col-span-2" data-species-picker="">
       <Field
         group
-        label={labels.observedSpecies}
-        description={labels.observedSpeciesHint}
-        hint={labels.optional}
+        label={t("manifest.executedDive.observedSpecies")}
+        description={t("manifest.executedDive.observedSpeciesHint")}
+        hint={t("manifest.executedDive.optional")}
       >
         <ul className="mb-3 flex flex-wrap gap-2 empty:hidden">
           {guide.map((entry) => (
@@ -118,12 +117,12 @@ export function SpeciesPicker({
           ))}
         </ul>
         <input
-          aria-label={labels.speciesPlaceholder}
+          aria-label={t("manifest.executedDive.speciesPlaceholder")}
           autoComplete="off"
           value={input}
           maxLength={80}
           disabled={full}
-          placeholder={labels.speciesPlaceholder}
+          placeholder={t("manifest.executedDive.speciesPlaceholder")}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
@@ -151,7 +150,7 @@ export function SpeciesPicker({
                 className="flex min-h-11 w-full items-center px-3 text-start text-sm font-medium text-primary hover:bg-surface-sunken"
                 onClick={addTyped}
               >
-                {labels.speciesAddTyped.replace("{name}", typed)}
+                {t("manifest.executedDive.speciesAddTyped", { name: typed })}
               </button>
             </li>
           ) : null}

@@ -20,6 +20,10 @@ type Witness = {
   frontier: string[];
   originalPersonId?: string;
 };
+type OfferedScope = Omit<Scope, "snapshotId" | "meetingDay"> & {
+  snapshotId: string | undefined;
+  meetingDay: number | undefined;
+};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Normal runtimes always validate witnesses; test fixtures can opt in independently. */
@@ -30,13 +34,14 @@ export function offlineRollCallWitnessEnabled(): boolean {
   );
 }
 
-function validScope(scope: Scope): boolean {
+function validScope(scope: OfferedScope): scope is Scope {
   return (
-    [scope.shopId, scope.tripId, scope.snapshotId, scope.subjectId].every((id) => uuid.test(id)) &&
+    [scope.shopId, scope.tripId, scope.snapshotId, scope.subjectId].every(
+      (id) => typeof id === "string" && uuid.test(id),
+    ) &&
     (scope.subjectKind === "seat" || scope.subjectKind === "crew") &&
     /^(?:departure|after_dive_[1-5])$/.test(scope.checkpoint) &&
-    Number.isSafeInteger(scope.meetingDay) &&
-    scope.meetingDay >= 0
+    validGeneration(scope.meetingDay)
   );
 }
 function validGeneration(value: unknown): value is number {
@@ -97,8 +102,8 @@ export function signRollCallWitness(input: Scope & Witness): string {
 /** Verify against server-derived scope. Neither device clocks nor editable fields establish it. */
 export function verifyRollCallWitness(
   token: string | null | undefined,
-  scope: Scope,
-): Witness | null {
+  scope: OfferedScope,
+): (Witness & Pick<Scope, "snapshotId" | "meetingDay">) | null {
   if (!token || token.length > 16000 || !validScope(scope)) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -125,6 +130,8 @@ export function verifyRollCallWitness(
     const namesPerson = typeof originalPersonId === "string" && uuid.test(originalPersonId);
     if (decoded.length === 4 && !namesPerson) return null;
     return {
+      snapshotId: scope.snapshotId,
+      meetingDay: scope.meetingDay,
       meetingGeneration: decoded[0],
       assignmentGeneration: decoded[1],
       frontier,

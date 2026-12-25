@@ -15,7 +15,6 @@ import { bookings, tripRequirements, tripsWithDeleted, waiverRecords } from "@/d
 import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
-import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
@@ -23,6 +22,7 @@ import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { insertCourse } from "@/test/rows";
 import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifest } from "./manifests";
@@ -514,8 +514,8 @@ describe("the diver's own page asks for the seat's own price", () => {
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!diver.ok || !rider.ok) throw new Error("setup seats refused");
 
-    const diverPage = liveSeat(await getReadyPageData(db, diver.bookingId));
-    const riderPage = liveSeat(await getReadyPageData(db, rider.bookingId));
+    const diverPage = liveSeat(await readyPageOf(db, diver.bookingId));
+    const riderPage = liveSeat(await readyPageOf(db, rider.bookingId));
     expect(riderPage.participantType).toBe("rider");
     // The rider's seat is free, so there is nothing to pay, even though the
     // trip's dive fare is set and the shop takes cards.

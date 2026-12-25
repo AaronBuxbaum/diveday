@@ -181,7 +181,7 @@ function teammateRaisesAlert(
 function buddyMissingNamesIn(
   checkpoint: RollCallCheckpoint,
   self: MaybeRollCall,
-  teams: ReadonlyArray<ManifestBuddyTeam | null | undefined>,
+  teams: readonly ManifestBuddyTeam[],
   byBooking: ReadonlyMap<string, MaybeRollCall>,
   byCrewId: ReadonlyMap<string, MaybeRollCall>,
 ): string[] {
@@ -189,7 +189,7 @@ function buddyMissingNamesIn(
   const alert = buddyAlertFor(checkpoint, self, teammateRollCallsIn(teams, byBooking, byCrewId));
   if (!alert) return [];
   return teams.flatMap((team) =>
-    (team?.others ?? []).flatMap((other) => {
+    team.others.flatMap((other) => {
       const known =
         other.kind === "diver" ? byBooking.has(other.bookingId) : byCrewId.has(other.personId);
       if (!known) return [];
@@ -308,12 +308,12 @@ type MaybeRollCall = Pick<RollCallRecord, "state" | "implied" | "evidenceConflic
 
 /** Every teammate's record across the row's teams; an unresolvable teammate is dropped, never an alarm. */
 function teammateRollCallsIn(
-  teams: ReadonlyArray<ManifestBuddyTeam | null | undefined>,
+  teams: readonly ManifestBuddyTeam[],
   byBooking: ReadonlyMap<string, MaybeRollCall>,
   byCrewId: ReadonlyMap<string, MaybeRollCall>,
 ): MaybeRollCall[] {
   return teams.flatMap((team) =>
-    (team?.others ?? []).flatMap((other) =>
+    team.others.flatMap((other) =>
       other.kind === "diver"
         ? byBooking.has(other.bookingId)
           ? [byBooking.get(other.bookingId)]
@@ -378,17 +378,19 @@ export function buildTripManifest(input: {
   const rollCallByCrewId = new Map(
     input.crew.map((member) => [member.id, member.rollCall] as const),
   );
-  const teammateRollCalls = (teams: ReadonlyArray<ManifestBuddyTeam | null | undefined>) =>
+  const teammateRollCalls = (teams: readonly ManifestBuddyTeam[]) =>
     teammateRollCallsIn(teams, rollCallByBooking, rollCallByCrewId);
+  const teamsOf = ({ buddyTeam }: Pick<ManifestDiverInput, "buddyTeam">) =>
+    buddyTeam ? [buddyTeam] : [];
   const divers = input.divers.map((diver) => ({
     ...diver,
     readiness: diver.readiness ?? unavailableReadiness(),
     rollCall: diver.rollCall,
-    buddyAlert: buddyAlertFor(checkpoint, diver.rollCall, teammateRollCalls([diver.buddyTeam])),
+    buddyAlert: buddyAlertFor(checkpoint, diver.rollCall, teammateRollCalls(teamsOf(diver))),
     buddyMissing: buddyMissingNamesIn(
       checkpoint,
       diver.rollCall,
-      [diver.buddyTeam],
+      teamsOf(diver),
       rollCallByBooking,
       rollCallByCrewId,
     ),

@@ -62,7 +62,9 @@ export async function register() {
   const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
   const result = checkPublicHost(appHost(), inlinedEnvironment.NODE_ENV === "production");
   if (result.status === "invalid") {
-    throw new Error(`Invalid APP_HOST configuration: ${result.reason}`);
+    throw new Error(
+      `Invalid APP_HOST configuration (${result.reason}): use a bare https:// origin with no path, query or credentials, got "${result.value}".`,
+    );
   }
 
   if (SENTRY_DSN) await initSentry(SENTRY_DSN);

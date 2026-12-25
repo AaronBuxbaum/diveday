@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -36,16 +36,17 @@ export function ConservationForm({
   const [quantity, setQuantity] = useState(row ? String(row.quantity) : "");
   const [location, setLocation] = useState(row?.location ?? "");
   const [note, setNote] = useState(row?.note ?? "");
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
+  const [answered, setAnswered] = useState(state);
+  if (state !== answered) {
+    setAnswered(state);
     if (state?.ok && !row) {
       setQuantity("");
       setLocation("");
       setNote("");
     }
-  }, [state, row]);
+  }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={(event) => event.preventDefault()} className="space-y-4">
       {row ? (
         <>
           <input type="hidden" name="id" value={row.id} />

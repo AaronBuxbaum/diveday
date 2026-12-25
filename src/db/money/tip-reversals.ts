@@ -72,6 +72,7 @@ async function lostDisputeCents(tx: AppTransaction, tip: BookingCheckout): Promi
  * `amount_refunded`, capped at what the tip was and applied only upward, so a
  * replay or an older event adds nothing.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordTipRefund(
   db: DbExecutor,
   tip: BookingCheckout,
@@ -120,6 +121,7 @@ export async function recordTipRefund(
  * keeps a redelivery from taking it twice. Runs inside the caller's transaction, which
  * already holds the tip's lock ({@link lockedTipFor}).
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordTipLostDispute(
   tx: AppTransaction,
   tip: BookingCheckout,
@@ -156,6 +158,7 @@ export type TipRefundFailureInput = {
  * the shop's again, so the tip counts again. One `stripe_refund_failures` row
  * per Stripe refund makes a redelivered event a no-op.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function reverseTipRefundFailure(
   db: DbExecutor,
   tip: BookingCheckout,

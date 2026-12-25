@@ -59,7 +59,7 @@ function refusalWords(
   if (reason === "superseded") return t("manifest.tapRefused.superseded");
   if (reason === "boat_full") return t("manifest.tapRefused.boatFull");
   const manifest = payload.manifests[0];
-  if (reason === "not_ready" && manifest?.divers.some((diver) => diver.bookingId === id))
+  if (reason === "not_ready" && manifest.divers.some((diver) => diver.bookingId === id))
     return t.rich("manifest.tapRefused.stillBlocked", {
       tripLink: (chunks) => (
         <Link href={`${shopPath(payload.shop.slug, "trips", manifest.trip.id)}#booking-${id}`}>
@@ -73,8 +73,8 @@ function refusalWords(
 function nameOf(payload: OfflineManifestPayload, id: string): string | undefined {
   const manifest = payload.manifests[0];
   return (
-    manifest?.divers.find((diver) => diver.bookingId === id)?.fullName ||
-    manifest?.crew.find((member) => member.id === id)?.fullName
+    manifest.divers.find((diver) => diver.bookingId === id)?.fullName ||
+    manifest.crew.find((member) => member.id === id)?.fullName
   );
 }
 
@@ -91,8 +91,7 @@ function liveEnvelope(
     snapshot: {
       ...payload,
       version: OFFLINE_MANIFEST_RECORD_VERSION,
-      // mutation-ok: nothing on the live page reads the copy's id
-      snapshotId: payload.snapshotId ?? "",
+      snapshotId: readAt,
       savedAt: readAt,
       expiresAt: NEVER,
     },
@@ -147,19 +146,15 @@ function LiveDeckIn({
   t,
 }: Omit<LiveDeckProps, "locale"> & { locale: DiverLocale; t: OfflineManifestTranslator }) {
   const router = useRouter();
-  const tripId = payload.manifests[0]?.trip.id || "";
+  const tripId = payload.manifests[0].trip.id;
   const { saved } = useOfflineManifestSaved(tripId, READS_NOTHING, true);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [busyBooking, setBusyBooking] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
-  const [late, setLate] = useState<{ count: number; message: ReactNode }>({
-    count: 0,
-    message: null,
-  });
+  const [late, setLate] = useState<ReactNode[]>([]);
   const [refusedLate, setRefusedLate] = useState<ReadonlySet<string>>(new Set());
   const envelope = liveEnvelope(payload, readAt, saved, sending);
   const view = offlineTripView(envelope, checkpoint);
-  if (!view) return null;
 
   const record: OfflineTripControls["record"] = async (subject, statement, standing) => {
     const id = "bookingId" in subject ? subject.bookingId : subject.crewPersonId;
@@ -191,15 +186,12 @@ function LiveDeckIn({
           refusedLate: (reason) => {
             vibrate([40, 40, 40]);
             setRefusedLate((ids) => new Set(ids).add(clientEventId));
-            setLate((value) => ({
-              // mutation-ok: any count above zero draws the toast; the step size is not shown
-              count: value.count + 1,
-              message: (
-                <>
-                  {nameOf(payload, id)} · {refusalWords(t, payload, id, reason)}
-                </>
-              ),
-            }));
+            setLate((all) => [
+              ...all,
+              <>
+                {nameOf(payload, id)} · {refusalWords(t, payload, id, reason)}
+              </>,
+            ]);
           },
           sentTogether: () => router.refresh(),
         },
@@ -227,8 +219,6 @@ function LiveDeckIn({
     live,
     refusedTaps: new Set([...refusedLate, ...refusedRollCallTaps(saved?.events ?? [])]),
     message: "",
-    // mutation-ok: read only by the saved copy's delivery line
-    servedWithoutAnswer: false,
     copyCaveat: "online",
     liveOffer: null,
     setCheckpoint: () => {},
@@ -258,11 +248,11 @@ function LiveDeckIn({
         }
         details={details}
       />
-      {late.count > 0 ? (
+      {late.length > 0 ? (
         <ErrorToast
-          occurrenceKey={late.count}
+          occurrenceKey={late.length}
           durationMs={SAFETY_TOAST_MS}
-          message={late.message}
+          message={late.at(-1)}
         />
       ) : null}
       <RollCallTouchCue message={t("manifest.touchRefused")} />

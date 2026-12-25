@@ -164,10 +164,15 @@ describe("course forms link authorization at signing", () => {
     ).toEqual({ ok: false, reason: "version_changed" });
     expect(await recordsFor(setup)).toEqual([]);
   });
-  it("refuses a digest that is not lower-case hex, even one naming the right words", async () => {
+  it("refuses a digest that is not lower-case hex, even one naming the right words, or that names other words", async () => {
     const setup = await charterContext(ctx);
     const input = await courseSeatSigning(setup);
-    for (const displayedDigest of [input.displayedDigest.toUpperCase(), "", "0".repeat(63)]) {
+    for (const displayedDigest of [
+      input.displayedDigest.toUpperCase(),
+      "",
+      "0".repeat(63),
+      "0".repeat(64),
+    ]) {
       expect(await signCourseFormForLink(setup.db, { ...input, displayedDigest })).toEqual({
         ok: false,
         reason: "version_changed",

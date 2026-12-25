@@ -24,7 +24,7 @@ import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
  * a diver who corrected their answer is still carrying a hidden yes.
  *
  * The words are English by design here (`src/lib/waivers/medical.ts` is
- * `i18n-exempt-file`: published UHMS/DMSC wording, pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), so these
+ * Published UHMS/DMSC wording, pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit), so these
  * tests read the real questionnaire rather than inventing prompts — a question
  * renumbered upstream shows up here.
  */

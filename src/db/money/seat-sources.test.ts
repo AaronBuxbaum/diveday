@@ -9,7 +9,6 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { openSeatCheckout } from "@/test/seat-checkout";
-import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { seatSourceLine } from "./seat-sources";
 
 const ctx = fileScopedShopContext();
@@ -120,8 +119,7 @@ describe("setSeatSource", () => {
     expect(await lines(ana)).toHaveLength(1);
   });
 
-  it("writes an entry when a payment's own amount moved though the seat's total did not", async () => {
-    sourcesDisagreeBecause("the total is held still on purpose");
+  it("takes the seat's total from its payments when one gives money back or takes it back", async () => {
     const { ana, deposit } = await party();
     await write(ana, { from: deposit, holds: 3_000 }, 3_000);
     await write(ana, { from: deposit, gaveBack: 1_000 }, 3_000);
@@ -129,6 +127,8 @@ describe("setSeatSource", () => {
       [deposit.checkoutId, 3_000],
       [deposit.checkoutId, 2_000],
     ]);
+    expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(2_000);
+    await write(ana, { from: deposit, tookBack: 1_000 }, 0);
     expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(3_000);
   });
 

@@ -30,7 +30,17 @@ export function MeetingDayRow({
           onChange={(event) => onDate(event.currentTarget.value)}
         />
       </Field>
-      <Field label={t("schedule.builder.meetingDayStartLabel", { number })}>
+      <Field
+        label={t("schedule.builder.meetingDayStartLabel", { number })}
+        below={
+          <input
+            type="hidden"
+            name="meetingStart"
+            disabled={disabled}
+            value={day.ownHours?.start ?? ""}
+          />
+        }
+      >
         <DateField
           type="time"
           required={!disabled && day.ownHours !== null}
@@ -38,26 +48,24 @@ export function MeetingDayRow({
           value={day.hours.start}
           onChange={(event) => onHour("start", event.currentTarget.value)}
         />
-        <input
-          type="hidden"
-          name="meetingStart"
-          disabled={disabled}
-          value={day.ownHours?.start ?? ""}
-        />
       </Field>
-      <Field label={t("schedule.builder.meetingDayEndLabel", { number })}>
+      <Field
+        label={t("schedule.builder.meetingDayEndLabel", { number })}
+        below={
+          <input
+            type="hidden"
+            name="meetingEnd"
+            disabled={disabled}
+            value={day.ownHours?.end ?? ""}
+          />
+        }
+      >
         <DateField
           type="time"
           required={!disabled && day.ownHours !== null}
           disabled={disabled}
           value={day.hours.end}
           onChange={(event) => onHour("end", event.currentTarget.value)}
-        />
-        <input
-          type="hidden"
-          name="meetingEnd"
-          disabled={disabled}
-          value={day.ownHours?.end ?? ""}
         />
       </Field>
     </div>

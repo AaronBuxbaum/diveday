@@ -44,7 +44,7 @@ export async function capabilitySubjects({ db, shop }: { db: AppDb; shop: { id: 
   const groupList = await recordGroupList(db, {
     name: "Reef Rats",
     leaderName: "Dana Holt",
-    leaderEmail: "dana-capability@example.com",
+    leaderEmail: toEmail("dana-capability@example.com"),
     locale: "en-US",
     tripDate: "2027-03-06",
     timeZone: "America/New_York",
@@ -54,7 +54,7 @@ export async function capabilitySubjects({ db, shop }: { db: AppDb; shop: { id: 
   const joinedGroup = await joinGroupList(db, {
     groupListId: groupList.id,
     fullName: "Ola Park",
-    email: "ola-capability@example.com",
+    email: toEmail("ola-capability@example.com"),
   });
   return {
     personId: person.id,

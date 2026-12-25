@@ -337,6 +337,7 @@ export type DiveSiteWrite<T> = T | typeof SITE_NAME_TAKEN;
  * read and write. Matched by index name, not SQLSTATE, since a 23505 from `dive_site_creatures` is a bug.
  * The index includes archived sites.
  */
+// no-shop-ok: a lock or write wrapper that returns no row
 export async function refusingNameClash<T>(
   db: DbExecutor,
   write: (db: DbExecutor) => Promise<T>,
@@ -659,6 +660,7 @@ export async function listDiveSiteBriefingExtras(
 }
 
 /** Public dive-site pages the sitemap may name, for listed non-demo shops (ADR 20260813-search-listing-is-a-choice). */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listDiveSitesForSitemap(
   db: AppDb,
   now: Date = nowDate(),

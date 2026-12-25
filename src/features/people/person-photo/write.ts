@@ -88,8 +88,7 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
         isNull(peopleWithRemoved.mergedIntoPersonId),
       ),
     )
-    // diveday:allow-update-lock: serialize publication with erasure and identity changes.
-    .for("update");
+    .for("no key update");
   if (!person) return false;
   if (actor.kind === "staff") {
     const roles = await readActiveStaffRoles(tx, subject.shopId, actor.staffPersonId);

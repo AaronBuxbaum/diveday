@@ -298,6 +298,7 @@
       "heading": "{count, plural, one {# reembolso hecho en Stripe cubrió} other {# reembolsos hechos en Stripe cubrieron}} el pago de un grupo. Elige la plaza de cada uno.",
       "seat": "{diver} · {held} pagado",
       "cancelledSeat": "{diver} · plaza cancelada, {held} retenidos",
+      "failedRefund": "Reembolso fallido hecho de nuevo · {amount}",
       "matching": "Asignando…",
       "openTrip": "Abrir salida"
     },

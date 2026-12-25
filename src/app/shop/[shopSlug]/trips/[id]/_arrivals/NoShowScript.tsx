@@ -2,62 +2,51 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { NoShowClaim, SalvageOffer } from "@/lib/boarding/no-show";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import { RowActionForm } from "./RowActionForm";
 
 /**
  * Recording a diver as not here, from the opened guest's "Not here" (its More menu): the confirm is
- * explicit, undoable, and names the diver accessibly. ADR 20260730-staff-copy-localization covers
- * page-resolved staff copy.
- */
-
-export type NoShowScriptCopy = {
-  /** The closed disclosure: two words, no promise and no question mark. */
-  // copy-type-ok: there when the rule was set
-  door: string;
-  /** What the confirm does, in one sentence, including that it can be undone. */
-  // copy-type-ok: there when the rule was set
-  consequence: string;
-  // copy-type-ok: there when the rule was set
-  confirm: string;
-  // copy-type-ok: there when the rule was set
-  confirming: string;
-  /** Names the diver — one row's confirm must not read like every other row's. */
-  // copy-type-ok: there when the rule was set
-  confirmAriaLabel: string;
-  /** What this script says when the send did not go through. */
-  // copy-type-ok: there when the rule was set
-  sendFailed: string;
-};
-
-/**
- * The confirm itself: what the tap records, and the one button, as the opened
- * guest's sheet (its More menu), with "Never mind" beside it as every sheet has.
+ * explicit, undoable, and names the diver accessibly, with "Never mind" beside it as every sheet has.
  */
 export function NoShowConfirm({
   action,
   bookingId,
-  copy,
+  personName,
+  claim,
+  t,
   dismiss,
 }: {
   action: (formData: FormData) => Promise<void>;
   bookingId: string;
-  copy: Omit<NoShowScriptCopy, "door">;
+  personName: string;
+  claim: NoShowClaim;
+  t: StaffTranslator;
   /** "Never mind", beside the confirm as on every sheet of the opened guest. */
   dismiss?: ReactNode;
 }) {
   return (
-    <RowActionForm action={action} sendFailedLabel={copy.sendFailed}>
+    <RowActionForm action={action} sendFailedLabel={t("checkIn.sendFailedButton")}>
       <input type="hidden" name="bookingId" value={bookingId} />
       <div className="space-y-3">
-        <p className="text-sm">{copy.consequence}</p>
+        <p className="text-sm">
+          {t(
+            claim === "did_not_dive"
+              ? "checkIn.noShow.sailedConsequence"
+              : "checkIn.noShow.consequence",
+          )}
+        </p>
         <div className="flex flex-wrap gap-3">
           <SubmitButton
-            pendingLabel={copy.confirming}
-            ariaLabel={copy.confirmAriaLabel}
+            pendingLabel={t("checkIn.noShow.confirming")}
+            ariaLabel={t("checkIn.noShow.confirmAriaLabel", { name: personName })}
             observabilityAction="mark_no_show"
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {copy.confirm}
+            {t("checkIn.noShow.confirm")}
           </SubmitButton>
           {dismiss}
         </div>
@@ -66,89 +55,160 @@ export function NoShowConfirm({
   );
 }
 
-/** What the shop can still do once the seat is released, already worded. */
-export type NoShowSalvageCopy = {
-  /**
-   * One line naming the offer **and who it is for**: the divers waiting for
-   * this seat, or the diver, by name, the shop can put on another day.
+type ReleasedSeat = {
+  shopSlug: string;
+  tripId: string;
+  /** Diver whose seat was released and who is offered rebooking. */
+  diver: { id: string; name: string; bookingId: string };
+  /** Turn-away rebooking moves this diver's existing seat; it does not create
+   * a second booking or issue a refund.
    */
-  // copy-type-ok: there when the rule was set
-  line: string;
-  /** Where to act on it. At most two — the wait list, or two days to seat them on. */
-  links: readonly {
-    // copy-type-ok: there when the rule was set
-    href: string;
-    // copy-type-ok: there when the rule was set
-    label: string;
-    /**
-     * The same day, sent to the diver instead of seated by the desk: the departure the button
-     * invites them to, and the
-     * button's name for a screen reader, which names the diver and the day.
-     */
-    // copy-type-ok: there when the rule was set
-    offer?: { tripId: string; ariaLabel: string };
-  }[];
-  /** The send button's words and whom it sends to; present only on the rebooking offer. */
-  // copy-type-ok: there when the rule was set
-  offerCopy?: { personId: string; label: string; pending: string; sendFailed: string };
-  /** Fare handling is copy and a link only; there is no charge or refund control. */
-  // copy-type-ok: there when the rule was set
-  money: { line: string; href?: string; label?: string };
+  turnedAway: boolean;
+  /** The existing seat cannot be moved; link to its Remove action. */
+  moveClosed: boolean;
 };
 
 export function NoShowSalvage({
-  copy,
+  offer,
+  seat,
+  formatWhen,
   offerAction,
+  t,
 }: {
-  copy: NoShowSalvageCopy;
+  offer: SalvageOffer;
+  seat: ReleasedSeat;
+  /** The page holds the locale and the shop's zone; this holds neither. */
+  formatWhen: (startsAt: Date) => string;
   /** Sends a rebooking offer to the diver; absent, the panel only links to seating them. */
   offerAction?: (formData: FormData) => Promise<void>;
+  t: StaffTranslator;
 }) {
-  const offerCopy = copy.offerCopy;
+  const days = offer.kind === "rebook" && !seat.turnedAway ? offer.departures : [];
   return (
     <div className="pb-3 text-sm">
-      <p className="text-muted">{copy.line}</p>
-      {copy.links.length > 0 ? (
+      <p className="text-muted">{salvageLine(offer, seat, t)}</p>
+      {offer.kind === "waitlist" ? (
         <ul className="mt-1 flex flex-col gap-1">
-          {copy.links.map((link) => (
-            <li key={link.href} className="flex flex-wrap items-center gap-x-4">
-              <Link
-                href={link.href}
-                className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
+          <SalvageDoor href={whoWantsInHref(`/shop/${seat.shopSlug}/trips/${seat.tripId}`)}>
+            {t("checkIn.noShow.waitingDoor")}
+          </SalvageDoor>
+        </ul>
+      ) : days.length > 0 ? (
+        <ul className="mt-1 flex flex-col gap-1">
+          {days.map((departure) => {
+            const day = { title: departure.title, when: formatWhen(departure.startsAt) };
+            return (
+              <SalvageDoor
+                key={departure.tripId}
+                href={`/shop/${seat.shopSlug}/trips/${departure.tripId}?add=1&person=${encodeURIComponent(seat.diver.id)}`}
+                beside={
+                  offerAction ? (
+                    <OfferDayForm
+                      action={offerAction}
+                      tripId={departure.tripId}
+                      personId={seat.diver.id}
+                      ariaLabel={t("checkIn.noShow.offerAriaLabel", {
+                        name: seat.diver.name,
+                        ...day,
+                      })}
+                      t={t}
+                    />
+                  ) : null
+                }
               >
-                {link.label}
-              </Link>
-              {link.offer && offerAction && offerCopy ? (
-                <RowActionForm action={offerAction} sendFailedLabel={offerCopy.sendFailed}>
-                  <input type="hidden" name="offerTripId" value={link.offer.tripId} />
-                  <input type="hidden" name="personId" value={offerCopy.personId} />
-                  <SubmitButton
-                    pendingLabel={offerCopy.pending}
-                    ariaLabel={link.offer.ariaLabel}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {offerCopy.label}
-                  </SubmitButton>
-                </RowActionForm>
-              ) : null}
-            </li>
-          ))}
+                {t("checkIn.noShow.rebookDoor", day)}
+              </SalvageDoor>
+            );
+          })}
         </ul>
       ) : null}
-      <p className="mt-2 text-muted">
-        {copy.money.line}
-        {copy.money.href && copy.money.label ? (
-          <>
-            {" "}
-            <Link
-              href={copy.money.href}
-              className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
-            >
-              {copy.money.label}
-            </Link>
-          </>
-        ) : null}
-      </p>
+      <SalvageMoney seat={seat} t={t} />
     </div>
+  );
+}
+
+function salvageLine(offer: SalvageOffer, seat: ReleasedSeat, t: StaffTranslator): string {
+  if (offer.kind === "waitlist") return t("checkIn.noShow.waiting", { count: offer.count });
+  if (seat.turnedAway) return t("checkIn.turnAway.noWaitlist");
+  return offer.kind === "rebook"
+    ? t("checkIn.noShow.rebook", { name: seat.diver.name })
+    : t("checkIn.noShow.nothing");
+}
+
+function SalvageDoor({
+  href,
+  beside,
+  children,
+}: {
+  href: string;
+  beside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-4">
+      <Link
+        href={href}
+        className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
+      >
+        {children}
+      </Link>
+      {beside}
+    </li>
+  );
+}
+
+export function OfferDayForm({
+  action,
+  tripId,
+  personId,
+  ariaLabel,
+  t,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  tripId: string;
+  personId: string;
+  ariaLabel: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <RowActionForm action={action} sendFailedLabel={t("checkIn.sendFailedButton")}>
+      <input type="hidden" name="offerTripId" value={tripId} />
+      <input type="hidden" name="personId" value={personId} />
+      <SubmitButton
+        pendingLabel={t("words.busy.sending")}
+        ariaLabel={ariaLabel}
+        className={buttonClass({ variant: "secondary", size: "sm" })}
+      >
+        {t("checkIn.noShow.offerSend")}
+      </SubmitButton>
+    </RowActionForm>
+  );
+}
+
+function SalvageMoney({ seat, t }: { seat: ReleasedSeat; t: StaffTranslator }) {
+  const { shopSlug, tripId, diver } = seat;
+  // A turned-away diver's existing seat: its Move panel, or its row when Move is closed.
+  const row = shopPath(shopSlug, "trips", tripId);
+  const door = !seat.turnedAway
+    ? {
+        href: `/shop/${shopSlug}/orders?personId=${encodeURIComponent(diver.id)}`,
+        label: t("checkIn.noShow.moneyDoor"),
+      }
+    : seat.moveClosed
+      ? { href: `${row}#booking-${diver.bookingId}`, label: t("checkIn.turnAway.moneyRemoveDoor") }
+      : {
+          href: `${row}#move-booking-${diver.bookingId}`,
+          label: t("checkIn.turnAway.moneyMoveDoor"),
+        };
+  return (
+    <p className="mt-2 text-muted">
+      {t(seat.turnedAway ? "checkIn.turnAway.money" : "checkIn.noShow.money")}{" "}
+      <Link
+        href={door.href}
+        className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
+      >
+        {door.label}
+      </Link>
+    </p>
   );
 }

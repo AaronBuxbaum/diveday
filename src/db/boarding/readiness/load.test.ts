@@ -111,7 +111,7 @@ describe("a deposit", () => {
     const { db, shop } = ctx;
     const seat = await seatWithDepositInvoicedFor(kind);
     const [row] = await listTripReadiness(db, shop.id, seat.tripId);
-    const detail = await getBookingReadinessDetail(db, seat.id);
+    const detail = await getBookingReadinessDetail(db, shop.id, seat.id);
     for (const read of [row, detail]) {
       expect(read?.paidOnlyExtras).toBe(owes);
       expect(read?.readiness.blockers.some(({ code }) => code === "payment_due")).toBe(owes);

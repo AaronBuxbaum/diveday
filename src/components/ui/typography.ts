@@ -51,3 +51,18 @@ export const FIGURE_DIAL_CLASS = "text-2xl leading-none font-bold tabular-nums";
 /** The reading ramp's 14px small-caps eyebrow; `LegalDocument.test.tsx` refuses a hand copy. */
 export const MARKETING_EYEBROW_CLASS =
   "text-sm font-semibold tracking-widest text-primary uppercase";
+
+export const FEE_TOTAL_CLASS = "text-lg font-semibold tracking-tight tabular-nums sm:text-3xl";
+
+export const CALENDAR_DATE_CLASS = "text-lg font-semibold tabular-nums";
+
+export const SHOP_WORDMARK_CLASS = "text-lg font-semibold tracking-tight";
+
+export const DECK_LABEL_CLASS = "text-lg font-semibold";
+
+export const BOARD_TITLE_CLASS = "text-4xl leading-tight font-bold sm:text-5xl 2xl:text-6xl";
+export const BOARD_CLOCK_CLASS = "text-3xl font-bold sm:text-4xl 2xl:text-5xl";
+export const BOARD_BOAT_CLASS = "text-3xl leading-tight font-bold sm:text-4xl 2xl:text-5xl";
+export const BOARD_EMPTY_CLASS = "text-3xl font-bold sm:text-4xl";
+export const BOARD_NOTICE_CLASS = "text-xl font-bold sm:text-2xl";
+export const BOARD_SHOP_CLASS = "text-lg font-bold sm:text-xl 2xl:text-2xl";

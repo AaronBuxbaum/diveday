@@ -581,6 +581,10 @@
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/rawImage.grit"]
+    },
+    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
@@ -625,6 +629,25 @@
         "!src/features/records/import/import-evidence.ts"
       ],
       "plugins": ["./scripts/lint-rules/cardWrite.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "!src/**/*.test.ts",
+        "!src/test/**",
+        "!src/db/boarding/offline-generation.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/offlineGeneration.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/people/email.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/emailForm.grit"]
     },
     {
       "includes": [
@@ -719,7 +742,7 @@
         "!src/components/ui/InlineConfirm.tsx",
         "!src/features/boarding/manifest-deck/shared.tsx",
         "!src/features/boarding/offline-manifest/CheckpointNav.tsx",
-        "!src/features/boarding/manifest-deck/OfflineManifestManager.tsx",
+        "!src/features/boarding/on-this-phone/OfflineManifestManager.tsx",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/CheckpointGapGuard.tsx",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/StageStrip.tsx",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/packet/TripPacket.tsx",

@@ -26,38 +26,28 @@ const read = (stage: TripStageReading | null, now: string) =>
 
 /** The strip selects the word Today's card and the header print. */
 describe("stageStripProps", () => {
-  it("names every tap in the one stage vocabulary", () => {
-    expect(read(null, "2026-10-10T11:00:00Z").copy.taps.map((tap) => tap.label)).toEqual([
-      "Boarding",
-      "Underway",
-      "Surface",
-      "Heading in",
-      "Home",
-    ]);
-  });
-
   it("selects today's tap, and keeps it while the boat is hours overdue", () => {
     const underway = tap("underway", "2026-10-10T12:30:00Z");
     expect(read(underway, "2026-10-10T20:00:00Z").current).toBe("underway");
-    expect(read(underway, "2026-10-10T20:00:00Z").copy.recordedLine).toContain("Marco");
+    expect(read(underway, "2026-10-10T20:00:00Z").recordedLine).toContain("Marco");
   });
 
   it("selects nothing for a tap left from an earlier day", () => {
     const stale = tap("home", "2026-10-09T18:00:00Z");
     const props = read(stale, "2026-10-10T11:00:00Z");
     expect(props.current).toBeNull();
-    expect(props.copy.recordedLine).toBeUndefined();
+    expect(props.recordedLine).toBeUndefined();
   });
 
   it("says an early tap was saved and when it will show", () => {
     const early = tap("underway", "2026-10-08T15:00:00Z");
     const props = read(early, "2026-10-08T15:05:00Z");
     expect(props.current).toBeNull();
-    expect(props.copy.recordedLine).toBeUndefined();
-    expect(props.copy.earlyLine?.replace(/\s/g, " ")).toBe(
+    expect(props.recordedLine).toBeUndefined();
+    expect(props.earlyLine?.replace(/\s/g, " ")).toBe(
       "Underway saved at 11:00 AM. Stages show from Sat, Oct 10; tap again then.",
     );
-    expect(read(early, "2026-10-10T20:00:00Z").copy.earlyLine).toBeUndefined();
+    expect(read(early, "2026-10-10T20:00:00Z").earlyLine).toBeUndefined();
   });
 });
 
@@ -86,30 +76,25 @@ describe("stageStripProps on the way home (batch 6, item 4)", () => {
     });
 
   it("words the open last roll call and points at it on this page", () => {
-    expect(homeward(2).copy.rollCallOpen).toEqual({
+    expect(homeward(2).rollCallOpen).toEqual({
       line: "2 people not marked after dive 2.",
-      openLabel: "Open roll call",
       href: "?checkpoint=after_dive_2",
-      plan: undefined,
+      planHref: undefined,
     });
     // The trip is the dock manifest's: the word still selects.
     expect(homeward(2).current).toBe("heading_in");
   });
 
   it("carries nothing when the last roll call has everyone", () => {
-    expect(homeward(0).copy.rollCallOpen).toBeUndefined();
+    expect(homeward(0).rollCallOpen).toBeUndefined();
   });
 
   /** Dive-domain review 20261014: a last dive nobody counted, after a closed one. */
   it("asks whether an uncounted last dive was called off, and links to the plan", () => {
-    expect(homeward(4).copy.rollCallOpen).toEqual({
+    expect(homeward(4).rollCallOpen).toEqual({
       line: "Dive 2 not counted. If it was called off, set the plan to 1 dive.",
-      openLabel: "Open roll call",
       href: "?checkpoint=after_dive_2",
-      plan: {
-        label: "Change the plan",
-        href: `/shop/blue-mantis/trips/${tripManifest().trip.id}?view=edit#dives`,
-      },
+      planHref: `/shop/blue-mantis/trips/${tripManifest().trip.id}?view=edit#dives`,
     });
   });
 
@@ -122,7 +107,7 @@ describe("stageStripProps on the way home (batch 6, item 4)", () => {
       timeZone: "America/New_York",
       locale: "es-ES",
     });
-    expect(es.copy.rollCallOpen?.line).toBe(
+    expect(es.rollCallOpen?.line).toBe(
       "La inmersión 2 no se ha contado. Si se canceló, deja el plan en 1 inmersión.",
     );
   });

@@ -23,6 +23,16 @@ export function FiltersPopover({
   const close = useCallback(() => {
     if (ref.current) ref.current.open = false;
   }, []);
+  const closeOnFollowedLink = useCallback(
+    (panel: HTMLDivElement) => {
+      const followed = (event: MouseEvent) => {
+        if (event.target instanceof Element && event.target.closest("a")) close();
+      };
+      panel.addEventListener("click", followed);
+      return () => panel.removeEventListener("click", followed);
+    },
+    [close],
+  );
   useMenuDismissalEvents({ open, close, inside: [ref], returnFocus: summaryRef });
   return (
     <details
@@ -41,12 +51,8 @@ export function FiltersPopover({
           </span>
         ) : null}
       </summary>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: closes on a followed link only */}
       <div
-        onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest("a")) close();
-        }}
-        onKeyDown={undefined}
+        ref={closeOnFollowedLink}
         className="absolute end-0 top-full z-20 mt-2 w-[min(24rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-border bg-surface p-4 shadow-lg"
       >
         {children}

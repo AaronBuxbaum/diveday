@@ -67,6 +67,21 @@ describe("readReviewContext", () => {
     expect(onIdentity).toHaveBeenCalledWith(null, false);
   });
 
+  it("reads an identity answer that is no object the same way", async () => {
+    answer(json("Ready Diver"), json({ current: payload("trip-1", "T") }));
+    const onIdentity = vi.fn();
+    await readReviewContext(witnessed(), tenant, async () => tenant, onIdentity);
+    expect(onIdentity).toHaveBeenCalledWith(null, false);
+  });
+
+  it("stops when no shop is verified once the roster answers", async () => {
+    answer(json({ current: payload("trip-1", "T") }));
+    const gone = vi.fn().mockRejectedValue(new Error("no verified tenant"));
+    await expect(readReviewContext(event(), tenant, gone, vi.fn())).rejects.toThrow(
+      "no verified tenant",
+    );
+  });
+
   it("stops when the identity read fails, before the roster is asked", async () => {
     const fetchMock = answer(json({}, false));
     await expect(
@@ -85,7 +100,6 @@ describe("readReviewContext", () => {
   it("refuses an answer that arrives after the tenant changed, or names no roster or another shop", async () => {
     const current = payload("trip-1", "Two-Tank Reef");
     for (const [reviewTenant, body] of [
-      [async () => null, { current }],
       [async () => ({ ...tenant, round: 4 }), { current }],
       [async () => ({ ...tenant, shopSlug: "reef-runners" }), { current }],
       [async () => tenant, {}],
@@ -102,7 +116,7 @@ describe("readReviewContext", () => {
     answer(json({ name: "Ready Diver", sameAssignment: true }));
     const onIdentity = vi.fn();
     await expect(
-      readReviewContext(witnessed(), tenant, async () => null, onIdentity),
+      readReviewContext(witnessed(), tenant, async () => ({ ...tenant, round: 4 }), onIdentity),
     ).rejects.toThrow("tenant changed");
     expect(onIdentity).not.toHaveBeenCalled();
   });

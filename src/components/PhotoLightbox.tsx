@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
-
 import { StoredPhoto } from "@/components/StoredPhoto";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import type { DiverMessages } from "@/i18n/messages";
 
 export type LightboxPhoto = { src: string; alt: string };
@@ -84,14 +84,9 @@ export function PhotoLightbox({
   return (
     <>
       {thumbnailList ? (
-        <ul
-          aria-label={thumbnailList.label}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a horizontal scroll region must be reachable by keyboard
-          tabIndex={0}
-          className={thumbnailList.className}
-        >
+        <ScrollRegion as="ul" label={thumbnailList.label} className={thumbnailList.className}>
           {thumbnails}
-        </ul>
+        </ScrollRegion>
       ) : (
         thumbnails
       )}

@@ -2,6 +2,7 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { exposeDeviceBody } from "./device-text-size-fixture";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
+import { holdClientChunk } from "./hold-client-chunk";
 import { mintOnboardFormPath } from "./setup-link";
 
 const diver = diverTranslator("en-US");
@@ -244,26 +245,31 @@ test.describe("owner", () => {
     await expect(nav.getByRole("link", { name: /^Today/ })).not.toHaveAttribute("aria-current");
   });
 
-  test("a departure lights Schedule, because the board claims it", async ({ page }) => {
-    // `commit`, so the click can beat the sidebar's hydration: a nav that woke after the address moved
-    // must not keep the board's `aria-current`.
-    await page.goto("/shop/blue-mantis/schedule/board", { waitUntil: "commit" });
-    await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
-    const nav = page.getByRole("navigation", {
-      name: staff("shared.shopSections.navAriaLabel"),
-      exact: true,
+  test.describe("before the sidebar wakes", () => {
+    test.use({ serviceWorkers: "block" });
+
+    test("a departure lights Schedule, because the board claims it", async ({ page }) => {
+      // The sidebar's script is held until the click, so it always wakes after the address moved: it
+      // must not keep the board's `aria-current`.
+      const chunk = await holdClientChunk(page, "data-staff-nav");
+      await page.goto("/shop/blue-mantis/schedule/board", { waitUntil: "commit" });
+      await expect(page.locator("[data-staff-session-lock]")).toHaveCount(0);
+      const nav = page.getByRole("navigation", {
+        name: staff("shared.shopSections.navAriaLabel"),
+        exact: true,
+      });
+      const door = page.locator("[data-week-board] a[data-departure-door]").first();
+      const title = (await door.getAttribute("aria-label")) ?? "";
+      await door.click();
+      chunk.release();
+      await expect(page).toHaveURL(/\/trips\//);
+      // The address moves before the page commits; the nav can still read the board.
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      // `"true"` rather than `"page"`: the board claims `/trips`, but its link does not open this URL.
+      await expect(
+        nav.getByRole("link", { name: staff("shared.shopSections.schedule") }),
+      ).toHaveAttribute("aria-current", "true");
     });
-    const door = page.locator("[data-week-board] a[data-departure-door]").first();
-    const title = (await door.getAttribute("aria-label")) ?? "";
-    // diveday:allow-e2e-hygiene pre-hydration-click: beating the sidebar's hydration is what this test is about (#2273); a native link navigation is not lost the way a button press is.
-    await door.click();
-    await expect(page).toHaveURL(/\/trips\//);
-    // The address moves before the page commits; the nav can still read the board.
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    // `"true"` rather than `"page"`: the board claims `/trips`, but its link does not open this URL.
-    await expect(
-      nav.getByRole("link", { name: staff("shared.shopSections.schedule") }),
-    ).toHaveAttribute("aria-current", "true");
   });
 
   /**

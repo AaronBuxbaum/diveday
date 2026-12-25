@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { callStructured } from "@/lib/ai/claude/structured";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import { certScanCall, certScanFields, parseCardImage, scanCard } from "./cert-scan";
+import {
+  certScanCall,
+  certScanFields,
+  certScanFixture,
+  parseCardImage,
+  scanCard,
+} from "./cert-scan";
 
 const options = {
   agencies: ["padi", "ssi"] as const,
@@ -84,6 +90,9 @@ describe("certScanFields", () => {
       confidence: 0.9,
     });
     expect(Object.keys(fields).sort()).toEqual(["agency", "cardNumber"]);
+    expect(
+      certScanFields({ agency: null, card: "nitrox", cardNumber: null, confidence: 0.9 }),
+    ).toEqual({ card: "nitrox" });
   });
 });
 
@@ -144,5 +153,19 @@ describe("parseCardImage", () => {
     expect(parseCardImage("not base64!", "image/png")).toBeNull();
     expect(parseCardImage("", "image/png")).toBeNull();
     expect(parseCardImage("A".repeat(4_000_004), "image/png")).toBeNull();
+  });
+});
+
+describe("certScanFixture", () => {
+  it("reads the first agency and card a form offers, and names neither when it offers none", async () => {
+    const provider = answering({ agency: null, card: null, cardNumber: null, confidence: 0 });
+    await callStructured(provider, certScanCall(image, options, "quick"));
+    const [offered] = provider.requests;
+    if (!offered) throw new Error("expected a request");
+    expect(certScanFixture(offered)).toMatchObject({ agency: "padi", card: "level:open_water" });
+    expect(certScanFixture({ ...offered, messages: [] })).toMatchObject({
+      agency: null,
+      card: null,
+    });
   });
 });
