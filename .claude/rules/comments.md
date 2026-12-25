@@ -16,8 +16,9 @@ the next agent to copy it.
 - **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`,
   `mutation-ok: <why>`), and one line citing the id of an ADR (`20261119-offline-roll-call-review`) or
   H- decision (`H-20260815-no-legacy`) that exists, for a constraint code cannot express (held: comments).
-- **A change adds no `biome-ignore` line** (`pnpm check:repo comments`): do what the rule asks, or use
-  the name the rule reads (`unshownOrder`, `byPlace`, `placeholders`).
+- **A change adds no excuse from a rule, whichever tool reads it** (`pnpm check:repo excuses`): no `<tag>-ok`,
+  `biome-ignore`, `@ts-ignore` or `diveday:allow-*`. Hard is not a reason. Do what the rule asks, or use
+  the name the rule reads (`unshownOrder`, `byPlace`, `placeholders`). Where it truly cannot be done, Aaron decides, and the line names that H- id.
 - **Guidance for the next agent goes in the lint rule or guard that fires when it goes wrong**,
   whose message names the fix.
 - **No history in a comment**, under `scripts/` too: no issue or PR number, date, review citation

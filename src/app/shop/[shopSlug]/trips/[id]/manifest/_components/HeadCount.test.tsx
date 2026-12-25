@@ -22,7 +22,7 @@ function water() {
 describe("HeadCount", () => {
   it("carries the count as a progressbar with the sentence, and says the words on screen", () => {
     const { container } = render(<HeadCount aboard={7} out={8} t={t} />);
-    const figure = screen.getByRole("progressbar", { name: "Roll-call progress" });
+    const figure = screen.getByRole("progressbar", { name: t("manifest.progressAriaLabel") });
     expect(figure.getAttribute("aria-valuenow")).toBe("7");
     expect(figure.getAttribute("aria-valuemax")).toBe("8");
     expect(figure.getAttribute("aria-valuetext")).toBe("7 of 8 divers aboard");

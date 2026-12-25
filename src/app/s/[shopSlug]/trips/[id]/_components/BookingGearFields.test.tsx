@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { BookingGearFields } from "./BookingGearFields";
+
+const diver = diverTranslator("en-US");
 
 const pricing: RentalPricing = {
   setCents: 4500,
@@ -336,7 +339,7 @@ describe("BookingGearFields as on the last trip", () => {
     expect(screen.getByLabelText(/^BCD/)).toBeChecked();
     expect(screen.getByLabelText(/^Regulator/)).not.toBeChecked();
     expect(screen.getByLabelText(/I.d like nitrox/)).toBeChecked();
-    expect(screen.getByText("Ticked as on your last trip")).toBeInTheDocument();
+    expect(screen.getByText(diver("bookingGear.asLastTime"))).toBeInTheDocument();
   });
 
   it("starts closed and says nothing about a last trip without one", () => {
@@ -353,7 +356,7 @@ describe("BookingGearFields as on the last trip", () => {
       />,
     );
     expect(screen.getByLabelText("Need rental gear?")).not.toBeChecked();
-    expect(screen.queryByText("Ticked as on your last trip")).not.toBeInTheDocument();
+    expect(screen.queryByText(diver("bookingGear.asLastTime"))).not.toBeInTheDocument();
   });
 });
 

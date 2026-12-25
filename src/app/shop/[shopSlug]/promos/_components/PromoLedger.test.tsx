@@ -110,7 +110,7 @@ describe("the codes ledger", () => {
   /** **A code's line is the code's 24px line**. */
   it("keeps the copy button's 44px out of the code's line", () => {
     renderLedger();
-    for (const button of screen.getAllByRole("button", { name: "Copy code" })) {
+    for (const button of screen.getAllByRole("button", { name: t("promos.copyCode") })) {
       expect(button.parentElement).toHaveClass("flex", "h-6", "items-center");
     }
   });

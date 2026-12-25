@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { RentalFitForm } from "./RentalFitForm";
+
+const diver = diverTranslator("en-US");
 
 const defaultPricing: RentalPricing = {
   setCents: 5000,
@@ -35,11 +38,7 @@ describe("RentalFitForm on a course that includes the gear", () => {
         currency="usd"
       />,
     );
-    expect(
-      screen.getByText(
-        "Your scuba unit (BCD, regulator, tank, weights) comes with the course. Tell us your sizes so it’s ready.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(diver("rental.courseGearIncluded"))).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\$15\.00/);
     expect(screen.queryByText(/Ask the shop what’s included/)).toBeNull();
     expect(screen.getByRole("checkbox", { name: /^BCD/ })).toBeChecked();

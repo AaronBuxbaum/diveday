@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RiderMedicalHold } from "@/lib/waivers/medical-mark";
 import { instance } from "@/test/narrow";
@@ -17,6 +18,8 @@ import {
   type TestLocale,
   t,
 } from "./diver-roll-call.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -88,7 +91,7 @@ describe("the rider's riding-only capsule", () => {
         }),
       ],
     });
-    expect(capsuleOf(container)).toHaveTextContent("Buddy not back aboard");
+    expect(capsuleOf(container)).toHaveTextContent(staff("shared.buddyTeam.separatedAfterDive"));
     expect(capsuleOf(container)).not.toHaveTextContent(NOT_CLEARED);
   });
 

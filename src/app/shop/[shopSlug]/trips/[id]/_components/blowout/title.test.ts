@@ -30,7 +30,11 @@ describe("the cancellation record heading and metadata title", () => {
       provider: fakeEmail().provider,
     });
     expect(called.ok).toBe(true);
-    const reinstated = await reinstateTrip(db, shop.id, trip.id);
+    const reinstated = await reinstateTrip(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      actorPersonId: null,
+    });
     expect(reinstated.ok && reinstated.trip.status).toBe("scheduled");
     const record = await getTripBlowout(db, shop.id, trip.id);
     expect(record?.cause).toBe("weather");

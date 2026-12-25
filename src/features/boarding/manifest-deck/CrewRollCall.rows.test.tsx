@@ -6,6 +6,7 @@ import {
   controls,
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
 import type {
   OfflineManifestEnvelope,
@@ -14,6 +15,8 @@ import type {
 import { instance } from "@/test/narrow";
 import { DeckCrewRows } from "./CrewRollCall";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **The crew half of the head count, a row at a time**: what each crew row
@@ -79,7 +82,7 @@ function draw(view: OfflineTripView, ctx = controls()) {
   return { section, row, ctx };
 }
 
-const heading = () => screen.getByText("Crew aboard");
+const heading = () => screen.getByText(staff("shared.offlineManifest.single.crewHeading"));
 
 describe("DeckCrewRows: the section's voice", () => {
   it("alarms when a crew member is not back aboard after the dive", () => {
@@ -97,7 +100,7 @@ describe("DeckCrewRows: the section's voice", () => {
       within(instance(row, HTMLElement)).getByRole("heading", { level: 3 }).nextElementSibling,
     ).toHaveClass("text-danger");
     // No aboard tap beside the alarm: the mark says it, the panel takes it back.
-    expect(screen.queryByRole("button", { name: "Mark aboard" })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("manifest.crewMarkAboard") })).toBeNull();
   });
 
   it("settles to green once every crew member is accounted for", () => {
@@ -187,7 +190,7 @@ describe("DeckCrewRows: one crew row", () => {
 
   it("offers the aboard tap and the exception panel on a current copy", () => {
     const { row } = draw(crewView());
-    expect(screen.getByRole("button", { name: "Mark aboard" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: staff("manifest.crewMarkAboard") })).toBeEnabled();
     expect(row?.querySelector("details")).not.toBeNull();
   });
 
@@ -196,33 +199,39 @@ describe("DeckCrewRows: one crew row", () => {
     ["a crew member with no id", (view: OfflineTripView) => withDana(view, { id: "" })],
   ])("offers no tap and no panel on %s", (_, edit) => {
     const { row } = draw(edit(crewView()));
-    expect(screen.queryByRole("button", { name: "Mark aboard" })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("manifest.crewMarkAboard") })).toBeNull();
     expect(row?.querySelector("details")).toBeNull();
   });
 
   it("names the tap as an undo once the crew member is aboard", () => {
     draw(withDana(crewView(), { state: saved() }));
-    expect(screen.getByRole("button", { name: "Aboard — tap again to undo" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Mark aboard" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: staff("manifest.crewMarkAboard") })).toBeNull();
   });
 
   it("holds the tap while this crew member saves, or while their marks conflict", () => {
     draw(crewView(), { ...controls(), busyBooking: "crew-dana" });
-    expect(screen.getByRole("button", { name: "Mark aboard" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: staff("manifest.crewMarkAboard") })).toBeDisabled();
     cleanup();
     draw(withDana(crewView(), { state: saved({ evidenceConflict: true }) }));
-    expect(screen.getByRole("button", { name: "Aboard — tap again to undo" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    ).toBeDisabled();
     cleanup();
     draw(withDana(crewView(), { state: saved({ evidenceConflict: false }) }), {
       ...controls(),
       busyBooking: "b-priya",
     });
-    expect(screen.getByRole("button", { name: "Aboard — tap again to undo" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    ).toBeEnabled();
   });
 
   it("records an uncalled crew member aboard", () => {
     const { ctx } = draw(crewView());
-    fireEvent.click(screen.getByRole("button", { name: "Mark aboard" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.crewMarkAboard") }));
     expect(ctx.record).toHaveBeenCalledExactlyOnceWith(
       { crewPersonId: "crew-dana" },
       { status: "boarded" },
@@ -233,7 +242,9 @@ describe("DeckCrewRows: one crew row", () => {
   it("takes back this device's own aboard tap on a second tap", () => {
     const state = saved({ local: true, pending: true, clientEventId: "tap-1" });
     const { ctx } = draw(withDana(crewView(), { state }));
-    fireEvent.click(screen.getByRole("button", { name: "Aboard — tap again to undo" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("manifest.crewAboardCheckAriaLabel") }),
+    );
     expect(ctx.record).toHaveBeenCalledExactlyOnceWith(
       { crewPersonId: "crew-dana" },
       { status: "cleared", retractsClientEventId: "tap-1" },

@@ -7,10 +7,13 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
 import { forgetThisDevice } from "./forget-device";
 import { ShopIdentityMenu, shopInitials } from "./ShopIdentityMenu";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/trips/abc"));
 
@@ -373,6 +376,8 @@ describe("ShopIdentityMenu — Send feedback and Account settings", () => {
     // Boat mode stays in this menu: every signed-in role reaches it here, and
     // Settings is gated to owners and managers.
     expect(screen.getByRole("button", { name: "Boat mode" })).toHaveAttribute("aria-pressed");
-    expect(screen.queryByRole("link", { name: "Calendar subscription" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: staff("shared.shopNavLinks.calendarFeed") }),
+    ).toBeNull();
   });
 });

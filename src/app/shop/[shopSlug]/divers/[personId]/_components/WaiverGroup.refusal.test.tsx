@@ -14,6 +14,8 @@ import { aWaiverRecord } from "@/test/waiver-record";
 import type { DiverProfile } from "./shared";
 import { WaiverGroup } from "./WaiverGroup";
 
+const staff = staffTranslator("en-US");
+
 vi.mock("../waiver-actions", () => ({
   markWaiverInPersonAction: vi.fn(),
   recordMedicalClearanceAction: vi.fn(),
@@ -126,7 +128,9 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
       screen.getByTestId("diver-file-group-waiver").querySelector("summary"),
     ).toHaveTextContent(/^Waiver\s*Not cleared · Answered Jul 20, 2026 · Changed after signing/);
     expect(document.getElementById("waiver-send")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Email waiver" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
   });
 
@@ -151,26 +155,33 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
   it("opens the physician's letter for a reader who may open it", () => {
     const { profile, gap } = onTomorrowsBoat([refused], refused);
     renderCard(profile, true, gap);
-    expect(screen.getByRole("link", { name: "Open the physician’s evaluation" })).toHaveAttribute(
-      "href",
-      "/api/medical-clearances/w-refused",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("divers.waiver.openClearanceDocument") }),
+    ).toHaveAttribute("href", "/api/medical-clearances/w-refused");
     cleanup();
     renderCard(profile, false, gap);
-    expect(screen.queryByRole("link", { name: "Open the physician’s evaluation" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: staff("divers.waiver.openClearanceDocument") }),
+    ).toBeNull();
   });
 
   it("offers paper, and no link that would answer the questionnaire again", () => {
     const { profile, gap } = onTomorrowsBoat([refused], refused);
     renderCard(profile, true, gap);
     expect(document.getElementById("waiver-send")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Email waiver" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Text waiver" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("divers.stats.sendWaiverViaSms") }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mark signed on paper" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    );
     expect(
       within(screen.getByTestId("diver-file-group-waiver")).getByRole("button", {
-        name: "Record paper signature",
+        name: staff("shared.paperWaiver.recordPaperSignature"),
       }),
     ).toBeVisible();
   });
@@ -184,7 +195,9 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
     });
     const { profile, gap } = onTomorrowsBoat([waiting], waiting);
     renderCard(profile, true, gap);
-    expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeNull();
   });
 
   it("offers the routes to a cleared diver whose release ran out before the same boat", () => {
@@ -201,9 +214,11 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
     const { profile, gap } = onTomorrowsBoat([cleared], null);
     renderCard(profile, true, gap);
     expect(document.getElementById("waiver-send")).toContainElement(
-      screen.getByRole("button", { name: "Email waiver" }),
+      screen.getByRole("button", { name: staff("divers.stats.sendWaiverViaEmail") }),
     );
-    expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+    ).toBeTruthy();
   });
 
   it("boards a clean release signed after the refusal was retired, linking the refusal", () => {

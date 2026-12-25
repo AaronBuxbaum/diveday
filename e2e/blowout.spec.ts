@@ -159,6 +159,23 @@ test.describe("weather blow-out cascade", () => {
     ).toBeVisible();
   });
 
+  test("a departure put back on offers to tell its divers, once", async ({ page }) => {
+    test.setTimeout(45_000);
+    const tripId = await seededTripId(page, SHOP, REEF_TRIP);
+    await page.goto(`/shop/${SHOP}/trips/${tripId}?blowout=1`);
+    await page.getByRole("button", { name: staff("blowout.confirm.button") }).click();
+    await page.getByRole("heading", { level: 1, name: staff("blowout.record.title") }).waitFor();
+    await page.goto(`/shop/${SHOP}/trips/${tripId}`);
+    await page.getByRole("button", { name: staff("trips.detail.reinstate") }).click();
+    const tellDivers = page.getByRole("button", { name: /^Tell \d+ divers? it’s back on$/ });
+    await tellDivers.click();
+    await expect(page.getByText(staff("trips.backOn.telling"))).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: /couldn’t be reached. Call them/ }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(tellDivers).toHaveCount(0);
+  });
+
   test("a departure with zero bookings blows out as a clean no-op cascade", async ({ page }) => {
     // Put an empty departure on the board, then blow it out.
     const title = `Blowout Empty ${e2eNow().getTime()}`;

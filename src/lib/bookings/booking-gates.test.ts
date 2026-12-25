@@ -54,6 +54,11 @@ describe("bookingIdentityColumns", () => {
     });
   });
 
+  it("keeps a claim whose name was left blank apart from no claim at all", () => {
+    expect(bookingIdentityColumns(true, { bookedAs: "" }, now).identityBookedAs).toBe("");
+    expect(bookingIdentityColumns(true, null, now).identityBookedAs).toBeNull();
+  });
+
   it("clears every column for a confirmed match, whatever claim rode along", () => {
     expect(bookingIdentityColumns(false, { bookedAs: "Sam Reef" }, now)).toEqual({
       identityUnconfirmedAt: null,

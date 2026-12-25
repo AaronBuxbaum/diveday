@@ -6,6 +6,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { navigateTo } from "@/test/client-navigation";
 import { OrderMoreMenu } from "./OrderMoreMenu";
 
+const staff = staffTranslator("en-US");
+
 beforeEach(() => navigateTo("/shop/blue-mantis/orders/o1"));
 
 vi.mock("../actions", () => ({ refreshAction: vi.fn(async () => {}), voidAction: vi.fn() }));
@@ -48,7 +50,7 @@ describe("the order's More menu", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: t("orders.detail.more") }));
-    await userEvent.click(screen.getByRole("button", { name: "Void order" }));
+    await userEvent.click(screen.getByRole("button", { name: staff("orders.detail.voidOrder") }));
     expect(confirm).toHaveBeenCalledWith(t("orders.detail.voidConfirm"));
     expect(voidAction).not.toHaveBeenCalled();
   });

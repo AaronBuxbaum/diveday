@@ -212,6 +212,7 @@ export const integrationOauthStates = pgTable(
   (table) => [
     uniqueIndex("integration_oauth_states_hash_unique").on(table.stateHash),
     index("integration_oauth_states_expiry_idx").on(table.expiresAt),
+    index("integration_oauth_states_person_idx").on(table.shopId, table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved, { onDelete: "cascade" }),
   ],
 );

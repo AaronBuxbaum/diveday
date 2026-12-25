@@ -85,7 +85,6 @@ const DOCK_DAY_FIELD_KEYS: Record<
  * consent box, drawn for the address on file (`shoreAlertConsentFor`), who
  * recorded it and when, and whether the address has confirmed itself yet.
  */
-// length-ok: over the limit when the rule was set
 export function EmergencyReferenceForm({
   shop,
   t,
@@ -102,53 +101,8 @@ export function EmergencyReferenceForm({
   /** A refused alert-address save must reveal the editor that needs attention. */
   alertOpen?: boolean;
 }) {
-  const consentAt = shop.shoreAlertConsentAt;
-  const confirmedAt = shop.shoreAlertConfirmedAt;
-  const onFile = shop.shoreAlertEmail !== null && consentAt !== null;
-  const waiting = onFile && confirmedAt === null && !shop.isDemo;
-  const when = (at: Date) => formatDateTimeTz(at, locale, shop.timezone);
-  // The number an alert tells the shore contact to call is the shop's own
-  // phone (dive-domain re-review #2), so the shop sees which one it is.
-  const phone = shop.contactPhone?.trim();
-  const shoreAlertDescription = [
-    t("settings.main.emergency.shoreAlertEmailDescription"),
-    phone
-      ? t("settings.main.emergency.shoreAlertPhone", { phone })
-      : t("settings.main.emergency.shoreAlertNoPhone"),
-    shop.isDemo ? t("settings.main.emergency.shoreAlertDemo") : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const consent = shoreAlertConsent(shop);
   const reference = shop.emergencyReference;
-  const contactFields = (index: number, examples = false) => (
-    <FieldGrid columns={2}>
-      <Field
-        label={t("settings.main.emergency.lineLabel", { n: index + 1 })}
-        description={examples ? t("settings.main.emergency.lineExamples") : undefined}
-        hint={t("settings.main.optionalHint")}
-      >
-        <input
-          name={`emergencyLabel-${index}`}
-          type="text"
-          maxLength={80}
-          defaultValue={reference.lines[index]?.label ?? ""}
-          className={controlClass}
-        />
-      </Field>
-      <Field
-        label={t("settings.main.emergency.phoneLabel", { n: index + 1 })}
-        hint={t("settings.main.optionalHint")}
-      >
-        <input
-          name={`emergencyPhone-${index}`}
-          type="tel"
-          maxLength={40}
-          defaultValue={reference.lines[index]?.phone ?? ""}
-          className={controlClass}
-        />
-      </Field>
-    </FieldGrid>
-  );
   return (
     <>
       <form action={saveEmergencyReferenceAction} className="space-y-6">
@@ -167,7 +121,7 @@ export function EmergencyReferenceForm({
               heading={line.label || t("settings.main.emergency.lineLabel", { n: index + 1 })}
               value={line.phone}
             >
-              {contactFields(index)}
+              <ContactFields line={line} index={index} t={t} />
             </DisclosureRow>
           ))}
           {reference.lines.length < EMERGENCY_LINE_SLOTS.length ? (
@@ -175,150 +129,20 @@ export function EmergencyReferenceForm({
               id="emergency-contact-new"
               heading={t("settings.main.emergency.addContact")}
             >
-              {contactFields(reference.lines.length, true)}
+              <ContactFields line={undefined} index={reference.lines.length} examples t={t} />
             </DisclosureRow>
           ) : null}
         </DisclosureRowList>
         <DisclosureRowList>
-          <DisclosureRow
-            id="emergency-response"
-            heading={t("settings.main.emergency.responseHeading")}
-            value={
-              reference.vessel || reference.shoreContact || reference.plan ? (
-                <div className="space-y-2">
-                  {reference.vessel ? (
-                    <p>
-                      {t("settings.main.emergency.vesselLabel")}: {reference.vessel}
-                    </p>
-                  ) : null}
-                  {reference.shoreContact ? (
-                    <p>
-                      {t("settings.main.emergency.shoreContactLabel")}: {reference.shoreContact}
-                    </p>
-                  ) : null}
-                  {reference.plan ? <p className="whitespace-pre-wrap">{reference.plan}</p> : null}
-                </div>
-              ) : undefined
-            }
-          >
-            <FieldGrid columns={2}>
-              <Field
-                label={t("settings.main.emergency.vesselLabel")}
-                description={t("settings.main.emergency.vesselHint")}
-                hint={t("settings.main.optionalHint")}
-              >
-                <input
-                  name="emergencyVessel"
-                  type="text"
-                  maxLength={120}
-                  defaultValue={shop.emergencyReference.vessel}
-                  className={controlClass}
-                />
-              </Field>
-              {/* Free text for a person to read; nothing is ever sent to it
-              (owner review #4 on H-20261014-stale-roll-call-recipients). */}
-              <Field
-                label={t("settings.main.emergency.shoreContactLabel")}
-                description={t("settings.main.emergency.shoreContactDescription")}
-                hint={t("settings.main.optionalHint")}
-              >
-                <input
-                  name="emergencyShoreContact"
-                  type="text"
-                  maxLength={160}
-                  defaultValue={shop.emergencyReference.shoreContact}
-                  className={controlClass}
-                />
-              </Field>
-              <Field
-                label={t("settings.main.emergency.planLabel")}
-                className="sm:col-span-2"
-                hint={t("settings.main.optionalHint")}
-              >
-                <textarea
-                  name="emergencyPlan"
-                  rows={4}
-                  maxLength={2000}
-                  defaultValue={reference.plan}
-                  className={textareaClassFor(4)}
-                />
-              </Field>
-            </FieldGrid>
-          </DisclosureRow>
-          <DisclosureRow
-            id="emergency-alerts"
-            heading={t("settings.main.emergency.alertHeading")}
+          <EmergencyResponseRow reference={reference} t={t} />
+          <ShoreAlertRow
+            shop={shop}
+            consent={consent}
+            consentByName={consentByName}
             open={alertOpen}
-            value={
-              shop.shoreAlertEmail ? (
-                <div className="space-y-1">
-                  <p>{shop.shoreAlertEmail}</p>
-                  {onFile && confirmedAt ? (
-                    <p>
-                      {t("settings.main.emergency.shoreAlertConfirmed", {
-                        when: when(confirmedAt),
-                      })}
-                    </p>
-                  ) : waiting ? (
-                    <p>{t("settings.main.emergency.shoreAlertWaiting")}</p>
-                  ) : null}
-                </div>
-              ) : undefined
-            }
-          >
-            <FieldGrid columns={1}>
-              <Field
-                label={t("settings.main.emergency.shoreAlertEmailLabel")}
-                description={shoreAlertDescription}
-                hint={t("settings.main.optionalHint")}
-              >
-                <input
-                  name="shoreAlertEmail"
-                  type="email"
-                  autoComplete="off"
-                  maxLength={320}
-                  defaultValue={shop.shoreAlertEmail ?? ""}
-                  className={controlClass}
-                />
-              </Field>
-              <input
-                type="hidden"
-                name="shoreAlertConsentFor"
-                value={onFile ? (shop.shoreAlertEmail ?? "") : ""}
-              />
-              <ChoiceRow
-                name="shoreAlertConsent"
-                type="checkbox"
-                defaultChecked={onFile}
-                className="text-sm"
-              >
-                <span className="block">{t("settings.main.emergency.shoreAlertConsent")}</span>
-                {onFile && consentAt ? (
-                  <span className="block text-xs text-muted">
-                    {consentByName
-                      ? t("settings.main.emergency.shoreAlertConsentRecorded", {
-                          when: when(consentAt),
-                          name: consentByName,
-                        })
-                      : t("settings.main.emergency.shoreAlertConsentRecordedNoName", {
-                          when: when(consentAt),
-                        })}
-                  </span>
-                ) : null}
-              </ChoiceRow>
-              {onFile && confirmedAt ? (
-                <p className="text-sm text-muted">
-                  {t("settings.main.emergency.shoreAlertConfirmed", { when: when(confirmedAt) })}
-                </p>
-              ) : null}
-              {waiting ? (
-                <p className="text-sm text-muted">
-                  {t("settings.main.emergency.shoreAlertWaiting")}
-                </p>
-              ) : null}
-              <ShoreAlertTickReset />
-            </FieldGrid>
-          </DisclosureRow>
+            locale={locale}
+            t={t}
+          />
         </DisclosureRowList>
         <FieldActions>
           <SubmitButton
@@ -329,7 +153,7 @@ export function EmergencyReferenceForm({
           </SubmitButton>
         </FieldActions>
       </form>
-      {waiting ? (
+      {consent.waiting ? (
         <form action={resendShoreAlertConfirmationAction} className="mt-3">
           <SubmitButton
             pendingLabel={t("words.busy.sending")}
@@ -487,3 +311,236 @@ export function CrewLeadFields({ shop, t }: { shop: SettingsShop; t: StaffTransl
     </FieldGrid>
   );
 }
+
+function ContactFields({
+  line,
+  index,
+  examples = false,
+  t,
+}: {
+  line: SettingsShop["emergencyReference"]["lines"][number] | undefined;
+  index: number;
+  examples?: boolean;
+  t: StaffTranslator;
+}) {
+  return (
+    <FieldGrid columns={2}>
+      <Field
+        label={t("settings.main.emergency.lineLabel", { n: index + 1 })}
+        description={examples ? t("settings.main.emergency.lineExamples") : undefined}
+        hint={t("settings.main.optionalHint")}
+      >
+        <input
+          name={`emergencyLabel-${index}`}
+          type="text"
+          maxLength={80}
+          defaultValue={line?.label ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("settings.main.emergency.phoneLabel", { n: index + 1 })}
+        hint={t("settings.main.optionalHint")}
+      >
+        <input
+          name={`emergencyPhone-${index}`}
+          type="tel"
+          maxLength={40}
+          defaultValue={line?.phone ?? ""}
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function EmergencyResponseRow({
+  reference,
+  t,
+}: {
+  reference: SettingsShop["emergencyReference"];
+  t: StaffTranslator;
+}) {
+  return (
+    <DisclosureRow
+      id="emergency-response"
+      heading={t("settings.main.emergency.responseHeading")}
+      value={
+        reference.vessel || reference.shoreContact || reference.plan ? (
+          <div className="space-y-2">
+            {reference.vessel ? (
+              <p>
+                {t("settings.main.emergency.vesselLabel")}: {reference.vessel}
+              </p>
+            ) : null}
+            {reference.shoreContact ? (
+              <p>
+                {t("settings.main.emergency.shoreContactLabel")}: {reference.shoreContact}
+              </p>
+            ) : null}
+            {reference.plan ? <p className="whitespace-pre-wrap">{reference.plan}</p> : null}
+          </div>
+        ) : undefined
+      }
+    >
+      <FieldGrid columns={2}>
+        <Field
+          label={t("settings.main.emergency.vesselLabel")}
+          description={t("settings.main.emergency.vesselHint")}
+          hint={t("settings.main.optionalHint")}
+        >
+          <input
+            name="emergencyVessel"
+            type="text"
+            maxLength={120}
+            defaultValue={reference.vessel}
+            className={controlClass}
+          />
+        </Field>
+        {/* Free text for a person to read; nothing is ever sent to it
+              (owner review #4 on H-20261014-stale-roll-call-recipients). */}
+        <Field
+          label={t("settings.main.emergency.shoreContactLabel")}
+          description={t("settings.main.emergency.shoreContactDescription")}
+          hint={t("settings.main.optionalHint")}
+        >
+          <input
+            name="emergencyShoreContact"
+            type="text"
+            maxLength={160}
+            defaultValue={reference.shoreContact}
+            className={controlClass}
+          />
+        </Field>
+        <Field
+          label={t("settings.main.emergency.planLabel")}
+          className="sm:col-span-2"
+          hint={t("settings.main.optionalHint")}
+        >
+          <textarea
+            name="emergencyPlan"
+            rows={4}
+            maxLength={2000}
+            defaultValue={reference.plan}
+            className={textareaClassFor(4)}
+          />
+        </Field>
+      </FieldGrid>
+    </DisclosureRow>
+  );
+}
+
+function ShoreAlertRow({
+  shop,
+  consent,
+  consentByName,
+  open,
+  locale,
+  t,
+}: {
+  shop: SettingsShop;
+  consent: ShoreAlertConsent;
+  consentByName: string | null;
+  open: boolean;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  const { consentAt, confirmedAt, onFile, waiting } = consent;
+  const when = (at: Date) => formatDateTimeTz(at, locale, shop.timezone);
+  // The number an alert tells the shore contact to call is the shop's own
+  // phone (dive-domain re-review #2), so the shop sees which one it is.
+  const phone = shop.contactPhone?.trim();
+  const shoreAlertDescription = [
+    t("settings.main.emergency.shoreAlertEmailDescription"),
+    phone
+      ? t("settings.main.emergency.shoreAlertPhone", { phone })
+      : t("settings.main.emergency.shoreAlertNoPhone"),
+    shop.isDemo ? t("settings.main.emergency.shoreAlertDemo") : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <DisclosureRow
+      id="emergency-alerts"
+      heading={t("settings.main.emergency.alertHeading")}
+      open={open}
+      value={
+        shop.shoreAlertEmail ? (
+          <div className="space-y-1">
+            <p>{shop.shoreAlertEmail}</p>
+            {onFile && confirmedAt ? (
+              <p>
+                {t("settings.main.emergency.shoreAlertConfirmed", {
+                  when: when(confirmedAt),
+                })}
+              </p>
+            ) : waiting ? (
+              <p>{t("settings.main.emergency.shoreAlertWaiting")}</p>
+            ) : null}
+          </div>
+        ) : undefined
+      }
+    >
+      <FieldGrid columns={1}>
+        <Field
+          label={t("settings.main.emergency.shoreAlertEmailLabel")}
+          description={shoreAlertDescription}
+          hint={t("settings.main.optionalHint")}
+        >
+          <input
+            name="shoreAlertEmail"
+            type="email"
+            autoComplete="off"
+            maxLength={320}
+            defaultValue={shop.shoreAlertEmail ?? ""}
+            className={controlClass}
+          />
+        </Field>
+        <input
+          type="hidden"
+          name="shoreAlertConsentFor"
+          value={onFile ? (shop.shoreAlertEmail ?? "") : ""}
+        />
+        <ChoiceRow
+          name="shoreAlertConsent"
+          type="checkbox"
+          defaultChecked={onFile}
+          className="text-sm"
+        >
+          <span className="block">{t("settings.main.emergency.shoreAlertConsent")}</span>
+          {onFile && consentAt ? (
+            <span className="block text-xs text-muted">
+              {consentByName
+                ? t("settings.main.emergency.shoreAlertConsentRecorded", {
+                    when: when(consentAt),
+                    name: consentByName,
+                  })
+                : t("settings.main.emergency.shoreAlertConsentRecordedNoName", {
+                    when: when(consentAt),
+                  })}
+            </span>
+          ) : null}
+        </ChoiceRow>
+        {onFile && confirmedAt ? (
+          <p className="text-sm text-muted">
+            {t("settings.main.emergency.shoreAlertConfirmed", { when: when(confirmedAt) })}
+          </p>
+        ) : null}
+        {waiting ? (
+          <p className="text-sm text-muted">{t("settings.main.emergency.shoreAlertWaiting")}</p>
+        ) : null}
+        <ShoreAlertTickReset />
+      </FieldGrid>
+    </DisclosureRow>
+  );
+}
+
+function shoreAlertConsent(shop: SettingsShop) {
+  const consentAt = shop.shoreAlertConsentAt;
+  const confirmedAt = shop.shoreAlertConfirmedAt;
+  const onFile = shop.shoreAlertEmail !== null && consentAt !== null;
+  const waiting = onFile && confirmedAt === null && !shop.isDemo;
+  return { consentAt, confirmedAt, onFile, waiting };
+}
+
+type ShoreAlertConsent = ReturnType<typeof shoreAlertConsent>;

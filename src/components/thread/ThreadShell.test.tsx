@@ -13,6 +13,8 @@ import { diverTranslator } from "@/i18n/messages";
 import { sourceFiles } from "@/test/source";
 import { THREAD_FOOT_SECTION_CLASS, THREAD_MEASURE_CLASS, ThreadShell } from "./ThreadShell";
 
+const diver = diverTranslator("en-US");
+
 afterEach(cleanup);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -378,7 +380,9 @@ describe("the terminal outcomes are flat", () => {
         t={t}
       />,
     );
-    expect(screen.getByRole("link", { name: "Go to DiveDay" }).getAttribute("href")).toBe("/");
+    expect(
+      screen.getByRole("link", { name: diver("common.diveDayDoor") }).getAttribute("href"),
+    ).toBe("/");
     unmount();
     render(
       <ExpiredLinkCard
@@ -388,7 +392,7 @@ describe("the terminal outcomes are flat", () => {
         t={t}
       />,
     );
-    expect(screen.queryByRole("link", { name: "Go to DiveDay" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("common.diveDayDoor") })).toBeNull();
     expect(screen.getByRole("link", { name: "Contact Blue Mantis Divers" })).toBeTruthy();
   });
 });

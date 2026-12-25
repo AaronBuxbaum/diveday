@@ -284,7 +284,7 @@ describe("what came across from the old system", () => {
 describe("the story's bounds and its foot", () => {
   it("says so plainly when a diver has been nowhere yet", () => {
     renderStory(diver());
-    expect(screen.getByText("No visits yet")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.story.empty"))).toBeInTheDocument();
   });
 
   it("folds everything past the tenth entry behind one disclosure", () => {
@@ -302,10 +302,10 @@ describe("the story's bounds and its foot", () => {
    */
   it("offers the invoice door only when the shop can take money", () => {
     renderStory(diver({ bookings: [AHEAD] }), false);
-    expect(screen.queryByRole("link", { name: "New invoice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("divers.story.newInvoice") })).toBeNull();
     cleanup();
     renderStory(diver({ bookings: [AHEAD] }), true);
-    expect(screen.getByRole("link", { name: "New invoice" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: t("divers.story.newInvoice") })).toHaveAttribute(
       "href",
       "/shop/reef-shop/orders?add=1&personId=person-1",
     );
@@ -321,7 +321,7 @@ describe("the story's bounds and its foot", () => {
       offersInvoice: true,
       canManageOrders: false,
     });
-    expect(screen.queryByRole("link", { name: "New invoice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("divers.story.newInvoice") })).toBeNull();
     // The record itself is unchanged — a captain reads everything, and is only refused the one act.
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
   });
@@ -333,7 +333,7 @@ describe("the story's bounds and its foot", () => {
    */
   it("offers no invoice door in a reading, at a shop that can take money", () => {
     renderStory(diver({ bookings: [AHEAD] }), true, { offersInvoice: false });
-    expect(screen.queryByRole("link", { name: "New invoice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: t("divers.story.newInvoice") })).toBeNull();
     // Still the story, not an empty section — the reading is what survives.
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
   });

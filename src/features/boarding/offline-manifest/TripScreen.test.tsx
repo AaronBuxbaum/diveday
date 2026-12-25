@@ -188,7 +188,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
       },
     ]);
     await renderTrip(richEnvelope("trip-1"));
-    expect(await screen.findByText("Offline changes were removed")).toBeVisible();
+    expect(await screen.findByText(t("shared.offlineManifest.discarded.heading"))).toBeVisible();
     expect(screen.getByText(/Morning Two-Tank/)).toBeVisible();
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });
@@ -228,7 +228,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
       screen.queryByRole("button", { name: "Record Sal Ortiz aboard" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
-    const crew = screen.getByRole("region", { name: "Crew aboard" });
+    const crew = screen.getByRole("region", {
+      name: t("shared.offlineManifest.single.crewHeading"),
+    });
     expect(within(crew).getByText("Not back aboard", { exact: true, selector: "p" })).toBeVisible();
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });
@@ -247,7 +249,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
   it("keeps a blocked counter seat untappable while its Deck reference remains available", async () => {
     await renderTrip(richEnvelope("trip-1", { readiness: "blocked" }));
     openDetails();
-    const counter = screen.getByRole("region", { name: "At the counter" });
+    const counter = screen.getByRole("region", {
+      name: t("shared.offlineManifest.single.counter.heading"),
+    });
     expect(within(counter).getByText("Priya Shah", { exact: true })).toBeVisible();
     expect(within(counter).queryByRole("button", { name: /Priya Shah/ })).not.toBeInTheDocument();
     openPersonDetails("Priya Shah");
@@ -262,10 +266,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
     await renderTrip(dressed(richEnvelope("trip-1")));
     openDetails();
     expect(screen.getByRole("button", { name: /Emergency oxygen aboard/ })).toBeVisible();
-    const arrival = within(screen.getByRole("region", { name: "At the counter" })).getByRole(
-      "button",
-      { name: /Priya Shah/ },
-    );
+    const arrival = within(
+      screen.getByRole("region", { name: t("shared.offlineManifest.single.counter.heading") }),
+    ).getByRole("button", { name: /Priya Shah/ });
     expect(arrival).toHaveTextContent("Check in");
     selectPerson("Priya Shah");
     expect(screen.getByRole("button", { name: "Record Priya Shah aboard" })).toBeVisible();
@@ -276,10 +279,9 @@ describe("OfflineManifestView — Deck and saved reference", () => {
     await renderTrip(richEnvelope("trip-1"));
     openDetails();
     const nav = screen.getByRole("navigation", { name: "Roll-call checkpoint" });
-    expect(within(nav).getByRole("button", { name: "Before departure" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      within(nav).getByRole("button", { name: t("shared.rollCallCheckpoint.departure") }),
+    ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(nav).getByRole("button", { name: "After dive 1" }));
     expect(screen.getByText("Two-Tank Reef · After dive 1", { exact: true })).toBeVisible();
     openDetails();
@@ -304,7 +306,7 @@ describe("OfflineManifestView — Deck and saved reference", () => {
     touch("pointerUp", 1);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mark).toHaveAttribute("data-touch-refused");
-    expect(await screen.findByText("Tap again with one finger.")).toHaveAttribute("role", "status");
+    expect(await screen.findByText(t("manifest.touchRefused"))).toHaveAttribute("role", "status");
     expect(appendOfflineRollCall).not.toHaveBeenCalled();
   });
 
@@ -332,6 +334,8 @@ describe("OfflineManifestView — empty saved copies", () => {
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
     render(<OfflineManifestView />);
     expect(await screen.findByText(/open the trip’s live manifest/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Start roll call" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: t("manifest.deck.start") }),
+    ).not.toBeInTheDocument();
   });
 });

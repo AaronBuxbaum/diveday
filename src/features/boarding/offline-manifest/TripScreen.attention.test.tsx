@@ -3,9 +3,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { withSavedEnvelope, withSavedMark } from "@/test/saved-roll-call-evidence";
 import { controls, savedCopy } from "./section-fixtures.test-support";
 import { OfflineTripScreen } from "./TripScreen";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -99,7 +102,7 @@ it.each(["capacity", "prior missing"] as const)(
       />,
     );
     expect(screen.queryByText(ctx.t("manifest.deck.complete"))).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Review reports" }));
+    fireEvent.click(screen.getByRole("button", { name: staff("manifest.deck.review") }));
     expect(screen.queryByText(ctx.t("manifest.deck.complete"))).toBeNull();
     expect(ctx.record).not.toHaveBeenCalled();
   },
@@ -136,6 +139,6 @@ it("raises no safety attention for a prior count that was left open but lost nob
       reconcile={async () => {}}
     />,
   );
-  expect(screen.queryByRole("button", { name: "Review reports" })).toBeNull();
+  expect(screen.queryByRole("button", { name: staff("manifest.deck.review") })).toBeNull();
   expect(screen.queryByRole("button", { name: "Needs attention" })).toBeNull();
 });

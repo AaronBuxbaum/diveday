@@ -5,6 +5,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
 import { WorkOrderLinesCard } from "./WorkOrderLinesCard";
 
+const staff = staffTranslator("en-US");
+
 vi.mock("../actions", () => ({
   addWorkOrderLineAction: vi.fn(),
   updateWorkOrderLineAction: vi.fn(),
@@ -25,9 +27,14 @@ it("answers an add-line price refusal beside the retained add form", () => {
       t={staffTranslator("en-US")}
     />,
   );
-  const refusal = screen.getByText("Check the price.");
-  expect(refusal.closest("form")).toContainElement(screen.getByLabelText("Price each"));
-  expect(screen.getByLabelText("Price each")).toHaveAttribute("aria-invalid", "true");
+  const refusal = screen.getByText(staff("workOrders.notice.invalidAmount"));
+  expect(refusal.closest("form")).toContainElement(
+    screen.getByLabelText(staff("workOrders.form.unitAmount")),
+  );
+  expect(screen.getByLabelText(staff("workOrders.form.unitAmount"))).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
 });
 
 it("keeps a deleted ticket readable without a destination editor for validation feedback", () => {
@@ -45,6 +52,6 @@ it("keeps a deleted ticket readable without a destination editor for validation 
     />,
   );
   expect(screen.getByRole("heading", { name: "Parts and labor" })).toBeVisible();
-  expect(screen.queryByLabelText("Price each")).toBeNull();
-  expect(screen.queryByText("Check the price.")).toBeNull();
+  expect(screen.queryByLabelText(staff("workOrders.form.unitAmount"))).toBeNull();
+  expect(screen.queryByText(staff("workOrders.notice.invalidAmount"))).toBeNull();
 });

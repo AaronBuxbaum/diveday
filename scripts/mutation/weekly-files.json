@@ -1,0 +1,17 @@
+[
+  "src/features/money/owed-cancellation-refunds.ts",
+  "src/features/safety/nitrox-mod.ts",
+  "src/lib/boarding/readiness-blocker-codes.ts",
+  "src/lib/boarding/readiness/calculate.ts",
+  "src/lib/boarding/readiness/cards.ts",
+  "src/lib/boarding/readiness/requirements.ts",
+  "src/lib/boarding/readiness/standing.ts",
+  "src/lib/boarding/roll-call-days.ts",
+  "src/lib/bookings/booking-gates.ts",
+  "src/lib/bookings/trip-admission.ts",
+  "src/lib/gear/nitrox-fill.ts",
+  "src/lib/money/money.ts",
+  "src/lib/money/pass-through-fee.ts",
+  "src/lib/money/payment-transition.ts",
+  "src/lib/money/promo-codes.ts"
+]

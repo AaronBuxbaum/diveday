@@ -12,7 +12,11 @@
       "!drizzle",
       "!screenshots",
       "!docs/design/canvases",
-      "!public/badges/*.svg"
+      "!public/badges/*.svg",
+      "!.agents/skills/poteto-mode/scripts",
+      "!.agents/skills/statechart/scripts",
+      "!.claude/skills/poteto-mode/scripts",
+      "!.claude/skills/statechart/scripts"
     ]
   },
   "formatter": {
@@ -955,6 +959,16 @@
         "!src/components/ui/menu.ts"
       ],
       "plugins": ["./scripts/lint-rules/menuPanel.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/settings-fragments.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/settingsFragment.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx", "!src/components/RemovablePhoto.tsx"],

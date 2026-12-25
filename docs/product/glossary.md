@@ -225,6 +225,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - At sea
 - Automated cancellation refund
 - Automated marine outlook
+- Back on
 - Back on the water
 - Backup delivery
 - Backup destination

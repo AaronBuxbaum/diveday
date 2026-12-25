@@ -43,10 +43,10 @@ const context: RollCallCausalContext = {
 
 function openReport(differentPersonSelected: boolean) {
   if (differentPersonSelected) {
-    fireEvent.click(screen.getByRole("button", { name: "Find a person" }));
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
     fireEvent.click(screen.getByRole("button", { name: "Marcus Reed" }));
     fireEvent.click(screen.getByRole("button", { name: "Needs attention" }));
-  } else fireEvent.click(screen.getByRole("button", { name: "Review reports" }));
+  } else fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.review") }));
 }
 
 describe("Deck reconciliation receipts", () => {
@@ -86,7 +86,7 @@ describe("Deck reconciliation receipts", () => {
       expect(container.querySelector('[data-deck-screen="receipt"]')).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Priya Shah" })).toBeVisible();
       expect(screen.getByText(t("manifest.deck.pendingReceipt"))).toBeVisible();
-      expect(screen.getByRole("button", { name: "Next person" })).toBeVisible();
+      expect(screen.getByRole("button", { name: t("manifest.deck.next") })).toBeVisible();
     });
   }
 });

@@ -82,6 +82,7 @@
     "counter_payment_not_recorded_paid_online": "El pago en mostrador de {actor} no se registró: el pedido ya estaba pagado en línea",
     "paid_after_close_refunded": "{actor} reembolsó un pago hecho con el cobro ya cerrado",
     "seat_refunded": "{actor} quitó a {diver} y reembolsó la plaza con tarjeta",
+    "seat_payment_kept": "{actor} quitó a {diver} pasado el plazo de cancelación y no devolvió el pago",
     "payment_waived": "{actor} marcó la plaza de {diver} como exonerada",
     "payment_marked_refunded": "{actor} registró una devolución de dinero para la plaza de {diver}",
     "payment_balance_written_off": "{actor} dio por saldado el resto de la plaza de {diver}",

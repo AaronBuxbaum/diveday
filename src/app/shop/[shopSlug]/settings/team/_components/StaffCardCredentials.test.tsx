@@ -75,18 +75,18 @@ describe("StaffCardCredentials", () => {
 
   it("says no credentials at all when a role that sails on a card has nothing", () => {
     renderCard(["captain"], []);
-    expect(screen.getByText("No credentials on file")).toBeVisible();
+    expect(screen.getByText(t("staffing.credentials.noneOnFile"))).toBeVisible();
   });
 
   it("names the captain's license a captain with only first aid lacks", () => {
     renderCard(["captain"], [card("EFR", "first_aid_cpr")]);
-    expect(screen.getByText("No captain’s license on file")).toBeVisible();
-    expect(screen.queryByText("No credentials on file")).toBeNull();
+    expect(screen.getByText(t("staffing.credentials.missing.captain"))).toBeVisible();
+    expect(screen.queryByText(t("staffing.credentials.noneOnFile"))).toBeNull();
   });
 
   it("names the rating an instructor with only insurance lacks", () => {
     renderCard(["instructor"], [card("Policy", "liability_insurance")]);
-    expect(screen.getByText("No instructor rating on file")).toBeVisible();
+    expect(screen.getByText(t("staffing.credentials.missing.instructor"))).toBeVisible();
   });
 
   it("lists what is on file when the role is answered, and a higher rating answers a lower role", () => {
@@ -97,7 +97,7 @@ describe("StaffCardCredentials", () => {
 
   it("names each unanswered role of a person who holds two", () => {
     renderCard(["captain", "divemaster"], [card("PADI Divemaster", "divemaster_rating")]);
-    expect(screen.getByText("No captain’s license on file")).toBeVisible();
+    expect(screen.getByText(t("staffing.credentials.missing.captain"))).toBeVisible();
   });
 
   it("counts settled credentials at rest and keeps complete long names inside", () => {
@@ -110,7 +110,7 @@ describe("StaffCardCredentials", () => {
       [card(names[0], "instructor_rating"), card(names[1], "first_aid_cpr")],
     );
     const summary = container.querySelector("summary");
-    expect(summary).toHaveTextContent("Credentials");
+    expect(summary).toHaveTextContent(t("staffing.credentials.heading"));
     expect(summary).toHaveTextContent("2 on file");
     for (const name of names) {
       expect(summary).not.toHaveTextContent(name);
@@ -125,7 +125,7 @@ describe("StaffCardCredentials", () => {
     );
     expect(container.querySelector("summary")).toHaveTextContent("1 on file");
     expect(container.querySelector("summary")).toHaveTextContent("Due soon");
-    expect(screen.getByText("No captain’s license on file")).toBeVisible();
+    expect(screen.getByText(t("staffing.credentials.missing.captain"))).toBeVisible();
   });
 
   it("adds a credential in this person's context", () => {
@@ -146,16 +146,20 @@ describe("StaffCardCredentials", () => {
         }),
       ],
     );
-    expect(screen.getByText("Needs review")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark reviewed" })).toBeInTheDocument();
+    expect(screen.getByText(t("staffing.credentials.pending"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("staffing.credentials.markVerified") }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
     expect(screen.getByText("Expired")).toHaveClass("text-warning-strong");
   });
 
   it("offers no Mark reviewed once somebody has reviewed it, and Delete disables nothing", () => {
     renderCard(["captain"], [card("USCG OUPV", "captains_licence")]);
-    expect(screen.queryByText("Needs review")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mark reviewed" })).toBeNull();
+    expect(screen.queryByText(t("staffing.credentials.pending"))).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("staffing.credentials.markVerified") }),
+    ).toBeNull();
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 
@@ -173,8 +177,10 @@ describe("StaffCardCredentials", () => {
       ],
     );
     expect(screen.getByText("Expired")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Mark reviewed" })).toBeVisible();
-    const rest = screen.getByRole("list", { name: "Credentials" });
+    expect(
+      screen.getByRole("button", { name: t("staffing.credentials.markVerified") }),
+    ).toBeVisible();
+    const rest = screen.getByRole("list", { name: t("staffing.credentials.heading") });
     expect(rest).toHaveTextContent("USCG OUPV");
     expect(rest).toHaveTextContent("EFR");
     expect(rest).not.toHaveTextContent("PADI Divemaster");
@@ -232,11 +238,15 @@ describe("renewing and correcting a staff credential", () => {
         ]}
       />,
     );
-    fireEvent.click(screen.getByText("Edit or renew"));
+    fireEvent.click(screen.getByText(t("staffing.credentials.editOrRenew")));
     expect(screen.getByLabelText(/^Reference number/)).toHaveValue("C-123");
     expect(screen.getByLabelText(/^Issue date/)).toHaveValue("2024-01-01");
     expect(screen.getByLabelText(/^Renewal date/)).toHaveValue("2026-01-01");
-    expect(screen.getByRole("button", { name: "Save renewal" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Save correction" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: t("staffing.credentials.saveRenewal") }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: t("staffing.credentials.saveCorrection") }),
+    ).toBeVisible();
   });
 });

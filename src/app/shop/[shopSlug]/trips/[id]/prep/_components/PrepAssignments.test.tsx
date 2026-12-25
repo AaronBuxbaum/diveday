@@ -3,11 +3,14 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { GearServiceState } from "@/lib/gear/gear";
 import { rendersFlush } from "@/test/button-flush";
 import { instance } from "@/test/narrow";
 import { PrepAssignments } from "./PrepAssignments";
 import { diver, everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -81,7 +84,7 @@ describe("proposed units on the Gear tab", () => {
     renderAssignments(withProposal());
     expect(screen.getByText("Proposed: BCD #3 · L")).toBeInTheDocument();
     // One text button per proposed row, no per-row Assign (A10).
-    expect(screen.queryByRole("button", { name: "Assign" })).toBeNull();
+    expect(screen.queryByRole("button", { name: staff("staffing.week.assign") })).toBeNull();
     expect(screen.getByRole("button", { name: "Change" })).toBeInTheDocument();
     // Theo's XL has no proposal: the same idiom, "No unit yet" and Pick,
     // so no row on the tab is a bare select (visual review polish).

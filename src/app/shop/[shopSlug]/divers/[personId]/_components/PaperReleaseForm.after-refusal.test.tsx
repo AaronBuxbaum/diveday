@@ -8,6 +8,8 @@ import { aDiverProfile } from "@/test/diver-profile";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { WaiverGroup } from "./WaiverGroup";
 
+const staff = staffTranslator("en-US");
+
 vi.mock("../waiver-actions", () => ({
   markWaiverInPersonAction: vi.fn(),
   recordMedicalClearanceAction: vi.fn(),
@@ -53,6 +55,10 @@ it("does not stand the paper form open the moment a physician's no is recorded",
     />,
   );
   expect(screen.getByText(/The physician did not clear this diver/)).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Record paper signature" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: staff("shared.paperWaiver.recordPaperSignature") }),
+  ).toBeNull();
+  expect(
+    screen.getByRole("button", { name: staff("shared.paperWaiver.markSignedOnPaper") }),
+  ).toBeVisible();
 });
