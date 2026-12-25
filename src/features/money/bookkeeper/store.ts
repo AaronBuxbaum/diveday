@@ -476,7 +476,7 @@ export async function stopBookkeeperByToken(
       token: input.token,
       now,
     });
-    if (!spent || !row?.email || row.email !== spent.subjectId) return null;
+    if (!spent || row?.email !== spent.subjectId) return null;
     await tx.update(shops).set(BOOKKEEPER_CLEARED).where(eq(shops.id, row.id));
     await withdrawUnspentCapabilities(tx, { purpose: "bookkeeper_stop", shopId: row.id });
     await recordActivityRow(tx, {
