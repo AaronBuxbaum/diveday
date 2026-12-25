@@ -32,7 +32,7 @@ export const KEYS_ONLY_CALL =
 const DOTTED_KEY = /"([a-zA-Z][\w]*(?:\.[\w]+)+)"/g;
 /** An ICU argument carrying a type: `{n, plural, …}`, `{when, date, short}`, `{amount, number}`. */
 const ICU_ARGUMENT_TYPE = /\{\s*\w+\s*,\s*\w/;
-const MIN_RAW_SITES = 20;
+const MIN_RAW_SITES = 5;
 
 /** Whether a message names an argument, once ICU-quoted segments (`'{`, `'}`, `'#`) are dropped. */
 export function namesAnArgument(message) {
