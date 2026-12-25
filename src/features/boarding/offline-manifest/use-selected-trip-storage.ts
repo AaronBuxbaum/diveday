@@ -32,12 +32,12 @@ function pendingEventIds(envelope: OfflineManifestEnvelope | null): Set<string> 
 
 export type SelectedTripStorageState = {
   changeRevision: number;
-  readRequest: number;
+  readRequest: symbol;
   reload: () => void;
 };
 
 export function createSelectedTripStorageState(): SelectedTripStorageState {
-  return { changeRevision: 0, readRequest: 0, reload: () => {} };
+  return { changeRevision: 0, readRequest: Symbol(), reload: () => {} };
 }
 
 export function useSelectedTripPurgeState(
@@ -67,7 +67,7 @@ type SelectedTripReading = {
   refreshDiscarded: () => void;
 };
 
-type PendingTransition = { added: number; removed: number };
+type PendingTransition = { added: boolean; removed: boolean };
 
 function useObservedPendingEvents(tripId: string) {
   const observedPendingEventsRef = useRef<{ tripId: string | null; ids: Set<string> }>({
@@ -79,8 +79,8 @@ function useObservedPendingEvents(tripId: string) {
       const nextIds = pendingEventIds(saved);
       const observed = observedPendingEventsRef.current;
       const previousIds = observed.tripId === tripId ? observed.ids : new Set<string>();
-      const added = [...nextIds].filter((id) => !previousIds.has(id)).length;
-      const removed = [...previousIds].filter((id) => !nextIds.has(id)).length;
+      const added = [...nextIds].some((id) => !previousIds.has(id));
+      const removed = [...previousIds].some((id) => !nextIds.has(id));
       observedPendingEventsRef.current = { tripId, ids: nextIds };
       return { added, removed };
     },
@@ -93,13 +93,14 @@ function shouldRetryPending(
   source: OfflineManifestChangeSource | undefined,
   { added, removed }: PendingTransition,
 ): boolean {
-  if (source?.origin !== "other-context-broadcast") return false;
-  if (saved === null || pendingOfflineEventCount(saved) === 0) return false;
   return (
-    source.reason === "snapshot" ||
-    source.reason === "record" ||
-    (source.reason === "sync" && (added > 0 || removed > 0)) ||
-    (source.reason === "unknown" && added > 0)
+    source?.origin === "other-context-broadcast" &&
+    saved !== null &&
+    pendingOfflineEventCount(saved) !== 0 &&
+    (source.reason === "snapshot" ||
+      source.reason === "record" ||
+      (source.reason === "sync" && (added || removed)) ||
+      (source.reason === "unknown" && added))
   );
 }
 
@@ -119,13 +120,9 @@ function useTripReload({
 }) {
   return useCallback(
     (source?: OfflineManifestChangeSource) => {
-      const state = storageStateRef.current;
-      const request = ++state.readRequest;
-      const changeRevision = state.changeRevision;
-      const overtaken = () => {
-        const current = storageStateRef.current;
-        return request !== current.readRequest || changeRevision !== current.changeRevision;
-      };
+      const request = Symbol();
+      storageStateRef.current.readRequest = request;
+      const overtaken = () => request !== storageStateRef.current.readRequest;
       onReadStarted();
       void loadOfflineManifest(tripId)
         .then((saved) => {
@@ -184,14 +181,15 @@ function useTripFirstRead({
     (left: AbortSignal) => {
       const state = storageStateRef.current;
       left.addEventListener("abort", () => {
-        state.readRequest += 1;
+        state.readRequest = Symbol();
         if (state.reload === reload) state.reload = () => {};
       });
       state.reload = reload;
       if (verifiedTenantRevision > 0) dispatchReading("retrying");
       tripPurgedRef.current = false;
       onReadStarted();
-      const request = ++state.readRequest;
+      const request = Symbol();
+      state.readRequest = request;
       const changeRevision = state.changeRevision;
       void loadOfflineManifest(tripId)
         .then((saved) => {

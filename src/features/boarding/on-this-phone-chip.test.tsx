@@ -185,11 +185,14 @@ describe("OnThisPhoneChip (mobile-dock-06)", () => {
   it("says nothing on a desk computer", async () => {
     onPhone(false);
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
+    const interval = vi.spyOn(globalThis, "setInterval");
     const { container } = render(
       <OnThisPhoneChip tripId="trip-1" locale="en-US" timeZone="UTC" t={t} />,
     );
     await Promise.resolve();
     expect(container).toBeEmptyDOMElement();
     expect(loadOfflineManifest).not.toHaveBeenCalled();
+    expect(interval).not.toHaveBeenCalled();
+    interval.mockRestore();
   });
 });

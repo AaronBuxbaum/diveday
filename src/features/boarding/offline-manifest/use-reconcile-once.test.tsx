@@ -65,7 +65,9 @@ function mount({
     tenantSlugRef: { current: slug },
     verifiedTenantSlugRef: { current: slug },
     lastTripSyncRef,
-    selectedTripStorageRef: { current: { changeRevision: 0, readRequest: 0, reload: vi.fn() } },
+    selectedTripStorageRef: {
+      current: { changeRevision: 0, readRequest: Symbol(), reload: vi.fn() },
+    },
     listRef: { current: list },
     handleTenantChanged: vi.fn(),
     tripInventoryReadyRef: { current: inventoryReady },

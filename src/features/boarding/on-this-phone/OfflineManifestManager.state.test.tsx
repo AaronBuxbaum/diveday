@@ -140,6 +140,7 @@ describe("the device card's chips", () => {
       t("trips.offlineManifestManager.freshnessExpired"),
     ])
       expect(screen.queryByText(label)).toBeNull();
+    expect(document.querySelector("summary span:empty.rounded-full")).toBeNull();
     expect(screen.queryByText(/pending/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(

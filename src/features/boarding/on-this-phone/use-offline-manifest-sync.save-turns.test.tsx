@@ -294,6 +294,8 @@ describe("the phone's copy changing under the page", () => {
     vi.mocked(syncOfflineManifest).mockResolvedValue(queued("applied"));
     const { result } = open();
     await waitFor(() => expect(result.current.message).toBe(words.reconcileCaughtUp));
+    await reread(queued("applied"));
+    expect(result.current.message).toBe(words.reconcileCaughtUp);
     await reread(queued("applied", "pending"));
     expect(result.current.message).toBe("");
     vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError("sync_paused"));

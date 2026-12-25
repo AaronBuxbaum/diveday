@@ -175,7 +175,7 @@ function useTenantAnswers({
     // its encrypted events, and force a fresh identity lookup.
     invalidateTenantLookup();
     selectedTripStorageRef.current.changeRevision += 1;
-    selectedTripStorageRef.current.readRequest += 1;
+    selectedTripStorageRef.current.readRequest = Symbol();
     tripInventoryReadyRef.current = false;
     verifiedTenantSlugRef.current = null;
     lastTripSyncRef.current = null;

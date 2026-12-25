@@ -455,8 +455,7 @@ function settledBy<T extends QueuedStatement>(
   event: T,
 ) {
   const rollCall = queue === "rollCall";
-  const reviewable = queue !== "arrival";
-  if (reviewable && event.syncStatus !== "pending") return event;
+  if (event.syncStatus !== "pending") return event;
   const result = answers.byId.get(event.clientEventId);
   if (!result)
     return rollCall && answers.postedIds.has(event.clientEventId)
@@ -467,9 +466,8 @@ function settledBy<T extends QueuedStatement>(
       ? { ...event, reviewRequired: true, rejectionReason: "unrecognized_observation" }
       : event;
   const review =
-    reviewable &&
-    (event.reviewRequired ||
-      (result.status === "rejected" && isOneOf(HELD_REASONS[queue], result.reason)));
+    event.reviewRequired ||
+    (result.status === "rejected" && isOneOf(HELD_REASONS[queue], result.reason));
   return {
     ...event,
     ...(result.noteDisposition ? { note: null } : {}),
@@ -479,9 +477,8 @@ function settledBy<T extends QueuedStatement>(
     ...(!review && result.status !== "rejected" && result.storedOccurredAt
       ? { storedOccurredAt: result.storedOccurredAt }
       : {}),
-    // A replayed answer keeps the first revision.
     ...(!review && result.status !== "rejected" && answers.revision !== undefined
-      ? { syncedAtRevision: event.syncedAtRevision ?? answers.revision }
+      ? { syncedAtRevision: answers.revision }
       : {}),
     ...(result.noteDisposition ? { noteDisposition: result.noteDisposition } : {}),
   };

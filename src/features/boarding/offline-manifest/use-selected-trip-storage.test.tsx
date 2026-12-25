@@ -84,7 +84,7 @@ describe("selected-trip storage invalidation", () => {
     await saveOfflineManifest(tripPayload(1));
     const reconcile = vi.fn(async () => {});
     const envelopes: Array<OfflineManifestEnvelope | null> = [];
-    const state = { current: { changeRevision: 0, readRequest: 0, reload: () => {} } };
+    const state = { current: { changeRevision: 0, readRequest: Symbol(), reload: () => {} } };
 
     const mounted = renderHook(() => {
       const [message, setMessage] = useState("");
@@ -246,7 +246,7 @@ describe("selected-trip storage invalidation", () => {
       status: "not_boarded",
       note: "Nora Quinn is still below.",
     });
-    const state = { current: { changeRevision: 0, readRequest: 0, reload: () => {} } };
+    const state = { current: { changeRevision: 0, readRequest: Symbol(), reload: () => {} } };
 
     const mounted = renderHook(() => {
       const [envelope, setEnvelope] = useState<OfflineManifestEnvelope | null>(null);
@@ -335,7 +335,7 @@ describe("selected-trip storage invalidation", () => {
         tripId,
         verifiedTenantRevision: 0,
         tripPurgedRef: useRef(false),
-        storageStateRef: useRef({ changeRevision: 0, readRequest: 0, reload: () => {} }),
+        storageStateRef: useRef({ changeRevision: 0, readRequest: Symbol(), reload: () => {} }),
         onEnvelope: () => {},
         onReadStarted: () => {},
         onOnline: () => {},
