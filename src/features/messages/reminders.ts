@@ -360,7 +360,6 @@ type ReminderCompose = {
   inboundEmailOn: boolean;
 };
 
-/** Words each reminder and picks its channel; a seat with none is recorded and counted here. */
 async function composeReminders(
   db: AppDb,
   sendable: Array<DueSeat & ReminderContent>,

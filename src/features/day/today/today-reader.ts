@@ -122,7 +122,6 @@ type TodayWaveInput = {
   noOpenOrders: Map<string, { id: string; hostedInvoiceUrl: string | null }>;
 };
 
-/** What the departures in the window and on the water say. */
 async function readDepartureWave(db: AppDb, shopId: string, input: TodayWaveInput) {
   const {
     now,
@@ -244,7 +243,6 @@ async function readDepartureWave(db: AppDb, shopId: string, input: TodayWaveInpu
   };
 }
 
-/** What the shop owes or is owed, whatever is sailing. */
 async function readShopWave(db: AppDb, shopId: string, input: TodayWaveInput) {
   const {
     now,
@@ -487,7 +485,6 @@ function departuresWithWelcome(
   }));
 }
 
-/** The reader's own trips and course sessions; empty without a personId. */
 function crewedByReader(
   wave: TodayWave,
   input: {
@@ -528,7 +525,6 @@ function crewedByReader(
   return { crewedTripIds, crewedSessions };
 }
 
-/** Folded after the role filter, so a row names only the gaps its reader may see. */
 function visibleTodayActions(
   actions: TodayAction[],
   {

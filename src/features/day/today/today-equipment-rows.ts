@@ -44,7 +44,6 @@ function localMidnight(day: string, timeZone: string, plusDays = 0): Date {
   );
 }
 
-// A calendar date's instant on the shop's own clock: midnight opening or closing the day.
 function pushOverdueGearRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t } = ctx;
   const { overdueGear } = ctx.wave;

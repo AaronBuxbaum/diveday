@@ -368,7 +368,6 @@ class CounterRentalRefused extends Error {
   }
 }
 
-/** The checks that must hold inside the writing transaction; answers the renter's person id. */
 async function assertCounterRentable(
   tx: AppTransaction,
   input: { shopId: string; personId: string },

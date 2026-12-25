@@ -257,7 +257,6 @@ async function stillNamedAlike(
   return true;
 }
 
-/** The other held same-name seats the staffer ticked that may move with this one, locked. */
 async function sameNameSiblingSeats(
   tx: DbExecutor,
   input: RepointHeldBookingInput,
@@ -303,7 +302,6 @@ async function sameNameSiblingSeats(
   return siblings;
 }
 
-/** Moves the locked seats to the chosen record and drops what belonged to the old one. */
 async function moveSeatsToPerson(
   tx: DbExecutor,
   input: RepointHeldBookingInput,

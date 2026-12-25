@@ -20,10 +20,10 @@ import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type TestShop } from "@/test/db";
+import { erasableDiverIn, erasureNow, personIdByName } from "@/test/erasable-diver";
 import { insertInterest, insertShop } from "@/test/rows";
 import { createDiver } from "./store";
 import { DATE_INTEREST } from "./store.test-support";
-import { erasableDiverIn, erasureNow, personIdByName } from "./store-erasure.test-support";
 
 const ctx = fileScopedShopContext();
 

@@ -211,7 +211,6 @@ const untouched = (payment: BookingPayment) =>
   (payment.amountCents ?? 0) === 0 && // mutation-ok: ?? and || agree, since the only falsy amount is 0
   payment.manualHeldCents === 0;
 
-/** Whether this redeemer may still spend the diver's credit, proved under the trip, booking and person locks. */
 async function stillAuthorized(
   tx: AppTransaction,
   input: Scope & { bookingId: string },
@@ -259,7 +258,6 @@ async function stillAuthorized(
   return true;
 }
 
-/** The answer to a retried attempt id: a replay of this same redeem, or a refusal; null on a first try. */
 async function replayedRedeem(
   tx: AppTransaction,
   input: Scope & { bookingId: string; expectedFareCents: number },

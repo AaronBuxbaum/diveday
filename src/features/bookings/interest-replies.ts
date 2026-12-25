@@ -99,7 +99,6 @@ type ReplyClaim = {
   now: Date;
 };
 
-/** Closes the request and writes the pending reply in one transaction; null when somebody else claimed it. */
 async function claimReply(db: AppDb, input: ReplyClaim) {
   const { scope, replyId, body, locale, now } = input;
   // The claim and the reply row are one write; nothing is sent inside it.
@@ -228,7 +227,6 @@ async function settleReply(
     .where(thisReply);
 }
 
-/** The quote in cents this staffer may attach to this request, or why not. */
 async function allowedQuote(
   db: AppDb,
   input: { shopId: string; sentByPersonId: string; quote?: string | null },

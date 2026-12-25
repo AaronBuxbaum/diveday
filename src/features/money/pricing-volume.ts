@@ -334,7 +334,6 @@ function heldCheckoutsIn(
     .orderBy(asc(fareCheckouts.id));
 }
 
-/** What earlier statements' collections have since returned and not yet credited. */
 function lateCredits(
   earlier: PricingStatement[],
   entries: Awaited<ReturnType<typeof entriesBefore>>,

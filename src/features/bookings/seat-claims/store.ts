@@ -217,7 +217,6 @@ export type ClaimSeatResult =
   | { ok: false; reason: "invalid" | "course_prerequisite" | "already_booked" }
   | { ok: false; reason: "trip_prerequisite"; refusal: TripAdmissionRefusal };
 
-/** On a course, the card gate fails closed as at booking; true when it lets this claimant through. */
 async function holdsCourseCard(
   tx: DbExecutor,
   shopId: string,

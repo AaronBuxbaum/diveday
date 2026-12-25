@@ -26,6 +26,8 @@ import {
 import { seedRollCallEvidence } from "@/db/seed";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { createDiver, editDiver } from "@/features/people/divers/store";
+import { DATE_INTEREST } from "@/features/people/divers/store.test-support";
 import {
   rentalFitSizeText as fitSize,
   rentalFitWeightPreferenceText as fitWeight,
@@ -35,8 +37,6 @@ import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import type { TestShop } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import { insertCard, insertInterest, sealAsImportedWaiver } from "@/test/rows";
-import { createDiver, editDiver } from "./store";
-import { DATE_INTEREST } from "./store.test-support";
 
 export const BLOB = "https://diveday-media.s3.us-east-1.amazonaws.com";
 export const erasureNow = new Date("2026-07-18T12:00:00.000Z");
@@ -464,7 +464,6 @@ async function addLinksAndInterests(seat: ElenaSeat, promoId: string) {
     phone: "+1 305 555 0142",
     experienceLevel: "certified",
     timing: "any weekend in September",
-    // i18n-exempt: what the fixture diver typed into the inquiry form
     message: "Elena here — is the advanced course running?",
   });
   return elenaInquiry.id;

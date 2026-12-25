@@ -7,7 +7,6 @@ import type { PreparedGearImport } from "./rules";
 
 type GearRow = PreparedGearImport["rows"][number];
 
-/** The unit this row names, matched by label then serial number, created or refreshed. */
 async function upsertImportedUnit(tx: AppTransaction, shopId: string, row: GearRow, label: string) {
   let [item] = await freshEachTurn(
     tx
@@ -107,7 +106,6 @@ async function addImportedAssignment(
   return inserted.length ? "added" : "skipped";
 }
 
-/** False when this exact service record is already on the unit. */
 async function addImportedService(
   tx: AppTransaction,
   input: {

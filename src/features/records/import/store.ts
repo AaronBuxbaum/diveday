@@ -190,7 +190,6 @@ function emptyImportSummary(
 
 type ImportRows = Awaited<ReturnType<typeof resolveImportDocuments>>["rows"];
 
-/** The divers already on file for these rows, locked, with the emails the import must leave alone. */
 async function matchImportPeople(tx: AppTransaction, shopId: string, rows: ImportRows) {
   // Matched by email, so a re-import updates rather than duplicates.
   const emails = [...new Set(rows.map((row) => row.email).filter((v) => v !== null))];

@@ -213,7 +213,6 @@ export async function sendDueRecaps(
   return sendRecaps(db, options);
 }
 
-/** The seats a run is about: in the send window, and on a diver who dived and may hear from us. */
 async function recapRows(db: AppDb, scope: RecapScanScope, now: Date) {
   const since = new Date(now.getTime() - RECAP_LOOKBACK_HOURS * HOUR_MS);
   const eligibleBefore = new Date(now.getTime() - rungOffsetMs("recap_due"));
@@ -274,7 +273,6 @@ async function recapRows(db: AppDb, scope: RecapScanScope, now: Date) {
 
 type RecapRow = Awaited<ReturnType<typeof recapRows>>[number];
 
-/** Unsent, send-window-eligible seats, grouped by departure. */
 function pendingRecapsByTrip(rows: RecapRow[], alreadySent: Set<string | null>, now: Date) {
   const pendingByTrip = new Map<string, [(typeof rows)[number], ...typeof rows]>();
   for (const row of rows) {
@@ -365,7 +363,6 @@ type RecapWords = {
   highlightByTrip: Awaited<ReturnType<typeof recapHighlights>>;
 };
 
-/** Which channel each seat's recap goes by; a seat with none is counted or recorded here. */
 async function composeRecaps(
   db: AppDb,
   rows: RecapRow[],
@@ -457,7 +454,6 @@ type RecapChannels = {
   whatsApp: Map<string, CourtesyProvider>;
 };
 
-/** Sends the emails, appending to `smsWork` the texts that stand in for a dead address. */
 async function sendRecapEmails(
   db: AppDb,
   emailWork: RecapEmail[],

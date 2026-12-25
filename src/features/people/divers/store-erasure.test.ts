@@ -28,9 +28,9 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext, seededShopContext, type TestShop } from "@/test/db";
+import { BLOB, erasableDiverIn, personIdByName } from "@/test/erasable-diver";
 import { insertCard, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
 import { createDiver, restoreDiver } from "./store";
-import { BLOB, erasableDiverIn, personIdByName } from "./store-erasure.test-support";
 
 const ctx = fileScopedShopContext();
 

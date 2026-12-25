@@ -149,7 +149,6 @@ async function checkoutsNoLongerOwed(db: AppDb, candidateIds: string[]) {
   return { checkoutIdsWithACancelledBooking, checkoutIdsWithASettledBooking };
 }
 
-/** The payable URL when Stripe confirms the session open and unpaid and this shop emails; otherwise the reason is counted. */
 async function openSessionToRecover(
   db: AppDb,
   checkoutProvider: CheckoutProvider,

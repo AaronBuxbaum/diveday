@@ -254,7 +254,6 @@ type CodeReply = {
   answer: KeywordAnswerer;
 };
 
-/** A texted confirmation code: cancels the seat it names, once. */
 async function confirmCancellationByCode(
   db: AppDb,
   { input, personId, message, code, now, answer }: CodeReply,

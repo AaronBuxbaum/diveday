@@ -290,7 +290,6 @@ function answersTheirJob(
   return missing.length < jobs.length;
 }
 
-/** The card file that answers for one sailing, or null when what was committed then cannot be known. */
 function credentialsAtSailing(
   input: SafetyMonthInput,
   departure: SafetyMonthInput["departures"][number],
@@ -350,7 +349,6 @@ function credentialsAtSailing(
   return { onFile, hasObservedState: false, observed };
 }
 
-/** The departure mark standing for each crew member, keyed by trip and person. */
 function crewDepartureObservations(events: SafetyMonthInput["crewEvents"]) {
   const crewObservations = new Map<string, SafetyRollCallEvent>();
   for (const event of events) {

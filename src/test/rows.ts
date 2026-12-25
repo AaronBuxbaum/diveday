@@ -277,7 +277,6 @@ export async function insertWaiverRecord(
   );
 }
 
-/** Marks a signed record as carried over from another system, then re-seals it as a valid v1. */
 export async function sealAsImportedWaiver(
   db: DbExecutor,
   recordId: string,
