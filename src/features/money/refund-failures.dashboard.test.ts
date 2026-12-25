@@ -165,4 +165,14 @@ describe("a refund made in the Stripe dashboard that later fails", () => {
       handHeldCents: 5_000,
     });
   });
+
+  it("still says cash was taken when a single cent of it is on the seat", async () => {
+    const { tell, seat, cashBalance } = await seatPaidThroughOneCheckout(true);
+    await cashBalance(1);
+    await tell.refunded(PRICE);
+
+    await tell.failed("re_dash_one_cent", PRICE);
+
+    expect(await seat()).toMatchObject({ method: "cash", handHeldCents: 1 });
+  });
 });
