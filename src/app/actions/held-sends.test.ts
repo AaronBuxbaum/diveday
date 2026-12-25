@@ -16,7 +16,7 @@ const fileCtx = fileScopedShopContext();
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip, reinstateTrip, setTripStatus } from "@/db/trips/trips";
-import { insertPerson } from "@/test/rows";
+import { insertPerson, insertStaff } from "@/test/rows";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
@@ -218,11 +218,9 @@ describe("holdSendAction wait-list invite", () => {
   for (const role of ALL_ROLES) {
     const allowed = KIND_AUDIENCE.seat_wanted.includes(role);
     it(`${allowed ? "does not refuse" : "refuses"} a ${role}`, async () => {
-      const { db, shop, owner, captain, seat } = await context();
-      // The live roles are the database's: an owner for the roles the audience
-      // admits, a captain (not in it) for the rest.
-      const person = allowed ? owner : captain;
-      await signInAsPerson(person.personId, { claims: { roles: [role] } });
+      const { db, shop, seat } = await context();
+      const person = await insertStaff(db, shop.id, [role]);
+      await signInAsPerson(person.id, { claims: { roles: [role] } });
       const attempt = holdSendAction(waitlistForm(seat.tripId));
       if (allowed) {
         const ticket = await attempt;
