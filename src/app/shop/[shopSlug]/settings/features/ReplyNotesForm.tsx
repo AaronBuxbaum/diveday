@@ -9,9 +9,9 @@ export function ReplyNotesForm({ notes, t }: { notes: string | null; t: StaffTra
     <>
       <input type="hidden" name={REPLY_NOTES_DRAWN_FIELD} value="on" />
       <h3 className="text-sm font-semibold">{t("settings.main.features.replyNotes.heading")}</h3>
-      <Field label={t("settings.main.features.replyNotes.label")} htmlFor={REPLY_NOTES_FIELD}>
+      <Field label={t("settings.main.features.replyNotes.label")} htmlFor="reply-notes-box">
         <ReplyNotesBox
-          id={REPLY_NOTES_FIELD}
+          id="reply-notes-box"
           name={REPLY_NOTES_FIELD}
           defaultValue={notes ?? ""}
           placeholder={t("settings.main.features.replyNotes.placeholder")}
