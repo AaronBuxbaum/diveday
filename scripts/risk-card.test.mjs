@@ -31,18 +31,6 @@ const drills = (overrides = {}) => ({
 
 const referee = (overrides = {}) => ({ needsEyes: [], watch: [], protects: [], ...overrides });
 
-describe("a marketing drawing whose screen changed", () => {
-  it("is something to watch, never a reason to stop", () => {
-    const line = "The marketing drawing DeckFallback copies a screen that changed: src/a.tsx.";
-    const base = { changes: [], body: "", migrations: [], packages: null };
-    const quiet = buildRiskCard(base).verdict;
-    const card = buildRiskCard({ ...base, drawings: [line] });
-    expect(card.markdown).toContain(line);
-    expect(card.verdict).toEqual(quiet);
-    expect(card.needs).toEqual([]);
-  });
-});
-
 describe("risk card reading", () => {
   it("reads numstat, counting a binary file as zero lines", () => {
     expect(parseNumstat("3\t1\tsrc/a.ts\n-\t-\tpublic/x.png\n")).toEqual([

@@ -28,7 +28,6 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { allMirrors, drawingsToCompare } from "./check-mockup-mirrors.mjs";
 import { AREAS, areasOf, escapeHtml, isLogicFile, isTestFile } from "./guardrail-areas.mjs";
 import { classifyScope } from "./mutation/scope.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
@@ -249,8 +248,6 @@ export function buildRiskCard(input) {
   }
   const newMigrations = (input.migrations ?? []).length;
   if (newMigrations > 0) watch.push(`${plural(newMigrations, "database migration")} added.`);
-
-  watch.push(...(input.drawings ?? []));
 
   // One shop reading another's rows.
   if (input.shopLosses?.length > 0) {
@@ -496,10 +493,6 @@ export function gather({ base, head, body, mutation, referee }) {
     body,
     packages,
     migrations,
-    drawings: drawingsToCompare(
-      allMirrors(),
-      changes.map((change) => change.path),
-    ),
     shopLosses: shopScopingLosses(patch),
     mutation: readJson(mutation),
     referee: readJson(referee),
