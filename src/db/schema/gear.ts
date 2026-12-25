@@ -16,9 +16,11 @@ import {
 import {
   GEAR_ITEM_KINDS,
   GEAR_ITEM_STATUSES,
+  GEAR_RETURN_OUTCOMES,
   GEAR_SERVICE_KINDS,
   WETSUIT_THICKNESS_MM,
 } from "@/lib/gear/gear";
+import { SIZED_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
@@ -30,16 +32,7 @@ import { orders } from "./orders";
  * mirrored so a stored confirmation can only name one. Not `gear_item_kind`, the register's
  * alphabet (H-20261007-hood-glove-sizes).
  */
-export const rentalFitItem = pgEnum("rental_fit_item", [
-  "bcd",
-  "wetsuit",
-  "boots",
-  "fins",
-  "weights",
-  "drysuit",
-  "hood",
-  "gloves",
-]);
+export const rentalFitItem = pgEnum("rental_fit_item", SIZED_RENTAL_KINDS);
 
 /**
  * A diver's reusable rental fit at one shop: what they take and what size. Never a reservation
@@ -167,11 +160,7 @@ export const gearItemStatus = pgEnum("gear_item_status", GEAR_ITEM_STATUSES);
  * diver; `service_concern` about the unit, and it writes no `gear_service_events` row, so the
  * service clocks stay something a technician chose to write.
  */
-export const gearReturnOutcome = pgEnum("gear_return_outcome", [
-  "all_good",
-  "fit_adjusted",
-  "service_concern",
-]);
+export const gearReturnOutcome = pgEnum("gear_return_outcome", GEAR_RETURN_OUTCOMES);
 
 /**
  * EANx filled without a current O2-clean record. Mirrors `FillO2CleanGap` (`counter-rentals.ts`).

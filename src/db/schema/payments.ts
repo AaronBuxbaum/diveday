@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { MANUAL_PAYMENT_METHODS } from "@/lib/money/payment-marks";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -44,7 +45,7 @@ export const paymentStatus = pgEnum("payment_status", [
 /**
  * How money a staffer marked by hand changed hands; set only on a manual mark.
  */
-export const manualPaymentMethod = pgEnum("manual_payment_method", ["cash", "card", "other"]);
+export const manualPaymentMethod = pgEnum("manual_payment_method", MANUAL_PAYMENT_METHODS);
 
 /**
  * What caused one booking payment transition (ADR 20260731-domain-layer-copy-leaks).

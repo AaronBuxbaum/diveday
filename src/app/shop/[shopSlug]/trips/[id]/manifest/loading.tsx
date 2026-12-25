@@ -3,6 +3,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { SectionCard } from "@/components/ui/card";
 import { Bone, Pending } from "@/components/ui/pending";
 import { segmentedTrackClass } from "@/components/ui/segmented";
+import { TRIP_STAGES } from "@/lib/trips/trip-stages";
 
 /**
  * Roll-call-shaped skeleton for the boat manifest (design principle 1). Like
@@ -23,7 +24,6 @@ import { segmentedTrackClass } from "@/components/ui/segmented";
  * call arrived about 174px below the grey list it replaced (K-263).
  */
 /** The five stage taps (`StageStrip`). */
-const STAGE_TAPS = ["boarding", "underway", "surface", "heading_in", "home"] as const;
 
 export default function ManifestLoading() {
   return (
@@ -42,7 +42,7 @@ export default function ManifestLoading() {
       <div className="mt-6">
         <Bone className="h-4 w-32" />
         <div className="mt-2 grid grid-cols-3 gap-2 sm:max-w-2xl sm:grid-cols-5">
-          {STAGE_TAPS.map((stage) => (
+          {TRIP_STAGES.map((stage) => (
             <Bone shape="control" key={stage} className="h-14" />
           ))}
         </div>

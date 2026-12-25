@@ -1,5 +1,3 @@
-import type { diveIntent } from "@/db/schema";
-
 /**
  * **What a diver came for**, in one optional tap on the booking form (ADR
  * 20260904-reef-all-the-way-down, D12/#1172, with D23/#1183 folded into the
@@ -17,27 +15,16 @@ import type { diveIntent } from "@/db/schema";
  * has lost nothing, and a diver who answers nothing is not a diver with a gap
  * in their record.
  */
-export type DiveIntent = (typeof diveIntent.enumValues)[number];
+export type DiveIntent = (typeof DIVE_INTENTS)[number];
 
 /**
  * The five answers, in the order they are offered and counted.
- *
- * A runtime tuple with a `satisfies`, the same guard shape as
- * `DIVE_RECENCY_BANDS`: adding a value to the pgEnum without adding it here is
- * a **compile error**, so the form can never quietly stop offering an answer
- * the column accepts.
  *
  * `easing_back` leads because it is the one answer the product acts on (D18's
  * offers hang off it), and the rest run from the most specific interest to the
  * least.
  */
-export const DIVE_INTENTS = [
-  "easing_back",
-  "small_life",
-  "a_wreck",
-  "skills",
-  "good_day",
-] as const satisfies readonly DiveIntent[];
+export const DIVE_INTENTS = ["easing_back", "small_life", "a_wreck", "skills", "good_day"] as const;
 
 /** One answer and how many divers on this departure gave it. Never a name. */
 export type DiveIntentCount = { intent: DiveIntent; count: number };

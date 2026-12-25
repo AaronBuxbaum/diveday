@@ -1,10 +1,5 @@
 "use server";
 
-/**
- * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
- * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
- * `terms-actions.ts` and `print-actions.ts`.
- */
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
@@ -31,6 +26,12 @@ import { parseWetsuitThicknessMm } from "@/lib/gear/gear";
 import { minorToMajor } from "@/lib/money/money";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { deleteStoredImage, storeArrivalImage } from "@/lib/platform/storage";
+/**
+ * The departure's Details form, and cancelling or reinstating it. The rest of the About and Details
+ * tab is split by what it changes: `series-actions.ts`, `conditions-actions.ts`, `crew-actions.ts`,
+ * `terms-actions.ts` and `print-actions.ts`.
+ */
+import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
@@ -76,7 +77,7 @@ const detailsSchema = z.object({
   plannedDives: z.coerce.number().int().min(1).max(MAX_COURSE_DIVES),
   // **The departure's own three** stay editable: "the boat that was going to run this is in for
   // service" is the commonest real edit, and `deleteTrip` refuses a departure carrying bookings.
-  diveMode: z.enum(["boat", "shore", "pool"]).optional(),
+  diveMode: z.enum(DIVE_MODES).optional(),
   boatId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),
   // The shop's own word for this kind of day (ADR 20260904-reef-all-the-way-down, decision 2).
   lensId: z.preprocess((value) => (value === "" ? undefined : value), z.uuid().optional()),

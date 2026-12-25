@@ -14,9 +14,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
 import { diveSiteLandmark } from "@/lib/sites/dive-site-landmark-shape";
 import { routePoint } from "@/lib/sites/dive-site-route-shape";
 import { diveSiteTemplateUndo } from "@/lib/sites/dive-site-template-sync";
+import { SITE_FIT_TONES } from "@/lib/sites/diver-planning";
+import { TIDE_PREFERENCES } from "@/lib/sites/tides";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { certificationLevel, diveSpecialty, peopleWithRemoved, shops } from "./core";
 import { jsonOf, textList } from "./json";
@@ -26,27 +29,18 @@ import { requirementColumns } from "./requirement";
  * The fit reading a briefing shows when the shop names one; `unknown` ("ask the crew") is a real
  * choice, not an absence.
  */
-export const diveSiteFitTone = pgEnum("dive_site_fit_tone", ["welcoming", "demanding", "unknown"]);
+export const diveSiteFitTone = pgEnum("dive_site_fit_tone", SITE_FIT_TONES);
 
 /**
  * When a site dives best; `any` is the default. Mirrors `TIDE_PREFERENCES` (`src/lib/sites/tides.ts`);
  * informs and gates nothing (ADR 20260907-noaa-tide-predictions).
  */
-export const diveSiteTidePreference = pgEnum("dive_site_tide_preference", [
-  "any",
-  "slack",
-  "flood",
-  "ebb",
-]);
+export const diveSiteTidePreference = pgEnum("dive_site_tide_preference", TIDE_PREFERENCES);
 
 /**
  * How demanding a site is, as a code so the briefing prints a translated label.
  */
-export const diveSiteDifficulty = pgEnum("dive_site_difficulty", [
-  "beginner",
-  "intermediate",
-  "advanced",
-]);
+export const diveSiteDifficulty = pgEnum("dive_site_difficulty", DIVE_SITE_DIFFICULTIES);
 
 /**
  * A reusable, evergreen briefing for one dive site; dated conditions stay on the trip.

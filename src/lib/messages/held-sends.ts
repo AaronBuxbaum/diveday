@@ -4,6 +4,7 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
+import { WAIVER_DELIVERY_CHANNELS } from "@/lib/waivers/delivery-channels";
 
 /**
  * A send you can take back (ADR 20260906-before-you-ask, decision 2): an eight-second hold held as a
@@ -34,7 +35,7 @@ const waiverSendPayload = z
     bookingIds: z.array(z.uuid()).max(200),
     personId: z.uuid().optional(),
     /** The channel the staffer tapped. `link` never holds — it is a copy, not a send. */
-    channel: z.enum(["email", "sms", "link"]),
+    channel: z.enum(WAIVER_DELIVERY_CHANNELS),
     surface: z.enum(WAIVER_SEND_SURFACES),
     tripId: z.uuid().optional(),
     /** The counter rental's ticket a `counter` send was made from, when there is one yet. */

@@ -3,6 +3,7 @@ import type { DiveSpecialty } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
+import { SITE_FIT_TONES } from "@/lib/sites/diver-planning";
 import {
   isMarineLifeSlug,
   MARINE_LIFE_CATALOG,
@@ -55,7 +56,7 @@ const diveSiteTemplateSnapshotShape = z.strictObject({
   expectedBottomTimeMinutes: z.number().nullable(),
   currentNote: z.string().nullable(),
   divePlan: z.string().nullable(),
-  fitTone: z.enum(["welcoming", "demanding", "unknown"]).nullable(),
+  fitTone: z.enum(SITE_FIT_TONES).nullable(),
   fitNote: z.string().nullable(),
   conservationNote: z.string().nullable(),
   fieldGuideTipsHeading: z.string().nullable(),

@@ -1,4 +1,3 @@
-import type { welcomeHello } from "@/db/schema";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -14,17 +13,10 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
  * Framework-free and code-only — the words are `src/i18n/welcome-cue-labels.ts`.
  */
 /** What a first-timer chose to add to the hello: a fixed choice, never free text. */
-export type WelcomeHello = (typeof welcomeHello.enumValues)[number];
+export type WelcomeHello = (typeof WELCOME_HELLOS)[number];
 
-/**
- * The choices in the order `/ready` offers them. A tuple with a `satisfies`,
- * like `DIVE_INTENTS`: a value here that the pgEnum lacks is a compile error.
- */
-export const WELCOME_HELLOS = [
-  "first_ocean_dive",
-  "celebrating",
-  "nervous",
-] as const satisfies readonly WelcomeHello[];
+/** The choices in the order `/ready` offers them. */
+export const WELCOME_HELLOS = ["first_ocean_dive", "celebrating", "nervous"] as const;
 
 export type WelcomeCue =
   /** `nonDiver`: a snorkeler's or a rider's first seat, which is not a "first dive". */
