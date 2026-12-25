@@ -20,6 +20,8 @@ import {
 import {
   listAfterDiveRollCallByTrip,
   listBoardedAtAnyCheckpointByTrip,
+  listDepartureBoardedByTrip,
+  listLatestRollCallsByCheckpoint,
   listStandingDepartureMarksByTrip,
   readAfterDiveRollCallByTrip,
 } from "./checkpoint-reads";
@@ -150,6 +152,48 @@ describe("who is on the boat at any checkpoint", () => {
   });
 });
 
+describe("who the crew counted at the dock", () => {
+  const read = async () => ({
+    boarded: await listDepartureBoardedByTrip(ctx.db, ctx.shop.id, ids()),
+    standing: Object.fromEntries(
+      (await listStandingDepartureMarksByTrip(ctx.db, ctx.shop.id, ids())).get(boat.tripId) ?? [],
+    ),
+  });
+
+  it("names no departure where nobody boarded", async () => {
+    await seat(boat.ben, { status: "not_boarded" });
+    expect(await read()).toEqual({
+      boarded: new Map(),
+      standing: { [boat.ben]: { status: "not_boarded", readinessStatus: null } },
+    });
+  });
+
+  it("leaves out whoever stayed ashore, and forgets a count that was undone", async () => {
+    await seat(boat.anna, { status: "boarded", readinessStatus: "ready" });
+    await seat(boat.ben, { status: "not_boarded" });
+    expect((await read()).boarded).toEqual(new Map([[boat.tripId, new Set([boat.anna])]]));
+    await seat(boat.ben, { status: "cleared" });
+    expect((await read()).standing).toEqual({
+      [boat.anna]: { status: "boarded", readinessStatus: "ready" },
+    });
+  });
+});
+
+describe("the manifest's own rows", () => {
+  it("say a diver not back yesterday came over, and nothing of today's marks", async () => {
+    await makeTwoDays();
+    const lost = { status: "not_boarded", checkpoint: "after_dive_1" } as const;
+    await seat(boat.anna, { ...lost, meetingDay: 0 });
+    await seat(boat.ben, { ...lost, meetingDay: 1 });
+    const rows = (
+      await listLatestRollCallsByCheckpoint(ctx.db, ctx.shop.id, boat.tripId, ["after_dive_1"])
+    )[0];
+    expect(rows?.get(boat.anna)).toMatchObject({ state: "not_boarded", fromEarlierDay: true });
+    expect(rows?.get(boat.ben)).toMatchObject({ state: "not_boarded" });
+    expect(rows?.get(boat.ben)).not.toHaveProperty("fromEarlierDay");
+  });
+});
+
 describe("what the crew said after the dives", () => {
   const read = async () => {
     const all = await readAfterDiveRollCallByTrip(ctx.db, ctx.shop.id, ids());
@@ -191,6 +235,13 @@ describe("what the crew said after the dives", () => {
     expect(said.afterDive).toEqual({ [boat.anna]: "boarded", [boat.ben]: "boarded" });
     expect(said.at(lost)).toEqual({ [boat.anna]: "not_boarded", [boat.ben]: "not_boarded" });
   });
+});
+
+it("asks for a recount of only the divers counted before the meeting place or time changed", async () => {
+  await seat(boat.anna, { status: "boarded", source: "offline", offlineMeetingGeneration: 41 });
+  await seat(boat.ben, { status: "boarded" });
+  const { uncertain } = await readAfterDiveRollCallByTrip(ctx.db, ctx.shop.id, ids());
+  expect(uncertain).toEqual(new Map([[boat.tripId, new Set([boat.anna])]]));
 });
 
 describe("divers counted aboard while blocked", () => {

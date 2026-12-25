@@ -72,6 +72,6 @@ describe("offline roll call from a tablet whose clock runs fast", () => {
     const manifest = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
     expect(
       manifest?.divers.find((entry) => entry.bookingId === booking.booking.id)?.rollCall,
-    ).toMatchObject({ state: "not_boarded" });
+    ).toMatchObject({ state: "not_boarded", occurredAt: new Date(now) });
   });
 });

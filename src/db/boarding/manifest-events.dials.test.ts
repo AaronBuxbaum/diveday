@@ -62,6 +62,13 @@ describe("subscribeManifestEvents", () => {
     expect(dialed[0]).toContain("pooled.example");
   });
 
+  it("dials once for every viewer it serves", () => {
+    vi.stubEnv("DATABASE_URL", "postgres://pooled.example/app");
+    subscribeManifestEvents("shop-a", "trip-1", () => {});
+    subscribeManifestEvents("shop-a", "trip-2", () => {});
+    expect(dialed).toHaveLength(1);
+  });
+
   it("prefers the direct connection when one is named", () => {
     vi.stubEnv("DATABASE_URL", "postgres://pooled.example/app");
     vi.stubEnv("DATABASE_URL_UNPOOLED", "postgres://direct.example/app");

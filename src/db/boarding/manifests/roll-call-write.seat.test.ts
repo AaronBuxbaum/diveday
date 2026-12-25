@@ -120,6 +120,20 @@ describe("a live review confirmation", () => {
     expect(await marks()).toEqual([]);
   });
 
+  it("is refused with only part of its original proof, whichever part that is", async () => {
+    const confirm = await confirmation();
+    for (const part of [
+      "reviewOriginalWitness",
+      "reviewOriginalSnapshotId",
+      "reviewOriginalMeetingDay",
+    ] as const) {
+      expect(
+        await seatMark({ clientEventId: crypto.randomUUID(), [part]: confirm[part] }),
+      ).toStrictEqual(refused);
+    }
+    expect(await marks()).toEqual([]);
+  });
+
   it("is refused where this shop's devices carry no proofs", async () => {
     const confirm = await confirmation();
     witnesses(false);
@@ -179,6 +193,18 @@ describe("a physical-only observation", () => {
     });
   });
 
+  it("is only for counting aboard at the dock", async () => {
+    for (const elsewhere of [
+      { status: "not_boarded" as const },
+      { checkpoint: "after_dive_1" as const },
+    ])
+      expect(await seatMark({ physicalPresenceOnly: true, ...elsewhere })).toStrictEqual({
+        ok: false,
+        reason: "booking_unavailable",
+      });
+    expect(await marks()).toEqual([]);
+  });
+
   it("is refused for a seat the desk released", async () => {
     await setSeat({ status: "no_show" });
     expect(await seatMark({ physicalPresenceOnly: true })).toStrictEqual({
@@ -229,6 +255,19 @@ describe("a seat the desk turned away", () => {
     expect(await seatMark()).toStrictEqual({ ok: false, reason: "boat_full" });
     expect(await marks()).toEqual([]);
   });
+});
+
+it("boards a diver whose seat still stands on a boat since made too small", async () => {
+  const other = await createBooking(ctx.db, {
+    actor: "staff",
+    shopId: boat.shopId,
+    tripId: boat.tripId,
+    fullName: "Walk In",
+    email: "walk.in@example.com",
+  });
+  expect(other).toMatchObject({ ok: true });
+  await setTrip(ctx.db, { capacity: 1 });
+  expect(await seatMark()).toMatchObject({ ok: true });
 });
 
 describe("the cards a boarding keeps", () => {
