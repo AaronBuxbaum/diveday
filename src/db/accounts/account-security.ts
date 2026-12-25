@@ -16,6 +16,7 @@ import {
   matchTotpStep,
   recoveryCodeHashes,
 } from "@/lib/accounts/totp";
+import { firstRow } from "@/lib/platform/must-exist";
 import {
   openingKeys,
   openSecretWithKeyring,
@@ -75,9 +76,8 @@ type RecoveryCodeRefreshResult =
 
 /**
  * Replace the recovery codes for an enabled account after a fresh second
- * factor. The account row lock serializes rotation with disable; the
- * recovery-hash compare-and-swap also prevents two concurrent refreshes from
- * returning different valid code sets to the same account.
+ * factor. The account row lock serializes rotation with disable and with
+ * another rotation, so the set handed back last is the only one that works.
  */
 export async function refreshAccountRecoveryCodes(
   db: AppDb,
@@ -94,30 +94,15 @@ export async function refreshAccountRecoveryCodes(
       .where(eq(userAccounts.id, userAccountId))
       .for("update");
 
-    const current = await getAccountSecurity(tx, userAccountId);
-    if (!current?.totpEnabledAt || !current.totpSecretSealed) {
-      return { ok: false, reason: "invalid" };
-    }
-    if (!(await verifyAccountSecondFactor(tx, userAccountId, code, { consumeTotpStep: false }))) {
-      return { ok: false, reason: "invalid" };
-    }
-
-    // Recovery-code verification spends one code in this transaction.
-    // Snapshot the resulting hash list, then replace only if that exact state
-    // is still current.
-    const verified = await getAccountSecurity(tx, userAccountId);
-    if (
-      !verified?.totpEnabledAt ||
-      !verified.totpSecretSealed ||
-      verified.totpEnabledAt.getTime() !== current.totpEnabledAt.getTime() ||
-      verified.totpSecretSealed !== current.totpSecretSealed
-    ) {
-      return { ok: false, reason: "unavailable" };
-    }
+    const proven = await verifyAccountSecondFactor(tx, userAccountId, code, {
+      consumeTotpStep: false,
+      requireEnabled: true,
+    });
+    if (!proven) return { ok: false, reason: "invalid" };
 
     const codes = generateRecoveryCodes();
     const keyId = secretKeyFingerprint(sealingKey(key.key));
-    const [row] = await tx
+    const rotated = await tx
       .update(accountSecurity)
       .set({
         recoveryCodeHashes: recoveryCodeHashes(codes, sealingKey(key.key), userAccountId),
@@ -127,14 +112,13 @@ export async function refreshAccountRecoveryCodes(
       .where(
         and(
           eq(accountSecurity.userAccountId, userAccountId),
-          eq(accountSecurity.totpEnabledAt, verified.totpEnabledAt),
-          eq(accountSecurity.totpSecretSealed, verified.totpSecretSealed),
-          sql`${accountSecurity.recoveryCodeHashes} = ${JSON.stringify(verified.recoveryCodeHashes)}::jsonb`,
+          isNotNull(accountSecurity.totpEnabledAt),
         ),
       )
       .returning({ userAccountId: accountSecurity.userAccountId });
 
-    return row ? { ok: true, codes } : { ok: false, reason: "unavailable" };
+    firstRow(rotated, "the two-factor row this rotation holds");
+    return { ok: true, codes };
   });
 }
 
@@ -410,7 +394,7 @@ export async function grantStepUp(
     )
     .limit(1);
   if (!session) return null;
-  const [row] = await db
+  const granted = await db
     .insert(accountStepUps)
     .values({
       ...input,
@@ -420,7 +404,7 @@ export async function grantStepUp(
       ),
     })
     .returning();
-  return row ?? null;
+  return firstRow(granted, "the grant just written");
 }
 
 export async function hasStepUp(

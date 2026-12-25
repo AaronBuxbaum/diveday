@@ -8,14 +8,8 @@ import type {
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ChoiceRow, FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AgencyListedKind } from "@/lib/certifications/agency-check";
-import type { AgencyCheckCopy } from "./agency-check-copy";
-
-/** The words the offer renders, from one agency's copy. */
-export type AgencyListedOfferCopy = Pick<
-  AgencyCheckCopy,
-  "listedAdd" | "listedAdding" | "listedAdded" | "listedFailed"
->;
 
 /**
  * What a panel posts: `addAgencyListedCardsAction`, given the card the check matched, the page's
@@ -40,13 +34,11 @@ export function agencyListedForm(
 export function AgencyListedOffer({
   lead,
   offers,
-  copy,
   add,
 }: {
   /** "PADI also shows these certifications. Add them? …", already filled in; on Today, with a link. */
   lead: ReactNode;
   offers: readonly AgencyCheckOffer[];
-  copy: AgencyListedOfferCopy;
   add: (kinds: AgencyListedKind[]) => Promise<AgencyListedAddResult>;
 }) {
   const [ticked, setTicked] = useState<ReadonlySet<AgencyListedKind>>(
@@ -54,11 +46,14 @@ export function AgencyListedOffer({
   );
   const [phase, setPhase] = useState<"open" | "adding" | "added" | "failed">("open");
   const leadId = useId();
+  const t = useStaffTranslations();
 
   if (phase === "added") {
     return (
       <div className="mt-2 text-sm">
-        <FormStatus tone="success">{copy.listedAdded}</FormStatus>
+        <FormStatus tone="success">
+          {t("divers.certifications.agencyCheck.listed.added")}
+        </FormStatus>
       </div>
     );
   }
@@ -111,11 +106,15 @@ export function AgencyListedOffer({
         aria-busy={phase === "adding"}
         className={buttonClass({ variant: "secondary", size: "sm" })}
       >
-        {phase === "adding" ? copy.listedAdding : copy.listedAdd}
+        {phase === "adding"
+          ? t("words.busy.adding")
+          : t("divers.certifications.agencyCheck.listed.add")}
       </button>
       {phase === "failed" ? (
         <div className="mt-1">
-          <FormStatus tone="danger">{copy.listedFailed}</FormStatus>
+          <FormStatus tone="danger">
+            {t("divers.certifications.agencyCheck.listed.failed")}
+          </FormStatus>
         </div>
       ) : null}
     </fieldset>
