@@ -254,7 +254,6 @@ export async function enqueueCheckoutRefundEvent(
   checkout: { id: string; shopId: string; refundedCents: number },
   refundCents: number,
 ): Promise<void> {
-  if (refundCents <= 0) return;
   await enqueueCheckoutIntegrationEvent(tx, {
     shopId: checkout.shopId,
     checkoutId: checkout.id,

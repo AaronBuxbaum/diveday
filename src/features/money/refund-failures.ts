@@ -242,7 +242,7 @@ async function restoreRefundedSeat(
       ),
     )
     .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
-  if (!before || !isCapturedPaymentStatus(before.status)) return null;
+  if (!isCapturedPaymentStatus(before?.status)) return null;
   await setSeatSource(tx, {
     source: { from: { checkoutId: checkout.id }, tookBack: reversedCents },
     shopId: checkout.shopId,

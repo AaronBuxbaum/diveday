@@ -145,7 +145,7 @@ export async function queueBookingRefundOnShopCancellation(
     const payment = await getBookingPayment(tx, input.shopId, input.bookingId);
     if (payment?.status === "refunded") return { status: "already_refunded" };
     if (isCapturedPaymentStatus(payment?.status)) {
-      return { status: payment?.provider === "dive_package" ? "dive_returned" : "queued" };
+      return { status: payment.provider === "dive_package" ? "dive_returned" : "queued" };
     }
     return { status: (await spentPackageDive(tx, input)) ? "dive_returned" : "unpaid" };
   });

@@ -33,7 +33,7 @@ import {
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
-import { firstRow } from "@/lib/platform/must-exist";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { parkStripeReversal } from "./cancellation";
 import { enqueueCheckoutRefundEvent } from "./refund-claim";
@@ -213,7 +213,7 @@ async function countPaidAfterCloseRefund(
       await tx.select().from(fareCheckouts).where(eq(fareCheckouts.id, checkoutId)).for("update"),
       "the checkout paid after it closed",
     );
-    if (current.paidAfterCloseCents === null) return { status: "not_found" };
+    const capturedCents = mustExist(current.paidAfterCloseCents, "what it captured after closing");
     const [ownInFlight] = await tx
       .select({ id: paymentOperationIntents.id })
       .from(paymentOperationIntents)
@@ -233,7 +233,7 @@ async function countPaidAfterCloseRefund(
     if (ownInFlight) return { status: "deferred" };
     const reversedTotal = Math.min(
       await refundedTotalNetOfLaterFailures(tx, { checkoutId: current.id }, input),
-      current.paidAfterCloseCents,
+      capturedCents,
     );
     if (reversedTotal <= current.refundedCents) return { status: "already_recorded" };
     await tx
