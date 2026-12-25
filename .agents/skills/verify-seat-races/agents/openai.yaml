@@ -1,0 +1,3 @@
+interface:
+  display_name: "verify-seat-races"
+  short_description: "Check every order seat sales and offline roll calls can meet in"
