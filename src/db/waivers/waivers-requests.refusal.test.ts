@@ -13,6 +13,7 @@ import {
 import { completeWaiver } from "./waivers-completion";
 import { recordMedicalEvaluation } from "./waivers-medical";
 import { issueWaiverRequest, refusalHoldsSend } from "./waivers-requests";
+import { recordWaiverTemplate } from "./waivers-templates";
 
 const fileCtx = fileScopedShopContext();
 const waiverContext = waiverContextFor(fileCtx);
@@ -240,6 +241,13 @@ describe("refusalHoldsSend", () => {
     });
     expect(signed).toMatchObject({ ok: true });
     expect(await held()).toBe(false);
+
+    await recordWaiverTemplate(ctx.db, {
+      shopId: ctx.shop.id,
+      title: ctx.template.title,
+      body: "New terms the diver has not signed, long enough to be a release.",
+    });
+    expect(await held()).toBe(true);
   });
 });
 

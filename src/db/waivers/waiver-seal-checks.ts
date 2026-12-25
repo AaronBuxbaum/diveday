@@ -21,11 +21,10 @@ import {
   sealWaiverRecord,
 } from "@/db/waivers/waiver-records";
 import { log } from "@/lib/platform/log";
-import { mustExist } from "@/lib/platform/must-exist";
 import {
   computeWaiverIntegrityHash,
   isWaiverIntegrityVersion,
-  waiverIntegrityVerdict,
+  verifyWaiverIntegrity,
 } from "@/lib/waivers/waiver-integrity";
 import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
 import { acknowledgedWaiverSeals } from "./waiver-seal-acknowledgements";
@@ -158,9 +157,11 @@ export async function recheckWaiverSeals(
       const verdicts = rows.map((row) => {
         const { integrityHash, integrityVersion } = row.record;
         const sealed = Boolean(integrityHash && integrityVersion);
-        let verdict = sealed
-          ? waiverIntegrityVerdict(row.record, options.now)
-          : { integrityValid: false, integrityCheckedAt: options.now };
+        const verdictOn = (record: typeof row.record) => ({
+          integrityValid: verifyWaiverIntegrity(record) === "valid",
+          integrityCheckedAt: options.now,
+        });
+        let verdict = verdictOn(row.record);
         let resealed = false;
         if (
           !verdict.integrityValid &&
@@ -171,13 +172,10 @@ export async function recheckWaiverSeals(
             ...row.record,
             integrityHash: computeWaiverIntegrityHash(row.record, integrityVersion),
           };
-          verdict = waiverIntegrityVerdict(again, options.now);
+          verdict = verdictOn(again);
           row.record = again;
           resealed = true;
         }
-        // A sealed row always verifies to a verdict; one that somehow read
-        // otherwise stops the pass rather than being selected again forever.
-        mustExist(verdict.integrityValid, "a verdict on a sealed release");
         return { row, sealed, verdict, resealed };
       });
       // Read in the batch's transaction, after the rows are locked, so the

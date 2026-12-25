@@ -232,6 +232,12 @@ describe("shopQuestionsEqual", () => {
     expect(shopQuestionsEqual(base, [dives, heard, { ...insured, required: false }])).toBe(false);
     expect(shopQuestionsEqual(base, [dives, heard])).toBe(false);
   });
+
+  it("compares options only on a choice, where a diver sees them", () => {
+    const stray = { ...dives, options: ["left over"] };
+    expect(shopQuestionsEqual([dives], [stray])).toBe(true);
+    expect(questionsNotAskedBy([dives], [stray])).toEqual([]);
+  });
 });
 
 /**
