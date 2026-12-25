@@ -6,9 +6,7 @@ paths:
 
 # Rules for `src/lib/` and `src/features/`
 
-Framework-free domain logic and the feature modules. `node scripts/rule-tables.mjs domain` prints what a machine holds; the
-reasoning no refusal message carries is in
-[docs/agents/repo-checks/rules-domain.md](../../docs/agents/repo-checks/rules-domain.md).
+Framework-free domain logic and the feature modules. `node scripts/rule-tables.mjs domain` prints what a machine holds.
 
 - **Before you change an area, read the Invariants in its README**, `src/features/<area>/README.md`:
   they bind `src/lib/<area>/` and `src/db/<area>/` too. A changed invariant is edited there, in the

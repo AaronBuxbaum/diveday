@@ -6,8 +6,7 @@ paths:
 
 # Rules for `src/app/` and `src/components/`
 
-`node scripts/rule-tables.mjs surfaces` prints what a machine holds; the reasoning and ADRs no refusal message carries are in
-[docs/agents/repo-checks/rules-surfaces.md](../../docs/agents/repo-checks/rules-surfaces.md).
+`node scripts/rule-tables.mjs surfaces` prints what a machine holds.
 
 ## Where things are
 
@@ -20,11 +19,10 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`):
   Biome rule `staffDestination`.
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
-  first; no structured data or telemetry carrying the token.
+  first; no structured data or telemetry carrying the token, and no structured data in an embed frame.
 - **A staff page is a declaration**, `export default staffPage(Body, { allow, refusal, uuids })`,
   its body in `./page-body.tsx` (`check:page-length`); `requireShopSurface` throws every refusal.
-- **A retired staff URL is deleted, not redirected** (H-20260815-no-legacy); the full rule is in
-  [repo checks](../../docs/agents/repo-checks/rules-db.md#there-is-no-legacy-delete-it).
+- **A retired staff URL is deleted, not redirected** (H-20260815-no-legacy).
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
   when shared; inline is the exception and names why (ADR 20260803-invoicing-role-gate). A staff
   mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), and every export
@@ -38,7 +36,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **A departure is five phases plus Edit trip** (ADR 20261117-trip-page-clock): Filling, Getting
   ready, Check-in, On the water and Wrapped up (`?phase=`, `src/lib/trips/trip-clock.ts`), each a panel in
   `trips/[id]/_components/phases/`, and Edit trip (`?view=edit`). Roll call records one named person
-  per action (ADR 20261114-trip-folio-and-individual-deck); add ordinary work to its phase.
+  per action (ADR 20261114-trip-folio-and-individual-deck); add ordinary work to its phase. The strip never says
+  where people are: that comes only from recorded roll-call evidence.
 - **The shop home** is `_components/today/DaySpine.tsx`: departures, then one "Needs you" list.
 - **Back-office queues** sit with their object and render nothing when empty, never on Reports.
 - **A date request is never the wait list.**
@@ -64,7 +63,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   field's own validation hint stays beside its control (`Field`'s `error`).
 - **A text field says which it is**: native `required` (draws `*`) or `hint="(optional)"`, never
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
-- **A form's outcome** (`FormStatus`) is routed by
+- **A form's outcome** (`FormStatus`) sits beside its form, never in a page banner, routed by
   `noticeForForm`, brought on screen by `StatusInView`.
 - **Copy comes from a message bundle, in every locale at once**: `pnpm check:repo copy`,
   `pnpm check:repo locale`; a diver Client Component needs `DiverIntlProvider` above it

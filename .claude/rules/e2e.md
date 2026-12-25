@@ -8,8 +8,7 @@ paths:
 # Rules for `e2e/`
 
 The **e2e-and-visual** and **visual-triage** skills are the procedures; the **debug** skill covers a
-red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds; the reasoning and the incidents are in
-[docs/agents/repo-checks/rules-e2e.md](../../docs/agents/repo-checks/rules-e2e.md).
+red run. `node scripts/rule-tables.mjs e2e` prints what a machine holds.
 
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
   `pnpm e2e:build`; `scripts/guard-bash.mjs` refuses the bare form.
