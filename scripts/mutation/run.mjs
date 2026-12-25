@@ -148,7 +148,9 @@ export function planTargets(root, { mode, base, files }) {
   // in scope (a split's old file) still excuses its copy. A renamed file brings its old path from
   // wherever it was, so git diffs it against that path and a move breaks only its edited lines.
   const sources = gitChangedFiles(root, base)
-    .filter(({ path: file }) => /^src\/(?:lib|db|features)\//.test(file))
+    .filter(
+      ({ path: file }) => /^src\/(?:lib|db|features)\//.test(file) || classifyScope(file) !== null,
+    )
     .flatMap(({ path: file, from }) => (from ? [from, file] : [file]));
   const changed = changedLines(gitDiff(root, base, sources));
   return [...changed.entries()]
