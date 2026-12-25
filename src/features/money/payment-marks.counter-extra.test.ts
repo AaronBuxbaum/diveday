@@ -11,7 +11,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
 import { connectStripe } from "@/test/shop-facts/take-payments";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { markPartyPaid, previewPartyPayment } from "./payment-marks";
+import { markPartyPaid, paymentMarkFactsForTrip, previewPartyPayment } from "./payment-marks";
 
 const ctx = fileScopedShopContext();
 const FARE = 12_000;
@@ -69,6 +69,10 @@ it("still takes a party's payment when one of them already paid cash for a renta
     { shopId: shop.id, orderId: rental.order.id, actorPersonId: owner, collection: "cash" },
     fakeInvoicing(),
   );
+  expect((await paymentMarkFactsForTrip(db, shop.id, trip.id)).get(lead.bookingId)).toMatchObject({
+    onlineHeldCents: 0,
+    handHeldCents: 0,
+  });
   const preview = await previewPartyPayment(db, {
     shopId: shop.id,
     tripId: trip.id,

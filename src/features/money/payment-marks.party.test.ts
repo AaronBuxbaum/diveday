@@ -153,6 +153,9 @@ describe("markPartyPaid", () => {
       provider: "stripe",
       providerRef: "cs_party_mixed",
     });
+    const online = async () =>
+      (await paymentMarkFactsForTrip(db, shop.id, base.tripId)).get(seat)?.onlineHeldCents;
+    expect(await online()).toBe(2_000);
     expect(
       (
         await markPartyPaid(db, {
@@ -168,6 +171,7 @@ describe("markPartyPaid", () => {
       amountCents: FARE,
       handHeldCents: FARE - 2_000,
     });
+    expect(await online()).toBe(2_000);
     expect(await held(leadId)).toEqual({ status: "paid", amountCents: FARE });
   });
 

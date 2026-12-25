@@ -45,7 +45,6 @@ export type PaymentMarkFacts = {
   paymentCurrency?: string | null;
   onlineHeldCents?: number | null;
   handHeldCents?: number;
-  alsoByHand?: boolean;
   /** What the seat still owes, or null when it owes nothing or names no price. */
   balanceOwedCents: number | null;
   depositUnrecorded: boolean;
@@ -126,7 +125,6 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
     paymentEntryId: row.paymentEntryId ?? null,
     paymentCurrency: row.paymentCurrency,
     handHeldCents: centsOrZero(row.paymentHandHeldCents),
-    alsoByHand: row.paymentAlsoByHand === true,
     onlineHeldCents:
       row.paymentAlsoByHand || row.paymentProvider === "stripe"
         ? centsOrZero(row.paymentAmountCents) - centsOrZero(row.paymentHandHeldCents)

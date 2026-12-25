@@ -19,7 +19,7 @@ import { openMoneyWorld } from "@/test/seat-money-world";
 import { setBookingPayment } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
-import { getBookingPayment, listBookingPaymentEvents } from "./payments";
+import { getBookingPayment, listBookingPaymentEvents, setSeatSource } from "./payments";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
@@ -294,6 +294,29 @@ describe("refundBookingOnShopCancellation", () => {
     );
     expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
     expect((await getBookingPayment(db, shop.id, bookingId))?.status).toBe("paid");
+  });
+
+  it("hands a card payment topped up in cash to staff and never asks Stripe for it", async () => {
+    const { db, shop, bookingId } = await paidBookingContext(48);
+    const byCard = await getBookingPayment(db, shop.id, bookingId);
+    await setSeatSource(db, {
+      source: { from: "hand", holds: 2_000 },
+      shopId: shop.id,
+      bookingId,
+      status: "paid",
+      currency: "usd",
+      method: "cash",
+      provider: byCard?.provider,
+      providerRef: byCard?.providerRef,
+    });
+    const calls: RefundCall[] = [];
+    const outcome = await refundBookingOnShopCancellation(
+      db,
+      { shopId: shop.id, bookingId },
+      fakeCheckout({ status: "refunded" }, calls),
+    );
+    expect(outcome).toEqual({ status: "manual", reason: "not_stripe" });
+    expect(calls).toEqual([]);
   });
 
   it("leaves the payment paid when Stripe refuses, so staff see it as owed", async () => {

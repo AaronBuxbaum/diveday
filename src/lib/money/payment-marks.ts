@@ -2,6 +2,7 @@ import type { OrderCollection } from "@/db/schema";
 import { readTypedMoney } from "@/lib/people/forgiving-fields";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { uuidParam } from "@/lib/platform/uuid";
+import { centsOrZero } from "./cents";
 import { majorToMinor } from "./money";
 
 /**
@@ -317,7 +318,7 @@ export function handMoneyAfterMark(
   const kept = previous && addsToHeldMoney(previous) ? previous : null;
   if (reading.kind === "money")
     return {
-      holds: (kept?.handHeldCents ?? 0) + reading.amountCents,
+      holds: centsOrZero(kept?.handHeldCents) + reading.amountCents,
       method: reading.method,
     };
   if (reading.kind === "no_money" && kept)

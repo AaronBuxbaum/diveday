@@ -58,8 +58,7 @@ export async function currentTripCreditCoverage(db: DbExecutor, shopId: string, 
     payment?.provider !== "trip_credit" ||
     payment.status !== "paid" ||
     !payment.providerRef ||
-    !isUuid(payment.providerRef) ||
-    payment.amountCents !== 0
+    !isUuid(payment.providerRef)
   )
     return null;
   const restored = alias(tripCreditEntries, "current_credit_restore");
