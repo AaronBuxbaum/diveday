@@ -68,7 +68,6 @@ export function useSendTurns(card: SyncCard): () => Promise<void> {
   const inFlight = useRef<Promise<void> | null>(null);
   const queued = useRef(false);
   return useCallback(async () => {
-    if (!navigator.onLine) return;
     if (inFlight.current) {
       queued.current = true;
       return inFlight.current;

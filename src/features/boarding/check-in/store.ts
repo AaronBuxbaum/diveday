@@ -329,8 +329,8 @@ function queuedTapRefusal(
 }
 
 function queuedTapEvidence(source: "live" | "offline", input: ArrivalOfflineInput) {
-  if (source === "live") return {};
-  const { clientEventId, offlineSnapshotSavedAt } = input;
+  const { clientEventId, offlineSnapshotSavedAt }: ArrivalOfflineInput =
+    source === "live" ? {} : input;
   return { clientEventId, offlineSnapshotSavedAt };
 }
 

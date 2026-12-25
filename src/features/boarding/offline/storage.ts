@@ -291,7 +291,9 @@ async function noteDiscardedRecord(
   envelope: { snapshot: Pick<OfflineManifestPayload, "shop" | "manifests"> },
   pendingEvents: number,
 ): Promise<void> {
-  const { trip } = envelope.snapshot.manifests[0];
+  const {
+    manifests: [{ trip }],
+  } = envelope.snapshot;
   try {
     await withNoticeLock(async () => {
       const existing = await readNotices();

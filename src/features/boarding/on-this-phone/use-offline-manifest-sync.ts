@@ -40,7 +40,7 @@ function noteReload(
     const caughtUp = t("trips.offlineManifestManager.reconcileCaughtUp");
     setMessage((current) => (current === caughtUp ? "" : current));
   }
-  if (envelope && navigator.onLine && (externalSync || (before > 0 && pending === 0))) refresh();
+  if (envelope && navigator.onLine && (externalSync || before > pending)) refresh();
 }
 
 function useSyncCard(payload: OfflineManifestPayload, t: StaffTranslator) {

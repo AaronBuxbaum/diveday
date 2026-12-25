@@ -345,13 +345,11 @@ export async function listRollCallGaps(
 }
 
 function latestEventAt(standings: readonly GapStanding[], day: number, checkpoint: string) {
-  let latest: Date | null = null;
-  for (const standing of standings) {
-    for (const mark of standing.get(day)?.values() ?? []) {
-      if (mark.checkpoint !== checkpoint || mark.status === "cleared") continue;
-      if (!latest || mark.occurredAt > latest) latest = mark.occurredAt;
-    }
-  }
+  const [latest = null] = standings
+    .flatMap((standing) => [...(standing.get(day)?.values() ?? [])])
+    .filter((mark) => mark.checkpoint === checkpoint && mark.status !== "cleared")
+    .map((mark) => mark.occurredAt)
+    .sort((one, other) => other.getTime() - one.getTime());
   return latest;
 }
 
@@ -620,11 +618,10 @@ function dayGaps(input: {
   ): OpenRollCall | undefined => {
     // A stated missing person outranks every other gap, so they are searched for across all dives first.
     const missing = count.dives.find((tally) => tally.notBackAboard > 0);
-    const at =
-      missing ??
-      count.dives.find(
-        (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
-      );
+    const open = count.dives.find(
+      (tally) => tally.unaccounted > 0 && (home || tally.recorded) && !input.notMade(tally.dive),
+    );
+    const at = missing ? missing : open;
     if (!at) return undefined;
     const notCountedAfterDive = new Map<string, number>();
     for (const [subject, dives] of count.awaitingAt) {
