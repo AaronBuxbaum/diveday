@@ -99,6 +99,24 @@ describe("effective roll-call evidence", () => {
     });
   });
 
+  it("keeps a dated undo, and a mark whose day is unknown, off every other day's count", () => {
+    const seat = { subject: "seat-1", checkpoint: "after_dive_1" };
+    const projections = projectEffectiveRollCalls(
+      [
+        { ...seat, id: "dayless-aboard", day: -1, status: "boarded" as const },
+        { ...seat, id: "first-day-missing", day: 0, status: "not_boarded" as const },
+        { ...seat, id: "second-day-undo", day: 1, status: "cleared" as const },
+        { ...seat, id: "first-day-undo", day: 0, status: "cleared" as const },
+        { ...seat, id: "second-day-missing", day: 1, status: "not_boarded" as const },
+      ],
+      () => true,
+    );
+    const frontier = (day: number) =>
+      projections.get(effectiveRollCallKey("seat-1", "after_dive_1", day))?.frontier;
+    expect(frontier(0)).toEqual(["first-day-missing", "first-day-undo"]);
+    expect(frontier(1)).toEqual(["second-day-missing", "second-day-undo"]);
+  });
+
   it("preserves the existing day fold when every statement is eligible", () => {
     const rows = [
       {
