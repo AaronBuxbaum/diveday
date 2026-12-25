@@ -1,7 +1,6 @@
 import { BoatSafetyNotices } from "@/components/BoatSafetyNotices";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import type { requireShopSurface } from "@/features/accounts/session";
-import { OfflineManifestManager } from "@/features/boarding/manifest-deck";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { CatchUpStrip } from "./CatchUpStrip";
@@ -10,9 +9,10 @@ import { DockDesk } from "./DockDesk";
 import type { deckCountView } from "./deck-count-view";
 import { ManifestDeviceSettings } from "./ManifestDeviceSettings";
 import { ManifestMilestones } from "./ManifestMilestones";
-import { catchUpStripView, offlineManifestManagerCopy } from "./manifest-copy";
+import { catchUpStripView } from "./manifest-copy";
 import type { manifestSpecies } from "./manifest-species";
-import type { readManifestView } from "./manifest-view";
+import type { ReadyManifestView } from "./manifest-view";
+import { OnThisPhoneCard } from "./OnThisPhoneCard";
 import { PreDepartureCheckList } from "./PreDepartureCheckList";
 import { SeenGroup } from "./SeenGroup";
 import { StageStrip } from "./StageStrip";
@@ -20,53 +20,67 @@ import { seenGroupView } from "./seen-group-view";
 import { TripPlanSection } from "./TripPlanSection";
 import { tripPlanRows } from "./trip-plan-rows";
 
-type ManifestView = Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
-
-/**
- * **Everything one tap behind the names**: where the boat is, what the desk did since, the boat's
- * notices and checks, the count on deck and the phone's own copy. None of it holds up a roll call.
- */
 export function DeckDetails({
   view,
   shop,
-  deckCount,
-  species,
   payload,
+  species,
+  deckCount,
   locale,
   t,
 }: {
-  view: ManifestView;
+  view: ReadyManifestView;
   shop: Awaited<ReturnType<typeof requireShopSurface>>["shop"];
-  deckCount: ReturnType<typeof deckCountView>;
-  species: ReturnType<typeof manifestSpecies>;
   payload: OfflineManifestPayload;
+  species: ReturnType<typeof manifestSpecies>;
+  deckCount: ReturnType<typeof deckCountView>;
   locale: string;
   t: StaffTranslator;
 }) {
-  const { checkpoint, isDeparture, manifest, actions } = view;
-  const tripId = view.departureManifest.trip.id;
-  const catchUpStrip = catchUpStripView(view.catchUp, locale, shop.timezone, t);
+  const {
+    plannedDives,
+    catchUp,
+    meetingPoint,
+    siteHistory,
+    cancelled,
+    departureManifest,
+    boatSafety,
+    checkpoint,
+    isDeparture,
+    manifest,
+    actionContext,
+    actions,
+    emergencyCopy,
+    emergencyReference,
+    checklistProps,
+    stage,
+    dockDesk,
+  } = view;
+  const { tripId } = actionContext;
+  const { completeness } = manifest;
   const seen = seenGroupView({
-    ...{ checkpoint, ...species },
-    actionContext: view.actionContext,
-    departureStartsAt: view.departureManifest.trip.startsAt,
+    checkpoint,
+    actionContext,
+    departureStartsAt: departureManifest.trip.startsAt,
     executedDives: view.executedDives,
-    plannedDives: view.plannedDives,
+    plannedDives,
     loggedSightings: view.loggedSightings,
     shopPickedSpecies: view.shopPickedSpecies,
+    ...species,
     sightingsOn: shop.sightingsEnabled,
   });
+  const catchUpStrip = catchUpStripView(catchUp, locale, shop.timezone, t);
   return (
     <>
-      <StageStrip action={actions.setTripStage} {...view.stage} />
+      <StageStrip action={actions.setTripStage} {...stage} />
       {catchUpStrip ? (
         <CatchUpStrip {...catchUpStrip} dismissAction={actions.markTripCaughtUp} />
       ) : null}
-      {view.boatSafety ? <BoatSafetyNotices {...view.boatSafety} /> : null}
-      {isDeparture ? null : <PreDepartureCheckList {...view.checklistProps} />}
+      {boatSafety ? <BoatSafetyNotices {...boatSafety} /> : null}
+      {isDeparture ? null : <PreDepartureCheckList {...checklistProps} />}
       {/* Informs, never gates. A cancelled departure's
-          roll call takes no writes, and neither does its count. */}
-      {view.cancelled === "closed" ? null : (
+                    roll call takes no writes, and neither does its count. */}
+      {cancelled === "closed" ? null : (
         <DeckCountPanel
           action={actions.recordDeckCount}
           counted={deckCount.counted}
@@ -74,34 +88,25 @@ export function DeckDetails({
           t={t}
         />
       )}
-      <DockDesk {...view.dockDesk} />
+      <DockDesk {...dockDesk} />
       {isDeparture ? (
         <TripPlanSection
           heading={t("manifest.planChange.heading")}
-          {...tripPlanRows({
-            ...{ t, shop, locale },
-            plannedDives: view.plannedDives,
-            meetingPoint: view.meetingPoint,
-            siteHistory: view.siteHistory,
-          })}
+          {...tripPlanRows({ t, shop, plannedDives, meetingPoint, siteHistory, locale })}
         />
       ) : null}
       {/* Each dive's log is written on the Trip page, On the water, beside
-          the dive (one form, one place); the paper above still prints it. */}
+                    the dive (one form, one place); the paper above still prints it. */}
       {!isDeparture && seen ? <SeenGroup {...seen} /> : null}
-      <OfflineManifestManager
-        locale={locale}
-        payload={payload}
-        copy={offlineManifestManagerCopy(t)}
-      >
+      <OnThisPhoneCard locale={locale} payload={payload}>
         <ManifestDeviceSettings t={t} />
-      </OfflineManifestManager>
-      <EmergencyReferenceCard reference={view.emergencyReference} copy={view.emergencyCopy} />
+      </OnThisPhoneCard>
+      <EmergencyReferenceCard reference={emergencyReference} copy={emergencyCopy} />
       <ManifestMilestones
         tripId={tripId}
         checkpoint={checkpoint}
         summary={manifest.summary}
-        complete={manifest.completeness.complete}
+        complete={completeness.complete}
         t={t}
       />
     </>

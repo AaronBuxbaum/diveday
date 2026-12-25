@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { counterIsDone, isNoShowAtCounter, isSettledAtCounter } from "@/lib/boarding/check-in";
-import { counterIsClear, counterTally, isBlockedAtCounter, isTurnedAwayAtCounter } from "./rules";
+import {
+  counterIsClear,
+  counterTally,
+  isBlockedAtCounter,
+  isTurnedAwayAtCounter,
+  readinessOrBlocked,
+} from "./rules";
 
 const seat = (bookingStatus: string, status: "ready" | "blocked" = "ready", checkedIn = false) => ({
   bookingStatus,
@@ -241,5 +247,16 @@ describe("isNoShowAtCounter and counterIsDone", () => {
     expect(counterIsDone(seat("no_show"))).toBe(true);
     expect(counterIsDone(seat("booked"))).toBe(false);
     expect(counterIsDone(here("blocked"))).toBe(false);
+  });
+});
+
+describe("readinessOrBlocked", () => {
+  it("blocks a seat whose readiness could not be read, and passes on one that could", () => {
+    expect(readinessOrBlocked(undefined)).toEqual({
+      status: "blocked",
+      blockers: [{ code: "readiness_unavailable" }],
+    });
+    const ready = { status: "ready" as const, blockers: [] };
+    expect(readinessOrBlocked(ready)).toBe(ready);
   });
 });

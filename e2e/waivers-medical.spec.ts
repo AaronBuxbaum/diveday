@@ -400,6 +400,6 @@ test("a diver's medical alert for the crew is signed, flagged on the manifest an
     has: page.getByRole("heading", { name: staff("waiversStaff.record.medicalAlertHeading") }),
   });
   await expect(card.getByText(ALERT)).toHaveCount(0);
-  await card.getByRole("button", { name: staff("waiversStaff.record.medicalAlertShow") }).click();
+  await card.getByRole("button", { name: staff("manifest.medicalAlertShow") }).click();
   await expect(card.getByText(ALERT)).toBeVisible();
 });

@@ -95,10 +95,7 @@ function routes({
   return fetcher;
 }
 
-function review(
-  event = observation(),
-  tenant: () => Promise<typeof TENANT | null> = async () => TENANT,
-) {
+function review(event = observation(), tenant: () => Promise<typeof TENANT> = async () => TENANT) {
   const ctx = {
     ...controls(),
     reviewTenant: vi.fn(tenant),
@@ -159,7 +156,7 @@ describe("reading the current roster", () => {
 
   it("reads nothing when the tenant cannot be verified", async () => {
     const fetcher = routes();
-    review(observation(), async () => null);
+    review(observation(), () => Promise.reject(new Error("no verified tenant")));
     load();
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(fetcher).not.toHaveBeenCalled();
@@ -311,7 +308,7 @@ describe("sending the live mark", () => {
   });
 
   it.each([
-    ["the verified tenant is gone", async () => null],
+    ["the verified tenant is gone", () => Promise.reject(new Error("no verified tenant"))],
     ["another shop is now signed in", async () => ({ shopSlug: "other-shop", round: 1 })],
   ])("sends nothing when %s", async (_, tenant) => {
     const fetcher = routes();
@@ -434,7 +431,7 @@ describe("retrying an earlier confirmation", () => {
 describe("deleting the held observation", () => {
   it("deletes nothing when the tenant cannot be verified", async () => {
     routes();
-    const ctx = review(observation(), async () => null);
+    const ctx = review(observation(), () => Promise.reject(new Error("no verified tenant")));
     fireEvent.click(
       screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
     );
@@ -533,4 +530,17 @@ describe("a later attempt after a failure", () => {
     );
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
+});
+
+it("offers no confirmation until an answer is chosen", async () => {
+  routes();
+  review();
+  load();
+  await screen.findByText(/This seat is now Priya Shah/);
+  const confirm = screen.getByRole("button", {
+    name: staff("shared.offlineManifest.single.reviewConfirm"),
+  });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(screen.getByLabelText("Boarded"));
+  expect(confirm).toBeEnabled();
 });

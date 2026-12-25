@@ -5,6 +5,7 @@ import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { type Email, toEmail } from "@/lib/people/email";
 import { ACTIVITY_CODE_KINDS } from "@/lib/shop-setup/shop-activity";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -28,7 +29,7 @@ async function shoreOnFile(email = "Shore@Example.com") {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("fixture staff missing");
   await setShopShoreAlertContact(db, shop.id, {
-    email,
+    email: toEmail(email),
     consentAt: at,
     consentByPersonId: staff.person.id,
     confirmedAt: null,
@@ -88,7 +89,7 @@ describe("confirming a shore contact's address", () => {
       now: at,
     });
     await setShopShoreAlertContact(db, shop.id, {
-      email: "other@example.com",
+      email: toEmail("other@example.com"),
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: null,
@@ -179,7 +180,7 @@ describe("stopping shore alerts by the link in one", () => {
     await stopShoreAlertsByToken(db, { token: second, now: at });
     expect((await shoreColumns())?.email).toBeNull();
     await setShopShoreAlertContact(db, shop.id, {
-      email: "Shore@Example.com",
+      email: toEmail("Shore@Example.com"),
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: at,
@@ -191,20 +192,20 @@ describe("stopping shore alerts by the link in one", () => {
     expect(await stopShoreAlertsByToken(db, { token: second, now: at })).toMatchObject({
       alreadyStopped: true,
     });
-    expect((await shoreColumns())?.email).toBe("Shore@Example.com");
+    expect((await shoreColumns())?.email).toBe("shore@example.com");
   });
 
   it("is withdrawn when the shop changes the address, so it cannot stop the address coming back", async () => {
     const { db, shop, staffId } = await shoreOnFile();
     const old = await issueShoreAlertStopToken(db, { shopId: shop.id, email: "shore@example.com" });
-    const contact = (email: string) => ({
+    const contact = (email: Email) => ({
       email,
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: at,
     });
-    await setShopShoreAlertContact(db, shop.id, contact("harbour@example.com"));
-    await setShopShoreAlertContact(db, shop.id, contact("shore@example.com"));
+    await setShopShoreAlertContact(db, shop.id, contact(toEmail("harbour@example.com")));
+    await setShopShoreAlertContact(db, shop.id, contact(toEmail("shore@example.com")));
 
     expect(await resolveShoreAlertStopToken(db, old)).toBeNull();
     expect(await stopShoreAlertsByToken(db, { token: old, now: at })).toBeNull();
@@ -218,7 +219,7 @@ describe("stopping shore alerts by the link in one", () => {
       email: "shore@example.com",
     });
     await setShopShoreAlertContact(db, shop.id, {
-      email: "SHORE@example.com",
+      email: toEmail("SHORE@example.com"),
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: at,
@@ -233,7 +234,7 @@ describe("stopping shore alerts by the link in one", () => {
       email: "shore@example.com",
     });
     await setShopShoreAlertContact(db, shop.id, {
-      email: "next@example.com",
+      email: toEmail("next@example.com"),
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: at,
@@ -252,7 +253,7 @@ describe("stopping shore alerts by the link in one", () => {
     await stopShoreAlertsByToken(db, { token, now: at });
     // The shop adds the same address back and it confirms again.
     await setShopShoreAlertContact(db, shop.id, {
-      email: "shore@example.com",
+      email: toEmail("shore@example.com"),
       consentAt: at,
       consentByPersonId: staffId,
       confirmedAt: at,

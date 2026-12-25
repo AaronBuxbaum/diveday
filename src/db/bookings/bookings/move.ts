@@ -1,6 +1,5 @@
-import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import {
   dateRequestOfferBookingFor,
@@ -367,7 +366,6 @@ async function moveBookingIn(
     .update(bookings)
     .set({
       tripId: target.id,
-      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       // A plan belongs to the departure where staff made it.
       trainingPlanInstructorPersonId: null,
       trainingPlanByPersonId: null,

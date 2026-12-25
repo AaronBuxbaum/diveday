@@ -76,6 +76,7 @@ export async function isRehearsalTrip(
  * Across every shop: it runs from the nightly trip-series cron
  * (`src/app/api/cron/trip-series/`), which has no shop and logs the count.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function clearFinishedRehearsals(db: AppDb, now: Date = nowDate()): Promise<number> {
   const horizon = new Date(now.getTime() - REHEARSAL_KEPT_DAYS * DAY_MS);
   const candidates = await db

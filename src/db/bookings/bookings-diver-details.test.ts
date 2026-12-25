@@ -99,7 +99,11 @@ describe("booking detail public seam", () => {
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
     for (const [, write] of writers) expect(await write(input)).toBe(false);
     const [after] = await db.select().from(bookings).where(eq(bookings.id, booking.id));
-    expect(after).toEqual({ ...booking, status: "cancelled" });
+    expect(after).toEqual({
+      ...booking,
+      status: "cancelled",
+      offlineAssignmentGeneration: expect.any(Number),
+    });
   });
   it("distinguishes omitted pickup location from clearing and emits only the existing hotel event", async () => {
     const { db, booking, input } = await seat();

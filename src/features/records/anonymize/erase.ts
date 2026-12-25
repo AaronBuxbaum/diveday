@@ -10,7 +10,7 @@
  * The scrub is one transaction: a partial erasure is the worst outcome.
  */
 
-import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
@@ -21,7 +21,6 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
-import { asText } from "@/db/platform/sql-values";
 import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
@@ -92,6 +91,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { toEmailOrNull } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 
 type AnonymizeDiverRefusal =
@@ -344,12 +344,14 @@ export async function anonymizeDiver(
     });
 
     // Invalidate every offline snapshot issued before this erasure, under the shop fence note sync also holds.
-    const [epoch] = await tx
-      .update(shops)
-      .set({ offlineErasureEpoch: sql`${shops.offlineErasureEpoch} + 1` })
-      .where(eq(shops.id, input.shopId))
-      .returning({ value: shops.offlineErasureEpoch });
-    if (!epoch) throw new Error("anonymizeDiver: shop erasure epoch update returned no row");
+    firstRow(
+      await tx
+        .update(shops)
+        .set({ offlineErasureEpoch: sql`${shops.offlineErasureEpoch} + 1` })
+        .where(eq(shops.id, input.shopId))
+        .returning({ value: shops.offlineErasureEpoch }),
+      "the shop's erasure epoch",
+    );
 
     return { ok: true, alreadyAnonymized: false, ...result } as const;
   });
@@ -405,29 +407,23 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
 
   // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
-    .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+    .selectDistinct({ address: waiverRecords.guardianEmail })
     .from(waiverRecords)
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.personId, personId),
-        isNotNull(waiverRecords.guardianEmail),
-      ),
-    );
+    .where(and(eq(waiverRecords.shopId, shopId), eq(waiverRecords.personId, personId)));
   // An address still held for somebody else here stays their contact.
-  const candidates = guardianRows.map((row) => row.address);
+  const candidates = guardianRows.map((row) => row.address).filter((address) => address !== null);
   const stillHeld =
     candidates.length === 0
       ? []
       : [
           ...(await tx
-            .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
+            .selectDistinct({ address: waiverRecords.guardianEmail })
             .from(waiverRecords)
             .where(
               and(
                 eq(waiverRecords.shopId, shopId),
                 ne(waiverRecords.personId, personId),
-                inArray(sql`lower(${waiverRecords.guardianEmail})`, candidates),
+                inArray(waiverRecords.guardianEmail, candidates),
               ),
             )),
           ...(await tx

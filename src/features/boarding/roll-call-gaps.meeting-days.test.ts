@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { diveNotMadeEvents, people, tripScheduleDays } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
@@ -65,7 +66,7 @@ async function course(divers = 2) {
     checkpoint: "departure" | "after_dive_1" | "after_dive_2",
     status: "boarded" | "not_boarded" | "cleared",
     occurredAt: string,
-    captured: { meetingDay: number; observesPrevious?: boolean },
+    captured: { meetingDay?: number; observesPrevious?: boolean },
     retractsEventId?: string,
   ) => {
     const [row] = await seedRollCallEvidence(
@@ -612,6 +613,90 @@ describe("a weekend course that numbers its dives across the run", () => {
       });
     }
     expect(await c.gaps("2026-08-15T19:00:00.000Z")).toEqual([]);
+  });
+
+  it("asks about a diver day one never counted when day two numbers its dives on", async () => {
+    const c = await course();
+    const [counted = "", never = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE, [counted]);
+    for (const id of [counted, never])
+      await c.say(id, "after_dive_2", "boarded", "2026-08-15T16:00:00.000Z", {
+        meetingDay: 1,
+        observesPrevious: true,
+      });
+    const second = (await c.gaps("2026-08-15T19:00:00.000Z")).filter((gap) => gap.dayNumber === 2);
+    expect(second).toMatchObject([
+      { reason: "after_dive_uncounted", diveNumber: 1, uncounted: 1, total: 2 },
+      { reason: "departure_uncounted", uncounted: 1, total: 2 },
+    ]);
+  });
+
+  it("asks again for a diver whose day-two tap no longer counts, never answering from day one", async () => {
+    const c = await course();
+    const [recounted = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE);
+    const sunday = { meetingDay: 1, observesPrevious: true };
+    const tap = await c.say(
+      recounted,
+      "after_dive_1",
+      "boarded",
+      "2026-08-15T14:30:00.000Z",
+      sunday,
+    );
+    for (const id of c.bookingIds)
+      await c.say(id, "after_dive_2", "boarded", "2026-08-15T16:00:00.000Z", sunday);
+    await ctx.db
+      .update(rollCallEventsBothSubjects)
+      .set({
+        source: "offline",
+        credentialSnapshot: null,
+        credentialSnapshotStartedAt: null,
+        credentialSnapshotCapturedAt: null,
+        offlineMeetingGeneration: 0,
+        offlineAssignmentGeneration: 99,
+      })
+      .where(eq(rollCallEventsBothSubjects.id, tap));
+    const second = (await c.gaps("2026-08-15T19:00:00.000Z")).filter((gap) => gap.dayNumber === 2);
+    expect(second).toMatchObject([
+      { reason: "after_dive_uncounted", diveNumber: 1, uncounted: 1, total: 2 },
+    ]);
+  });
+});
+
+describe("a mark kept without its meeting day", () => {
+  const UNKNOWN_DAY = {};
+
+  it("keeps a diver reported not back missing, on the days begun and no other", async () => {
+    const c = await course();
+    const [lost = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE);
+    await c.say(lost, "after_dive_1", "not_boarded", "2026-08-01T15:00:00.000Z", UNKNOWN_DAY);
+    expect(await c.gaps("2026-08-10T12:00:00.000Z")).toMatchObject([
+      { reason: "missing_diver", dayNumber: 1, diveNumber: 1, uncounted: 1, total: 2 },
+    ]);
+  });
+
+  it("still asks the dock for a diver it says was not there", async () => {
+    const c = await course();
+    const [counted = "", unsure = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE, [counted]);
+    await c.say(unsure, "departure", "not_boarded", "2026-08-01T12:45:00.000Z", UNKNOWN_DAY);
+    const dock = (await c.gaps("2026-08-01T19:00:00.000Z")).filter((gap) => gap.diveNumber === 0);
+    expect(dock).toMatchObject([{ reason: "departure_uncounted", uncounted: 1, total: 2 }]);
+  });
+
+  it("asks after the diver it says boarded, and nobody whose boarding it takes back or never knew", async () => {
+    const c = await course(4);
+    const [counted = "", boarded = "", undone = ""] = c.bookingIds;
+    await c.countDay(SAT_ONE, [counted]);
+    const dock = "2026-08-01T12:45:00.000Z";
+    await c.say(boarded, "departure", "boarded", dock, UNKNOWN_DAY);
+    await c.say(undone, "departure", "cleared", dock, UNKNOWN_DAY);
+    const open = (await c.gaps("2026-08-01T19:00:00.000Z")).filter((gap) => gap.diveNumber > 0);
+    expect(open).toMatchObject([
+      { reason: "after_dive_uncounted", dayNumber: 1, diveNumber: 1, uncounted: 1, total: 2 },
+    ]);
+    expect([...(open[0]?.notCountedAfterDive?.keys() ?? [])]).toEqual([boarded]);
   });
 });
 

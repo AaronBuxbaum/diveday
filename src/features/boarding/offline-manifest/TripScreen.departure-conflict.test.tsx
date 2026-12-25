@@ -65,7 +65,6 @@ it("offers reconciliation on the full offline screen for an aboard/ashore depart
       tripId="trip-1"
       foreignPendingChanges={false}
       noteLossMessage=""
-      shellVersionCopy={{ updateBanner: "", refreshButton: "", staleBanner: "" }}
       discardNotice={null}
       reconcile={async () => {}}
     />,

@@ -125,8 +125,7 @@ describe("diver erasure", () => {
         shopId: shop.id,
         tripId: trip.id,
         sessionId: "cs_elena_for_cass",
-        // Stored case-insensitively, as `startBookingCheckout` received it.
-        customerEmail: "ELENA@example.com",
+        customerEmail: "elena@example.com",
         bookingIds: [companionBookingId],
       });
 

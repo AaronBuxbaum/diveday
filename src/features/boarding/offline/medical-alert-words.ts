@@ -35,9 +35,9 @@ export async function saveMissingMedicalAlertWords(
   copy: OfflineManifestEnvelope,
   tenantRound: number,
 ): Promise<void> {
-  const tripId = copy.snapshot.manifests[0]?.trip.id;
+  const tripId = copy.snapshot.manifests[0].trip.id;
   const bookingIds = bookingsNeedingMedicalAlertWords(copy.snapshot.manifests);
-  if (!tripId || bookingIds.length === 0) return;
+  if (bookingIds.length === 0) return;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
       const response = await fetch(`/api/offline-manifests/${tripId}/medical-alerts`, {

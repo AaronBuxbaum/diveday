@@ -1,4 +1,5 @@
 import { GEAR_KIND_ORDER, type GearItemKind, type GearServiceKind } from "@/lib/gear/gear";
+import { toEmailOrNull } from "@/lib/people/email";
 import { unguardFormula } from "@/lib/platform/csv-formula";
 import {
   MAX_IMPORT_BYTES,
@@ -199,7 +200,7 @@ export function prepareGearImport(csv: string): PreparedGearImport {
       nextDueOn,
       nextDueDives,
       note: value(cells, "note"),
-      personEmail: personEmail?.toLowerCase() ?? null,
+      personEmail: toEmailOrNull(personEmail),
       personName,
       assignedFrom,
       assignedUntil,

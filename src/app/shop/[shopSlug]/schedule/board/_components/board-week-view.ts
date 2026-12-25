@@ -196,7 +196,7 @@ function rollCallGaps(openRollCalls: WeekViewInput["openRollCalls"]): RollCallGa
   const rollCalls = new Map<string, { diveNumber: number; uncounted: number }>();
   const badgeDay = new Map<string, number>();
   for (const open of openRollCalls) {
-    const day = open.dayNumber ?? 1;
+    const day = open.dayNumber;
     if ((badgeDay.get(open.tripId) ?? day) !== day) continue;
     badgeDay.set(open.tripId, day);
     rollCalls.set(open.tripId, { diveNumber: open.diveNumber, uncounted: open.uncounted });

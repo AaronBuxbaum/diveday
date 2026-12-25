@@ -315,6 +315,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     const clash = ids.indexOf(`crew-clash-sailed:${host.id}`);
     expect(missing).toBeGreaterThanOrEqual(0);
     expect(clash).toBeGreaterThan(missing);
+    expect((await clashRows(now, [host.id]))[0]?.dueAt).toEqual(later.endsAt);
   });
 
   /**

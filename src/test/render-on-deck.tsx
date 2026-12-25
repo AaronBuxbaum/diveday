@@ -1,19 +1,18 @@
 import {
   diverContext,
-  ENGLISH,
   type TestLocale,
   TRANSLATORS,
 } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/diver-roll-call.test-support";
 import type { DiverRollCallContext } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/diver-roll-call-context";
 import { livePeople } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/live-people";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import { renderStaff } from "@/test/staff-intl";
+import { renderStaff } from "./staff-intl";
 
 /** What the live Deck's sheet shows about each diver: the flags under the name, then the facts. */
 export function renderOnDeck({
   divers,
   checkpoint = "after_dive_1",
-  locale = ENGLISH,
+  locale = "en-US",
   crew = [],
   ...context
 }: Partial<DiverRollCallContext> & { divers: TripManifest["divers"]; locale?: TestLocale }) {

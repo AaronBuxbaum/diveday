@@ -49,7 +49,9 @@ import {
   waiverLinkText,
 } from "@/lib/messages/notifications";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { endOfLocalDay } from "@/lib/time/zoned";
 import { joinWaiverOwed } from "./join-waiver-owed";
@@ -181,7 +183,6 @@ async function textWaiverLink(
     locale: string;
     completionUrl: string;
     providers?: CourtesyProviders;
-    signal?: AbortSignal;
     /** The course-forms text rather than the release's (ADR 20261008-course-forms). */
     courseForms?: boolean;
   },
@@ -197,7 +198,7 @@ async function textWaiverLink(
       locale: input.locale,
     },
     providers,
-    { signal: input.signal ?? notificationProviderSignal() },
+    { signal: notificationProviderSignal() },
   );
   if (delivery.status === "sent") {
     return { delivery: "sent", providerMessageId: delivery.providerMessageId };
@@ -332,7 +333,6 @@ async function deliverCourseFormsLink(
         completionUrl: url,
         providers: options.textProviders,
         courseForms: true,
-        signal: notificationProviderSignal(),
       })
     ).delivery;
   } else if (!ctx.person.email) {
@@ -443,11 +443,9 @@ async function deliverThreadLink(
       locale,
       completionUrl: url,
       providers: options.textProviders,
-      signal: notificationProviderSignal(),
     });
     return record(texted.delivery, texted.providerMessageId);
   }
-  if (!email) return record("no_email");
   const mailed = await sendAndRecordNotification(
     tx,
     {
@@ -455,7 +453,7 @@ async function deliverThreadLink(
       waiverRecordId: input.waiverRecordId,
       bookingId: input.bookingId,
       shopId,
-      to: email,
+      to: mustExist(email, "an address to mail the release to"),
       locale,
       diverName: ctx.person.fullName,
       shopName: ctx.shop.name,
@@ -511,36 +509,38 @@ export async function issueAndDeliverWaiver(
       expectedPhone: observed.person.phone,
     },
     async (tx) => {
-      const [ctx] = await tx
-        .select({
-          person: bookingRecipient(peopleWithRemoved),
-          trip: tripsWithDeleted,
-          shop: shops,
-          seat: {
-            contactTypedByLeadAt: bookings.contactTypedByLeadAt,
-            claimedAt: bookings.claimedAt,
-            partyLeadBookingId: bookings.partyLeadBookingId,
-          },
-        })
-        .from(bookings)
-        .innerJoin(
-          includingRemoved(peopleWithRemoved),
-          and(
-            eq(peopleWithRemoved.id, bookings.personId),
-            eq(peopleWithRemoved.shopId, bookings.shopId),
-          ),
-        )
-        .innerJoin(
-          includingDeleted(tripsWithDeleted),
-          and(
-            eq(tripsWithDeleted.id, bookings.tripId),
-            eq(tripsWithDeleted.shopId, bookings.shopId),
-          ),
-        )
-        .innerJoin(shops, eq(shops.id, bookings.shopId))
-        .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
-        .limit(1);
-      if (!ctx) return null;
+      const ctx = firstRow(
+        await tx
+          .select({
+            person: bookingRecipient(peopleWithRemoved),
+            trip: tripsWithDeleted,
+            shop: shops,
+            seat: {
+              contactTypedByLeadAt: bookings.contactTypedByLeadAt,
+              claimedAt: bookings.claimedAt,
+              partyLeadBookingId: bookings.partyLeadBookingId,
+            },
+          })
+          .from(bookings)
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            and(
+              eq(peopleWithRemoved.id, bookings.personId),
+              eq(peopleWithRemoved.shopId, bookings.shopId),
+            ),
+          )
+          .innerJoin(
+            includingDeleted(tripsWithDeleted),
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
+          .innerJoin(shops, eq(shops.id, bookings.shopId))
+          .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
+          .limit(1),
+        "the row the send lock holds",
+      );
 
       const expectedPersonId = options.expectedPersonId ?? observed.person.id;
       const expectedTripId = options.expectedTripId ?? observed.trip.id;
@@ -629,13 +629,15 @@ export async function issueAndDeliverPersonWaiver(
       expectedPhone: observed.person.phone,
     },
     async (tx) => {
-      const [ctx] = await tx
-        .select({ person: getViewSelectedFields(people), shop: shops })
-        .from(people)
-        .innerJoin(shops, eq(shops.id, people.shopId))
-        .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
-        .limit(1);
-      if (!ctx) return null;
+      const ctx = firstRow(
+        await tx
+          .select({ person: getViewSelectedFields(people), shop: shops })
+          .from(people)
+          .innerJoin(shops, eq(shops.id, people.shopId))
+          .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+          .limit(1),
+        "the row the send lock holds",
+      );
       const { actorPersonId = null, now, channel = "email" } = options;
       const outcome = await openPersonRelease(tx, { shopId, personId, actorPersonId, now });
       if (!outcome.ok) {
@@ -717,19 +719,19 @@ export async function issueAndDeliverPersonWaiver(
           code: "waiver_link_copied",
           waiverRecordId: outcome.recordId,
         });
-        if (!recorded) throw new CopyLinkNotRecorded();
-        if (minor) {
-          // The desk's word, naming this very link: signing asks for it.
-          const confirmed = await recordDiverActivity(tx, {
-            shopId,
-            personId,
-            actorPersonId: linkCopiedBy,
-            code: "waiver_counter_guardian_confirmed",
-            waiverRecordId: outcome.recordId,
-            linkId: link.id,
-          });
-          if (!confirmed) throw new CopyLinkNotRecorded();
-        }
+        // The desk's word, naming this very link: signing asks for it.
+        const trailed =
+          recorded &&
+          (!minor ||
+            (await recordDiverActivity(tx, {
+              shopId,
+              personId,
+              actorPersonId: linkCopiedBy,
+              code: "waiver_counter_guardian_confirmed",
+              waiverRecordId: outcome.recordId,
+              linkId: link.id,
+            })));
+        if (!trailed) throw new CopyLinkNotRecorded();
         token = link.token;
         delivery = origin ? "link_only" : "no_app_origin";
       } else if (!origin) {
@@ -747,7 +749,6 @@ export async function issueAndDeliverPersonWaiver(
             locale: recipientLocale(ctx.person.locale, ctx.shop.defaultLocale),
             completionUrl: urlFor(link.token),
             providers: options.textProviders,
-            signal: notificationProviderSignal(),
           });
           delivery = result.delivery;
           providerMessageId = result.providerMessageId;
@@ -757,7 +758,6 @@ export async function issueAndDeliverPersonWaiver(
       } else {
         const link = await mint("release_link");
         minted = link;
-        if (!link.expiresAt) throw new Error("release_link minted without an expiry");
         const result = await sendAndRecordNotification(
           tx,
           {
@@ -769,7 +769,7 @@ export async function issueAndDeliverPersonWaiver(
             diverName: ctx.person.fullName,
             shopName: ctx.shop.name,
             completionUrl: urlFor(link.token),
-            expiresAt: link.expiresAt,
+            expiresAt: mustExist(link.expiresAt, "a release link's expiry"),
             timezone: ctx.shop.timezone,
           },
           { provider: options.provider, signal: notificationProviderSignal() },
@@ -926,11 +926,11 @@ export async function settleJoinWaiverDelivery(
       )
       .limit(1);
     if (!record) return;
+    const { channel = "email" } = input;
     await recordWaiverDelivery(tx, {
       shopId: input.shopId,
       waiverRecordId: input.step.waiverRecordId,
-      // mutation-ok: channel is "email", "sms" or undefined, never an empty string, so ?? and || agree
-      channel: input.channel ?? "email",
+      channel,
       delivery: { status: "sent", providerMessageId: input.confirmationProviderMessageId },
       now: input.now,
     });
@@ -964,16 +964,19 @@ async function signStepForResend(
       blocker.code === "waiver_pending",
   );
   if (!owed) return null;
-  const [seat] = await db
-    .select({
-      identityUnconfirmedAt: bookings.identityUnconfirmedAt,
-      personId: bookings.personId,
-      tripId: bookings.tripId,
-    })
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-    .limit(1);
-  if (!seat || seat.identityUnconfirmedAt) return null;
+  const seat = firstRow(
+    await db
+      .select({
+        identityUnconfirmedAt: bookings.identityUnconfirmedAt,
+        personId: bookings.personId,
+        tripId: bookings.tripId,
+      })
+      .from(bookings)
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
+      .limit(1),
+    "the seat whose confirmation goes again",
+  );
+  if (seat.identityUnconfirmedAt) return null;
   return openSignStep(db, { shopId, bookingId, personId: seat.personId, tripId: seat.tripId });
 }
 
@@ -987,7 +990,7 @@ export async function resendConfirmationWithWaiver(
   const step = await signStepForResend(db, shopId, bookingId).catch((error: unknown) => {
     log("booking.resend_waiver_link_failed", "error", {
       bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     return null;
   });
@@ -1025,7 +1028,7 @@ export async function confirmClaimedSeat(
   const step = await signStepForResend(db, shopId, bookingId).catch((error: unknown) => {
     log("seat_claim.sign_step_failed", "error", {
       bookingId,
-      errorCode: error instanceof Error ? error.name : "unknown_error",
+      errorCode: errorClassToken(error),
     });
     return null;
   });
@@ -1062,6 +1065,7 @@ export type WaiverLinkRescue =
  * caller, and a bare outcome code back. A dead URL can only trigger a delivery to its owner. A live release link
  * (`hasLivePersonWaiverRequest`) answers `current_link_live` and sends nothing.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function emailFreshWaiverLink(
   db: AppDb,
   token: string,

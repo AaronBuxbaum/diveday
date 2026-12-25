@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useFormFieldInput } from "@/components/use-form-field-input";
+import { toEmail } from "@/lib/people/email";
 
 /**
  * **A changed address never inherits the old tick** (H-20261014-stale-roll-call-recipients owner review #1).
@@ -23,9 +24,9 @@ export function ShoreAlertTickReset() {
     const consent = form.elements.namedItem("shoreAlertConsent");
     const consentFor = form.elements.namedItem("shoreAlertConsentFor");
     if (!(consent instanceof HTMLInputElement) || !(consentFor instanceof HTMLInputElement)) return;
-    drawnFor.current ??= consentFor.value.trim().toLowerCase();
+    drawnFor.current ??= toEmail(consentFor.value);
     if (!typed || !drawnFor.current) return;
-    if (email?.trim().toLowerCase() === drawnFor.current) return;
+    if (toEmail(email ?? "") === drawnFor.current) return;
     consent.checked = false;
     consentFor.value = "";
   });

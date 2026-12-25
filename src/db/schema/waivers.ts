@@ -19,6 +19,7 @@ import { draftShopAnswers, shopAnswers, shopQuestions } from "@/lib/waivers/waiv
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { emailCheck } from "./email-check";
 import { jsonOf } from "./json";
 import { notificationDeliveryStatus, notificationProviderStatus } from "./notifications";
 
@@ -356,6 +357,7 @@ export const waiverRecords = pgTable(
         and ${table.medicalClearedAt} is null
         and ${table.medicalClearanceDeclinedAt} is null)`,
     ),
+    emailCheck("waiver_records_guardian_email_canonical", table.guardianEmail),
     // An erased address stays erased (H-20261007-guardian-email-erasure).
     check(
       "waiver_records_guardian_email_erased_stays_erased",

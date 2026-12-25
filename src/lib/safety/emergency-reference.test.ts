@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aTripManifest } from "@/test/manifest";
 import {
   EMPTY_EMERGENCY_REFERENCE,
   emergencyReferenceForDeparture,
@@ -82,7 +83,7 @@ describe("the offline snapshot's shop identity", () => {
     };
 
     const payload = serializeManifests({
-      manifests: [],
+      manifests: [aTripManifest()],
       shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",

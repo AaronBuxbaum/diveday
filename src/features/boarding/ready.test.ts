@@ -38,10 +38,11 @@ import { markArrived } from "@/test/arrivals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { readyPageOf } from "@/test/ready-page-of";
 import { insertCard, insertPerson, insertShop } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { wholeCard } from "@/test/whole-card";
-import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
+import { carriedPreparationForDiver, getBookedCard } from "./ready";
 import { getReadyPageHead } from "./ready-head";
 import { seatOwnerFacts } from "./ready-page";
 
@@ -76,7 +77,7 @@ async function unpaidBooking() {
 describe("getReadyPageData", () => {
   it("gathers a live booking's readiness, and gates pay off without a Stripe account", async () => {
     const { db, trip, booking } = await seededBooking();
-    const data = liveSeat(await getReadyPageData(db, booking.id));
+    const data = liveSeat(await readyPageOf(db, booking.id));
     expect(data.detail.trip.title).toBe(trip.title);
     // No connected Stripe account in the seed, so pay-from-page stays off.
     expect(data.canPay).toBe(false);
@@ -85,7 +86,7 @@ describe("getReadyPageData", () => {
   it("marks a canceled booking so the page (and its write actions) refuse it", async () => {
     const { db, shop, booking } = await seededBooking();
     await cancelBooking(db, shop.id, booking.id);
-    const data = await getReadyPageData(db, booking.id);
+    const data = await readyPageOf(db, booking.id);
     if (!data) throw new Error("expected the cancelled seat");
     expect(data.kind).toBe("cancelled");
     expect(Object.keys(data).sort()).toEqual(["detail", "kind", "shop", "trip"]);
@@ -95,22 +96,22 @@ describe("getReadyPageData", () => {
   it("reports a canceled departure separately from a canceled booking", async () => {
     // A blow-out cancels the trip and leaves every booking active, so the seat stays live.
     const { db, shop, trip, booking } = await seededBooking();
-    expect(liveSeat(await getReadyPageData(db, booking.id)).departureCancelled).toBe(false);
+    expect(liveSeat(await readyPageOf(db, booking.id)).departureCancelled).toBe(false);
 
     await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
-    const data = liveSeat(await getReadyPageData(db, booking.id));
+    const data = liveSeat(await readyPageOf(db, booking.id));
     expect(data.departureCancelled).toBe(true);
   });
 
   it("returns null for a booking that does not exist", async () => {
     const { db } = await seededBooking();
-    await expect(getReadyPageData(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
+    await expect(readyPageOf(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
   });
 
   it("marks a priced seat the page cannot charge as owed at the shop, and a paid one not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).owesAtShop).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).owesAtShop).toBe(true);
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,
@@ -120,7 +121,7 @@ describe("getReadyPageData", () => {
       provider: "cash",
       providerRef: null,
     });
-    expect(liveSeat(await getReadyPageData(db, bookingId)).owesAtShop).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId)).owesAtShop).toBe(false);
   });
 
   /** A released seat may already be resold, so the diver may not pay for or prepare it. */
@@ -132,12 +133,12 @@ describe("getReadyPageData", () => {
       payoutsEnabled: true,
       detailsSubmitted: true,
     });
-    expect(liveSeat(await getReadyPageData(db, bookingId)).canPay).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).canPay).toBe(true);
     await db
       .update(bookings)
       .set({ status: "no_show", turnedAwayAt: nowDate(), turnedAwayReason: "payment" })
       .where(eq(bookings.id, bookingId));
-    const released = await getReadyPageData(db, bookingId);
+    const released = await readyPageOf(db, bookingId);
     if (released?.kind !== "released") throw new Error(`read ${released?.kind ?? "none"}`);
     expect(released).not.toHaveProperty("canPay");
     expect(released.detail).not.toHaveProperty("readiness");
@@ -160,7 +161,7 @@ describe("getReadyPageData", () => {
 
   it("offers the cancel for a plain booked seat on a future departure", async () => {
     const { db, bookingId } = await unpaidBooking();
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(data.canCancelBooking).toBe(true);
     expect(data.cancelPreview).toBe("unpaid");
   });
@@ -184,7 +185,7 @@ describe("getReadyPageData", () => {
       providerRef: "re_goodwill",
     });
 
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
 
     expect(data.canPay).toBe(false);
     // And the money it still holds is money a cancellation would return.
@@ -208,7 +209,7 @@ describe("getReadyPageData", () => {
       providerRef: "re_blown_out",
     });
 
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
 
     expect(data.canPay).toBe(false);
     expect(data.owesAtShop).toBe(true);
@@ -221,7 +222,7 @@ describe("getReadyPageData", () => {
   it("offers Ask to move only past the free window on a paid seat, then says it was asked", async () => {
     const { db, shop, open, bookingId } = await unpaidBooking();
     // Unpaid: a cancel costs nothing, so there is nothing to ask instead.
-    expect(liveSeat(await getReadyPageData(db, bookingId)).moveAsk).toBeNull();
+    expect(liveSeat(await readyPageOf(db, bookingId)).moveAsk).toBeNull();
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,
@@ -233,24 +234,24 @@ describe("getReadyPageData", () => {
     });
     // Inside a generous window the cancel refunds.
     await db.update(tripTable).set({ cancellationWindowHours: 1 }).where(eq(tripTable.id, open.id));
-    expect(liveSeat(await getReadyPageData(db, bookingId)).cancelPreview).toBe("refund");
-    expect(liveSeat(await getReadyPageData(db, bookingId)).moveAsk).toBeNull();
+    expect(liveSeat(await readyPageOf(db, bookingId)).cancelPreview).toBe("refund");
+    expect(liveSeat(await readyPageOf(db, bookingId)).moveAsk).toBeNull();
     // A window wider than the time left: the cancel forfeits.
     await db
       .update(tripTable)
       .set({ cancellationWindowHours: 24 * 365 })
       .where(eq(tripTable.id, open.id));
-    const past = liveSeat(await getReadyPageData(db, bookingId));
+    const past = liveSeat(await readyPageOf(db, bookingId));
     expect(past.cancelPreview).toBe("forfeit");
     expect(past.moveAsk).toBe("open");
     const sentAt = nowDate();
     await recordMoveAsk(db, { shopId: shop.id, bookingId, note: "Any Saturday", now: sentAt });
-    expect(liveSeat(await getReadyPageData(db, bookingId)).moveAsk).toEqual({
+    expect(liveSeat(await readyPageOf(db, bookingId)).moveAsk).toEqual({
       note: "Any Saturday",
       sentAt,
     });
     // Refresh reads the persisted note and its original send time.
-    expect(liveSeat(await getReadyPageData(db, bookingId)).moveAsk).toEqual({
+    expect(liveSeat(await readyPageOf(db, bookingId)).moveAsk).toEqual({
       note: "Any Saturday",
       sentAt,
     });
@@ -259,7 +260,7 @@ describe("getReadyPageData", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate() })
       .where(eq(bookings.id, bookingId));
-    const held = await getReadyPageData(db, bookingId);
+    const held = await readyPageOf(db, bookingId);
     expect(held?.kind).toBe("held");
     expect(held).not.toHaveProperty("moveAsk");
   });
@@ -280,7 +281,7 @@ describe("getReadyPageData", () => {
       .update(tripTable)
       .set({ cancellationWindowHours: null })
       .where(eq(tripTable.id, open.id));
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(data.cancelPreview).toBe("no_policy");
     expect(data.moveAsk).toBe("open");
   });
@@ -289,13 +290,13 @@ describe("getReadyPageData", () => {
     const { db, bookingId } = await unpaidBooking();
     // Checked in is a `booked` seat with the trail's arrival.
     await markArrived(db, bookingId);
-    expect(liveSeat(await getReadyPageData(db, bookingId)).canCancelBooking).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId)).canCancelBooking).toBe(false);
   });
 
   it("withdraws the cancel once the seat is a no-show", async () => {
     const { db, bookingId } = await unpaidBooking();
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, bookingId));
-    const released = await getReadyPageData(db, bookingId);
+    const released = await readyPageOf(db, bookingId);
     expect(released?.kind).toBe("released");
     expect(released).not.toHaveProperty("canCancelBooking");
   });
@@ -305,10 +306,8 @@ describe("getReadyPageData", () => {
     const { db, open, bookingId } = await unpaidBooking();
     const midBuffer = new Date(open.startsAt.getTime() + 30 * 60 * 1000);
     const pastBuffer = new Date(open.startsAt.getTime() + 60 * 60 * 1000);
-    expect(liveSeat(await getReadyPageData(db, bookingId, midBuffer)).canCancelBooking).toBe(true);
-    expect(liveSeat(await getReadyPageData(db, bookingId, pastBuffer)).canCancelBooking).toBe(
-      false,
-    );
+    expect(liveSeat(await readyPageOf(db, bookingId, midBuffer)).canCancelBooking).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId, pastBuffer)).canCancelBooking).toBe(false);
   });
 
   it("withdraws the cancel inside the late hour once the dock counted the diver aboard (H-20261015-aboard-diver-removal-at)", async () => {
@@ -316,7 +315,7 @@ describe("getReadyPageData", () => {
     // page must not offer it.
     const { db, shop, open, bookingId } = await unpaidBooking();
     const midBuffer = new Date(open.startsAt.getTime() + 20 * 60 * 1000);
-    expect(liveSeat(await getReadyPageData(db, bookingId, midBuffer)).canCancelBooking).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId, midBuffer)).canCancelBooking).toBe(true);
     const [recorder] = await listStaff(db, shop.id);
     if (!recorder) throw new Error("seeded staff missing");
     await seedRollCallEvidence(db, {
@@ -328,7 +327,7 @@ describe("getReadyPageData", () => {
       checkpoint: "departure",
       occurredAt: new Date(open.startsAt.getTime() + 5 * 60 * 1000),
     });
-    expect(liveSeat(await getReadyPageData(db, bookingId, midBuffer)).canCancelBooking).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId, midBuffer)).canCancelBooking).toBe(false);
   });
 
   it("reads a waived booking as owing no refund, since there is no money to give back", async () => {
@@ -342,7 +341,7 @@ describe("getReadyPageData", () => {
       provider: null,
       note: "Comp'd",
     });
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(data.cancelPreview).toBe("unpaid");
     expect(data.canCancelBooking).toBe(true);
   });
@@ -350,7 +349,7 @@ describe("getReadyPageData", () => {
   // ADR 20260821-currency-is-what-catches-people
   it("reads back the diver's own currency answer, and nothing before they give one", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
-    const before = liveSeat(await getReadyPageData(db, bookingId));
+    const before = liveSeat(await readyPageOf(db, bookingId));
     expect(before).not.toBeNull();
     expect(before.lastDivedBand).toBeNull();
     const readinessBefore = before.detail.readiness;
@@ -358,7 +357,7 @@ describe("getReadyPageData", () => {
     expect(
       await setBookingLastDived(db, { shopId: shop.id, bookingId, band: "over_five_years" }),
     ).toBe(true);
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(data.lastDivedBand).toBe("over_five_years");
     // And it moves nothing else: currency is not a gate.
     expect(data.detail.readiness).toEqual(readinessBefore);
@@ -381,17 +380,17 @@ describe("getReadyPageData", () => {
         band: "this_season",
       }),
     ).toBe(false);
-    expect(liveSeat(await getReadyPageData(db, bookingId)).lastDivedBand).toBeNull();
+    expect(liveSeat(await readyPageOf(db, bookingId)).lastDivedBand).toBeNull();
   });
 
   /** The emergency contact reaches the page as an explicit two-field projection. */
   it("carries the diver's own emergency contact, and null where they gave none", async () => {
     const { db, bookingId } = await unpaidBooking();
-    const fresh = liveSeat(await getReadyPageData(db, bookingId));
+    const fresh = liveSeat(await readyPageOf(db, bookingId));
     expect(fresh.diver.emergencyContact).toEqual({ name: null, phone: null });
 
     const { db: seeded, booking } = await seededBooking();
-    const named = liveSeat(await getReadyPageData(seeded, booking.id));
+    const named = liveSeat(await readyPageOf(seeded, booking.id));
     expect(named.diver.emergencyContact).toHaveProperty("name");
     expect(named.diver.emergencyContact).toHaveProperty("phone");
     // The whole person row never crosses: two fields, and no more.
@@ -400,26 +399,24 @@ describe("getReadyPageData", () => {
 
   it("carries when the seat was booked, and whether the question has been answered", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect(data.bookingCreatedAt).toBeInstanceOf(Date);
     // Nothing backfills the answer — an unasked question reads as unanswered.
     expect(data.carriedFactsConfirmedAt).toBeNull();
 
     expect(await confirmCarriedFacts(db, { shopId: shop.id, bookingId })).toBe(true);
-    expect(liveSeat(await getReadyPageData(db, bookingId)).carriedFactsConfirmedAt).toBeInstanceOf(
-      Date,
-    );
+    expect(liveSeat(await readyPageOf(db, bookingId)).carriedFactsConfirmedAt).toBeInstanceOf(Date);
   });
 
   it("claims no fit confirmation for a fit nobody kept", async () => {
     const { db, bookingId } = await unpaidBooking();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.fitConfirmation).toBeNull();
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.fitConfirmation).toBeNull();
   });
 
   // Whether a course student's packing list suggests a logbook.
   it("says whether the diver holds any certification card, verified or not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.holdsCertification).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.holdsCertification).toBe(false);
     const [seat] = await db
       .select({ personId: bookings.personId })
       .from(bookings)
@@ -433,7 +430,7 @@ describe("getReadyPageData", () => {
       identifier: "PADI-OW-LOGBOOK",
     });
     expect(card, "an unreviewed card").not.toBeNull();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.holdsCertification).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.holdsCertification).toBe(true);
   });
 });
 
@@ -454,7 +451,7 @@ describe("a held seat's ready page", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Tom Marsh" })
       .where(eq(bookings.id, booking.id));
-    const held = await getReadyPageData(db, booking.id);
+    const held = await readyPageOf(db, booking.id);
     if (held?.kind !== "held") throw new Error(`read ${held?.kind ?? "none"}`);
     expect(seatOwnerFacts(held)).toBeNull();
     expect(held).not.toHaveProperty("diver");
@@ -468,7 +465,7 @@ describe("a held seat's ready page", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: null })
       .where(eq(bookings.id, booking.id));
-    const confirmed = liveSeat(await getReadyPageData(db, booking.id));
+    const confirmed = liveSeat(await readyPageOf(db, booking.id));
     expect(confirmed.diver.emergencyContact).toEqual({ name: "Held Contact", phone: "555-0101" });
     expect(confirmed.diver.rentalFit).toEqual(onFile);
   });
@@ -479,12 +476,12 @@ describe("a held seat's ready page", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate(), status: "no_show" })
       .where(eq(bookings.id, booking.id));
-    const released = await getReadyPageData(db, booking.id);
+    const released = await readyPageOf(db, booking.id);
     expect(released).toMatchObject({ kind: "released", diver: null });
 
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, booking.id));
     await cancelBooking(db, shop.id, booking.id);
-    expect(await getReadyPageData(db, booking.id)).toMatchObject({ kind: "cancelled" });
+    expect(await readyPageOf(db, booking.id)).toMatchObject({ kind: "cancelled" });
   });
 });
 
@@ -561,7 +558,7 @@ describe("getBookedCard", () => {
   it("states the masthead's facts exactly as the full loader does", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     const card = await getBookedCard(db, { shopId: shop.id, bookingId });
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     if (!card) throw new Error("expected both reads to resolve");
     expect(card.trip).toEqual({
       id: data.detail.trip.id,
@@ -606,7 +603,7 @@ describe("getBookedCard", () => {
       time: "07:15",
       location: "Harbor Inn",
     });
-    const data = liveSeat(await getReadyPageData(db, bookingId));
+    const data = liveSeat(await readyPageOf(db, bookingId));
     expect([data.hotelPickupLocation, data.pickupTime]).toEqual(["Harbor Inn", "07:15"]);
     expect(data.offersHotelPickup).toBe(false);
   });
@@ -775,24 +772,24 @@ describe("getReadyPageData — the nitrox card behind the planning line", () => 
 
   it("never reads the matched person's card for a held seat", async () => {
     const { db, bookingId } = await bookingWithCard();
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.nitroxCardVerified).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.nitroxCardVerified).toBe(true);
     await db
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Nora Q" })
       .where(eq(bookings.id, bookingId));
-    const held = await getReadyPageData(db, bookingId);
+    const held = await readyPageOf(db, bookingId);
     expect(held?.kind).toBe("held");
     expect(JSON.stringify(held)).not.toContain("nitroxCard");
   });
 
   it("waits for a staffer to confirm an imported card", async () => {
     const { db, bookingId, cardId } = await bookingWithCard({ importedAt: nowDate() });
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.nitroxCardVerified).toBe(false);
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.nitroxCardVerified).toBe(false);
     await db
       .update(cards)
       .set({ reviewedByPersonId: sql`person_id`, reviewedAt: nowDate() })
       .where(eq(cards.id, cardId));
-    expect(liveSeat(await getReadyPageData(db, bookingId)).diver.nitroxCardVerified).toBe(true);
+    expect(liveSeat(await readyPageOf(db, bookingId)).diver.nitroxCardVerified).toBe(true);
   });
 });
 
@@ -812,7 +809,7 @@ it("the immediate booked card pairs authored places only with the full meeting p
     .update(courses)
     .set({ scheduleDays: plan })
     .where(and(eq(courses.id, course.id), eq(courses.shopId, shop.id)));
-  const fullReady = liveSeat(await getReadyPageData(db, bookingId));
+  const fullReady = liveSeat(await readyPageOf(db, bookingId));
   expect(fullReady.trip.course).toMatchObject({ scheduleDays: plan });
   const matched = await getBookedCard(db, { shopId: shop.id, bookingId });
   expect(matched?.days?.map((day) => day.meetingPlace)).toEqual(

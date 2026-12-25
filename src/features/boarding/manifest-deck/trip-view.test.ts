@@ -9,6 +9,7 @@ import {
   canRecordOfflineCrewStatus,
   type OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { offlineTripView } from "./trip-view";
@@ -22,12 +23,33 @@ describe("offlineTripView", () => {
     expect(trip.rollCallComplete).toBe(false);
     expect(trip.missingDivers.map((entry) => entry.bookingId)).toEqual(["b-priya", "b-marcus"]);
   });
+});
 
-  it("is null for a copy that carries no manifest", () => {
+describe("offlineTripView — the counter", () => {
+  it.each([
+    ["lists its seats until the boat leaves", 60 * MINUTE_MS, false, ["b-priya", "b-marcus"]],
+    ["lists nobody once the boat has gone", -24 * 60 * MINUTE_MS, true, []],
+  ])("%s", (_, untilStart, over, seats) => {
     const copy = savedCopy();
-    expect(
-      offlineTripView({ ...copy, snapshot: { ...copy.snapshot, manifests: [] } }, "departure"),
-    ).toBeNull();
+    const [manifest] = copy.snapshot.manifests;
+    manifest.trip.startsAt = new Date(nowMs() + untilStart).toISOString();
+    const trip = offlineTripView(withSavedEnvelope(copy), "departure");
+    expect(trip?.counterOver).toBe(over);
+    expect(trip?.counterSeats.map((seat) => seat.diver.bookingId)).toEqual(seats);
+  });
+
+  it("sinks a finished seat below the ones still to serve", () => {
+    const copy = savedCopy();
+    const [manifest] = copy.snapshot.manifests;
+    manifest.trip.startsAt = new Date(nowMs() + 60 * MINUTE_MS).toISOString();
+    const [first] = manifest.divers;
+    if (!first) throw new Error("diver missing");
+    first.notHere = true;
+    const trip = offlineTripView(withSavedEnvelope(copy), "departure");
+    expect(trip?.counterSeats.map((seat) => [seat.diver.bookingId, seat.done])).toEqual([
+      ["b-marcus", false],
+      ["b-priya", true],
+    ]);
   });
 });
 
@@ -185,9 +207,11 @@ describe("offlineTripView — blocked at the rail after a dive", () => {
 
   it("reads earlier by checkpoint order, not by where the copy lists it", () => {
     const envelope = richEnvelope("trip-1", { readiness: "blocked" }, { events: [boardedAtDock] });
-    const reversed = {
+    const [dock, ...afterDives] = envelope.snapshot.manifests;
+    const [last, ...earlier] = [...afterDives].reverse();
+    const reversed: typeof envelope = {
       ...envelope,
-      snapshot: { ...envelope.snapshot, manifests: [...envelope.snapshot.manifests].reverse() },
+      snapshot: { ...envelope.snapshot, manifests: [last, ...earlier, dock] },
     };
     expect(offlineTripView(withSavedEnvelope(reversed), "after_dive_1")?.blockedAtRail).toEqual([
       false,

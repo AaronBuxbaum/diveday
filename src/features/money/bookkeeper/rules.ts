@@ -1,3 +1,4 @@
+import { type Email, toEmail } from "@/lib/people/email";
 import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
 import { utcToWallTime } from "@/lib/time/zoned";
 
@@ -47,16 +48,13 @@ export function bookkeeperMonthOnSet(now: Date, timeZone: string): string {
 export const BOOKKEEPER_CONFIRMATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * An address a person typed, trimmed with its domain lowercased, or null when
- * it is not one. The mailbox before the `@` keeps its case: a server may
- * treat it as case-sensitive (security review N3).
+ * An address a person typed, in its one stored form, or null when it is not one.
  */
-export function bookkeeperAddress(value: string): string | null {
+export function bookkeeperAddress(value: string): Email | null {
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > 254) return null;
   if (!/^[^\s@<>(),;:"[\]\\]+@[^\s@<>(),;:"[\]\\]+\.[^\s@<>(),;:"[\]\\]+$/.test(trimmed)) {
     return null;
   }
-  const at = trimmed.lastIndexOf("@");
-  return `${trimmed.slice(0, at)}@${trimmed.slice(at + 1).toLowerCase()}`;
+  return toEmail(trimmed);
 }

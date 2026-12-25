@@ -106,7 +106,8 @@ export function aDeckView({
           divers: divers.map(boardedAtTheDock),
           crew: crew.map(boardedAtTheDock),
         });
-  const completeManifests = checkpoint === "departure" ? [manifest] : [departureManifest, manifest];
+  const completeManifests: DeckView["completeManifests"] =
+    checkpoint === "departure" ? [manifest] : [departureManifest, manifest];
   const isDeparture = checkpoint === "departure";
   const actions = deckActions(rollCall, crewRollCall);
   const offlineRoster = {

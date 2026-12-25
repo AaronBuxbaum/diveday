@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { recordManifestRead } from "@/features/platform/e2e-test-routes";
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { StaffPageBodyProps } from "../../../_components/declare-staff-page";
@@ -14,9 +14,9 @@ import { DeparturePaperIdentity } from "../_components/DeparturePaperIdentity";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
 import { CancelledRollCallBanner } from "./_components/CancelledRollCallBanner";
 import { CheckpointSwitch } from "./_components/CheckpointSwitch";
-import { DeckCountNote } from "./_components/DeckCount";
 import { DeckDetails } from "./_components/DeckDetails";
 import { DeckRollCall } from "./_components/DeckRollCall";
+import { DeckStatus } from "./_components/DeckStatus";
 import { deckAttentionNeeded } from "./_components/deck-attention";
 import { deckCountView } from "./_components/deck-count-view";
 import { executedDiveLogView } from "./_components/executed-dive-copy";
@@ -25,14 +25,12 @@ import { ManifestRosterCommit } from "./_components/ManifestRosterCommit";
 import { readManifestHistoryCookie } from "./_components/manifest-history-cookie";
 import type { ManifestSearchParams } from "./_components/manifest-search-params";
 import { manifestSpecies } from "./_components/manifest-species";
-import { readManifestView } from "./_components/manifest-view";
+import { type ReadyManifestView, readManifestView } from "./_components/manifest-view";
 import { offlineManifestPayload } from "./_components/offline-payload";
-import { PreDepartureCheckList } from "./_components/PreDepartureCheckList";
-import { RosterFreshness } from "./_components/RosterFreshness";
 import { SummaryPanel } from "./_components/SummaryPanel";
 
 /** Every word the deck's client controls read, and no more: this route has a script budget. */
-const DECK_COPY = [
+export const MANIFEST_WORDS = [
   "deskAssists.sightings",
   "manifest.checkpointGap.setPlan",
   "manifest.deckCount",
@@ -43,13 +41,57 @@ const DECK_COPY = [
   "trips.preDepartureCheck",
   "words.busy.adding",
   "words.busy.saving",
+  "trips.offlineManifestManager",
+  "shared.offlineManifest.reconcile",
+  "shared.rollCallCheckpoint",
+  "manifest.onThisPhone",
+  "manifest.medicalAlertsOnThisPhone",
+  "manifest.medicalAlertShow",
+  "manifest.medicalAlertShowing",
+  "manifest.medicalAlertShowHint",
+  "manifest.medicalAlertShowFailed",
+  "manifest.medicalAlertNotReviewed",
+  "manifest.medicalAlertNoSignal",
+  "manifest.medicalAlertFromSavedCopy",
+  "manifest.medicalAlertEmergencyOffer",
+  "manifest.medicalAlertEmergencyConfirmBody",
+  "manifest.medicalAlertEmergencyConfirm",
+  "manifest.medicalAlertEmergencyCancel",
+  "manifest.medicalAlertEmergencyNoSignal",
+  "manifest.medicalAlertEmergencyNotYet",
+  "manifest.medicalAlertEmergencyClosed",
 ] as const;
 
+function deckAttention(view: ReadyManifestView, t: StaffTranslator) {
+  const { manifest, checkpoint, isDeparture } = view;
+  const headCount = headCountView({ manifest, checkpoint, isDeparture });
+  const { alerted } = view.reader;
+  if (!deckAttentionNeeded({ manifest, checkpoint, alerted, headCount })) return undefined;
+  // One definition, shared with the offline copy: divers *and* crew (DOM-H1,
+  // ADR 20260804-crew-roll-call-is-per-person). This used to be written inline
+  // here and again in OfflineManifestView as `totalDivers > 0 && awaiting === 0`,
+  // which counted booked divers only — so a checkpoint could read complete with
+  // a divemaster still in the water.
+  const { completeness } = manifest;
+  return (
+    <SummaryPanel
+      checkpoint={checkpoint}
+      isDeparture={isDeparture}
+      rollCallComplete={completeness.complete}
+      completeness={completeness}
+      summary={manifest.summary}
+      {...headCount}
+      t={t}
+    />
+  );
+}
+
 export async function TripManifestPageBody({
-  surface: { db, shop, session },
+  surface,
   params: { shopSlug, id: tripId },
   searchParams: { checkpoint: requestedCheckpoint, buddyError },
 }: StaffPageBodyProps<{ shopSlug: string; id: string }, ManifestSearchParams>) {
+  const { db, shop, session } = surface;
   const rosterRead = readManifestHistoryCookie((await headers()).get("cookie"), tripId);
   // Staff read dates in the language their own device asks for, same
   // negotiation as the public pages (docs ADR 20260729-diver-copy-localization).
@@ -72,17 +114,37 @@ export async function TripManifestPageBody({
   if (view.status === "missing") notFound();
   // A checkpoint this plan lacks leaves the address bar, never opening the dock.
   if (view.status === "stale") redirect(shopPath(shopSlug, "trips", tripId, "manifest"));
-  const { checkpoint, isDeparture, manifest, cancelled, checklistProps } = view;
+  const {
+    boatCheck,
+    plannedDives,
+    executedDives,
+    liveDiveSites,
+    vessel,
+    cancelled,
+    completeManifests,
+    offlineRoster,
+    boatSafety,
+    checkpoint,
+    isDeparture,
+    manifest,
+    emergencyReference,
+    rollCall,
+    boatPaper,
+    checklistProps,
+    stage,
+    dockDesk,
+    paperIdentity,
+    deckCounts,
+  } = view;
   const species = manifestSpecies(locale, view.fieldGuides);
-  const headCount = headCountView({ manifest, checkpoint, isDeparture });
   // What the captain counted on deck, beside who is marked aboard.
-  const deckCount = deckCountView(manifest, checkpoint, view.deckCounts);
+  const deckCount = deckCountView(manifest, checkpoint, deckCounts);
   const diveLog = isDeparture
     ? null
     : executedDiveLogView({
-        plannedDives: view.plannedDives,
-        executedDives: view.executedDives,
-        liveDiveSites: view.liveDiveSites,
+        plannedDives,
+        executedDives,
+        liveDiveSites,
         ...species,
         locale,
         timeZone: shop.timezone,
@@ -117,7 +179,7 @@ export async function TripManifestPageBody({
         />
         <div className="boat-mode" data-roll-call-surface>
           <CancelledRollCallBanner state={cancelled} t={t} />
-          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={DECK_COPY}>
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={MANIFEST_WORDS}>
             <DeckRollCall
               exit={
                 <Link
@@ -131,25 +193,7 @@ export async function TripManifestPageBody({
               payload={payload}
               buddiesEnabled={shop.buddyTeamsEnabled}
               status={
-                <>
-                  <RosterFreshness
-                    {...{ tripId, locale }}
-                    shop={shop}
-                    sessionId={session.user.sessionId}
-                    read={view}
-                    checkpoint={checkpoint}
-                    renderId={renderId}
-                    rosterRead={rosterRead}
-                    t={t}
-                    compact
-                  />
-                  <DeckCountNote comparison={deckCount.comparison} t={t} />
-                  {isDeparture ? (
-                    <div className="mt-4">
-                      <PreDepartureCheckList {...checklistProps} />
-                    </div>
-                  ) : null}
-                </>
+                <DeckStatus {...{ view, surface, renderId, rosterRead, deckCount, locale, t }} />
               }
               // **The counts are tabs across the top** (ADR 20261117-trip-page-clock):
               // the dock, then one after each planned dive, so the count after a
@@ -161,7 +205,7 @@ export async function TripManifestPageBody({
                     20261114-trip-folio-and-individual-deck: routine roll call
                     fits one small phone screen). */}
                   <CheckpointSwitch
-                    manifests={view.completeManifests}
+                    manifests={completeManifests}
                     checkpoint={checkpoint}
                     shopSlug={shopSlug}
                     tripId={tripId}
@@ -169,25 +213,8 @@ export async function TripManifestPageBody({
                   />
                 </>
               }
-              attention={
-                deckAttentionNeeded({
-                  manifest,
-                  checkpoint,
-                  alerted: view.reader.alerted,
-                  headCount,
-                }) ? (
-                  <SummaryPanel
-                    checkpoint={checkpoint}
-                    isDeparture={isDeparture}
-                    rollCallComplete={manifest.completeness.complete}
-                    completeness={manifest.completeness}
-                    summary={manifest.summary}
-                    {...headCount}
-                    t={t}
-                  />
-                ) : undefined
-              }
-              details={<DeckDetails {...{ view, shop, deckCount, species, payload, locale, t }} />}
+              attention={deckAttention(view, t)}
+              details={<DeckDetails {...{ view, shop, payload, species, deckCount, locale, t }} />}
             />
           </StaffIntlProvider>
         </div>

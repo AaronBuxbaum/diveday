@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { REPLY_BODY_MAX_LENGTH } from "@/lib/messages/inbox";
+import { emailSchema } from "@/lib/people/person-fields";
 import { EMERGENCY_READERS_LISTED, EMERGENCY_READS_LISTED } from "@/lib/reports/weekly-digest";
-import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
+import { calendarDateSchema, localeSchema } from "./kind-fields";
 
 /**
  * Reply-To and the postal address (ADR 20260902-sender-standards-for-ses), resolved from the shop row at
@@ -31,7 +32,7 @@ export const staffReplySchema = z.object({
   kind: z.literal("staff_reply"),
   replyId: z.uuid(),
   shopId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   shopName: z.string().trim().min(1).max(120),
   subject: z.string().trim().min(1).max(500),
@@ -168,7 +169,7 @@ export const weeklyDigestSchema = z.object({
   shopId: z.uuid(),
   /** The recipient — what keys one email per person per week. */
   personId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   recipientName: z.string().trim().min(1).max(120),
   shopName: z.string().trim().min(1).max(120),

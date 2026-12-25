@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
@@ -72,23 +73,25 @@ export function renderList({
   crew?: TripManifest["crew"];
 }) {
   return render(
-    <DiverRollCall
-      context={{
-        divers,
-        crew,
-        checkpoint,
-        isDeparture: checkpoint === "departure",
-        exceedsNoDecoLimits,
-        shopSlug: "blue-mantis",
-        tripId: "00000000-0000-4000-8000-0000000000ff",
-        locale,
-        timezone: "America/New_York",
-        notesByBooking: new Map(),
-        addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
-        buddyTeamLabel: () => null,
-        t: TRANSLATORS[locale],
-      }}
-    />,
+    <StaffIntlProvider locale={locale} timeZone="America/New_York" namespaces={["manifest"]}>
+      <DiverRollCall
+        context={{
+          divers,
+          crew,
+          checkpoint,
+          isDeparture: checkpoint === "departure",
+          exceedsNoDecoLimits,
+          shopSlug: "blue-mantis",
+          tripId: "00000000-0000-4000-8000-0000000000ff",
+          locale,
+          timezone: "America/New_York",
+          notesByBooking: new Map(),
+          addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
+          buddyTeamLabel: () => null,
+          t: TRANSLATORS[locale],
+        }}
+      />
+    </StaffIntlProvider>,
   );
 }
 
