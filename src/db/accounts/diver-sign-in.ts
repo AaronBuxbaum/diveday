@@ -94,6 +94,7 @@ export async function issueDiverSignIn(
  * transaction: a link spent twice at once opens one session, and a link whose
  * person has gone since it was mailed opens none and stays unspent.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function startDiverSession(
   db: AppDb,
   input: { token: string; now?: Date },
@@ -173,6 +174,7 @@ export async function lockDiverSession(
 }
 
 /** Sign out: the session this cookie holds opens nothing from now on. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function endDiverSession(
   db: DbExecutor,
   input: { token: string | null | undefined; now?: Date },

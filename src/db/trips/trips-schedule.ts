@@ -1,7 +1,6 @@
-import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, isNull, lt } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
@@ -174,7 +173,6 @@ export async function moveTrip(
       .set({
         startsAt,
         endsAt: shift(existing.endsAt),
-        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
       })
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();

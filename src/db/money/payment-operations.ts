@@ -278,6 +278,7 @@ export async function startPaymentOperation(
  * dashboard and reconcile it by hand — the reconciliation clue a crash right
  * after this point would otherwise have taken with it (CR-005).
  */
+// no-shop-ok: keyed by the intent this same attempt started, never by an id a request sends
 export async function recordPaymentOperationStripeObject(
   db: DbExecutor,
   intentId: string,
@@ -302,6 +303,7 @@ export async function recordPaymentOperationStripeObject(
 const UNANSWERED_BY_STRIPE = "unanswered";
 
 /** Leave the intent `started`, marked {@link UNANSWERED_BY_STRIPE}. */
+// no-shop-ok: keyed by the intent this same attempt started, never by an id a request sends
 export async function markPaymentOperationUnanswered(
   db: DbExecutor,
   intentId: string,
@@ -354,6 +356,7 @@ export type ResolvePaymentOperationInput = {
  * the risky local write ran; this just closes the intent out once that
  * local write also succeeded.
  */
+// no-shop-ok: keyed by the intent this same attempt started, never by an id a request sends
 export async function resolvePaymentOperation(
   db: DbExecutor,
   intentId: string,
@@ -405,7 +408,7 @@ export function idempotencyKeyFor(intentId: string, step?: string): string {
  */
 export async function claimBookingsForCheckout(
   db: AppDb,
-  input: { bookingIds: string[]; intentId: string; staleBefore?: Date },
+  input: { shopId: string; bookingIds: string[]; intentId: string; staleBefore?: Date },
 ): Promise<boolean> {
   const staleBefore =
     input.staleBefore ?? new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
@@ -427,6 +430,7 @@ export async function claimBookingsForCheckout(
         .where(
           and(
             inArray(bookings.id, input.bookingIds),
+            eq(bookings.shopId, input.shopId),
             inArray(
               bookings.pendingCheckoutIntentId,
               staleIntents.map((row) => row.id),
@@ -441,6 +445,7 @@ export async function claimBookingsForCheckout(
       .where(
         and(
           inArray(bookings.id, input.bookingIds),
+          eq(bookings.shopId, input.shopId),
           seatHeld,
           isNull(bookings.pendingCheckoutIntentId),
           or(isNull(bookings.groupHoldUntil), gt(bookings.groupHoldUntil, nowDate())),
@@ -474,12 +479,17 @@ export async function claimBookingsForCheckout(
 /** Release the claim once the attempt has resolved, win or lose. */
 export async function releaseBookingCheckoutClaim(
   db: DbExecutor,
-  bookingIds: string[],
-  intentId: string,
+  { shopId, bookingIds, intentId }: { shopId: string; bookingIds: string[]; intentId: string },
 ): Promise<void> {
   if (bookingIds.length === 0) return;
   await db
     .update(bookings)
     .set({ pendingCheckoutIntentId: null })
-    .where(and(inArray(bookings.id, bookingIds), eq(bookings.pendingCheckoutIntentId, intentId)));
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        inArray(bookings.id, bookingIds),
+        eq(bookings.pendingCheckoutIntentId, intentId),
+      ),
+    );
 }

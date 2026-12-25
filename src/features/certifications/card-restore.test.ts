@@ -5,8 +5,10 @@ import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { withRacingStatement } from "@/test/racing-statement";
 import { insertPerson, insertShop } from "@/test/rows";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
+import { withRacingWriter } from "@/test/unique-violation";
 import { restoreCard } from "./card-restore";
 
 /**
@@ -25,6 +27,26 @@ async function liveCardIds(db: AppDb, shopId: string, kind: "level" | "specialty
     .from(cards)
     .where(and(eq(cards.kind, kind), eq(cards.shopId, shopId), isNull(cards.deletedAt)));
   return rows.map((row) => row.id);
+}
+
+async function archivedCard(identifier: string) {
+  const { db, shop, rosterEntry, staffId } = await readinessContext();
+  const card = await createCard(db, {
+    kind: "level",
+    shopId: shop.id,
+    personId: rosterEntry.person.id,
+    agency: "padi",
+    level: "rescue",
+    identifier,
+  });
+  if (!card) throw new Error("expected certification to insert");
+  await deleteCard(db, {
+    kind: "level",
+    shopId: shop.id,
+    certificationId: card.id,
+    deletedByPersonId: staffId,
+  });
+  return { db, shop, staffId, card };
 }
 
 describe("restoreCard", () => {
@@ -271,5 +293,56 @@ describe("restoreCard", () => {
         restoredByPersonId: staffId,
       }),
     ).toBe("not_found");
+  });
+
+  it("refuses a staffer who is no longer on this shop's books", async () => {
+    const { db, shop, card } = await archivedCard("PADI-GONE-STAFF-1");
+    expect(
+      await restoreCard(db, {
+        shopId: shop.id,
+        kind: "level",
+        certificationId: card.id,
+        restoredByPersonId: crypto.randomUUID(),
+      }),
+    ).toBe("not_found");
+    expect(await liveCardIds(db, shop.id, "level")).not.toContain(card.id);
+  });
+
+  it.each([
+    ["put back by a second tap", { deletedAt: null, deletionKind: null, deletedByPersonId: null }],
+    ["moved to another diver", "moved"],
+  ] as const)("answers not found for a card %s before its row was read", async (_race, change) => {
+    const { db, shop, staffId, card } = await archivedCard(`PADI-RACE-${_race.length}`);
+    const other = await insertPerson(db, shop.id, { fullName: "Somebody Else" });
+    const racing = withRacingWriter(db, 0, async (executor) => {
+      await executor
+        .update(cards)
+        .set(change === "moved" ? { personId: other.id } : change)
+        .where(eq(cards.id, card.id));
+    });
+    expect(
+      await restoreCard(racing, {
+        shopId: shop.id,
+        kind: "level",
+        certificationId: card.id,
+        restoredByPersonId: staffId,
+      }),
+    ).toBe("not_found");
+  });
+
+  it("restores nothing when the card's delete was taken over between the read and the write", async () => {
+    const { db, shop, staffId, card } = await archivedCard("PADI-TAKEN-OVER-1");
+    const racing = withRacingStatement(db, /^update "cards"/, (executor) =>
+      executor.update(cards).set({ deletionKind: "system" }).where(eq(cards.id, card.id)),
+    );
+    expect(
+      await restoreCard(racing, {
+        shopId: shop.id,
+        kind: "level",
+        certificationId: card.id,
+        restoredByPersonId: staffId,
+      }),
+    ).toBe("not_found");
+    expect(await liveCardIds(db, shop.id, "level")).not.toContain(card.id);
   });
 });

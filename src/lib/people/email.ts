@@ -1,15 +1,22 @@
-import { z } from "zod";
+import type { z } from "zod";
 
-const stored = z.string().trim().toLowerCase().brand<"Email">();
+/** An address in the one form every email column holds (`emailCheck`, `src/db/schema/email-check.ts`). */
+export type Email = string & z.$brand<"Email">;
 
-/** An address in the one form `people.email` and `user_accounts.email` hold (their CHECKs say so). */
-export type Email = z.infer<typeof stored>;
+const folded = (raw: string) => raw.trim().toLowerCase();
+const isEmail = (text: string): text is Email => text === folded(text);
 
 /** Changes the form only: a string that is no address comes back as one that matches nobody. */
 export function toEmail(raw: string): Email {
-  return stored.parse(raw);
+  const text = folded(raw);
+  if (!isEmail(text)) throw new Error("lower-casing twice changed an address");
+  return text;
 }
 
 export function toEmailOrNull(raw: string | null | undefined): Email | null {
   return raw?.trim() ? toEmail(raw) : null;
+}
+
+export function toContactAddress(raw: string): string {
+  return raw.includes("@") ? toEmail(raw) : raw;
 }

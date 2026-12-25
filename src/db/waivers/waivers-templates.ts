@@ -1,4 +1,5 @@
 /** Waivers: the release text, its versions, saving one, and a change's exposure. Import via `./waivers`. */
+
 import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -17,6 +18,7 @@ import {
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { operationalWindow } from "@/lib/day/operational-window";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import {
   questionsNotAskedBy,
@@ -149,18 +151,20 @@ export async function recordWaiverTemplate(
     const material = input.material ?? true;
     const nextVersion = (current?.version ?? 0) + 1;
     const materialGeneration = current ? current.materialGeneration + (material ? 1 : 0) : 1;
-    const [template] = await tx
-      .insert(waiverTemplates)
-      .values({
-        shopId: input.shopId,
-        title,
-        body,
-        questions,
-        version: nextVersion,
-        materialGeneration,
-      })
-      .returning();
-    if (!template) throw new Error("recordWaiverTemplate: insert returned no row");
+    const template = firstRow(
+      await tx
+        .insert(waiverTemplates)
+        .values({
+          shopId: input.shopId,
+          title,
+          body,
+          questions,
+          version: nextVersion,
+          materialGeneration,
+        })
+        .returning(),
+      "the version just saved",
+    );
     if (input.actorPersonId) {
       const [actor] = await tx
         .select({ id: people.id })
@@ -260,13 +264,12 @@ export async function standingWaiverExposure(
 
 /** The shop's zone from the row, never from a caller, for the guardian age rule. */
 export async function shopTimezone(tx: DbExecutor, shopId: string): Promise<string> {
-  const [shop] = await tx
+  const rows = await tx
     .select({ timezone: shops.timezone })
     .from(shops)
     .where(eq(shops.id, shopId))
     .limit(1);
-  if (!shop) throw new Error(`waivers: shop ${shopId} not found`);
-  return shop.timezone;
+  return firstRow(rows, "the shop a release belongs to").timezone;
 }
 
 /** The questions one version asked, by its id, deleted versions included; a link answers what it was issued under. */

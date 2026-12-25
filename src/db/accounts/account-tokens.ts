@@ -40,6 +40,7 @@ async function holdsStaffRole(db: DbExecutor, userAccountId: string): Promise<bo
  * either email. The account row is locked first, so a removal that commits
  * first is seen here.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function issueAccountToken(
   db: DbExecutor,
   input: { userAccountId: string; purpose: AccountTokenPurpose; now?: Date },
@@ -73,6 +74,7 @@ export async function issueAccountToken(
  * The authoritative, one-time gate is `consumeAccountToken`; a caller must
  * never treat this check alone as authorizing a mutation.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function checkAccountToken(
   db: DbExecutor,
   input: { token: string; purpose: AccountTokenPurpose; now?: Date },
@@ -89,6 +91,7 @@ export async function checkAccountToken(
  * with a forged `?confirmed=1` must still read as failed (security review
  * finding on 20260725-account-lifecycle-emails).
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function wasAccountTokenConsumed(
   db: DbExecutor,
   input: { token: string; purpose: AccountTokenPurpose },
@@ -124,6 +127,7 @@ const ACCOUNT_STATUS_SPENDING = {
  * atomically — a failure between the two must not burn a one-time link for
  * nothing (security review finding).
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function consumeAccountToken(
   db: DbExecutor,
   input: { token: string; purpose: AccountTokenPurpose; now?: Date },
@@ -170,6 +174,7 @@ const ACCOUNT_TOKEN_PURPOSES: readonly AccountTokenPurpose[] = [
  * a removal calls this so a link mailed before it does not come back to life. The
  * rows stay, so the fact that they were withdrawn stays on record.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function withdrawAccountTokens(
   db: DbExecutor,
   input: { userAccountId: string; now?: Date },

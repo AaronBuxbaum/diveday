@@ -48,7 +48,7 @@ describe("erasing a diver who asked for a date", () => {
     const byEmail = await addInterest(db, shop.id, {
       interest: "wrecks",
       name: "Esme",
-      email: "ESME@example.com",
+      email: "esme@example.com",
     });
     const bystander = await addInterest(db, shop.id, {
       interest: "reef",

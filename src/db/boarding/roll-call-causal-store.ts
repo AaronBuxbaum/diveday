@@ -123,6 +123,7 @@ function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
 }
 
 /** Compare verified offline capture generations to the current seat and meeting in one batched read. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function effectiveCausalRowsForDb<T extends { event: CausalEvent; day: number }>(
   db: DbExecutor,
   rows: readonly T[],
@@ -249,6 +250,7 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
 
 /** Keep invalidated positive evidence visible as an unresolved count, not an older answer. */
 // length-ok: over the limit when the rule was set
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function rollCallProjectionForDb<T extends { event: CausalEvent; day: number }>(
   db: DbExecutor,
   rows: readonly T[],

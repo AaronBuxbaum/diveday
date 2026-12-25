@@ -1,8 +1,9 @@
 import { and, eq, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import { mintCapability } from "@/db/accounts/capabilities";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
 import type { AppDb } from "@/db/client";
-import { holdSend } from "@/db/messages/held-sends";
+import { claimRow, holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import {
   SETTLEMENT_ON_CANCELLED_SEAT,
@@ -13,6 +14,7 @@ import {
   bookingPayments,
   bookings,
   courseElearningCodes,
+  mediaDeletionAttempts,
   paymentOperationIntents,
   tripAssignments,
   tripsWithDeleted,
@@ -563,6 +565,22 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
     actorPersonId: owner.person_id,
   });
+  const leaving = await holdSend(db, {
+    shopId: a.id,
+    payload: { kind: "departure_note", tripId, body: "The van leaves at six." },
+    actorPersonId: owner.person_id,
+  });
+  await claimRow(db, a.id, leaving.id);
+  const feed = await mintCapability(db, {
+    purpose: "calendar_assignments",
+    shopId: a.id,
+    subjectId: text(owner.person_id),
+  });
+  const [deletion] = await db
+    .insert(mediaDeletionAttempts)
+    .values({ shopId: a.id, kind: "recap_photo", url: "https://media.example/swept.jpg" })
+    .returning({ id: mediaDeletionAttempts.id });
+  if (!deletion) throw new Error("cross-shop fixture: no queued media deletion in shop A");
   const packageId = pickedId(picked, "packageId");
   const orderId = pickedId(picked, "orderId");
   const personId = pickedId(picked, "personId");
@@ -585,6 +603,9 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
     sendId: held.id,
+    claimedSendId: leaving.id,
+    calendarFeedId: feed.id,
+    mediaDeletionId: deletion.id,
     reportId: report.reportId,
     holdId,
     targetOwnerId: owner.person_id,
@@ -682,6 +703,10 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     })
     .returning({ id: paymentOperationIntents.id });
   if (!parked) throw new Error("cross-shop fixture: no parked refund in shop A");
+  await db
+    .update(bookings)
+    .set({ pendingCheckoutIntentId: parked.id })
+    .where(eq(bookings.id, seat.id));
   return {
     emptiedBookingId: seat.id,
     emptiedCheckoutId: checkoutId,

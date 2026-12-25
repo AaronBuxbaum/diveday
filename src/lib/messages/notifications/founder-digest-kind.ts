@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { emailSchema } from "@/lib/people/person-fields";
 import { SHOP_MILESTONES } from "@/lib/reports/founder-metrics";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 // The same address and date shapes as every other kind in `kinds.ts`.
-const emailAddressSchema = z.email().max(DIVER_EMAIL_MAX);
 const calendarDateSchema = z.string().refine(isValidCalendarDate);
 
 const sourceCountSchema = z.object({
@@ -22,7 +21,7 @@ const sourceCountSchema = z.object({
 export const founderDigestSchema = z.object({
   kind: z.literal("operator_alert"),
   event: z.literal("founder_digest"),
-  to: emailAddressSchema,
+  to: emailSchema,
   weekStart: calendarDateSchema,
   weekEnd: calendarDateSchema,
   diveDays: z.number().int().nonnegative(),

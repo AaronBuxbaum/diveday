@@ -39,7 +39,7 @@ export const GET = tokenRoute({
   open: async ({ token }) => {
     const db = await getDb();
     const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
-    const data = capability ? await getReadyPageData(db, capability.bookingId) : null;
+    const data = capability ? await getReadyPageData(db, capability) : null;
     const keepNothing =
       data?.kind !== "live" || data.departureCancelled || theBoatIsHome(data.detail.trip);
     return keepNothing ? null : data;

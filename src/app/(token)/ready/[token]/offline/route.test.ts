@@ -102,7 +102,10 @@ describe("GET /ready/[token]/offline", () => {
       token: TOKEN,
       purpose: "readiness",
     });
-    expect(getReadyPageData).toHaveBeenCalledWith(expect.anything(), "booking-secret");
+    expect(getReadyPageData).toHaveBeenCalledWith(expect.anything(), {
+      bookingId: "booking-secret",
+      shopId: "shop-1",
+    });
     const snapshot = await response.json();
     expect(Object.keys(snapshot).sort()).toEqual([
       "generatedAt",

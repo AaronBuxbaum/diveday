@@ -4,6 +4,7 @@ import { asInteger } from "@/db/platform/sql-values";
 import { bookings, dateRequestOfferBookings, interests } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 
+// no-shop-ok: a piece of a query, tied to the shop of the query it sits in
 export function unclaimedOfferSeats(db: DbExecutor) {
   const linkedSeats = db
     .select({ seats: count() })

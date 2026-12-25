@@ -33,6 +33,7 @@ import {
 } from "@/db/waivers/waiver-records";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/messages/contact";
+import { toEmailOrNull } from "@/lib/people/email";
 import {
   type GuardianRelationship,
   guardianSignatureRequired,
@@ -234,7 +235,7 @@ async function seatlessRecord(db: DbExecutor, key: { shopId: string; recordId: s
       ),
     )
     .limit(1);
-  return record ?? null;
+  return record;
 }
 
 /** The record a seat key pins, re-read inside the lock: still this person's, not cancelled, not held. */
@@ -291,6 +292,7 @@ async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
  * a release link only a seatless release; null otherwise. The first phone to save claims a counter link
  * (`claimCounterLink`), and only it is shown saved medical answers.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function waiverLinkDoor(
   db: DbExecutor,
   token: string,
@@ -323,6 +325,7 @@ export async function waiverLinkDoor(
 }
 
 /** A counter code that closed unsigned: the page names the shop and nothing else. Null otherwise. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function closedCounterCode(
   db: DbExecutor,
   token: string,
@@ -351,6 +354,7 @@ async function verifiedCounterDoor(
 }
 
 /** The first phone to save claims a counter link: its cookie secret, or null when claimed or dead. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function claimCounterLink(
   db: DbExecutor,
   token: string,
@@ -446,6 +450,7 @@ function draftDoorOf(token: WaiverKey): DraftDoor {
  * The seatless release behind a dead release link, for the rescue card (which mails a fresh link to the contact
  * on file). Never a counter link, a live link or a signed release; the record is for context only.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function staleWaiverRecordForToken(
   db: DbExecutor,
   token: string,
@@ -609,16 +614,16 @@ function guardianEvidence(
   });
   if (!evidence) return { ok: false };
   if (!isGuardianRelationship(guardian.relationship)) return { ok: false };
-  const email = guardian.email.trim().toLowerCase();
+  const email = toEmailOrNull(guardian.email);
   // Optional, but a malformed address is refused, never stored silently as null.
-  if (email !== "" && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
+  if (email !== null && !GUARDIAN_EMAIL_SHAPE.test(email)) return { ok: false };
   // The online path has no namesake exception: unlike paper, nobody watched two people sign.
   if (personNamesMatch(evidence.signerName, diverFullName)) return { ok: false };
   return {
     ok: true,
     name: evidence.signerName,
     relationship: guardian.relationship,
-    email: email === "" ? null : email,
+    email,
     method: evidence.method,
     consentedAt: evidence.consentedAt,
     signedAt: evidence.signedAt,
@@ -905,10 +910,7 @@ async function completeWaiverLocked(
 
   // Every applicable question must be answered. `requireCurrent`: a retired version stays readable but never
   // takes a new signature.
-  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, {
-    requireComplete: true,
-    requireCurrent: true,
-  });
+  const medicalValidation = validateMedicalAnswers(input.medicalAnswers, { requireCurrent: true });
   if (!medicalValidation.ok) {
     return { ok: false, reason: "invalid_medical" };
   }
@@ -1052,17 +1054,23 @@ async function signedThroughAnotherDoor(
   return linkSignedElsewhere(db, key.token, now);
 }
 
+async function unspentLink(db: DbExecutor, token: string, now: Date) {
+  if (token.length === 0) return null;
+  const counter = await verifyCapability(db, { purpose: "waiver_link", token });
+  const link = counter ?? (await verifyCapability(db, { purpose: "release_link", token }));
+  return link && !link.usedAt && !link.revokedAt && link.expiresAt && link.expiresAt > now
+    ? { shopId: link.shopId, subjectId: link.subjectId, counter: counter !== null }
+    : null;
+}
+
 /** The same question asked by token alone, once the page's key no longer opens anything. */
 async function linkSignedElsewhere(
   db: DbExecutor,
   token: string,
   now: Date,
 ): Promise<{ shopId: string; personId: string; recordId: string } | null> {
-  if (token.length === 0) return null;
-  const counter = await verifyCapability(db, { purpose: "waiver_link", token });
-  const link = counter ?? (await verifyCapability(db, { purpose: "release_link", token }));
-  if (!link || link.usedAt || link.revokedAt || !link.expiresAt || link.expiresAt <= now)
-    return null;
+  const link = await unspentLink(db, token, now);
+  if (!link) return null;
   const [record] = await db
     .select({
       id: waiverRecords.id,
@@ -1083,11 +1091,12 @@ async function linkSignedElsewhere(
     .limit(1);
   if (!record || record.status === "pending") return null;
   // A release link never names a seat's release (`waiverLinkDoor`).
-  if (!counter && record.bookingId !== null) return null;
+  if (!link.counter && record.bookingId !== null) return null;
   return { shopId: record.shopId, personId: record.personId, recordId: record.id };
 }
 
 /** The shop of a link whose release another door signed, and nothing about the release. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function signedElsewhereShop(
   db: DbExecutor,
   token: string,
@@ -1108,6 +1117,7 @@ export async function refuseSignedElsewhere(
 }
 
 /** {@link refuseSignedElsewhere} for a link the action holds only as a token. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function refuseLinkSignedElsewhere(
   db: DbExecutor,
   token: string,

@@ -43,7 +43,7 @@ export function requirementDemandsNothing(requirement: Requirement | null | unde
   if (!requirement) return true;
   return (
     !requirement.minimumCertificationLevel &&
-    (requirement.requiredSpecialties?.length ?? 0) === 0 &&
+    requirement.requiredSpecialties.length === 0 &&
     !requirement.requiresNitrox
   );
 }
@@ -52,7 +52,8 @@ export function requirementDemandsNothing(requirement: Requirement | null | unde
 export function requirementOrNull<R extends Requirement>(
   requirement: R | null | undefined,
 ): R | null {
-  return requirementDemandsNothing(requirement) ? null : (requirement ?? null);
+  if (!requirement || requirementDemandsNothing(requirement)) return null;
+  return requirement;
 }
 
 /**
@@ -72,7 +73,7 @@ export function unionRequirements(
   for (const part of parts) {
     if (!part) continue;
     level = higherCertificationLevel(level, part.minimumCertificationLevel);
-    for (const specialty of part.requiredSpecialties ?? []) specialties.add(specialty);
+    for (const specialty of part.requiredSpecialties) specialties.add(specialty);
     requiresNitrox = requiresNitrox || Boolean(part.requiresNitrox);
   }
   return {

@@ -135,6 +135,7 @@ export type MissingDiverAlertSummary = {
 };
 
 // length-ok: over the limit when the rule was set
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendMissingDiverAlerts(
   db: AppDb,
   input: {

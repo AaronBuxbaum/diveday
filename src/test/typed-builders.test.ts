@@ -305,7 +305,7 @@ describe("the typed test builders", () => {
     expect(page.shop.slug).toBe(aLiveReadyPage().shop.slug);
     expect(page.detail.shop).toEqual({ name: "Blue Mantis", timezone: "America/New_York" });
     expect(page.detail.trip.endsAt.getTime()).toBeGreaterThan(page.detail.trip.startsAt.getTime());
-    expectComplete(page.detail.requirement, tripRequirements);
+    expectComplete(page.detail.requirement ?? {}, tripRequirements);
   });
 
   it("build cards and marks the table's checks and the engine's derivations accept", () => {
