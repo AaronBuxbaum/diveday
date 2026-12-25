@@ -29,7 +29,18 @@ import { type ReadyManifestView, readManifestView } from "./_components/manifest
 import { offlineManifestPayload } from "./_components/offline-payload";
 import { SummaryPanel } from "./_components/SummaryPanel";
 
+/** Every word the deck's client controls read, and no more: this route has a script budget. */
 export const MANIFEST_WORDS = [
+  "deskAssists.sightings",
+  "manifest.checkpointGap.setPlan",
+  "manifest.deckCount",
+  "manifest.participation",
+  "manifest.seen",
+  "manifest.stage",
+  "shared.connectivity",
+  "trips.preDepartureCheck",
+  "words.busy.adding",
+  "words.busy.saving",
   "trips.offlineManifestManager",
   "shared.offlineManifest.reconcile",
   "shared.rollCallCheckpoint",
@@ -143,22 +154,27 @@ export async function TripManifestPageBody({
 
   const renderId = randomUUID();
   const payload = offlineManifestPayload({
-    roster: offlineRoster,
-    shop: { ...shop, emergencyReference },
-    ...boatCheck,
-    boatSafety,
+    roster: view.offlineRoster,
+    shop: { ...shop, emergencyReference: view.emergencyReference },
+    ...view.boatCheck,
+    boatSafety: view.boatSafety,
     meetingWindows: view.stageStrip.meetingWindows,
     locale,
     t,
   });
   return (
     <>
-      <DeparturePaperIdentity {...paperIdentity}>
+      <DeparturePaperIdentity {...view.paperIdentity}>
         <BoatTabPaper
-          {...{ tripId, shop, shopSlug, checkpoint, paperIdentity, diveLog, cancelled, manifest }}
-          {...{ boatSafety, rollCall, boatPaper, stage, dockDesk, t }}
-          manifests={completeManifests}
-          vesselName={vessel?.name ?? null}
+          {...{ tripId, shop, shopSlug, checkpoint, diveLog, cancelled, manifest, t }}
+          paperIdentity={view.paperIdentity}
+          boatSafety={view.boatSafety}
+          rollCall={view.rollCall}
+          boatPaper={view.boatPaper}
+          stage={view.stage}
+          dockDesk={view.dockDesk}
+          manifests={view.completeManifests}
+          vesselName={view.vessel?.name ?? null}
           checklist={checklistProps}
         />
         <div className="boat-mode" data-roll-call-surface>

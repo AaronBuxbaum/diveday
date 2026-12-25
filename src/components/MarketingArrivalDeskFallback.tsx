@@ -24,26 +24,25 @@ function RowCaret() {
 }
 
 /**
- * **The arrival desk** — a trip's Check-in phase inside the arrivals window
- * (`src/app/shop/[shopSlug]/trips/[id]/_arrivals/arrival-desk.tsx`): "7 of 9
- * here" over the desk's bar (`CounterInstrument.tsx`), then the fix list's
- * groups (`_components/RosterSection.tsx`, `GuestFixList.tsx`). Can't board
- * yet: a held seat, whose identity check (`src/components/IdentityCheck.tsx`)
- * asks whether the booking is the same person, and which has no Check in tap.
- * To come: a guest with the bordered Check in button (`ArrivalTap.tsx`). Here: one of the
+ * **The arrival desk** — a trip's Check-in phase inside the arrivals window: "7 of 9
+ * here" over the desk's bar, then the fix list's groups. Can't board yet: a held seat,
+ * whose identity check asks whether the booking is the same person, and which has no
+ * Check in tap. To come: a guest with the bordered Check in button. Here: one of the
  * seven, its tap turned to "Checked in". Left out: the opened guest's "Not
  * here" sheet (`NoShowConfirm`), the other six who are here, and Add a guest.
  *
  * `state="ready"` is Priya at the counter with her Check in tap. `state="checkedIn"`
  * is a moment later: her tap turned to "Checked in", her row in that band, the count
- * one higher, and no To come group, because the list draws a group only when someone
- * is in it.
+ * one higher, and no To come group: the list draws a group only with someone in it.
  *
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/arrival-desk.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/seat-at-desk.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/CounterInstrument.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_arrivals/ArrivalTap.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx
  * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixSection.tsx
+ * @mirrors src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixRow.tsx
  * @mirrors src/components/IdentityCheck.tsx
  */
 export function ArrivalDeskFallback({

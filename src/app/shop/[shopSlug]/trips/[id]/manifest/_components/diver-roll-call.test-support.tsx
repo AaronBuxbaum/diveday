@@ -17,7 +17,7 @@ import type { DiverRollCallContext } from "./diver-roll-call-context";
  */
 
 /** The two staff languages, English first, from the one list of locales. */
-const [ENGLISH, SPANISH] = DIVER_LOCALES;
+export const [ENGLISH, SPANISH] = DIVER_LOCALES;
 export const t = staffTranslator(ENGLISH);
 export const TRANSLATORS: Record<DiverLocale, StaffTranslator> = {
   [ENGLISH]: t,

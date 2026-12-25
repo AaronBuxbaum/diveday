@@ -10,7 +10,7 @@ import { buddyBuilderView } from "./buddy-builder-view";
 import { emergencyReferenceCopy } from "./manifest-copy";
 import { readManifestPage } from "./manifest-reads";
 import { openCheckpoint } from "./open-checkpoint";
-import { printedBoatProcedureCopy, printedKitRegister } from "./PrintedBoatProcedure";
+import { printedKitRegister } from "./PrintedBoatProcedure";
 import { manifestPaperIdentity } from "./paper-identity";
 import { personTrailIndex } from "./person-trail";
 import { preDepartureCheckView } from "./pre-departure-check-view";
@@ -117,7 +117,7 @@ export async function readManifestView({
     idPrefix,
     reference: emergencyReference,
     emergencyCopy,
-    copy: printedBoatProcedureCopy(t),
+    t,
     kitRegister: printedKitRegister(read.kitRecord, t, locale),
   };
   const checklistProps = {
@@ -136,6 +136,7 @@ export async function readManifestView({
   });
   const dockDesk = {
     t,
+    locale,
     shop,
     tripId,
     isDeparture,

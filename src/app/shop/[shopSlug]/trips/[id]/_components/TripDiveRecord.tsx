@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
@@ -15,6 +16,14 @@ export type ReadyManifestView = Extract<
   Awaited<ReturnType<typeof readManifestView>>,
   { status: "ready" }
 >;
+
+const DIVE_LOG_COPY = [
+  "manifest.executedDive",
+  "manifest.planChange.reasonLabel",
+  "manifest.planChange.reason",
+  "manifest.planChange.noteLabel",
+  "manifest.planChange.noteHint",
+] as const;
 
 const prefix = (dive: number) => `dive-log-${dive}`;
 
@@ -63,7 +72,7 @@ function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
     t,
   });
   return {
-    heading: log.labels.heading,
+    heading: t("manifest.executedDive.heading"),
     summaryOf: (dive: number) =>
       log.planned.find((planned) => planned.diveNumber === dive)?.summaryLine ?? null,
     numbers: afterDives.map((manifest) => Number(manifest.checkpoint.slice("after_dive_".length))),
@@ -71,27 +80,33 @@ function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
       const manifest = afterDives.find((m) => m.checkpoint === `after_dive_${dive}`);
       if (!manifest) return null;
       return (
-        <ExecutedDiveLog
+        <StaffIntlProvider
           key={manifest.checkpoint}
-          {...log}
-          headed={false}
-          row={row}
-          idPrefix={prefix(dive)}
-          tripDate={calendarDateInTimezone(view.departureManifest.trip.startsAt, shop.timezone)}
-          tripStartTime={(() => {
-            const wall = utcToWallTime(view.departureManifest.trip.startsAt, shop.timezone);
-            return `${String(wall.hour).padStart(2, "0")}:${String(wall.minute).padStart(2, "0")}`;
-          })()}
-          multiDay={
-            view.departureManifest.trip.endsAt.getTime() -
-              view.departureManifest.trip.startsAt.getTime() >
-            DAY_MS
-          }
-          checkpoint={manifest.checkpoint}
-          action={saveExecutedDiveAction.bind(null, { tripId, checkpoint: manifest.checkpoint })}
-          sightingsOn={shop.sightingsEnabled}
-          morningReportOn={shop.morningReportEnabled}
-        />
+          locale={locale}
+          timeZone={shop.timezone}
+          namespaces={DIVE_LOG_COPY}
+        >
+          <ExecutedDiveLog
+            {...log}
+            headed={false}
+            row={row}
+            idPrefix={prefix(dive)}
+            tripDate={calendarDateInTimezone(view.departureManifest.trip.startsAt, shop.timezone)}
+            tripStartTime={(() => {
+              const wall = utcToWallTime(view.departureManifest.trip.startsAt, shop.timezone);
+              return `${String(wall.hour).padStart(2, "0")}:${String(wall.minute).padStart(2, "0")}`;
+            })()}
+            multiDay={
+              view.departureManifest.trip.endsAt.getTime() -
+                view.departureManifest.trip.startsAt.getTime() >
+              DAY_MS
+            }
+            checkpoint={manifest.checkpoint}
+            action={saveExecutedDiveAction.bind(null, { tripId, checkpoint: manifest.checkpoint })}
+            sightingsOn={shop.sightingsEnabled}
+            morningReportOn={shop.morningReportEnabled}
+          />
+        </StaffIntlProvider>
       );
     },
   };

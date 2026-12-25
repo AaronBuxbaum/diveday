@@ -27,7 +27,7 @@ describe("preDepartureCheckView", () => {
     expect(view.items[1]?.printLine).toBe(
       t("trips.preDepartureCheck.printLineNotChecked", { label: "Oxygen kit" }),
     );
-    expect(view.copy.summary).toBe(t("trips.preDepartureCheck.summary", { checked: 1, total: 2 }));
+    expect(view.summary).toBe(t("trips.preDepartureCheck.summary", { checked: 1, total: 2 }));
   });
 
   it("hands an earlier crew's snag on above the list and keeps this crew's under its line", () => {
@@ -78,11 +78,11 @@ describe("preDepartureCheckView", () => {
       notedHere,
       stillThere: null,
     });
-    expect(preDepartureCheckView({ ...base, snags: [snag("s1", true)] }).copy.summary).toBe(
+    expect(preDepartureCheckView({ ...base, snags: [snag("s1", true)] }).summary).toBe(
       "Before you leave the dock: 1 of 1 checked\u00a0· 1 open snag",
     );
     // A carried snag stands outside the fold, so the summary need not repeat it.
-    expect(preDepartureCheckView({ ...base, snags: [snag("s2", false)] }).copy.summary).toBe(
+    expect(preDepartureCheckView({ ...base, snags: [snag("s2", false)] }).summary).toBe(
       "Before you leave the dock: 1 of 1 checked",
     );
   });

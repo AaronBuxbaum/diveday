@@ -2,10 +2,7 @@ import { buddyBuilderView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_com
 import type { DeckRollCall } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/DeckRollCall";
 import { emergencyReferenceCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
 import { offlineManifestPayload } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/offline-payload";
-import {
-  printedBoatProcedureCopy,
-  printedKitRegister,
-} from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure";
+import { printedKitRegister } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure";
 import { manifestPaperIdentity } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/paper-identity";
 import { preDepartureCheckView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/pre-departure-check-view";
 import { manifestRollCallProps } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/roll-call-props";
@@ -213,7 +210,7 @@ export function aDeckView({
       idPrefix: undefined,
       reference: emergencyReference,
       emergencyCopy,
-      copy: printedBoatProcedureCopy(t),
+      t,
       kitRegister: printedKitRegister(null, t, LOCALE),
     },
     checklistProps: {
@@ -232,6 +229,7 @@ export function aDeckView({
     }),
     dockDesk: {
       t,
+      locale: LOCALE,
       shop,
       tripId: trip.id,
       isDeparture,

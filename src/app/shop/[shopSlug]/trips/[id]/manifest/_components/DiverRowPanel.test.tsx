@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { instance } from "@/test/narrow";
 import { renderOnDeck } from "@/test/render-on-deck";
+import { renderStaff } from "@/test/staff-intl";
 import { diverBlockerText } from "./DiverFacts";
 import { DiverRowPanel } from "./DiverRowPanel";
 import { dangerToned, diver, diverContext, notBackAt, t } from "./diver-roll-call.test-support";
@@ -62,7 +63,7 @@ describe("DiverRowPanel, drawn on its own", () => {
     const blocked = diver({
       readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
     });
-    render(
+    renderStaff(
       <DiverRowPanel
         context={diverContext({ checkpoint: "departure", isDeparture: true, divers: [blocked] })}
         diver={blocked}
@@ -90,7 +91,7 @@ describe("DiverRowPanel, drawn on its own", () => {
     });
     const state = diverRowState(boardedOver, "after_dive_1", false, "America/New_York");
     expect(state.capsuleKind).toBe("buddy");
-    const { container } = render(
+    const { container } = renderStaff(
       <DiverRowPanel
         context={diverContext({ divers: [boardedOver] })}
         diver={boardedOver}
@@ -167,7 +168,7 @@ describe("the person sheet notes whether a diver went in on the dive just counte
     participation: "dived" | "sat_out" | "unknown" = "unknown",
   ) => {
     const action = vi.fn(async () => ({ ok: true }));
-    render(
+    renderStaff(
       <DiverRowPanel
         context={diverContext({
           checkpoint: "after_dive_2",
@@ -230,7 +231,7 @@ describe("the person sheet notes whether a diver went in on the dive just counte
 describe("a tap on dived or sat out that does not land says so", () => {
   const press = async (action: () => Promise<{ ok: boolean }>) => {
     const seat = diver({ bookingId: "b-1" });
-    render(
+    renderStaff(
       <DiverRowPanel
         context={diverContext({
           checkpoint: "after_dive_2",

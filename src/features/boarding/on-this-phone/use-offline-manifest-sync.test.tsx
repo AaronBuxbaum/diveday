@@ -52,6 +52,7 @@ vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => {
 
 const TRIP_ID = "11111111-1111-1111-1111-111111111111";
 
+const lines = { unconfirmedLine: "Not checked", confirmedLine: "Checked" };
 const t = staffTranslator("en-US");
 const words = {
   reconcilePendingOne: t("trips.offlineManifestManager.reconcilePendingOne", { count: 1 }),
@@ -165,7 +166,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
         historyScope="scope-one"
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel="last read completed"
-        copy={{ unconfirmed: "Not checked", confirmed: "Checked" }}
+        {...lines}
       />,
     );
     renderHook(() => useOfflineManifestSync(payload, t));
@@ -199,7 +200,6 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     const outcome = deferred<OfflineManifestEnvelope>();
     vi.mocked(syncOfflineManifest).mockReturnValueOnce(outcome.promise);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
-    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
     const view = (token?: string) => (
       <ManifestRosterFreshness
         tripId={TRIP_ID}
@@ -209,7 +209,7 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
         historyScope="scope-one"
         readCompletedAt={1_794_581_040_000}
         readCompletedLabel="last read completed at 9:42"
-        copy={status}
+        {...lines}
       />
     );
     const freshness = render(view());
@@ -744,7 +744,6 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
         url === SNAPSHOT_URL ? stale() : new Response(null, { status: 204 }),
       ),
     );
-    const status = { unconfirmed: "Not checked", confirmed: "Checked" };
     const freshness = render(
       <ManifestRosterFreshness
         historyScope="scope-one"
@@ -752,7 +751,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
         readCompletedLabel="read completed"
         tripId={TRIP_ID}
         renderId="first"
-        copy={status}
+        {...lines}
       />,
     );
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
@@ -762,7 +761,7 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     const second = readManifestHistoryCookie(document.cookie, TRIP_ID);
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
-    expect(screen.getByText(status.unconfirmed)).toBeVisible();
+    expect(screen.getByText(lines.unconfirmedLine)).toBeVisible();
     freshness.rerender(
       <ManifestRosterFreshness
         historyScope="scope-one"
@@ -772,10 +771,10 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
         renderId="second"
         renderToken={second}
         renderProof="proof"
-        copy={status}
+        {...lines}
       />,
     );
-    await waitFor(() => expect(screen.getByText(status.confirmed)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(lines.confirmedLine)).toBeVisible());
     expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 

@@ -101,6 +101,8 @@ export function tripCrewNotes({
   return { ratingLapsedNote, languageGapNote, underTargetNote, overRatioWarning };
 }
 
+export type CrewNotes = ReturnType<typeof tripCrewNotes>;
+
 /** The departure's crew notes against its shop's own diver:divemaster target. */
 export function tripCrewNotesOf(
   overview: TripOverview,

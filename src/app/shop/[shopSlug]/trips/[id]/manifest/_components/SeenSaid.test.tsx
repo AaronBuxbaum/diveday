@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { SeenSaid } from "./SeenSaid";
 
 afterEach(cleanup);
@@ -12,14 +13,7 @@ const species = [
 function setup(result: "ok" | "error" = "ok") {
   const recordAction = vi.fn(async (_previous: unknown, _data: FormData) => ({ status: result }));
   const onResult = vi.fn();
-  render(
-    <SeenSaid
-      species={species}
-      recordAction={recordAction}
-      onResult={onResult}
-      copy={{ label: "Or say what you saw", add: "Add", adding: "Adding…" }}
-    />,
-  );
+  renderStaff(<SeenSaid species={species} recordAction={recordAction} onResult={onResult} />);
   return { recordAction, onResult, input: screen.getByRole("combobox"), user: userEvent.setup() };
 }
 it("offers full-catalog suggestions, selects by keyboard, then saves the canonical slug", async () => {
@@ -71,7 +65,7 @@ it("keeps keyboard selections visible in a long suggestion list", async () => {
   const scroll = vi.fn();
   Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scroll });
   const user = userEvent.setup();
-  render(
+  renderStaff(
     <SeenSaid
       species={Array.from({ length: 20 }, (_, index) => ({
         slug: `shark-${index}`,
@@ -79,7 +73,6 @@ it("keeps keyboard selections visible in a long suggestion list", async () => {
       }))}
       recordAction={async () => ({ status: "ok" })}
       onResult={() => {}}
-      copy={{ label: "Sightings", add: "Add", adding: "Adding…" }}
     />,
   );
   await user.type(screen.getByRole("combobox"), "shark");
@@ -96,14 +89,7 @@ it("keeps failed requests editable and blocks duplicate submissions while pendin
   });
   const action = vi.fn(() => result);
   const user = userEvent.setup();
-  render(
-    <SeenSaid
-      species={species}
-      recordAction={action}
-      onResult={() => {}}
-      copy={{ label: "Sightings", add: "Add", adding: "Adding…" }}
-    />,
-  );
+  renderStaff(<SeenSaid species={species} recordAction={action} onResult={() => {}} />);
   const input = screen.getByRole("combobox");
   await user.type(input, "seahome{Enter}");
   expect(input).toBeDisabled();

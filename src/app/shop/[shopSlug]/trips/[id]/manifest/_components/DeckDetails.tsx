@@ -68,7 +68,6 @@ export function DeckDetails({
     shopPickedSpecies: view.shopPickedSpecies,
     ...species,
     sightingsOn: shop.sightingsEnabled,
-    t,
   });
   const catchUpStrip = catchUpStripView(catchUp, locale, shop.timezone, t);
   return (

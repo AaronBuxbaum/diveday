@@ -17,7 +17,14 @@ import { aSeatReadiness } from "@/test/seat-readiness";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { RosterRowContext } from "./RosterRow";
 import { type RosterArrival, RosterSection } from "./RosterSection";
-import { type RosterRecord, type SeatMove, waiverControls } from "./roster-model";
+import {
+  type RosterActions,
+  type RosterRecord,
+  type RosterRows,
+  type RosterTrip,
+  type SeatMove,
+  waiverControls,
+} from "./roster-model";
 import { type RosterSeat, rosterSeat } from "./roster-seat";
 import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
 
@@ -130,6 +137,11 @@ export type RosterFixtureOptions = {
   /** The departure is marked as past no-decompression limits. */
   exceedsNoDecoLimits?: boolean;
   divingCrew?: boolean;
+  given?: {
+    trip?: Partial<RosterTrip>;
+    rows?: Partial<RosterRows>;
+    actions?: Partial<RosterActions>;
+  };
 };
 
 function rosterProps({
@@ -158,6 +170,7 @@ function rosterProps({
   aboardAtSea,
   exceedsNoDecoLimits,
   divingCrew,
+  given = {},
 }: RosterFixtureOptions) {
   return {
     trip: {
@@ -178,6 +191,7 @@ function rosterProps({
       certifyDefaultLevel,
       exceedsNoDecoLimits,
       divingCrew,
+      ...given.trip,
     },
     rows: {
       roster,
@@ -196,6 +210,7 @@ function rosterProps({
       heldSeatLastDiveDay,
       packageDivesByBooking,
       aboardAtSea,
+      ...given.rows,
     },
     actions: {
       markRosterWaiverInPersonAction: noRefusal,
@@ -211,6 +226,7 @@ function rosterProps({
       saveEmergencyContactAction: noop,
       certifyDiverAction: certifyDefaultLevel === undefined ? undefined : noop,
       moveSeat,
+      ...given.actions,
     },
     slots: {
       phase: phase ?? (arrival ? "checkin" : "listed"),
@@ -237,7 +253,10 @@ export function renderRoster(options: RosterFixtureOptions) {
         "words.did.copied",
         "trips.partyWaiverQueue.counter",
         "words.dismiss",
+        "words.busy.undoing",
         "shared.forgiving",
+        "shared.undoToast",
+        "trips.fixList.close",
         "divers.certifications.agencyCheck",
         "divers.certifications.checkWithAgency",
         "divers.certifications.searchAgencyPortal",
@@ -247,9 +266,7 @@ export function renderRoster(options: RosterFixtureOptions) {
         "divers.notices.cardUndoFailed",
         "shared.certificationSummary.nitrox",
         "shared.readiness.specialties",
-        "shared.undoToast",
         "shared.limits.sendLimit",
-        "words.busy.undoing",
         "words.busy.adding",
         "words.busy.saving",
         "words.busy.restoring",

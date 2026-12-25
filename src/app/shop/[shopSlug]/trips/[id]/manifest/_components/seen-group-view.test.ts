@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
-import { t } from "./diver-roll-call.test-support";
 import { seenGroupView } from "./seen-group-view";
 
 vi.mock("../actions", () => ({
@@ -50,7 +49,6 @@ function view(overrides: Partial<Parameters<typeof seenGroupView>[0]> = {}) {
     shopPickedSpecies: [],
     catalogSpecies,
     speciesBySite: {},
-    t,
     ...overrides,
   });
 }
@@ -67,13 +65,13 @@ describe("seenGroupView", () => {
         }),
       ],
     });
-    expect(seen?.autocomplete.species).toEqual(catalogSpecies);
+    expect(seen?.species).toEqual(catalogSpecies);
     expect(seen?.tallies[0]).toMatchObject({ name: "Seahome", count: 2 });
     expect(seen?.chips.some((chip) => chip.name === "Seahome")).toBe(false);
   });
   it("attaches the taps to the planned reef, with that reef's tallies only", () => {
     const seen = view();
-    expect(seen?.copy.consequence).toBe(t("manifest.seen.consequence", { site: reef.name }));
+    expect(seen?.siteName).toBe(reef.name);
     expect(seen?.tallies.map((tally) => [tally.slug, tally.count])).toEqual([["blue-chromis", 3]]);
     expect(seen?.recordAction).toEqual({
       record: expect.objectContaining({ diveSiteId: reef.id }),

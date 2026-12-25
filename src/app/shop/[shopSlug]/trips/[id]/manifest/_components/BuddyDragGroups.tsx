@@ -1,22 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { groupLabelClass } from "@/components/ui/group-label";
-import { fill } from "@/i18n/fill";
+import { useDebouncedCall } from "@/components/use-debounced-call";
+import { useTouchScrollBlocked } from "@/components/use-touch-scroll-blocked";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { BuddyMemberOption } from "./BuddyTeamsPanel";
-
-/** Every word this renders, resolved server-side — `staffTranslator` is server-only. */
-export type BuddyDragCopy = {
-  /** How to pair by dragging, said once above the groups. */
-  // copy-type-ok: there when the rule was set
-  hint: string;
-  /** Announced while a person is held, with `{name}` filled in. */
-  // copy-type-ok: there when the rule was set
-  holding: string;
-  /** Announced when a drag is over someone, with `{a}` and `{b}`. */
-  // copy-type-ok: there when the rule was set
-  over: string;
-};
 
 /** How long a press has to be held before it becomes a drag rather than a tap. */
 const HOLD_MS = 250;
@@ -52,18 +41,17 @@ const SLOP_PX = 10;
  */
 export function BuddyDragGroups({
   groups,
-  copy,
 }: {
   groups: ReadonlyArray<{ heading: string; options: readonly BuddyMemberOption[] }>;
-  copy: BuddyDragCopy;
 }) {
+  const t = useStaffTranslations();
   const rootRef = useRef<HTMLDivElement>(null);
   /** The token being carried, once the hold has elapsed. */
   const [heldToken, setHeldToken] = useState<string | null>(null);
   /** The token currently under the pointer, if it is a different person. */
   const [overToken, setOverToken] = useState<string | null>(null);
   const [ghost, setGhost] = useState<{ x: number; y: number; label: string } | null>(null);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { call: afterHold, cancel: cancelHold } = useDebouncedCall(HOLD_MS);
   const origin = useRef<{ x: number; y: number; token: string; label: string } | null>(null);
 
   const labelFor = useCallback(
@@ -74,23 +62,15 @@ export function BuddyDragGroups({
   );
 
   const endDrag = useCallback(() => {
-    if (holdTimer.current) clearTimeout(holdTimer.current);
-    holdTimer.current = null;
+    cancelHold();
     origin.current = null;
     setHeldToken(null);
     setOverToken(null);
     setGhost(null);
-  }, []);
+  }, [cancelHold]);
 
-  // While someone is held, the page must not scroll under them. Registered
-  // only for the duration of the drag, and non-passive so it can cancel.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!heldToken) return;
-    const prevent = (event: TouchEvent) => event.preventDefault();
-    document.addEventListener("touchmove", prevent, { passive: false });
-    return () => document.removeEventListener("touchmove", prevent);
-  }, [heldToken]);
+  // While someone is held, the page must not scroll under them.
+  useTouchScrollBlocked(heldToken !== null);
 
   /** The chip under a point, if it belongs to someone else. */
   function tokenAt(x: number, y: number, exclude: string): string | null {
@@ -111,15 +91,14 @@ export function BuddyDragGroups({
     };
     const target = event.currentTarget;
     const pointerId = event.pointerId;
-    // effect-ok: over the limit when the rule was set
-    holdTimer.current = setTimeout(() => {
+    afterHold(() => {
       if (!origin.current) return;
       // Capture so the drag survives the pointer leaving this chip — without
       // it, `pointerup` lands on whatever is underneath instead.
       target.setPointerCapture(pointerId);
       setHeldToken(option.token);
       setGhost({ x: origin.current.x, y: origin.current.y, label: option.label });
-    }, HOLD_MS);
+    });
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLLabelElement>) {
@@ -160,13 +139,13 @@ export function BuddyDragGroups({
 
   const announcement = heldToken
     ? overToken
-      ? fill(copy.over, { a: labelFor(heldToken), b: labelFor(overToken) })
-      : fill(copy.holding, { name: labelFor(heldToken) })
+      ? t("manifest.buddyDragOver", { a: labelFor(heldToken), b: labelFor(overToken) })
+      : t("manifest.buddyDragHolding", { name: labelFor(heldToken) })
     : "";
 
   return (
     <div ref={rootRef}>
-      <p className="mt-3 text-sm text-muted">{copy.hint}</p>
+      <p className="mt-3 text-sm text-muted">{t("manifest.buddyDragHint")}</p>
       {groups.map((group) => (
         <div key={group.heading}>
           <p className={`mt-3 ${groupLabelClass()}`}>{group.heading}</p>

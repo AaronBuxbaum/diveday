@@ -22,11 +22,6 @@ const steps = vi.hoisted(() => {
   return { log };
 });
 
-// harness-mock-ok: there when the rule was set
-vi.mock("@/features/accounts/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/accounts/session")>();
-  return { ...actual, requireShopSurface: vi.fn(actual.requireShopSurface) };
-});
 vi.mock("@/db/safety/medical-alerts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/safety/medical-alerts")>();
   return {
@@ -68,8 +63,9 @@ vi.mock("@/features/trips/trip-page", async (importOriginal) => {
   return { ...actual, readTripPage: vi.fn(actual.readTripPage) };
 });
 
+import { auth } from "@/db/accounts/auth";
 import { readMedicalAlertsForPrint, recordMedicalAlertsPrint } from "@/db/safety/medical-alerts";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+import { requireStaffSession } from "@/features/accounts/session";
 import { readTripPage } from "@/features/trips/trip-page";
 import { requestWith, signInAsPerson } from "@/test/harness";
 import TripPage from "../page";
@@ -106,7 +102,7 @@ async function alertDeparture() {
   vi.mocked(recordMedicalAlertsPrint).mockClear();
   vi.mocked(readTripPacket).mockClear();
   vi.mocked(readTripPage).mockClear();
-  vi.mocked(requireShopSurface).mockClear();
+  vi.mocked(auth).mockClear();
   steps.log = [];
   const open = () => MedicalAlertsPacketSheet({ shopSlug: shop.slug, tripId: departure.id });
   return { tripId: departure.id, owner, open };
@@ -248,11 +244,11 @@ describe("the departure's print states (issue 2736)", () => {
         searchParams: Promise.resolve({ print: "1" }),
       });
     await expect(open("not-a-trip")).rejects.toThrow("NOT_FOUND");
-    expect(requireShopSurface).not.toHaveBeenCalled();
+    expect(auth).not.toHaveBeenCalled();
     const state = anElement(await open(tripId));
     expect(state.type).toBe(MedicalAlertsPacketSheet);
     expect(state.props).toEqual({ shopSlug: ctx.shop.slug, tripId });
-    expect(requireShopSurface).toHaveBeenCalledTimes(1);
+    expect(auth).toHaveBeenCalledTimes(1);
     expect(readTripPage).not.toHaveBeenCalled();
   });
 });

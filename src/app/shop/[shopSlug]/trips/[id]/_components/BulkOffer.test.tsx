@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import { BulkOffer, type BulkOfferBatch } from "./BulkOffer";
-import { offerSeatCopy } from "./offer-seat-copy";
 import "@/test/client-navigation";
 
 const held = vi.hoisted(() => ({
@@ -19,7 +18,6 @@ vi.mock("@/app/actions/held-sends", () => ({
   undoHeldSendAction: held.undo,
 }));
 
-const copy = offerSeatCopy(staffTranslator("en-US"));
 const person = (id: string, name: string, email: string | null = `${id}@example.com`) => ({
   interestId: id,
   name,
@@ -46,11 +44,6 @@ const panel = (batch: BulkOfferBatch) => (
     shopName="Blue Mantis"
     tripTitle="Wreck Trip"
     tripWhen="Sat 15 Aug"
-    copy={copy}
-    result={{
-      sent: "{sent} of {total} sent.",
-      alreadyEmailed: "Already emailed in the last 24 hours: {names}.",
-    }}
     locale="en-US"
   />
 );
@@ -79,7 +72,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "sent" },
     ]);
-    render(panel(first));
+    renderStaff(panel(first));
     expect(screen.getByText(first.names)).toBeVisible();
     expect(held.hold).not.toHaveBeenCalled();
     await send("Send 2 offers");
@@ -96,7 +89,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "sent" },
     ]);
-    const { container } = render(panel(first));
+    const { container } = renderStaff(panel(first));
     await send("Send 2 offers");
     expect(screen.queryByRole("button", { name: /Send/ })).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("2 of 2 sent.");
@@ -112,14 +105,14 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "fallback" },
     ]);
-    render(panel(first));
+    renderStaff(panel(first));
     await send("Send 2 offers");
     expect(screen.getByRole("status")).toHaveTextContent("1 of 2 sent.");
   });
 
   it("says nothing was sent when the send answers for nobody", async () => {
     answers([]);
-    render(panel(first));
+    renderStaff(panel(first));
     await send("Send 2 offers");
     expect(screen.getByRole("status")).toHaveTextContent("0 of 2 sent.");
     expect(screen.queryByRole("button", { name: /Send/ })).toBeNull();
@@ -130,7 +123,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "sent" },
     ]);
-    const { rerender } = render(panel(first));
+    const { rerender } = renderStaff(panel(first));
     // A refresh mid-read (another staffer offered someone) swaps nothing under the button.
     rerender(panel(second));
     expect(screen.getByText(first.names)).toBeVisible();
@@ -150,7 +143,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "sent" },
     ]);
-    const { rerender } = render(panel(first));
+    const { rerender } = renderStaff(panel(first));
     await send("Send 2 offers");
     rerender(panel({ ...second, interests: [] }));
     expect(screen.queryByRole("button", { name: second.next })).toBeNull();
@@ -164,7 +157,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "already_sent" },
       { interestId: "b", delivery: "sent" },
     ]);
-    render(panel(first));
+    renderStaff(panel(first));
     await send("Send 2 offers");
     expect(screen.queryByText(/Ravi Menon/, { selector: "a, button" })).toBeNull();
     // It is not counted as sent, and the panel names who was skipped and why.
@@ -178,7 +171,7 @@ describe("BulkOffer", () => {
       { interestId: "a", delivery: "sent" },
       { interestId: "b", delivery: "fallback" },
     ]);
-    render(panel(first));
+    renderStaff(panel(first));
     await send("Send 2 offers");
     expect(screen.getByRole("link", { name: /Hana Kobayashi/ })).toHaveAttribute(
       "href",
@@ -189,7 +182,7 @@ describe("BulkOffer", () => {
   });
 
   it("draws nothing with nobody in line, and takes the first people to arrive as its batch", () => {
-    const { container, rerender } = render(panel({ ...first, interests: [] }));
+    const { container, rerender } = renderStaff(panel({ ...first, interests: [] }));
     expect(container.querySelector("[data-bulk-offer]")).toBeNull();
     rerender(panel(second));
     expect(screen.getByText(second.names)).toBeVisible();
@@ -199,7 +192,7 @@ describe("BulkOffer", () => {
   it("sends nothing when the hold is undone", async () => {
     held.hold.mockResolvedValue({ id: "held-1", runAt: 0, holdMs: 8000 });
     held.undo.mockResolvedValue(true);
-    render(panel(first));
+    renderStaff(panel(first));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send 2 offers" }));
     });

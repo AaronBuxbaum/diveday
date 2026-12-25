@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type FillingOfferGuests, fillingBulkOffer } from "../bulk-offer";
-import { OFFER_SEATS_ID } from "../FillSeatsCard";
+import { OFFER_SEATS_ID } from "../offer-seats-id";
 import { TripSentenceLine } from "../TripSentenceLine";
 import type { tripFrame } from "../trip-frame";
 import { LookBackCloseOut } from "./LookBackCloseOut";

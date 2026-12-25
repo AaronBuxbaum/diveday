@@ -23,7 +23,6 @@ import {
 import type { PrepView } from "./prep-view";
 
 /** The rental kit to pull, by item or by diver. */
-// length-ok: over the limit when the rule was set
 export function PrepKitList({
   view,
   grouping,
@@ -41,17 +40,6 @@ export function PrepKitList({
     checklist.diversWithIncompleteFit.length > 0 ||
     checklist.diversNeedingStaffFit.length > 0 ||
     checklist.heldSeats.length > 0;
-  // "Fit at check-in" once per diver (B54): the by-item view's flagged
-  // pieces regroup under each diver, every piece kept.
-  const byItem = foldFitAtCheckIn(checklist.lines);
-  const fitPieces = (pieces: (typeof byItem.fits)[number]["lines"]) =>
-    pieces.map((piece, place) => (
-      <span key={piece.kind}>
-        {place > 0 ? ", " : null}
-        {rentalItemLabel(t, piece.kind)}
-        {piece.notOffered ? <> {noLongerRented(t)}</> : null}
-      </span>
-    ));
   return (
     <section aria-labelledby={scopedId(idPrefix, "kit-heading")}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -117,8 +105,30 @@ export function PrepKitList({
           className="mt-3"
         />
       ) : grouping === "item" ? (
-        <>
-          {/* **Phone: one dense row per line, in one card**. Each line was a card of its own with
+        <KitByItem view={view} />
+      ) : (
+        <KitByDiver view={view} />
+      )}
+    </section>
+  );
+}
+
+function KitByItem({ view }: { view: PrepView }) {
+  const { prep, t } = view;
+  // "Fit at check-in" once per diver (B54): the by-item view's flagged
+  // pieces regroup under each diver, every piece kept.
+  const byItem = foldFitAtCheckIn(prep.checklist.lines);
+  const fitPieces = (pieces: (typeof byItem.fits)[number]["lines"]) =>
+    pieces.map((piece, place) => (
+      <span key={piece.kind}>
+        {place > 0 ? ", " : null}
+        {rentalItemLabel(t, piece.kind)}
+        {piece.notOffered ? <> {noLongerRented(t)}</> : null}
+      </span>
+    ));
+  return (
+    <>
+      {/* **Phone: one dense row per line, in one card**. Each line was a card of its own with
                     a Size row and a For row, 23 of them and about 3,000px on a
                     seeded boat; the same three facts now share one row: the
                     piece and its size, who it is for, and how many. Four
@@ -127,149 +137,149 @@ export function PrepKitList({
                     count. A sheet (`view.paper`) draws the table alone, at
                     any viewport: the printed packing list is the table, not
                     a breakpoint coincidence. */}
-          {view.paper ? null : (
-            <ul
-              className={sectionCardClass({
-                padding: "none",
-                className: "mt-3 divide-y divide-border overflow-hidden sm:hidden",
-              })}
+      {view.paper ? null : (
+        <ul
+          className={sectionCardClass({
+            padding: "none",
+            className: "mt-3 divide-y divide-border overflow-hidden sm:hidden",
+          })}
+        >
+          {byItem.lines.map((line) => (
+            <li
+              key={`${line.kind}:${prepLineKey(line)}`}
+              data-kit-line=""
+              className={KIT_PHONE_ROW_CLASS}
             >
-              {byItem.lines.map((line) => (
-                <li
-                  key={`${line.kind}:${prepLineKey(line)}`}
-                  data-kit-line=""
-                  className={KIT_PHONE_ROW_CLASS}
-                >
-                  <p>
-                    <span className="font-semibold">{rentalItemLabel(t, line.kind)}</span>
-                    {pieceSize(t, line) ? <> {pieceSize(t, line)}</> : null}
-                  </p>
-                  <p className="text-muted">{diverNames(line.divers)}</p>
-                  <p className="font-semibold tabular-nums">
-                    <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
-                    {line.count}
-                  </p>
-                </li>
-              ))}
-              {byItem.fits.map((row) => (
-                <li
-                  key={`fit:${row.diver.bookingId}`}
-                  data-kit-line=""
-                  className={KIT_PHONE_ROW_CLASS}
-                >
-                  <p className="font-medium text-warning">{t("tripPrep.fitAtCheckIn")}</p>
-                  <p>
-                    <span className="font-semibold">{row.diver.fullName}</span>{" "}
-                    <span className="text-muted">{fitPieces(row.lines)}</span>
-                  </p>
-                  <p className="font-semibold tabular-nums">
-                    <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
-                    {row.lines.length}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Table minWidth="40rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
-            <THead>
-              <Th width="10rem">{t("tripPrep.itemColumn")}</Th>
-              <Th>{t("tripPrep.sizeColumn")}</Th>
-              <Th numeric width="8rem">
-                {t("tripPrep.qtyColumn")}
-              </Th>
-              <Th>{t("tripPrep.forColumn")}</Th>
-            </THead>
-            <TBody>
-              {byItem.lines.map((line) => (
-                <tr key={`${line.kind}:${prepLineKey(line)}`}>
-                  <Td className="font-medium">{rentalItemLabel(t, line.kind)}</Td>
-                  <Td>{sizeCell(t, line)}</Td>
-                  <Td numeric>{line.count}</Td>
-                  <Td muted>{diverNames(line.divers)}</Td>
-                </tr>
-              ))}
-              {byItem.fits.map((row) => (
-                <tr key={`fit:${row.diver.bookingId}`}>
-                  <Td className="font-medium">{fitPieces(row.lines)}</Td>
-                  <Td>
-                    <span className="font-medium text-warning">{t("tripPrep.fitAtCheckIn")}</span>
-                  </Td>
-                  <Td numeric>{row.lines.length}</Td>
-                  <Td muted>{row.diver.fullName}</Td>
-                </tr>
-              ))}
-            </TBody>
-          </Table>
-        </>
-      ) : (
-        /*
-         * The same pieces down the roster instead of down the rack, for the half of packing that
-         * happens per person — bagging a diver's kit, or answering "what does this one still need?"
-         */
-        <>
-          {view.paper ? null : (
-            <ul
-              className={sectionCardClass({
-                padding: "none",
-                className: "mt-3 divide-y divide-border overflow-hidden sm:hidden",
-              })}
-            >
-              {checklist.diverLines.map((line) => (
-                <li
-                  key={line.bookingId}
-                  data-kit-line=""
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-3 text-base"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold">
-                      <Link
-                        href={`/shop/${shopSlug}/divers/${line.personId}`}
-                        className={`${tapTargetLinkClass} py-2.5 -my-2.5 focus-visible:focus-ring-inset hover:text-primary hover:underline`}
-                      >
-                        {line.fullName}
-                      </Link>
-                    </p>
-                    {diveRecencyLine(t, line.lastDivedBand)}
-                    <div className="mt-0.5">{kitCell(t, line)}</div>
-                  </div>
-                  <p className="font-semibold tabular-nums">
-                    <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
-                    {line.items.length}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Table minWidth="36rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
-            <THead>
-              <Th>{t("tripPrep.diverColumn")}</Th>
-              <Th>{t("tripPrep.kitColumn")}</Th>
-              <Th numeric width="8rem">
-                {t("tripPrep.qtyColumn")}
-              </Th>
-            </THead>
-            <TBody>
-              {checklist.diverLines.map((line) => (
-                // The row's one way in, and its only one: `RowLink`'s overlay is positioned against
-                // `Tr`.
-                <Tr key={line.bookingId}>
-                  <Td clip={false} className="font-medium break-words">
-                    <RowLink
-                      href={`/shop/${shopSlug}/divers/${line.personId}`}
-                      className="py-3 -my-3 hover:text-primary hover:underline"
-                    >
-                      {line.fullName}
-                    </RowLink>
-                    {diveRecencyLine(t, line.lastDivedBand)}
-                  </Td>
-                  <Td>{kitCell(t, line)}</Td>
-                  <Td numeric>{line.items.length}</Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-        </>
+              <p>
+                <span className="font-semibold">{rentalItemLabel(t, line.kind)}</span>
+                {pieceSize(t, line) ? <> {pieceSize(t, line)}</> : null}
+              </p>
+              <p className="text-muted">{diverNames(line.divers)}</p>
+              <p className="font-semibold tabular-nums">
+                <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
+                {line.count}
+              </p>
+            </li>
+          ))}
+          {byItem.fits.map((row) => (
+            <li key={`fit:${row.diver.bookingId}`} data-kit-line="" className={KIT_PHONE_ROW_CLASS}>
+              <p className="font-medium text-warning">{t("tripPrep.fitAtCheckIn")}</p>
+              <p>
+                <span className="font-semibold">{row.diver.fullName}</span>{" "}
+                <span className="text-muted">{fitPieces(row.lines)}</span>
+              </p>
+              <p className="font-semibold tabular-nums">
+                <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
+                {row.lines.length}
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
-    </section>
+      <Table minWidth="40rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
+        <THead>
+          <Th width="10rem">{t("tripPrep.itemColumn")}</Th>
+          <Th>{t("tripPrep.sizeColumn")}</Th>
+          <Th numeric width="8rem">
+            {t("tripPrep.qtyColumn")}
+          </Th>
+          <Th>{t("tripPrep.forColumn")}</Th>
+        </THead>
+        <TBody>
+          {byItem.lines.map((line) => (
+            <tr key={`${line.kind}:${prepLineKey(line)}`}>
+              <Td className="font-medium">{rentalItemLabel(t, line.kind)}</Td>
+              <Td>{sizeCell(t, line)}</Td>
+              <Td numeric>{line.count}</Td>
+              <Td muted>{diverNames(line.divers)}</Td>
+            </tr>
+          ))}
+          {byItem.fits.map((row) => (
+            <tr key={`fit:${row.diver.bookingId}`}>
+              <Td className="font-medium">{fitPieces(row.lines)}</Td>
+              <Td>
+                <span className="font-medium text-warning">{t("tripPrep.fitAtCheckIn")}</span>
+              </Td>
+              <Td numeric>{row.lines.length}</Td>
+              <Td muted>{row.diver.fullName}</Td>
+            </tr>
+          ))}
+        </TBody>
+      </Table>
+    </>
+  );
+}
+
+/**
+ * The same pieces down the roster instead of down the rack, for the half of packing that
+ * happens per person: bagging a diver's kit, or answering "what does this one still need?"
+ */
+function KitByDiver({ view }: { view: PrepView }) {
+  const { prep, t, shopSlug } = view;
+  const { checklist } = prep;
+  return (
+    <>
+      {view.paper ? null : (
+        <ul
+          className={sectionCardClass({
+            padding: "none",
+            className: "mt-3 divide-y divide-border overflow-hidden sm:hidden",
+          })}
+        >
+          {checklist.diverLines.map((line) => (
+            <li
+              key={line.bookingId}
+              data-kit-line=""
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-3 text-base"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  <Link
+                    href={`/shop/${shopSlug}/divers/${line.personId}`}
+                    className={`${tapTargetLinkClass} py-2.5 -my-2.5 focus-visible:focus-ring-inset hover:text-primary hover:underline`}
+                  >
+                    {line.fullName}
+                  </Link>
+                </p>
+                {diveRecencyLine(t, line.lastDivedBand)}
+                <div className="mt-0.5">{kitCell(t, line)}</div>
+              </div>
+              <p className="font-semibold tabular-nums">
+                <span className="sr-only">{t("tripPrep.qtyColumn")} </span>
+                {line.items.length}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Table minWidth="36rem" shellClassName={view.paper ? "mt-3" : "mt-3 hidden sm:block"}>
+        <THead>
+          <Th>{t("tripPrep.diverColumn")}</Th>
+          <Th>{t("tripPrep.kitColumn")}</Th>
+          <Th numeric width="8rem">
+            {t("tripPrep.qtyColumn")}
+          </Th>
+        </THead>
+        <TBody>
+          {checklist.diverLines.map((line) => (
+            // The row's one way in, and its only one: `RowLink`'s overlay is positioned against
+            // `Tr`.
+            <Tr key={line.bookingId}>
+              <Td clip={false} className="font-medium break-words">
+                <RowLink
+                  href={`/shop/${shopSlug}/divers/${line.personId}`}
+                  className="py-3 -my-3 hover:text-primary hover:underline"
+                >
+                  {line.fullName}
+                </RowLink>
+                {diveRecencyLine(t, line.lastDivedBand)}
+              </Td>
+              <Td>{kitCell(t, line)}</Td>
+              <Td numeric>{line.items.length}</Td>
+            </Tr>
+          ))}
+        </TBody>
+      </Table>
+    </>
   );
 }

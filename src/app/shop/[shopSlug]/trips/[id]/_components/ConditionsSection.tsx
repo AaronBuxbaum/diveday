@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { compassText } from "@/i18n/compass-labels";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
   type DepthUnit,
@@ -22,7 +22,6 @@ import {
 import { formatDateTimeTz, formatTime } from "@/lib/time/format";
 import type { Trip } from "./types";
 
-// length-ok: over the limit when the rule was set
 export function ConditionsSection({
   saveAction,
   status,
@@ -52,31 +51,7 @@ export function ConditionsSection({
   outlook: ReactNode;
 }) {
   const t = staffTranslator(locale);
-  // The unit belongs in the label, not as a hint beside it: a crew member
-  // reading a bare "Water temp" types whichever unit they think in, and a 27
-  // meant as °F would reach every diver's night-before brief as an 81°F day.
-  const temperatureUnitLabel = t(
-    temperatureUnit === "fahrenheit"
-      ? "shared.temperature.fahrenheit"
-      : "shared.temperature.celsius",
-  );
-  const depthUnitLabel = t(depthUnit === "feet" ? "shared.depth.feet" : "shared.depth.meters");
   const published = hasCrewPrediction(trip);
-  // The published read, said back as facts — what a crew member checks at a
-  // glance without opening the form. Each piece renders only when recorded.
-  const publishedFacts = [
-    trip.waterTemperatureC !== null
-      ? `${temperatureInUnit(trip.waterTemperatureC, temperatureUnit)} ${temperatureUnitLabel}`
-      : null,
-    // "18 m" alone carries a unit but no subject — an operational read names
-    // what the figure measures (principle 6).
-    trip.visibilityMeters !== null
-      ? t("trips.conditions.visibilityFact", {
-          value: `${depthInUnit(trip.visibilityMeters, depthUnit)} ${depthUnitLabel}`,
-        })
-      : null,
-    trip.surfaceConditions,
-  ].filter((part): part is string => Boolean(part));
   return (
     /*
      * The About row above is the heading and the disclosure control, and its value is the crew's
@@ -84,20 +59,12 @@ export function ConditionsSection({
      */
     <div className="pt-1">
       {published ? (
-        <div className="text-sm text-muted">
-          <p className="font-medium text-foreground">{publishedFacts.join(" · ")}</p>
-          {trip.conditionsSummary ? <p className="mt-1">{trip.conditionsSummary}</p> : null}
-          {/* An operational read must never look fresher than it is (design
-              principle 4's safety carve-out) — the publish time rides with
-              the facts, in the shop's own zone. */}
-          {trip.conditionsUpdatedAt ? (
-            <p className="mt-1">
-              {t("trips.conditions.publishedAt", {
-                date: formatDateTimeTz(trip.conditionsUpdatedAt, locale, timezone),
-              })}
-            </p>
-          ) : null}
-        </div>
+        <CrewRead
+          trip={trip}
+          facts={publishedFacts(trip, { temperatureUnit, depthUnit }, t)}
+          locale={locale}
+          timezone={timezone}
+        />
       ) : (
         <p className="text-sm text-muted">{t("trips.conditions.description")}</p>
       )}
@@ -130,52 +97,7 @@ export function ConditionsSection({
             />
           </Field>
         </FieldGrid>
-        <FieldGrid columns={3}>
-          <Field
-            label={t("trips.conditions.waterTempLabel", { unit: temperatureUnitLabel })}
-            hint={t("trips.details.optionalHint")}
-          >
-            <input
-              name="waterTemperature"
-              type="number"
-              min={minEnteredTemperature(temperatureUnit)}
-              max={maxEnteredTemperature(temperatureUnit)}
-              defaultValue={
-                trip.waterTemperatureC === null
-                  ? ""
-                  : temperatureInUnit(trip.waterTemperatureC, temperatureUnit)
-              }
-              className={controlClass}
-            />
-          </Field>
-          <Field
-            label={t("trips.conditions.visibilityLabel", { unit: depthUnitLabel })}
-            hint={t("trips.details.optionalHint")}
-          >
-            <input
-              name="visibility"
-              type="number"
-              min={0}
-              max={maxEnteredVisibility(depthUnit)}
-              defaultValue={
-                trip.visibilityMeters === null ? "" : depthInUnit(trip.visibilityMeters, depthUnit)
-              }
-              className={controlClass}
-            />
-          </Field>
-          <Field
-            label={t("trips.conditions.surfaceNotesLabel")}
-            hint={t("trips.details.optionalHint")}
-          >
-            <input
-              name="surfaceConditions"
-              maxLength={300}
-              defaultValue={trip.surfaceConditions ?? ""}
-              placeholder={t("trips.conditions.surfaceNotesPlaceholder")}
-              className={controlClass}
-            />
-          </Field>
-        </FieldGrid>
+        <WaterFields trip={trip} units={{ temperatureUnit, depthUnit }} t={t} />
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton pendingLabel={t("trips.conditions.publishing")} className={buttonClass()}>
             {t("trips.conditions.publish")}
@@ -194,6 +116,131 @@ export function ConditionsSection({
         </form>
       ) : null}
     </div>
+  );
+}
+
+type ShopUnits = { temperatureUnit: TemperatureUnit; depthUnit: DepthUnit };
+
+function publishedFacts(
+  trip: Trip,
+  { temperatureUnit, depthUnit }: ShopUnits,
+  t: StaffTranslator,
+): string[] {
+  const temperatureUnitLabel = t(
+    temperatureUnit === "fahrenheit"
+      ? "shared.temperature.fahrenheit"
+      : "shared.temperature.celsius",
+  );
+  const depthUnitLabel = t(depthUnit === "feet" ? "shared.depth.feet" : "shared.depth.meters");
+  // The published read, said back as facts — what a crew member checks at a
+  // glance without opening the form. Each piece renders only when recorded.
+  return [
+    trip.waterTemperatureC !== null
+      ? `${temperatureInUnit(trip.waterTemperatureC, temperatureUnit)} ${temperatureUnitLabel}`
+      : null,
+    // "18 m" alone carries a unit but no subject — an operational read names
+    // what the figure measures (principle 6).
+    trip.visibilityMeters !== null
+      ? t("trips.conditions.visibilityFact", {
+          value: `${depthInUnit(trip.visibilityMeters, depthUnit)} ${depthUnitLabel}`,
+        })
+      : null,
+    trip.surfaceConditions,
+  ].filter((part): part is string => Boolean(part));
+}
+
+function CrewRead({
+  trip,
+  facts,
+  locale,
+  timezone,
+}: {
+  trip: Trip;
+  facts: string[];
+  locale: string;
+  timezone: string;
+}) {
+  const t = staffTranslator(locale);
+  return (
+    <div className="text-sm text-muted">
+      <p className="font-medium text-foreground">{facts.join(" · ")}</p>
+      {trip.conditionsSummary ? <p className="mt-1">{trip.conditionsSummary}</p> : null}
+      {/* An operational read must never look fresher than it is (design
+              principle 4's safety carve-out) — the publish time rides with
+              the facts, in the shop's own zone. */}
+      {trip.conditionsUpdatedAt ? (
+        <p className="mt-1">
+          {t("trips.conditions.publishedAt", {
+            date: formatDateTimeTz(trip.conditionsUpdatedAt, locale, timezone),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function WaterFields({
+  trip,
+  units: { temperatureUnit, depthUnit },
+  t,
+}: {
+  trip: Trip;
+  units: ShopUnits;
+  t: StaffTranslator;
+}) {
+  // The unit belongs in the label, not as a hint beside it: a crew member
+  // reading a bare "Water temp" types whichever unit they think in, and a 27
+  // meant as °F would reach every diver's night-before brief as an 81°F day.
+  const temperatureUnitLabel = t(
+    temperatureUnit === "fahrenheit"
+      ? "shared.temperature.fahrenheit"
+      : "shared.temperature.celsius",
+  );
+  const depthUnitLabel = t(depthUnit === "feet" ? "shared.depth.feet" : "shared.depth.meters");
+  return (
+    <FieldGrid columns={3}>
+      <Field
+        label={t("trips.conditions.waterTempLabel", { unit: temperatureUnitLabel })}
+        hint={t("trips.details.optionalHint")}
+      >
+        <input
+          name="waterTemperature"
+          type="number"
+          min={minEnteredTemperature(temperatureUnit)}
+          max={maxEnteredTemperature(temperatureUnit)}
+          defaultValue={
+            trip.waterTemperatureC === null
+              ? ""
+              : temperatureInUnit(trip.waterTemperatureC, temperatureUnit)
+          }
+          className={controlClass}
+        />
+      </Field>
+      <Field
+        label={t("trips.conditions.visibilityLabel", { unit: depthUnitLabel })}
+        hint={t("trips.details.optionalHint")}
+      >
+        <input
+          name="visibility"
+          type="number"
+          min={0}
+          max={maxEnteredVisibility(depthUnit)}
+          defaultValue={
+            trip.visibilityMeters === null ? "" : depthInUnit(trip.visibilityMeters, depthUnit)
+          }
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("trips.conditions.surfaceNotesLabel")} hint={t("trips.details.optionalHint")}>
+        <input
+          name="surfaceConditions"
+          maxLength={300}
+          defaultValue={trip.surfaceConditions ?? ""}
+          placeholder={t("trips.conditions.surfaceNotesPlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+    </FieldGrid>
   );
 }
 

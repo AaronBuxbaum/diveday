@@ -1,13 +1,8 @@
 import { AgencyCheckRow } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckRow";
-import {
-  OfferSeat,
-  type OfferSeatCopy,
-} from "@/app/shop/[shopSlug]/trips/[id]/_components/OfferSeat";
-import {
-  offeredAgoText,
-  offerSeatCopy,
-} from "@/app/shop/[shopSlug]/trips/[id]/_components/offer-seat-copy";
+import { OfferSeat } from "@/app/shop/[shopSlug]/trips/[id]/_components/OfferSeat";
+import { offeredAgoText } from "@/app/shop/[shopSlug]/trips/[id]/_components/offered-ago-text";
 import { rowTone, type TodayAction } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
@@ -21,28 +16,29 @@ import { SpineRow } from "./SpineRow";
 import { rowLine } from "./spine-reading";
 import { WaiverSendControl } from "./WaiverSendControl";
 
+const OFFER_WORDS = [
+  "trips.whoWantsIn.offerSeat",
+  "trips.whoWantsIn.sent",
+  "trips.whoWantsIn.couldntSend",
+  "trips.whoWantsIn.writeTo",
+  "trips.whoWantsIn.copyFor",
+  "trips.whoWantsIn.copyFailed",
+  "trips.whoWantsIn.emailSubject",
+  "trips.whoWantsIn.emailBody",
+  "words.did.copied",
+  "words.busy.sending",
+  "shared.sendHold.undo",
+] as const;
+
 export type RowControls = {
   shopSlug: string;
   shopName: string;
-  offerCopy: OfferSeatCopy;
+  locale: string;
+  timeZone: string;
   /** The signed-in staffer: the "working it" tap is never offered about them. */
   readerPersonId?: string;
   t: StaffTranslator;
 };
-
-/**
- * The copy and context every row's control needs, composed once per render on the server:
- * the controls are Client Components, so a translator never crosses the boundary.
- */
-export function rowControls(
-  base: Pick<RowControls, "shopSlug" | "shopName" | "readerPersonId" | "t">,
-): RowControls {
-  const { t } = base;
-  return {
-    ...base,
-    offerCopy: offerSeatCopy(t),
-  };
-}
 
 /**
  * **A spine row's anatomy, owned once**: the glyph, one word of kind, the one sentence at reading
@@ -121,30 +117,35 @@ export function StationRow({
   ) : action.resend ? (
     <ResendConfirmationControl bookingIds={action.resend.bookingIds} label={action.actionLabel} />
   ) : action.offer ? (
-    <OfferSeat
-      formId={`offer-seat-${action.offer.tripId}`}
-      tripId={action.offer.tripId}
-      interests={[
-        {
-          interestId: action.offer.interestId,
-          name: action.offer.personName,
-          email: action.offer.personEmail,
-        },
-      ]}
-      label={t("trips.whoWantsIn.offerSeatToName", { name: action.offer.personName })}
-      offeredLabel={
-        action.offer.offeredAt
-          ? t("trips.whoWantsIn.offeredAgo", {
-              time: offeredAgoText(t, action.offer.offeredAt, nowDate()),
-            })
-          : undefined
-      }
-      bookingPath={action.offer.bookingPath}
-      shopName={controls.shopName}
-      tripTitle={action.offer.tripTitle}
-      tripWhen={action.offer.tripWhen}
-      copy={controls.offerCopy}
-    />
+    <StaffIntlProvider
+      locale={controls.locale}
+      timeZone={controls.timeZone}
+      namespaces={OFFER_WORDS}
+    >
+      <OfferSeat
+        formId={`offer-seat-${action.offer.tripId}`}
+        tripId={action.offer.tripId}
+        interests={[
+          {
+            interestId: action.offer.interestId,
+            name: action.offer.personName,
+            email: action.offer.personEmail,
+          },
+        ]}
+        label={t("trips.whoWantsIn.offerSeatToName", { name: action.offer.personName })}
+        offeredLabel={
+          action.offer.offeredAt
+            ? t("trips.whoWantsIn.offeredAgo", {
+                time: offeredAgoText(t, action.offer.offeredAt, nowDate()),
+              })
+            : undefined
+        }
+        bookingPath={action.offer.bookingPath}
+        shopName={controls.shopName}
+        tripTitle={action.offer.tripTitle}
+        tripWhen={action.offer.tripWhen}
+      />
+    </StaffIntlProvider>
   ) : action.payment?.orderId ? (
     <PaymentActionControl
       orderId={action.payment.orderId}

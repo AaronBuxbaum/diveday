@@ -200,58 +200,51 @@ export const saveDetailsSection = defineAction({
   },
 });
 
-// length-ok: over the limit when the rule was set
-async function saveDepartureDetails(
-  ctx: ActionContext,
-  tripId: string,
-  formData: FormData,
+const SECTION_SCHEMAS = {
+  departure: detailsSchema.pick({ title: true, description: true, lensId: true }),
+  plan: detailsSchema.pick({
+    plannedDives: true,
+    wetsuitThicknessMm: true,
+    exceedsNoDecoLimits: true,
+    lunchAboard: true,
+  }),
+  meeting: detailsSchema.pick({
+    meetingPointLabel: true,
+    meetingPointAddress: true,
+    arrivalLandmark: true,
+    arrivalParkingNote: true,
+    arrivalTransitNote: true,
+    arrivalLookFor: true,
+    arrivalFirstInteraction: true,
+  }),
+  timing: detailsSchema.pick({ date: true, startTime: true, endTime: true, dayCount: true }),
+  booking: detailsSchema.pick({
+    capacity: true,
+    priceDollars: true,
+    depositDollars: true,
+    cancellationWindowHours: true,
+    minimumBookings: true,
+    minimumDecisionHours: true,
+    isPrivate: true,
+  }),
+  boat: detailsSchema.pick({ diveMode: true, boatId: true, selfGuided: true }),
+};
+
+type DetailsInput = z.output<typeof detailsSchema>;
+type StoredTrip = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
+type StoredShop = NonNullable<Awaited<ReturnType<typeof getShopById>>>;
+
+function storedDetails(
+  tripNow: StoredTrip,
+  days: Awaited<ReturnType<typeof listTripScheduleDays>>,
+  shopNow: StoredShop,
   section: DepartureDetailsSection,
 ) {
-  const s = ctx.session;
-  const back = tripPage(ctx, tripId);
-  const dbi = ctx.db;
-  const shopNow = await getShopById(dbi, s.user.shopId);
-  const tripNow = await getTripWithBooked(dbi, s.user.shopId, tripId);
-  if (!shopNow || !tripNow) redirect(noticeUrl(back, "invalid", { form: section }));
-  if (!(await tripDetailsAreEditable(dbi, s.user.shopId, tripId)))
-    redirect(noticeUrl(back, "details-finished", { form: section }));
-  const sectionSchemas = {
-    departure: detailsSchema.pick({ title: true, description: true, lensId: true }),
-    plan: detailsSchema.pick({
-      plannedDives: true,
-      wetsuitThicknessMm: true,
-      exceedsNoDecoLimits: true,
-      lunchAboard: true,
-    }),
-    meeting: detailsSchema.pick({
-      meetingPointLabel: true,
-      meetingPointAddress: true,
-      arrivalLandmark: true,
-      arrivalParkingNote: true,
-      arrivalTransitNote: true,
-      arrivalLookFor: true,
-      arrivalFirstInteraction: true,
-    }),
-    timing: detailsSchema.pick({ date: true, startTime: true, endTime: true, dayCount: true }),
-    booking: detailsSchema.pick({
-      capacity: true,
-      priceDollars: true,
-      depositDollars: true,
-      cancellationWindowHours: true,
-      minimumBookings: true,
-      minimumDecisionHours: true,
-      isPrivate: true,
-    }),
-    boat: detailsSchema.pick({ diveMode: true, boatId: true, selfGuided: true }),
-  };
-  if (!sectionSchemas[section].safeParse(Object.fromEntries(formData)).success)
-    redirect(noticeUrl(back, "invalid", { form: section }));
-  const days = await listTripScheduleDays(dbi, s.user.shopId, tripId);
   const start = utcToWallTime(tripNow.startsAt, shopNow.timezone);
   const end = utcToWallTime(days[0]?.endsAt ?? tripNow.endsAt, shopNow.timezone);
   const money = (value: number | null) =>
     value === null ? "" : String(minorToMajor(value, shopNow.currency));
-  const defaults = {
+  return {
     title: tripNow.title,
     description: tripNow.description ?? "",
     meetingPointLabel: tripNow.meetingPointLabel ?? "",
@@ -273,53 +266,122 @@ async function saveDepartureDetails(
         .map((key) => [key, tripNow[key] ? "on" : ""]),
     ),
   };
-  const parsed = detailsSchema.safeParse({ ...defaults, ...Object.fromEntries(formData) });
-  if (!parsed.success) redirect(noticeUrl(back, "invalid", { form: section }));
-  const {
-    title,
-    description,
-    meetingPointLabel,
-    meetingPointAddress,
-    arrivalLandmark,
-    arrivalParkingNote,
-    arrivalTransitNote,
-    arrivalLookFor,
-    arrivalFirstInteraction,
-    date,
-    startTime,
-    endTime,
-    capacity,
-    plannedDives,
-    dayCount,
-    priceDollars,
-    depositDollars,
-    cancellationWindowHours,
-    minimumBookings,
-    minimumDecisionHours,
-    diveMode,
-    boatId,
-    lensId,
-    isPrivate,
-    selfGuided,
-    exceedsNoDecoLimits,
-    lunchAboard,
-    wetsuitThicknessMm,
-  } = parsed.data;
-  // **The hull this departure will sail on after the edit** — the one just submitted, or the one
-  // already stored when the form did not carry the field.
-  const hasBoatSelector = formData.has("boatId");
-  const patchDiveMode = diveMode ?? (hasBoatSelector ? (tripNow?.diveMode ?? "boat") : undefined);
+}
+
+/**
+ * **The hull this departure will sail on after the edit**: the one just submitted, or the one
+ * already stored when the form did not carry the field.
+ */
+async function hullAfterEdit(
+  ctx: ActionContext,
+  shopNow: StoredShop,
+  tripNow: StoredTrip,
+  { diveMode, boatId }: DetailsInput,
+  hasBoatSelector: boolean,
+) {
+  const patchDiveMode = diveMode ?? (hasBoatSelector ? tripNow.diveMode : undefined);
   const nextMode = patchDiveMode
     ? shopOffersDiveMode(shopNow, patchDiveMode)
       ? patchDiveMode
       : firstOfferedDiveMode(shopNow)
-    : tripNow?.diveMode;
+    : tripNow.diveMode;
   const nextBoatId =
-    nextMode === "boat" ? (hasBoatSelector ? (boatId ?? null) : (tripNow?.boatId ?? null)) : null;
-  const nextBoat = nextBoatId ? await getBoatById(dbi, s.user.shopId, nextBoatId) : null;
+    nextMode === "boat" ? (hasBoatSelector ? (boatId ?? null) : tripNow.boatId) : null;
+  return {
+    diveMode: patchDiveMode,
+    boatId: nextBoatId,
+    boat: nextBoatId ? await getBoatById(ctx.db, ctx.session.user.shopId, nextBoatId) : null,
+  };
+}
+
+function detailsPatchFor(
+  input: DetailsInput,
+  terms: Extract<ReturnType<typeof tripDetailsPatch>, { ok: true }>["patch"],
+  {
+    arrivalPhotoUrl,
+    dives,
+    actorPersonId,
+  }: {
+    arrivalPhotoUrl: string | null | undefined;
+    dives: TripPatch["dives"];
+    actorPersonId: string;
+  },
+): TripPatch {
+  return {
+    title: input.title,
+    description: input.description || undefined,
+    meetingPointLabel: input.meetingPointLabel || null,
+    meetingPointAddress: input.meetingPointAddress || null,
+    ...(input.arrivalLandmark === undefined
+      ? {}
+      : { arrivalLandmark: input.arrivalLandmark || null }),
+    ...(input.arrivalParkingNote === undefined
+      ? {}
+      : { arrivalParkingNote: input.arrivalParkingNote || null }),
+    ...(input.arrivalTransitNote === undefined
+      ? {}
+      : { arrivalTransitNote: input.arrivalTransitNote || null }),
+    ...(input.arrivalLookFor === undefined ? {} : { arrivalLookFor: input.arrivalLookFor || null }),
+    ...(input.arrivalFirstInteraction === undefined
+      ? {}
+      : { arrivalFirstInteraction: input.arrivalFirstInteraction || null }),
+    ...(arrivalPhotoUrl === undefined ? {} : { arrivalPhotoUrl }),
+    changeActorPersonId: actorPersonId,
+    startsAt: terms.startsAt,
+    // The whole departure, first day's departure to last day's return.
+    endsAt: terms.endsAt,
+    scheduleDays: terms.scheduleDays,
+    capacity: input.capacity,
+    plannedDives: input.plannedDives,
+    diveMode: terms.diveMode,
+    boatId: terms.boatId,
+    // An empty select clears the word, which is why this is `?? null` rather
+    // than the `undefined`-means-untouched shape the fields above use.
+    lensId: input.lensId ?? null,
+    isPrivate: input.isPrivate,
+    selfGuided: input.selfGuided,
+    exceedsNoDecoLimits: input.exceedsNoDecoLimits,
+    lunchAboard: input.lunchAboard,
+    wetsuitThicknessMm:
+      input.wetsuitThicknessMm === undefined
+        ? undefined
+        : parseWetsuitThicknessMm(input.wetsuitThicknessMm),
+    priceCents: terms.priceCents,
+    depositCents: terms.depositCents,
+    cancellationWindowHours: terms.cancellationWindowHours,
+    minimumBookings: terms.minimumBookings,
+    minimumDecisionHours: terms.minimumDecisionHours,
+    dives,
+  };
+}
+
+async function saveDepartureDetails(
+  ctx: ActionContext,
+  tripId: string,
+  formData: FormData,
+  section: DepartureDetailsSection,
+) {
+  const s = ctx.session;
+  const back = tripPage(ctx, tripId);
+  const dbi = ctx.db;
+  const shopNow = await getShopById(dbi, s.user.shopId);
+  const tripNow = await getTripWithBooked(dbi, s.user.shopId, tripId);
+  if (!shopNow || !tripNow) redirect(noticeUrl(back, "invalid", { form: section }));
+  if (!(await tripDetailsAreEditable(dbi, s.user.shopId, tripId)))
+    redirect(noticeUrl(back, "details-finished", { form: section }));
+  if (!SECTION_SCHEMAS[section].safeParse(Object.fromEntries(formData)).success)
+    redirect(noticeUrl(back, "invalid", { form: section }));
+  const days = await listTripScheduleDays(dbi, s.user.shopId, tripId);
+  const parsed = detailsSchema.safeParse({
+    ...storedDetails(tripNow, days, shopNow, section),
+    ...Object.fromEntries(formData),
+  });
+  if (!parsed.success) redirect(noticeUrl(back, "invalid", { form: section }));
+  const input = parsed.data;
+  const hull = await hullAfterEdit(ctx, shopNow, tripNow, input, formData.has("boatId"));
   // The same tenant rule the hull above obeys: a lens id arriving on this form has to be one of
   // *this* shop's live words, or the select becomes a cross-tenant door.
-  if (lensId && !(await getTripLens(dbi, s.user.shopId, lensId))) {
+  if (input.lensId && !(await getTripLens(dbi, s.user.shopId, input.lensId))) {
     redirect(noticeUrl(back, "invalid", { form: section }));
   }
   // Read for one rule only: clearing the price off a departure that demands payment leaves a gate
@@ -337,80 +399,45 @@ async function saveDepartureDetails(
   const courseOwnsPrice = tripNow.course !== null && tripNow.course.priceCents !== null;
   const details = tripDetailsPatch(
     {
-      date,
-      startTime,
-      endTime,
-      dayCount,
+      date: input.date,
+      startTime: input.startTime,
+      endTime: input.endTime,
+      dayCount: input.dayCount,
       laterDates: laterDates.data,
       laterHours,
       // A catalog-priced course owns its full enrollment amount. Ignore any
       // stale or forged trip fee and clear it from this departure on save.
-      priceDollars: courseOwnsPrice ? undefined : priceDollars,
+      priceDollars: courseOwnsPrice ? undefined : input.priceDollars,
       paymentGatePriceCents: courseOwnsPrice
         ? perDiverBookingPriceCents(tripNow, tripNow.course)
         : undefined,
-      depositDollars,
-      cancellationWindowHours,
-      minimumBookings,
-      minimumDecisionHours,
-      capacity,
+      depositDollars: input.depositDollars,
+      cancellationWindowHours: input.cancellationWindowHours,
+      minimumBookings: input.minimumBookings,
+      minimumDecisionHours: input.minimumDecisionHours,
+      capacity: input.capacity,
       // The hull the edit is *moving to*, so a swap to a smaller boat is caught against the boat it
       // will actually sail on rather than the one it is leaving.
-      boatCapacity: nextBoat?.capacity ?? null,
+      boatCapacity: hull.boat?.capacity ?? null,
       // And its certificate (H-20261009-certificate-caps-seats): no seat above it is sold.
-      boatCertifiedPassengers: nextBoat?.certifiedPassengers ?? null,
+      boatCertifiedPassengers: hull.boat?.certifiedPassengers ?? null,
       // Its yard window is asked in the write, under the window's lock, of the
       // days the departure will really hold (`updateTripRecord`).
-      diveMode: patchDiveMode,
-      boatId: nextBoatId,
+      diveMode: hull.diveMode,
+      boatId: hull.boatId,
       requiresPayment: gate?.requiresPayment ?? false,
     },
     shopNow,
   );
   if (!details.ok) redirectDetailsRefusal(back, details, section);
-  const dives = tripDiveDraftsFromForm(formData, plannedDives);
+  const dives = tripDiveDraftsFromForm(formData, input.plannedDives);
   const photo = await arrivalPhotoChange(formData, back, section);
-  const previousArrivalPhotoUrl = tripNow?.arrivalPhotoUrl ?? null;
-  const nextArrivalPhotoUrl = photo.nextUrl;
-
-  const patch: TripPatch = {
-    title,
-    description: description || undefined,
-    meetingPointLabel: meetingPointLabel || null,
-    meetingPointAddress: meetingPointAddress || null,
-    ...(arrivalLandmark === undefined ? {} : { arrivalLandmark: arrivalLandmark || null }),
-    ...(arrivalParkingNote === undefined ? {} : { arrivalParkingNote: arrivalParkingNote || null }),
-    ...(arrivalTransitNote === undefined ? {} : { arrivalTransitNote: arrivalTransitNote || null }),
-    ...(arrivalLookFor === undefined ? {} : { arrivalLookFor: arrivalLookFor || null }),
-    ...(arrivalFirstInteraction === undefined
-      ? {}
-      : { arrivalFirstInteraction: arrivalFirstInteraction || null }),
-    ...(nextArrivalPhotoUrl === undefined ? {} : { arrivalPhotoUrl: nextArrivalPhotoUrl }),
-    changeActorPersonId: s.user.personId,
-    startsAt: details.patch.startsAt,
-    // The whole departure, first day's departure to last day's return.
-    endsAt: details.patch.endsAt,
-    scheduleDays: details.patch.scheduleDays,
-    capacity,
-    plannedDives,
-    diveMode: details.patch.diveMode,
-    boatId: details.patch.boatId,
-    // An empty select clears the word, which is why this is `?? null` rather
-    // than the `undefined`-means-untouched shape the fields above use.
-    lensId: lensId ?? null,
-    isPrivate,
-    selfGuided,
-    exceedsNoDecoLimits,
-    lunchAboard,
-    wetsuitThicknessMm:
-      wetsuitThicknessMm === undefined ? undefined : parseWetsuitThicknessMm(wetsuitThicknessMm),
-    priceCents: details.patch.priceCents,
-    depositCents: details.patch.depositCents,
-    cancellationWindowHours: details.patch.cancellationWindowHours,
-    minimumBookings: details.patch.minimumBookings,
-    minimumDecisionHours: details.patch.minimumDecisionHours,
+  const previousArrivalPhotoUrl = tripNow.arrivalPhotoUrl;
+  const patch = detailsPatchFor(input, details.patch, {
+    arrivalPhotoUrl: photo.nextUrl,
     dives,
-  };
+    actorPersonId: s.user.personId,
+  });
   if (!formData.has("lensId")) delete patch.lensId;
   const outcome = await editTripSection(
     dbi,
@@ -424,9 +451,9 @@ async function saveDepartureDetails(
     redirectUpdateRefusal(back, outcome, section);
   }
   if (
-    nextArrivalPhotoUrl !== undefined &&
+    photo.nextUrl !== undefined &&
     previousArrivalPhotoUrl &&
-    previousArrivalPhotoUrl !== nextArrivalPhotoUrl
+    previousArrivalPhotoUrl !== photo.nextUrl
   ) {
     await queueAndAttemptMediaDeletion(dbi, {
       shopId: s.user.shopId,
@@ -438,19 +465,18 @@ async function saveDepartureDetails(
   // when the meeting point moved in the same save.
   const placeMoved =
     section === "meeting" &&
-    !!tripNow &&
     meetingPointMoved(
       meetingPointOfRows(shopNow, tripNow),
       meetingPointOfRows(shopNow, {
-        meetingPointLabel: meetingPointLabel || null,
-        meetingPointAddress: meetingPointAddress || null,
+        meetingPointLabel: input.meetingPointLabel || null,
+        meetingPointAddress: input.meetingPointAddress || null,
         arrivalLandmark: null,
         arrivalParkingNote: null,
       }),
     );
   const timeMoved = outcome.startMoved;
   const notice =
-    tripNow && (timeMoved || placeMoved)
+    timeMoved || placeMoved
       ? await holdRescheduleNotice(dbi, {
           shopId: s.user.shopId,
           tripId,
