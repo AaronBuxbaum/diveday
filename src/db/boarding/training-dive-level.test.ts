@@ -175,6 +175,26 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
     expect(await rosterWarning(ctx)).toBe(true);
   });
 
+  it("keeps the level nobody chose while the charter names no site to train at", async () => {
+    const ctx = await advancedCharter();
+    await ctx.db
+      .update(tripRequirements)
+      .set({ minimumCertificationIsDefault: true })
+      .where(eq(tripRequirements.tripId, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 1 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
+    await teachesAndAboard(ctx);
+    expect(await markSeat(ctx)).toMatchObject({ ok: true });
+    expect(await levelCodes(ctx)).toEqual(["certification_missing"]);
+    const site = await insertDiveSite(ctx.db, { shopId: ctx.shop.id, name: "Named later" });
+    await ctx.db
+      .insert(tripDives)
+      .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: site.id });
+    expect(await levelCodes(ctx)).toEqual([]);
+  });
+
   it("does not apply a seat-level training mark to both dives on a two-site charter", async () => {
     const ctx = await advancedCharter();
     await ctx.db
