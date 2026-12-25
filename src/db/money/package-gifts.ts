@@ -152,7 +152,7 @@ export async function sendDuePackageGifts(
     );
 
   const provider = notificationProviderForDb(options.emailProvider);
-  const origin = options.appOrigin ?? publicAppUrl();
+  const { appOrigin: origin = publicAppUrl() } = options;
   const summary: PackageGiftSweep = { sent: 0, failed: 0 };
   for (const row of due) {
     const { gift, shop, recipient } = row;

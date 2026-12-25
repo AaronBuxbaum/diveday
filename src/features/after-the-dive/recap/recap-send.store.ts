@@ -552,7 +552,7 @@ async function sendRecaps(
     db,
     options.smsProvider ?? smsProviderFromEnvironment(),
   );
-  const origin = options.appOrigin ?? publicAppUrl();
+  const { appOrigin: origin = publicAppUrl() } = options;
   const rows = await recapRows(db, scope, now);
   const summary: RecapRunSummary = {
     scanned: rows.length,
