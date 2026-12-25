@@ -46,7 +46,7 @@ export function ConservationForm({
     }
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={(event) => event.preventDefault()} className="space-y-4">
       {row ? (
         <>
           <input type="hidden" name="id" value={row.id} />

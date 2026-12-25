@@ -83,3 +83,19 @@ it("consumes a move result with no gear warning and keeps its undo hold in the U
     "/shop/reef/schedule/board?week=2026-10-26&add=full&held=hold-one&tell=2#week",
   );
 });
+
+it("leaves the router's own history state alone, so a refresh in place keeps the result", () => {
+  const routerState = { __NA: true };
+  window.history.replaceState(routerState, "", "/shop/reef/schedule/board?builder=moved");
+  render(
+    <ScheduleBoardNoticeView
+      initialNotice={null}
+      notice={{ tone: "success", message: "Moved" }}
+      gearMessage={undefined}
+      resultId={undefined}
+      resultKey="move-one"
+    />,
+  );
+  expect(window.location.search).toBe("");
+  expect(window.history.state).toEqual(routerState);
+});

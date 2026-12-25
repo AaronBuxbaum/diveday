@@ -36,7 +36,7 @@ export function ScheduleBoardNoticeView({
   const [activeNotice, setActiveNotice] = useState(initialNotice);
   if (initialNotice && initialNotice !== activeNotice) setActiveNotice(initialNotice);
   const consumedParams = resultKey ? (
-    <FlashParams key={resultKey} params={BOARD_RESULT_PARAMS} />
+    <FlashParams key={resultKey} params={BOARD_RESULT_PARAMS} keepOnRefresh />
   ) : null;
 
   const hasGearWarning = gearNotices.length > 0;
