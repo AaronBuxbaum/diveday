@@ -10,8 +10,9 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
-import { loadShopExportBundleInput, loadShopExportCounts } from ".";
+import { loadShopExportBundleInput } from ".";
 import { exportCountScope } from "./count-scope";
+import { loadShopExportCounts } from "./counts";
 
 /** The settings page's row counts, held to the bundle they describe. */
 

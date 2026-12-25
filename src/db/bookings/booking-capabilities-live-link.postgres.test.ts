@@ -7,7 +7,8 @@ import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
-import { issueBookingCapability, mintBookingCapabilities } from "./booking-capabilities";
+import { issueBookingCapability } from "./booking-capabilities";
+import { mintBookingCapabilities } from "./booking-capability-batch";
 
 /**
  * **One live link per booking, purpose and audience, under real concurrency**.

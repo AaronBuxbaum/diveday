@@ -12,7 +12,7 @@ import {
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
-import { startIncidentReport } from "@/db/safety/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   bookingPayments,
   bookings,

@@ -62,12 +62,9 @@ import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
 import { courseStudentSeatCap } from "./bookings";
+import { issueInterestUnsubscribeToken, listAnytimeInterestsCovering } from "./interest-anytime";
 import { listDateInterestsInReach } from "./interest-dates";
-import {
-  ensureDepartureInterest,
-  issueInterestUnsubscribeToken,
-  listAnytimeInterestsCovering,
-} from "./interests";
+import { ensureDepartureInterest } from "./interests";
 import { departureOpenToDiver } from "./open-departures";
 import { unclaimedOfferSeats } from "./unclaimed-offer-seats";
 

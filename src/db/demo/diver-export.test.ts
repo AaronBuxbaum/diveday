@@ -5,7 +5,7 @@ import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from "@/db/export";
-import { addDiverNote } from "@/db/platform/operations";
+import { addDiverNote } from "@/db/platform/internal-notes";
 import { orderLineItems, orders, peopleWithRemoved, recapPulses, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";

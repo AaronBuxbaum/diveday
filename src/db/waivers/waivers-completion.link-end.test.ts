@@ -10,8 +10,10 @@ import {
   shopStaffer,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { issueAndDeliverPersonWaiver } from "./waiver-issue";
-import { completeWaiver, signedElsewhereShop } from "./waivers-completion";
+import { signedElsewhereShop } from "./waiver-doors";
+import { issueAndDeliverPersonWaiver } from "./waiver-person-send";
+
+import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 
 const fileCtx = fileScopedShopContext();

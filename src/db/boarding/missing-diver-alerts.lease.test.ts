@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { leaseClaim, missingAlertLease, missingAllClearLease } from "@/db/platform/lease";
-import { raiseMissingDiverAlert } from "@/db/safety/incident-reports";
+import { raiseMissingDiverAlert } from "@/db/safety/missing-diver-report";
 import { incidentReports } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

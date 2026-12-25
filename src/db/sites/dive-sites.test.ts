@@ -5,6 +5,13 @@ import { DIVE_SITE_DIFFICULTIES, SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-si
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { aDiveSite } from "@/test/dive-briefing";
 import {
+  getDiveSiteTemplateUpdate,
+  importGlobalDiveSiteTemplate,
+  pullDiveSiteTemplateUpdates,
+  undoDiveSiteTemplateUpdate,
+} from "./dive-site-template-updates";
+import { listGlobalDiveSiteTemplates } from "./dive-site-templates";
+import {
   createDiveSite,
   createDiveSiteForForm,
   deleteDiveSite,
@@ -12,17 +19,12 @@ import {
   editDiveSite,
   editDiveSiteForForm,
   getDiveSite,
-  getDiveSiteTemplateUpdate,
   groupSiteLibrary,
-  importGlobalDiveSiteTemplate,
   listDiveSites,
   listDiveSitesPage,
-  listGlobalDiveSiteTemplates,
-  pullDiveSiteTemplateUpdates,
   SITE_EDIT_CONFLICT,
   SITE_NAME_TAKEN,
   shopSearchAnchor,
-  undoDiveSiteTemplateUpdate,
 } from "./dive-sites";
 
 // One seeded database for the file and a rolled-back transaction per test

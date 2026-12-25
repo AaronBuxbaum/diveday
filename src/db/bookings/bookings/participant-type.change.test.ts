@@ -1,5 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { formBuddyTeam } from "@/db/boarding/buddy-teams";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { change, limits } from "@/db/boarding/participant-types.test-support";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
@@ -23,10 +27,6 @@ import { fileScopedShopContext } from "@/test/db";
 import { insertCard } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { diverSignatureFields } from "@/test/waiver-signature";
-import { formBuddyTeam } from "./buddy-teams";
-import { recordRollCall } from "./manifests";
-import { change, limits } from "./participant-types.test-support";
-import { listTripReadiness } from "./readiness";
 
 const ctx = fileScopedShopContext();
 
@@ -116,6 +116,29 @@ describe("setBookingParticipantType", () => {
       bookedAs: "diver",
       wantsNitrox: false,
     });
+  });
+
+  it("says no card check was cleared when the diver's cards were already in order", async () => {
+    const { db, shop, trip, staff } = await benwood();
+    await db
+      .update(tripRequirements)
+      .set({ minimumCertificationLevel: null, requiredSpecialties: [], requiresNitrox: false })
+      .where(and(eq(tripRequirements.tripId, trip.id), eq(tripRequirements.shopId, shop.id)));
+    const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: staff.id };
+    const diver = await seat(db, shop.id, trip.id, "diver");
+    if (!diver.ok) throw new Error("diver not seated");
+    expect(await change(db, ids, diver.bookingId, "snorkeler")).toMatchObject({ changed: true });
+    const lines = await db
+      .select({ params: activityEvents.params })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.shopId, shop.id),
+          eq(activityEvents.subjectPersonId, diver.personId),
+          sql`${activityEvents.params} ? 'certCheck'`,
+        ),
+      );
+    expect(lines).toMatchObject([{ params: { certCheck: "none", cleared: "" } }]);
   });
 
   it("refuses to make a diver of someone when every diver seat is taken", async () => {

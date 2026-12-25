@@ -1,5 +1,5 @@
+import type { AnytimeRecipient } from "@/db/bookings/interest-anytime";
 import type { DateInterestInReach } from "@/db/bookings/interest-dates";
-import type { AnytimeRecipient } from "@/db/bookings/interests";
 import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import {

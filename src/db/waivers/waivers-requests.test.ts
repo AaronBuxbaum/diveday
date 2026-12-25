@@ -20,7 +20,8 @@ import {
   recordMedicalEvaluationForShop,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken, threadWaiverKey } from "./waivers-completion";
+import { getWaiverForToken, threadWaiverKey } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   hasLivePersonWaiverRequest,
   issueWaiverRequest,

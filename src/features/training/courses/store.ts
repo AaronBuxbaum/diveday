@@ -25,7 +25,7 @@ import { courses, shops, trips } from "@/db/schema/index";
 import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
-} from "@/db/training/course-forms";
+} from "@/db/training/course-forms-requirements";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";

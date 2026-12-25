@@ -15,14 +15,14 @@ import {
   OCCURRED_AT,
   OTHER_SHOP,
 } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
+import { getIncidentReport } from "./incident-report-reads";
+import { startIncidentReport } from "./incident-report-start";
 import {
   addIncidentAddendum,
   addIncidentPerson,
   fileIncidentReport,
-  getIncidentReport,
   recordIncidentDraft,
   setIncidentLegalHold,
-  startIncidentReport,
 } from "./incident-reports";
 
 const ctx = fileScopedShopContext();

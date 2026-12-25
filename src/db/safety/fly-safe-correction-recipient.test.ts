@@ -7,11 +7,9 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import {
-  listFlySafeFollowUps,
-  recordFlySafeTold,
-  sendFlySafeCorrections,
-} from "./fly-safe-correction";
+import { sendFlySafeCorrections } from "./fly-safe-correction";
+import { listFlySafeFollowUps } from "./fly-safe-follow-ups";
+import { recordFlySafeTold } from "./fly-safe-told";
 
 const ctx = fileScopedShopContext();
 

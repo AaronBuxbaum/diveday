@@ -2,12 +2,9 @@ import { eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import {
-  fileIncidentReport,
-  getIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "@/db/safety/incident-reports";
+import { getIncidentReport } from "@/db/safety/incident-report-reads";
+import { startIncidentReport } from "@/db/safety/incident-report-start";
+import { fileIncidentReport, recordIncidentDraft } from "@/db/safety/incident-reports";
 import {
   incidentReports,
   peopleWithRemoved,
@@ -545,7 +542,7 @@ describe("texting the owners about a missing diver", () => {
     const retry = recorder();
     expect(
       await sendMissingDiverAlerts(db, { provider: retry.provider, smsProvider: again.provider }),
-    ).toMatchObject({ alerted: 1 });
+    ).toMatchObject({ alerted: 1, emails: 1, texts: 0 });
     expect(retry.sent.map((notification) => notification.to)).toEqual([account.email]);
     expect(again.sent).toHaveLength(0);
   });
@@ -622,5 +619,42 @@ describe("texting the owners about a missing diver", () => {
       smsProvider: sms.provider,
     });
     expect(sms.sent).toHaveLength(1);
+  });
+
+  it("counts every email, text and all-clear its pass sent", async () => {
+    const { db, shop, owner, target } = await draft(missing);
+    const second = await secondOwner(db, shop.id);
+    await phones(db, shop.id, { [owner.id]: OWNER_PHONE, [second.id]: SECOND_PHONE });
+    vi.stubEnv("APP_HOST", "");
+    await fileIncidentReport(db, target);
+    vi.unstubAllEnvs();
+    const mail = recorder();
+    const sms = fakeSms();
+    const senders = { provider: mail.provider, smsProvider: sms.provider };
+    const pass = await sendMissingDiverAlerts(db, { ...senders, reportId: target.reportId });
+    expect(pass).toMatchObject({ emails: mail.sent.length, texts: sms.sent.length });
+    expect(mail.sent.length).toBeGreaterThan(1);
+    expect(sms.sent).toHaveLength(2);
+
+    await markFound(target.reportId, owner.id);
+    const longAgo = new Date(nowDate().getTime() - 2 * MISSING_DIVER_LEASE_MS);
+    await db
+      .update(incidentReports)
+      .set({ missingAllClearClaimedAt: longAgo })
+      .where(eq(incidentReports.id, target.reportId));
+    expect(
+      await sendMissingDiverAlerts(db, { ...senders, reportId: target.reportId }),
+    ).toMatchObject({ allClearsRetried: 0 });
+    expect(await sendMissingDiverAlerts(db, senders)).toMatchObject({ allClearsRetried: 1 });
+  });
+
+  it("leaves a report untold at a shop with no owner to tell", async () => {
+    const { db, owner, target } = await draft(missing);
+    await demoteOwnerToManager(db, owner.id);
+    const mail = recorder();
+    await fileIncidentReport(db, { ...target, provider: mail.provider });
+    expect(mail.sent).toEqual([]);
+    expect(await sentAtOf(target.reportId)).toBeNull();
+    expect(await claimed(target.reportId)).toBe(false);
   });
 });

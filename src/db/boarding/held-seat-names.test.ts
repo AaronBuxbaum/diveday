@@ -8,7 +8,8 @@ import { rollCallRowState } from "@/lib/boarding/manifests";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { formBuddyTeam, listTripBuddyTeams } from "./buddy-teams";
+import { listTripBuddyTeams } from "./buddy-team-reads";
+import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifests, recordRollCall } from "./manifests";
 
 const ctx = fileScopedShopContext();

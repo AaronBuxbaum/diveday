@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { AnytimeRecipient } from "@/db/bookings/interest-anytime";
 import type { DateInterestInReach } from "@/db/bookings/interest-dates";
-import type { AnytimeRecipient } from "@/db/bookings/interests";
 import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";

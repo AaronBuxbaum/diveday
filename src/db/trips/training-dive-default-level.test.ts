@@ -21,7 +21,8 @@ import {
 } from "@/test/training-mark-context";
 import { createTrip } from "./trips-create";
 import { duplicateTrip } from "./trips-schedule";
-import { createTripSeries, rollSeriesForward } from "./trips-series";
+import { createTripSeries } from "./trips-series";
+import { rollSeriesForward } from "./trips-series-roll";
 
 /**
  * **A default level nobody chose**.

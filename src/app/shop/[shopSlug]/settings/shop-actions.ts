@@ -17,7 +17,8 @@ import {
   setShopTemperatureUnit,
   setShopTimezone,
 } from "@/db/shop-setup/shops";
-import { convertImportedSiteProseToUnit, shopSearchAnchor } from "@/db/sites/dive-sites";
+import { convertImportedSiteProseToUnit } from "@/db/sites/dive-site-template-updates";
+import { shopSearchAnchor } from "@/db/sites/dive-sites";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { formValue, trimmedText } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";

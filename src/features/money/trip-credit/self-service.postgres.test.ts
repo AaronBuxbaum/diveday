@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  issueBookingCapability,
-  revokeBookingCapabilities,
-} from "@/db/bookings/booking-capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { revokeBookingCapabilities } from "@/db/bookings/booking-capability-lifecycle";
 import { expireGroupHolds } from "@/db/bookings/bookings";
 import { bookings, tripCreditEntries } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";

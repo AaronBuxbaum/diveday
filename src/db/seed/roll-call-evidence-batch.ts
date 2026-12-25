@@ -19,7 +19,6 @@ type EvidenceRow = Pick<
   typeof rollCallEventsBothSubjects.$inferSelect,
   | "id"
   | "clientEventId"
-  | "status"
   | "statementStatus"
   | "observedEvidenceIds"
   | "reconcilesEvidence"
@@ -303,7 +302,6 @@ export async function seedRollCallEvidenceBatch(
       const next: EvidenceRow = {
         id,
         clientEventId: value.clientEventId ?? null,
-        status: value.status,
         statementStatus: value.status,
         meetingDay: day,
         observedEvidenceIds: observed ?? null,

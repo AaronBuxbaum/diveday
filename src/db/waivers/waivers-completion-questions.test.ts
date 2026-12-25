@@ -12,12 +12,8 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import {
-  completeWaiver,
-  getWaiverForToken,
-  recordWaiverDraft,
-  type WaiverKey,
-} from "./waivers-completion";
+import { getWaiverForToken, type WaiverKey } from "./waiver-doors";
+import { completeWaiver, recordWaiverDraft } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
 import { recordWaiverTemplate } from "./waivers-templates";
 

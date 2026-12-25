@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { addDiverNote, deleteDiverNote } from "@/db/platform/operations";
+import { addDiverNote, deleteDiverNote } from "@/db/platform/internal-notes";
 import { readForm, text } from "@/features/platform/form-parse";
 import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { undoParams } from "@/features/platform/undo";

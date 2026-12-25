@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   issueInterestUnsubscribeToken,
   resolveInterestUnsubscribeToken,
-} from "@/db/bookings/interests";
+} from "@/db/bookings/interest-anytime";
 import { interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { insertAll, insertInterest, insertPerson, insertRoles } from "@/test/rows";

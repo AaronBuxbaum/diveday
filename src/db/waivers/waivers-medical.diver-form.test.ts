@@ -21,7 +21,8 @@ import {
   now,
   waiverContextFor,
 } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
-import { completeWaiver, getWaiverForToken, type WaiverKey } from "./waivers-completion";
+import { getWaiverForToken, type WaiverKey } from "./waiver-doors";
+import { completeWaiver } from "./waivers-completion";
 import {
   attachDiverMedicalForm,
   contactOnFile,

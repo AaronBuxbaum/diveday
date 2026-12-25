@@ -7,7 +7,7 @@ import {
 } from "@/content/course-templates";
 import type { DbExecutor } from "@/db/client";
 import { courseForms, courseFormVersions, courses } from "@/db/schema";
-import { attachStandardCourseForms } from "@/db/training/course-forms";
+import { attachStandardCourseForms } from "@/db/training/course-forms-requirements";
 import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";

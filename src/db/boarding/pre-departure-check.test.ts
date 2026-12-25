@@ -487,6 +487,18 @@ describe("a check the database or the device got wrong", () => {
     expect((await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).size).toBe(1);
   });
 
+  it("dates a live tap by the time it was given, and by the clock when given none", async () => {
+    const { db, shop, reef, now, send } = await tapped();
+    const live = { source: "live", clientEventId: undefined } as const;
+    const kept = async () =>
+      [...(await latestPreDepartureChecksForTrip(db, shop.id, reef.id)).values()][0]?.occurredAt;
+    const given = new Date(now.getTime() + 60_000);
+    await send({ ...live, occurredAt: undefined });
+    expect((await kept())?.getTime()).toBeGreaterThanOrEqual(now.getTime());
+    await send({ ...live, occurredAt: given });
+    expect(await kept()).toEqual(given);
+  });
+
   it("takes an offline tap with no time of its own as made when it arrived", async () => {
     const { db, shop, reef, now, send } = await tapped();
     expect(await send({ occurredAt: undefined })).toMatchObject({ ok: true });
