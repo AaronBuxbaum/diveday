@@ -174,6 +174,7 @@ test.describe("53px body capability input on the working manifest", () => {
     const boardingBox = await boarding.boundingBox();
     expect(boardingBox?.height).toBeGreaterThanOrEqual(44);
     expect(boardingBox?.width).toBeGreaterThanOrEqual(44);
+    await expect(boarding).toBeEnabled();
     await boarding.focus();
     await expect(boarding).toBeFocused();
     await boarding.scrollIntoViewIfNeeded();
