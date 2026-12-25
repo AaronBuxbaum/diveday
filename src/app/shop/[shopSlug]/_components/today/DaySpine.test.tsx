@@ -32,7 +32,7 @@ import {
   evening,
   hoursFromNow,
   renderSpine,
-} from "./day-spine-test-fixtures";
+} from "./day-spine.test-support";
 import "@/test/client-navigation";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { keysOf } from "@/lib/platform/typed-record";

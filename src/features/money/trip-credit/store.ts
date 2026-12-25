@@ -17,6 +17,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
+import { centsOrZero } from "@/lib/money/cents";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import type { ShopCurrency } from "@/lib/money/money";
 import {
@@ -208,7 +209,7 @@ type RedeemAuthority =
 const untouched = (payment: BookingPayment) =>
   payment.status === "unpaid" &&
   !payment.provider &&
-  (payment.amountCents ?? 0) === 0 && // mutation-ok: ?? and || agree, since the only falsy amount is 0
+  centsOrZero(payment.amountCents) === 0 &&
   payment.manualHeldCents === 0;
 
 // length-ok: over the limit when the rule was set
@@ -281,7 +282,6 @@ async function redeemWithAuthority(
         if (session?.personId !== input.personId || booking.identityUnconfirmedAt)
           return refused("not_authorized");
       } else {
-        // mutation-ok: a lock that serializes a readiness spend against a revoke; contention cannot be provoked on PGlite's single connection
         await tx
           .select({ id: bookingCapabilities.id })
           .from(bookingCapabilities)

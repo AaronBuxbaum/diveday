@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffMessagesFor } from "@/i18n/staff-messages";
@@ -8,6 +8,7 @@ import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { ComputerDives } from "./ComputerDives";
 import "@/test/client-navigation";
 import { instance, text } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 
 const actions = vi.hoisted(() => ({
   previewAction: vi.fn(),
@@ -40,17 +41,22 @@ const preview = {
   dives: [{ key: "fixture-key", fingerprint: "fixture-fingerprint", record, duplicate: null }],
 };
 const personId = "0a3e23c8-b66c-46a1-959d-cce58a546093";
-function mount(history: Parameters<typeof ComputerDives>[0]["history"] = [], words = copy) {
-  return render(
+function mount(history: Parameters<typeof ComputerDives>[0]["history"] = [], locale = "en-US") {
+  return renderStaff(
     <ComputerDives
       shopSlug="blue-mantis"
       personId={personId}
       personName="Priya Sharma"
       history={history}
-      copy={words}
     />,
+    locale,
   );
 }
+function expectNoFilledButton() {
+  const buttons = [...screen.getAllByRole("button"), ...screen.queryAllByRole("link")];
+  expect(buttons.filter((button) => button.classList.contains("bg-primary"))).toEqual([]);
+}
+
 async function openPreview(user: ReturnType<typeof userEvent.setup>) {
   await user.upload(
     screen.getByLabelText(copy.files, { exact: true }),
@@ -73,6 +79,7 @@ describe("computer file review", () => {
     const user = userEvent.setup();
     mount();
     await openPreview(user);
+    expectNoFilledButton();
     expect(actions.commitAction).not.toHaveBeenCalled();
     const commit = screen.getByRole("button", { name: copy.commit });
     expect(commit).toBeDisabled();
@@ -165,6 +172,7 @@ describe("computer file review", () => {
       },
     ]);
     await user.click(screen.getByText(`${record.localStart} · Fixture Computer`, { exact: true }));
+    expectNoFilledButton();
     expect(screen.getByRole("img", { name: copy.profile })).toBeVisible();
     expect(screen.getByText("0.32", { exact: true })).toBeVisible();
     expect(screen.getByText(copy.warningCodes.timezone_unknown, { exact: true })).toBeVisible();
@@ -238,7 +246,7 @@ it.each(["en-US", "es-ES"] as const)(
   async (locale) => {
     const words = staffMessagesFor(locale).computerDives;
     const user = userEvent.setup();
-    mount([], words);
+    mount([], locale);
     await user.selectOptions(screen.getByLabelText(words.provider), "ssi");
     expect(screen.getByText(words.providers.ssi.hint)).toBeVisible();
     expect(screen.getByRole("link", { name: words.providerGuide })).toHaveAttribute(
@@ -261,6 +269,7 @@ it("labels online sources beta and preserves the chosen manual source through re
     "href",
     "https://www.padi.com/scuba-diving-mobile-apps",
   );
+  expectNoFilledButton();
   await openPreview(user);
   expect(screen.getByLabelText(copy.provider)).toBeDisabled();
   expect(
@@ -320,7 +329,7 @@ it("withholds both exports without permission and downloads a summary CSV when a
   const initial = mount();
   expect(screen.queryByRole("button", { name: copy.exportCsv })).not.toBeInTheDocument();
   initial.unmount();
-  render(
+  renderStaff(
     <ComputerDives
       shopSlug="blue-mantis"
       personId={personId}
@@ -333,10 +342,10 @@ it("withholds both exports without permission and downloads a summary CSV when a
           deletedAt: new Date("2031-10-14T12:00:00Z"),
         },
       ]}
-      copy={copy}
       canExport
     />,
   );
+  expectNoFilledButton();
   const createObjectURL = vi.fn(() => "blob:summary");
   vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -442,7 +451,7 @@ it("clears incompatible mappings when files change and prevents duplicate column
 
 it("guards repeated preview requests and displays an export refusal without creating a download", async () => {
   const user = userEvent.setup();
-  render(
+  renderStaff(
     <ComputerDives
       shopSlug="blue-mantis"
       personId={personId}
@@ -455,7 +464,6 @@ it("guards repeated preview requests and displays an export refusal without crea
           deletedAt: new Date("2031-10-14T12:00:00Z"),
         },
       ]}
-      copy={copy}
       canExport
     />,
   );
@@ -481,13 +489,12 @@ it("guards repeated preview requests and displays an export refusal without crea
 });
 
 it("shows only the empty state until there is history to export", () => {
-  render(
+  renderStaff(
     <ComputerDives
       shopSlug="blue-mantis"
       personId={personId}
       personName="Priya Sharma"
       history={[]}
-      copy={copy}
       canExport
     />,
   );

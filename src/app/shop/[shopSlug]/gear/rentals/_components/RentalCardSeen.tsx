@@ -1,12 +1,12 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   CERTIFICATION_LEVELS,
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
-import { AGENCY_KEYS } from "../../../divers/[personId]/_components/shared";
 import { recordCounterRentalCardAction } from "../actions";
 
 /**

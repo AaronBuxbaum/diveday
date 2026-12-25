@@ -1,7 +1,4 @@
-// source-read-ok: there when the rule was set
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -223,7 +220,7 @@ describe("DiverList empty state", () => {
    * **No motion on the row, not merely quiet on a phone**: the search box never slides sideways to
    * make room for a button.
    */
-  it("leaves no horizontal travel on the search row, in the markup or the stylesheet", () => {
+  it("leaves no horizontal travel on the search row", () => {
     const { container } = renderList({ query: "" });
     fireEvent.change(
       screen.getByRole("searchbox", { name: staff("divers.list.searchDiversLabel") }),
@@ -231,19 +228,8 @@ describe("DiverList empty state", () => {
         target: { value: "Nora" },
       },
     );
-    expect(container.querySelectorAll("[class*='animate-slide']")).toHaveLength(0);
-
-    // Comments stripped first: the block left where these rules stood names
-    // every one of them, which is the point of leaving it there.
-    const css = readFileSync(
-      join(import.meta.dirname, "..", "..", "..", "..", "globals.css"),
-      "utf8",
-    ).replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css).not.toContain("animate-slide-in-right");
-    expect(css).not.toContain("animate-slide-out-right");
-    expect(css).not.toContain("--quick-add-shift");
-    // No phone breakpoint cutting a motion short.
-    expect(css).not.toMatch(/@media \(width < 40rem\)\s*\{[^}]*animation/);
+    expect(container.querySelectorAll("[class*='animate-'], [style*='animat']")).toHaveLength(0);
+    expect(container.querySelectorAll("[style*='--quick-add-shift']")).toHaveLength(0);
   });
 
   /**

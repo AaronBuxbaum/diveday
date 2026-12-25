@@ -1,9 +1,7 @@
-import {
-  agencyCheckAgencyCopy,
-  agencyLinkLabel,
-} from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
+import { agencyLinkLabel } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-words";
 import { buttonClass } from "@/components/ui/button";
 import type { CertificationAgency } from "@/db/schema";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type {
   AgencyCheckLast,
@@ -80,8 +78,6 @@ export function AgencyCheckLink({
       </span>
     );
   }
-  const copy = agencyCheckAgencyCopy(t, agency);
-  if (!copy) return null;
   return (
     <AgencyCheck
       card={{
@@ -93,12 +89,20 @@ export function AgencyCheckLink({
         lastCheck: check.lastCheck,
       }}
       missing={
-        check.missing ? { text: copy.missing[check.missing], href: "#diver-date-of-birth" } : null
+        check.missing
+          ? {
+              text: t("divers.certifications.agencyCheck.missing", {
+                agency: t(AGENCY_KEYS[agency]),
+                identity: check.missing,
+              }),
+              href: "#diver-date-of-birth",
+            }
+          : null
       }
       awaiting={check.awaiting}
       action={check.action}
       addListed={check.addListed}
-      copy={copy}
+      agencyLink={link}
       offNote={check.switchedOff ? t("shared.padiChecksOff") : undefined}
       locale={check.locale}
       timeZone={check.timeZone}

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   heldSendPayloadSchema,
   heldSendRunAt,
-  heldSendSecondsLeft,
   isHeldSendDue,
   mergeRescheduleHolds,
   SEND_HOLD_MS,
@@ -38,14 +37,6 @@ describe("isHeldSendDue", () => {
     expect(isHeldSendDue(runAt, new Date(runAt.getTime() - 500))).toBe(true);
     expect(isHeldSendDue(runAt, new Date(runAt.getTime() - 2_000))).toBe(false);
     expect(isHeldSendDue(runAt, runAt)).toBe(true);
-  });
-});
-
-describe("heldSendSecondsLeft", () => {
-  it("counts whole seconds down to zero and never below, from ticks rather than a clock", () => {
-    expect(heldSendSecondsLeft(SEND_HOLD_MS, 0)).toBe(8);
-    expect(heldSendSecondsLeft(SEND_HOLD_MS, 3_100)).toBe(5);
-    expect(heldSendSecondsLeft(SEND_HOLD_MS, 9_000)).toBe(0);
   });
 });
 

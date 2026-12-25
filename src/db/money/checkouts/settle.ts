@@ -17,11 +17,13 @@ import {
   enqueueCheckoutIntegrationEvent,
   enqueueTipIntegrationEvent,
 } from "@/db/shop-setup/integration-events";
+import { centsOrZero } from "@/lib/money/cents";
 import type { ShopCurrency } from "@/lib/money/money";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { recordCheckoutStripeCustomer } from "./reads";
 
@@ -191,7 +193,7 @@ async function repairCompletedCheckout(
   tx: AppTransaction,
   checkout: BookingCheckout,
   settlement: ReturnType<typeof readSettlement>,
-): Promise<BookingCheckout | null> {
+): Promise<BookingCheckout[]> {
   const { reportedSettledCents, reportedTaxCents, reportedOverCeiling } = settlement;
   const { settledCents, taxCents, contradictoryTax, clearsReview } = settlement;
   // A replay over an already-completed checkout still backfills a
@@ -203,8 +205,8 @@ async function repairCompletedCheckout(
     (checkout.settledTotalCents === null && settledCents !== null) ||
     (checkout.taxCents === null && taxCents !== null) ||
     (contradictoryTax && !checkout.collectionNeedsReview);
-  if (!needsRepair) return checkout;
-  const [repaired] = await tx
+  if (!needsRepair) return [checkout];
+  return tx
     .update(checkoutsOfEitherPurpose)
     .set(
       clearsReview
@@ -227,16 +229,15 @@ async function repairCompletedCheckout(
       ),
     )
     .returning();
-  return repaired ?? null;
 }
 
 async function completePendingCheckout(
   tx: AppTransaction,
   checkout: BookingCheckout,
   settlement: ReturnType<typeof readSettlement>,
-): Promise<BookingCheckout | null> {
+): Promise<BookingCheckout[]> {
   const { reportedOverCeiling, settledCents, taxCents, contradictoryTax } = settlement;
-  const [completed] = await tx
+  return tx
     .update(checkoutsOfEitherPurpose)
     .set({
       status: "completed",
@@ -245,16 +246,13 @@ async function completePendingCheckout(
       collectionNeedsReview: reportedOverCeiling || contradictoryTax,
       taxCents,
     })
-    // Belt to the lock's braces: only a still-pending row completes.
     .where(
       and(
         eq(checkoutsOfEitherPurpose.id, checkout.id),
-        eq(checkoutsOfEitherPurpose.status, "pending"),
         eq(checkoutsOfEitherPurpose.purpose, "fare"),
       ),
     )
     .returning();
-  return completed ?? null;
 }
 
 async function settleEverySeat(
@@ -266,12 +264,13 @@ async function settleEverySeat(
 
   const shares = seatAsks(checkout, linked);
   const allocation = allocateSettledTotal(shares, capturedTotalCents(updated));
-  const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0); // mutation-ok: both sides of the fallback are 0, so ?? and || agree
+  const taxAllocation = allocateSettledTotal(shares, centsOrZero(updated.taxCents));
   // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
   for (const [bookingId, shareCents] of allocation) {
-    await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
+    const taxShareCents = mustExist(taxAllocation.get(bookingId), "the seat's share of the tax");
+    await recordSeatTax(tx, checkout.id, bookingId, taxShareCents);
     const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
-    const wholeShareWentBack = shareCents > 0 && amountCents === 0; // mutation-ok: > 1 differs only for a one-cent share, which no fare produces
+    const wholeShareWentBack = amountCents === 0 && amountCents !== shareCents;
     if (wholeShareWentBack) continue;
     await setBookingPaymentIfNotFinal(tx, {
       shopId: checkout.shopId,
@@ -360,14 +359,11 @@ export async function markCheckoutPaidBySessionId(
 
     const settlement = readSettlement(checkout, { settledTotalCents, settledTaxCents });
     reportedOverCeiling = settlement.reportedOverCeiling;
-    const updated =
+    const written =
       checkout.status === "completed"
         ? await repairCompletedCheckout(tx, checkout, settlement)
         : await completePendingCheckout(tx, checkout, settlement);
-    if (!updated) {
-      if (checkout.status === "pending") logPaidDisqualified(checkout, "no_longer_pending");
-      return null;
-    }
+    const updated = firstRow(written, "the checkout under its lock");
     await recordCheckoutCollection(tx, updated.shopId, updated.id);
     firstCompletion = checkout.status === "pending";
 
@@ -445,7 +441,7 @@ async function settleTipCheckout(
     settledTotalCents >= 0
       ? Math.min(settledTotalCents, checkout.totalCents)
       : checkout.totalCents;
-  const [updated] = await tx
+  const settled = await tx
     .update(checkoutsOfEitherPurpose)
     .set({ status: "completed", completedAt: nowDate(), settledTotalCents: reported })
     .where(
@@ -455,7 +451,7 @@ async function settleTipCheckout(
       ),
     )
     .returning();
-  if (!updated) return null;
+  const updated = firstRow(settled, "the tip under its lock");
   await enqueueTipIntegrationEvent(tx, { shopId: updated.shopId, tipId: updated.id });
   return updated;
 }
@@ -588,13 +584,13 @@ export async function recheckCollectionReview(
         settledTaxCents: result.session.taxAmountCents,
       });
       // Read back: a paid-after-close checkout's completion answers null either way.
-      const [after] = await freshEachTurn(
+      const after = await freshEachTurn(
         db
           .select({ held: fareCheckouts.collectionNeedsReview })
           .from(fareCheckouts)
           .where(eq(fareCheckouts.id, row.id)),
       );
-      if (after && !after.held) continue;
+      if (!firstRow(after, "the checkout just re-read").held) continue;
     }
     stillHeld += 1;
   }

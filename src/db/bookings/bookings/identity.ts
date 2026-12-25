@@ -34,6 +34,7 @@ import {
 } from "@/lib/bookings/held-seat";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { toEmailOrNull } from "@/lib/people/email";
+import { firstRow } from "@/lib/platform/must-exist";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -87,7 +88,7 @@ export async function confirmBookingIdentity(
     if (!held) return null;
     const carry = heldContactCarry(held, input.heldContact);
     if (carry === "differs") return "contact_differs" as const;
-    const [row] = await tx
+    const confirmed = await tx
       .update(bookings)
       .set({
         identityUnconfirmedAt: null,
@@ -95,15 +96,9 @@ export async function confirmBookingIdentity(
         heldEmergencyContactName: null,
         heldEmergencyContactPhone: null,
       })
-      .where(
-        and(
-          eq(bookings.id, input.bookingId),
-          eq(bookings.shopId, input.shopId),
-          isNotNull(bookings.identityUnconfirmedAt),
-        ),
-      )
+      .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
       .returning({ tripId: bookings.tripId, personId: bookings.personId });
-    if (!row) return null;
+    const row = firstRow(confirmed, "the held seat under its lock");
     if (carry) {
       await tx
         .update(peopleWithRemoved)
@@ -123,14 +118,12 @@ export async function confirmBookingIdentity(
   if (booking === "contact_differs") return booking;
   const code = "identity_confirmed";
   const diver = await bookingDiverName(db, input.shopId, input.bookingId);
-  if (diver) {
-    await recordTripActivity(db, {
-      shopId: input.shopId,
-      tripId: booking.tripId,
-      actorPersonId: input.actorPersonId,
-      entry: { code, diver },
-    });
-  }
+  await recordTripActivity(db, {
+    shopId: input.shopId,
+    tripId: booking.tripId,
+    actorPersonId: input.actorPersonId,
+    entry: { code, diver },
+  });
   await recordDiverActivity(db, {
     shopId: input.shopId,
     personId: booking.personId,
