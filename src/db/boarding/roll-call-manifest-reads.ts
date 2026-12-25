@@ -21,7 +21,6 @@ import { rollCallProjectionForDb } from "./roll-call-recount";
 
 type ManifestMark = { event: CausalEvent; recorder: string };
 
-/** The marks carried to this meeting: a missing person, and an undo no day can be put on. */
 function carriedMarkIds(
   latest: ReadonlyMap<string, ManifestMark>,
   meetingDay: number,
@@ -56,7 +55,6 @@ function carriedMarkIds(
   return carriedIds;
 }
 
-/** The statements behind one subject's count, in the order they were made. */
 function statementsBehind(rows: readonly ManifestMark[], ids: string[], undatedDay: number) {
   return rows.toSorted(inStatementOrder).flatMap(({ event, recorder }) =>
     ids.includes(canonicalRollCallEvidenceId(event))
@@ -84,7 +82,6 @@ function statementsBehind(rows: readonly ManifestMark[], ids: string[], undatedD
   );
 }
 
-/** Every statement the ids rest on, walked back through what each one saw or withdrew. */
 function evidenceAncestry(
   rows: readonly ManifestMark[],
   e: CausalEvent,

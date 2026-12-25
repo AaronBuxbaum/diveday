@@ -265,7 +265,6 @@ async function emailOwners(
   return owners.length > 0 && owners.every((owner) => reached.has(owner.personId));
 }
 
-/** Text the owners about a diver who may be missing now, and the all-clear if they were found meanwhile. */
 async function textOwners(
   db: AppDb,
   pass: AlertPass,

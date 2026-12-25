@@ -135,7 +135,6 @@ async function clearDiversTold(
     );
 }
 
-/** The departure a notice would be about, locked; undefined when it is gone or a rehearsal. */
 async function lockTripForNotice(tx: AppTransaction, shopId: string, tripId: string) {
   const [trip] = await tx
     .select({
@@ -161,7 +160,6 @@ async function lockTripForNotice(tx: AppTransaction, shopId: string, tripId: str
   return trip;
 }
 
-/** The notices already held for this departure and not yet released. */
 async function pendingRescheduleHolds(
   tx: AppTransaction,
   shopId: string,
@@ -181,7 +179,6 @@ async function pendingRescheduleHolds(
   return pending;
 }
 
-/** Remember the move on each seat still waiting for staff to settle who its diver is. */
 async function oweMoveToHeldSeats(
   tx: AppTransaction,
   { shopId, tripId }: { shopId: string; tripId: string },

@@ -306,7 +306,6 @@ function minorDeclaredOf(
   );
 }
 
-/** The course forms a seat is asked for, or undefined when its departure asks none. */
 function courseFormsGate(
   shopId: string,
   row: SeatRow,
@@ -331,7 +330,6 @@ function courseFormsGate(
     : undefined;
 }
 
-/** The seat's course seats against this departure: one that can card them in time, and one already over. */
 function coursesBeside(
   row: SeatRow,
   courseRow: { startsAt: Date } | undefined,

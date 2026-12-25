@@ -37,7 +37,6 @@ export async function crewWithRollCallHistory(
   return new Set(rows.map((row) => row.personId));
 }
 
-/** The departure whose crew is changing, locked; null when it is not this shop's or is deleted. */
 export async function lockTripForCrewChange(tx: AppTransaction, shopId: string, tripId: string) {
   const [trip] = await tx
     .select({
@@ -59,7 +58,6 @@ export async function lockTripForCrewChange(tx: AppTransaction, shopId: string, 
   return trip ?? null;
 }
 
-/** Whether this person already crews another departure in this one's hours. */
 export async function crewsAnotherBoatThen(
   tx: AppTransaction,
   { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },

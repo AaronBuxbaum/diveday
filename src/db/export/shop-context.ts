@@ -168,7 +168,6 @@ function readTripRecapPhotoRows(tx: AppTransaction, shopId: string) {
     .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
 }
 
-/** Everybody on file, by name, with the roles each holds. */
 async function readPeopleAndRoles(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
   const peopleRows = await readScoped(tx, "people", scope);
@@ -196,7 +195,6 @@ async function readPeopleAndRoles(tx: AppTransaction, scope: ShopExportScope) {
   };
 }
 
-/** Dive sites and the creatures listed at each. */
 async function readSiteRows(tx: AppTransaction, scope: ShopExportScope) {
   const siteRows = await readScoped(tx, "diveSites", scope);
   const siteName = new Map(siteRows.map((row) => [row.id, row.name]));
@@ -209,7 +207,6 @@ async function readSiteRows(tx: AppTransaction, scope: ShopExportScope) {
   };
 }
 
-/** Recap photos, reviews with their moderation, and the private feedback. */
 async function readAfterTheDiveRows(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
   const recapPhotoRows = await readScoped(tx, "recapPhotos", scope);
@@ -251,7 +248,6 @@ async function readAfterTheDiveRows(tx: AppTransaction, scope: ShopExportScope) 
   };
 }
 
-/** What the shop sells and what was bought: deals, packages, courses, orders and bench bills. */
 async function readCatalogAndOrderRows(tx: AppTransaction, scope: ShopExportScope) {
   const { promoCodeRows, lastMinutePromoRows } = await readDealRows(tx, scope);
   const promoCodeText = new Map(promoCodeRows.map((row) => [row.id, row.code]));
@@ -289,7 +285,6 @@ async function readCatalogAndOrderRows(tx: AppTransaction, scope: ShopExportScop
   };
 }
 
-/** Every departure, deleted ones too, with its days, dives and requirements. */
 async function readTripRows(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
   const tripRows = await tx
@@ -329,7 +324,6 @@ async function readTripRows(tx: AppTransaction, scope: ShopExportScope) {
   };
 }
 
-/** Who crews what: assignments, shifts, days away and asks for a boat. */
 async function readCrewRows(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
   const assignmentRows = await readTripAssignmentRows(tx, shopId);
@@ -361,7 +355,6 @@ async function readCrewRows(tx: AppTransaction, scope: ShopExportScope) {
   };
 }
 
-/** Every seat, with who referred it, its payment entries and its checkouts. */
 async function readBookingRows(tx: AppTransaction, scope: ShopExportScope) {
   const { shopId } = scope;
   // `bookings.csv` is diffed, so: seat time, then diver name (`created_at` ties under one clock), never random id.
@@ -406,7 +399,6 @@ async function readBookingRows(tx: AppTransaction, scope: ShopExportScope) {
   };
 }
 
-/** Notes, activity, notices, arrivals, roll call and buddy teams. */
 async function readDeskAndDeckRows(
   tx: AppTransaction,
   scope: ShopExportScope,
@@ -446,7 +438,6 @@ async function readDeskAndDeckRows(
   };
 }
 
-/** Releases, their templates and seals, and the course forms. */
 async function readWaiverAndFormRows(tx: AppTransaction, scope: ShopExportScope) {
   const templateRows = await readScoped(tx, "waiverTemplates", scope);
 
@@ -470,7 +461,6 @@ async function readWaiverAndFormRows(tx: AppTransaction, scope: ShopExportScope)
   };
 }
 
-/** Rental fit, the rack, and the bench. */
 async function readGearRows(tx: AppTransaction, scope: ShopExportScope) {
   const rentalFitRows = await readScoped(tx, "rentalFitProfiles", scope);
 

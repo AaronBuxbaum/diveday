@@ -133,7 +133,6 @@ export const MERGE_COLLISION_INDEXES: readonly UniqueIndexName[] = [
   "rental_fit_profiles_shop_person_unique",
 ];
 
-/** Why the warnings the staffer accepted do not cover the ones standing now, or null. */
 function unacceptedWarnings(
   assessment: Extract<Awaited<ReturnType<typeof assessMerge>>, { ok: true }>,
   acknowledged: string | undefined,
@@ -145,7 +144,6 @@ function unacceptedWarnings(
     : { ok: false, reason: "assessment_changed" };
 }
 
-/** The kept record's own fields once the staffer's choices are applied to the two. */
 function mergedPersonFields(survivor: PersonRow, source: PersonRow, choices: DiverMergeChoices) {
   const mergedSpokenLanguages = [
     ...new Set([...survivor.spokenLanguages, ...source.spokenLanguages]),
@@ -208,7 +206,6 @@ function mergedPersonFields(survivor: PersonRow, source: PersonRow, choices: Div
 
 type MergeScope = { shopId: string; fromPersonId: string; toPersonId: string };
 
-/** Refile everything the source record owns under the kept one; the ids of the releases that moved. */
 async function moveDiverRecords(
   tx: AppTransaction,
   scope: MergeScope,
@@ -261,7 +258,6 @@ async function moveDiverRecords(
   return movedWaiverIds;
 }
 
-/** File the merge on the kept record's trail, and any imported release it set aside. */
 async function recordMerge(
   tx: AppTransaction,
   merge: {

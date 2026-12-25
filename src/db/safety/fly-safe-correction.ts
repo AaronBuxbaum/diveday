@@ -302,7 +302,6 @@ type FlySafeCorrectionsInput = {
   ) => Promise<NotificationDelivery>;
 };
 
-/** The departure as the correction needs it, or null when it is past correcting. */
 async function correctableDeparture(db: AppDb, input: FlySafeCorrectionsInput, now: Date) {
   const [row] = await db
     .select({ trip: getViewSelectedFields(trips), shop: shops })
@@ -318,7 +317,6 @@ async function correctableDeparture(db: AppDb, input: FlySafeCorrectionsInput, n
 
 type Departure = NonNullable<Awaited<ReturnType<typeof correctableDeparture>>>;
 
-/** Each seat told a wait that is no longer the right one, with the wait it should have now. */
 async function staleSeatPlans(
   db: AppDb,
   input: FlySafeCorrectionsInput,
@@ -372,7 +370,6 @@ async function staleSeatPlans(
   return plans;
 }
 
-/** Claim those seats under one lease, so no other worker sends the same correction. */
 function claimSeatsToCorrect(
   db: AppDb,
   input: FlySafeCorrectionsInput,
@@ -435,7 +432,6 @@ function correctionRecipients(db: AppDb, shopId: string, claimed: ClaimedSeat[])
     );
 }
 
-/** One pass over the claimed seats: what they share, and where the result is counted. */
 type CorrectionRun = {
   input: FlySafeCorrectionsInput;
   departure: Departure;
@@ -457,7 +453,6 @@ function wentOrQueued(delivery: NotificationDelivery): boolean {
   );
 }
 
-/** Send one address its correction; `lease_lost` when another worker holds the seat now. */
 async function correctExposure(
   db: AppDb,
   run: CorrectionRun,
@@ -544,7 +539,6 @@ async function correctExposure(
   return "done";
 }
 
-/** Correct every address one seat's reminder went to; true once the seat's claim is finished with. */
 async function correctSeat(
   db: AppDb,
   run: CorrectionRun,

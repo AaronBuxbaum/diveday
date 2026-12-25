@@ -2,11 +2,6 @@ import { DAY_MS } from "@/lib/time/clock";
 import { instance } from "@/test/narrow";
 import type { HandFill, Perspective } from "./plan";
 
-/**
- * Calls that need shop A's staffer, two of its seats, or a value of the shop's own settings. The fixture's
- * `personId` is a diver, so a function that asks who may act answers both shops alike until it is handed the owner.
- */
-
 const ownerAt: HandFill = ({ shop, values }) => [shop.id, values.targetOwnerId];
 
 const ownerOnTrip = ({ shop, values }: Perspective) => ({

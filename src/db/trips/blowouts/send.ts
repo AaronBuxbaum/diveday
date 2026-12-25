@@ -67,7 +67,6 @@ type PendingBlowoutInput = {
   alsoCalled?: readonly string[];
 };
 
-/** This blow-out's divers nobody has written to yet, with the seat and the person each row is for. */
 function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopId" | "blowoutId">) {
   return db
     .select({
@@ -90,7 +89,6 @@ function pendingBlowoutDivers(db: AppDb, input: Pick<PendingBlowoutInput, "shopI
     );
 }
 
-/** The other departures to offer this diver, by what they hold and what they are cleared for. */
 async function offersForBlownOutSeat(
   db: AppDb,
   input: PendingBlowoutInput,
@@ -130,7 +128,6 @@ async function offersForBlownOutSeat(
   });
 }
 
-/** One claimed seat: its money, its text, then its email, each settled on the row and counted in `summary`. */
 async function messageBlownOutSeat(
   db: AppDb,
   input: PendingBlowoutInput,

@@ -38,7 +38,6 @@ function readTripsById(tx: AppTransaction, shopId: string, ids: string[]) {
     .where(and(inArray(tripsWithDeleted.id, ids), eq(tripsWithDeleted.shopId, shopId)));
 }
 
-/** The spine every via-booking table below joins against. */
 function diverBookings(tx: AppTransaction, shopId: string, personId: string) {
   return tx
     .select(getTableColumns(bookings))
@@ -55,7 +54,6 @@ function diverBookings(tx: AppTransaction, shopId: string, personId: string) {
 
 type DiverBookingRows = Awaited<ReturnType<typeof diverBookings>>;
 
-/** The departures the diver holds or waits for a seat on, by title and time. */
 async function readDiverDepartures(
   tx: AppTransaction,
   scope: DiverExportScope,
@@ -94,7 +92,6 @@ async function readDiverDepartures(
   };
 }
 
-/** Who the diver's rows may name: staff, and whoever planned their training. */
 async function readActorNames(tx: AppTransaction, shopId: string, bookingRows: DiverBookingRows) {
   // Names for staff actors only, past staff included (layer-2 dock review S1); never another diver's row.
   // An actor column pointing at another diver resolves to no name.
@@ -169,7 +166,6 @@ function readDiverBuddyRows(tx: AppTransaction, scope: DiverExportScope) {
     );
 }
 
-/** What the diver was billed, paid, and holds in packages. */
 async function readDiverOrderRows(tx: AppTransaction, scope: DiverExportScope) {
   const { shopId } = scope;
   // A booking's payment state is its newest entry. The entries
@@ -211,7 +207,6 @@ async function readDiverOrderRows(tx: AppTransaction, scope: DiverExportScope) {
   };
 }
 
-/** The diver's photos, reviews with their moderation, and private feedback. */
 async function readDiverAfterwardRows(tx: AppTransaction, scope: DiverExportScope) {
   const { shopId, personId } = scope;
   const recapPhotoRows = await readScoped(tx, "recapPhotos", scope);
@@ -248,7 +243,6 @@ async function readDiverAfterwardRows(tx: AppTransaction, scope: DiverExportScop
   };
 }
 
-/** The diver's fit, the pieces they borrowed, and their own gear on the bench. */
 async function readDiverGearRows(tx: AppTransaction, scope: DiverExportScope) {
   const { shopId, personId, bookingIds } = scope;
   const rentalFitRows = await readScoped(tx, "rentalFitProfiles", scope);
@@ -320,7 +314,6 @@ async function readDiverGearRows(tx: AppTransaction, scope: DiverExportScope) {
   };
 }
 
-/** The diver's own roles at the shop, in one cell. */
 async function diverRolesText(tx: AppTransaction, scope: DiverExportScope): Promise<string> {
   const { shopId, personId } = scope;
   const roleRows = await tx

@@ -11,7 +11,6 @@ import {
   listDiveSitesPage,
 } from "@/db/sites/dive-sites";
 
-/** Everything the shop's own site library draws: one page of sites, the pins and both doors' numbers. */
 export async function loadDiveSiteLibrary(
   db: AppDb,
   shopId: string,

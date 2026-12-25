@@ -57,7 +57,6 @@ function byPerson<T extends { personId: string }>(rows: readonly T[]): Map<strin
   return grouped;
 }
 
-/** What each departure asks: its requirements, its sites' gates, its course, the shop's zone and terms. */
 export async function readTripTerms(
   db: DbExecutor,
   shopId: string,
@@ -155,7 +154,6 @@ export type SeatRow = TripTerms["waiverRows"][number];
 
 export type SeatEvidence = Awaited<ReturnType<typeof readSeatEvidence>>;
 
-/** What each seat on those departures holds: cards, signed releases, payments, course forms, training marks. */
 export async function readSeatEvidence(
   db: DbExecutor,
   shopId: string,

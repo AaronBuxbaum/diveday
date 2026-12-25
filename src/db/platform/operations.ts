@@ -61,7 +61,6 @@ export async function recordNoteLine(
     tripId: string | null;
     bookingId: string | null;
     actorPersonId: string;
-    /** The diver a record-scoped note is about; the trip and seat are both null there. */
     subjectPersonId?: string;
     code: "note_added" | "note_deleted" | "note_restored";
     actor: string;

@@ -318,7 +318,6 @@ type SeriesDetails = {
   actorPersonId?: string | null;
 };
 
-/** The series' other future dates, locked and with the seats each holds. */
 async function lockFutureSiblings(
   tx: AppTransaction,
   { shopId, seriesId, sourceTripId, now }: Required<Omit<SeriesDetails, "actorPersonId">>,
@@ -369,7 +368,6 @@ async function lockFutureSiblings(
   );
 }
 
-/** The last dive each of these dates has on record, by roll call or by a logged dive. */
 async function lastRecordedDives(
   tx: AppTransaction,
   shopId: string,

@@ -154,7 +154,6 @@ async function emailReleaseLink(
   };
 }
 
-/** The send itself, under the erasure fence; null when the person is gone. */
 async function deliverPersonRelease(
   tx: DbExecutor,
   shopId: string,

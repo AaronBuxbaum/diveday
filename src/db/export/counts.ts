@@ -30,7 +30,6 @@ import { countShopTips, EXPORT_TABLES } from "./tables";
 
 type ExportFile = keyof typeof EXPORT_FILE_NOTES;
 
-/** The files that are one exported table row for row, by the table each counts. */
 const ONE_TABLE_FILES = {
   "boats.csv": "boats",
   "trip_lenses.csv": "tripLenses",

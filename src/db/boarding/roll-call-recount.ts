@@ -139,7 +139,6 @@ type DatedMark = { event: CausalEvent; day: number };
 
 type OfflineAssignments = Awaited<ReturnType<typeof offlineAssignmentsOf>>;
 
-/** The seats and crew assignments the bound marks name, as they stand now. */
 async function offlineAssignmentsOf(db: DbExecutor, bound: readonly DatedMark[]) {
   const ids = [
     ...new Set(bound.flatMap(({ event }) => (event.bookingId ? [event.bookingId] : []))),
@@ -208,7 +207,6 @@ function markStillAssigned(event: CausalEvent, { byId, crewById }: OfflineAssign
   );
 }
 
-/** Live marks of the stale subjects that the caller's own rows may not hold. */
 async function laterLiveMarks(db: DbExecutor, stale: readonly DatedMark[]): Promise<CausalEvent[]> {
   const tripIds = [...new Set(stale.map(({ event }) => event.tripId))];
   const shopIds = [...new Set(stale.map(({ event }) => event.shopId))];
@@ -235,7 +233,6 @@ async function laterLiveMarks(db: DbExecutor, stale: readonly DatedMark[]): Prom
     );
 }
 
-/** Every count whose live mark can answer a stale mark: its own, then each later one. */
 function answeringCounts(event: CausalEvent, day: number, maxDay: number) {
   const key = recountKey(event, day);
   const subjectId = event.bookingId ?? `crew:${event.crewPersonId}`;

@@ -346,7 +346,6 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
 
 type LockedTrip = NonNullable<Awaited<ReturnType<typeof lockTripForDefinitionEdit>>>;
 
-/** Why the seats held or the dives already run refuse this edit, or null. */
 async function refusedByHistory(
   tx: DbExecutor,
   shopId: string,
@@ -395,7 +394,6 @@ async function refusedByHistory(
   return movedDay ?? null;
 }
 
-/** Whether this departure may still be edited by this request, or the refusal. */
 async function editBlocked(
   tx: AppTransaction,
   existing: LockedTrip,
@@ -424,7 +422,6 @@ async function editBlocked(
   return null;
 }
 
-/** The hull an edit names: null when it names none, `not_found` when it is not this shop's own live one. */
 async function replacementBoatOf(
   tx: AppTransaction,
   shopId: string,
@@ -453,7 +450,6 @@ type SavedEdit = {
   changedAt: Date;
 };
 
-/** Tell the divers' ledger and the crew's desk that the meeting point moved, when it did. */
 async function recordArrivalChange(
   tx: AppTransaction,
   { shopId, tripId, before, after, patch, changedAt }: SavedEdit,
@@ -485,7 +481,6 @@ async function recordArrivalChange(
   });
 }
 
-/** Retire offline copies and old-day answers, and file the move, when the hours or the hull changed. */
 async function recordHoursChange(
   tx: AppTransaction,
   { shopId, tripId, before, patch }: SavedEdit,
@@ -524,7 +519,6 @@ async function recordHoursChange(
   return { timesMoved };
 }
 
-/** Fire the divers' reminders again and tell the crew; true when the crew were told. */
 async function tellOfMovedStart(
   tx: AppTransaction,
   { shopId, tripId, before, patch, changedAt }: SavedEdit,

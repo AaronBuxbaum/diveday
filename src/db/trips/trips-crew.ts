@@ -57,7 +57,6 @@ function currentCrew(tx: AppTransaction, tripId: string) {
 
 type CurrentCrewRow = Awaited<ReturnType<typeof currentCrew>>[number];
 
-/** Whether the boat a course session would sail with still carries an instructor in the water. */
 function rewrittenCourseCrewIsSafe(
   requested: readonly TripCrewMemberInput[],
   staff: Awaited<ReturnType<typeof listStaff>>,
@@ -80,7 +79,6 @@ function rewrittenCourseCrewIsSafe(
   return instructorCount > 0;
 }
 
-/** The crew rows as the rewrite leaves them, keeping what an unchanged place already carried. */
 function rewrittenCrewRows(
   ids: { shopId: string; tripId: string; actorPersonId: string | null },
   requested: readonly TripCrewMemberInput[],
@@ -274,7 +272,6 @@ type TripCrewRefusal = "crew_clash" | "refused";
 /** What one crew change did, and — when it did nothing — why. */
 export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefusal };
 
-/** Whether this person may be put on, or taken off, a boat of this shop. */
 async function mayChangePlace(
   tx: AppTransaction,
   shopId: string,
@@ -330,7 +327,6 @@ async function courseCrewKeepsInstructor(
   return countInWaterCrew(proposedCrew).instructorCount > 0;
 }
 
-/** Whether a course session still has its instructor once this one change is made. */
 async function courseSurvivesChange(
   tx: AppTransaction,
   tripId: string,
@@ -359,7 +355,6 @@ async function courseSurvivesChange(
   return courseCrewKeepsInstructor(tx, proposedRoles);
 }
 
-/** Put one person aboard, or give someone aboard a different job. */
 async function assignToCrew(
   tx: AppTransaction,
   shopId: string,
@@ -422,7 +417,6 @@ async function assignToCrew(
   return { ok: true };
 }
 
-/** Take one person off the crew. */
 async function unassignFromCrew(
   tx: AppTransaction,
   shopId: string,
