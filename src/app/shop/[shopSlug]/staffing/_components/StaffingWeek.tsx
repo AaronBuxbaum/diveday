@@ -597,7 +597,96 @@ function DepartureGapDetail({
   );
 }
 
-// length-ok: over the limit when the rule was set
+function OpenDay({
+  openDay: { day, rows, departures },
+  t,
+  locale,
+  timeZone,
+  shopSlug,
+  canManage,
+  canDecide,
+  deleteShiftAction,
+  requestAction,
+  decideRequestAction,
+}: {
+  openDay: ReturnType<typeof weekByDay>[number];
+  t: StaffTranslator;
+  locale: string;
+  timeZone: string;
+  shopSlug: string;
+  canManage: boolean;
+  canDecide: boolean;
+  deleteShiftAction: (formData: FormData) => void;
+  requestAction: (formData: FormData) => void;
+  decideRequestAction: (formData: FormData) => void;
+}) {
+  return (
+    <div className="mt-6 first:mt-0">
+      <GroupLabel as="h2" tone={day.isToday ? "primary" : "muted"}>
+        {day.label}
+        {day.isToday ? ` · ${t("staffing.week.today")}` : ""}
+      </GroupLabel>
+      <ul className="mt-2">
+        {departures.map(({ key, trip, gap, crew }) => (
+          <LedgerRow
+            key={key}
+            kind={gap ? { word: t("staffing.week.needsCrew"), tone: GAP_TONE[gap.gap] } : undefined}
+            stacked
+            // Keep mobile gap actions in parity with the desktop grid.
+            trailing={
+              gap && gapAct(gap, canManage) === "assign" ? (
+                <Link
+                  href={tripHref(shopSlug, gap.tripId)}
+                  aria-label={t("staffing.week.assignAria", { trip: gap.title })}
+                  className={buttonClass({ variant: "link", size: "md" })}
+                >
+                  {t("staffing.week.assign")}
+                </Link>
+              ) : null
+            }
+          >
+            <Link
+              href={tripHref(shopSlug, trip.tripId)}
+              className="flex min-h-11 flex-col justify-center text-base font-medium text-primary hover:underline"
+            >
+              <span className="sr-only">{t("staffing.week.crewing")}: </span>
+              <span className="tabular-nums">
+                {windowOnThisDay(trip, t, locale, timeZone, "range")}{" "}
+              </span>
+              <span>{trip.title}</span>
+            </Link>
+            {gap ? (
+              <DepartureGapDetail
+                gap={gap}
+                canManage={canManage}
+                canDecide={canDecide}
+                requestAction={requestAction}
+                decideRequestAction={decideRequestAction}
+                t={t}
+              />
+            ) : null}
+            <StaffingDepartureCrew
+              crew={crew}
+              href={tripHref(shopSlug, trip.tripId)}
+              t={t}
+              locale={locale}
+            />
+          </LedgerRow>
+        ))}
+        <StaffingPersonalRows
+          rows={rows}
+          day={day}
+          t={t}
+          canManage={canManage}
+          locale={locale}
+          timeZone={timeZone}
+          deleteShiftAction={deleteShiftAction}
+        />
+      </ul>
+    </div>
+  );
+}
+
 export function StaffingWeek({
   week,
   t,
@@ -683,77 +772,21 @@ export function StaffingWeek({
         t={t}
       />
       <div className="mt-6 xl:hidden">
-        {listDays.map(({ day, rows, departures }) => {
-          return (
-            <div key={day.date} className="mt-6 first:mt-0">
-              <GroupLabel as="h2" tone={day.isToday ? "primary" : "muted"}>
-                {day.label}
-                {day.isToday ? ` · ${t("staffing.week.today")}` : ""}
-              </GroupLabel>
-              <ul className="mt-2">
-                {departures.map(({ key, trip, gap, crew }) => (
-                  <LedgerRow
-                    key={key}
-                    kind={
-                      gap
-                        ? { word: t("staffing.week.needsCrew"), tone: GAP_TONE[gap.gap] }
-                        : undefined
-                    }
-                    stacked
-                    // Keep mobile gap actions in parity with the desktop grid.
-                    trailing={
-                      gap && gapAct(gap, canManage) === "assign" ? (
-                        <Link
-                          href={tripHref(shopSlug, gap.tripId)}
-                          aria-label={t("staffing.week.assignAria", { trip: gap.title })}
-                          className={buttonClass({ variant: "link", size: "md" })}
-                        >
-                          {t("staffing.week.assign")}
-                        </Link>
-                      ) : null
-                    }
-                  >
-                    <Link
-                      href={tripHref(shopSlug, trip.tripId)}
-                      className="flex min-h-11 flex-col justify-center text-base font-medium text-primary hover:underline"
-                    >
-                      <span className="sr-only">{t("staffing.week.crewing")}: </span>
-                      <span className="tabular-nums">
-                        {windowOnThisDay(trip, t, locale, timeZone, "range")}{" "}
-                      </span>
-                      <span>{trip.title}</span>
-                    </Link>
-                    {gap ? (
-                      <DepartureGapDetail
-                        gap={gap}
-                        canManage={canManage}
-                        canDecide={canDecide}
-                        requestAction={requestAction}
-                        decideRequestAction={decideRequestAction}
-                        t={t}
-                      />
-                    ) : null}
-                    <StaffingDepartureCrew
-                      crew={crew}
-                      href={tripHref(shopSlug, trip.tripId)}
-                      t={t}
-                      locale={locale}
-                    />
-                  </LedgerRow>
-                ))}
-                <StaffingPersonalRows
-                  rows={rows}
-                  day={day}
-                  t={t}
-                  canManage={canManage}
-                  locale={locale}
-                  timeZone={timeZone}
-                  deleteShiftAction={deleteShiftAction}
-                />
-              </ul>
-            </div>
-          );
-        })}
+        {listDays.map((openDay) => (
+          <OpenDay
+            key={openDay.day.date}
+            openDay={openDay}
+            t={t}
+            locale={locale}
+            timeZone={timeZone}
+            shopSlug={shopSlug}
+            canManage={canManage}
+            canDecide={canDecide}
+            deleteShiftAction={deleteShiftAction}
+            requestAction={requestAction}
+            decideRequestAction={decideRequestAction}
+          />
+        ))}
         {listDays.length === 0 ? (
           <LedgerRow as="div">
             <p className="text-base text-muted">

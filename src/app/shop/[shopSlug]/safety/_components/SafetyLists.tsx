@@ -64,6 +64,15 @@ function Row({
   );
 }
 
+type ListReading = {
+  shopSlug: string;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+  /** The sheet's rows: no links, no cards. */
+  paper?: boolean;
+};
+
 /** Where each figure's door lands. */
 export const SAFETY_LIST_IDS = {
   incidents: "incident-reports",
@@ -78,167 +87,210 @@ export const SAFETY_LIST_IDS = {
  * any, the departures that sailed with no crew on record; then the lapsed
  * sailings and the crew who sailed with nothing on file.
  */
-// length-ok: over the limit when the rule was set
 export function SafetyLists({
   month,
   incidents,
+  credentialKindKeys,
+  ...reading
+}: ListReading & {
+  month: SafetyMonth;
+  incidents: readonly IncidentReportLine[];
+  credentialKindKeys: Record<string, StaffMessageKey>;
+}) {
+  return (
+    <>
+      <IncidentList incidents={incidents} {...reading} />
+      <OpenRollCallList month={month} {...reading} />
+      <NoCrewList month={month} {...reading} />
+      <LapsedSailingList month={month} credentialKindKeys={credentialKindKeys} {...reading} />
+      <UnrecordedCrewList month={month} {...reading} />
+    </>
+  );
+}
+
+function IncidentList({
+  incidents,
+  shopSlug,
+  locale,
+  timeZone,
+  t,
+  paper = false,
+}: ListReading & { incidents: readonly IncidentReportLine[] }) {
+  return (
+    <ListCard
+      paper={paper}
+      id={SAFETY_LIST_IDS.incidents}
+      title={t("incidents.safety.incidentsTitle")}
+      count={incidents.length}
+    >
+      {incidents.map((report) => (
+        <li key={report.id}>
+          <Row
+            href={shopPath(shopSlug, "trips", report.tripId, "incidents", report.id)}
+            paper={paper}
+          >
+            <Badge size="sm" tone={report.status === "filed" ? "neutral" : "warning"}>
+              {t(report.status === "filed" ? "incidents.status.filed" : "incidents.status.draft")}
+            </Badge>
+            <span className="font-medium">{report.tripTitle}</span>
+            {/* What kind and how serious (batch 6, item 7), once the report
+                  says; a serious one wears the danger the month's reader scans for. */}
+            {report.kind ? (
+              <span className="text-sm font-medium">{t(`incidents.kind.${report.kind}`)}</span>
+            ) : null}
+            {report.severity ? (
+              <Badge size="sm" tone={SEVERITY_TONE[report.severity]}>
+                {t(`incidents.severity.${report.severity}`)}
+              </Badge>
+            ) : null}
+            <span className="text-sm text-muted">
+              {formatDateTimeTz(report.at, locale, timeZone)}
+              {" "}· {t("incidents.trip.writtenBy", { name: report.createdByName })}
+            </span>
+          </Row>
+        </li>
+      ))}
+    </ListCard>
+  );
+}
+
+function OpenRollCallList({
+  month,
+  shopSlug,
+  locale,
+  timeZone,
+  t,
+  paper = false,
+}: ListReading & { month: SafetyMonth }) {
+  return (
+    <ListCard
+      paper={paper}
+      id={SAFETY_LIST_IDS.open}
+      title={t("incidents.safety.openTitle")}
+      count={month.openRollCalls.length}
+    >
+      {month.openRollCalls.map((departure) => (
+        <li key={departure.tripId}>
+          <Row href={`${shopPath(shopSlug, "trips", departure.tripId)}/manifest`} paper={paper}>
+            <span className="font-medium">{departure.title}</span>
+            <span className="text-sm text-muted">
+              {formatShortDate(departure.startsAt, locale, timeZone)}
+              {" "}·{" "}
+              {t(
+                departure.closure === "none"
+                  ? "incidents.safety.closureNone"
+                  : "incidents.safety.closureOpen",
+              )}
+            </span>
+          </Row>
+        </li>
+      ))}
+    </ListCard>
+  );
+}
+
+function NoCrewList({
+  month,
+  shopSlug,
+  locale,
+  timeZone,
+  t,
+  paper = false,
+}: ListReading & { month: SafetyMonth }) {
+  return (
+    <ListCard
+      paper={paper}
+      id={SAFETY_LIST_IDS.noCrew}
+      title={t("incidents.safety.noCrewTitle")}
+      count={month.noCrewDepartures.length}
+    >
+      {month.noCrewDepartures.map((departure) => (
+        <li key={departure.tripId}>
+          <Row
+            href={`${shopPath(shopSlug, "trips", departure.tripId)}?view=edit#crew`}
+            paper={paper}
+          >
+            <span className="font-medium">{departure.title}</span>
+            <span className="text-sm text-muted">
+              {formatShortDate(departure.startsAt, locale, timeZone)}
+            </span>
+          </Row>
+        </li>
+      ))}
+    </ListCard>
+  );
+}
+
+function LapsedSailingList({
+  month,
   credentialKindKeys,
   shopSlug,
   locale,
   timeZone,
   t,
   paper = false,
-}: {
-  month: SafetyMonth;
-  incidents: readonly IncidentReportLine[];
-  credentialKindKeys: Record<string, StaffMessageKey>;
-  shopSlug: string;
-  locale: string;
-  timeZone: string;
-  t: StaffTranslator;
-  /** The sheet's rows: no links, no cards. */
-  paper?: boolean;
-}) {
+}: ListReading & { month: SafetyMonth; credentialKindKeys: Record<string, StaffMessageKey> }) {
   const kindList = cachedListFormat(locale, { type: "conjunction" });
-  const tripHref = (tripId: string) => shopPath(shopSlug, "trips", tripId);
   return (
-    <>
-      <ListCard
-        paper={paper}
-        id={SAFETY_LIST_IDS.incidents}
-        title={t("incidents.safety.incidentsTitle")}
-        count={incidents.length}
-      >
-        {incidents.map((report) => (
-          <li key={report.id}>
-            <Row
-              href={shopPath(shopSlug, "trips", report.tripId, "incidents", report.id)}
-              paper={paper}
-            >
-              <Badge size="sm" tone={report.status === "filed" ? "neutral" : "warning"}>
-                {t(report.status === "filed" ? "incidents.status.filed" : "incidents.status.draft")}
-              </Badge>
-              <span className="font-medium">{report.tripTitle}</span>
-              {/* What kind and how serious (batch 6, item 7), once the report
-                  says; a serious one wears the danger the month's reader scans for. */}
-              {report.kind ? (
-                <span className="text-sm font-medium">{t(`incidents.kind.${report.kind}`)}</span>
+    <ListCard
+      paper={paper}
+      id={SAFETY_LIST_IDS.lapsed}
+      title={t("incidents.safety.lapsedTitle")}
+      count={month.lapsedSailings.length}
+    >
+      {month.lapsedSailings.map((sailing) => (
+        <li key={`${sailing.tripId}:${sailing.personId}`}>
+          <Row href={shopPath(shopSlug, "trips", sailing.tripId)} paper={paper}>
+            <span className="font-medium">{sailing.name}</span>
+            <span className="text-sm text-muted">
+              {sailing.title}
+              {" "}· {formatShortDate(sailing.startsAt, locale, timeZone)}
+              {" "}·{" "}
+              {kindList.format(
+                sailing.kinds.map((kind) =>
+                  t(credentialKindKeys[kind] ?? "staffing.credentials.kinds.other"),
+                ),
+              )}
+              {sailing.observationStartedAt && sailing.observationCapturedAt ? (
+                <>
+                  {" "}·{" "}
+                  {t("incidents.safety.crewObservedBetween", {
+                    start: formatEvidenceDateTimeTz(sailing.observationStartedAt, locale, timeZone),
+                    end: formatEvidenceDateTimeTz(sailing.observationCapturedAt, locale, timeZone),
+                  })}
+                </>
               ) : null}
-              {report.severity ? (
-                <Badge size="sm" tone={SEVERITY_TONE[report.severity]}>
-                  {t(`incidents.severity.${report.severity}`)}
-                </Badge>
-              ) : null}
-              <span className="text-sm text-muted">
-                {formatDateTimeTz(report.at, locale, timeZone)}
-                {" "}· {t("incidents.trip.writtenBy", { name: report.createdByName })}
-              </span>
-            </Row>
-          </li>
-        ))}
-      </ListCard>
+            </span>
+          </Row>
+        </li>
+      ))}
+    </ListCard>
+  );
+}
 
-      <ListCard
-        paper={paper}
-        id={SAFETY_LIST_IDS.open}
-        title={t("incidents.safety.openTitle")}
-        count={month.openRollCalls.length}
-      >
-        {month.openRollCalls.map((departure) => (
-          <li key={departure.tripId}>
-            <Row href={`${tripHref(departure.tripId)}/manifest`} paper={paper}>
-              <span className="font-medium">{departure.title}</span>
-              <span className="text-sm text-muted">
-                {formatShortDate(departure.startsAt, locale, timeZone)}
-                {" "}·{" "}
-                {t(
-                  departure.closure === "none"
-                    ? "incidents.safety.closureNone"
-                    : "incidents.safety.closureOpen",
-                )}
-              </span>
-            </Row>
-          </li>
-        ))}
-      </ListCard>
-
-      <ListCard
-        paper={paper}
-        id={SAFETY_LIST_IDS.noCrew}
-        title={t("incidents.safety.noCrewTitle")}
-        count={month.noCrewDepartures.length}
-      >
-        {month.noCrewDepartures.map((departure) => (
-          <li key={departure.tripId}>
-            <Row href={`${tripHref(departure.tripId)}?view=edit#crew`} paper={paper}>
-              <span className="font-medium">{departure.title}</span>
-              <span className="text-sm text-muted">
-                {formatShortDate(departure.startsAt, locale, timeZone)}
-              </span>
-            </Row>
-          </li>
-        ))}
-      </ListCard>
-
-      <ListCard
-        paper={paper}
-        id={SAFETY_LIST_IDS.lapsed}
-        title={t("incidents.safety.lapsedTitle")}
-        count={month.lapsedSailings.length}
-      >
-        {month.lapsedSailings.map((sailing) => (
-          <li key={`${sailing.tripId}:${sailing.personId}`}>
-            <Row href={tripHref(sailing.tripId)} paper={paper}>
-              <span className="font-medium">{sailing.name}</span>
-              <span className="text-sm text-muted">
-                {sailing.title}
-                {" "}· {formatShortDate(sailing.startsAt, locale, timeZone)}
-                {" "}·{" "}
-                {kindList.format(
-                  sailing.kinds.map((kind) =>
-                    t(credentialKindKeys[kind] ?? "staffing.credentials.kinds.other"),
-                  ),
-                )}
-                {sailing.observationStartedAt && sailing.observationCapturedAt ? (
-                  <>
-                    {" "}·{" "}
-                    {t("incidents.safety.crewObservedBetween", {
-                      start: formatEvidenceDateTimeTz(
-                        sailing.observationStartedAt,
-                        locale,
-                        timeZone,
-                      ),
-                      end: formatEvidenceDateTimeTz(
-                        sailing.observationCapturedAt,
-                        locale,
-                        timeZone,
-                      ),
-                    })}
-                  </>
-                ) : null}
-              </span>
-            </Row>
-          </li>
-        ))}
-      </ListCard>
-
-      <ListCard
-        paper={paper}
-        id={SAFETY_LIST_IDS.unrecorded}
-        title={t("incidents.safety.unrecordedTitle")}
-        count={month.unrecordedCrew.length}
-      >
-        {month.unrecordedCrew.map((person) => (
-          <li key={person.personId}>
-            <Row href={shopPath(shopSlug, "settings", "team")} paper={paper}>
-              <span className="font-medium">{person.name}</span>
-              <span className="text-sm text-muted">
-                {t("incidents.safety.unrecordedSailings", { count: person.sailings })}
-              </span>
-            </Row>
-          </li>
-        ))}
-      </ListCard>
-    </>
+function UnrecordedCrewList({
+  month,
+  shopSlug,
+  t,
+  paper = false,
+}: ListReading & { month: SafetyMonth }) {
+  return (
+    <ListCard
+      paper={paper}
+      id={SAFETY_LIST_IDS.unrecorded}
+      title={t("incidents.safety.unrecordedTitle")}
+      count={month.unrecordedCrew.length}
+    >
+      {month.unrecordedCrew.map((person) => (
+        <li key={person.personId}>
+          <Row href={shopPath(shopSlug, "settings", "team")} paper={paper}>
+            <span className="font-medium">{person.name}</span>
+            <span className="text-sm text-muted">
+              {t("incidents.safety.unrecordedSailings", { count: person.sailings })}
+            </span>
+          </Row>
+        </li>
+      ))}
+    </ListCard>
   );
 }

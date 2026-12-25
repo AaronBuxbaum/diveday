@@ -137,7 +137,8 @@ describe("the merge preview", () => {
       "href",
       "/shop/blue-mantis/divers/22222222-2222-4222-8222-222222222222/merge/11111111-1111-4111-8111-111111111111",
     );
-    expect(screen.getByRole("button", { name: "Merge into Maya R. Rivera" })).toBeInTheDocument();
+    const merge = screen.getByRole("button", { name: "Merge into Maya R. Rivera" });
+    expect(merge).not.toHaveClass("bg-primary");
   });
 
   it("identifies the kept record beside the merge action, including its contact and bookings", () => {

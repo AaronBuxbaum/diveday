@@ -3,7 +3,7 @@
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffMessages } from "@/i18n/staff-messages";
-import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
+import { heldSendSecondsLeft } from "./send-hold-seconds";
 
 export type SendHoldCopy = Pick<StaffMessages["shared"]["sendHold"], "undo"> & {
   /** "Sending…" — said for the whole hold, beside Undo. */

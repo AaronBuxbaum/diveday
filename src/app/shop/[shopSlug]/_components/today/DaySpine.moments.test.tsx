@@ -26,7 +26,6 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
 // router when a "Check all" ends; no app router is mounted here.
 
 import type { FirstBooking } from "@/features/bookings/first-booking";
-import { DaySpine } from "./DaySpine";
 import {
   action,
   boat,
@@ -36,7 +35,8 @@ import {
   hoursFromNow,
   NOW,
   renderSpine,
-} from "./day-spine-test-fixtures";
+  spineElement,
+} from "./day-spine.test-support";
 import "@/test/client-navigation";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
@@ -66,21 +66,19 @@ describe("the good-news moments, beside a forecast still arriving", () => {
     signal?: AbortSignal,
   ) {
     const { prelude } = await prerender(
-      <DaySpine
-        context={{
-          spine: assembleDaySpine(
-            { departures: [departure()], actions },
-            { departures: [], actions: [] },
-          ),
-          highWind,
-          shopSlug: "blue-mantis",
-          mailShopName: "Blue Mantis",
-          locale: "en-US",
-          timeZone: "America/New_York",
-          currency: "usd",
-          now: NOW,
-        }}
-      />,
+      spineElement({
+        spine: assembleDaySpine(
+          { departures: [departure()], actions },
+          { departures: [], actions: [] },
+        ),
+        highWind,
+        shopSlug: "blue-mantis",
+        mailShopName: "Blue Mantis",
+        locale: "en-US",
+        timeZone: "America/New_York",
+        currency: "usd",
+        now: NOW,
+      }),
       { progressiveChunkSize: Number.POSITIVE_INFINITY, signal, onError: () => {} },
     );
     return new Response(prelude).text();

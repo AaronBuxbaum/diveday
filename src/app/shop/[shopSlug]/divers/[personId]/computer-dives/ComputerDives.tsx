@@ -1,524 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { type SubmitEvent, useEffect, useReducer, useRef, useState, useTransition } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
-import { byPlace } from "@/components/ui/by-place";
-import { ChoiceRow, controlClass, Field, FormStatus, textareaClassFor } from "@/components/ui/form";
-import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { StaffMessages } from "@/i18n/staff-messages";
-import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
-import { keysOf } from "@/lib/platform/typed-record";
-import { CsvMapping, LogbookSource, useImportSource } from "./ComputerImportSetup";
-import {
-  changeAction,
-  commitAction,
-  exportAction,
-  exportCsvAction,
-  previewAction,
-} from "./computer-actions";
-import { importReviewReducer, readyToImport } from "./import-review";
+import { controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { CsvMapping, LogbookSource } from "./ComputerImportSetup";
+import { HistoryLedger } from "./HistoryLedger";
+import { ImportReviewForm } from "./ImportReviewForm";
+import { type HistoryDive, useComputerDives } from "./use-computer-dives";
 
-type Copy = StaffMessages["computerDives"];
-type HistoryDive = {
-  id: string;
-  record: ParsedComputerDive;
-  annotation: string;
-  deletedAt: Date | null;
-};
-
-function warningText(copy: Copy, warning: string): string {
-  const code = keysOf(copy.warningCodes).find((known) => known === warning);
-  return code ? copy.warningCodes[code] : warning;
-}
-
-function fileErrorText(copy: Copy, error: string | null | undefined): string {
-  const code = keysOf(copy.fileErrorCodes).find(
-    (known) => known === error?.replace("archive", "zip"),
-  );
-  return code ? copy.fileErrorCodes[code] : copy.fileError;
-}
-
-/** Date-only evidence has no local clock to preserve; retain original warning codes in exports. */
-function visibleWarnings(record: ParsedComputerDive) {
-  return record.warnings.filter(
-    (warning) =>
-      !(
-        warning === "timezone_unknown" &&
-        record.localStart === null &&
-        record.warnings.includes("date_only")
-      ),
-  );
-}
-
-function Fact({
-  label,
-  value,
-  unknown,
-}: {
-  label: string;
-  value: string | number | null | undefined;
-  unknown: string;
-}) {
-  return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="break-words">{value ?? unknown}</dd>
-    </div>
-  );
-}
-
-/** A bounded polyline preserves the shape; exact samples remain in the authorized export. */
-function Profile({ record, copy }: { record: ParsedComputerDive; copy: Copy }) {
-  if (!record.samples.length) return <p className="text-sm text-muted">{copy.noProfile}</p>;
-  const maxSeconds = Math.max(1, ...record.samples.map((sample) => sample.seconds));
-  const maxDepth = Math.max(1, ...record.samples.map((sample) => sample.depthMeters));
-  const stride = Math.max(1, Math.ceil(record.samples.length / 400));
-  const points = record.samples
-    .filter((_, index) => index % stride === 0 || index === record.samples.length - 1)
-    .map(
-      (sample) =>
-        `${10 + (sample.seconds / maxSeconds) * 580},${10 + (sample.depthMeters / maxDepth) * 160}`,
-    )
-    .join(" ");
-  return (
-    <figure>
-      <figcaption className="text-sm font-medium">{copy.profile}</figcaption>
-      <svg
-        role="img"
-        aria-label={copy.profile}
-        viewBox="0 0 600 190"
-        className="mt-2 w-full rounded-lg bg-surface-sunken"
-      >
-        <title>{copy.profile}</title>
-        <path d="M10 10V170H590" fill="none" stroke="currentColor" className="text-border-strong" />
-        <polyline
-          points={points}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="text-primary"
-        />
-      </svg>
-      <p className="flex justify-between text-sm text-muted">
-        <span>
-          {copy.seconds}: 0–{maxSeconds}
-        </span>
-        <span>
-          {copy.meters}: 0–{maxDepth}
-        </span>
-      </p>
-      <p className="text-sm text-muted">
-        {copy.samples}: {record.samples.length}
-      </p>
-    </figure>
-  );
-}
-
-function SourceFacts({ record, copy }: { record: ParsedComputerDive; copy: Copy }) {
-  return (
-    <>
-      {record.importSource ? (
-        <Fact
-          label={copy.chosenSource}
-          value={`${copy.providers[record.importSource.provider].label} · ${copy.beta}`}
-          unknown={copy.unknown}
-        />
-      ) : null}
-      <Fact label={copy.source} value={record.sourceFormat} unknown={copy.unknown} />
-      {record.archiveEntry ? (
-        <Fact label={copy.zipEntry} value={record.archiveEntry} unknown={copy.unknown} />
-      ) : null}
-      {record.archiveIgnoredEntries !== undefined ? (
-        <Fact label={copy.zipIgnored} value={record.archiveIgnoredEntries} unknown={copy.unknown} />
-      ) : null}
-      {record.localDate && !record.localStart ? (
-        <>
-          <Fact label={copy.localDate} value={record.localDate} unknown={copy.unknown} />
-          <Fact label={copy.localStart} value={copy.unknownTime} unknown={copy.unknown} />
-        </>
-      ) : null}
-    </>
-  );
-}
-
-function RecordDetails({ record, copy }: { record: ParsedComputerDive; copy: Copy }) {
-  return (
-    <div className="space-y-6">
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {!record.localDate || record.localStart ? (
-          <Fact label={copy.localStart} value={record.localStart} unknown={copy.unknown} />
-        ) : null}
-        <Fact
-          label={copy.zone}
-          value={record.offsetMinutes === null ? null : `${copy.offset}: ${record.offsetMinutes}`}
-          unknown={copy.unknown}
-        />
-        <Fact label={copy.instant} value={record.startInstant} unknown={copy.unknown} />
-        <Fact label={copy.duration} value={record.durationSeconds} unknown={copy.unknown} />
-        <Fact label={copy.depth} value={record.maxDepthMeters} unknown={copy.unknown} />
-        <Fact label={copy.device} value={record.device} unknown={copy.unknown} />
-        <Fact label={copy.deviceId} value={record.deviceId} unknown={copy.unknown} />
-        <Fact label={copy.recordingIndex} value={record.recordingIndex} unknown={copy.unknown} />
-        <SourceFacts record={record} copy={copy} />
-        <Fact label={copy.sourceId} value={record.sourceId} unknown={copy.unknown} />
-        <Fact
-          label={copy.units}
-          value={
-            Object.entries(record.sourceUnits)
-              .filter(
-                ([unit, value]) =>
-                  value &&
-                  (unit !== "depth" || record.maxDepthMeters !== null || record.samples.length > 0),
-              )
-              .map(([, value]) => value)
-              .join(", ") || null
-          }
-          unknown={copy.unknown}
-        />
-      </dl>
-      <Profile record={record} copy={copy} />
-      {record.gases.length ? (
-        <div>
-          <h3 className="font-medium">{copy.gases}</h3>
-          {record.gases.map((gas) => (
-            <dl key={gas.id} className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Fact label={copy.gasId} value={gas.id} unknown={copy.unknown} />
-              <Fact label={copy.oxygen} value={gas.oxygenFraction} unknown={copy.unknown} />
-              <Fact label={copy.helium} value={gas.heliumFraction} unknown={copy.unknown} />
-            </dl>
-          ))}
-        </div>
-      ) : null}
-      {record.tanks.length ? (
-        <div>
-          <h3 className="font-medium">{copy.tanks}</h3>
-          {byPlace(record.tanks, (tank) => (
-            <dl className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Fact label={copy.gasId} value={tank.gasId} unknown={copy.unknown} />
-              <Fact label={copy.volume} value={tank.volumeLiters} unknown={copy.unknown} />
-              <Fact
-                label={copy.startPressure}
-                value={tank.startPressureBar}
-                unknown={copy.unknown}
-              />
-              <Fact label={copy.endPressure} value={tank.endPressureBar} unknown={copy.unknown} />
-            </dl>
-          ))}
-        </div>
-      ) : null}
-      {visibleWarnings(record).length ? (
-        <div>
-          <h3 className="font-medium">{copy.warnings}</h3>
-          <ul className="list-inside list-disc text-sm text-warning-strong">
-            {visibleWarnings(record).map((warning) => (
-              <li key={warning}>{warningText(copy, warning)}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function PreviewFacts({ record, copy }: { record: ParsedComputerDive; copy: Copy }) {
-  return (
-    <div className="space-y-3">
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SourceFacts record={record} copy={copy} />
-        {record.startInstant !== null ? (
-          <Fact label={copy.instant} value={record.startInstant} unknown={copy.unknown} />
-        ) : null}
-        <Fact
-          label={copy.zone}
-          value={record.offsetMinutes === null ? null : `${copy.offset}: ${record.offsetMinutes}`}
-          unknown={copy.unknown}
-        />
-        <Fact label={copy.duration} value={record.durationSeconds} unknown={copy.unknown} />
-        <Fact label={copy.depth} value={record.maxDepthMeters} unknown={copy.unknown} />
-        <Fact label={copy.samples} value={record.samples.length} unknown={copy.unknown} />
-        <Fact
-          label={copy.units}
-          value={
-            Object.entries(record.sourceUnits)
-              .filter(
-                ([unit, value]) =>
-                  value &&
-                  (unit !== "depth" || record.maxDepthMeters !== null || record.samples.length > 0),
-              )
-              .map(([, value]) => value)
-              .join(", ") || null
-          }
-          unknown={copy.unknown}
-        />
-      </dl>
-      {visibleWarnings(record).length ? (
-        <ul className="list-inside list-disc text-sm text-warning-strong">
-          {visibleWarnings(record).map((warning) => (
-            <li key={warning}>{warningText(copy, warning)}</li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
-function useComputerDives(personId: string) {
-  const router = useRouter();
-  const source = useImportSource();
-  const [review, changeReview] = useReducer(importReviewReducer, null);
-  const reviewing = review !== null;
-  const [error, setError] = useState(0);
-  const [saved, setSaved] = useState(0);
-  const [pending, startTransition] = useTransition();
-  const busy = useRef(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const returnToFiles = useRef(false);
-  const previewHeading = useRef<HTMLHeadingElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (reviewing) previewHeading.current?.focus();
-    else if (returnToFiles.current) {
-      fileInput.current?.focus();
-      returnToFiles.current = false;
-    }
-  }, [reviewing]);
-  const run = (action: () => Promise<void>) => {
-    if (busy.current) return;
-    busy.current = true;
-    startTransition(async () => {
-      try {
-        await action();
-      } catch {
-        setError((value) => value + 1);
-      } finally {
-        busy.current = false;
-      }
-    });
-  };
-  const reset = () => {
-    returnToFiles.current = true;
-    changeReview({ type: "closed" });
-    source.resetSource();
-    if (fileInput.current) fileInput.current.value = "";
-  };
-  const payload = () => {
-    const data = new FormData();
-    for (const file of source.files) data.append("files", file);
-    data.set("importOptions", JSON.stringify(source.options));
-    return data;
-  };
-  const onPreview = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!source.valid) return;
-    run(async () => {
-      const response = await previewAction(personId, payload());
-      if (!response.ok) {
-        setError((value) => value + 1);
-        return;
-      }
-      changeReview({
-        type: "opened",
-        preview: response.value,
-        requestKey: crypto.randomUUID(),
-      });
-    });
-  };
-  const ready = review !== null && readyToImport(review);
-  const onCommit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!review || !ready) return;
-    const { requestKey, selected, offsets } = review;
-    run(async () => {
-      const data = payload();
-      data.set("requestKey", requestKey);
-      data.set("confirmedPersonId", personId);
-      const timeOffsets: Record<string, number | null> = {};
-      for (const key of selected) {
-        data.append("selected", key);
-        timeOffsets[key] = offsets[key]?.trim() ? Number(offsets[key]) : null;
-      }
-      data.set("timeOffsets", JSON.stringify(timeOffsets));
-      const response = await commitAction(personId, data);
-      if (!response.ok) {
-        setError((value) => value + 1);
-        return;
-      }
-      changeReview({ type: "committed", result: response.value });
-      router.refresh();
-    });
-  };
-  const mutate = (dive: HistoryDive, intent: "note" | "delete" | "restore", note = "") =>
-    run(async () => {
-      const response = await changeAction({ personId, id: dive.id, intent, note });
-      if (!response.ok) {
-        setError((value) => value + 1);
-        return;
-      }
-      setSaved((value) => value + 1);
-      router.refresh();
-    });
-  const download = (format: "json" | "csv") =>
-    run(async () => {
-      const response = await (format === "csv" ? exportCsvAction : exportAction)(personId);
-      if (!response.ok) {
-        setError((value) => value + 1);
-        return;
-      }
-      const url = URL.createObjectURL(
-        new Blob([response.value], {
-          type: format === "csv" ? "text/csv;charset=utf-8" : "application/json",
-        }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `computer-dives.${format}`;
-      link.click();
-      URL.revokeObjectURL(url);
-    });
-  return {
-    source,
-    review,
-    changeReview,
-    error,
-    saved,
-    pending,
-    fileInput,
-    previewHeading,
-    reset,
-    onPreview,
-    ready,
-    onCommit,
-    mutate,
-    download,
-  };
-}
-
-function HistoryLedger({
-  canExport,
-  history,
-  copy,
-  pending,
-  download,
-  mutate,
-}: {
-  history: HistoryDive[];
-  canExport: boolean;
-  copy: Copy;
-  pending: boolean;
-  download: (format: "json" | "csv") => void;
-  mutate: (dive: HistoryDive, intent: "note" | "delete" | "restore", note?: string) => void;
-}) {
-  return (
-    <section aria-labelledby="computer-history" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="computer-history" className={SECTION_TITLE_CLASS}>
-          {copy.history}
-        </h2>
-        {canExport && history.length > 0 ? (
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => download("json")}
-              disabled={pending}
-              className={buttonClass({ variant: "secondary" })}
-            >
-              {copy.export}
-            </button>
-            <button
-              type="button"
-              onClick={() => download("csv")}
-              disabled={pending}
-              className={buttonClass({ variant: "secondary" })}
-            >
-              {copy.exportCsv}
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {canExport && history.length > 0 ? (
-        <p className="text-sm text-muted">
-          {copy.exportHint} {copy.exportCsvHint}
-        </p>
-      ) : null}
-      {!history.length ? (
-        <EmptyState title={copy.empty} titleAs="h3" icon={false} />
-      ) : (
-        history.map((dive) => (
-          <details key={dive.id} className="border-t border-border">
-            <summary className="min-h-12 cursor-pointer py-3 font-medium">
-              {dive.record.localStart ??
-                dive.record.localDate ??
-                dive.record.startInstant ??
-                copy.unknown}{" "}
-              · {dive.record.device ?? copy.unknown}
-              {dive.deletedAt ? ` · ${copy.deleted}` : ""}
-            </summary>
-            <div className="space-y-6 pb-6">
-              <RecordDetails record={dive.record} copy={copy} />
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const value = new FormData(event.currentTarget).get("annotation");
-                  mutate(dive, "note", typeof value === "string" ? value : "");
-                }}
-                className="space-y-3"
-              >
-                <Field label={copy.notes} htmlFor={`note-${dive.id}`}>
-                  <textarea
-                    key={dive.annotation}
-                    id={`note-${dive.id}`}
-                    name="annotation"
-                    defaultValue={dive.annotation}
-                    maxLength={2000}
-                    rows={3}
-                    className={textareaClassFor(3)}
-                    disabled={pending}
-                  />
-                </Field>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="submit"
-                    disabled={pending}
-                    className={buttonClass({ variant: "secondary" })}
-                  >
-                    {copy.save}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => mutate(dive, dive.deletedAt ? "restore" : "delete")}
-                    disabled={pending}
-                    className={buttonClass({ variant: "secondary" })}
-                  >
-                    {dive.deletedAt ? copy.restore : copy.delete}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </details>
-        ))
-      )}
-    </section>
-  );
-}
-
-// length-ok: over the limit when the rule was set
 export function ComputerDives({
   canExport = false,
   shopSlug,
   personId,
   personName,
   history,
-  copy,
 }: {
   canExport?: boolean;
   shopSlug: string;
   personId: string;
   personName: string;
   history: HistoryDive[];
-  copy: Copy;
 }) {
+  const t = useStaffTranslations();
   const {
     source,
     review,
@@ -527,7 +30,6 @@ export function ComputerDives({
     saved,
     pending,
     fileInput,
-    previewHeading,
     reset,
     onPreview,
     ready,
@@ -536,29 +38,32 @@ export function ComputerDives({
     download,
   } = useComputerDives(personId);
   // Upload, review and history own independent actions.
-  const hasFileErrors = review?.preview.files.some((file) => file.error);
   return (
     <div className="mt-6 space-y-10">
-      {error > 0 ? <FormStatus occurrenceKey={error}>{copy.error}</FormStatus> : null}
+      {error > 0 ? <FormStatus occurrenceKey={error}>{t("computerDives.error")}</FormStatus> : null}
       {saved > 0 ? (
         <FormStatus tone="success" occurrenceKey={saved}>
-          {copy.saved}
+          {t("computerDives.saved")}
         </FormStatus>
       ) : null}
       <section className="space-y-5">
-        <p>{copy.intro}</p>
-        <LogbookSource source={source} copy={copy} disabled={pending || review !== null} />
-        <p className="text-sm text-muted">{copy.formats}</p>
+        <p>{t("computerDives.intro")}</p>
+        <LogbookSource source={source} disabled={pending || review !== null} />
+        <p className="text-sm text-muted">{t("computerDives.formats")}</p>
         <a
           href={`/shop/${shopSlug}/divers/${personId}/computer-dives/template`}
           download
           className={buttonClass({ variant: "secondary" })}
         >
-          {copy.template}
+          {t("computerDives.template")}
         </a>
-        <p className="text-sm text-muted">{copy.zipHint}</p>
+        <p className="text-sm text-muted">{t("computerDives.zipHint")}</p>
         <form onSubmit={onPreview} className="space-y-4">
-          <Field label={copy.files} htmlFor="computer-files" description={copy.limit}>
+          <Field
+            label={t("computerDives.files")}
+            htmlFor="computer-files"
+            description={t("computerDives.limit")}
+          >
             <input
               ref={fileInput}
               id="computer-files"
@@ -569,190 +74,26 @@ export function ComputerDives({
               onChange={(event) => source.chooseFiles(Array.from(event.target.files ?? []))}
             />
           </Field>
-          <CsvMapping source={source} copy={copy} disabled={pending || review !== null} />
+          <CsvMapping source={source} disabled={pending || review !== null} />
           <div className="flex flex-wrap gap-3">
             <button
               type="submit"
               className={buttonClass({ variant: "secondary" })}
               disabled={pending || !source.files.length || review !== null || !source.valid}
             >
-              {pending ? copy.busy : copy.preview}
+              {pending ? t("computerDives.busy") : t("computerDives.preview")}
             </button>
           </div>
         </form>
       </section>
       {review ? (
-        <section aria-labelledby="computer-preview" className="space-y-5">
-          <h2
-            id="computer-preview"
-            tabIndex={-1}
-            ref={previewHeading}
-            className={SECTION_TITLE_CLASS}
-          >
-            {copy.previewHeading}
-          </h2>
-          <p className="text-sm text-muted">{copy.previewOnly}</p>
-          <dl className="text-sm">
-            <dt className="text-muted">{copy.target}</dt>
-            <dd className="font-medium">{review.preview.personName}</dd>
-          </dl>
-          {hasFileErrors ? (
-            <div>
-              <h3 className="font-medium">{copy.fileErrors}</h3>
-              <ul className="list-inside list-disc text-sm text-warning-strong">
-                {byPlace(
-                  review.preview.files.filter((file) => file.error),
-                  (file) => (
-                    <li>
-                      {file.name}: {fileErrorText(copy, file.error)}
-                    </li>
-                  ),
-                )}
-              </ul>
-            </div>
-          ) : null}
-          <form onSubmit={onCommit} className="space-y-6">
-            <p className="text-sm text-muted">{copy.selectionHint}</p>
-            {byPlace(review.preview.dives, (dive, index) => (
-              <div className="space-y-4 border-t border-border pt-4">
-                <ChoiceRow
-                  type="checkbox"
-                  checked={review.selected.has(dive.key)}
-                  disabled={pending || dive.duplicate === "exact"}
-                  onChange={(event) =>
-                    changeReview({
-                      type: "selected",
-                      key: dive.key,
-                      on: event.target.checked,
-                      requestKey: crypto.randomUUID(),
-                    })
-                  }
-                >
-                  {copy.selected}:{" "}
-                  {dive.record.localStart ??
-                    dive.record.localDate ??
-                    dive.record.startInstant ??
-                    copy.unknown}{" "}
-                  · {dive.record.device ?? copy.unknown}
-                </ChoiceRow>
-                {dive.duplicate ? (
-                  <p className="text-sm text-warning-strong">
-                    {dive.duplicate === "exact" ? copy.exact : copy.possible}
-                  </p>
-                ) : null}
-                <PreviewFacts record={dive.record} copy={copy} />
-                <details>
-                  <summary className="min-h-11 cursor-pointer py-2 font-medium">
-                    {copy.details}
-                  </summary>
-                  <div className="py-4">
-                    <RecordDetails record={dive.record} copy={copy} />
-                  </div>
-                </details>
-                {review.selected.has(dive.key) ? (
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted">{copy.keepZone}</p>
-                    {dive.record.offsetMinutes === null && dive.record.localStart !== null ? (
-                      <Field
-                        label={copy.offset}
-                        htmlFor={`offset-${index}`}
-                        description={copy.offsetHint}
-                      >
-                        <input
-                          id={`offset-${index}`}
-                          type="number"
-                          min={-840}
-                          max={840}
-                          step={1}
-                          className={controlClass}
-                          value={review.offsets[dive.key] ?? ""}
-                          disabled={pending}
-                          onChange={(event) =>
-                            changeReview({
-                              type: "offsetTyped",
-                              key: dive.key,
-                              offset: event.target.value,
-                              requestKey: crypto.randomUUID(),
-                            })
-                          }
-                        />
-                      </Field>
-                    ) : null}
-                    <ChoiceRow
-                      type="checkbox"
-                      checked={review.reviewed.has(dive.key)}
-                      disabled={pending}
-                      onChange={(event) =>
-                        changeReview({
-                          type: "reviewed",
-                          key: dive.key,
-                          on: event.target.checked,
-                          requestKey: crypto.randomUUID(),
-                        })
-                      }
-                    >
-                      {copy.confirmZone}
-                    </ChoiceRow>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-            <ChoiceRow
-              type="checkbox"
-              checked={review.confirmed}
-              disabled={pending}
-              onChange={(event) =>
-                changeReview({
-                  type: "targetConfirmed",
-                  on: event.target.checked,
-                  requestKey: crypto.randomUUID(),
-                })
-              }
-            >
-              {copy.confirmTarget} <strong>{personName}</strong>
-            </ChoiceRow>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={pending || !ready}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {pending ? copy.busy : review.result ? copy.retry : copy.commit}
-              </button>
-              <button
-                type="button"
-                onClick={reset}
-                disabled={pending}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {review.result ? copy.importMore : copy.cancel}
-              </button>
-            </div>
-            {review.result ? (
-              <div role="status" className="space-y-2">
-                <p className="font-medium">{copy.done}</p>
-                <dl className="flex flex-wrap gap-6">
-                  <Fact
-                    label={copy.imported}
-                    value={review.result.imported}
-                    unknown={copy.unknown}
-                  />
-                  <Fact label={copy.skipped} value={review.result.skipped} unknown={copy.unknown} />
-                  <Fact
-                    label={copy.fileErrors}
-                    value={review.preview.files.filter((file) => file.error !== null).length}
-                    unknown={copy.unknown}
-                  />
-                </dl>
-              </div>
-            ) : null}
-          </form>
-        </section>
+        <ImportReviewForm
+          {...{ review, changeReview, personName, pending, ready, onCommit, reset }}
+        />
       ) : null}
       <HistoryLedger
         canExport={canExport}
         history={history}
-        copy={copy}
         pending={pending}
         download={download}
         mutate={mutate}
