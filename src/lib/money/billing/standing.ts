@@ -130,11 +130,9 @@ export function billableFrom(
     subscribedAt: Date | null;
   },
 ): Date {
-  // mutation-ok: subscribedAt is a Date or null, so ?? and || pick the same side
-  const card = input.subscribedAt ?? input.now;
+  const card = input.subscribedAt === null ? input.now : input.subscribedAt;
   const free = freePeriodEndsAt(input);
-  // mutation-ok: at equal instants free and card are the same moment, so > and >= agree
-  return free && free.getTime() > card.getTime() ? free : card;
+  return free ? new Date(Math.max(free.getTime(), card.getTime())) : card;
 }
 
 export function billingStanding(input: BillingStandingInput): BillingStanding {

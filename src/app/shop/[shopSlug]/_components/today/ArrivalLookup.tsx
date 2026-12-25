@@ -38,13 +38,7 @@ export function ArrivalLookup({
       <h2 id="arrival-search-heading" className="mb-2 text-sm font-medium">
         {t("shopHome.arrivals.label")}
       </h2>
-      <ArrivalSearch
-        query={query}
-        copy={{
-          label: t("shopHome.arrivals.label"),
-          placeholder: t("shopHome.arrivals.placeholder"),
-        }}
-      />
+      <ArrivalSearch query={query} />
       {query ? (
         rows.length === 0 ? (
           elsewhere.length > 0 ? (

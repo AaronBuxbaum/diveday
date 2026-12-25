@@ -9,9 +9,10 @@ import {
   type SpineDeparture,
   type TodayAction,
 } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type { DayLoadOut } from "@/lib/day/closeout-kinds";
-import { DaySpine, type EveningReading, type SpineDraft } from "./DaySpine";
+import { DaySpine, type DaySpineContext, type EveningReading, type SpineDraft } from "./DaySpine";
 
 /**
  * **The day spine's fixtures**, shared by its four test files (stations, moments, rows and the
@@ -114,6 +115,26 @@ export function evening(
   };
 }
 
+export function spineElement(context: DaySpineContext) {
+  return (
+    <StaffIntlProvider
+      locale={DEFAULT_DIVER_LOCALE}
+      timeZone="America/New_York"
+      namespaces={[
+        "today",
+        "trips.roster",
+        "trips.partyWaiverQueue.counter",
+        "divers",
+        "closeout",
+        "words",
+        "shared",
+      ]}
+    >
+      <DaySpine context={context} />
+    </StaffIntlProvider>
+  );
+}
+
 export function renderSpine({
   departures = [departure()],
   actions = [],
@@ -137,19 +158,17 @@ export function renderSpine({
   timeZone?: string;
 } = {}) {
   return render(
-    <DaySpine
-      context={{
-        spine: assembleDaySpine({ departures, actions }, { departures: tomorrow, actions: [] }),
-        shopSlug: "blue-mantis",
-        mailShopName: "Blue Mantis",
-        // The source locale: these tests read the English bundle.
-        locale: DEFAULT_DIVER_LOCALE,
-        timeZone: "America/New_York",
-        currency: "usd",
-        now: NOW,
-        ...props,
-      }}
-    />,
+    spineElement({
+      spine: assembleDaySpine({ departures, actions }, { departures: tomorrow, actions: [] }),
+      shopSlug: "blue-mantis",
+      mailShopName: "Blue Mantis",
+      // The source locale: these tests read the English bundle.
+      locale: DEFAULT_DIVER_LOCALE,
+      timeZone: "America/New_York",
+      currency: "usd",
+      now: NOW,
+      ...props,
+    }),
   );
 }
 

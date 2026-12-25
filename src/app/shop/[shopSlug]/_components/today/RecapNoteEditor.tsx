@@ -63,7 +63,6 @@ export type RecapNoteEditorContext = {
  * the shop home's evening reading, on the settled station of the departure it belongs to (ADR
  * 20260827-clearwater-surface-language, decision 4).
  */
-// length-ok: over the limit when the rule was set
 export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }) {
   const {
     action,
@@ -164,135 +163,21 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
       ) : null}
 
       {uploadCrewPhotoAction && deleteCrewPhotoAction && (crewPhotos.length > 0 || crewCanAdd) ? (
-        <section className="mt-6">
-          <GroupLabel as="h4" meta={crewPhotos.length > 0 ? crewPhotos.length : undefined}>
-            {t("closeout.crewPhotos.heading")}
-          </GroupLabel>
-          <p className="mt-1 text-sm text-muted">{t("closeout.crewPhotos.description")}</p>
-          <ul className={RECAP_GALLERY_CLASS}>
-            {crewPhotos.map((photo) => (
-              <li
-                key={photo.id}
-                className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}
-              >
-                <div className="relative aspect-square w-full">
-                  <Image
-                    src={photo.imageUrl}
-                    alt={t("closeout.crewPhotos.photoAlt")}
-                    fill
-                    sizes="200px"
-                    className="object-cover"
-                  />
-                </div>
-                {!recapLocked ? (
-                  <form action={deleteCrewPhotoAction} className="flex justify-end px-1 py-1">
-                    <input type="hidden" name="photoId" value={photo.id} />
-                    <InlineConfirm
-                      triggerLabel={t("closeout.crewPhotos.remove")}
-                      triggerClassName={buttonClass({ variant: "danger-ghost", size: "sm" })}
-                      confirmClassName={buttonClass({
-                        variant: "danger-ghost",
-                        size: "sm",
-                        busy: true,
-                      })}
-                      message={t("closeout.crewPhotos.confirmRemove")}
-                      confirmLabel={t("closeout.crewPhotos.removeConfirmButton")}
-                      cancelLabel={t("closeout.crewPhotos.removeCancel")}
-                      pendingLabel={t("closeout.crewPhotos.removing")}
-                    />
-                  </form>
-                ) : null}
-              </li>
-            ))}
-            {crewCanAdd ? (
-              <li>
-                <form action={uploadCrewPhotoAction}>
-                  <ImageUploadTile
-                    id={crewPhotoInputId}
-                    name="crewPhoto"
-                    copy={{
-                      add: t("closeout.crewPhotos.add"),
-                      adding: t("closeout.crewPhotos.adding"),
-                      wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
-                      tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
-                    }}
-                  />
-                </form>
-              </li>
-            ) : null}
-          </ul>
-        </section>
+        <CrewPhotos
+          photos={crewPhotos}
+          inputId={crewPhotoInputId}
+          uploadAction={crewCanAdd ? uploadCrewPhotoAction : null}
+          deleteAction={recapLocked ? null : deleteCrewPhotoAction}
+          t={t}
+        />
       ) : null}
 
       {photos.length > 0 ? (
-        <section className="mt-6">
-          <GroupLabel as="h4" meta={photos.length}>
-            {t("trips.recapPhotos.heading")}
-          </GroupLabel>
-          <p className="mt-1 text-sm text-muted">{t("trips.recapPhotos.description")}</p>
-          <ul className={RECAP_GALLERY_CLASS}>
-            {photos.map((photo) => (
-              <li
-                key={photo.id}
-                className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}
-              >
-                <div className="relative aspect-square w-full">
-                  <Image
-                    src={photo.imageUrl}
-                    alt={
-                      photo.caption ??
-                      t("trips.recapPhotos.photoFromAlt", { diverName: photo.diverName })
-                    }
-                    fill
-                    sizes="200px"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-1 px-2 py-1">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">{photo.diverName}</p>
-                    {photo.caption ? (
-                      <p className="truncate text-xs text-muted">{photo.caption}</p>
-                    ) : null}
-                    {/* It reaches every recap on the boat (H-20261014-share-photo-with-boat), so whoever
-                        takes it down knows how far it went. */}
-                    {photo.sharedWithBoat ? (
-                      <p className="truncate text-xs text-muted">
-                        {t("trips.recapPhotos.sharedWithBoat")}
-                      </p>
-                    ) : null}
-                  </div>
-                  {!recapLocked && deletePhotoAction ? (
-                    <form action={deletePhotoAction}>
-                      <input type="hidden" name="photoId" value={photo.id} />
-                      <InlineConfirm
-                        triggerLabel={t("trips.recapPhotos.remove")}
-                        triggerClassName={buttonClass({
-                          variant: "danger-ghost",
-                          size: "sm",
-                          className: "shrink-0",
-                        })}
-                        confirmClassName={buttonClass({
-                          variant: "danger-ghost",
-                          size: "sm",
-                          busy: true,
-                        })}
-                        message={
-                          photo.sharedWithBoat
-                            ? t("trips.recapPhotos.confirmRemoveShared")
-                            : t("trips.recapPhotos.confirmRemove")
-                        }
-                        confirmLabel={t("trips.recapPhotos.removeConfirmButton")}
-                        cancelLabel={t("words.dismiss.neverMind")}
-                        pendingLabel={t("trips.recapPhotos.removing")}
-                      />
-                    </form>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <DiverPhotos
+          photos={photos}
+          deleteAction={recapLocked ? null : (deletePhotoAction ?? null)}
+          t={t}
+        />
       ) : null}
 
       {!recapLocked &&
@@ -310,23 +195,165 @@ export function RecapNoteEditor({ context }: { context: RecapNoteEditorContext }
             paused={recapAutoSendPaused}
             failed={recapFailed}
             nowMs={recapNowMs}
-            copy={{
-              waiting: t.raw("closeout.recap.waiting"),
-              due: t("closeout.recap.due"),
-              paused: t("closeout.recap.paused"),
-              failed: t("closeout.recap.failed"),
-              noScheduledReturn: t("closeout.recap.noScheduledReturn"),
-              send: t("closeout.recap.send"),
-              sending: t("closeout.recap.sending"),
-              pause: t("closeout.recap.pause"),
-              pausing: t("closeout.recap.pausing"),
-              unpause: t("closeout.recap.unpause"),
-              unpausing: t("closeout.recap.unpausing"),
-              lessThanMinute: t("closeout.recap.lessThanMinute"),
-            }}
           />
         </div>
       ) : null}
     </details>
+  );
+}
+
+function CrewPhotos({
+  photos,
+  inputId,
+  uploadAction,
+  deleteAction,
+  t,
+}: {
+  photos: NonNullable<RecapNoteEditorContext["crewPhotos"]>;
+  inputId: string;
+  uploadAction: ((formData: FormData) => void) | null;
+  deleteAction: ((formData: FormData) => void) | null;
+  t: StaffTranslator;
+}) {
+  return (
+    <section className="mt-6">
+      <GroupLabel as="h4" meta={photos.length > 0 ? photos.length : undefined}>
+        {t("closeout.crewPhotos.heading")}
+      </GroupLabel>
+      <p className="mt-1 text-sm text-muted">{t("closeout.crewPhotos.description")}</p>
+      <ul className={RECAP_GALLERY_CLASS}>
+        {photos.map((photo) => (
+          <li
+            key={photo.id}
+            className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}
+          >
+            <div className="relative aspect-square w-full">
+              <Image
+                src={photo.imageUrl}
+                alt={t("closeout.crewPhotos.photoAlt")}
+                fill
+                sizes="200px"
+                className="object-cover"
+              />
+            </div>
+            {deleteAction ? (
+              <form action={deleteAction} className="flex justify-end px-1 py-1">
+                <input type="hidden" name="photoId" value={photo.id} />
+                <InlineConfirm
+                  triggerLabel={t("closeout.crewPhotos.remove")}
+                  triggerClassName={buttonClass({ variant: "danger-ghost", size: "sm" })}
+                  confirmClassName={buttonClass({
+                    variant: "danger-ghost",
+                    size: "sm",
+                    busy: true,
+                  })}
+                  message={t("closeout.crewPhotos.confirmRemove")}
+                  confirmLabel={t("closeout.crewPhotos.removeConfirmButton")}
+                  cancelLabel={t("closeout.crewPhotos.removeCancel")}
+                  pendingLabel={t("closeout.crewPhotos.removing")}
+                />
+              </form>
+            ) : null}
+          </li>
+        ))}
+        {uploadAction ? (
+          <li>
+            <form action={uploadAction}>
+              <ImageUploadTile
+                id={inputId}
+                name="crewPhoto"
+                copy={{
+                  add: t("closeout.crewPhotos.add"),
+                  adding: t("closeout.crewPhotos.adding"),
+                  wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+                  tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+                }}
+              />
+            </form>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
+
+function DiverPhotos({
+  photos,
+  deleteAction,
+  t,
+}: {
+  photos: NonNullable<RecapNoteEditorContext["photos"]>;
+  deleteAction: ((formData: FormData) => void) | null;
+  t: StaffTranslator;
+}) {
+  return (
+    <section className="mt-6">
+      <GroupLabel as="h4" meta={photos.length}>
+        {t("trips.recapPhotos.heading")}
+      </GroupLabel>
+      <p className="mt-1 text-sm text-muted">{t("trips.recapPhotos.description")}</p>
+      <ul className={RECAP_GALLERY_CLASS}>
+        {photos.map((photo) => (
+          <li
+            key={photo.id}
+            className={sectionCardClass({ padding: "none", className: "overflow-hidden" })}
+          >
+            <div className="relative aspect-square w-full">
+              <Image
+                src={photo.imageUrl}
+                alt={
+                  photo.caption ??
+                  t("trips.recapPhotos.photoFromAlt", { diverName: photo.diverName })
+                }
+                fill
+                sizes="200px"
+                className="object-cover"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-1 px-2 py-1">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium">{photo.diverName}</p>
+                {photo.caption ? (
+                  <p className="truncate text-xs text-muted">{photo.caption}</p>
+                ) : null}
+                {/* It reaches every recap on the boat (H-20261014-share-photo-with-boat), so whoever
+                    takes it down knows how far it went. */}
+                {photo.sharedWithBoat ? (
+                  <p className="truncate text-xs text-muted">
+                    {t("trips.recapPhotos.sharedWithBoat")}
+                  </p>
+                ) : null}
+              </div>
+              {deleteAction ? (
+                <form action={deleteAction}>
+                  <input type="hidden" name="photoId" value={photo.id} />
+                  <InlineConfirm
+                    triggerLabel={t("trips.recapPhotos.remove")}
+                    triggerClassName={buttonClass({
+                      variant: "danger-ghost",
+                      size: "sm",
+                      className: "shrink-0",
+                    })}
+                    confirmClassName={buttonClass({
+                      variant: "danger-ghost",
+                      size: "sm",
+                      busy: true,
+                    })}
+                    message={
+                      photo.sharedWithBoat
+                        ? t("trips.recapPhotos.confirmRemoveShared")
+                        : t("trips.recapPhotos.confirmRemove")
+                    }
+                    confirmLabel={t("trips.recapPhotos.removeConfirmButton")}
+                    cancelLabel={t("words.dismiss.neverMind")}
+                    pendingLabel={t("trips.recapPhotos.removing")}
+                  />
+                </form>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

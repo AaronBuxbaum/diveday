@@ -10,6 +10,8 @@ import {
   FieldGrid,
   textareaClassFor,
 } from "@/components/ui/form";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   CALL_OUTCOMES,
   type CallOutcome,
@@ -17,28 +19,9 @@ import {
   isCallOutcome,
 } from "@/lib/messages/took-a-call";
 
-export type TookACallCopy = {
-  // copy-type-ok: there when the rule was set
-  outcomeHeading: string;
-  outcome: Record<CallOutcome, string>;
-  // copy-type-ok: there when the rule was set
-  departureLabel: string;
-  // copy-type-ok: there when the rule was set
-  departureUnchosen: string;
-  // copy-type-ok: there when the rule was set
-  noDepartures: string;
-  // copy-type-ok: there when the rule was set
-  interestLabel: string;
-  // copy-type-ok: there when the rule was set
-  interestPlaceholder: string;
-  // copy-type-ok: there when the rule was set
-  preferredDateLabel: string;
-  // copy-type-ok: there when the rule was set
-  diversLabel: string;
-  // copy-type-ok: there when the rule was set
-  noteLabel: string;
-  // copy-type-ok: there when the rule was set
-  optionalHint: string;
+const OUTCOME_KEYS: Record<CallOutcome, StaffMessageKey> = {
+  "date-request": "calls.outcome.dateRequest",
+  waitlist: "calls.outcome.waitlist",
 };
 
 export type CallDeparture = { id: string; label: string };
@@ -63,18 +46,17 @@ export type CallDeparture = { id: string; label: string };
  * handler hears that exactly the way it hears a staffer's own tap.
  */
 export function TookACallFields({
-  copy,
   departures,
   defaultOutcome = null,
   waitlistOn = true,
 }: {
-  copy: TookACallCopy;
   departures: readonly CallDeparture[];
   /** The shop keeps a wait list (the Features page); off, a call cannot end on one. */
   waitlistOn?: boolean;
   /** What the last submission chose, so a refusal comes back on the same branch. */
   defaultOutcome?: CallOutcome | null;
 }) {
+  const t = useStaffTranslations();
   const [outcome, setOutcome] = useState<CallOutcome | null>(defaultOutcome);
   const needsDeparture = outcome !== null && callOutcomeNeeds(outcome, "departure");
   const isRequest = outcome === "date-request";
@@ -82,7 +64,7 @@ export function TookACallFields({
   return (
     <>
       <ChoiceFieldset
-        legend={copy.outcomeHeading}
+        legend={t("calls.outcomeHeading")}
         required
         className="mt-6"
         bodyClassName="grid gap-2"
@@ -101,20 +83,20 @@ export function TookACallFields({
             required
             defaultChecked={option === defaultOutcome}
           >
-            {copy.outcome[option]}
+            {t(OUTCOME_KEYS[option])}
           </ChoicePill>
         ))}
       </ChoiceFieldset>
 
       <fieldset disabled={!needsDeparture} className={needsDeparture ? "mt-6" : "hidden"}>
         {departures.length === 0 ? (
-          <p className="text-sm text-muted">{copy.noDepartures}</p>
+          <p className="text-sm text-muted">{t("calls.noDepartures")}</p>
         ) : (
           <FieldGrid>
-            <Field label={copy.departureLabel}>
+            <Field label={t("calls.departureLabel")}>
               <select name="tripId" required defaultValue="" className={controlClass}>
                 <option value="" disabled>
-                  {copy.departureUnchosen}
+                  {t("calls.departureUnchosen")}
                 </option>
                 {departures.map((departure) => (
                   <option key={departure.id} value={departure.id}>
@@ -129,19 +111,19 @@ export function TookACallFields({
 
       <fieldset disabled={!isRequest} className={isRequest ? "mt-6" : "hidden"}>
         <FieldGrid columns={2}>
-          <Field label={copy.interestLabel} className="sm:col-span-2">
+          <Field label={t("calls.interestLabel")} className="sm:col-span-2">
             <input
               name="interest"
               required
               maxLength={200}
-              placeholder={copy.interestPlaceholder}
+              placeholder={t("calls.interestPlaceholder")}
               className={controlClass}
             />
           </Field>
-          <Field label={copy.preferredDateLabel} hint={copy.optionalHint}>
+          <Field label={t("calls.preferredDateLabel")} hint={t("seatDiver.optionalHint")}>
             <DateField name="preferredDate" className="tabular-nums" />
           </Field>
-          <Field label={copy.diversLabel} hint={copy.optionalHint}>
+          <Field label={t("calls.diversLabel")} hint={t("seatDiver.optionalHint")}>
             <input
               name="divers"
               type="number"
@@ -151,7 +133,11 @@ export function TookACallFields({
               className={controlClass}
             />
           </Field>
-          <Field label={copy.noteLabel} hint={copy.optionalHint} className="sm:col-span-2">
+          <Field
+            label={t("calls.noteLabel")}
+            hint={t("seatDiver.optionalHint")}
+            className="sm:col-span-2"
+          >
             <textarea name="message" rows={3} maxLength={1500} className={textareaClassFor(3)} />
           </Field>
         </FieldGrid>

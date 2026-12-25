@@ -4,7 +4,6 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { can, type Role } from "@/lib/accounts/authz";
 import { FirstRunChecklist } from "./FirstRunChecklist";
 import { hideFirstRunAction } from "./first-run-actions";
-import { firstRunChecklistCopy } from "./first-run-copy";
 
 /**
  * **The setup checklist as Today composes it**: the persisted steps, its words, and the Hide
@@ -32,12 +31,8 @@ export function TodayFirstRun({
       scheduleUrl={scheduleUrl}
       {...firstRun.steps}
       hideAction={can(roles, "manageShopSettings") ? hideFirstRunAction : undefined}
-      copy={firstRunChecklistCopy(t, shop, {
-        diveSiteCount: firstRun.steps.diveSiteCount,
-        doneCount: firstRun.doneCount,
-        privateTripTitle: firstRun.steps.privateTrip?.title ?? null,
-        switchingFrom: firstRun.steps.switchingFrom,
-      })}
+      {...{ shop, t }}
+      doneCount={firstRun.doneCount}
     />
   );
 }

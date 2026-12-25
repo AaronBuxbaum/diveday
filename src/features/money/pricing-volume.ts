@@ -408,9 +408,8 @@ export async function closePricingMonth(
         ),
       )
       .orderBy(desc(pricingVolumeStatements.month));
-    // mutation-ok: a statement for this very month was returned above
-    if (earlier.some((statement) => statement.month > month))
-      throw new Error("pricing_close_out_of_order");
+    const months = [month, ...earlier.map((statement) => statement.month)];
+    if (months.toSorted().at(-1) !== month) throw new Error("pricing_close_out_of_order");
     const coverage = statementCoverage(input.month, input.timeZone, earlier[0]);
     const { now = nowDate() } = input;
     if (coverage.to > now) throw new Error("pricing_close_month_not_finished");

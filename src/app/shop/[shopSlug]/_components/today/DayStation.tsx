@@ -56,7 +56,6 @@ function lastWordApart(title: string): [head: string, last: string] {
   return [match[1] ?? "", match[2]];
 }
 
-// length-ok: over the limit when the rule was set
 export function DayStation({
   station,
   shopSlug,
@@ -76,16 +75,6 @@ export function DayStation({
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;
-  // The pill is the word the crew tapped, the manifest strip's own word; where and since when
-  // ride beside it.
-  const stageSince = stage
-    ? stage.siteName && (stage.stage === "underway" || stage.stage === "surface")
-      ? t("shopHome.spine.stage.sinceAtSite", {
-          site: stage.siteName,
-          time: formatTime(stage.recordedAt, locale, timeZone),
-        })
-      : t("shopHome.spine.stage.since", { time: formatTime(stage.recordedAt, locale, timeZone) })
-    : "";
   const blocked = Math.min(station.blocked, station.booked);
   const ready = station.booked - blocked;
   // The seats on sale, not the stated number (H-20261009-certificate-caps-seats).
@@ -93,18 +82,6 @@ export function DayStation({
   // **A boat that is home has no boarding left to read**: the bar, "N of M
   // ready", "blocked" and "seats open" are pre-departure facts; the settled card says who went.
   const home = stage?.stage === "home";
-  const meta = [
-    { text: station.siteName, crew: false },
-    { text: station.boatName, crew: false },
-    { text: station.crewNames.length > 0 ? station.crewNames.join(", ") : null, crew: true },
-    {
-      text:
-        station.priceCents === null
-          ? null
-          : formatMoneyScanned(station.priceCents, currency, locale),
-      crew: false,
-    },
-  ].filter((fact): fact is { text: string; crew: boolean } => Boolean(fact.text));
   const intentLine = staffDiveIntentLine(t, station.intents ?? [], locale);
   const hello = sayHelloSentences(t, locale, station.welcome ?? []).join(" ");
   const [titleHead, titleLast] = lastWordApart(station.title);
@@ -118,36 +95,7 @@ export function DayStation({
 
   return (
     <SectionCard as="li" padding="lg" className="device-text-station">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {/* A real `<time>`: the list's claim is that these read in clock order. */}
-        <time dateTime={station.startsAt.toISOString()} className={FIGURE_INLINE_CLASS}>
-          <FormattedWords text={formatTime(station.startsAt, locale, timeZone)} />
-        </time>
-        <span className="text-sm text-muted tabular-nums">
-          {/* One range form across the app, the en-dash one the trip header
-              and the public card print; "until" is kept for a boat that comes
-              home the next day, where the dash would read as the same evening. */}
-          {t(
-            calendarDateInTimezone(station.startsAt, timeZone) ===
-              calendarDateInTimezone(station.endsAt, timeZone)
-              ? "shopHome.spine.rangeEnd"
-              : "shopHome.spine.until",
-            { time: formatTime(station.endsAt, locale, timeZone) },
-          )}
-        </span>
-        {stage ? (
-          <>
-            <Badge tone={STAGE_TONE[stage.stage]} toneMark={false}>
-              {t(STAGE_WORD_KEYS[stage.stage])}
-            </Badge>
-            <span className="text-sm text-muted tabular-nums">{stageSince}</span>
-          </>
-        ) : null}
-        {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
-        {!home ? (
-          <PhoneCopyChip tripId={station.tripId} locale={locale} timeZone={timeZone} />
-        ) : null}
-      </p>
+      <StationTimes station={station} locale={locale} timeZone={timeZone} t={t} />
       <h3 className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${ITEM_TITLE_CLASS}`}>
         <Link
           href={`/shop/${shopSlug}/trips/${station.tripId}`}
@@ -170,38 +118,7 @@ export function DayStation({
         {station.rehearsal ? <Badge>{t("trips.rehearsal.label")}</Badge> : null}
         {crewed ? <Badge tone="primary">{t("shopHome.spine.crewing")}</Badge> : null}
       </h3>
-      {meta.length > 0 ? (
-        <p className="mt-1 text-sm text-muted">
-          {meta.map((fact, index) => (
-            <span key={fact.text}>
-              {index > 0 ? " · " : null}
-              {!fact.crew
-                ? fact.text
-                : byPlace(station.crew, (person, personIndex) => (
-                    // A photo and its name never part across a line; the comma follows the name
-                    // closely (no break falls before it) and the break falls after it, between people.
-                    <>
-                      <span className="whitespace-nowrap">
-                        {person.staffPhotoPath ? (
-                          <Image
-                            src={person.staffPhotoPath}
-                            alt=""
-                            width={24}
-                            height={24}
-                            // 24px of photo in a 20px line: the negative margin keeps the line the
-                            // text's own height, so a crew line is no taller than its neighbours.
-                            className="-my-0.5 me-1 inline-block rounded-full align-middle"
-                          />
-                        ) : null}
-                        {person.fullName}
-                      </span>
-                      {personIndex < station.crew.length - 1 ? ", " : ""}
-                    </>
-                  ))}
-            </span>
-          ))}
-        </p>
-      ) : null}
+      <StationMeta station={station} currency={currency} locale={locale} />
       {/* What the divers said they came for is the briefing's colour, not the
           day's work: a desktop line, never a phone's third row of grey. */}
       {intentLine ? <p className="mt-1 text-sm text-muted max-sm:hidden">{intentLine}</p> : null}
@@ -274,5 +191,116 @@ export function DayStation({
         </Link>
       ) : null}
     </SectionCard>
+  );
+}
+
+function StationTimes({
+  station,
+  locale,
+  timeZone,
+  t,
+}: {
+  station: DayStationData;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  const stage = station.stage ?? null;
+  const home = stage?.stage === "home";
+  // The pill is the word the crew tapped, the manifest strip's own word; where and since when
+  // ride beside it.
+  const stageSince = stage
+    ? stage.siteName && (stage.stage === "underway" || stage.stage === "surface")
+      ? t("shopHome.spine.stage.sinceAtSite", {
+          site: stage.siteName,
+          time: formatTime(stage.recordedAt, locale, timeZone),
+        })
+      : t("shopHome.spine.stage.since", { time: formatTime(stage.recordedAt, locale, timeZone) })
+    : "";
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {/* A real `<time>`: the list's claim is that these read in clock order. */}
+      <time dateTime={station.startsAt.toISOString()} className={FIGURE_INLINE_CLASS}>
+        <FormattedWords text={formatTime(station.startsAt, locale, timeZone)} />
+      </time>
+      <span className="text-sm text-muted tabular-nums">
+        {/* One range form across the app, the en-dash one the trip header
+            and the public card print; "until" is kept for a boat that comes
+            home the next day, where the dash would read as the same evening. */}
+        {t(
+          calendarDateInTimezone(station.startsAt, timeZone) ===
+            calendarDateInTimezone(station.endsAt, timeZone)
+            ? "shopHome.spine.rangeEnd"
+            : "shopHome.spine.until",
+          { time: formatTime(station.endsAt, locale, timeZone) },
+        )}
+      </span>
+      {stage ? (
+        <>
+          <Badge tone={STAGE_TONE[stage.stage]} toneMark={false}>
+            {t(STAGE_WORD_KEYS[stage.stage])}
+          </Badge>
+          <span className="text-sm text-muted tabular-nums">{stageSince}</span>
+        </>
+      ) : null}
+      {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
+      {!home ? <PhoneCopyChip tripId={station.tripId} locale={locale} timeZone={timeZone} /> : null}
+    </p>
+  );
+}
+
+function StationMeta({
+  station,
+  currency,
+  locale,
+}: {
+  station: DayStationData;
+  currency: string;
+  locale: string;
+}) {
+  const meta = [
+    { text: station.siteName, crew: false },
+    { text: station.boatName, crew: false },
+    { text: station.crewNames.length > 0 ? station.crewNames.join(", ") : null, crew: true },
+    {
+      text:
+        station.priceCents === null
+          ? null
+          : formatMoneyScanned(station.priceCents, currency, locale),
+      crew: false,
+    },
+  ].filter((fact): fact is { text: string; crew: boolean } => Boolean(fact.text));
+  if (meta.length === 0) return null;
+  return (
+    <p className="mt-1 text-sm text-muted">
+      {meta.map((fact, index) => (
+        <span key={fact.text}>
+          {index > 0 ? " · " : null}
+          {!fact.crew
+            ? fact.text
+            : byPlace(station.crew, (person, personIndex) => (
+                // A photo and its name never part across a line; the comma follows the name
+                // closely (no break falls before it) and the break falls after it, between people.
+                <>
+                  <span className="whitespace-nowrap">
+                    {person.staffPhotoPath ? (
+                      <Image
+                        src={person.staffPhotoPath}
+                        alt=""
+                        width={24}
+                        height={24}
+                        // 24px of photo in a 20px line: the negative margin keeps the line the
+                        // text's own height, so a crew line is no taller than its neighbours.
+                        className="-my-0.5 me-1 inline-block rounded-full align-middle"
+                      />
+                    ) : null}
+                    {person.fullName}
+                  </span>
+                  {personIndex < station.crew.length - 1 ? ", " : ""}
+                </>
+              ))}
+        </span>
+      ))}
+    </p>
   );
 }

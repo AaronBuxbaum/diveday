@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
-import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components/shared";
 import { PaperWaiverControl } from "@/components/PaperWaiverControl";
 import { paperWaiverCopy } from "@/components/paper-waiver-copy";
 import { buttonClass } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { isDiver, isHeldToMedical } from "@/lib/bookings/participant-types";
 import { paymentStanding } from "@/lib/money/payment-status";

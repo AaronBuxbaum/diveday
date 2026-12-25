@@ -16,7 +16,7 @@ belongs in another area.
   `health.ts`, `platform-status.ts`, `platform-health/` (the `/platform` page), `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
 - Caching, storage and network: `runtime-cache.ts`, `shops-cached.ts`, `shop-tick/`, `storage/`,
   `net/`, `address-lookup-aws.ts`.
-- The device: `device-text-size.ts`, `home-screen-install.ts`.
+- The device: `device-text-size.ts`; the home-screen offer is `src/components/home-screen-install.ts`.
 - The test harness: `e2e-port.ts`, `e2e-test-routes/`, `test-clock.ts`.
 
 ## Invariants
@@ -53,7 +53,7 @@ belongs in another area.
   when configured, and a failure never breaks the request.
 - The e2e test routes stay closed outside the harness.
 - `device-text-size.ts` can only increase the root size and leaves unsupported or failed readings
-  alone; `home-screen-install.ts` treats installation as no evidence that an offline manifest is
+  alone; `src/components/home-screen-install.ts` treats installation as no evidence that an offline manifest is
   saved or fresh, and a failed preference read suppresses the row.
 - `runtime-cache.ts`: `shopRowsCacheGeneration` is 0 in a deployment; only the e2e routes that
   rewrite a shop's rows (`/api/test/reset`, `/api/test/shop`) call `expireShopRowsCaches`.

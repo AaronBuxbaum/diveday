@@ -8,40 +8,23 @@ import {
   offerSeatCopy,
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/offer-seat-copy";
 import { rowTone, type TodayAction } from "@/features/day/today";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { crewAwayRowControl } from "./CrewAwayWorkingControl";
 import { helpRequestControl } from "./help-request-row";
-import { PaymentActionControl, type PaymentActionCopy } from "./PaymentActionControl";
-import { paymentActionCopy } from "./payment-action-copy";
+import { PaymentActionControl } from "./PaymentActionControl";
 import { RentalFitKeepControl } from "./RentalFitKeepControl";
-import {
-  ResendConfirmationControl,
-  type ResendConfirmationCopy,
-} from "./ResendConfirmationControl";
+import { ResendConfirmationControl } from "./ResendConfirmationControl";
 import { quietIcon, RowGlyph } from "./row-glyph";
 import { rowKey } from "./row-key";
 import { SpineRow } from "./SpineRow";
 import { rowLine } from "./spine-reading";
 import { WaiverSendControl } from "./WaiverSendControl";
 
-const SEND_WORDS = [
-  "shared.waiverSend",
-  "shared.sendHold.undo",
-  "words.busy.sending",
-  "words.did.copied",
-  "trips.partyWaiverQueue.counter",
-] as const;
-
 export type RowControls = {
   shopSlug: string;
   shopName: string;
-  locale: string;
-  timeZone: string;
-  resendCopy: ResendConfirmationCopy;
   offerCopy: OfferSeatCopy;
-  paymentCopy: PaymentActionCopy;
   /** The signed-in staffer: the "working it" tap is never offered about them. */
   readerPersonId?: string;
   t: StaffTranslator;
@@ -52,24 +35,12 @@ export type RowControls = {
  * the controls are Client Components, so a translator never crosses the boundary.
  */
 export function rowControls(
-  base: Pick<RowControls, "shopSlug" | "shopName" | "locale" | "timeZone" | "readerPersonId" | "t">,
+  base: Pick<RowControls, "shopSlug" | "shopName" | "readerPersonId" | "t">,
 ): RowControls {
   const { t } = base;
   return {
     ...base,
-    resendCopy: {
-      resending: t("today.resendConfirmation.resending"),
-      confirmationResent: t("today.resendConfirmation.confirmationResent"),
-      confirmationsResent: t("today.resendConfirmation.confirmationsResent"),
-      errors: {
-        invalid: t("today.resendConfirmation.errors.invalid"),
-        noEmail: t("today.resendConfirmation.errors.noEmail"),
-        notConfigured: t("today.resendConfirmation.errors.notConfigured"),
-        failed: t("today.resendConfirmation.errors.failed"),
-      },
-    },
     offerCopy: offerSeatCopy(t),
-    paymentCopy: paymentActionCopy(t),
   };
 }
 
@@ -142,23 +113,13 @@ export function StationRow({
     });
   }
   const control = action.waiver ? (
-    <StaffIntlProvider
-      locale={controls.locale}
-      timeZone={controls.timeZone}
-      namespaces={SEND_WORDS}
-    >
-      <WaiverSendControl
-        surface="today"
-        bookingIds={action.waiver.bookingIds}
-        label={action.actionLabel}
-      />
-    </StaffIntlProvider>
-  ) : action.resend ? (
-    <ResendConfirmationControl
-      bookingIds={action.resend.bookingIds}
+    <WaiverSendControl
+      surface="today"
+      bookingIds={action.waiver.bookingIds}
       label={action.actionLabel}
-      copy={controls.resendCopy}
     />
+  ) : action.resend ? (
+    <ResendConfirmationControl bookingIds={action.resend.bookingIds} label={action.actionLabel} />
   ) : action.offer ? (
     <OfferSeat
       formId={`offer-seat-${action.offer.tripId}`}
@@ -188,7 +149,6 @@ export function StationRow({
     <PaymentActionControl
       orderId={action.payment.orderId}
       hostedInvoiceUrl={action.payment.hostedInvoiceUrl ?? null}
-      copy={controls.paymentCopy}
     />
   ) : action.agencyCheck && action.agencyCheck.cards.length > 0 ? (
     // **"Check with SSI" beside a card still waiting for its check**
