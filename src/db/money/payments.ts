@@ -606,7 +606,6 @@ export type PaymentEntrySeed = {
   bookingId: string;
   status: PaymentStatus;
   amountCents?: number | null;
-  handHeldCents?: number;
   currency: ShopCurrency;
   provider?: string | null;
   providerRef?: string | null;
@@ -622,7 +621,7 @@ export type PaymentEntrySeed = {
 
 const SOURCES_WITHOUT_RECEIPT = ["dive_package", "trip_credit"] as const;
 
-function seededLine(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: number | null) {
+function seededLine(seed: PaymentEntrySeed, heldCents: number | null) {
   const { receiptSource, provider, status } = seed;
   if (receiptSource)
     return sourceLine({ from: receiptSource, holds: centsOrZero(heldCents) }, status, 0);
@@ -642,21 +641,12 @@ function seededLine(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: nu
  */
 export function paymentEntries(seeds: PaymentEntrySeed | readonly PaymentEntrySeed[]) {
   const list: readonly PaymentEntrySeed[] = Array.isArray(seeds) ? seeds : [seeds];
-  return list.flatMap(({ handHeldCents = 0, ...seed }) => {
-    const heldCents = isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0;
-    if (handHeldCents === 0) return [seededEntry(seed, heldCents)];
-    const byHand = { ...seed, status: "deposit_paid" as const, amountCents: handHeldCents };
-    return [
-      seededEntry(
-        { ...byHand, provider: null, providerRef: null, receiptSource: undefined },
-        handHeldCents,
-      ),
-      seededEntry(seed, centsOrZero(heldCents) - handHeldCents),
-    ];
-  });
+  return list.map((seed) =>
+    seededEntry(seed, isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0),
+  );
 }
 
-function seededEntry(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: number | null) {
+function seededEntry(seed: PaymentEntrySeed, heldCents: number | null) {
   const { updatedAt, createdAt, operation, receiptSource: _receiptSource, ...entry } = seed;
   return {
     ...entry,

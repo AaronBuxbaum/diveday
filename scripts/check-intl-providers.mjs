@@ -126,7 +126,8 @@ function resolveImport(root, importer, specifier, sources) {
   if (specifier.startsWith("@/")) base = path.join(root, "src", specifier.slice(2));
   else if (specifier.startsWith(".")) base = path.resolve(path.dirname(importer), specifier);
   if (!base) return null;
-  for (const candidate of [base, `${base}.tsx`, `${base}.ts`, path.join(base, "index.ts")]) {
+  const indexes = [path.join(base, "index.ts"), path.join(base, "index.tsx")];
+  for (const candidate of [base, `${base}.tsx`, `${base}.ts`, ...indexes]) {
     if (sources.has(candidate)) return candidate;
   }
   return null;
@@ -346,8 +347,13 @@ export async function providerProblems(root = process.cwd()) {
 
   const staffKeys = new Set(Object.keys(messages.staff));
   const staffConsumers = [...sources].filter(([, source]) => isStaffConsumer(source));
-  for (const [file, source] of staffConsumers)
-    check(file, staffCopy(staffKeys, source, await wordingHelpers(root, file, source)));
+  for (const [file, source] of staffConsumers) {
+    const staff = staffCopy(staffKeys, source, await wordingHelpers(root, file, source));
+    if (check(file, staff) === 0)
+      problems.push(
+        `${rel(file)}: calls ${staff.hook}, and no page imports it by name; import it from its own file`,
+      );
+  }
 
   // Guards the guard: a shared consumer the graph must trace, and the error
   // boundaries that must keep reading copy, so a silent move cannot empty a pass.

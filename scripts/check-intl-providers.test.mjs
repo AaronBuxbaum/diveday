@@ -362,6 +362,45 @@ it("holds a staff component under src/features to the page that renders it", asy
   expect((await providerProblems(whole)).problems).toEqual([]);
 });
 
+describe("a staff component under src/features with no provider", () => {
+  const CARD =
+    'export function Card() { const t = useStaffTranslations(); return <p>{t("schedule.week.quiet")}</p>; }';
+  const page = (load) => `${load} export default function Page() { return <main><Card /></main>; }`;
+
+  it.each([
+    [
+      "loaded with a dynamic import",
+      "src/features/card/Card.tsx",
+      {
+        "src/app/card/page.tsx": page(
+          'const Card = dynamic(() => import("@/features/card/Card"));',
+        ),
+      },
+      "no page imports it by name",
+    ],
+    [
+      "re-exported by an index",
+      "src/features/card/Card.tsx",
+      {
+        "src/features/card/index.ts": 'export { Card } from "./Card";',
+        "src/app/card/page.tsx": page('import { Card } from "@/features/card";'),
+      },
+      "no page imports it by name",
+    ],
+    [
+      "kept in an index.tsx",
+      "src/features/card/index.tsx",
+      { "src/app/card/page.tsx": page('import { Card } from "@/features/card";') },
+      "no StaffIntlProvider",
+    ],
+  ])("is refused when %s", async (_how, file, files, reason) => {
+    const root = await fixture({ ...STAFF_BOARD, ...files, [file]: CARD });
+    const { problems } = await providerProblems(root);
+    expect(problems).toEqual([expect.stringContaining(reason)]);
+    expect(problems[0]).toContain(file);
+  });
+});
+
 describe("the app as it stands", () => {
   it("gives every client consumer of diver and staff copy a provider carrying its words", async () => {
     const { problems, consumers, staffConsumers } = await providerProblems();
