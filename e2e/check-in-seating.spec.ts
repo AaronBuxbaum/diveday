@@ -1,20 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
+import { counterPath, daysFromNow, e2eNow, openCounterFor } from "./helpers";
+import { openRosterDetails, rosterRow } from "./roster-helpers";
 import {
   addDiverFormPath,
-  counterPath,
   createTrip,
-  daysFromNow,
-  e2eNow,
   openAddAGuest,
-  openCounterFor,
   openNewGuestForm,
-  openPaperWaiverForm,
   openTripFromBoard,
   seededTripId,
-} from "./helpers";
-import { openRosterDetails, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
+import { openPaperWaiverForm } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 

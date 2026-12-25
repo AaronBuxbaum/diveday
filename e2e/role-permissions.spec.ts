@@ -3,7 +3,7 @@ import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, test } from "./fixtures";
-import { openTripAbout, openTripAboutRow, openTripMore } from "./helpers";
+import { openTripAbout, openTripAboutRow, openTripMore } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

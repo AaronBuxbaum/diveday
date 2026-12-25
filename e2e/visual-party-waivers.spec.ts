@@ -3,14 +3,10 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { decodeQrDataUrl } from "./decode-qr";
 import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
-import { addDiverFormPath } from "./helpers";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { addDiverFormPath } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 const diver = diverTranslator("en-US");
 

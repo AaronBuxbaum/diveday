@@ -15,7 +15,7 @@ import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
-import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifest-identity";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
 import { liveEnvironment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";

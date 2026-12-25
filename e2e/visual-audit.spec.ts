@@ -15,14 +15,8 @@ import { registerPrintAuditCaptures } from "./visual-audit-print-states";
 import { registerRemainingExpandedAuditCaptures } from "./visual-audit-remaining-expanded";
 import { registerRequestPaymentOverlayAuditCaptures } from "./visual-audit-request-payment-overlays";
 import { registerStaffAuditCaptures } from "./visual-audit-staff-states";
-import {
-  capture,
-  capturePrint,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, capturePrint, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

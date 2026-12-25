@@ -9,25 +9,17 @@ import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { RSTC_QUESTIONNAIRE } from "../src/lib/waivers/medical";
 import { expect, makeActivitySafe, test } from "./fixtures";
+import { daysFromNow, openDiverFileGroup } from "./helpers";
+import { guestProfileHref } from "./roster-helpers";
+import { openFirstRosterRowWith } from "./trip-page-helpers";
+import { FLOW_TIMEOUT_MS, SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, capturePrint, diverCopy, installVisualBuildGuard } from "./visual-harness";
+import { REEF_TRIP } from "./visual-scenes";
 import {
-  daysFromNow,
   openCopiedWaiverLink,
-  openDiverFileGroup,
-  openFirstRosterRowWith,
   waiverLinkFromToast,
   waiverRequestLinkAfterSend,
-} from "./helpers";
-import { guestProfileHref } from "./roster-helpers";
-import {
-  capture,
-  capturePrint,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  REEF_TRIP,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+} from "./waiver-helpers";
 
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");

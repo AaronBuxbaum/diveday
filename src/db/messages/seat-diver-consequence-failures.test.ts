@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { fileScopedShopContext } from "@/test/db";
+import { seededShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
@@ -15,64 +15,26 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   };
 });
 
-// Wrappers that call the real function until a test queues a fault, so the
-// best-effort catch blocks of `seatConsequences` run against a real seat.
-const { mailFaults } = vi.hoisted(() => {
-  const mailFaults: Record<"confirmation" | "waiverOnJoin" | "courseSeat", unknown[]> = {
-    confirmation: [],
-    waiverOnJoin: [],
-    courseSeat: [],
-  };
-  return { mailFaults };
-});
-// db-mock-ok: there when the rule was set
-vi.mock("./notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./notifications")>();
-  return {
-    ...actual,
-    sendStaffSeatingConfirmation: (
-      ...args: Parameters<typeof actual.sendStaffSeatingConfirmation>
-    ) => {
-      if (mailFaults.confirmation.length > 0)
-        return Promise.reject(mailFaults.confirmation.shift());
-      return actual.sendStaffSeatingConfirmation(...args);
-    },
-    sendCourseSeatConfirmation: (...args: Parameters<typeof actual.sendCourseSeatConfirmation>) => {
-      if (mailFaults.courseSeat.length > 0) return Promise.reject(mailFaults.courseSeat.shift());
-      return actual.sendCourseSeatConfirmation(...args);
-    },
-  };
-});
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/waivers/waiver-join-send", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers/waiver-join-send")>();
-  return {
-    ...actual,
-    issueWaiverOnJoin: (...args: Parameters<typeof actual.issueWaiverOnJoin>) => {
-      if (mailFaults.waiverOnJoin.length > 0)
-        return Promise.reject(mailFaults.waiverOnJoin.shift());
-      return actual.issueWaiverOnJoin(...args);
-    },
-  };
-});
-
 import {
-  activityEvents,
+  bookingPayments,
   bookings,
   peopleWithRemoved,
   personRoles,
+  shops,
   waiverRecords,
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
-/** The same two seeded departures `bookings.test.ts` works against. */
+/** A seeded departure with room, in a shop whose mail goes out. */
 async function context() {
-  const { db, shop } = ctx;
+  // A database of its own per test: the failed statement would abort a shared transaction.
+  const { db, shop } = await seededShopContext();
+  // A demo shop sends no mail; these tests are about mail.
+  await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const open = trips.find((trip) => trip.title === "Two-Tank Reef — Christ of the Abyss");
-  const fullTrip = trips.find((trip) => trip.title === "Wreck Trip — Spiegel Grove");
-  if (!open || !fullTrip) throw new Error("expected seeded trips missing");
+  if (!open) throw new Error("expected seeded trip missing");
   const [staff] = await db
     .select({ id: peopleWithRemoved.id })
     .from(peopleWithRemoved)
@@ -82,7 +44,7 @@ async function context() {
     )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
-  return { db, shop, open, fullTrip, actorPersonId: staff.id };
+  return { db, shop, open, actorPersonId: staff.id };
 }
 
 /**
@@ -106,32 +68,6 @@ async function bookableDiver(db: AppDb, shopId: string, tripId: string) {
   return person;
 }
 
-async function _activityLines(db: AppDb, tripId: string) {
-  return await db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
-    .where(eq(activityEvents.tripId, tripId));
-}
-
-async function _waiverCount(db: AppDb, bookingId: string) {
-  const rows = await db
-    .select({ id: waiverRecords.id })
-    .from(waiverRecords)
-    .where(eq(waiverRecords.bookingId, bookingId));
-  return rows.length;
-}
-
-async function _bookingIdentityHold(db: AppDb, bookingId: string) {
-  const [row] = await db
-    .select({ at: bookings.identityUnconfirmedAt })
-    .from(bookings)
-    .where(eq(bookings.id, bookingId))
-    .limit(1);
-  return row?.at ?? null;
-}
-
-const _UNKNOWN_ID = "00000000-0000-4000-8000-000000000000";
-
 /** A non-reserved address the reserved-test-domain guard lets through. */
 const DELIVERABLE_EMAIL = "delivered@dive.day";
 
@@ -146,41 +82,43 @@ function deliverableEmailEnv() {
   return sesSend;
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
-// A demo shop sends no mail; these tests are about mail.
-const ctx = fileScopedShopContext({ realShop: true });
+/** The dotted code of every error line written while the seat's consequences ran. */
+function errorLines() {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  return () => logged.mock.calls.map(([line]) => JSON.parse(String(line)).event);
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  mailFaults.confirmation.length = 0;
-  mailFaults.waiverOnJoin.length = 0;
-  mailFaults.courseSeat.length = 0;
+  vi.restoreAllMocks();
 });
 
 describe("seatDiver consequence failures (the seat stands, the door says so)", () => {
-  const heldSeat = async () => {
-    const { db, shop, open, actorPersonId } = await context();
+  /** A held seat owes no confirmation, so it takes the waiver-on-join path. */
+  const heldSeat = async ({
+    db,
+    shop,
+    open,
+    actorPersonId,
+  }: Awaited<ReturnType<typeof context>>) => {
     const diver = await bookableDiver(db, shop.id, open.id);
     return await seatDiver(db, {
       participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
-      // A held seat owes no confirmation, so it takes the waiver-on-join path.
       diver: { personId: diver.id, fromNameMatch: { typedName: "Someone Else Entirely" } },
       entry: "roster",
       refusals: "specific",
     });
   };
 
-  it.each([
-    ["an Error", new Error("ses down")],
-    ["a thrown string", "ses down"],
-  ])("reports not_sent and failed when the confirmation throws %s", async (_label, fault) => {
+  it("reports not_sent and failed when the confirmation's read fails", async () => {
     const { db, shop, open, actorPersonId } = await context();
     deliverableEmailEnv();
-    mailFaults.confirmation.push(fault);
+    // Only the confirmation asks who took the money for the seat.
+    await db.execute(sql`alter table ${bookingPayments} rename to payments_missing`);
+    const errors = errorLines();
 
     const result = await seatDiver(db, {
       participantType: "diver",
@@ -193,28 +131,29 @@ describe("seatDiver consequence failures (the seat stands, the door says so)", (
     });
 
     expect(result).toMatchObject({ ok: true, confirmation: "not_sent", waiver: "failed" });
+    expect(errors()).toContain("booking.staff_confirmation_failed");
+    expect(sesSend).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["an Error", new Error("template gone")],
-    ["a thrown string", "template gone"],
-  ])("reports failed when a held seat's waiver throws %s", async (_label, fault) => {
-    mailFaults.waiverOnJoin.push(fault);
+  it("reports failed when a held seat's waiver cannot be looked up", async () => {
+    const seat = await context();
+    await seat.db.execute(sql`alter table ${waiverRecords} rename to waivers_missing`);
+    const errors = errorLines();
 
-    expect(await heldSeat()).toMatchObject({
+    expect(await heldSeat(seat)).toMatchObject({
       ok: true,
       identityUnconfirmed: true,
       waiver: "failed",
     });
+    expect(errors()).toContain("booking.waiver_on_join_failed");
   });
 
-  it.each([
-    ["an Error", new Error("materials mail down")],
-    ["a thrown string", "materials mail down"],
-  ])("still seats a held diver when the course materials mail throws %s", async (_label, fault) => {
-    mailFaults.courseSeat.push(fault);
+  it("still seats a held diver when the course materials mail's read fails", async () => {
+    const seat = await context();
+    await seat.db.execute(sql`alter table ${bookingPayments} rename to payments_missing`);
+    const errors = errorLines();
 
-    expect(await heldSeat()).toMatchObject({ ok: true, identityUnconfirmed: true });
-    expect(mailFaults.courseSeat).toHaveLength(0);
+    expect(await heldSeat(seat)).toMatchObject({ ok: true, identityUnconfirmed: true });
+    expect(errors()).toContain("booking.course_confirmation_failed");
   });
 });

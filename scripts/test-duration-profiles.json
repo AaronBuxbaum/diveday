@@ -312,7 +312,7 @@
         "scripts/persona-bots/findings.test.mjs": 240,
         "scripts/persona-bots/judge.test.mjs": 144,
         "scripts/pixel-probe-report.test.mjs": 230,
-        "scripts/pixel-probe/analyze.test.mjs": 217,
+        "scripts/pixel-probe/census.test.mjs": 217,
         "scripts/pixel-probe/collect.test.mjs": 1310,
         "scripts/pixel-probe/crop.test.mjs": 106,
         "scripts/pixel-probe/probe.test.mjs": 156,

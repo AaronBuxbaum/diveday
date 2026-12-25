@@ -32,14 +32,16 @@ import {
   trainingSiteAttributionKnown,
 } from "@/lib/training/training-mark";
 import {
+  overriddenReferral,
+  overriddenRefusal,
+  riderMedicalHold,
+} from "@/lib/waivers/medical-mark";
+import { seatWaiverStanding } from "@/lib/waivers/waiver-records-standing";
+import {
   bookingRecordLapsed,
   effectiveReleaseForRiderSeat,
   effectiveWaiverForBooking,
-  overriddenReferral,
-  overriddenRefusal,
   releaseLapseForBooking,
-  riderMedicalHold,
-  seatWaiverStanding,
   waiverClockInstant,
 } from "@/lib/waivers/waivers";
 import { getTripMaxDepthMeters, getTripRequirements } from "./requirements";

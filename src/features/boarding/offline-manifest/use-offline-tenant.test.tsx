@@ -2,12 +2,12 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { beginOfflineTenantVerificationRound } from "@/features/boarding/offline";
-import { fetchOfflineManifestShopSlug } from "@/lib/boarding/offline-manifests";
+import { fetchOfflineManifestShopSlug } from "@/lib/boarding/offline-manifest-identity";
 import { useOfflineTenant } from "./use-offline-tenant";
 
 // The slug mock stands for the identity answer; `signedOut` turns it into a 401.
 const answer = { signedOut: false };
-vi.mock("@/lib/boarding/offline-manifests", () => {
+vi.mock("@/lib/boarding/offline-manifest-identity", () => {
   const fetchOfflineManifestShopSlug = vi.fn();
   return {
     fetchOfflineManifestShopSlug,

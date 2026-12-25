@@ -4,11 +4,8 @@ import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
-import {
-  buildIncidentExport,
-  type IncidentExportInput,
-  incidentExportContentHash,
-} from "./incident-export";
+import { buildIncidentExport, type IncidentExportInput } from "./incident-export";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /**
  * **The boat at the departure checkpoint**: the departure log

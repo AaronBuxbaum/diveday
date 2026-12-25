@@ -3,15 +3,9 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { expect, test } from "./fixtures";
 import { bookASeatAndOpenThread } from "./helpers";
-import {
-  bookAVisualRegressionSeat,
-  capture,
-  capturePrint,
-  diverCopy,
-  FLOW_TIMEOUT_MS,
-  installVisualBuildGuard,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { FLOW_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, capturePrint, diverCopy, installVisualBuildGuard } from "./visual-harness";
+import { bookAVisualRegressionSeat } from "./visual-scenes";
 
 const diver = diverTranslator("en-US");
 

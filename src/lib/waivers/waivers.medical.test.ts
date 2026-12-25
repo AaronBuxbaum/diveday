@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { RSTC_QUESTIONNAIRE } from "./medical";
 import {
-  effectiveReleaseForRiderSeat,
-  effectiveWaiverForBooking,
-  isCompletedWaiverCurrent,
   type MedicalWaiverMark,
   medicalWaiverMark,
   medicalWarningDays,
@@ -12,9 +9,13 @@ import {
   overriddenReferralAt,
   overriddenRefusal,
   riderMedicalHold,
-  shopWaiverStanding,
+} from "./medical-mark";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
+import {
+  effectiveReleaseForRiderSeat,
+  effectiveWaiverForBooking,
+  isCompletedWaiverCurrent,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 import { clear, completedWaiver, SIGN_NOW } from "./waivers.test-support";
 
@@ -431,6 +432,24 @@ describe("overriddenRefusal", () => {
     );
   });
 
+  it("names the last refusal decided, whichever order the records arrive in", () => {
+    const newer = refusal({
+      id: "refusal-newer",
+      medicalClearanceDeclinedAt: new Date(SIGN_NOW.getTime() - 450_000),
+    });
+    for (const records of [
+      [refusal(), newer, reSigned()],
+      [newer, refusal(), reSigned()],
+    ]) {
+      expect(overriddenRefusal(reSigned(), records)?.recordId).toBe("refusal-newer");
+    }
+  });
+
+  it("keeps the first listed of two refusals decided at the same moment", () => {
+    const twin = refusal({ id: "refusal-twin" });
+    expect(overriddenRefusal(reSigned(), [refusal(), twin, reSigned()])?.recordId).toBe("refusal");
+  });
+
   it("says nothing for a diver no physician refused, or with no clean release", () => {
     expect(overriddenRefusal(reSigned(), [reSigned()])).toBeNull();
     expect(overriddenRefusal(null, [refusal()])).toBeNull();
@@ -710,6 +729,28 @@ describe("riderMedicalHold", () => {
       kind: "not_cleared",
       at: SIGN_NOW,
       evaluatedOn: "2026-07-01",
+    });
+  });
+
+  it("gives the crew the refusal's day, riding only", () => {
+    expect(
+      medicalWarningDays(null, "UTC", {
+        kind: "not_cleared",
+        at: SIGN_NOW,
+        evaluatedOn: "2026-07-01",
+      }),
+    ).toEqual({ ridingNotClearedOn: "2026-07-01" });
+  });
+
+  it("reads the rider's own release when the list of signed records leaves it out", () => {
+    const refused = completedWaiver({
+      status: "medical_review",
+      medicalClearanceDeclinedAt: SIGN_NOW,
+    });
+    expect(riderMedicalHold(refused, [])).toEqual({
+      kind: "not_cleared",
+      at: SIGN_NOW,
+      evaluatedOn: null,
     });
   });
 

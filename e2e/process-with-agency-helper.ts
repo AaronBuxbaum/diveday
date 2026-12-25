@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import type { AgencyPages } from "./agency-pages";
-import { e2eNow, openNewGuestForm } from "./helpers";
+import { e2eNow } from "./helpers";
 import { rosterRow } from "./roster-helpers";
+import { openNewGuestForm } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 const EXTENSION_REPLY_MS = 20_000;

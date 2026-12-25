@@ -4,8 +4,8 @@ import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-ma
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+} from "./offline-manifest-latest-records";
+import type { OfflineRollCallEvent } from "./offline-manifests";
 
 type Role = "diver" | "crew";
 function scenario(

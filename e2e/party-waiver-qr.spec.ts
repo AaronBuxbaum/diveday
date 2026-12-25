@@ -2,21 +2,18 @@ import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { clearCourseForms } from "./course-form-only";
+import { requireCourseForm, writeCourseForm } from "./course-session-helpers";
 import { decodeQrDataUrl } from "./decode-qr";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
+import { counterPath, daysFromNow, e2eNow } from "./helpers";
+import { guestAction, openBookingActions, rosterRow } from "./roster-helpers";
 import {
   addDiverFormPath,
-  counterPath,
   createTrip,
-  daysFromNow,
-  e2eNow,
   openTripAbout,
-  requireCourseForm,
   seededTripId,
   tripPathByTitle,
-  writeCourseForm,
-} from "./helpers";
-import { guestAction, openBookingActions, rosterRow } from "./roster-helpers";
+} from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

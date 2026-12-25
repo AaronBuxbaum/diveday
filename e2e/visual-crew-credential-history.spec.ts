@@ -1,13 +1,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import {
-  capture,
-  capturePrint,
-  installVisualBuildGuard,
-  SURFACE_TIMEOUT_MS,
-  staffCopy,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, capturePrint, installVisualBuildGuard, staffCopy } from "./visual-harness";
 
 const staff = staffTranslator("en-US");
 

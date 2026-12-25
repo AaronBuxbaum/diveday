@@ -4,8 +4,9 @@ import {
   baseInput,
   completedWaiver,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
+import { buildIncidentExport } from "./incident-export";
 import { INCIDENT_EXPORT_HASH_VERSION } from "./incident-export-document";
+import { incidentExportContentHash } from "./incident-export-hash";
 
 /**
  * **A retired refusal governing a seat prints as the refusal**.

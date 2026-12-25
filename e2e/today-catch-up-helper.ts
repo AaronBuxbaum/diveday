@@ -2,7 +2,8 @@ import type { Browser, Page } from "@playwright/test";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe } from "./fixtures";
-import { addDiverFormPath, signInAs } from "./helpers";
+import { signInAs } from "./helpers";
+import { addDiverFormPath } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

@@ -8,7 +8,7 @@ import {
   rollCallRowState,
 } from "@/lib/boarding/manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
-import { medicalWarningDays } from "@/lib/waivers/waivers";
+import { medicalWarningDays } from "@/lib/waivers/medical-mark";
 
 /**
  * Which of the row's exceptions took its one capsule — or none. The printed

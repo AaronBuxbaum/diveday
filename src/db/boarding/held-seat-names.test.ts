@@ -5,7 +5,7 @@ import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { rollCallRowState } from "@/lib/boarding/manifests";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripBuddyTeams } from "./buddy-team-reads";

@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: a version pin nobody has written yet has no call to observe; `stripe-client.test.ts` proves on the wire that today's requests send none.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";

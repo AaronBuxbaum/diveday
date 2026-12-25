@@ -5,27 +5,22 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { deckReceipt } from "./deck-receipt";
-import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
-import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
   offlineCopySaved,
   openDeckPerson,
   openManifestPerson,
-  openTripFromBoard,
-  openTripTab,
   personPanel,
-} from "./helpers";
+} from "./deck-helpers";
+import { deckReceipt } from "./deck-receipt";
+import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
+import { expect, signedInAsOwner, test } from "./fixtures";
 import { INSTALL_SAFARI_UA } from "./home-screen-install-helper";
 import { seedFacts } from "./shop-facts";
-import {
-  capture,
-  installVisualBuildGuard,
-  liveRosterConfirmation,
-  SURFACE_TIMEOUT_MS,
-  VISUAL_STEP_BOUNDS,
-} from "./visual-harness";
+import { openTripFromBoard, openTripTab } from "./trip-page-helpers";
+import { SURFACE_TIMEOUT_MS, VISUAL_STEP_BOUNDS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
+import { liveRosterConfirmation } from "./visual-scenes";
 
 const staff = staffTranslator("en-US");
 

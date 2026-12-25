@@ -1,7 +1,8 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
-import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard } from "./visual-harness";
+import { FLOW_TIMEOUT_MS } from "./visual-budgets";
+import { capture, installVisualBuildGuard } from "./visual-harness";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: FLOW_TIMEOUT_MS });

@@ -7,7 +7,7 @@
  * | `query.ts` | which agencies are checked, and the lookup a check sends |
  * | `wording.ts` | the words an agency's page uses for a level, a listed card and a pass-over |
  * | `verdict.ts` | the verdict shape and how recent a check counts |
- * | `judge.ts` | reading an agency's page into a verdict on a level card |
+ * | `judge.ts` | reading an agency's page into a verdict on a level card, by its lines (`page-text.ts`), names (`name-lines.ts`) and records (`record-words.ts`) |
  * | `listed.ts` | the nitrox and specialty cards an agency page lists |
  */
 

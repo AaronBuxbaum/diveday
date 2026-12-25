@@ -6,9 +6,9 @@ import {
   choosePartySize,
   daysFromNow,
   e2eNow,
-  openTripFromBoard,
   publicTripUrl,
 } from "./helpers";
+import { openTripFromBoard } from "./trip-page-helpers";
 
 const staff = staffTranslator("en-US");
 

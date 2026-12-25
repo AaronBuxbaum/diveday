@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import type { RiderMedicalHold } from "@/lib/waivers/waivers";
+import type { RiderMedicalHold } from "@/lib/waivers/medical-mark";
 import { instance } from "@/test/narrow";
 import { renderOnDeck } from "@/test/render-on-deck";
 import { DiverRollCall } from "./DiverRollCall";

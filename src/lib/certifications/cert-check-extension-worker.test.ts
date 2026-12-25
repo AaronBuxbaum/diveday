@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: runs the extension's service worker itself: classic scripts with no exports, so they are read and evaluated in one global scope, as `importScripts` does.
 import { describe, expect, it } from "vitest";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
 import { callable } from "@/test/callable";

@@ -43,7 +43,7 @@ import { mustExist } from "@/lib/platform/must-exist";
 import { mapNonEmpty, type NonEmptyList } from "@/lib/platform/non-empty-list";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
-import { medicalWaiverMark } from "@/lib/waivers/waivers";
+import { medicalWaiverMark } from "@/lib/waivers/medical-mark";
 import { trainingDiveOf } from "./aboard-reads";
 import { listLatestRollCallsByCheckpoint } from "./checkpoint-reads";
 import { listTripCrew } from "./crew";

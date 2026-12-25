@@ -6,7 +6,8 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { loadCoverage } from "./check-route-coverage.mjs";
-import { CHECKS, censusNearMisses, clusterKey, settledEntryFor } from "./pixel-probe/analyze.mjs";
+import { CHECKS } from "./pixel-probe/catalogue.mjs";
+import { censusNearMisses, clusterKey, settledEntryFor } from "./pixel-probe/census.mjs";
 import { isVisualSpec } from "./visual-specs.mjs";
 
 /**

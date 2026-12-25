@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: runs `extension/bridge.js` itself: a classic script with no exports, so it is read and evaluated in a stand-in page, as Chrome loads it.
 import { describe, expect, it } from "vitest";
 import {
   CHECK_REQUEST_TYPE,
