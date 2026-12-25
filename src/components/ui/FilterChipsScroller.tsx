@@ -19,39 +19,39 @@ export function FilterChipsScroller({
   children: ReactNode;
 }) {
   const row = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-  // Chips scrolled past the start, so the row shows it runs back.
-  const [before, setBefore] = useState(false);
+  // Chips scrolled past either end, so the row shows it runs on.
+  const [{ before, more }, setEdges] = useState({ before: false, more: false });
+  const broughtFor = useRef<string | null | undefined>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `activeKey` is the trigger — the chip it names is found in the DOM, not read from the value.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || broughtFor.current === activeKey) return;
+    broughtFor.current = activeKey;
+    bringCurrentChipOnScreen(el);
+    setEdges(hiddenEdges(el));
+  });
+
   useLayoutEffect(() => {
     const el = row.current;
     if (!el) return;
-    bringCurrentChipOnScreen(el);
-    const updateMore = () => {
-      const rtl = getComputedStyle(el).direction === "rtl";
-      const remaining = el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft);
-      setMore(remaining > 2 && !rtl);
-      setBefore(Math.abs(el.scrollLeft) > 2 && !rtl);
-    };
-    updateMore();
-    el.addEventListener("scroll", updateMore, { passive: true });
+    const update = () => setEdges(hiddenEdges(el));
+    el.addEventListener("scroll", update, { passive: true });
     if (typeof ResizeObserver === "undefined")
-      return () => el.removeEventListener("scroll", updateMore);
+      return () => el.removeEventListener("scroll", update);
     // A row narrowed later scrolls once as it starts to overflow, never on a later resize.
     let overflowed = el.scrollWidth > el.clientWidth;
     const observer = new ResizeObserver(() => {
       const overflows = el.scrollWidth > el.clientWidth;
       if (overflows && !overflowed) bringCurrentChipOnScreen(el);
       overflowed = overflows;
-      updateMore();
+      update();
     });
     observer.observe(el);
     return () => {
       observer.disconnect();
-      el.removeEventListener("scroll", updateMore);
+      el.removeEventListener("scroll", update);
     };
-  }, [activeKey]);
+  }, []);
 
   return (
     <div className="relative min-w-0">
@@ -76,6 +76,12 @@ export function FilterChipsScroller({
       ) : null}
     </div>
   );
+}
+
+function hiddenEdges(el: HTMLElement) {
+  if (getComputedStyle(el).direction === "rtl") return { before: false, more: false };
+  const remaining = el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft);
+  return { before: Math.abs(el.scrollLeft) > 2, more: remaining > 2 };
 }
 
 function bringCurrentChipOnScreen(el: HTMLElement) {

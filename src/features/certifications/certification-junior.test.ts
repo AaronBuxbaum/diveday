@@ -102,6 +102,9 @@ describe("junior card sighting", () => {
     expect(await recordJuniorCardStatus(db, { ...input, personId: staff.id })).toMatchObject({
       ok: false,
     });
+    expect(
+      await recordJuniorCardStatus(db, { ...input, personId: crypto.randomUUID() }),
+    ).toMatchObject({ ok: false, reason: "not_found" });
     expect(await recordJuniorCardStatus(db, input)).toMatchObject({ ok: false });
     const [current] = await db
       .select()

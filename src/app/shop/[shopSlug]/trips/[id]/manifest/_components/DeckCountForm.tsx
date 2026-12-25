@@ -4,6 +4,7 @@ import { useId } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { DeckCountResult } from "../deck-count-action";
 import { useCountedAction } from "./use-counted-action";
 
@@ -11,19 +12,6 @@ export type DeckCountAction = (
   prev: DeckCountResult,
   formData: FormData,
 ) => Promise<DeckCountResult>;
-
-export type DeckCountCopy = {
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  save: string;
-  // copy-type-ok: there when the rule was set
-  saving: string;
-  // copy-type-ok: there when the rule was set
-  invalid: string;
-  // copy-type-ok: there when the rule was set
-  error: string;
-};
 
 /**
  * **The count on deck**: one number box and one save, for the heads the captain counted at this
@@ -33,23 +21,22 @@ export function DeckCountForm({
   action,
   counted,
   max,
-  copy,
 }: {
   action: DeckCountAction;
   /** The newest count at this checkpoint, prefilled so a recount starts from it. */
   counted: number | null;
   /** The largest count the server takes (`DECK_COUNT_MAX`). */
   max: number;
-  copy: DeckCountCopy;
 }) {
   const { result, formAction, isPending, attempts } = useCountedAction(action, null);
+  const t = useStaffTranslations();
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
   const invalid = result !== null && !result.ok && result.reason === "invalid";
   return (
     <form action={formAction} className="flex flex-col gap-2 px-4 py-3">
       <label htmlFor={fieldId} className="text-sm font-medium">
-        {copy.label}
+        {t("manifest.deckCount.label")}
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -72,16 +59,16 @@ export function DeckCountForm({
           aria-busy={isPending}
           className={buttonClass({ variant: "secondary", className: "min-h-11" })}
         >
-          {isPending ? copy.saving : copy.save}
+          {isPending ? t("words.busy.saving") : t("manifest.deckCount.save")}
         </button>
       </div>
       {invalid ? (
         <p id={errorId} className="text-sm text-danger">
-          {copy.invalid}
+          {t("manifest.deckCount.invalid")}
         </p>
       ) : null}
       {result && !result.ok && result.reason === "error" ? (
-        <ErrorToast key={attempts} message={copy.error} />
+        <ErrorToast key={attempts} message={t("manifest.deckCount.error")} />
       ) : null}
     </form>
   );

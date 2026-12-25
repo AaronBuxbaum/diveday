@@ -7,8 +7,7 @@ paths:
 
 # Rules for `scripts/`, `.claude/` and `.github/`
 
-The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. `node scripts/rule-tables.mjs scripts` prints what a machine holds; the reasoning and incidents are in
-[docs/agents/repo-checks/rules-scripts.md](../../docs/agents/repo-checks/rules-scripts.md).
+The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. `node scripts/rule-tables.mjs scripts` prints what a machine holds.
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
   ceiling from `SUBPROCESS_TIMEOUTS`; argument arrays, never a shell string built from a payload

@@ -1,18 +1,25 @@
 import { and, eq, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
+import { mintCapability } from "@/db/accounts/capabilities";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
 import type { AppDb } from "@/db/client";
-import { holdSend } from "@/db/messages/held-sends";
+import { claimRow, holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
 import {
+  REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
+import { setSeatSource } from "@/db/money/payments";
+import { recordSeatChange } from "@/db/platform/operations";
 import { startIncidentReport } from "@/db/safety/incident-report-start";
 import {
   bookingPayments,
   bookings,
   courseElearningCodes,
+  mediaDeletionAttempts,
+  orderLineItems,
+  orders,
   paymentOperationIntents,
   tripAssignments,
   tripsWithDeleted,
@@ -506,6 +513,8 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     title: "Swept",
     name: "Swept",
     fullName: "Swept",
+    namePattern: "\\S",
+    replacement: "Swept",
     label: "Swept",
     // Who is acting, where a write asks: the staff door is the less guarded one.
     actor: "staff",
@@ -563,6 +572,22 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
     actorPersonId: owner.person_id,
   });
+  const leaving = await holdSend(db, {
+    shopId: a.id,
+    payload: { kind: "departure_note", tripId, body: "The van leaves at six." },
+    actorPersonId: owner.person_id,
+  });
+  await claimRow(db, a.id, leaving.id);
+  const feed = await mintCapability(db, {
+    purpose: "calendar_assignments",
+    shopId: a.id,
+    subjectId: text(owner.person_id),
+  });
+  const [deletion] = await db
+    .insert(mediaDeletionAttempts)
+    .values({ shopId: a.id, kind: "recap_photo", url: "https://media.example/swept.jpg" })
+    .returning({ id: mediaDeletionAttempts.id });
+  if (!deletion) throw new Error("cross-shop fixture: no queued media deletion in shop A");
   const packageId = pickedId(picked, "packageId");
   const orderId = pickedId(picked, "orderId");
   const personId = pickedId(picked, "personId");
@@ -579,12 +604,25 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
+  const emptied = await parkRefundOnEmptiedCheckout(db, a, picked);
+  await recordSeatChange(db, {
+    shopId: a.id,
+    tripId: emptied.emptiedTripId,
+    bookingId: emptied.emptiedBookingId,
+    actorPersonId: owner.person_id,
+    code: "booking_removed",
+  });
   return {
-    ...(await parkRefundOnEmptiedCheckout(db, a, picked)),
+    ...emptied,
+    ...(await reopenSeatHandedBack(db, a, picked)),
+    gearOnlyBookingId: await payForGearAlone(db, a, picked, owner.person_id),
     backOnTripId: await putTripBackOn(db, a),
     reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
     sendId: held.id,
+    claimedSendId: leaving.id,
+    calendarFeedId: feed.id,
+    mediaDeletionId: deletion.id,
     reportId: report.reportId,
     holdId,
     targetOwnerId: owner.person_id,
@@ -637,10 +675,10 @@ async function holdReceiptsOnCancelledSeat(
   return byCheckout.id;
 }
 
-async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+async function unpaidSeat(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const pickedIds = instance(picked.bookingIds, Array).map(text);
   const [seat] = await db
-    .select({ id: bookings.id })
+    .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
     .leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
     .where(
@@ -653,7 +691,58 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     )
     .orderBy(bookings.createdAt, bookings.id)
     .limit(1);
-  if (!seat) throw new Error("cross-shop fixture: no unpaid seat to empty a checkout for");
+  if (!seat) throw new Error("cross-shop fixture: no unpaid seat left in shop A");
+  return seat;
+}
+
+async function payForGearAlone(
+  db: AppDb,
+  a: Shop,
+  picked: Record<string, unknown>,
+  createdByPersonId: string,
+): Promise<string> {
+  const seat = await unpaidSeat(db, a, picked);
+  const invoice = { shopId: a.id, description: "Rental gear", currency: "usd" as const };
+  const [order] = await db
+    .insert(orders)
+    .values({
+      ...invoice,
+      bookingId: seat.id,
+      personId: seat.personId,
+      createdByPersonId,
+      status: "paid",
+      paidAt: nowDate(),
+      totalCents: FILLED_NUMBER,
+      amountPaidCents: FILLED_NUMBER,
+      stripeAccountId: "acct_swept_gear",
+      stripeCustomerId: "cus_swept_gear",
+      stripeInvoiceId: "in_swept_gear",
+    })
+    .returning({ id: orders.id });
+  if (!order) throw new Error("cross-shop fixture: no gear invoice in shop A");
+  await db.insert(orderLineItems).values({
+    shopId: a.id,
+    orderId: order.id,
+    kind: "rental",
+    description: "Rental gear",
+    quantity: 1,
+    unitAmountCents: FILLED_NUMBER,
+  });
+  await setBookingPayment(db, {
+    shopId: a.id,
+    bookingId: seat.id,
+    status: "deposit_paid",
+    amountCents: FILLED_NUMBER,
+    currency: "usd",
+    provider: "stripe",
+    providerRef: "in_swept_gear",
+    operation: "order_settled",
+  });
+  return seat.id;
+}
+
+async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const seat = await unpaidSeat(db, a, picked);
   const sessionId = "cs_swept_emptied";
   await setBookingPayment(db, {
     shopId: a.id,
@@ -682,11 +771,53 @@ async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<st
     })
     .returning({ id: paymentOperationIntents.id });
   if (!parked) throw new Error("cross-shop fixture: no parked refund in shop A");
+  await db
+    .update(bookings)
+    .set({ pendingCheckoutIntentId: parked.id })
+    .where(eq(bookings.id, seat.id));
   return {
     emptiedBookingId: seat.id,
+    emptiedTripId: seat.tripId,
     emptiedCheckoutId: checkoutId,
     parkedRefundId: parked.id,
   };
+}
+
+async function reopenSeatHandedBack(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const { id: handedBackBookingId } = await unpaidSeat(db, a, picked);
+  const seat = { shopId: a.id, bookingId: handedBackBookingId, currency: "usd" as const };
+  const sessionId = "cs_swept_handed_back";
+  await setBookingPayment(db, {
+    ...seat,
+    status: "paid",
+    amountCents: FILLED_NUMBER,
+    provider: "stripe",
+    providerRef: sessionId,
+  });
+  await setSeatSource(db, {
+    ...seat,
+    status: "refunded",
+    amountCents: 0,
+    source: { from: "decision" },
+  });
+  await db
+    .update(bookings)
+    .set({ seatReopenedAt: nowDate() })
+    .where(eq(bookings.id, handedBackBookingId));
+  const handedBackCheckoutId = await first(
+    db,
+    sql`select id::text as v from booking_checkouts where stripe_session_id = ${sessionId}`,
+  );
+  if (!handedBackCheckoutId) throw new Error("cross-shop fixture: no checkout handed back");
+  await db.insert(paymentOperationIntents).values({
+    shopId: a.id,
+    checkoutId: handedBackCheckoutId,
+    kind: "refund",
+    amountCents: FILLED_NUMBER,
+    errorMessage: REFUND_FAILURE_ATTRIBUTION,
+    stripeObjectId: "re_swept_came_back",
+  });
+  return { handedBackBookingId, handedBackCheckoutId };
 }
 
 async function crewCourseInstructorsOnFunDives(db: AppDb, a: Shop, assignerId: string) {
@@ -858,6 +989,8 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "title",
   "name",
   "fullName",
+  "namePattern",
+  "replacement",
   "label",
   "actor",
   "change",

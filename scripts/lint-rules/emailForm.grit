@@ -1,0 +1,7 @@
+// @rule db
+language js
+
+JsCallExpression() as $call where {
+  $call <: r"(?s).*[eE]mail.*\.to(?:Locale)?LowerCase\(\)",
+  register_diagnostic(span=$call, message="emailForm: an email address is put in its one stored form by toEmail or toEmailOrNull (@/lib/people/email), which trims and lower-cases it. The database refuses any other form.", severity="error")
+}

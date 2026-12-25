@@ -22,7 +22,7 @@ import { DIVER_LOCALES, type DiverLocale } from "./settings";
  * exists to avoid. `ErrorBoundaryIntlProvider` takes this as a prop for that
  * reason and never imports it.
  */
-type ErrorBoundaryMessages = (typeof DIVER_MESSAGES)["en-US"]["errorBoundary"];
+export type ErrorBoundaryMessages = (typeof DIVER_MESSAGES)["en-US"]["errorBoundary"];
 
 export type ErrorBoundaryMessagesByLocale = Record<DiverLocale, ErrorBoundaryMessages>;
 

@@ -1,8 +1,8 @@
 import { and, eq, getViewSelectedFields, isNull } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getBookingReadiness } from "@/db/boarding/readiness";
+import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-recount";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";

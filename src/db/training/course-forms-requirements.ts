@@ -9,6 +9,7 @@ import {
   shops,
   trips,
 } from "@/db/schema";
+import { firstRow } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -60,7 +61,6 @@ export async function listCourseFormAgeBounds(
         eq(courseFormRequirements.shopId, shopId),
         eq(courseFormRequirements.courseId, courseId),
         isNull(courseFormRequirements.deletedAt),
-        isNotNull(courseFormRequirements.maxAgeYears),
       ),
     );
   return new Map(
@@ -287,11 +287,13 @@ export async function attachStandardCourseForms(
   for (const title of titles) {
     let formId = formByTitle.get(titleKey(title));
     if (!formId) {
-      const [form] = await db
-        .insert(courseForms)
-        .values({ shopId: input.shopId, createdAt: new Date(stamp++) })
-        .returning({ id: courseForms.id });
-      if (!form) throw new Error("attachStandardCourseForms: insert returned no row");
+      const form = firstRow(
+        await db
+          .insert(courseForms)
+          .values({ shopId: input.shopId, createdAt: new Date(stamp++) })
+          .returning({ id: courseForms.id }),
+        "the standard course form just added",
+      );
       await db.insert(courseFormVersions).values({
         shopId: input.shopId,
         formId: form.id,
@@ -425,16 +427,16 @@ export async function requiredCourseFormsForTrips(
     )
     .orderBy(asc(courseFormRequirements.position), desc(courseFormVersions.version));
   // Every version of each (trip, form), newest first.
-  const versionsByKey = new Map<string, typeof rows>();
+  type VersionRow = (typeof rows)[number];
+  const versionsByKey = new Map<string, [VersionRow, ...VersionRow[]]>();
   for (const row of rows) {
     const key = `${row.tripId}:${row.formId}`;
-    const list = versionsByKey.get(key) ?? [];
-    list.push(row);
-    versionsByKey.set(key, list);
+    const versions = versionsByKey.get(key);
+    if (versions) versions.push(row);
+    else versionsByKey.set(key, [row]);
   }
   for (const versions of versionsByKey.values()) {
     const [current] = versions;
-    if (!current) continue;
     const started = current.startsAt <= now;
     let asked = courseFormAwaitingText(current.body) ? null : current;
     const alsoAccepted: string[] = [];

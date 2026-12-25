@@ -15,7 +15,7 @@ import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
-import { manifestRollCallReads } from "./roll-call-manifest-reads";
+import { manifestRollCallReads } from "./roll-call-causal-store";
 
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 const MINUTE = 60_000;

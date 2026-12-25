@@ -130,6 +130,7 @@ function globalTemplateMatch(filter: DiveSiteListFilter) {
 }
 
 /** Every current published template with coordinates, projected to map fields. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listGlobalDiveSiteMapRows(
   db: AppDb,
   filter: Omit<DiveSiteListFilter, "area"> = {},
@@ -156,6 +157,7 @@ export async function listGlobalDiveSiteMapRows(
 }
 
 /** Published templates the catalog can render: the list's current-version join, so the door's count matches (ADR 20260803-one-pagination-model). */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function countGlobalDiveSiteTemplates(db: AppDb): Promise<number> {
   const [counted] = await db
     .select({ total: count() })
@@ -205,6 +207,7 @@ function templateInUnit(
 }
 
 /** Current published version for the given templates; empty ids short-circuit. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function currentGlobalDiveSiteVersions(
   db: AppDb,
   templateIds: string[],

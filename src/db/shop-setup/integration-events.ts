@@ -124,7 +124,7 @@ async function loadOrderIntegrationPayload(
     // An order tied to a seat names that seat's departure; one that is not
     // tied to a seat has no departure to ask about.
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    // diveday:allow-rehearsal: read only to refuse; a rehearsal's order never
+    // Read only to refuse; a rehearsal's order never
     // reaches an integration (ADR 20261012-rehearsal-departures). Orders on a
     // rehearsal seat are refused at creation as well, so this is the second wall.
     .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
@@ -285,7 +285,7 @@ async function loadCheckoutIntegrationPayload(
       isRehearsal: tripsWithDeleted.isRehearsal,
     })
     .from(fareCheckouts)
-    // diveday:allow-rehearsal: read only to refuse; a rehearsal's checkout never reaches an integration.
+    // Read only to refuse; a rehearsal's checkout never reaches an integration.
     .innerJoin(
       includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
@@ -438,7 +438,7 @@ export async function enqueueTipIntegrationEvent(
         eq(bookings.shopId, input.shopId),
       ),
     )
-    // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
+    // Read only to refuse; a rehearsal's tip never reaches an integration.
     .innerJoin(
       includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
@@ -518,6 +518,7 @@ export async function orderHasIntegrationEvent(
  * Named payers retain their foreign key, and people are not hard-deleted outside
  * a shop purge. Walk-in events carry explicit null and need no identity lookup.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function hydrateIntegrationEventPayload(
   db: DbExecutor,
   event: IntegrationEvent,
@@ -572,6 +573,7 @@ function deliveryIsEligible(at: Date) {
  */
 export type DueDeliveryOrder = "oldest-first" | "newest-first";
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function listDueIntegrationDeliveries(
   db: DbExecutor,
   limit = 25,
@@ -617,6 +619,7 @@ export async function listDueIntegrationDeliveries(
 }
 
 /** Claim is a conditional update: two cron workers can select the same row, but only one wins. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function claimIntegrationDelivery(db: DbExecutor, deliveryId: string) {
   const now = nowDate();
   const [row] = await db
@@ -632,6 +635,7 @@ export async function claimIntegrationDelivery(db: DbExecutor, deliveryId: strin
   return row ?? null;
 }
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function markIntegrationDeliveryDelivered(
   db: DbExecutor,
   deliveryId: string,
@@ -643,6 +647,7 @@ export async function markIntegrationDeliveryDelivered(
     .where(eq(integrationDeliveries.id, deliveryId));
 }
 
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function markIntegrationDeliveryFailed(
   db: DbExecutor,
   input: { deliveryId: string; attemptCount: number; errorCode: string; retryable: boolean },

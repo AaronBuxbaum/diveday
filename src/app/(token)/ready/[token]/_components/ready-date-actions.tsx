@@ -15,7 +15,7 @@ function openThread(data: ReadyPageData | null): ReadyThreadData | null {
 
 /** Shared authorized reads stay request-local and issue the party invitations once. */
 export function readReadyActions(db: AppDb, bookingId: string, capabilityShopId: string) {
-  const dataPromise = getReadyPageData(db, bookingId);
+  const dataPromise = getReadyPageData(db, { shopId: capabilityShopId, bookingId });
   const partyClaimsPromise = dataPromise.then((data) =>
     openThread(data)
       ? issuePartySeatClaims(db, { shopId: capabilityShopId, leadBookingId: bookingId })

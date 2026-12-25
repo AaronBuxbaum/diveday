@@ -4,6 +4,7 @@ import {
   type Diver,
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { offlineDiverFactLines, offlineDiverRowFacts } from "./diver-row-facts";
 import { offlineTripView } from "./trip-view";
 
@@ -21,7 +22,7 @@ function firstRow(change: Partial<Diver>) {
   return { seat, facts, lines: offlineDiverFactLines(seat, facts, { t, locale }) };
 }
 
-const { t } = controls();
+const { t, locale } = controls();
 
 describe("offlineDiverRowFacts, who the body is", () => {
   it.each([
@@ -86,6 +87,24 @@ describe("offlineDiverFactLines, the paper's gear line", () => {
   it("prints nothing for a seat whose identity is withheld", () => {
     const { lines } = firstRow({ nitroxRequested: true, identityWithheld: true });
     expect(lines).toEqual({ gear: [], medical: [], other: [] });
+  });
+
+  it("restates an earlier medical refusal and a referral nobody closed", () => {
+    const { medical } = firstRow({
+      medicalWarnings: { refusedOn: "2026-05-02", referredOn: "2026-06-03" },
+    }).lines;
+    expect(medical).toEqual([
+      t("manifest.medicalEarlierRefusal", { date: formatCalendarDate("2026-05-02", locale) }),
+      t("manifest.medicalReferralUnresolved", { date: formatCalendarDate("2026-06-03", locale) }),
+    ]);
+  });
+
+  it("restates the training dive", () => {
+    const { facts, lines } = firstRow({
+      trainingDive: { courseTitle: "Open Water", instructorAboard: true },
+    });
+    expect(facts.training.fact).toContain("Open Water");
+    expect(lines.other).toEqual([facts.training.fact]);
   });
 
   it("restates a dietary note", () => {

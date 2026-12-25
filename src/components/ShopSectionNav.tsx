@@ -225,16 +225,14 @@ const tabClass =
 export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   const hydratedKey = useHydratedKey();
   const pathname = usePathname() ?? "";
-  const tabScrollRef = useRef<HTMLDivElement>(null);
+  const [rail, setRail] = useState<HTMLDivElement | null>(null);
   const scrollCueRef = useRef<HTMLSpanElement>(null);
   const [scrollCue, setScrollCue] = useState<"none" | "left" | "right" | "both">("none");
   const current = currentStaffSection(pathname, root, gates);
   const tabs = items.filter((item) => isOneOf(STAFF_PHONE_TABS, item.section));
   const rest = items.filter((item) => !isOneOf(STAFF_PHONE_TABS, item.section));
   const moreActive = rest.some((item) => item.section === current);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hydration replaces the keyed rail.
   useLayoutEffect(() => {
-    const rail = tabScrollRef.current;
     if (!rail) return;
 
     const update = () => {
@@ -301,7 +299,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
       fontObserver?.disconnect();
       document.fonts?.removeEventListener("loadingdone", scheduleUpdate);
     };
-  }, [hydratedKey]);
+  }, [rail]);
   return (
     <nav
       aria-label={copy.navAriaLabel}
@@ -315,7 +313,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
       <div className="mx-auto flex h-(--tabbar-h) w-full max-w-xl items-stretch">
         <div
           key={hydratedKey}
-          ref={tabScrollRef}
+          ref={setRail}
           data-staff-tab-scroll=""
           className="min-w-0 overflow-x-auto overscroll-x-contain"
           style={{ flex: `${tabs.length} 1 0%` }}

@@ -345,7 +345,7 @@ describe("feed housekeeping", () => {
     const context = await verifyCalendarFeed(db, { token: issued.token });
     if (!context) throw new Error("verify failed");
     const fetchedAt = new Date("2026-08-01T09:00:00.000Z");
-    await touchCalendarFeed(db, { feedId: context.feedId, now: fetchedAt });
+    await touchCalendarFeed(db, { shopId: shop.id, feedId: context.feedId, now: fetchedAt });
 
     const [after] = await listCalendarFeeds(db, { shopId: shop.id, personId });
     expect(after.lastAccessedAt?.toISOString()).toBe(fetchedAt.toISOString());

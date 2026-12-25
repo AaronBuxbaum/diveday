@@ -3,6 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { shopContactEmailConfirmationTokens, shops } from "@/db/schema/index";
 import { CONTACT_EMAIL_CONFIRMATION_TTL_MS } from "@/features/people/contact-email-confirmation";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -29,7 +30,7 @@ export async function issueShopContactEmailConfirmation(
     .insert(shopContactEmailConfirmationTokens)
     .values({
       shopId: input.shopId,
-      email: input.email.trim().toLowerCase(),
+      email: toEmail(input.email),
       tokenHash: hashBearerToken(token),
       expiresAt,
     })
@@ -50,7 +51,7 @@ function liveToken(token: string, now: Date) {
 /** The shop still names the address this token was minted for. */
 function shopStillNamesAddress() {
   return exists(
-    sql`(select 1 from ${shops} where ${shops.id} = ${shopContactEmailConfirmationTokens.shopId} and lower(${shops.contactEmail}) = ${shopContactEmailConfirmationTokens.email})`,
+    sql`(select 1 from ${shops} where ${shops.id} = ${shopContactEmailConfirmationTokens.shopId} and ${shops.contactEmail} = ${shopContactEmailConfirmationTokens.email})`,
   );
 }
 
@@ -151,9 +152,7 @@ export async function consumeShopContactEmailConfirmation(
       const [stamped] = await tx
         .update(shops)
         .set({ contactEmailConfirmedAt: now })
-        .where(
-          and(eq(shops.id, claimed.shopId), sql`lower(${shops.contactEmail}) = ${claimed.email}`),
-        )
+        .where(and(eq(shops.id, claimed.shopId), eq(shops.contactEmail, claimed.email)))
         .returning({ id: shops.id });
       if (!stamped) throw ADDRESS_CHANGED_UNDER_CLAIM;
       return { shopId: claimed.shopId };

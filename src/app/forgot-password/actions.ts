@@ -12,9 +12,10 @@ import { go } from "@/features/platform/token-action";
 import { toDiverLocale } from "@/i18n/settings";
 import { resetPasswordLinkPath } from "@/lib/accounts/account-tokens";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
-const requestSchema = z.object({ email: z.string().trim().email().max(150).toLowerCase() });
+const requestSchema = z.object({ email: z.string().trim().email().max(150).transform(toEmail) });
 
 const sent = () => go("/forgot-password?sent=1");
 

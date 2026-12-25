@@ -30,6 +30,7 @@ export async function queryAll<T extends readonly unknown[] | []>(
   db: DbExecutor,
   queries: { [K in keyof T]: () => Promise<T[K]> },
 ): Promise<T>;
+// no-shop-ok: machinery that holds no shop's data
 export async function queryAll(
   db: DbExecutor,
   queries: readonly (() => Promise<unknown>)[],
@@ -57,6 +58,7 @@ export function freshEachTurn<T>(read: T): T {
 }
 
 /** Bound independent pool reads without queuing concurrent work on a pinned transaction. */
+// no-shop-ok: machinery that holds no shop's data
 export async function queryBatches<T>(
   db: DbExecutor,
   queries: readonly (() => Promise<T>)[],
@@ -78,6 +80,7 @@ export async function queryBatches<T>(
  * production, `PgliteTransaction` in tests) extend drizzle's `PgAsyncTransaction`,
  * so the one check covers both.
  */
+// no-shop-ok: machinery that holds no shop's data
 export function isTransactionExecutor(db: DbExecutor): boolean {
   return db instanceof PgAsyncTransaction;
 }

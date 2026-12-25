@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
+import { unshownOrder } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamEvents,
@@ -65,8 +66,7 @@ export async function listTripBuddyTeams(
     .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
     .innerJoin(recordedBy, eq(recordedBy.id, buddyTeamMembers.pairedByPersonId))
     .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
-    // biome-ignore lint/plugin/timeLastOrder: with no formed event, a team's first row seen is its earliest; members and teams are ordered on names after grouping
-    .orderBy(asc(buddyTeamMembers.createdAt));
+    .orderBy(...unshownOrder(asc(buddyTeamMembers.createdAt), asc(buddyTeamMembers.id)));
   // One query per trip; the `formed` event carries the same instant stamped on the member rows.
   const formations = await db
     .select({

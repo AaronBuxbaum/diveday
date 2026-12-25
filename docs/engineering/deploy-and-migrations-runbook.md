@@ -296,6 +296,10 @@ identifier, so the first CSV import after a rollback 500s for the owner.
 nulls now exist.** If it does, the code rollback alone is not the safe path — you are in the
 forward-migration or restore path below.
 
+**Before Instant Rollback past `20261224151830_offline-generation-follows-the-row`, know that the crew may be asked to recount.** Its triggers draw a new offline number on every seat status change, and only the newer code keeps the number when a no-show is taken back from the dock. After a rollback (or during the deploy) the phone says the mark applied while the manifest says to recount, and a diver marked not back aboard reads that way too. Nobody is counted aboard who was not seen; mark that diver again on the live manifest.
+
+**Before Instant Rollback past `20261224192821_shop-and-payer-email-one-stored-form`, know that a capital in an email address becomes an error.** The database holds each stored address to lower case, and only the newer code folds what a person types: on the older release, saving a shore contact or opening a payment page with a capital fails.
+
 **Today there is a cheaper answer, and it has an expiry date.** DiveDay is pre-pilot with no real
 users, so a database that has gone wrong can simply be reset and re-seeded rather than reconciled
 (**H-20260814-production-database-disposable**). That makes this whole class of hazard a nuisance instead of an incident. It stops being

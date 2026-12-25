@@ -129,6 +129,7 @@ export function openRegistrationPin(
 }
 
 /** The shop holding a phone number id, with its recorded WABA, or null. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function whatsAppAccountForPhoneNumber(
   db: DbExecutor,
   phoneNumberId: string,
@@ -145,6 +146,7 @@ export async function whatsAppAccountForPhoneNumber(
  * The tenant for every inbound WhatsApp event (H-20260916-may-dive-chain-share). Only the number decides, with no
  * WABA fallback, and a WABA the event names must match the row's. Null means drop.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function shopIdForWhatsAppEvent(
   db: DbExecutor,
   event: { phoneNumberId: string | null; wabaId: string | null },
@@ -352,6 +354,7 @@ export function whatsAppTextSenderForAccount(
 }
 
 /** Senders keyed by shop id for the crons' single pass; a shop with no usable row is absent. */
+// no-shop-ok: it is handed the shops themselves, and returns each sender under its own shop
 export async function whatsAppProvidersForShops(
   db: DbExecutor,
   shopIds: readonly string[],

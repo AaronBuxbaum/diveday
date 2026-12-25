@@ -1,0 +1,10 @@
+// @rule db
+language js
+
+`$_.set($values)` where {
+  $values <: contains or {
+    `offlineAssignmentGeneration: $_` as $key,
+    `offlineMeetingGeneration: $_` as $key
+  },
+  register_diagnostic(span=$key, message="offlineGeneration: the database draws a seat's and a meeting's offline number, by trigger, when the row changes who holds the seat or when, where and whether the boat sails. A number set by hand lets a saved roll call mark apply to the wrong person, or sends a good one to review. The two exceptions are functions in @/db/boarding/offline-generation.", severity="error")
+}

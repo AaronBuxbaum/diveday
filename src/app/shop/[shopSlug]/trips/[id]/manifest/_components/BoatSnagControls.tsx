@@ -5,6 +5,7 @@ import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, textareaClassFor } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { SnagResult } from "../actions";
 import { useCountedAction } from "./use-counted-action";
@@ -26,33 +27,6 @@ export type SnagViewItem = {
   printLine: string;
 };
 
-export type SnagCopy = {
-  // copy-type-ok: there when the rule was set
-  snagsHeading: string;
-  // copy-type-ok: there when the rule was set
-  snagFixed: string;
-  // copy-type-ok: there when the rule was set
-  snagStillThere: string;
-  // copy-type-ok: there when the rule was set
-  snagSaving: string;
-  // copy-type-ok: there when the rule was set
-  noteProblem: string;
-  /** "Which item?", the picker over the list's lines. */
-  // copy-type-ok: there when the rule was set
-  noteItemLabel: string;
-  /** "Pick an item", the picker's empty first choice: nothing is preselected. */
-  // copy-type-ok: there when the rule was set
-  noteItemPlaceholder: string;
-  // copy-type-ok: there when the rule was set
-  noteLabel: string;
-  // copy-type-ok: there when the rule was set
-  noteSave: string;
-  // copy-type-ok: there when the rule was set
-  noteRefused: string;
-  // copy-type-ok: there when the rule was set
-  errorRefusal: string;
-};
-
 /**
  * **Fixed** and, for a snag another crew handed on, **Still there**: one form,
  * the answer is the button pressed. A refusal says "try again" beside it.
@@ -60,15 +34,14 @@ export type SnagCopy = {
 export function SnagAnswer({
   snagId,
   action,
-  copy,
   offerStillThere,
 }: {
   snagId: string;
   action: SnagAction;
-  copy: SnagCopy;
   offerStillThere: boolean;
 }) {
   const { result, formAction, isPending, attempts } = useCountedAction(action, null);
+  const t = useStaffTranslations();
   return (
     <form action={formAction} className="mt-2 flex flex-wrap items-center gap-2">
       <input type="hidden" name="snagId" value={snagId} />
@@ -80,7 +53,7 @@ export function SnagAnswer({
         aria-busy={isPending}
         className={buttonClass({ variant: "secondary", size: "sm" })}
       >
-        {isPending ? copy.snagSaving : copy.snagFixed}
+        {isPending ? t("words.busy.saving") : t("trips.preDepartureCheck.snagFixed")}
       </button>
       {offerStillThere ? (
         <button
@@ -90,10 +63,12 @@ export function SnagAnswer({
           disabled={isPending}
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
-          {copy.snagStillThere}
+          {t("trips.preDepartureCheck.snagStillThere")}
         </button>
       ) : null}
-      {result && !result.ok ? <ErrorToast key={attempts} message={copy.errorRefusal} /> : null}
+      {result && !result.ok ? (
+        <ErrorToast key={attempts} message={t("trips.preDepartureCheck.errorRefusal")} />
+      ) : null}
     </form>
   );
 }
@@ -106,14 +81,13 @@ export function SnagAnswer({
 export function SnagNoteForm({
   items,
   action,
-  copy,
 }: {
   /** The list's lines, in their order: the note is written against one. */
   items: readonly { id: string; label: string }[];
   action: SnagAction;
-  copy: SnagCopy;
 }) {
   const { result, formAction, isPending, attempts } = useCountedAction(action, null);
+  const t = useStaffTranslations();
   const fieldId = useId();
   const itemFieldId = `${fieldId}-item`;
   const errorId = `${fieldId}-error`;
@@ -122,7 +96,7 @@ export function SnagNoteForm({
     <details className="group/snag px-4 py-3">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
         <SummaryCaret className="group-open/snag:rotate-90" />
-        {copy.noteProblem}
+        {t("trips.preDepartureCheck.noteProblem")}
       </summary>
       <form
         key={result?.ok ? "saved" : "draft"}
@@ -130,7 +104,7 @@ export function SnagNoteForm({
         className="mt-1 flex flex-col gap-2"
       >
         <label htmlFor={itemFieldId} className="text-sm font-medium">
-          {copy.noteItemLabel}
+          {t("trips.preDepartureCheck.noteItemLabel")}
         </label>
         <select
           id={itemFieldId}
@@ -144,7 +118,7 @@ export function SnagNoteForm({
           className={controlClass}
         >
           <option value="" disabled>
-            {copy.noteItemPlaceholder}
+            {t("trips.preDepartureCheck.noteItemPlaceholder")}
           </option>
           {items.map((item) => (
             <option key={item.id} value={item.id}>
@@ -153,7 +127,7 @@ export function SnagNoteForm({
           ))}
         </select>
         <label htmlFor={fieldId} className="text-sm font-medium">
-          {copy.noteLabel}
+          {t("trips.preDepartureCheck.noteLabel")}
         </label>
         <textarea
           id={fieldId}
@@ -168,7 +142,11 @@ export function SnagNoteForm({
         {refused ? (
           <ErrorToast
             key={attempts}
-            message={result.reason === "note_invalid" ? copy.noteRefused : copy.errorRefusal}
+            message={
+              result.reason === "note_invalid"
+                ? t("trips.preDepartureCheck.noteRefused")
+                : t("trips.preDepartureCheck.errorRefusal")
+            }
           />
         ) : null}
         <div>
@@ -178,7 +156,7 @@ export function SnagNoteForm({
             aria-busy={isPending}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {isPending ? copy.snagSaving : copy.noteSave}
+            {isPending ? t("words.busy.saving") : t("trips.preDepartureCheck.noteSave")}
           </button>
         </div>
       </form>

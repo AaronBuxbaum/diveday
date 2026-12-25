@@ -5,6 +5,8 @@ import type { fileScopedShopContext } from "@/test/db";
 import { callComponent } from "@/test/element-of";
 import type { Props } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { DeckDetails } from "./_components/DeckDetails";
+import { DeckStatus } from "./_components/DeckStatus";
 import { TripManifestPageBody } from "./page-body";
 
 export type Context = ReturnType<typeof fileScopedShopContext>;
@@ -27,11 +29,12 @@ export async function manifestPage(
   searchParams: Record<string, string> = {},
 ) {
   const surface = await ownerSurface(ctx);
-  return TripManifestPageBody({
+  const page = await TripManifestPageBody({
     surface,
     params: { shopSlug: surface.shop.slug, id: tripId },
     searchParams,
   });
+  return expand(page, new Set([DeckStatus, DeckDetails]));
 }
 
 export function expand(node: unknown, through: ReadonlySet<unknown>): unknown {

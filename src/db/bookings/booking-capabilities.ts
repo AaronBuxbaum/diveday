@@ -709,6 +709,7 @@ export type BookingCapabilityContext = {
 };
 
 /** Bearer token to booking context, or null for every failure alike: no response may become an existence oracle. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyBookingCapability(
   db: DbExecutor,
   input: { token: string; purpose: CapabilityPurpose; now?: Date },
@@ -739,6 +740,7 @@ export async function verifyBookingCapability(
  * A live readiness link whose departure was called off, for a move ask only (`recordMoveAsk`). A separate door,
  * not a flag on `verifyBookingCapability`: every other check is as strict, and the departure must be cancelled.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyStrandedBookingCapability(
   db: DbExecutor,
   input: { token: string; now?: Date },

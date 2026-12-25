@@ -17,7 +17,7 @@ manifest and roll call, offline copies of it, and the reasons someone cannot boa
   device's encrypted store: storage, queue, review, the service worker's shell),
   `offline-manifest/` (the offline viewer), `manifest-deck/` (the one Deck: rows, undo, exceptions and
   conflicts for the live manifest and the viewer, the live page's record-on-this-phone-then-send in
-  `manifest-deck/live-record.ts`, and the save-to-phone panel), `offline-auto-save.tsx` (the shop layout's background
+  `manifest-deck/live-record.ts`), `on-this-phone/` (the save-to-phone card), `offline-auto-save.tsx` (the shop layout's background
   save) and `on-this-phone-chip.tsx`. Each is its own door because a server page that imports a door
   ships every client screen behind it.
 - The medical alert reveal: `medical-alert-reveal.tsx` (the live words, or the saved copy's offline).
@@ -39,6 +39,7 @@ seating a diver (`bookings`), and the day's queue (`src/features/day/today/`).
 - An offline copy is encrypted, freshness-labelled, expiring and never an editable roster; every
   seat tap writes an event and an idempotent repeat writes nothing; sync replays by
   `client_event_id` and rechecks live readiness. Roll-call statements merge by tap-observed
-  evidence and actual conflicts need explicit crew reconciliation; clocks never establish
-  observation.
+  evidence, compatible updates merge automatically, and actual conflicts need explicit crew
+  reconciliation (ADR 20261112-roll-call-observes-evidence); clocks never establish observation. A
+  copy kept past retention only for an unsynced event is labelled expired.
 - Safety-critical: changes here get failure-path tests and a `dive-domain-expert` review.

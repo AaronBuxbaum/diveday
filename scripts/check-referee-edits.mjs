@@ -191,7 +191,10 @@ const SCRIPT_TEST = /^scripts\/.*\.test\.mjs$/;
 const TAGGABLE = /\.(?:[cm]?[jt]sx?|yml)$/;
 const DEAD_COPY_LIST = /\bUNREACHED_OK = \[([^\]]*)\]/;
 
-/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags and the dead copy keys it lists. */
+const NO_SHOP_FUNCTION =
+  /no-shop-ok:(?:(?!no-shop-ok:)[\s\S])*?\bexport (?:async )?(?:function\*?|const) (\w+)/g;
+
+/** What a file excuses from a fixed limit, one name each: its `<tag>-ok:` tags (a `no-shop-ok` with its function) and the dead copy keys it lists. */
 export function excuses(file, source) {
   if (!source || !TAGGABLE.test(file)) return [];
   const names = new Set([...source.matchAll(TAG_NAME)].map((match) => match[1]));
@@ -200,7 +203,10 @@ export function excuses(file, source) {
   const hash = file.endsWith(".yml");
   const listed = DEAD_COPY_LIST.exec(source)?.[1].match(/"[^"]+"/g) ?? [];
   return [
-    ...held.flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...held
+      .filter((name) => name !== "no-shop")
+      .flatMap((name) => exceptionTags(source, name, { hash }).map(() => name)),
+    ...[...source.matchAll(NO_SHOP_FUNCTION)].map((match) => `no-shop ${match[1]}`),
     ...listed,
   ];
 }
@@ -500,7 +506,7 @@ export function refereeReport({
           ? change.added + change.removed > 0
           : change.removed > 0
     ) {
-      // The sweep's skip list loosens when an entry is added, the drill policy when anything in it
+      // The sweep's hand calls loosen when one is added, the drill policy when anything in it
       // moves (a block can become a warn in one word); every other rule file when a line goes.
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "edited" });
@@ -561,7 +567,7 @@ export function refereeReport({
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice|no-shop)-ok:|i18n-exempt|including(?:Removed|Deleted|Rehearsals)\(/.test(
             line,
           ),
         )

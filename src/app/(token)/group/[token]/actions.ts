@@ -1,5 +1,4 @@
 "use server";
-
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
@@ -11,6 +10,8 @@ import {
   sendListToBoat,
 } from "@/features/groups/group-list";
 import { defineTokenAction, go, linkDoor } from "@/features/platform/token-action";
+import { toEmail } from "@/lib/people/email";
+import { emailSchema } from "@/lib/people/person-fields";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 
 /** The leader's page's five acts. */
@@ -52,17 +53,14 @@ export const nudgeAction = defineTokenAction({
 export const sendToBoatAction = defineTokenAction({
   door: linkDoor,
   run: async (token, _input, { form }) => {
-    const email = z
-      .email()
-      .max(320)
-      .safeParse(String(form.get("boatEmail") ?? "").trim());
+    const email = emailSchema.safeParse(String(form.get("boatEmail") ?? "").trim());
     if (!email.success) return page(token, "boat-email");
     const allowed = await checkRateLimit(
       rateLimitKey("group-list-boat", token),
       RATE_LIMITS.groupListBoatSendByList,
     );
     if (!allowed.allowed) return page(token, "rate-limited");
-    const result = await sendListToBoat(await getDb(), token, email.data);
+    const result = await sendListToBoat(await getDb(), token, toEmail(email.data));
     if (result) after(result.send);
     return page(token, result ? "sent" : undefined);
   },

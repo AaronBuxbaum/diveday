@@ -11,6 +11,7 @@ import {
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
   offlineManifestExpiresAt,
+  offlineRollCallReference,
   pendingOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
 import {
@@ -124,14 +125,13 @@ export const OFFLINE_ERASED_NAME = "[anonymized]";
  * Subjects a fresh snapshot shows under the erased name. A subject simply missing may have moved, so it
  * clears only a note the server already applied.
  */
-function erasedSubjectNote(payload: OfflineManifestPayload, tripId: string) {
-  const manifest = payload.manifests.find((entry) => entry.trip.id === tripId);
-  const named = new Map<string, string>();
-  for (const diver of manifest?.divers ?? []) named.set(diver.bookingId, diver.fullName);
-  for (const crew of manifest?.crew ?? []) if (crew.id) named.set(crew.id, crew.fullName);
+function erasedSubjectNote({ manifests: [manifest] }: OfflineManifestPayload) {
+  const named = new Map<string, string>([
+    ...manifest.divers.map((diver) => [diver.bookingId, diver.fullName] as const),
+    ...manifest.crew.map((crew) => [crew.id, crew.fullName] as const),
+  ]);
   return (event: OfflineRollCallEvent) => {
-    const subject = event.bookingId ?? event.crewPersonId;
-    const name = subject ? named.get(subject) : undefined;
+    const name = named.get(offlineRollCallReference(event));
     if (name === OFFLINE_ERASED_NAME) return true;
     return name === undefined && event.syncStatus === "applied";
   };
@@ -146,9 +146,10 @@ type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "
 };
 
 function savedCopyIn(plaintext: ArrayBuffer): unknown {
-  const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
-  // mutation-ok: spreading null or a scalar still gives no snapshot, so the copy is refused either way
-  return isRecord(saved) ? { checklistEvents: [], arrivalEvents: [], ...saved } : saved;
+  return Object.assign(
+    { checklistEvents: [], arrivalEvents: [] },
+    JSON.parse(new TextDecoder().decode(plaintext)),
+  );
 }
 
 const COPY_QUEUES = ["events", "checklistEvents", "arrivalEvents"] as const;
@@ -171,7 +172,6 @@ function isSavedEnvelope(value: unknown): value is OfflineManifestEnvelope {
 function carriedQueues(
   queues: CopyQueues | null,
   payload: OfflineManifestPayload,
-  tripId: string,
 ): Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> {
   if (!queues) return { events: [], checklistEvents: [], arrivalEvents: [] };
   const refresh = refreshForSnapshot(queues.snapshot.erasureEpochToken, payload.erasureEpochToken);
@@ -181,11 +181,7 @@ function carriedQueues(
       refresh === "unverified"
         ? clearSavedNotes(queues.events, "discarded_unverified_snapshot")
         : refresh === "erasure"
-          ? clearSavedNotes(
-              queues.events,
-              "discarded_erasure_cutoff",
-              erasedSubjectNote(payload, tripId),
-            )
+          ? clearSavedNotes(queues.events, "discarded_erasure_cutoff", erasedSubjectNote(payload))
           : queues.events,
     checklistEvents:
       refresh === "unverified"
@@ -219,8 +215,7 @@ export async function persistEnvelope(
   tenantRound?: number,
   changeReason: OfflineManifestChangeReason = "unknown",
 ): Promise<boolean> {
-  const tripId = envelope.snapshot.manifests[0]?.trip.id;
-  if (!tripId) throw new Error("Manifest snapshot has no trip");
+  const tripId = envelope.snapshot.manifests[0].trip.id;
   const key = await blobs().encryptionKey();
   const iv = crypto.getRandomValues(new Uint8Array(12)).buffer;
   const ciphertext = await crypto.subtle.encrypt(
@@ -296,7 +291,9 @@ async function noteDiscardedRecord(
   envelope: { snapshot: Pick<OfflineManifestPayload, "shop" | "manifests"> },
   pendingEvents: number,
 ): Promise<void> {
-  const trip = envelope.snapshot.manifests[0]?.trip;
+  const {
+    manifests: [{ trip }],
+  } = envelope.snapshot;
   try {
     await withNoticeLock(async () => {
       const existing = await readNotices();
@@ -304,8 +301,8 @@ async function noteDiscardedRecord(
         ...existing,
         {
           noticeId: crypto.randomUUID(),
-          tripId: trip?.id ?? "",
-          tripTitle: trip?.title ?? "",
+          tripId: trip.id,
+          tripTitle: trip.title,
           shopName: envelope.snapshot.shop.name,
           shopSlug: envelope.snapshot.shop.slug,
           pendingEvents,
@@ -450,15 +447,12 @@ export async function listOfflineManifests(): Promise<OfflineManifestEnvelope[]>
   );
   const now = nowDate();
   const byStartsAt = (a: OfflineManifestEnvelope, b: OfflineManifestEnvelope) =>
-    (a.snapshot.manifests[0]?.trip.startsAt ?? "").localeCompare(
-      b.snapshot.manifests[0]?.trip.startsAt ?? "",
-    );
+    a.snapshot.manifests[0].trip.startsAt.localeCompare(b.snapshot.manifests[0].trip.startsAt);
   const saved = envelopes.filter(
     (envelope): envelope is OfflineManifestEnvelope => envelope !== null,
   );
   const isPast = (envelope: OfflineManifestEnvelope) => {
-    const endsAt = envelope.snapshot.manifests[0]?.trip.endsAt;
-    return !!endsAt && new Date(endsAt) < now;
+    return new Date(envelope.snapshot.manifests[0].trip.endsAt) < now;
   };
   return [
     ...saved.filter((envelope) => !isPast(envelope)).sort(byStartsAt),
@@ -486,24 +480,24 @@ export async function purgeOfflineManifestsExceptShop(
     tenantRound < 1
   )
     return [];
-  const isCurrent = options.isCurrent;
-  if (isCurrent && !isCurrent()) return [];
+  const { isCurrent = () => true } = options;
+  if (!isCurrent()) return [];
   const saved = await listOfflineManifests();
-  if (isCurrent && !isCurrent()) return [];
+  if (!isCurrent()) return [];
   const candidates = saved.filter((envelope) => envelope.snapshot.shop.slug !== currentShopSlug);
   const deletedTripIds = await Promise.all(
     candidates.map((envelope) => {
-      const tripId = envelope.snapshot.manifests[0]?.trip.id;
-      if (!tripId) return Promise.resolve(null);
+      const tripId = envelope.snapshot.manifests[0].trip.id;
       return withManifestLock(tripId, async () => {
         // A newer verification round may have started while this waited for the lock.
-        if (isCurrent && !isCurrent()) return null;
+        if (!isCurrent()) return null;
         const current = await loadOfflineManifest(tripId);
-        if (!current) return null;
-        if (current.snapshot.shop.slug === currentShopSlug) return null;
-        if (pendingOfflineEventCount(current) > 0) return null;
-        // The final guard stays adjacent to deletion, inside the same lock.
-        if (isCurrent && !isCurrent()) return null;
+        if (
+          !current ||
+          current.snapshot.shop.slug === currentShopSlug ||
+          pendingOfflineEventCount(current) !== 0
+        )
+          return null;
         const deleted = await deletePurgeCandidate(tripId, currentShopSlug, tenantRound, isCurrent);
         if (!deleted) return null;
         return tripId;
@@ -515,19 +509,18 @@ export async function purgeOfflineManifestsExceptShop(
 }
 
 /**
- * The blob store compares the verification round and safety metadata with the delete as one step.
+ * The blob store compares the round, whether it is still current, and safety metadata with the delete as one step.
  * Missing metadata is retained, never guessed safe.
  */
 async function deletePurgeCandidate(
   tripId: string,
   currentShopSlug: string,
   tenantRound: number,
-  isCurrent?: () => boolean,
+  isCurrent: () => boolean,
 ): Promise<boolean> {
-  if (isCurrent && !isCurrent()) return false;
   const deleted = await blobs().deleteRecord(tripId, {
     when: (record, latestRound) =>
-      (!isCurrent || isCurrent()) &&
+      isCurrent() &&
       latestRound === tenantRound &&
       typeof record?.shopSlug === "string" &&
       record.shopSlug.length > 0 &&
@@ -547,8 +540,7 @@ export async function saveOfflineManifest(
   } = {},
 ): Promise<OfflineManifestEnvelope> {
   const keepMedicalAlertWords = options.keepMedicalAlertWords ?? true;
-  const trip = payload.manifests[0]?.trip;
-  if (!trip || payload.manifests.length === 0) throw new Error("Manifest payload is empty");
+  const { trip } = payload.manifests[0];
   return withManifestLock(trip.id, async () => {
     // An unreadable copy never aborts the save; its queues carry over or go to the discard notice.
     const { existing, queues, lostPendingEvents } = await savedCopyForRefresh(trip.id);
@@ -600,7 +592,7 @@ export async function saveOfflineManifest(
         savedAt: savedAt.toISOString(),
         expiresAt: offlineManifestExpiresAt(savedAt, new Date(trip.endsAt)).toISOString(),
       },
-      ...carriedQueues(queues, payload, trip.id),
+      ...carriedQueues(queues, payload),
       ...(carriesWords && existing?.medicalAlertsSavedBy
         ? { medicalAlertsSavedBy: existing.medicalAlertsSavedBy }
         : {}),
@@ -652,38 +644,32 @@ export async function saveOfflineMedicalAlerts(
  * person's saved words to the next (H-20261023-medical-alert-for-the).
  */
 export async function wipeOfflineMedicalAlerts(
-  keepSavedBy?: string,
+  keepSavedBy?: string | null,
   tenantRound?: number,
 ): Promise<void> {
+  const holdsAnothersWords = ({ medicalAlertsSavedBy }: OfflineManifestEnvelope) =>
+    medicalAlertsSavedBy !== undefined && medicalAlertsSavedBy.personId !== keepSavedBy;
   const saved = await listOfflineManifests();
   await Promise.all(
-    saved
-      .filter(
-        (envelope) =>
-          envelope.medicalAlertsSavedBy &&
-          (!keepSavedBy || envelope.medicalAlertsSavedBy.personId !== keepSavedBy),
-      )
-      .map((envelope) => {
-        const tripId = envelope.snapshot.manifests[0]?.trip.id;
-        if (!tripId) return Promise.resolve();
-        return withManifestLock(tripId, async () => {
-          const current = await loadOfflineManifest(tripId).catch(() => null);
-          if (!current?.medicalAlertsSavedBy) return;
-          if (keepSavedBy && current.medicalAlertsSavedBy.personId === keepSavedBy) return;
-          const { medicalAlertsSavedBy: _wiped, ...rest } = current;
-          await persistEnvelope(
-            {
-              ...rest,
-              snapshot: {
-                ...current.snapshot,
-                manifests: withMedicalAlertWords(current.snapshot.manifests, {}),
-              },
+    saved.filter(holdsAnothersWords).map((envelope) => {
+      const tripId = envelope.snapshot.manifests[0].trip.id;
+      return withManifestLock(tripId, async () => {
+        const current = await loadOfflineManifest(tripId).catch(() => null);
+        if (!current || !holdsAnothersWords(current)) return;
+        const { medicalAlertsSavedBy: _wiped, ...rest } = current;
+        await persistEnvelope(
+          {
+            ...rest,
+            snapshot: {
+              ...current.snapshot,
+              manifests: withMedicalAlertWords(current.snapshot.manifests, {}),
             },
-            tenantRound,
-            "medical-alerts",
-          );
-        });
-      }),
+          },
+          tenantRound,
+          "medical-alerts",
+        );
+      });
+    }),
   );
 }
 

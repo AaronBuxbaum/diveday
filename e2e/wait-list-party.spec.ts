@@ -38,9 +38,8 @@ for (const [device, viewport] of [
       const confirmation = page.getByRole("status").filter({ has: heading });
       let confirmationUrl = "";
 
-      // diveday:allow-e2e-hygiene retry-loop: each submission must pass; the second verifies idempotence, never retries a failure.
-      for (const attempt of ["first", "repeat"]) {
-        if (attempt === "repeat") await page.goto(publicUrl);
+      for (const visit of ["first", "repeat"]) {
+        if (visit === "repeat") await page.goto(publicUrl);
         await choosePartySize(page, 2);
         if (device === "phone") {
           await expect(
@@ -68,7 +67,7 @@ for (const [device, viewport] of [
         await expect(
           page.getByRole("link", { name: diver("booking.waitlistHeading"), exact: true }),
         ).toHaveCount(0);
-        if (attempt === "first") {
+        if (visit === "first") {
           confirmationUrl = page.url();
           const screenshot = testInfo.outputPath(`waitlist-${device}-scrolled-confirmation.png`);
           await page.screenshot({ path: screenshot });

@@ -12,9 +12,7 @@ holds the why. A change is verified when you have **observed** it working, not w
 **`pnpm verify`** is the one "did I break it" command. **`pnpm verify --plan`** prints what it
 would run for the live worktree (staged, unstaged and untracked): the affected specs with their
 `pnpm e2e` command, the five smoke tests, and the units. **`pnpm verify`** runs static checks,
-affected units, browser smoke and the highest-ranked reach; broad uncertainty selects the whole
-functional browser suite rather than a false small green. **`pnpm verify --push`** is the
-committed-HEAD gate before a push (below). None of them is full CI. For a tight loop on one unit
+affected units, browser smoke and the highest-ranked reach. Neither is full CI. For a tight loop on one unit
 test, `pnpm test <file> --reporter=dot` (add `--since-last-run` to rerun only what changed; see
 [local incremental unit loop](../../../docs/agents/verifying.md#local-incremental-unit-loop)).
 Selection details: [verification selection](../../../docs/engineering/test-impact-verification.md).
@@ -37,20 +35,13 @@ Before every commit:
 
 Before every push:
 
-6. **Push; CI is the gate** (Aaron, 2026-10-25: "remove the push guard and the verify --push
-   requirement"). Nothing refuses a `git push`. Push once the round's work is committed, open or
-   update the PR, and work CI's answer: a red job is the next commit on the same layer, fixed
-   forward. **`pnpm verify --push --quick`** is optional when you want a local answer first: regen
-   and a clean tree, lint, typecheck, `check:repo`, the `guards` project, `vitest related` over the
-   diff, and a replay of what this branch's last red CI run named. **`pnpm verify --push`** (no
-   flag) adds the whole unit suite and every Playwright spec the diff reaches. Either ends with
-   what it did not run: say "verify --push --quick green". A red
-   **Visual capture** shard is a functional failure, not a pixel diff. Background:
-   [verifying.md](../../../docs/agents/verifying.md#the-pre-push-gate).
-7. **One push per round.** Commit as often as you like; push once per round, because each push
-   cancels the CI run of the one before it (the measurement is in
-   [verifying.md](../../../docs/agents/verifying.md#one-validated-push-per-round)).
-8. **A PR body** names its reviews in the template's `## Reviews launched` section, one line per
+6. **Push once per round; CI is the gate** (Aaron, 2026-10-25). Nothing refuses a `git push`, but
+   each one cancels the CI run before it. A red job is the next commit on the same layer. A red
+   **Visual capture** shard is a functional failure, not a pixel diff. Want a local answer first:
+   **`pnpm verify --push --quick`**, or `--push` alone for the whole unit suite and every spec the
+   diff reaches; report it by that name
+   ([verifying.md](../../../docs/agents/verifying.md#the-pre-push-gate)).
+7. **A PR body** names its reviews in the template's `## Reviews launched` section, one line per
    reviewer with its answer on the same line; `scripts/guard-pr-body.mjs` runs CI's check over
    the body before `create_pull_request` or `update_pull_request` sends it. The reviews owed:
    **`dive-domain-expert`** for manifests, roll call, readiness, cert gating, medical, waivers,
@@ -62,19 +53,14 @@ into a test (a reviewer agent's, a bot's, or a claim in a PR thread), run it, an
 goes red; a finding whose test passes is answered with that test, not a code change. At most two
 review rounds on one change: after the second, ask Aaron before another round of fixes.
 
-CI runs anything whole: `pnpm check`, the whole unit suite, `next build`, the whole e2e suite and
-the visual run. The shell guard refuses the bare local forms. When you do read a `pnpm check` log,
-read the whole tail before fixing anything; the list at the bottom is complete.
-
 ## 2. Flows changed: e2e
 
 ```bash
 pnpm e2e e2e/<flow>.spec.ts --reporter=line   # one spec; the whole suite runs on CI
 ```
 
-If new user-facing flows were added, extend `e2e/` with a smoke spec for them first, and add a
-visual snapshot in the feature's `e2e/visual-*.spec.ts` for any new surface (see the `e2e-and-visual` skill). `pnpm
-lint` includes the `clock` rule, which fails if domain/data code reads the wall clock directly.
+A new user-facing flow gets a smoke spec, and a new surface a visual capture (the `e2e-and-visual`
+skill).
 
 ## 3. UI changed: look at it
 

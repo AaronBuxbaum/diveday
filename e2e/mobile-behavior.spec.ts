@@ -15,6 +15,7 @@ import {
   openOnThisPhone,
   openThreadStep,
 } from "./helpers";
+import { staysTheSame } from "./stays-the-same";
 
 declare global {
   interface Window {
@@ -113,9 +114,7 @@ test.describe("staff navigation on a phone", () => {
     await more.tap();
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    // diveday:allow-e2e-hygiene sleep: the bug is the panel vanishing seconds after opening; only elapsed time can show it
-    await page.waitForTimeout(2000);
-    await expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(await staysTheSame(() => more.getAttribute("aria-expanded"), 2000)).toBe("true");
     const box = await panel.boundingBox();
     expect(box, "the panel has a box").not.toBeNull();
     if (!box) return;

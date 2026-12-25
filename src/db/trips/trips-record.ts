@@ -1,6 +1,6 @@
 import { and, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { advanceMeetingGeneration } from "@/db/boarding/offline-generation";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
@@ -8,7 +8,7 @@ import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
-import { asBoolean, asText } from "@/db/platform/sql-values";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   correctFlySafeForTripChange,
   type FlySafeCorrectionOutcome,
@@ -309,19 +309,11 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
       // calendar client re-alerts on are when the boat leaves and where it
       // goes, so both have to be compared against what the patch asks for.
       startsAt: tripsWithDeleted.startsAt,
-      startsAtMicros:
-        sql`((extract(epoch from ${tripsWithDeleted.startsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
       // Read so a moved start time is told to the crew of a running
       // departure only.
       status: tripsWithDeleted.status,
       // Read so a changed return time files the activity line too.
       endsAt: tripsWithDeleted.endsAt,
-      endsAtMicros:
-        sql`((extract(epoch from ${tripsWithDeleted.endsAt}) * 1000000)::bigint)::text`.mapWith(
-          asText,
-        ),
       meetingPointLabel: tripsWithDeleted.meetingPointLabel,
       meetingPointAddress: tripsWithDeleted.meetingPointAddress,
       arrivalLandmark: tripsWithDeleted.arrivalLandmark,
@@ -493,18 +485,7 @@ async function recordHoursChange(
   const timesMoved =
     before.startsAt.getTime() !== patch.startsAt.getTime() ||
     before.endsAt.getTime() !== patch.endsAt.getTime();
-  const meetingTimesChanged =
-    before.startsAtMicros !== String(BigInt(patch.startsAt.getTime()) * 1000n) ||
-    before.endsAtMicros !== String(BigInt(patch.endsAt.getTime()) * 1000n);
-  const boatChanged = patch.boatId !== undefined && patch.boatId !== before.boatId;
-  if (meetingTimesChanged || scheduleDaysMoved || boatChanged) {
-    await tx
-      .update(tripsWithDeleted)
-      .set({
-        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
-      })
-      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
-  }
+  if (scheduleDaysMoved) await advanceMeetingGeneration(tx, { shopId, tripId });
   // "Working it anyway" was said about the old days.
   if (timesMoved || scheduleDaysMoved) {
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId });

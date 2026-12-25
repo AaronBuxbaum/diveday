@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-evidence";
+import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-store";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { bookings, rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
@@ -279,7 +279,10 @@ describe("fixture evidence authorship", () => {
             available.add(canonicalRollCallEvidenceId(row));
           }
           const projection = foldRollCallEvidence(
-            scopedCausalEvidence(stored, common.checkpoint, 0),
+            scopedCausalEvidence(
+              stored.map((row) => ({ ...row, day: 0 })),
+              common.checkpoint,
+            ),
             common.checkpoint,
           );
           expect(stored.find((row) => row.id === ids[2])).toMatchObject({

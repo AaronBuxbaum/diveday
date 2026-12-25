@@ -294,14 +294,12 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
       {
         "faults": {
           "a desk invoice misses the seat": 21,
-          "a failed refund is lost once something else pays the seat": 3,
           "a repeated payment message lands a waiting payment twice": 2,
           "a return by hand is dropped while a payment waits": 7,
-          "a waiting invoice's refund rewrites the seat": 10,
-          "a waiting payment is still listed whole after its refund": 30,
+          "a waiting payment is still listed whole after its refund": 39,
           "a waiting payment's failed refund is lost": 2,
         },
-        "states": 440,
+        "states": 443,
         "steps": 800,
       }
     `);
@@ -340,17 +338,46 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
         "faults": {
           "a desk invoice misses the seat": 5,
           "a desk invoice pays a seat its package paid": 6,
-          "a failed refund is lost once something else pays the seat": 8,
-          "a package on a seat put back hides the money it holds": 28,
+          "a failed refund is lost once something else pays the seat": 6,
           "a return by hand is dropped while a payment waits": 10,
           "a waiting payment is still listed whole after its refund": 6,
           "a waiting payment's failed refund is lost": 3,
         },
-        "states": 153,
-        "steps": 309,
+        "states": 160,
+        "steps": 318,
       }
     `);
   }, 120_000);
+});
+
+const HANDED_BACK_AND_BOOKED_AGAIN: readonly MoneyStep[] = [
+  "pay deposit",
+  "pay balance",
+  "pay invoice",
+  "cash 10000 settles ana",
+  "cancel ana",
+  "restore ana",
+  "rebook ana",
+  "return all to ana by hand",
+];
+
+describe("the money on a seat handed back by hand and booked again", () => {
+  it.each([
+    { beside: "no package", dropped: 39 },
+    { beside: "a package", package: "bought after booking" as const, dropped: 35 },
+  ])(
+    "adds up beside $beside, but for the fault named below",
+    async ({ dropped, ...input }) => {
+      const { faults } = await walkMoney(ctx, {
+        seats: ONE,
+        steps: HANDED_BACK_AND_BOOKED_AGAIN,
+        maxDepth: 6,
+        package: input.package,
+      });
+      expect(faults).toEqual({ "a return by hand is dropped while a payment waits": dropped });
+    },
+    120_000,
+  );
 });
 
 const SEAT_FAULTS: readonly {
@@ -380,29 +407,16 @@ const SEAT_FAULTS: readonly {
     sourcesSay: 7_000,
   },
   {
-    fault: "a package on a seat put back hides the money it holds",
-    package: "bought after booking",
-    order: ["pay deposit", "pay invoice", "refund deposit rest", "cancel ana", "restore ana"],
-    wrong: ["shop holds 7000, app says 0"],
-    sourcesSay: 7_000,
-  },
-  {
     fault: "a waiting payment is still listed whole after its refund",
     order: ["pay invoice at the desk", "pay deposit", "refund deposit rest"],
     wrong: ["shop holds 7000, app says 10000", "deposit holds 0, desk is asked about 3000"],
     sourcesSay: 10_000,
   },
   {
-    fault: "a waiting invoice's refund rewrites the seat",
+    fault: "a waiting payment is still listed whole after its refund",
     order: ["cancel ana", "pay invoice", "refund invoice 2000"],
-    wrong: ["shop holds 5000, app says 12000", "invoice holds 5000, desk is asked about 7000"],
+    wrong: ["shop holds 5000, app says 7000", "invoice holds 5000, desk is asked about 7000"],
     sourcesSay: 7_000,
-  },
-  {
-    fault: "a waiting invoice's refund rewrites the seat",
-    order: ["cash 2000 from ana", "cancel ana", "pay invoice", "refund invoice rest"],
-    wrong: ["shop holds 2000, app says 0"],
-    sourcesSay: 2_000,
   },
   {
     fault: "a repeated payment message lands a waiting payment twice",
@@ -418,9 +432,16 @@ const SEAT_FAULTS: readonly {
   },
   {
     fault: "a failed refund is lost once something else pays the seat",
-    order: ["pay deposit", "refund deposit rest", "cash 2000 from ana", "refund of deposit fails"],
-    wrong: ["shop holds 5000, app says 2000"],
-    sourcesSay: 2_000,
+    package: "bought after booking",
+    order: [
+      "pay deposit",
+      "refund deposit rest",
+      "cancel ana",
+      "restore ana",
+      "refund of deposit fails",
+    ],
+    wrong: ["shop holds 3000, app says 0"],
+    sourcesSay: 0,
   },
   {
     fault: "a return by hand is dropped while a payment waits",
@@ -428,8 +449,28 @@ const SEAT_FAULTS: readonly {
     wrong: ["shop holds 3000, app says 5000"],
     sourcesSay: 5_000,
   },
+];
+
+describe("known faults in one seat's money: a case fails here once its fault is fixed", () => {
+  it.each(SEAT_FAULTS)("$fault: $order", async ({ fault, wrong, sourcesSay, ...input }) => {
+    expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({ fault, wrong, sourcesSay });
+  });
+});
+
+const SEATS_THAT_ADD_UP: readonly {
+  order: readonly MoneyStep[];
+  holds: number;
+  package?: PackageUse;
+}[] = [
   {
-    fault: "money handed back by hand is counted again",
+    order: ["cash 2000 from ana", "cancel ana", "pay invoice", "refund invoice rest"],
+    holds: 2_000,
+  },
+  {
+    order: ["pay deposit", "refund deposit rest", "cash 2000 from ana", "refund of deposit fails"],
+    holds: 5_000,
+  },
+  {
     order: [
       "pay invoice",
       "refund invoice 2000",
@@ -437,14 +478,22 @@ const SEAT_FAULTS: readonly {
       "return all to ana by hand",
       "refund of invoice fails",
     ],
-    wrong: ["shop holds 2000, app says 7000"],
-    sourcesSay: 2_000,
+    holds: 2_000,
+  },
+  {
+    package: "bought after booking",
+    order: ["pay deposit", "pay invoice", "refund deposit rest", "cancel ana", "restore ana"],
+    holds: 7_000,
   },
 ];
 
-describe("known faults in one seat's money: a case fails here once its fault is fixed", () => {
-  it.each(SEAT_FAULTS)("$fault: $order", async ({ fault, wrong, sourcesSay, ...input }) => {
-    expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({ fault, wrong, sourcesSay });
+describe("orders of events the seat once lost money on", () => {
+  it.each(SEATS_THAT_ADD_UP)("adds up: $order", async ({ holds, ...input }) => {
+    expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({
+      fault: null,
+      wrong: [],
+      sourcesSay: holds,
+    });
   });
 });
 

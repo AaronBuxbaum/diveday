@@ -9,7 +9,7 @@ import { getBlowoutPage } from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -45,7 +45,6 @@ export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: 
   };
 
 /** The blow-out, a state of its departure (`?blowout=1`), in one of two modes. */
-// length-ok: over the limit when the rule was set
 export async function BlowoutPageBody({
   shopSlug,
   tripId,
@@ -72,32 +71,7 @@ export async function BlowoutPageBody({
   const banner = noticeFromParam(notice, BLOWOUT_NOTICES);
 
   const header = (
-    <ShopPageHeader
-      // The way up is the departure this is about, in the word its own tab uses — the page used to
-      // spend its eyebrow on a second copy of its own name ("Weather blow-out", above an `<h1>`
-      // already reading "Call a blow-out?") and put the only link back to the trip in the actions
-      // slot as a secondary button, where it competed with the one act on the page (principle 10).
-      eyebrow={t("trips.surfaces.trip")}
-      returnTo={shopPath(shopSlug, "trips", tripId)}
-      title={t(blowoutTitleKey(blowout))}
-      meta={
-        <div className="flex flex-col gap-1 text-sm text-muted">
-          <span className="font-medium text-foreground">{trip.title}</span>
-          <span>
-            {formatShortDate(trip.startsAt, locale, shop.timezone)} ·{" "}
-            {formatTimeRangeTz(trip.startsAt, trip.endsAt, locale, shop.timezone)}
-          </span>
-          {blowout ? (
-            <span>
-              {t("blowout.record.calledBy", {
-                name: blowout.calledByName ?? "—",
-                when: formatDateTimeTz(blowout.calledAt, locale, shop.timezone),
-              })}
-            </span>
-          ) : null}
-        </div>
-      }
-    />
+    <BlowoutHeader {...{ trip, blowout, shopSlug, locale, t }} timezone={shop.timezone} />
   );
 
   if (!blowout) {
@@ -135,11 +109,6 @@ export async function BlowoutPageBody({
   }
 
   const divers = blowout.divers;
-  const sent = divers.filter((diver) => diver.messageStatus === "sent").length;
-  const rebooked = divers.filter((diver) => diver.rebooked).length;
-  const unresolved = divers.filter(
-    (diver) => !diver.rebooked && diver.recoveryEvents.at(-1)?.outcome !== "declined",
-  ).length;
   // `sending` is normally transient, but a crashed pass can strand it — the
   // retry control reclaims those rows too (see resumeTripBlowout).
   const retryable = divers.some(
@@ -162,40 +131,7 @@ export async function BlowoutPageBody({
         releaseAction={releaseBlowoutRefundsAction.bind(null, tripId)}
         t={t}
       />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <ShopStat
-          label={t("blowout.record.notified")}
-          value={`${sent}/${divers.length}`}
-          tone={sent === divers.length ? "success" : "warning"}
-        />
-        <ShopStat
-          label={t("blowout.record.rebooked")}
-          value={rebooked}
-          detail={t("blowout.record.rebookedDetail")}
-          tone={rebooked > 0 ? "success" : "default"}
-        />
-        <a
-          href={
-            unresolved > 0
-              ? "#unresolved-recovery"
-              : rebooked > 0
-                ? "#rebooked-recovery"
-                : "#declined-recovery"
-          }
-          className="grid row-span-2 grid-rows-subgrid rounded-lg"
-        >
-          <ShopStat
-            label={t("blowout.record.unresolved")}
-            value={unresolved}
-            detail={
-              unresolved === 0
-                ? t("blowout.record.allResolvedDetail")
-                : t("blowout.record.unresolvedDetail")
-            }
-            tone={unresolved === 0 ? "success" : "warning"}
-          />{" "}
-        </a>
-      </div>
+      <RecoveryCounts divers={divers} t={t} />
 
       <ClassroomRecovery
         page={page}
@@ -231,6 +167,101 @@ export async function BlowoutPageBody({
           </SubmitButton>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+type BlowoutPage = NonNullable<Awaited<ReturnType<typeof getBlowoutPage>>>;
+
+function BlowoutHeader({
+  trip,
+  blowout,
+  shopSlug,
+  locale,
+  timezone,
+  t,
+}: Pick<BlowoutPage, "trip" | "blowout"> & {
+  shopSlug: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <ShopPageHeader
+      // The way up is the departure this is about, in the word its own tab uses — the page used to
+      // spend its eyebrow on a second copy of its own name ("Weather blow-out", above an `<h1>`
+      // already reading "Call a blow-out?") and put the only link back to the trip in the actions
+      // slot as a secondary button, where it competed with the one act on the page (principle 10).
+      eyebrow={t("trips.surfaces.trip")}
+      returnTo={shopPath(shopSlug, "trips", trip.id)}
+      title={t(blowoutTitleKey(blowout))}
+      meta={
+        <div className="flex flex-col gap-1 text-sm text-muted">
+          <span className="font-medium text-foreground">{trip.title}</span>
+          <span>
+            {formatShortDate(trip.startsAt, locale, timezone)} ·{" "}
+            {formatTimeRangeTz(trip.startsAt, trip.endsAt, locale, timezone)}
+          </span>
+          {blowout ? (
+            <span>
+              {t("blowout.record.calledBy", {
+                name: blowout.calledByName ?? "—",
+                when: formatDateTimeTz(blowout.calledAt, locale, timezone),
+              })}
+            </span>
+          ) : null}
+        </div>
+      }
+    />
+  );
+}
+
+function RecoveryCounts({
+  divers,
+  t,
+}: {
+  divers: NonNullable<BlowoutPage["blowout"]>["divers"];
+  t: StaffTranslator;
+}) {
+  const sent = divers.filter((diver) => diver.messageStatus === "sent").length;
+  const rebooked = divers.filter((diver) => diver.rebooked).length;
+  const unresolved = divers.filter(
+    (diver) => !diver.rebooked && diver.recoveryEvents.at(-1)?.outcome !== "declined",
+  ).length;
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <ShopStat
+        label={t("blowout.record.notified")}
+        value={`${sent}/${divers.length}`}
+        tone={sent === divers.length ? "success" : "warning"}
+      />
+      <ShopStat
+        label={t("blowout.record.rebooked")}
+        value={rebooked}
+        detail={t("blowout.record.rebookedDetail")}
+        tone={rebooked > 0 ? "success" : "default"}
+      />
+      <a
+        href={
+          unresolved > 0
+            ? "#unresolved-recovery"
+            : rebooked > 0
+              ? "#rebooked-recovery"
+              : "#declined-recovery"
+        }
+        className="grid row-span-2 grid-rows-subgrid rounded-lg"
+      >
+        <ShopStat
+          label={t("blowout.record.unresolved")}
+          value={unresolved}
+          detail={
+            unresolved === 0
+              ? t("blowout.record.allResolvedDetail")
+              : t("blowout.record.unresolvedDetail")
+          }
+          tone={unresolved === 0 ? "success" : "warning"}
+        />{" "}
+      </a>
     </div>
   );
 }

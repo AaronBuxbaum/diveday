@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { instance } from "@/test/narrow";
+import { renderStaff } from "@/test/staff-intl";
 import { BuddyDragGroups } from "./BuddyDragGroups";
 
 /**
@@ -30,12 +31,6 @@ const GROUPS = [
   },
   { heading: "Crew", options: [{ token: "crew:p1", label: "Keiko Tanaka" }] },
 ];
-
-const COPY = {
-  hint: "Press and hold someone, then drag them onto their buddy.",
-  holding: "Holding {name}.",
-  over: "Release to pair {a} with {b}.",
-};
 
 /** The chip element for a person, which is what a pointer lands on. */
 function chip(label: string): HTMLElement {
@@ -88,11 +83,11 @@ function renderInForm(onSubmit = vi.fn()) {
       ),
     );
   });
-  render(
+  renderStaff(
     // jsdom has no form submission, so `requestSubmit` is stood in for and the
     // handler reports which boxes were ticked when it fired.
     <form onSubmit={submit}>
-      <BuddyDragGroups groups={GROUPS} copy={COPY} />
+      <BuddyDragGroups groups={GROUPS} />
     </form>,
   );
   const form = document.querySelector("form");

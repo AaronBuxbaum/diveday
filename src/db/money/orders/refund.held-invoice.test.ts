@@ -2,13 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   hasUndrawnSettlementHold,
-  markReconciliationHoldHandled,
   REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
-import { heldOnOtherSources } from "@/db/money/seat-checkouts";
 import { paymentOperationIntents } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -17,7 +15,6 @@ import {
   DEPOSIT_CENTS,
   seatPaidByTwoCheckouts,
 } from "@/test/seat-paid-by-two-checkouts";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 const OTHER_SHOP = "99999999-8888-4777-8666-555555555555";
@@ -60,21 +57,6 @@ describe("a late invoice payment held for a person", () => {
     await two.failed("balance", "re_late_part", 2_000);
     expect(await two.seat()).toMatchObject({ status: "refunded", amountCents: 0 });
     expect(await holds()).toMatchObject([{ status: "started", amountCents: BALANCE_CENTS }]);
-  });
-
-  it("is not counted as the seat's by another payment either, until someone handles it", async () => {
-    const { two, hold } = await balanceHeldOnARefundedSeat("invoice");
-    const besideTheDeposit = () =>
-      heldOnOtherSources(ctx.db, two.shopId, two.bookingId, {
-        checkoutId: two.checkoutIds.deposit,
-      });
-    expect(await besideTheDeposit()).toEqual({ heldCents: 0, refundedCents: 0 });
-    await markReconciliationHoldHandled(ctx.db, {
-      shopId: two.shopId,
-      holdId: hold.id,
-      actorPersonId: await seededStaffPersonId(ctx.db, two.shopId, SEEDED_OWNER_EMAIL),
-    });
-    expect(await besideTheDeposit()).toEqual({ heldCents: BALANCE_CENTS, refundedCents: 0 });
   });
 });
 

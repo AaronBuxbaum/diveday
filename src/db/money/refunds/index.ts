@@ -14,6 +14,7 @@ export {
   refundBookingOnCancellation,
 } from "./cancellation";
 export { recordStripeChargeRefund } from "./external";
+export { takeOffWhatCameBack } from "./repeated-refund";
 export {
   queueBookingRefundOnShopCancellation,
   refundBookingOnShopCancellation,

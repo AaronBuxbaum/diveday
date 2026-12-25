@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { calendarDateSchema, emailAddressSchema, localeSchema } from "./kind-fields";
+import { emailSchema } from "@/lib/people/person-fields";
+import { calendarDateSchema, localeSchema } from "./kind-fields";
 
 /**
  * **A trip leader's group list's mail** (glossary, "Group list"). No shop:
@@ -17,7 +18,7 @@ const groupText = z.string().trim().min(1).max(120);
 const groupBase = {
   kind: z.literal("group_list"),
   groupListId: z.uuid(),
-  to: emailAddressSchema,
+  to: emailSchema,
   locale: localeSchema,
   groupName: groupText,
   leaderName: groupText,

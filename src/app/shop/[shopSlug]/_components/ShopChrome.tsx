@@ -5,10 +5,12 @@ import { dismissDemoStartsAction, switchDemoRoleAction } from "@/app/actions/dem
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
 import { signOutAction } from "@/app/actions/sign-out";
+import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { LazyDemoBanner } from "@/components/LazyDemoBanner";
 import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { StaffActivity } from "@/components/StaffActivity";
+import { Toast } from "@/components/Toast";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
@@ -242,6 +244,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           }}
         />
       ) : null}
+      <DocumentLanguage locale={locale} />
       <SkipLink href="#shop-main-content" label={staffT("shared.skipToContent")} level="shell" />
       {ownShop && showBanner && demoT ? (
         <LazyDemoBanner
@@ -311,7 +314,9 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           saving their own shop's roster while the visible page is this one. */}
       {ownShop && session?.user && isStaff(session.user.roles) ? (
         <OfflineManifestAutoSave
-          copy={{ savingToApp: staffT("shared.offlineManifest.savingToApp") }}
+          savingToApp={
+            <Toast message={staffT("shared.offlineManifest.savingToApp")} durationMs={60_000} />
+          }
         />
       ) : null}
     </>

@@ -602,9 +602,7 @@ html[data-device-text-size] legend {
    * keyframe from a departing one (issue #756). So the convention is now load
    * bearing: a keyframe that animates something *away* carries `out` or
    * `dismiss` as a hyphen-separated word in its name, and
-   * `scripts/check-styles.mjs` holds every such utility to this curve. A
-   * keyframe that names itself an exit and genuinely is not one says
-   * `diveday:allow-exit-curve: <why>`.
+   * `scripts/check-styles.mjs` holds every such utility to this curve.
    */
   --ease-in-soft: cubic-bezier(0.55, 0, 0.85, 0.3);
   /*

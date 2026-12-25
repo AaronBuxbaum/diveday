@@ -14,70 +14,23 @@ import {
   FieldGrid,
   FormStatus,
 } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { keysOf } from "@/lib/platform/typed-record";
 import type { DockRiderState } from "../dock-rider-actions";
 
-export type DockRiderCopy = {
-  // copy-type-ok: there when the rule was set
-  door: string;
-  // copy-type-ok: there when the rule was set
-  name: string;
-  // copy-type-ok: there when the rule was set
-  phone: string;
-  // copy-type-ok: there when the rule was set
-  optional: string;
-  // copy-type-ok: there when the rule was set
-  emergencyName: string;
-  // copy-type-ok: there when the rule was set
-  emergencyPhone: string;
-  // copy-type-ok: there when the rule was set
-  dateOfBirth: string;
-  // copy-type-ok: there when the rule was set
-  aboardAs: string;
-  // copy-type-ok: there when the rule was set
-  ridesAlong: string;
-  // copy-type-ok: there when the rule was set
-  snorkels: string;
-  // copy-type-ok: there when the rule was set
-  submit: string;
-  // copy-type-ok: there when the rule was set
-  pending: string;
-  /** Templates: `{name}` is filled here with whoever was just added. */
-  // copy-type-ok: there when the rule was set
-  added: string;
-  // copy-type-ok: there when the rule was set
-  addedOwesRelease: string;
-  /** The hand-over when no email took the release: sign on paper, or here. */
-  // copy-type-ok: there when the rule was set
-  releaseHandOver: string;
-  // copy-type-ok: there when the rule was set
-  openRelease: string;
-  // copy-type-ok: there when the rule was set
-  owesPayment: string;
-  // copy-type-ok: there when the rule was set
-  owesOther: string;
-  refusals: {
-    // copy-type-ok: there when the rule was set
-    trip_full: string;
-    // copy-type-ok: there when the rule was set
-    trip_unavailable: string;
-    // copy-type-ok: there when the rule was set
-    participant_type_unavailable: string;
-    // copy-type-ok: there when the rule was set
-    departed: string;
-    // copy-type-ok: there when the rule was set
-    already_aboard: string;
-    // copy-type-ok: there when the rule was set
-    invalid: string;
-    // copy-type-ok: there when the rule was set
-    other: string;
-  };
-};
+const REFUSAL_KEYS = {
+  trip_full: "desk.dockRider.refusals.tripFull",
+  trip_unavailable: "desk.dockRider.refusals.tripUnavailable",
+  participant_type_unavailable: "desk.dockRider.refusals.courseSession",
+  departed: "desk.dockRider.refusals.departed",
+  already_aboard: "desk.dockRider.refusals.alreadyAboard",
+  invalid: "desk.dockRider.refusals.invalid",
+} as const;
 
-function refusalText(copy: DockRiderCopy, reason: string): string {
-  const known = keysOf(copy.refusals).find((candidate) => candidate === reason);
-  return known ? copy.refusals[known] : copy.refusals.other;
+function refusalText(t: StaffTranslator, reason: string): string {
+  const known = keysOf(REFUSAL_KEYS).find((candidate) => candidate === reason);
+  return t(known ? REFUSAL_KEYS[known] : "desk.dockRider.refusals.other");
 }
 
 /**
@@ -92,17 +45,16 @@ function refusalText(copy: DockRiderCopy, reason: string): string {
  */
 export function DockRiderForm({
   action,
-  copy,
 }: {
   action: (state: DockRiderState | undefined, formData: FormData) => Promise<DockRiderState>;
-  copy: DockRiderCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(action, undefined);
   const added = state?.status === "added" ? state : null;
   return (
     <CompactDisclosureRow
       id="dock-rider"
-      label={copy.door}
+      label={t("desk.dockRider.door")}
       holdOpen={state ? true : undefined}
       className="scroll-mt-24"
     >
@@ -115,7 +67,7 @@ export function DockRiderForm({
         key={added ? added.bookingId : "form"}
         data-testid="dock-rider-form"
       >
-        <Field label={copy.name}>
+        <Field label={t("desk.dockRider.name")}>
           <input
             name="fullName"
             required
@@ -124,7 +76,7 @@ export function DockRiderForm({
             className={controlClass}
           />
         </Field>
-        <Field label={copy.phone} hint={copy.optional}>
+        <Field label={t("desk.dockRider.phone")} hint={t("desk.dockRider.optional")}>
           <input
             name="phone"
             type="tel"
@@ -133,7 +85,7 @@ export function DockRiderForm({
             className={controlClass}
           />
         </Field>
-        <Field label={copy.emergencyName}>
+        <Field label={t("desk.dockRider.emergencyName")}>
           <input
             name="emergencyContactName"
             required
@@ -142,7 +94,7 @@ export function DockRiderForm({
             className={controlClass}
           />
         </Field>
-        <Field label={copy.emergencyPhone}>
+        <Field label={t("desk.dockRider.emergencyPhone")}>
           <input
             name="emergencyContactPhone"
             type="tel"
@@ -152,50 +104,57 @@ export function DockRiderForm({
             className={controlClass}
           />
         </Field>
-        <Field label={copy.dateOfBirth} hint={copy.optional} className="sm:col-span-2">
+        <Field
+          label={t("desk.dockRider.dateOfBirth")}
+          hint={t("desk.dockRider.optional")}
+          className="sm:col-span-2"
+        >
           <DateField name="dateOfBirth" />
         </Field>
-        <ChoiceFieldset legend={copy.aboardAs} className="sm:col-span-2">
+        <ChoiceFieldset legend={t("desk.dockRider.aboardAs")} className="sm:col-span-2">
           <div className="flex flex-wrap gap-2">
             <ChoicePill type="radio" name="participantType" value="rider" defaultChecked>
-              {copy.ridesAlong}
+              {t("desk.dockRider.ridesAlong")}
             </ChoicePill>
             <ChoicePill type="radio" name="participantType" value="snorkeler">
-              {copy.snorkels}
+              {t("desk.dockRider.snorkels")}
             </ChoicePill>
           </div>
         </ChoiceFieldset>
         <FieldActions>
           <SubmitButton
-            pendingLabel={copy.pending}
+            pendingLabel={t("words.busy.adding")}
             className={buttonClass({ variant: "secondary" })}
           >
-            {copy.submit}
+            {t("desk.dockRider.submit")}
           </SubmitButton>
           {added ? (
             <FormStatus tone={added.owes.length === 0 ? "success" : "warning"}>
-              {fill(added.owes.includes("release") ? copy.addedOwesRelease : copy.added, {
-                name: added.name,
-              })}
+              {t(
+                added.owes.includes("release")
+                  ? "desk.dockRider.addedOwesRelease"
+                  : "desk.dockRider.added",
+                { name: added.name },
+              )}
               {added.owes.includes("release") && added.waiverPath ? (
                 <>
                   {" "}
-                  {copy.releaseHandOver}{" "}
+                  {t("desk.dockRider.releaseHandOver")}{" "}
                   <a
                     href={added.waiverPath}
                     target="_blank"
                     rel="noreferrer"
                     className={proseLinkClass}
                   >
-                    {copy.openRelease}
+                    {t("desk.dockRider.openRelease")}
                   </a>
                 </>
               ) : null}
-              {added.owes.includes("payment") ? ` ${copy.owesPayment}` : null}
-              {added.owes.includes("other") ? ` ${copy.owesOther}` : null}
+              {added.owes.includes("payment") ? ` ${t("desk.dockRider.owesPayment")}` : null}
+              {added.owes.includes("other") ? ` ${t("desk.dockRider.owesOther")}` : null}
             </FormStatus>
           ) : state?.status === "refused" ? (
-            <FormStatus>{refusalText(copy, state.reason)}</FormStatus>
+            <FormStatus>{refusalText(t, state.reason)}</FormStatus>
           ) : null}
         </FieldActions>
       </FieldGrid>

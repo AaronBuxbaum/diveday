@@ -49,7 +49,7 @@ export const GET = tokenRoute({
       labels: feedLabels(t, { shop: feed.shopSlug, scope: feed.scope }),
     });
 
-    await touchCalendarFeed(db, { feedId: feed.feedId, now });
+    await touchCalendarFeed(db, { shopId: feed.shopId, feedId: feed.feedId, now });
 
     return new Response(file, {
       headers: {

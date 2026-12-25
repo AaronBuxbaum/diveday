@@ -5,17 +5,36 @@ import {
   CourseFormsQrButton,
   CourseFormsQrProvider,
 } from "@/app/shop/[shopSlug]/trips/[id]/_components/CourseFormsQr";
+import {
+  PARTY_WAIVERS_QR,
+  SOLO_WAIVER_QR,
+} from "@/app/shop/[shopSlug]/trips/[id]/_components/qr-signing";
 import { EyebrowWayUp } from "@/components/EyebrowWayUp";
 import { buttonClass } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/ui/typography";
 import { type PartyChannel, readPartyReached } from "@/features/bookings/party-reached";
 import { getPartyWaiverQueue, type PartyWaiverState } from "@/features/waivers/party-waiver-queue";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { StaffPageBodyProps } from "../../../../../_components/declare-staff-page";
 import { issuePartyWaiverQrAction } from "./actions";
+
+const QR_WORDS = [
+  "trips.partyWaiverQueue.show",
+  "trips.partyWaiverQueue.showFor",
+  "trips.partyWaiverQueue.title",
+  "trips.partyWaiverQueue.titleSolo",
+  "trips.partyWaiverQueue.scan",
+  "trips.partyWaiverQueue.scanSolo",
+  "trips.partyWaiverQueue.close",
+  "trips.partyWaiverQueue.loading",
+  "trips.partyWaiverQueue.failed",
+  "trips.partyWaiverQueue.guardianCheck",
+  "trips.partyWaiverQueue.guardianConfirm",
+] as const;
 
 export async function PartyWaiversPageBody({
   surface: { db, shop },
@@ -73,17 +92,6 @@ export async function PartyWaiversPageBody({
       : sent === queue.members.length
         ? t("trips.partyWaiverQueue.reachedAll")
         : t("trips.partyWaiverQueue.reachedSome", { sent, total: queue.members.length });
-  const copy = {
-    show: t("trips.partyWaiverQueue.show"),
-    showFor: t("trips.partyWaiverQueue.showFor", { name: "{name}" }),
-    title: solo ? t("trips.partyWaiverQueue.titleSolo") : t("trips.partyWaiverQueue.title"),
-    scan: solo ? t("trips.partyWaiverQueue.scanSolo") : t("trips.partyWaiverQueue.scan"),
-    close: t("trips.partyWaiverQueue.close"),
-    loading: t("trips.partyWaiverQueue.loading"),
-    failed: t("trips.partyWaiverQueue.failed"),
-    guardianCheck: t("trips.partyWaiverQueue.guardianCheck"),
-    guardianConfirm: t("trips.partyWaiverQueue.guardianConfirm"),
-  };
   return (
     <StaffPage width="reading">
       <div className="space-y-6">
@@ -95,81 +103,83 @@ export async function PartyWaiversPageBody({
           <p className="mt-1 text-muted">{queue.tripTitle}</p>
           <p className="mt-3">{intro}</p>
         </div>
-        <CourseFormsQrProvider
-          action={issuePartyWaiverQrAction}
-          seat={{ tripId: id, leadBookingId: leadId }}
-          copy={copy}
-        >
-          <ul className="space-y-3">
-            {queue.members.map((member) => (
-              <li className="rounded-lg border border-border p-4" key={member.bookingId}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">
-                      {member.name ?? t("trips.partyWaiverQueue.unnamed")}
-                    </p>
-                    <p>{states[member.state]}</p>
-                    {sentLines.get(member.bookingId) ? (
-                      <p className="text-sm text-muted" data-reached="">
-                        {sentLines.get(member.bookingId)}
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={QR_WORDS}>
+          <CourseFormsQrProvider
+            action={issuePartyWaiverQrAction}
+            seat={{ tripId: id, leadBookingId: leadId }}
+            signing={solo ? SOLO_WAIVER_QR : PARTY_WAIVERS_QR}
+          >
+            <ul className="space-y-3">
+              {queue.members.map((member) => (
+                <li className="rounded-lg border border-border p-4" key={member.bookingId}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">
+                        {member.name ?? t("trips.partyWaiverQueue.unnamed")}
                       </p>
-                    ) : null}
-                    {member.guardianRequired && member.state === "needed" ? (
-                      <p>{t("trips.partyWaiverQueue.guardian")}</p>
-                    ) : null}
-                    {member.medicalState &&
-                    member.state !== "medical_review" &&
-                    member.state !== "medical_not_cleared" ? (
-                      <p>
-                        {member.medicalState === "not_cleared"
-                          ? t("trips.partyWaiverQueue.notCleared")
-                          : t("trips.partyWaiverQueue.medical")}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {member.state === "needed" && member.name ? (
-                      <CourseFormsQrButton
-                        bookingId={member.bookingId}
-                        name={member.name}
-                        quiet={Boolean(reached?.has(member.bookingId))}
-                      />
-                    ) : null}
-                    {/* Referred at the counter: the diver holds no doctor's
+                      <p>{states[member.state]}</p>
+                      {sentLines.get(member.bookingId) ? (
+                        <p className="text-sm text-muted" data-reached="">
+                          {sentLines.get(member.bookingId)}
+                        </p>
+                      ) : null}
+                      {member.guardianRequired && member.state === "needed" ? (
+                        <p>{t("trips.partyWaiverQueue.guardian")}</p>
+                      ) : null}
+                      {member.medicalState &&
+                      member.state !== "medical_review" &&
+                      member.state !== "medical_not_cleared" ? (
+                        <p>
+                          {member.medicalState === "not_cleared"
+                            ? t("trips.partyWaiverQueue.notCleared")
+                            : t("trips.partyWaiverQueue.medical")}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {member.state === "needed" && member.name ? (
+                        <CourseFormsQrButton
+                          bookingId={member.bookingId}
+                          name={member.name}
+                          quiet={Boolean(reached?.has(member.bookingId))}
+                        />
+                      ) : null}
+                      {/* Referred at the counter: the diver holds no doctor's
                         page, so the desk prints the form. */}
-                    {member.state === "medical_review" ? (
-                      <Link
-                        className={buttonClass({ variant: "secondary" })}
-                        href={shopPath(
-                          shopSlug,
-                          "trips",
-                          id,
-                          "party",
-                          leadId,
-                          "waivers",
-                          member.bookingId,
-                          "doctor",
-                        )}
-                      >
-                        {t("trips.partyWaiverQueue.printDoctor")}
-                      </Link>
-                    ) : null}
-                    {member.state === "held" || member.medicalState ? (
-                      <Link
-                        className={buttonClass({ variant: "secondary" })}
-                        href={`${shopPath(shopSlug, "trips", id)}#booking-${member.bookingId}`}
-                      >
-                        {member.state === "held"
-                          ? t("trips.partyWaiverQueue.confirmIdentity")
-                          : t("trips.partyWaiverQueue.reviewMedical")}
-                      </Link>
-                    ) : null}
+                      {member.state === "medical_review" ? (
+                        <Link
+                          className={buttonClass({ variant: "secondary" })}
+                          href={shopPath(
+                            shopSlug,
+                            "trips",
+                            id,
+                            "party",
+                            leadId,
+                            "waivers",
+                            member.bookingId,
+                            "doctor",
+                          )}
+                        >
+                          {t("trips.partyWaiverQueue.printDoctor")}
+                        </Link>
+                      ) : null}
+                      {member.state === "held" || member.medicalState ? (
+                        <Link
+                          className={buttonClass({ variant: "secondary" })}
+                          href={`${shopPath(shopSlug, "trips", id)}#booking-${member.bookingId}`}
+                        >
+                          {member.state === "held"
+                            ? t("trips.partyWaiverQueue.confirmIdentity")
+                            : t("trips.partyWaiverQueue.reviewMedical")}
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </CourseFormsQrProvider>
+                </li>
+              ))}
+            </ul>
+          </CourseFormsQrProvider>
+        </StaffIntlProvider>
       </div>
     </StaffPage>
   );

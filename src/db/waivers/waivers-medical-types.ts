@@ -61,6 +61,7 @@ export type MedicalEvaluationResult =
          * opened it since it arrived (`diver_medical_form_opened` by them).
          */
         | "diver_form_not_opened"
+        | "diver_form_gone"
         /** No evaluation date, or one that is not a calendar date. */
         | "evaluation_date_required"
         /**

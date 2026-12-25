@@ -28,32 +28,13 @@ gap between cutting a branch and opening its pull request.
 always non-interactive** — see the **stacked-prs** skill and ADR
 [20261105-gh-stack-is-the-stack](../../../docs/architecture/decisions/20261105-gh-stack-is-the-stack.md).
 
-**Why, concretely.** Thirteen branches cut from one `main` in a single session all edited
-`AGENTS.md`'s `check:repo` row, a `docs/design/*.md` section, and a generated index. Every
-one conflicted with every other, and resolving them afterwards by hand is the same merge done
-thirteen times with none of the context that produced it. On a stack each layer already contains the
-layers below, so those files merge **once, while the change is being written**.
-
 Every PR body names its position, because a reviewer arriving from a notification has no other way
 to find the bottom:
 
 > Layer 4 of 6 — based on `claude/<slug-3>` (#883). Above: `claude/<slug-5>` (#886).
 > Review and merge bottom-up.
 
-**A ticket that moves pixels is a layer like any other.** Stacking used to stop at rendered
-surfaces; Aaron lifted that on 2026-08-23, because backlog tickets are mostly rendered surfaces and
-the restriction was disqualifying the ordinary case. What it costs is a re-read, never a missed
-regression — see [stacked-prs](../stacked-prs/SKILL.md) and ADR
-[20260821-stacked-pull-requests](../../../docs/architecture/decisions/20260821-stacked-pull-requests.md).
-
-None of this is particular to the backlog any more: **stack related work, across threads, and run
-one PR's CI at a time** is the repository-wide shape (AGENTS.md's *Parallel work*, the `stacked-prs`
-skill; stacking since 2026-08-23, the CI half since 2026-10-12). This routine states it in
-its own terms because it is where the habit is most load-bearing, not because it is the only place
-it applies.
-
-Read that skill before the first stack. Three things from it that bite here, and the third is the
-new one:
+Read that skill before the first stack. Three things from it that bite here:
 
 - **Rebase a layer before reading its visual report.** A stale parent makes other people's merged
   work show up as your diff — 39 of 60 surfaces on one measured PR.

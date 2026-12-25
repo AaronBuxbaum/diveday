@@ -1,8 +1,8 @@
 import { and, asc, count, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-evidence";
 import {
   type RollCallCausalSubject,
   refreshCausalRollCall,
+  scopedCausalEvidence,
 } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
@@ -15,7 +15,17 @@ import {
 import { mustExist } from "@/lib/platform/must-exist";
 import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 
-type EvidenceRow = Parameters<typeof scopedCausalEvidence>[0][number] & { seq: number };
+type EvidenceRow = Pick<
+  typeof rollCallEventsBothSubjects.$inferSelect,
+  | "id"
+  | "clientEventId"
+  | "statementStatus"
+  | "observedEvidenceIds"
+  | "reconcilesEvidence"
+  | "retractsEventId"
+  | "meetingDay"
+  | "seq"
+>;
 type Scope = { subject: RollCallCausalSubject; rows: EvidenceRow[]; fallbackDay: number };
 type ProjectionColumns = Pick<
   typeof rollCallEventsBothSubjects.$inferSelect,
@@ -61,17 +71,16 @@ function scopeWhere(subject: RollCallCausalSubject) {
 
 /** The SQL refresh's same shared fold, over a fixture author's current prefix. */
 function prefixProjection(scope: Scope, day: number, next?: EvidenceRow) {
-  const rows = next ? [...scope.rows, next] : scope.rows;
+  const rows = (next ? [...scope.rows, next] : scope.rows).map((row) => ({
+    ...row,
+    day: row.meetingDay ?? scope.fallbackDay,
+  }));
   const eligible = new Set(
     rows
-      .filter(
-        (row) =>
-          (row.meetingDay ?? scope.fallbackDay) === day ||
-          ((row.meetingDay ?? scope.fallbackDay) < 0 && row.statementStatus === "cleared"),
-      )
+      .filter((row) => row.day === day || (row.day < 0 && row.statementStatus === "cleared"))
       .map(canonicalRollCallEvidenceId),
   );
-  const evidence = scopedCausalEvidence(rows, scope.subject.checkpoint, scope.fallbackDay);
+  const evidence = scopedCausalEvidence(rows, scope.subject.checkpoint);
   if (next?.retractsEventId && !scope.rows.some((row) => row.id === next.retractsEventId)) {
     // A scalar writer cannot retract itself or a future row it has not inserted.
     mustExist(evidence.at(-1), "the evidence being written").retracts = undefined;

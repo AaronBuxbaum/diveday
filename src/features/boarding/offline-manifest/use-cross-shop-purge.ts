@@ -1,4 +1,5 @@
-import { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef } from "react";
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useRef } from "react";
+import { onReconnect, useLatestRead } from "@/components/use-latest-read";
 import {
   listOfflineManifests,
   loadOfflineManifest,
@@ -38,19 +39,12 @@ export function useCrossShopPurge({
   tenantChangeRevision: number;
 }) {
   const latestTenantChangeRevision = useRef(tenantChangeRevision);
-  const latestPurgeRound = useRef(0);
   latestTenantChangeRevision.current = tenantChangeRevision;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    let cancelled = false;
-    const verificationRevision = tenantChangeRevision;
-    const purge = async () => {
+  const purge = useCallback(
+    async (overtaken: AbortSignal) => {
       // Supersede this pass before resolving the new tenant; the store checks it before every deletion.
-      const purgeRound = ++latestPurgeRound.current;
       const isCurrentRound = () =>
-        !cancelled &&
-        purgeRound === latestPurgeRound.current &&
-        verificationRevision === latestTenantChangeRevision.current;
+        !overtaken.aborted && tenantChangeRevision === latestTenantChangeRevision.current;
       // Re-verified each round: a reconnect is when the signed-in shop may have changed.
       tenantSlugRef.current = null;
       const slug = await resolveTenant();
@@ -95,25 +89,21 @@ export function useCrossShopPurge({
       }
       // A purge round is when the retention ceiling most likely discarded unsynced roll call.
       if (isCurrentRound()) refreshDiscarded();
-    };
-    void purge();
-    window.addEventListener("online", purge);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("online", purge);
-    };
-    // No `t`: a translator identity must not re-run this effect and cancel a repaint.
-  }, [
-    refreshDiscarded,
-    resolveTenant,
-    getTenantRound,
-    tripId,
-    tenantSlugRef,
-    dispatchSaved,
-    setList,
-    onListPurged,
-    onTenantVerified,
-    onTripPurged,
-    tenantChangeRevision,
-  ]);
+    },
+    // No `t`: a translator identity must not restart the round and cancel a repaint.
+    [
+      refreshDiscarded,
+      resolveTenant,
+      getTenantRound,
+      tripId,
+      tenantSlugRef,
+      dispatchSaved,
+      setList,
+      onListPurged,
+      onTenantVerified,
+      onTripPurged,
+      tenantChangeRevision,
+    ],
+  );
+  useLatestRead(purge, onReconnect);
 }

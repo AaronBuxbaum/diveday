@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   beginOfflineTenantVerificationRound,
@@ -183,6 +183,20 @@ describe("OfflineManifestAutoSave", () => {
     expect(purgeOfflineManifestsExceptShop).not.toHaveBeenCalled();
   });
 
+  it("saves nothing from a refused answer, whatever its body says", async () => {
+    setOnline(true);
+    vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+    const refused = new Response(upcomingResponse([payloadFor("trip-1")]).body, { status: 500 });
+    vi.mocked(fetch).mockResolvedValue(refused);
+
+    render(<OfflineManifestAutoSave />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(refused.bodyUsed).toBe(false);
+    expect(purgeOfflineManifestsExceptShop).not.toHaveBeenCalled();
+    expect(saveOfflineManifest).not.toHaveBeenCalled();
+  });
+
   it("saves the remaining trips even when one fails", async () => {
     setOnline(true);
     vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
@@ -354,7 +368,7 @@ describe("OfflineManifestAutoSave", () => {
     vi.mocked(fetch).mockResolvedValue(upcomingResponse([payloadFor("trip-1")]));
     render(<OfflineManifestAutoSave />);
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(2));
-    expect(wipeOfflineMedicalAlerts).toHaveBeenLastCalledWith(undefined, 1);
+    expect(wipeOfflineMedicalAlerts).toHaveBeenLastCalledWith(null, 1);
   });
 
   it("tells each save whether this viewer may still hold that departure's words (security review 2, L3)", async () => {
@@ -455,7 +469,7 @@ describe("OfflineManifestAutoSave", () => {
   });
 
   describe("the first launch of the installed app", () => {
-    const copy = { savingToApp: "Saving today’s boats to this app…" };
+    const SAVING = "Saving today’s boats to this app…";
 
     afterEach(() => {
       vi.restoreAllMocks();
@@ -476,17 +490,26 @@ describe("OfflineManifestAutoSave", () => {
       const first = deferred<Response>();
       vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
-      const { findByText, queryByText, unmount } = render(<OfflineManifestAutoSave copy={copy} />);
-      expect(await findByText(copy.savingToApp)).toBeTruthy();
+      const { findByText, queryByText, unmount } = render(
+        <OfflineManifestAutoSave savingToApp={SAVING} />,
+      );
+      expect(await findByText(SAVING)).toBeTruthy();
 
       first.resolve(upcomingResponse([]));
-      await waitFor(() => expect(queryByText(copy.savingToApp)).toBeNull());
+      await waitFor(() => expect(queryByText(SAVING)).toBeNull());
       unmount();
 
       vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
-      const again = render(<OfflineManifestAutoSave copy={copy} />);
+      const again = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-      expect(again.queryByText(copy.savingToApp)).toBeNull();
+      expect(again.queryByText(SAVING)).toBeNull();
+    });
+
+    it("says nothing with no signal to save over", () => {
+      setOnline(false);
+      installed(true);
+      const { container } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
+      expect(container).toBeEmptyDOMElement();
     });
 
     it("knows an iPhone home-screen app by the flag Safari sets", async () => {
@@ -497,8 +520,8 @@ describe("OfflineManifestAutoSave", () => {
       const first = deferred<Response>();
       vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
-      const { findByText } = render(<OfflineManifestAutoSave copy={copy} />);
-      expect(await findByText(copy.savingToApp)).toBeTruthy();
+      const { findByText } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
+      expect(await findByText(SAVING)).toBeTruthy();
       first.resolve(upcomingResponse([]));
     });
 
@@ -506,11 +529,13 @@ describe("OfflineManifestAutoSave", () => {
       setOnline(true);
       installed(false);
       vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
-      vi.mocked(fetch).mockImplementation(async () => upcomingResponse([]));
+      const first = deferred<Response>();
+      vi.mocked(fetch).mockReturnValueOnce(first.promise);
 
-      const { queryByText } = render(<OfflineManifestAutoSave copy={copy} />);
+      const { queryByText } = render(<OfflineManifestAutoSave savingToApp={SAVING} />);
       await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-      expect(queryByText(copy.savingToApp)).toBeNull();
+      expect(queryByText(SAVING)).toBeNull();
+      first.resolve(upcomingResponse([]));
     });
   });
 });

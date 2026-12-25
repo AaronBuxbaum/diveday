@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { ErrorPage } from "@/components/ErrorPage";
+import { useBoundaryTranslations } from "@/i18n/ErrorBoundaryIntlProvider";
 
 /**
  * A backstop for the post-trip recap page — reviews, tips, and photos. Words come from the
@@ -9,7 +9,7 @@ import { ErrorPage } from "@/components/ErrorPage";
  * 20260803-error-boundary-copy-bridge).
  */
 export default function RecapError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations("errorBoundary");
+  const t = useBoundaryTranslations("errorBoundary");
   return (
     <ErrorPage
       title={t("title")}

@@ -31,14 +31,16 @@ export function LayerScrim({
   children: React.ReactNode;
 }) {
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: presentational backdrop
     <div
       className={`fixed inset-0 z-50 flex ${SCRIM_CLASS[anchor]} ${closing ? "animate-fade-out" : "animate-fade-in"}`}
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onDismiss();
-      }}
     >
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={onDismiss}
+        className="absolute inset-0 -z-10 cursor-default"
+      />
       {children}
     </div>
   );

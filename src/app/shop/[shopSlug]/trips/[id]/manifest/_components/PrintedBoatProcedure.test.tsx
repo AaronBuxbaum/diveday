@@ -5,13 +5,10 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import {
   PrintedKitBlanks,
   PrintedMissingProcedure,
-  printedBoatProcedureCopy,
   printedKitRegister,
 } from "./PrintedBoatProcedure";
 
 const staff = staffTranslator("en-US");
-
-const copy = printedBoatProcedureCopy(staffTranslator("en-US"));
 
 /**
  * What the laminated boat card used to carry and nothing else printed once it
@@ -23,7 +20,7 @@ describe("the printed boat procedure", () => {
   afterEach(cleanup);
 
   it("prints the missing-diver procedure in full", () => {
-    render(<PrintedMissingProcedure copy={copy} headingId="missing" />);
+    render(<PrintedMissingProcedure t={staff} headingId="missing" />);
     expect(
       screen.getByRole("heading", { name: staff("print.packet.missingHeading") }),
     ).toBeInTheDocument();
@@ -34,7 +31,7 @@ describe("the printed boat procedure", () => {
     // The shop's own numbers may not be printed at all (dive-domain review):
     // the steps that need no number come first, in both languages.
     for (const locale of ["en-US", "es-ES"] as const) {
-      const text = printedBoatProcedureCopy(staffTranslator(locale)).missing;
+      const text = staffTranslator(locale)("print.packet.missing");
       const radio = text.indexOf("16");
       const numbersBelow =
         locale === "en-US" ? text.indexOf("numbers below") : text.indexOf("números de abajo");
@@ -47,7 +44,7 @@ describe("the printed boat procedure", () => {
     // DiveDay holds none of these facts, and a value it invented would be worse
     // than a blank: the crew who trusts it spends the minute
     // finding out.
-    render(<PrintedKitBlanks copy={copy} headingId="kit" />);
+    render(<PrintedKitBlanks t={staff} headingId="kit" />);
     const section = screen.getByRole("region", { name: staff("print.packet.kitHeading") });
     const terms = within(section)
       .getAllByRole("term")
@@ -65,11 +62,11 @@ describe("the printed boat procedure", () => {
   });
 
   it("carries both in Spanish", () => {
-    const es = printedBoatProcedureCopy(staffTranslator("es-ES"));
+    const es = staffTranslator("es-ES");
     render(
       <>
-        <PrintedMissingProcedure copy={es} headingId="missing" />
-        <PrintedKitBlanks copy={es} headingId="kit" />
+        <PrintedMissingProcedure t={es} headingId="missing" />
+        <PrintedKitBlanks t={es} headingId="kit" />
       </>,
     );
     expect(screen.getByRole("heading", { name: "Si falta alguien" })).toBeInTheDocument();
@@ -83,7 +80,6 @@ describe("the printed boat procedure", () => {
 
 describe("the register's line above the kit blanks (fourth review item 17, review F2)", () => {
   afterEach(cleanup);
-  const t = staffTranslator("en-US");
   const record = {
     boatName: "Mantis I",
     oxygenKits: ["O2 Kit A"],
@@ -95,11 +91,11 @@ describe("the register's line above the kit blanks (fourth review item 17, revie
     // "Kept ___" asks where on the boat; "Last checked ___ · O2 pressure ___"
     // is the pre-trip check. The register answers neither, so it never fills
     // them: it gets a line of its own (review F2).
-    const register = printedKitRegister(record, t, "en-US");
+    const register = printedKitRegister(record, staff, "en-US");
     expect(register).toMatch(
       /^Register: O2 Kit A and Trauma bag aboard Mantis I; oxygen kit serviced Sep\s30,\s2026$/,
     );
-    render(<PrintedKitBlanks copy={copy} headingId="kit" register={register} />);
+    render(<PrintedKitBlanks t={staff} headingId="kit" register={register} />);
     const section = screen.getByRole("region", { name: staff("print.packet.kitHeading") });
     expect(section).toHaveTextContent(/Register: O2 Kit A and Trauma bag aboard Mantis I/);
     const definitions = within(section).getAllByRole("definition");
@@ -111,17 +107,17 @@ describe("the register's line above the kit blanks (fourth review item 17, revie
   });
 
   it("leaves the date out when no oxygen kit has a service on record", () => {
-    expect(printedKitRegister({ ...record, oxygenServicedOn: null }, t, "en-US")).toBe(
+    expect(printedKitRegister({ ...record, oxygenServicedOn: null }, staff, "en-US")).toBe(
       "Register: O2 Kit A and Trauma bag aboard Mantis I",
     );
   });
 
   it("prints no register line for a departure on no boat, or a boat with nothing aboard", () => {
-    expect(printedKitRegister(null, t, "en-US")).toBeNull();
+    expect(printedKitRegister(null, staff, "en-US")).toBeNull();
     expect(
       printedKitRegister(
         { boatName: "Mantis I", oxygenKits: [], firstAidKits: [], oxygenServicedOn: null },
-        t,
+        staff,
         "en-US",
       ),
     ).toBeNull();

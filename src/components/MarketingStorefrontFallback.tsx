@@ -4,6 +4,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { DoorChevron } from "@/components/ui/ledger";
 import { FIGURE_CLASS, ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { WalkCursor } from "@/components/WalkTyped";
+import { SAMPLE } from "@/content/sample-day";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { AppBar, MOCK_BODY, MOCK_PRIMARY_BUTTON } from "./MarketingScreenFallbacks";
@@ -38,8 +39,7 @@ export function StorefrontFallback({
         {tapBoat ? null : <MarketingStorefrontPhoto />}
         <div className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_minmax(0,13rem)] @md:items-start">
           <div>
-            {/* i18n-exempt: sample shop name used only in marketing mockups */}
-            <h3 className={`font-brand-display ${LEAD_TITLE_CLASS}`}>Blue Mantis Divers</h3>
+            <h3 className={`font-brand-display ${LEAD_TITLE_CLASS}`}>{SAMPLE.shop}</h3>
             <p className="mt-1 text-sm text-muted">{t("fallback.storefront.tagline")}</p>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <StarRating
@@ -113,8 +113,7 @@ export function StorefrontFallback({
             </p>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{t("fallback.nightDive")}</p>
-              {/* i18n-exempt: sample dive site used only in marketing mockups */}
-              <p className="mt-0.5 text-xs text-muted">City of Washington</p>
+              <p className="mt-0.5 text-xs text-muted">{SAMPLE.wreck}</p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <p className="text-sm text-muted tabular-nums">

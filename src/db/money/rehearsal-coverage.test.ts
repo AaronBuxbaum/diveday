@@ -41,8 +41,8 @@ import { upsertShopStripeAccount } from "./stripe-accounts";
  *
  * 1. **Outward reads.** Every read of `trips` in a module whose answer leaves
  *    the shop's staff screens — the reports, the public site's reads, the
- *    staff calendar feed — carries `notRehearsal()`, or says why not with
- *    `diveday:allow-rehearsal: <why>` inside the query.
+ *    staff calendar feed — carries `notRehearsal()`, or names the table
+ *    through `includingRehearsals()`.
  * 2. **Gates.** Each chokepoint still holds the line that makes it one.
  * 3. **Senders.** Every file that can hand a message to a provider is named
  *    here with the reason a rehearsal's message never leaves through it. A new
@@ -70,9 +70,9 @@ const OUTWARD_MODULES = [
   "src/features/crew-and-boats/calendar-sync/feed-trips.ts",
 ] as const;
 
-const ANCHOR = /\.from\(trips(?:WithDeleted)?\)|\.(?:inner|left)Join\(\s*trips(?:WithDeleted)?\b/;
+const ANCHOR = /\.(?:from|(?:inner|left)Join)\(\s*(?:\w+\()*trips(?:WithDeleted)?\b/g;
 const FILTERED = /notRehearsal\(trips(?:WithDeleted)?\)/;
-const ALLOW = "diveday:allow-rehearsal:";
+const INCLUDED = /includingRehearsals\(/;
 
 /**
  * Named predicates that carry the filter for a whole function's reads, so each
@@ -81,6 +81,7 @@ const ALLOW = "diveday:allow-rehearsal:";
  */
 const CARRIERS: Record<string, readonly string[]> = {
   "src/features/reports/reporting/store.ts": ["inWindow"],
+  "src/features/reports/season-scale.ts": ["seatIsLive"],
 };
 
 /** Definitions of `name` in `source` (`const name = and(` … `);`) that leave rehearsals in. */
@@ -88,7 +89,7 @@ function carriersWithoutFilter(source: string, name: string): number[] {
   const lines = source.split("\n");
   return lines.flatMap((line, index) => {
     if (!line.includes(`const ${name} = and(`)) return [];
-    const end = lines.findIndex((next, at) => at > index && /^\s*\);/.test(next));
+    const end = lines.findIndex((next, at) => at >= index && /\);\s*$/.test(next));
     return lines
       .slice(index, end + 1)
       .join("\n")
@@ -98,17 +99,19 @@ function carriersWithoutFilter(source: string, name: string): number[] {
   });
 }
 
-/** Reads of `trips` in `source` that carry neither the filter nor a reason. */
+/** Reads of `trips` in `source` that carry neither the filter nor `includingRehearsals()`. */
 function unguardedRehearsalReads(source: string, carriers: readonly string[] = []): number[] {
   const lines = source.split("\n");
-  const anchors = lines.flatMap((line, index) => (ANCHOR.test(line) ? [index] : []));
-  return anchors.flatMap((index, position) => {
-    // From a few lines above (a reason written over the join) to the next
-    // anchor, so one query is never covered by its neighbour's filter.
-    const end = Math.min(index + 60, anchors[position + 1] ?? lines.length);
-    const window = lines.slice(Math.max(0, index - 3), end).join("\n");
+  const anchors = [...source.matchAll(ANCHOR)].map((match) => ({
+    index: source.slice(0, match.index).split("\n").length - 1,
+    included: INCLUDED.test(match[0]),
+  }));
+  return anchors.flatMap(({ index, included }, position) => {
+    // To the next anchor, so one query is never covered by its neighbour's filter.
+    const end = Math.min(index + 60, anchors[position + 1]?.index ?? lines.length);
+    const window = lines.slice(index, end).join("\n");
     const carried = carriers.some((name) => new RegExp(`\\b${name}\\b`).test(window));
-    return FILTERED.test(window) || window.includes(ALLOW) || carried ? [] : [index + 1];
+    return FILTERED.test(window) || included || carried ? [] : [index + 1];
   });
 }
 

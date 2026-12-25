@@ -298,6 +298,7 @@
       "heading": "{count, plural, one {# refund} other {# refunds}} made in Stripe covered a group’s payment. Pick the seat each one was for.",
       "seat": "{diver} · {held} paid",
       "cancelledSeat": "{diver} · canceled, {held} held",
+      "failedRefund": "Failed refund sent again · {amount}",
       "matching": "Matching…",
       "openTrip": "Open trip"
     },

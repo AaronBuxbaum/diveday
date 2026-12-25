@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import type { AppDb } from "@/db/client";
+import type { AppDb, AppTransaction } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
@@ -602,4 +602,33 @@ export async function dissolveBuddyTeam(
   });
   if (outcome.ok) await publishManifestEvent(db, input.shopId, input.tripId);
   return outcome;
+}
+
+/** Names are replaced, never removed: the team's size is part of the record (20260802-diver-data-erasure). */
+export async function redactBuddyTeamNames(
+  tx: AppTransaction,
+  input: { shopId: string; namePattern: string; replacement: string },
+): Promise<number> {
+  const redacted = await tx
+    .update(buddyTeamEvents)
+    .set({
+      memberNames: sql`(
+        select coalesce(jsonb_agg(
+          case when name ~* ${input.namePattern} then to_jsonb(${input.replacement}::text) else to_jsonb(name) end
+          order by ord
+        ), '[]'::jsonb)
+        from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) with ordinality as t(name, ord)
+      )`,
+    })
+    .where(
+      and(
+        eq(buddyTeamEvents.shopId, input.shopId),
+        sql`exists (
+          select 1 from jsonb_array_elements_text(${buddyTeamEvents.memberNames}) as t(name)
+          where t.name ~* ${input.namePattern}
+        )`,
+      ),
+    )
+    .returning({ id: buddyTeamEvents.id });
+  return redacted.length;
 }
