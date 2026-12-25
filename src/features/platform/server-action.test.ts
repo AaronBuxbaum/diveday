@@ -463,7 +463,14 @@ describe("an answer that says what a failure answers", () => {
     errors.mockReset().mockImplementation(() => {});
   });
 
-  it("answers it and records the action, shop and trip, never the error's words", async () => {
+  it("answers it at once and records the action, shop and trip, never the error's words", async () => {
+    defineAnswer({
+      gate: "staff",
+      // @ts-expect-error what broke `run` may be the database, so the answer cannot be a promise
+      failed: { action: "roll_call", answer: async () => "try again" },
+      run: async () => "saved",
+    });
+
     await expect(failing(broken)({ tripId: TRIP })).resolves.toBe("try again");
     expect(errors).toHaveBeenCalledOnce();
     const line = String(errors.mock.calls[0]?.[0]);
@@ -488,15 +495,6 @@ describe("an answer that says what a failure answers", () => {
     const shut = failing(broken, [GATE_SHUT]);
     expect(await redirectedTo(() => shut({ tripId: TRIP }))).toContain("settings-not-authorized");
     expect(errors).not.toHaveBeenCalled();
-  });
-
-  it("takes no failure answer that waits on anything", () => {
-    defineAnswer({
-      gate: "staff",
-      // @ts-expect-error what broke `run` may be the database, so the answer cannot be a promise
-      failed: { action: "roll_call", answer: async () => "try again" },
-      run: async () => "saved",
-    });
   });
 
   it("still throws where the declaration names no failure", async () => {

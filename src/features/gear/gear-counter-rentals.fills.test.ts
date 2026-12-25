@@ -185,6 +185,7 @@ describe("counter tank fills", () => {
     });
     const tank = await unit(db, shop.id, "Tank #1", "tank");
     rented(await lend(db, shop.id, diver.id, [tank.id], { tankFills: { [tank.id]: 36 } }));
+    expect(await heldBy(db, diver.id)).toMatchObject([{ gearItemId: tank.id }]);
   });
 
   it("refuses a fill on anything but a tank, and one for a unit not on the rental", async () => {

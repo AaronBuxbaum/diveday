@@ -1,11 +1,10 @@
 // Content-addressed images: uploaded once, reused by reference, refreshed near the bucket's expiry.
 
-import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   args,
   BUCKET,
@@ -116,12 +115,11 @@ test("a content-addressed image lands once at the bucket root and never under th
   try {
     const s3 = fakeS3();
     const result = await publishBundle(args(f, s3, { prNumber: "" }));
-    assert.equal(result.status, "published");
+    expect(result.status).toBe("published");
     const blobKeys = [...s3.objects.keys()].filter((key) => key.startsWith(`${BUCKET}/blobs/`));
-    assert.equal(blobKeys.length, 2, "two names share one image, so two blobs");
-    assert.ok(![...s3.objects.keys()].some((key) => key.includes("/actual/")));
-    assert.equal(
-      s3.objects.get(blobKeys[0]).head.Metadata["diveday-blob-sha256"],
+    expect(blobKeys.length, "two names share one image, so two blobs").toBe(2);
+    expect(![...s3.objects.keys()].some((key) => key.includes("/actual/"))).toBeTruthy();
+    expect(s3.objects.get(blobKeys[0]).head.Metadata["diveday-blob-sha256"]).toBe(
       blobKeys[0].match(/blobs\/([0-9a-f]{64})\.png/u)[1],
     );
   } finally {
@@ -156,7 +154,7 @@ test("a later publish skips blobs that exist and rewrites ones near the bucket's
     );
     const blobPuts = () =>
       s3.events.filter(([event, key]) => event === "PUT_START" && key.includes("/blobs/"));
-    assert.equal(blobPuts().length, 0, "recent, intact blobs are not uploaded again");
+    expect(blobPuts().length, "recent, intact blobs are not uploaded again").toBe(0);
 
     s3.objects.get(blobKeys[0]).head.LastModified = new Date(Date.now() - 15 * 86_400_000);
     const third = blobFixture({
@@ -173,11 +171,10 @@ test("a later publish skips blobs that exist and rewrites ones near the bucket's
           snapshotVersion: VERSION_3,
         }),
       );
-      assert.deepEqual(
+      expect(
         blobPuts().map(([, key]) => key),
-        [blobKeys[0]],
         "only the stale blob is rewritten",
-      );
+      ).toStrictEqual([blobKeys[0]]);
     } finally {
       third.cleanup();
     }
@@ -196,8 +193,8 @@ test("a blob whose bytes do not match its content address is refused before any 
   });
   try {
     const s3 = fakeS3();
-    await assert.rejects(publishBundle(args(f, s3, { prNumber: "" })), /content address/u);
-    assert.equal(s3.events.filter(([event]) => event === "PUT_START").length, 0);
+    await expect(publishBundle(args(f, s3, { prNumber: "" }))).rejects.toThrow(/content address/u);
+    expect(s3.events.filter(([event]) => event === "PUT_START").length).toBe(0);
   } finally {
     f.cleanup();
   }
@@ -218,9 +215,11 @@ test("a referenced blob already in the bucket is confirmed, not uploaded", async
     const result = await publishBundle(
       args(next, s3, { prNumber: "", actualKey: "e".repeat(40), snapshotVersion: VERSION_2 }),
     );
-    assert.equal(result.status, "published");
-    assert.ok(!s3.events.some(([event, key]) => event === "PUT_START" && key.includes("/blobs/")));
-    assert.ok(!s3.events.some(([event]) => event === "COPY"));
+    expect(result.status).toBe("published");
+    expect(
+      !s3.events.some(([event, key]) => event === "PUT_START" && key.includes("/blobs/")),
+    ).toBeTruthy();
+    expect(!s3.events.some(([event]) => event === "COPY")).toBeTruthy();
   } finally {
     first.cleanup();
     next.cleanup();
@@ -241,12 +240,13 @@ test("a referenced blob near the bucket's expiry is refreshed from itself, with 
     await publishBundle(
       args(next, s3, { prNumber: "", actualKey: "e".repeat(40), snapshotVersion: VERSION_2 }),
     );
-    assert.deepEqual(
-      s3.events.filter(([event]) => event === "COPY").map(([, key]) => key),
-      [blobKey],
-    );
-    assert.ok(!s3.events.some(([event, key]) => event === "PUT_START" && key.includes("/blobs/")));
-    assert.ok(Date.now() - s3.objects.get(blobKey).head.LastModified.getTime() < 60_000);
+    expect(s3.events.filter(([event]) => event === "COPY").map(([, key]) => key)).toStrictEqual([
+      blobKey,
+    ]);
+    expect(
+      !s3.events.some(([event, key]) => event === "PUT_START" && key.includes("/blobs/")),
+    ).toBeTruthy();
+    expect(Date.now() - s3.objects.get(blobKey).head.LastModified.getTime() < 60_000).toBeTruthy();
   } finally {
     first.cleanup();
     next.cleanup();
@@ -263,17 +263,17 @@ test("a referenced blob that is missing or foreign fails before the marker is pu
       args(next, s3, { prNumber: "", actualKey: "e".repeat(40), snapshotVersion: VERSION_2 });
 
     const empty = fakeS3();
-    await assert.rejects(publishBundle(nextArgs(empty)), /referenced blob is missing/u);
-    assert.ok(![...empty.objects.keys()].some((key) => key.endsWith("/out.json")));
+    await expect(publishBundle(nextArgs(empty))).rejects.toThrow(/referenced blob is missing/u);
+    expect(![...empty.objects.keys()].some((key) => key.endsWith("/out.json"))).toBeTruthy();
 
     const foreign = fakeS3();
     await publishBundle(args(seed, foreign, { prNumber: "" }));
     const [blobKey] = [...foreign.objects.keys()].filter((key) => key.includes("/blobs/"));
     foreign.objects.get(blobKey).head.Metadata["diveday-blob-sha256"] = "0".repeat(64);
-    await assert.rejects(publishBundle(nextArgs(foreign)), /provenance/u);
-    assert.ok(
+    await expect(publishBundle(nextArgs(foreign))).rejects.toThrow(/provenance/u);
+    expect(
       ![...foreign.objects.keys()].some((key) => key.startsWith(`${BUCKET}/${"e".repeat(40)}/`)),
-    );
+    ).toBeTruthy();
   } finally {
     seed.cleanup();
     next.cleanup();
@@ -300,8 +300,7 @@ test("a reference must be a blob, and nothing else may take a third field", asyn
       ],
     ]) {
       writeFileSync(manifest, original.replace(from, to));
-      await assert.rejects(
-        publishBundle(args(f, fakeS3(), { prNumber: "" })),
+      await expect(publishBundle(args(f, fakeS3(), { prNumber: "" }))).rejects.toThrow(
         /only a blob can be a reference|malformed publisher manifest/u,
       );
     }
@@ -317,8 +316,7 @@ test("a pull request bundle may not publish a blob", async () => {
     images: { "one.png": "x" },
   });
   try {
-    await assert.rejects(
-      publishBundle(args(f, fakeS3(), { prNumber: PR })),
+    await expect(publishBundle(args(f, fakeS3(), { prNumber: PR }))).rejects.toThrow(
       /pull request cannot publish a blob/u,
     );
   } finally {
@@ -339,13 +337,12 @@ test("a stale referenced blob whose body is not its address is not refreshed", a
     stored.bytes = gzipSync(Buffer.concat([PNG_HEAD, Buffer.from("forged")]));
     withReferences(next, ["one.png"]);
     s3.events.length = 0;
-    await assert.rejects(
+    await expect(
       publishBundle(
         args(next, s3, { prNumber: "", actualKey: "e".repeat(40), snapshotVersion: VERSION_2 }),
       ),
-      /content address/u,
-    );
-    assert.ok(!s3.events.some(([event]) => event === "COPY"));
+    ).rejects.toThrow(/content address/u);
+    expect(!s3.events.some(([event]) => event === "COPY")).toBeTruthy();
   } finally {
     first.cleanup();
     next.cleanup();

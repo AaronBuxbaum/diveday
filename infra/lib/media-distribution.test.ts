@@ -696,18 +696,20 @@ describe("media version recovery", () => {
     });
   });
   it("retains noncurrent media for 30 days without expiring current evidence", () => {
-    template().hasResourceProperties("AWS::S3::Bucket", {
-      VersioningConfiguration: { Status: "Enabled" },
-      LifecycleConfiguration: {
-        Rules: [
-          {
-            Id: "abort-incomplete-media-uploads",
-            Status: "Enabled",
-            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
-            NoncurrentVersionExpiration: { NoncurrentDays: 30 },
-          },
-        ],
-      },
-    });
+    expect(() => {
+      template().hasResourceProperties("AWS::S3::Bucket", {
+        VersioningConfiguration: { Status: "Enabled" },
+        LifecycleConfiguration: {
+          Rules: [
+            {
+              Id: "abort-incomplete-media-uploads",
+              Status: "Enabled",
+              AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+              NoncurrentVersionExpiration: { NoncurrentDays: 30 },
+            },
+          ],
+        },
+      });
+    }).not.toThrow();
   });
 });

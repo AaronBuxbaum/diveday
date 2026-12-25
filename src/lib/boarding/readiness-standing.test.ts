@@ -114,26 +114,32 @@ describe("standing: the sale threshold is never stricter than verified", () => {
 
   it("holds when the booker types a rung, ticks nitrox or is booked on a course", () => {
     const d = demand({ minimumCertificationLevel: "rescue", requiresNitrox: true });
+    let cleared = 0;
     for (const certifications of cards) {
-      for (const declaredLevel of [null, ...LEVELS]) {
-        for (const levelsInTraining of [[], ["rescue"]] satisfies CertificationLevel[][]) {
-          const got = at(
-            {
-              certifications,
-              declaredLevel,
-              declaredNitrox: true,
-              levelsInTraining,
-              certificationsInTraining: levelsInTraining.map((level) => ({
-                level,
-                finishesAt: new Date("2026-07-01T00:00:00Z"),
-              })),
-            },
-            d,
-          );
-          if (got.verified.length === 0) expect(got.sale).toEqual([]);
+      for (const nitroxCertifications of nitroxRows) {
+        for (const declaredLevel of [null, ...LEVELS]) {
+          for (const levelsInTraining of [[], ["rescue"]] satisfies CertificationLevel[][]) {
+            const got = at(
+              {
+                certifications,
+                nitroxCertifications,
+                declaredLevel,
+                declaredNitrox: true,
+                levelsInTraining,
+                certificationsInTraining: levelsInTraining.map((level) => ({
+                  level,
+                  finishesAt: new Date("2026-07-01T00:00:00Z"),
+                })),
+              },
+              d,
+            );
+            if (got.verified.length === 0) cleared++;
+            expect(got.sale.length).toBeLessThanOrEqual(got.verified.length);
+          }
         }
       }
     }
+    expect(cleared).toBeGreaterThan(0);
   });
 
   it("agrees with the verified rung: a valid verified card at the level clears both", () => {

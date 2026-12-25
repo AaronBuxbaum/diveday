@@ -1,6 +1,5 @@
 // Bundles the publisher refuses, and the reads and uploads it abandons on a deadline or a cancellation.
 
-import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -11,7 +10,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import {
   args,
   BUCKET,
@@ -103,7 +102,7 @@ function sdkTransport() {
       } else if (request.body) chunks.push(Buffer.from(request.body));
       const bytes = Buffer.concat(chunks);
       const sha = checksum(bytes);
-      assert.equal(headers["x-amz-checksum-sha256"], sha);
+      expect(headers["x-amz-checksum-sha256"]).toBe(sha);
       const etag = `"${digest(bytes).slice(0, 32)}"`;
       const meta = Object.fromEntries(
         Object.entries(headers)
@@ -143,11 +142,8 @@ test("cross-owner marker is refused before any upload", async () => {
   try {
     const foreign = mapFromFixture(f, { prNumber: "3180" });
     const s3 = fakeS3({ initial: foreign });
-    await assert.rejects(publishBundle(args(f, s3)), /ownership mismatch/u);
-    assert.equal(
-      s3.events.some(([event]) => event === "PUT_START"),
-      false,
-    );
+    await expect(publishBundle(args(f, s3))).rejects.toThrow(/ownership mismatch/u);
+    expect(s3.events.some(([event]) => event === "PUT_START")).toBe(false);
   } finally {
     f.cleanup();
   }
@@ -163,12 +159,11 @@ test("same-version mismatch fails closed after byte verification", async () => {
     const { ChecksumSHA256: _checksum, ...rest } = stored.head;
     stored.head = { ...rest, ChecksumCRC64NVME: "crc64-only" };
     const s3 = fakeS3({ initial });
-    await assert.rejects(publishBundle(args(f, s3)), /provenance mismatch/u);
-    assert.equal(
-      s3.events.some(([event]) => event === "PUT_START"),
-      false,
-    );
-    assert.ok(s3.events.some(([event, requestedKey]) => event === "GET" && requestedKey === key));
+    await expect(publishBundle(args(f, s3))).rejects.toThrow(/provenance mismatch/u);
+    expect(s3.events.some(([event]) => event === "PUT_START")).toBe(false);
+    expect(
+      s3.events.some(([event, requestedKey]) => event === "GET" && requestedKey === key),
+    ).toBeTruthy();
   } finally {
     f.cleanup();
   }
@@ -185,16 +180,16 @@ test("markerless partial version with a mismatched existing object is not overwr
     const { ChecksumSHA256: _checksum, ...rest } = stored.head;
     stored.head = { ...rest, ChecksumCRC64NVME: "crc64-only" };
     const s3 = fakeS3({ initial });
-    await assert.rejects(publishBundle(args(f, s3)), /immutable snapshot provenance mismatch/u);
-    assert.equal(
+    await expect(publishBundle(args(f, s3))).rejects.toThrow(
+      /immutable snapshot provenance mismatch/u,
+    );
+    expect(
       s3.events.some(([event, requestedKey]) => event === "PUT_START" && requestedKey === key),
-      true,
-    );
-    assert.equal(
+    ).toBe(true);
+    expect(
       s3.events.some(([event, requestedKey]) => event === "PUT_DONE" && requestedKey === key),
-      false,
-    );
-    assert.equal(s3.objects.has(`${BUCKET}/${COMMIT}/out.json`), false);
+    ).toBe(false);
+    expect(s3.objects.has(`${BUCKET}/${COMMIT}/out.json`)).toBe(false);
   } finally {
     f.cleanup();
   }
@@ -211,13 +206,12 @@ test("absent-marker 412 is accepted only when the winning marker selects this ex
       },
     });
     const result = await publishBundle(args(f, s3));
-    assert.equal(result.status, "provenance-verified");
-    assert.equal(
+    expect(result.status).toBe("provenance-verified");
+    expect(
       s3.events.filter(
         ([event, key]) => event === "PUT_START" && key === `${BUCKET}/${COMMIT}/out.json`,
       ).length,
-      1,
-    );
+    ).toBe(1);
   } finally {
     f.cleanup();
   }
@@ -231,8 +225,8 @@ test.each(invalidBundleCases)(
       const manifest = readFileSync(path.join(f.bundle, "manifest.tsv"), "utf8");
       writeFileSync(path.join(f.bundle, "manifest.tsv"), item.edit(manifest));
       const s3 = fakeS3();
-      await assert.rejects(publishBundle(args(f, s3)));
-      assert.equal(s3.events.length, 0);
+      await expect(publishBundle(args(f, s3))).rejects.toThrow();
+      expect(s3.events.length).toBe(0);
     } finally {
       f.cleanup();
     }
@@ -243,19 +237,17 @@ test("request timeout and caller cancellation abort the S3 call", async () => {
   const f = fixture();
   try {
     const hanging = fakeS3({ hangHeadKey: `${BUCKET}/${COMMIT}/out.json` });
-    await assert.rejects(
-      publishBundle(args(f, hanging, { requestTimeoutMs: 10 })),
+    await expect(publishBundle(args(f, hanging, { requestTimeoutMs: 10 }))).rejects.toThrow(
       /timed out|abort/i,
     );
 
     const controller = new AbortController();
     controller.abort(new Error("caller cancelled"));
     const cancelled = fakeS3();
-    await assert.rejects(
-      publishBundle(args(f, cancelled, { signal: controller.signal })),
+    await expect(publishBundle(args(f, cancelled, { signal: controller.signal }))).rejects.toThrow(
       /caller cancelled/u,
     );
-    assert.equal(cancelled.events.length, 0);
+    expect(cancelled.events.length).toBe(0);
   } finally {
     f.cleanup();
   }
@@ -266,7 +258,7 @@ test("cancellation during bundle preflight sends no S3 requests", async () => {
   try {
     const s3 = fakeS3();
     const controller = new AbortController();
-    await assert.rejects(
+    await expect(
       publishBundle(
         args(f, s3, {
           signal: controller.signal,
@@ -276,9 +268,8 @@ test("cancellation during bundle preflight sends no S3 requests", async () => {
           },
         }),
       ),
-      /cancelled during preflight/u,
-    );
-    assert.equal(s3.events.length, 0);
+    ).rejects.toThrow(/cancelled during preflight/u);
+    expect(s3.events.length).toBe(0);
   } finally {
     f.cleanup();
   }
@@ -290,8 +281,12 @@ test("a hanging checksum fallback body is destroyed when its request deadline ex
     const initial = mapFromFixture(f, { checksumPresent: false });
     const key = `${BUCKET}/${COMMIT}/snapshots/${VERSION_1}/actual/capture.png`;
     const s3 = fakeS3({ initial, hangGetKey: key });
-    await assert.rejects(publishBundle(args(f, s3, { requestTimeoutMs: 10 })), /timed out|abort/i);
-    assert.ok(s3.events.some(([event, requestedKey]) => event === "GET" && requestedKey === key));
+    await expect(publishBundle(args(f, s3, { requestTimeoutMs: 10 }))).rejects.toThrow(
+      /timed out|abort/i,
+    );
+    expect(
+      s3.events.some(([event, requestedKey]) => event === "GET" && requestedKey === key),
+    ).toBeTruthy();
   } finally {
     f.cleanup();
   }
@@ -307,11 +302,10 @@ test("versioned report directory metadata must agree with the supplied version",
     reportEntry.gz = gzipSync(reportEntry.bytes, { level: 9, mtime: 0 });
     writeFileSync(path.join(f.bundle, "payload", "out.json.gz"), reportEntry.gz);
     const s3 = fakeS3();
-    await assert.rejects(
-      publishBundle(args(f, s3)),
+    await expect(publishBundle(args(f, s3))).rejects.toThrow(
       /does not describe the requested snapshot version/u,
     );
-    assert.equal(s3.events.length, 0);
+    expect(s3.events.length).toBe(0);
   } finally {
     f.cleanup();
   }
@@ -338,13 +332,13 @@ test("locked AWS SDK signs conditional writes and If-Match checksum reads on the
     const markerRequests = transport.requests.filter(
       (request) => request.method === "PUT" && request.key === `${COMMIT}/out.json`,
     );
-    assert.equal(markerRequests[0].headers["if-none-match"], "*");
-    assert.equal(markerRequests[1].headers["if-match"], originalMarkerEtag);
-    assert.ok(
+    expect(markerRequests[0].headers["if-none-match"]).toBe("*");
+    expect(markerRequests[1].headers["if-match"]).toBe(originalMarkerEtag);
+    expect(
       transport.requests
         .filter((request) => request.method === "PUT")
         .every((request) => request.headers["x-amz-checksum-sha256"]),
-    );
+    ).toBeTruthy();
 
     for (const [_key, value] of transport.objects) {
       delete value.httpHeaders["x-amz-checksum-sha256"];
@@ -353,21 +347,20 @@ test("locked AWS SDK signs conditional writes and If-Match checksum reads on the
     const retry = await publishBundle(
       args(current, client, { commands, snapshotVersion: VERSION_2 }),
     );
-    assert.equal(retry.status, "provenance-verified");
-    assert.equal(
-      transport.requests.filter((request) => request.method === "GET").length,
+    expect(retry.status).toBe("provenance-verified");
+    expect(transport.requests.filter((request) => request.method === "GET").length).toBe(
       current.entries.length,
     );
-    assert.ok(
+    expect(
       transport.requests
         .filter((request) => request.method === "GET")
         .every((request) => request.headers["if-match"]),
-    );
-    assert.ok(
+    ).toBeTruthy();
+    expect(
       transport.requests
         .filter((request) => request.method === "HEAD")
         .every((request) => request.headers["x-amz-checksum-mode"] === "ENABLED"),
-    );
+    ).toBeTruthy();
   } finally {
     client.destroy();
     old.cleanup();
