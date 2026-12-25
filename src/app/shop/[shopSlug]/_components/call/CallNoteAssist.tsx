@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { applyFormFields } from "@/components/apply-form-fields";
+import { CALL_NOTE_MAX, type CallNoteReading } from "@/components/assists/call-note";
+import { fillCallFields } from "@/components/assists/fill-call-fields";
 import { buttonClass } from "@/components/ui/button";
 import { Field, textareaClassFor } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
-import { CALL_NOTE_MAX, type CallNoteReading } from "./call-note";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **Took a call, typed as it came** (ADR 20261018-claude-assists; the
@@ -22,27 +22,10 @@ import { CALL_NOTE_MAX, type CallNoteReading } from "./call-note";
  */
 export function CallNoteAssist({
   read,
-  words,
 }: {
   read: (text: string) => Promise<CallNoteReading | null>;
-  words: {
-    // copy-type-ok: there when the rule was set
-    label: string;
-    // copy-type-ok: there when the rule was set
-    hint: string;
-    // copy-type-ok: there when the rule was set
-    optional: string;
-    // copy-type-ok: there when the rule was set
-    fill: string;
-    // copy-type-ok: there when the rule was set
-    filling: string;
-    /** "On file: {name}". */
-    // copy-type-ok: there when the rule was set
-    onFile: string;
-    // copy-type-ok: there when the rule was set
-    nothing: string;
-  };
 }) {
+  const t = useStaffTranslations();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<CallNoteReading | "nothing" | null>(null);
@@ -63,18 +46,18 @@ export function CallNoteAssist({
         setResult("nothing");
         return;
       }
-      const { outcome, ...rest } = reading.fields;
-      if (outcome) applyFormFields(form, { outcome });
-      // The outcome's fields mount on its render; fill them on the next frame.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      applyFormFields(form, rest);
+      await fillCallFields(form, reading.fields);
       setResult(reading);
     });
   }
 
   return (
     <div className="mb-6 grid gap-2">
-      <Field label={words.label} description={words.hint} hint={words.optional}>
+      <Field
+        label={t("assistsFront.callNote.label")}
+        description={t("assistsFront.callNote.hint")}
+        hint={t("assistsFront.callNote.optionalHint")}
+      >
         <textarea
           ref={ref}
           name="scribble"
@@ -91,14 +74,14 @@ export function CallNoteAssist({
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
-          {pending ? words.filling : words.fill}
+          {pending ? t("assistsFront.callNote.filling") : t("assistsFront.callNote.fill")}
         </button>
         <p className="text-sm text-muted" aria-live="polite">
           {result === "nothing" ? (
-            words.nothing
+            t("assistsFront.callNote.nothing")
           ) : result?.match ? (
             <Link href={result.match.href} className="font-medium text-primary hover:underline">
-              {fill(words.onFile, { name: result.match.name })}
+              {t("assistsFront.callNote.onFile", { name: result.match.name })}
             </Link>
           ) : null}
         </p>

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { fillField } from "@/components/assists/AssistDraftButton";
 import { callAction } from "@/components/call-action";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
-import { fillField } from "./AssistDraftButton";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **A field drafted from a PDF the owner chooses** (ADR
@@ -29,30 +30,12 @@ export type PdfDraftAnswer =
 export function PdfDraftButton({
   draft,
   fieldId,
-  words,
 }: {
   /** A server action answering the drafted text and what it left out. */
   draft: (formData: FormData) => Promise<PdfDraftAnswer>;
   fieldId: string;
-  words: {
-    // copy-type-ok: there when the rule was set
-    label: string;
-    // copy-type-ok: there when the rule was set
-    hint: string;
-    // copy-type-ok: there when the rule was set
-    draft: string;
-    // copy-type-ok: there when the rule was set
-    drafting: string;
-    // copy-type-ok: there when the rule was set
-    failed: string;
-    // copy-type-ok: there when the rule was set
-    tooLong: string;
-    // copy-type-ok: there when the rule was set
-    leftOutHeading: string;
-    // copy-type-ok: there when the rule was set
-    leftOutReason: { signature: string; medical: string };
-  };
 }) {
+  const t = useStaffTranslations();
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState<string | null>(null);
@@ -74,7 +57,11 @@ export function PdfDraftButton({
       const call = await callAction(() => draft(body));
       const answer: PdfDraftAnswer = call.ok ? call.value : { status: "failed" };
       if (answer.status !== "drafted" || !answer.body.trim()) {
-        setFailed(answer.status === "too_long" ? words.tooLong : words.failed);
+        setFailed(
+          answer.status === "too_long"
+            ? t("assistsFront.waiver.tooLong")
+            : t("assistsFront.waiver.failed"),
+        );
         return;
       }
       fillField(fieldId, answer.body);
@@ -84,14 +71,14 @@ export function PdfDraftButton({
 
   return (
     <div className="grid gap-2 rounded-inset bg-surface-sunken px-4 py-3">
-      <p className="text-sm font-medium text-foreground">{words.label}</p>
-      <p className="text-sm text-muted">{words.hint}</p>
+      <p className="text-sm font-medium text-foreground">{t("assistsFront.waiver.label")}</p>
+      <p className="text-sm text-muted">{t("assistsFront.waiver.hint")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <input
           ref={input}
           type="file"
           accept="application/pdf,.pdf"
-          aria-label={words.label}
+          aria-label={t("assistsFront.waiver.label")}
           className="text-sm"
           onChange={() => setFailed(null)}
         />
@@ -102,16 +89,16 @@ export function PdfDraftButton({
           aria-busy={pending || undefined}
           className={buttonClass({ variant: "ghost", size: "sm", busy: pending })}
         >
-          {pending ? words.drafting : words.draft}
+          {pending ? t("assistsFront.waiver.drafting") : t("assistsFront.waiver.draft")}
         </button>
       </div>
       {leftOut.length > 0 ? (
         <div className="text-sm">
-          <p className="font-medium text-foreground">{words.leftOutHeading}</p>
+          <p className="font-medium text-foreground">{t("assistsFront.waiver.leftOutHeading")}</p>
           <ul className="mt-1 list-disc space-y-1 ps-5 text-muted">
             {byPlace(leftOut, (paragraph) => (
               <li>
-                {words.leftOutReason[paragraph.reason]}: “{paragraph.excerpt}”
+                {t(`assistsFront.waiver.leftOutReason.${paragraph.reason}`)}: “{paragraph.excerpt}”
               </li>
             ))}
           </ul>

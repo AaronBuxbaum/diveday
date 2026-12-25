@@ -1,27 +1,28 @@
-import { CallNoteAssist } from "@/components/assists/CallNoteAssist";
 import { getDb } from "@/db/client";
 import { assistsAvailable } from "@/features/ai/assists";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { readCallNoteAction } from "../../call-assist-actions";
+import { CallNoteAssist } from "./CallNoteAssist";
 
 /**
  * The Took-a-call form's scribble box (the `call-note` assist, ADR 20261018-claude-assists),
  * rendered only while the shop's assists are on, so a dark shop's form is exactly what it was.
  */
-export async function CallNoteSlot({ shopId, t }: { shopId: string; t: StaffTranslator }) {
-  if (!(await assistsAvailable(await getDb(), shopId))) return null;
+export async function CallNoteSlot({
+  shop,
+  locale,
+}: {
+  shop: { id: string; timezone: string };
+  locale: string;
+}) {
+  if (!(await assistsAvailable(await getDb(), shop.id))) return null;
   return (
-    <CallNoteAssist
-      read={readCallNoteAction}
-      words={{
-        label: t("assistsFront.callNote.label"),
-        hint: t("assistsFront.callNote.hint"),
-        optional: t("assistsFront.callNote.optionalHint"),
-        fill: t("assistsFront.callNote.fill"),
-        filling: t("assistsFront.callNote.filling"),
-        onFile: t.raw("assistsFront.callNote.onFile"),
-        nothing: t("assistsFront.callNote.nothing"),
-      }}
-    />
+    <StaffIntlProvider
+      locale={locale}
+      timeZone={shop.timezone}
+      namespaces={["assistsFront.callNote"]}
+    >
+      <CallNoteAssist read={readCallNoteAction} />
+    </StaffIntlProvider>
   );
 }

@@ -62,6 +62,8 @@ export async function recapEditorsFor({
           shoutout: departure.recapShoutout,
           saved: noted === departure.tripId,
           t,
+          locale,
+          timeZone,
           photos: departure.photos,
           deletePhotoAction: deleteRecapPhotoAction.bind(null, departure.tripId),
           crewPhotos: departure.crewPhotos,

@@ -1,33 +1,11 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { applicationServerKey, pushSupport } from "@/lib/messages/web-push-key";
-
-/** Every word this renders, resolved server-side — see AGENTS.md on copy. */
-export interface PushOptInCopy {
-  // copy-type-ok: there when the rule was set
-  heading: string;
-  // copy-type-ok: there when the rule was set
-  body: string;
-  // copy-type-ok: there when the rule was set
-  enable: string;
-  // copy-type-ok: there when the rule was set
-  enabling: string;
-  // copy-type-ok: there when the rule was set
-  disable: string;
-  // copy-type-ok: there when the rule was set
-  on: string;
-  // copy-type-ok: there when the rule was set
-  unsupported: string;
-  // copy-type-ok: there when the rule was set
-  homeScreenHint: string;
-  // copy-type-ok: there when the rule was set
-  denied: string;
-  // copy-type-ok: there when the rule was set
-  error: string;
-}
+import { usePushSubscribed } from "@/components/use-push-subscribed";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { applicationServerKey } from "@/lib/messages/web-push-key";
 
 export interface PushSubscriptionInput {
   endpoint: string;
@@ -46,7 +24,6 @@ export interface PushSubscriptionInput {
  */
 export function PushOptIn({
   publicKey,
-  copy,
   subscribeAction,
   unsubscribeAction,
   isSubscribedAction,
@@ -54,39 +31,17 @@ export function PushOptIn({
 }: {
   /** VAPID public key. Null when the server has no keys configured — the control hides. */
   publicKey: string | null;
-  copy: PushOptInCopy;
   subscribeAction: (input: PushSubscriptionInput) => Promise<{ ok: boolean }>;
   unsubscribeAction: (endpoint: string) => Promise<{ ok: boolean; usedElsewhere: boolean }>;
-  /** Whether this shop has alerts on for this device — see the effect below. */
+  /** Whether this shop has alerts on for this device — read by `usePushSubscribed`. */
   isSubscribedAction: (endpoint: string) => Promise<boolean>;
   /** Whether another shop still pushes to this device's browser subscription. */
   isUsedElsewhereAction: (endpoint: string) => Promise<boolean>;
 }) {
-  const [support, setSupport] = useState<
-    "checking" | "supported" | "needs-home-screen" | "unsupported"
-  >("checking");
-  const [subscribed, setSubscribed] = useState(false);
+  const t = useStaffTranslations();
+  const { support, subscribed, setSubscribed } = usePushSubscribed(isSubscribedAction);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"denied" | "error" | null>(null);
-
-  useEffect(() => {
-    // Read support and current state on the client only: `pushSupport` reads
-    // navigator/window, and the server render has neither.
-    const state = pushSupport(window);
-    setSupport(state);
-    if (state !== "supported") return;
-    void navigator.serviceWorker.ready
-      .then((registration) => registration.pushManager.getSubscription())
-      .then(async (existing) => {
-        // The browser subscription is origin-wide, and a row is per shop: a
-        // staffer at two shops has one subscription and a row for each, so
-        // only the server can say whether this shop's alerts are on.
-        if (!existing) return false;
-        return isSubscribedAction(existing.endpoint);
-      })
-      .then((on) => setSubscribed(on))
-      .catch(() => setSubscribed(false));
-  }, [isSubscribedAction]);
 
   const enable = useCallback(async () => {
     if (!publicKey) return;
@@ -134,7 +89,7 @@ export function PushOptIn({
     } finally {
       setBusy(false);
     }
-  }, [publicKey, subscribeAction, isUsedElsewhereAction]);
+  }, [publicKey, subscribeAction, isUsedElsewhereAction, setSubscribed]);
 
   const disable = useCallback(async () => {
     setBusy(true);
@@ -153,7 +108,7 @@ export function PushOptIn({
     } finally {
       setBusy(false);
     }
-  }, [unsubscribeAction]);
+  }, [unsubscribeAction, setSubscribed]);
 
   // No keys configured server-side, or still deciding: render nothing rather
   // than a control that cannot work.
@@ -162,8 +117,10 @@ export function PushOptIn({
   return (
     // No separator or spacing of its own: the page that places it owns them.
     <div>
-      <h3 className="font-semibold">{copy.heading}</h3>
-      <p className="mt-1 max-w-2xl text-muted text-sm leading-6">{copy.body}</p>
+      <h3 className="font-semibold">{t("trips.offlineManifestManager.pushHeading")}</h3>
+      <p className="mt-1 max-w-2xl text-muted text-sm leading-6">
+        {t("trips.offlineManifestManager.pushBody")}
+      </p>
       {support === "supported" ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
@@ -172,19 +129,31 @@ export function PushOptIn({
             onClick={() => void (subscribed ? disable() : enable())}
             className={buttonClass({ variant: "secondary" })}
           >
-            {busy ? copy.enabling : subscribed ? copy.disable : copy.enable}
+            {busy
+              ? t("trips.offlineManifestManager.pushEnabling")
+              : subscribed
+                ? t("trips.offlineManifestManager.pushDisable")
+                : t("trips.offlineManifestManager.pushEnable")}
           </button>
-          {subscribed ? <span className="text-muted text-sm">{copy.on}</span> : null}
+          {subscribed ? (
+            <span className="text-muted text-sm">{t("trips.offlineManifestManager.pushOn")}</span>
+          ) : null}
         </div>
       ) : (
         <p className="mt-3 text-muted text-sm">
-          {support === "needs-home-screen" ? copy.homeScreenHint : copy.unsupported}
+          {support === "needs-home-screen"
+            ? t("trips.offlineManifestManager.pushHomeScreenHint")
+            : t("trips.offlineManifestManager.pushUnsupported")}
         </p>
       )}
       {/* Stays mounted so a problem is announced when it arrives, matching the
           manager's own live region above. */}
       <p className={problem ? "mt-2 font-medium text-sm" : ""} aria-live="polite">
-        {problem === "denied" ? copy.denied : problem === "error" ? copy.error : ""}
+        {problem === "denied"
+          ? t("trips.offlineManifestManager.pushDenied")
+          : problem === "error"
+            ? t("trips.offlineManifestManager.pushError")
+            : ""}
       </p>
     </div>
   );

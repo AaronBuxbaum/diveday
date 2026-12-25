@@ -1,27 +1,13 @@
 "use client";
 
-import { type ChangeEvent, useEffect, useState } from "react";
+import { type ChangeEvent, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { describeImageProblem, IMAGE_ACCEPT } from "@/components/ImageFileInput";
 import { ErrorToast } from "@/components/Toast";
-
-/**
- * Every word the tile can show, resolved by the caller, for the reason
- * `ImageFileInputCopy` gives: a Client Component takes its copy as props.
- */
-export type ImageUploadTileCopy = {
-  /** The tile's own words, and its accessible name: "Add a photo". */
-  // copy-type-ok: there when the rule was set
-  add: string;
-  /** Shown on the tile while the picked photo is on its way up. */
-  // copy-type-ok: there when the rule was set
-  adding: string;
-  // copy-type-ok: there when the rule was set
-  wrongTypeSuffix: string;
-  // copy-type-ok: there when the rule was set
-  tooBigSuffix: string;
-};
+import { useUploadPreview } from "@/components/use-upload-preview";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 
 /**
  * **One control that picks and uploads, drawn as the next cell of the photo
@@ -44,40 +30,28 @@ export type ImageUploadTileCopy = {
  * `has-[:focus-visible]`. The same early refusal applies, and the server still
  * re-validates on receipt.
  */
-export function ImageUploadTile({
-  id,
-  name,
-  copy,
-}: {
-  id?: string;
-  name: string;
-  copy: ImageUploadTileCopy;
-}) {
+export function ImageUploadTile({ id, name }: { id?: string; name: string }) {
+  const t = useStaffTranslations();
   const { pending } = useFormStatus();
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-
-  // The object URL lives exactly as long as the upload it previews: once the
-  // form settles the saved photo has its own cell, so this one lets go.
-  useEffect(() => {
-    if (pending || !preview) return;
-    URL.revokeObjectURL(preview);
-    setPreview(null);
-  }, [pending, preview]);
+  const { preview, showPreview } = useUploadPreview(pending);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
     const [file] = files;
     if (!file) return;
-    const problem = describeImageProblem(files, undefined, copy);
+    const problem = describeImageProblem(files, undefined, {
+      wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+      tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+    });
     if (problem) {
       input.value = "";
       setError(problem);
       return;
     }
     setError(null);
-    setPreview(URL.createObjectURL(file));
+    showPreview(file);
     input.form?.requestSubmit();
   }
 
@@ -100,7 +74,7 @@ export function ImageUploadTile({
         ) : null}
         {pending ? null : <DiveDayIcon name="plus" className="relative size-6" />}
         <span className="relative" aria-live="polite">
-          {pending ? copy.adding : copy.add}
+          {pending ? t("closeout.crewPhotos.adding") : t("closeout.crewPhotos.add")}
         </span>
         <input
           id={id}

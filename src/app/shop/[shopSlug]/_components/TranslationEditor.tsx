@@ -1,32 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { AssistFillButton } from "@/components/assists/AssistFillButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { translationSourceId } from "@/lib/ai/assists/shop-translate";
-import { AssistFillButton } from "./AssistFillButton";
-
-export type TranslationEditorCopy = {
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  draft: string;
-  // copy-type-ok: there when the rule was set
-  drafting: string;
-  // copy-type-ok: there when the rule was set
-  save: string;
-  // copy-type-ok: there when the rule was set
-  saving: string;
-  // copy-type-ok: there when the rule was set
-  saved: string;
-  // copy-type-ok: there when the rule was set
-  error: string;
-  // copy-type-ok: there when the rule was set
-  stale: string;
-  // copy-type-ok: there when the rule was set
-  staleSave: string;
-};
 
 /**
  * **The Spanish of one of the shop's own fields** (the `shop-translate`
@@ -49,7 +29,7 @@ export function TranslationEditor({
   maxLength,
   save,
   draft,
-  copy,
+  label,
 }: {
   boxId: string;
   defaultValue: string;
@@ -61,10 +41,11 @@ export function TranslationEditor({
     prev: { status?: "saved" | "error" | "stale" },
     formData: FormData,
   ) => Promise<{ status?: "saved" | "error" | "stale" }>;
+  label: string;
   /** Absent while assists are dark: the box still takes typed Spanish. */
   draft: (() => Promise<Record<string, string> | null>) | undefined;
-  copy: TranslationEditorCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, action] = useActionState(save, {});
   const fromId = translationSourceId(boxId);
   return (
@@ -80,9 +61,9 @@ export function TranslationEditor({
         defaultValue={translatedFrom}
       />
       <Field
-        label={copy.label}
+        label={label || t("deskAssists.translate.label")}
         htmlFor={boxId}
-        hint={stale && !state.status ? copy.stale : undefined}
+        hint={stale && !state.status ? t("deskAssists.translate.stale") : undefined}
       >
         <textarea
           id={boxId}
@@ -101,18 +82,25 @@ export function TranslationEditor({
       </Field>
       <FieldActions>
         {draft ? (
-          <AssistFillButton draft={draft} label={copy.draft} pendingLabel={copy.drafting} />
+          <AssistFillButton
+            draft={draft}
+            label={t("deskAssists.translate.draft")}
+            pendingLabel={t("deskAssists.drafting")}
+          />
         ) : null}
-        <SubmitButton pendingLabel={copy.saving} className={buttonClass({ variant: "secondary" })}>
-          {copy.save}
+        <SubmitButton
+          pendingLabel={t("words.busy.saving")}
+          className={buttonClass({ variant: "secondary" })}
+        >
+          {t("deskAssists.translate.save")}
         </SubmitButton>
         <FormStatus tone={state.status === "saved" ? "success" : "danger"}>
           {state.status === "saved"
-            ? copy.saved
+            ? t("deskAssists.translate.saved")
             : state.status === "stale"
-              ? copy.staleSave
+              ? t("deskAssists.translate.staleSave")
               : state.status === "error"
-                ? copy.error
+                ? t("deskAssists.translate.error")
                 : undefined}
         </FormStatus>
       </FieldActions>

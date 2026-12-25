@@ -77,7 +77,8 @@ export async function DetailsEditor({
         <ShopTextTranslation
           box={descriptionTranslation}
           canAssist={canAssist}
-          t={t}
+          locale={context.locale}
+          timeZone={context.timeZone}
           maxLength={500}
           label={t("deskAssists.translate.descriptionLabel")}
         />
