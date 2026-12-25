@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import {
   certificationCardRowState,
   isImportedCard,
@@ -172,7 +173,7 @@ function MarkControl({
   card,
 }: {
   personId: string;
-  cardType: "level" | "specialty" | "nitrox";
+  cardType: CardKind;
   card: Parameters<typeof markState>[0] & { id: string };
 }) {
   return (

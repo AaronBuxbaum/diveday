@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { tripAssignments, trips } from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { listPublicStaffProfiles } from "./profiles";
@@ -24,6 +25,7 @@ export async function assignedPublicStaffProfiles(
         and(
           eq(trips.shopId, shopId),
           inArray(trips.id, ids),
+          notRehearsal(trips),
           instructorsOnly ? eq(tripAssignments.tripRole, "instructor") : undefined,
         ),
       ),

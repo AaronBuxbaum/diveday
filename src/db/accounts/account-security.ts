@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { asInteger } from "@/db/platform/sql-values";
+import type { SecurityStepUpPurpose } from "@/db/schema";
 import {
   accountPasskeys,
   accountSecurity,
@@ -390,7 +391,7 @@ export async function grantStepUp(
   input: {
     userAccountId: string;
     accountSessionId: string;
-    purpose: "money" | "export" | "backup" | "security";
+    purpose: SecurityStepUpPurpose;
   },
 ) {
   const now = nowDate();
@@ -424,7 +425,7 @@ export async function hasStepUp(
   input: {
     userAccountId: string;
     accountSessionId: string;
-    purpose: "money" | "export" | "backup" | "security";
+    purpose: SecurityStepUpPurpose;
   },
 ) {
   const [row] = await db

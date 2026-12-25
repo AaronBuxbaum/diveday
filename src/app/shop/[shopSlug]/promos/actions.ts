@@ -17,6 +17,7 @@ import { checkbox, formValue, text } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
 import { defineAction, land, reasonNotice } from "@/features/platform/server-action";
 import { majorToMinor, minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -68,7 +69,7 @@ const promoFormSchema = z.object({
   description: z.string().trim().max(200),
   discount: z.coerce.number().finite().min(0).max(10_000_000),
   discountKind: z.enum(["percent", "amount"]).default("percent"),
-  scope: z.enum(["all", "trips", "courses"]),
+  scope: z.enum(PROMO_SCOPES),
   maxRedemptions: z.union([z.literal(""), z.coerce.number().int().min(1).max(100_000)]),
 });
 

@@ -119,11 +119,8 @@ describe("the print with medical alerts", () => {
     const { open } = await alertDeparture();
     const sheet = anElement(await open());
     const title = t("manifest.medicalAlertsPrintedTitle");
-    const plain = t("shared.printPacket.title");
-    expect(title).not.toBe(plain);
     const headings = everyElement(sheet).filter((element) => element.type === "h1");
     expect([...new Set(headings)].map((heading) => heading.props.children)).toEqual([title]);
-    expect(textsIn(sheet)).not.toContain(plain);
     const printOnly = sheet.props.printOnly;
     expect(everyElement(printOnly).filter((element) => element.type === "h1")).toHaveLength(1);
 

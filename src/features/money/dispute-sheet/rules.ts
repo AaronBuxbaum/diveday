@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/db/schema";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import {
   compareAuditMarkOrder,
   compareMarkOrder,
@@ -86,9 +87,9 @@ type DisputeWaiverInput = {
 
 type DisputeRollCallEventInput = {
   evidenceConflict?: boolean;
-  statementStatus: "boarded" | "not_boarded" | "cleared";
+  statementStatus: RollCallEventStatus;
   checkpoint: string;
-  status: "boarded" | "not_boarded" | "cleared";
+  status: RollCallEventStatus;
   occurredAt: Date;
   createdAt: Date;
   seq: number;

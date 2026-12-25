@@ -4,6 +4,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import type { CheckoutStatus } from "@/db/schema";
 import {
   type BookingCheckout,
   bookings,
@@ -330,7 +331,7 @@ export type SeedTip = {
   shopId: string;
   bookingId: string;
   tripId: string;
-  status: "pending" | "completed" | "expired";
+  status: CheckoutStatus;
   stripeAccountId: string;
   stripeSessionId: string;
   checkoutUrl: string | null;

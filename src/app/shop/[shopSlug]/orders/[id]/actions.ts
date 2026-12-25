@@ -1,9 +1,8 @@
 "use server";
 
 import { canPerson } from "@/db/accounts/authz";
-import type { AppDb } from "@/db/client";
 import { getOrder, refreshOrderStatus, refundOrder, voidOrder } from "@/db/money/orders";
-import { getShopById } from "@/db/shop-setup/shops";
+import { isDemoShop } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { defineAction, land } from "@/features/platform/server-action";
@@ -12,14 +11,7 @@ import { majorToMinor } from "@/lib/money/money";
 import { postedOrderId, postedRefundAmount } from "./order-form";
 import { afterOrderRefunded } from "./refund-activity";
 
-/**
- * Demo shops carry seeded orders whose Stripe invoice ids are fabricated (the demo never connects a
- * real Stripe account).
- */
-async function isDemoShop(db: AppDb, shopId: string): Promise<boolean> {
-  const shop = await getShopById(db, shopId);
-  return shop?.isDemo ?? false;
-}
+// A demo shop's seeded Stripe invoice ids are fabricated, so no action reaches Stripe for one.
 
 /** Every action on this page narrows the posted `orderId` (`postedOrderId`). */
 export const refreshAction = defineAction({

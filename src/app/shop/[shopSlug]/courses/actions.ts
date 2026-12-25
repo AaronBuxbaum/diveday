@@ -2,11 +2,12 @@
 
 import { z } from "zod";
 import { deliverSeatOffer } from "@/db/bookings/interest-offers";
-import { CARD_KINDS, setCardProcessed } from "@/features/certifications/agency-processing";
+import { setCardProcessed } from "@/features/certifications/agency-processing";
 import { createInvitationUnderCooldown } from "@/features/crew-and-boats/invite-suggestions";
 import { formValue } from "@/features/platform/form-parse";
 import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
 import { ladderInviteRefusal } from "@/features/training/course-ladder";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { nowDate } from "@/lib/time/clock";
 
 const inviteSchema = z.object({ personId: z.uuid(), tripId: z.uuid() });

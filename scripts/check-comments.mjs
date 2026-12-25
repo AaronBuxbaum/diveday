@@ -3,6 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { compareCounts, diffCounts } from "./diff-counts.mjs";
+import { headerSentence } from "./rules-registry.mjs";
 
 /**
  * Code under `src`, `e2e` and `scripts` (tests left out) says it in code, so a change may not add comment lines.
@@ -13,7 +14,7 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
  * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a reasoned
- * `<tag>-ok:` in a file its guard reads) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
+ * `<tag>-ok:` in a file its guard reads), is the one-line sentence a guard opens with, or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit.
  *
@@ -128,11 +129,16 @@ const tagsAnException = (file, text) =>
  */
 export function countComments(source, decisions, file) {
   let count = 0;
+  let sentence = REGISTERED.test(file ?? "") ? headerSentence(source) : "";
   for (const { text, slashes } of comments(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (DIRECTIVE.test(text) || registersAGuard(file, text) || tagsAnException(file, text))
       continue;
     if (slashes && SLASH_COMMENT_DRILL_EXCUSE.test(text)) continue;
+    if (sentence && text.replace(/^\s*\*/, "").trim() === sentence) {
+      sentence = "";
+      continue;
+    }
     if ((text.match(DECISION) ?? []).some((id) => decisions.has(id))) continue;
     count += 1;
   }

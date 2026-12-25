@@ -1331,7 +1331,6 @@
     "guardianAtCounterTitle": "Firma esto con tu padre, madre o tutor",
     "guardianAtCounter": "Tienes menos de 18 años, así que tu padre, madre o tutor legal firma esta exención contigo. Fírmenlo juntos en el centro, donde el personal les mostrará un código, o pide a quien reservó tu plaza que lo firme desde su reserva.",
     "rateLimited": "Espera unos segundos e inténtalo de nuevo. No se ha perdido nada.",
-    "medicalReview": "Gracias. Una de tus respuestas médicas requiere una revisión más detenida y puede que necesites el visto bueno de un médico. No des por hecho que estás autorizado hasta que tu centro te lo confirme.",
     "medicalContactBoth": "¿Dudas sobre los siguientes pasos? Escribe a {shop}: <phone>{phoneNumber}</phone> · <email>{emailAddress}</email>.",
     "medicalContactPhoneOnly": "¿Dudas sobre los siguientes pasos? Escribe a {shop}: <phone>{phoneNumber}</phone>.",
     "medicalContactEmailOnly": "¿Dudas sobre los siguientes pasos? Escribe a {shop}: <email>{emailAddress}</email>.",

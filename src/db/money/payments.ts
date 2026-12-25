@@ -33,6 +33,7 @@ import {
   sourceLine,
 } from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
 import {
@@ -272,7 +273,7 @@ export async function setSeatSource(
     );
     const next = { ...stated, amountCents };
     if (!moved && !paymentStateChanged(previous, { ...next, handHeldCents })) return previous;
-    const [entry] = await tx
+    const inserted = await tx
       .insert(bookingPaymentEvents)
       .values({
         ...next,
@@ -282,7 +283,7 @@ export async function setSeatSource(
         occurredAt: now,
       })
       .returning({ id: bookingPaymentEvents.id });
-    if (!entry) return null;
+    const entry = firstRow(inserted, "the seat's new payment entry");
     // The economic receipt is elsewhere for Stripe or a package: only the hand money is recorded here.
     const heldByHand = handHeldCents > 0 || centsOrZero(previous?.handHeldCents) > 0;
     if (input.source.from === "hand" || next.provider === null || heldByHand) {
@@ -302,6 +303,10 @@ export async function setSeatSource(
     }
     return currentPayment(tx, input.shopId, input.bookingId);
   });
+}
+
+function stripeRefOf({ providerRef }: SetPaymentInput): string {
+  return mustExist(providerRef, "the Stripe object a card receipt names");
 }
 
 async function receiptReachedTheSeat(tx: AppTransaction, input: SeatReceiptInput) {
@@ -325,7 +330,7 @@ async function holdUnallocatedSettlement(
         eq(paymentOperationIntents.bookingId, input.bookingId),
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.errorMessage, reason),
-        eq(paymentOperationIntents.stripeObjectId, input.providerRef ?? ""),
+        eq(paymentOperationIntents.stripeObjectId, stripeRefOf(input)),
       ),
     )
     .limit(1);
@@ -536,7 +541,7 @@ export async function bookingPaymentsFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, BookingPayment>> {
-  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  if (bookingIds.length === 0) return new Map();
   const rows = await db
     .select()
     .from(bookingPayments)
@@ -601,7 +606,6 @@ export type PaymentEntrySeed = {
   bookingId: string;
   status: PaymentStatus;
   amountCents?: number | null;
-  handHeldCents?: number;
   currency: ShopCurrency;
   provider?: string | null;
   providerRef?: string | null;
@@ -617,7 +621,7 @@ export type PaymentEntrySeed = {
 
 const SOURCES_WITHOUT_RECEIPT = ["dive_package", "trip_credit"] as const;
 
-function seededLine(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: number | null) {
+function seededLine(seed: PaymentEntrySeed, heldCents: number | null) {
   const { receiptSource, provider, status } = seed;
   if (receiptSource)
     return sourceLine({ from: receiptSource, holds: centsOrZero(heldCents) }, status, 0);
@@ -637,21 +641,12 @@ function seededLine(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: nu
  */
 export function paymentEntries(seeds: PaymentEntrySeed | readonly PaymentEntrySeed[]) {
   const list: readonly PaymentEntrySeed[] = Array.isArray(seeds) ? seeds : [seeds];
-  return list.flatMap(({ handHeldCents = 0, ...seed }) => {
-    const heldCents = isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0;
-    if (handHeldCents === 0) return [seededEntry(seed, heldCents)];
-    const byHand = { ...seed, status: "deposit_paid" as const, amountCents: handHeldCents };
-    return [
-      seededEntry(
-        { ...byHand, provider: null, providerRef: null, receiptSource: undefined },
-        handHeldCents,
-      ),
-      seededEntry(seed, centsOrZero(heldCents) - handHeldCents),
-    ];
-  });
+  return list.map((seed) =>
+    seededEntry(seed, isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? null) : 0),
+  );
 }
 
-function seededEntry(seed: Omit<PaymentEntrySeed, "handHeldCents">, heldCents: number | null) {
+function seededEntry(seed: PaymentEntrySeed, heldCents: number | null) {
   const { updatedAt, createdAt, operation, receiptSource: _receiptSource, ...entry } = seed;
   return {
     ...entry,

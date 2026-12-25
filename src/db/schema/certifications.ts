@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { cardVerdictChecks } from "./card-verdict";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import {
@@ -29,7 +30,7 @@ import { tripsWithDeleted } from "./trips";
  * kind** unless it means every card: a level gate that read a nitrox row would admit a diver on
  * a card that says nothing of their rung.
  */
-export const cardKind = pgEnum("card_kind", ["level", "specialty", "nitrox"]);
+export const cardKind = pgEnum("card_kind", CARD_KINDS);
 
 /**
  * **How a card was archived**: `staff` by hand (undoable briefly, `cardUndoRefusal`) or `system`

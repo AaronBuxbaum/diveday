@@ -21,6 +21,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { calls, disabled } from "./e2e-source.mjs";
 
 export const STORIES_DIR = "docs/product/stories";
 const PROOF_ROOTS = ["e2e", "src"];
@@ -31,7 +32,6 @@ const STORY_HEADING = /^###\s+([A-Z]{2,6}-\d{2})\s+(.+?)\s*$/;
 const MARKER = /^\s*\/\/\s*story:\s*(.+?)\s*$/;
 const ID_IN_MARKER = /[A-Z]{2,6}-\d{2}/g;
 const DECLARATION = /^\s*(?:test|it|describe)(?:\.[A-Za-z]+)*\s*\(/;
-const DISABLED = /^\s*(?:test|it|describe)\.(?:skip|fixme)\b/;
 const COMMENT_LINE = /^\s*\/\//;
 
 /** Stories from one persona file: `[{ id, title, persona, file, line, gap, judged }]`. */
@@ -79,6 +79,9 @@ export function parseStories(markdown, file) {
  */
 export function parseMarkers(source, file) {
   const lines = source.split("\n");
+  const all = calls(source);
+  const offsetOf = (row) =>
+    lines.slice(0, row).join("\n").length + (row ? 1 : 0) + lines[row].search(/\S/);
   const markers = [];
   lines.forEach((text, index) => {
     const match = text.match(MARKER);
@@ -86,13 +89,14 @@ export function parseMarkers(source, file) {
     let next = index + 1;
     while (next < lines.length && COMMENT_LINE.test(lines[next]) && !MARKER.test(lines[next]))
       next += 1;
-    const target = lines[next] ?? "";
+    const offset = DECLARATION.test(lines[next] ?? "") ? offsetOf(next) : -1;
+    const call = all.find((found) => found.start === offset);
     markers.push({
       ids: match[1].match(ID_IN_MARKER) ?? [],
       raw: match[1],
       file,
       line: index + 1,
-      declared: DECLARATION.test(target) ? (DISABLED.test(target) ? "disabled" : "test") : false,
+      declared: call ? (disabled(call, all) ? "disabled" : "test") : false,
     });
   });
   return markers;

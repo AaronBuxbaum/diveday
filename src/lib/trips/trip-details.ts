@@ -1,5 +1,6 @@
 import { paymentGateIsUnclearable } from "@/lib/boarding/readiness";
 import { majorToMinor, maxPriceMinor, toShopCurrency } from "@/lib/money/money";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days";
@@ -33,7 +34,7 @@ import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days
 /** A meeting day as it is stored: which day of the run, and its UTC instants. */
 type TripScheduleDay = { dayNumber: number; startsAt: Date; endsAt: Date };
 
-export type TripDiveMode = "boat" | "shore" | "pool";
+export type TripDiveMode = DiveMode;
 
 /**
  * The already-zod-parsed form values. Deliberately not a zod schema of its own:

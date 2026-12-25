@@ -2,6 +2,7 @@ import { diverTranslator } from "@/i18n/messages";
 import { reminderActionText } from "@/i18n/reminder-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import type { CourseLearningMaterial } from "@/lib/training/courses";
 import type { MeetingPoint } from "@/lib/trips/meeting-point";
@@ -56,7 +57,7 @@ export function reminderSmsBody(
      * The departure's dive mode (`trips.dive_mode`). Only a boat leaves
      * without anyone, so only a boat's day-before text teaches LATE.
      */
-    diveMode?: "boat" | "shore" | "pool";
+    diveMode?: DiveMode;
     /**
      * Where to go, short form: the label and the address, no landmark or
      * parking. The email carries the rest.

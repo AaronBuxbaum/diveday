@@ -1,4 +1,5 @@
 import { RowLink, Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
+import type { ImportedPaymentDirection } from "@/db/schema";
 import type { getOrdersIndex } from "@/features/money/orders-index";
 import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { isManagedStorageUrl } from "@/lib/platform/storage";
@@ -8,7 +9,7 @@ type ImportedRows = NonNullable<
   Awaited<ReturnType<typeof getOrdersIndex>>["importedHistoryPage"]
 >["rows"];
 
-const IMPORTED_PAYMENT_DIRECTION_KEYS: Record<"payment" | "refund" | "unknown", StaffMessageKey> = {
+const IMPORTED_PAYMENT_DIRECTION_KEYS: Record<ImportedPaymentDirection, StaffMessageKey> = {
   payment: "orders.index.importedHistory.direction.payment",
   refund: "orders.index.importedHistory.direction.refund",
   unknown: "orders.index.importedHistory.direction.unknown",

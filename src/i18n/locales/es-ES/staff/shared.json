@@ -130,7 +130,6 @@
   "printPacket": {
     "changedHeading": "Actualiza el paquete",
     "changed": "La salida {id} cambió mientras se preparaba este paquete. No se incluyeron las hojas de esta salida. Actualiza la página y vuelve a imprimir.",
-    "title": "Paquete de salida",
     "divesHeading": "Plan de inmersiones",
     "diveNumber": "Inmersión {number}",
     "travelMinutes": "{minutes} min de trayecto",

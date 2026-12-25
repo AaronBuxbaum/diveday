@@ -173,7 +173,7 @@ export async function counterTaxIncluded(
 ): Promise<number> {
   const [row] = await db
     .select({ total: sql`coalesce(sum(${orders.amountPaidCents}), 0)`.mapWith(asInteger) })
-    .from(orders)
+    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
     .where(
       and(
         eq(orders.shopId, shopId),
@@ -204,14 +204,14 @@ async function moneyOut(
 ): Promise<{ refundedCents: number; discountedCents: number; disputesLostCents: number }> {
   const [orderRefunds] = await db
     .select({ total: sql`coalesce(sum(${orders.refundedCents}), 0)`.mapWith(asInteger) })
-    .from(orders)
+    .from(includingRehearsals(orders, "a rehearsal seat is never invoiced"))
     .where(and(eq(orders.shopId, shopId), gte(orders.paidAt, startUtc), lt(orders.paidAt, endUtc)));
   const [checkoutMoney] = await db
     .select({
       refunded: sql`coalesce(sum(${fareCheckouts.refundedCents}), 0)`.mapWith(asInteger),
       discounted: sql`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`.mapWith(asInteger),
     })
-    .from(fareCheckouts)
+    .from(includingRehearsals(fareCheckouts, "a rehearsal is never checked out"))
     .where(
       and(
         eq(fareCheckouts.shopId, shopId),
@@ -251,7 +251,7 @@ async function moneyByLine(
 // a gear-bench job, and whether its booking's departure is a course session,
 // decide the line; each line's kept share is the order's own.
 function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return (
+  return includingRehearsals(
     db
       .select({
         orderId: orders.id,
@@ -274,10 +274,8 @@ function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: 
       .from(orderLineItems)
       .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
       .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      // Money only, and a rehearsal can never be
-      // invoiced (`issueOrder` refuses its seats).
       .leftJoin(
-        includingRehearsals(includingDeleted(tripsWithDeleted)),
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
       )
       .where(
@@ -287,7 +285,8 @@ function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: 
           gte(orders.paidAt, startUtc),
           lt(orders.paidAt, endUtc),
         ),
-      )
+      ),
+    "a rehearsal seat is never invoiced",
   );
 }
 
@@ -295,7 +294,7 @@ function paidOrderLines(db: DbExecutor, shopId: string, startUtc: Date, endUtc: 
 // ask goes to Courses or Fun dives by its departure, its gear to Rentals,
 // and its pass-through nowhere.
 function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, endUtc: Date) {
-  return (
+  return includingRehearsals(
     db
       .select({
         tripCents:
@@ -317,10 +316,8 @@ function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, 
           eq(fareCheckouts.shopId, shopId),
         ),
       )
-      // Money only, and a rehearsal can never be
-      // checked out (`startBookingCheckout` refuses it).
       .innerJoin(
-        includingRehearsals(includingDeleted(tripsWithDeleted)),
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
       )
       .where(
@@ -330,7 +327,8 @@ function completedCheckoutSeats(db: DbExecutor, shopId: string, startUtc: Date, 
           gte(fareCheckouts.completedAt, startUtc),
           lt(fareCheckouts.completedAt, endUtc),
         ),
-      )
+      ),
+    "a rehearsal is never checked out",
   );
 }
 
@@ -350,7 +348,7 @@ async function handMarkedSeats(db: DbExecutor, shopId: string, startUtc: Date, e
       and(eq(bookings.id, bookingPaymentEvents.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
-      includingRehearsals(includingDeleted(tripsWithDeleted)),
+      includingDeleted(tripsWithDeleted),
       and(
         eq(tripsWithDeleted.id, bookings.tripId),
         eq(tripsWithDeleted.shopId, shopId),
@@ -495,45 +493,54 @@ export async function packageDivesOwedAt(
   shopId: string,
   asOf: Date,
 ): Promise<{ dives: number; valueCents: number }> {
-  const rows = await db
-    .select({
-      dives: countDistinct(divePackageEntitlements.id),
-      unitAmountCents: orderLineItems.unitAmountCents,
-      diveCount: divePackages.diveCount,
-    })
-    .from(divePackageEntitlements)
-    .innerJoin(
-      orders,
-      and(eq(orders.id, divePackageEntitlements.orderId), eq(orders.shopId, shopId)),
-    )
-    .innerJoin(
-      divePackages,
-      and(eq(divePackages.id, divePackageEntitlements.packageId), eq(divePackages.shopId, shopId)),
-    )
-    .innerJoin(
-      orderLineItems,
-      and(
-        eq(orderLineItems.orderId, divePackageEntitlements.orderId),
-        eq(orderLineItems.packageId, divePackageEntitlements.packageId),
-        eq(orderLineItems.shopId, shopId),
-        eq(orderLineItems.kind, "dive_package"),
-      ),
-    )
-    .where(
-      and(
-        eq(divePackageEntitlements.shopId, shopId),
-        // What a diver can still spend is what the shop still owes: the same
-        // rule, so a refunded or lost-dispute package is owed by neither.
-        packageOrderStillBacks(),
-        lt(divePackageEntitlements.createdAt, asOf),
-        or(
-          isNull(divePackageEntitlements.consumedAt),
-          gte(divePackageEntitlements.consumedAt, asOf),
+  const rows = await includingRehearsals(
+    db
+      .select({
+        dives: countDistinct(divePackageEntitlements.id),
+        unitAmountCents: orderLineItems.unitAmountCents,
+        diveCount: divePackages.diveCount,
+      })
+      .from(divePackageEntitlements)
+      .innerJoin(
+        orders,
+        and(eq(orders.id, divePackageEntitlements.orderId), eq(orders.shopId, shopId)),
+      )
+      .innerJoin(
+        divePackages,
+        and(
+          eq(divePackages.id, divePackageEntitlements.packageId),
+          eq(divePackages.shopId, shopId),
         ),
-        or(isNull(divePackageEntitlements.expiresAt), gt(divePackageEntitlements.expiresAt, asOf)),
-      ),
-    )
-    .groupBy(orderLineItems.id, orderLineItems.unitAmountCents, divePackages.diveCount);
+      )
+      .innerJoin(
+        orderLineItems,
+        and(
+          eq(orderLineItems.orderId, divePackageEntitlements.orderId),
+          eq(orderLineItems.packageId, divePackageEntitlements.packageId),
+          eq(orderLineItems.shopId, shopId),
+          eq(orderLineItems.kind, "dive_package"),
+        ),
+      )
+      .where(
+        and(
+          eq(divePackageEntitlements.shopId, shopId),
+          // What a diver can still spend is what the shop still owes: the same
+          // rule, so a refunded or lost-dispute package is owed by neither.
+          packageOrderStillBacks(),
+          lt(divePackageEntitlements.createdAt, asOf),
+          or(
+            isNull(divePackageEntitlements.consumedAt),
+            gte(divePackageEntitlements.consumedAt, asOf),
+          ),
+          or(
+            isNull(divePackageEntitlements.expiresAt),
+            gt(divePackageEntitlements.expiresAt, asOf),
+          ),
+        ),
+      )
+      .groupBy(orderLineItems.id, orderLineItems.unitAmountCents, divePackages.diveCount),
+    "a rehearsal seat spends no package dive",
+  );
   let dives = 0;
   let valueCents = 0;
   for (const row of rows) {

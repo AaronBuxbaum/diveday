@@ -8,6 +8,8 @@ import { judgeTags } from "./exception-tags.mjs";
 import { repoFiles } from "./source-tree.mjs";
 
 /**
+ * A unit test that finds a sentence on the screen reads it from the bundle by key, never retypes it.
+ *
  * @guard unit-words
  * @rule i18n
  */

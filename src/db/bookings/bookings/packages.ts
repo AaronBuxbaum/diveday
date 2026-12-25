@@ -10,15 +10,10 @@ import { heldForExtrasAlone } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import type { BookingPayment } from "@/db/schema";
-import {
-  bookingPaymentEvents,
-  bookingPayments,
-  bookings,
-  includingDeleted,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingPaymentEvents, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { firstRow } from "@/lib/platform/must-exist";
 
 function moneyOn(seat: BookingPayment) {
   const { currency, provider, providerRef, method } = seat;
@@ -66,7 +61,7 @@ export async function settlePackageCoverage(
     const paidByDives = {
       currency: await getShopCurrency(tx, input.shopId),
       provider: "dive_package",
-      providerRef: spent[0]?.id ?? null,
+      providerRef: firstRow(spent, "the dives this seat spent").id,
     };
     await setSeatSource(tx, {
       ...(before && holdsMoney ? moneyOn(before) : paidByDives),
@@ -90,11 +85,7 @@ export async function releasePackageCoverageForBooking(
   if (releasePromotionalCredit) await releaseTripCreditForBooking(tx, shopId, bookingId, true);
   const released = await releaseEntitlementsForBooking(tx, shopId, bookingId);
   if (released.length === 0) return released;
-  const [payment] = await tx
-    .select()
-    .from(bookingPayments)
-    .where(and(eq(bookingPayments.shopId, shopId), eq(bookingPayments.bookingId, bookingId)))
-    .limit(1);
+  const payment = await getBookingPayment(tx, shopId, bookingId);
   if (payment?.provider === "dive_package") {
     await setSeatSource(tx, {
       source: { from: "dive_package" },
@@ -189,8 +180,7 @@ export async function settleConfirmedPackageCoverage(
     })
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-    .limit(1);
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
   if (!row || row.status === "cancelled") return;
   await settlePackageCoverage(tx, {
     shopId: input.shopId,

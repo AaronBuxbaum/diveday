@@ -3,6 +3,7 @@ import { listTripsReadiness } from "@/db/boarding/readiness";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, recordNotificationDelivery } from "@/db/messages/notifications";
+import { deliverySettled } from "@/db/messages/send-holds";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { retryOwedFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
@@ -519,19 +520,19 @@ export async function sendDueReminders(
     ));
 
   const bookingIds = rows.map((r) => r.booking.id);
-  const delivered = await db
+  const settled = await db
     .select({ bookingId: notificationDeliveries.bookingId, kind: notificationDeliveries.kind })
     .from(notificationDeliveries)
     .where(
       and(
         inArray(notificationDeliveries.bookingId, bookingIds),
         inArray(notificationDeliveries.kind, REMINDER_KINDS),
-        eq(notificationDeliveries.status, "sent"),
+        deliverySettled,
         isNull(notificationDeliveries.supersededAt),
       ),
     );
   const sentByBooking = new Map<string, Set<string>>();
-  for (const row of delivered) {
+  for (const row of settled) {
     const set = sentByBooking.get(row.bookingId) ?? new Set<string>();
     set.add(row.kind);
     sentByBooking.set(row.bookingId, set);

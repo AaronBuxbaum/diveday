@@ -60,7 +60,7 @@ A story with no proof says why, on its own line under the heading, in one of two
 - a story no test claims that has neither a `Gap` issue nor a `Judged` line;
 - a `// story:` marker naming an id that is not a story, or sitting above something that is not a
   `test(`, `it(` or `describe(`;
-- a story claimed only by a skipped test;
+- a story claimed only by a test that does not run (skipped, todo, quarantined or conditional);
 - a `Gap` line on a story that now has proof (delete it), or one with no issue number;
 - two stories with the same id.
 

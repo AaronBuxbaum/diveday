@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { fromStripeAmount, toStripeAmount } from "./stripe-amounts";
 import {
   type StripeRequest,
@@ -123,7 +124,7 @@ type MarkInvoicePaidResult = {
 /** Well under `PAYMENT_CLAIM_STALE_AFTER_MS`, so a call ends before a second tap can retake the claim. */
 const MARK_PAID_TIMEOUT_MS = 30_000;
 
-export type ResendInvoiceResult = { status: "sent" | "not_configured" | "failed" };
+export type ResendInvoiceResult = { status: NotificationDeliveryStatus };
 export type RefundInvoiceResult = {
   /**
    * `unanswered`: the refund went out and no answer came back, so Stripe may

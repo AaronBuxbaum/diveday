@@ -10,6 +10,7 @@ export const tripHelpRequestKind = pgEnum("trip_help_request_kind", [
   "first_timer",
   "find_group",
 ]);
+export type TripHelpRequestKind = (typeof tripHelpRequestKind.enumValues)[number];
 
 /** The visible hand-off state for a day-of request. */
 export const tripHelpRequestStatus = pgEnum("trip_help_request_status", [

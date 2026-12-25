@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { WETSUIT_THICKNESS_MM } from "@/lib/gear/gear";
+import { DIVE_MODES } from "@/lib/sites/diver-planning";
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import { TRIP_DEFAULT_FIELDS } from "@/lib/trips/trip-defaults";
 import { boats, tripLenses } from "./boats";
@@ -27,7 +28,7 @@ import { requirementColumns } from "./requirement";
 
 export const tripStatus = pgEnum("trip_status", ["scheduled", "cancelled"]);
 
-export const diveMode = pgEnum("dive_mode", ["boat", "shore", "pool"]);
+export const diveMode = pgEnum("dive_mode", DIVE_MODES);
 
 /**
  * Only weekly: a weekday set plus a week interval already says daily and every-N-weeks
@@ -367,8 +368,8 @@ export type TripRows = typeof trips | typeof tripsWithDeleted;
 
 export const includingDeleted = (table: typeof tripsWithDeleted) => table;
 
-/** A read that leaves the staff screens and means rehearsals too (20261012-rehearsal-departures). */
-export const includingRehearsals = <Rows extends TripRows>(table: Rows): Rows => table;
+/** A table, or a whole read, that leaves the staff screens and means rehearsals too (20261012-rehearsal-departures). */
+export const includingRehearsals = <Read>(read: Read, _why: string): Read => read;
 
 /** One real meeting window for a course or other multi-day session. */
 export const tripScheduleDays = pgTable(

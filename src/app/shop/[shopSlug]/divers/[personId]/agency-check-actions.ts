@@ -26,6 +26,7 @@ import {
   nameOverride,
   PAGE_TEXT_MAX_LENGTH,
 } from "@/lib/certifications/agency-check";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { versionAtLeast } from "@/lib/certifications/cert-check-extension";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -118,9 +119,7 @@ export const agencyCheckAction = defineAnswer({
     if (!certificationId) return { ok: false, reason: "invalid" };
     const shopId = staff.user.shopId;
     // The table the card is in: the level ladder unless the form names a nitrox or specialty card.
-    const checkedKind = z
-      .enum(["level", "nitrox", "specialty"])
-      .safeParse(fields.cardType ?? "level");
+    const checkedKind = z.enum(CARD_KINDS).safeParse(fields.cardType ?? "level");
     if (!checkedKind.success) return { ok: false, reason: "invalid" };
     const cardType = checkedKind.data === "level" ? undefined : checkedKind.data;
 

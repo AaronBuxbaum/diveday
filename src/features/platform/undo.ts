@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CARD_KINDS } from "@/lib/certifications/card-kinds";
 import { isUuid } from "@/lib/platform/uuid";
 
 /**
@@ -42,7 +43,7 @@ const UNDO_PAYLOADS = {
     undo: z.literal("diver-card"),
     undoPerson: person,
     undoCard: id(),
-    cardType: z.enum(["level", "specialty", "nitrox"]),
+    cardType: z.enum(CARD_KINDS),
   }),
   "diver-note": z.strictObject({
     undo: z.literal("diver-note"),

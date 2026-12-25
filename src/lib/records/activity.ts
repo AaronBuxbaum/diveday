@@ -1,5 +1,7 @@
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { CatchUpKind } from "@/lib/day/catch-up";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { keysOf } from "@/lib/platform/typed-record";
@@ -36,7 +38,7 @@ type ActivityParamShapes = {
   /** A deleted note was put back by its Undo, the same row. */
   note_restored: { actor: string; diver: string };
   /** A deleted card put back by its Undo, in its prior review state. */
-  card_restored: { actor: string; diver: string; cardType: "level" | "specialty" | "nitrox" };
+  card_restored: { actor: string; diver: string; cardType: CardKind };
   /**
    * A staffer attested a held booking is the matched diver, on the roster (`confirmBookingIdentity`).
    * The tap hands over waiver, cards and prepaid dives, so the trail is what makes it safe.
@@ -79,8 +81,8 @@ type ActivityParamShapes = {
   participant_type_changed: {
     actor: string;
     diver: string;
-    from: "diver" | "snorkeler" | "rider";
-    type: "diver" | "snorkeler" | "rider";
+    from: ParticipantType;
+    type: ParticipantType;
     certCheck: "none" | "cleared" | "overridden";
     cleared: string;
     atSea: "yes" | "no";

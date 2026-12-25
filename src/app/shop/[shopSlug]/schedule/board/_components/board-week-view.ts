@@ -22,6 +22,7 @@ import {
   weekStartOf,
 } from "@/lib/crew-and-boats/week-board";
 import type { ShopCurrency } from "@/lib/money/money";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { calendarDateInTimezone, calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
 import {
   formatCalendarDateRange,
@@ -67,7 +68,7 @@ export function boatWarningFor(
   dayTrips: ReadonlyArray<{
     startsAt: Date;
     endsAt: Date;
-    diveMode?: "boat" | "shore" | "pool" | null;
+    diveMode?: DiveMode | null;
     boatId?: string | null;
   }>,
 ): string | null {

@@ -30,6 +30,7 @@ import {
 } from "@/db/waivers/waiver-join-send";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import type { MessageChannel } from "@/lib/messages/channels";
 import { trackEvent } from "@/lib/platform/analytics";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
@@ -88,7 +89,7 @@ export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed"
  */
 type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
-export type SeatDiverChannel = "email" | "sms" | "whatsapp";
+export type SeatDiverChannel = MessageChannel;
 
 export type SeatDiverResult =
   | {

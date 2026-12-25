@@ -3,6 +3,8 @@ import type { DiveSpecialty } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
+import type { SiteFitTone } from "@/lib/sites/diver-planning";
+import { SITE_FIT_TONES } from "@/lib/sites/diver-planning";
 import {
   isMarineLifeSlug,
   MARINE_LIFE_CATALOG,
@@ -55,7 +57,7 @@ const diveSiteTemplateSnapshotShape = z.strictObject({
   expectedBottomTimeMinutes: z.number().nullable(),
   currentNote: z.string().nullable(),
   divePlan: z.string().nullable(),
-  fitTone: z.enum(["welcoming", "demanding", "unknown"]).nullable(),
+  fitTone: z.enum(SITE_FIT_TONES).nullable(),
   fitNote: z.string().nullable(),
   conservationNote: z.string().nullable(),
   fieldGuideTipsHeading: z.string().nullable(),
@@ -89,7 +91,7 @@ export type DiveSiteTemplateSource = {
   expectedBottomTimeMinutes?: number;
   currentNote?: string;
   divePlan?: string;
-  fitTone?: "welcoming" | "demanding" | "unknown";
+  fitTone?: SiteFitTone;
   fitNote?: string;
   conservationNote?: string;
   fieldGuideTipsHeading?: string;
@@ -115,7 +117,7 @@ export type DiveSiteTemplateSiteRecord = {
   expectedBottomTimeMinutes: number | null;
   currentNote: string | null;
   divePlan: string | null;
-  fitTone: "welcoming" | "demanding" | "unknown" | null;
+  fitTone: SiteFitTone | null;
   fitNote: string | null;
   conservationNote: string | null;
   fieldGuideTipsHeading: string | null;

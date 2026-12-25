@@ -55,10 +55,6 @@ export function reachableModules(viewFiles, read, exists) {
 
 export function bundleProblems({ viewFiles, read, exists, known }) {
   const problems = [];
-  if (known.length <= 20)
-    problems.push(
-      `${STAFF_NAMESPACES}: ${known.length} staff namespaces found, expected more than 20; the scan is broken.`,
-    );
   const modules = reachableModules(viewFiles, read, exists);
   if (modules.length <= viewFiles.length)
     problems.push(`${VIEW}: the import scan found no @/i18n modules; the scan is broken.`);

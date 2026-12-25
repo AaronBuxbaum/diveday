@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { CAPABILITY_ROUTE_PREFIXES } from "@/lib/platform/capability-urls";
 import { text } from "@/test/narrow";
 import { securityHeaderRules } from "./security-headers";
 
@@ -57,7 +58,7 @@ function routesNestedUnderToken(
 
 describe("securityHeaderRules (specialist-optimization-audit-20260731.md §5)", () => {
   it("applies the baseline set to every route", () => {
-    const rules = securityHeaderRules();
+    const rules = securityHeaderRules(CAPABILITY_ROUTE_PREFIXES);
     const catchAll = rules.find((rule) => rule.source === "/:path*");
     expect(catchAll).toBeDefined();
     const keys = catchAll?.headers.map((h) => h.key).sort();
@@ -82,7 +83,7 @@ describe("securityHeaderRules (specialist-optimization-audit-20260731.md §5)", 
   });
 
   it("tightens Referrer-Policy to no-referrer only on bearer-token routes", () => {
-    const rules = securityHeaderRules();
+    const rules = securityHeaderRules(CAPABILITY_ROUTE_PREFIXES);
     // From the filesystem: a second hard-coded list cannot notice that the first one is short.
     // One prefix can appear at two places on disk; the rule set holds one entry per prefix.
     const tokenSources = [...new Set(tokenRouteDirectories())].map(
@@ -98,7 +99,7 @@ describe("securityHeaderRules (specialist-optimization-audit-20260731.md §5)", 
   });
 
   it("covers a route nested below the token segment, at any depth", () => {
-    const rules = securityHeaderRules();
+    const rules = securityHeaderRules(CAPABILITY_ROUTE_PREFIXES);
     const nested = routesNestedUnderToken();
     // Pins that the walk finds something, so a broken walk cannot pass vacuously.
     expect(nested).toContainEqual({ prefix: "unsubscribe", rest: ["one-click"] });

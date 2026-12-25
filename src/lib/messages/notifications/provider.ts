@@ -7,9 +7,20 @@ import type { Notification } from "./kinds";
  * no credentials are set.
  */
 
+type WithheldReason = "demo_shop" | "rehearsal";
+
+/** A send DiveDay chose not to make: nothing left, nothing is retried, and no other channel stands in. */
+export type WithheldDelivery = { status: "withheld"; reason: WithheldReason };
+
+export const WITHHELD_ERROR_CODES = {
+  demo_shop: "demo_shop_held",
+  rehearsal: "rehearsal_departure",
+} as const satisfies Record<WithheldReason, string>;
+
 export type NotificationDelivery =
   | { status: "sent"; providerMessageId: string }
   | { status: "not_configured" }
+  | WithheldDelivery
   | {
       status: "failed";
       retryable?: boolean;
@@ -72,15 +83,22 @@ export function reservedTestRecipientDelivery(to: string): NotificationDelivery 
   };
 }
 
-/**
- * What a send for a demo shop (`shops.is_demo`) reports: held, never sent.
- * Non-retryable, so it is never queued.
- */
-export const DEMO_SHOP_HELD_DELIVERY = {
-  status: "failed",
-  retryable: false,
-  errorCode: "demo_shop_held",
-} as const satisfies NotificationDelivery;
+export const DEMO_SHOP_HELD_DELIVERY: WithheldDelivery = {
+  status: "withheld",
+  reason: "demo_shop",
+};
+
+export type StoredDelivery = Exclude<NotificationDelivery, WithheldDelivery>;
+
+/** A withheld send as a row or a log line spells it: `failed`, with the code that says it was on purpose. */
+export function deliveryAsStored(delivery: NotificationDelivery): StoredDelivery {
+  if (delivery.status !== "withheld") return delivery;
+  return {
+    status: "failed",
+    retryable: false,
+    errorCode: WITHHELD_ERROR_CODES[delivery.reason],
+  };
+}
 
 export const disabledNotificationProvider: NotificationProvider = {
   async send() {

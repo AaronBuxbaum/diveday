@@ -1,4 +1,4 @@
-import type { DiveSpecialty } from "@/db/schema";
+import type { DiveSpecialty, ImportedPaymentDirection } from "@/db/schema";
 import type { SizedRentalKind } from "@/lib/gear/rentals";
 import type { Email } from "@/lib/people/email";
 import type { CalendarDate } from "@/lib/time/calendar-date";
@@ -171,7 +171,7 @@ export type PreparedImportedPaymentHistory = {
   /** Validated calendar date, shop-local. */
   occurredOn: CalendarDate;
   /** A conservative source-derived direction, not a DiveDay payment status. */
-  direction: "payment" | "refund" | "unknown";
+  direction: ImportedPaymentDirection;
   title: string | null;
   statusLabel: string | null;
   /** Raw money text; may be null for a receipt-only row. */

@@ -2,12 +2,13 @@
  * The channels each just-seated party member's links went out on, carried to the "Party waivers" landing in one parameter so it can offer the QR code to the rest.
  * Booking ids and channel letters only, never a name or address: `<bookingId>.<letters>` per reached seat, comma-joined.
  */
+import { MESSAGE_CHANNELS } from "@/lib/messages/channels";
 import type { SeatDiverChannel } from "./seat-diver";
 
 export type PartyChannel = SeatDiverChannel;
 
 const LETTER: Readonly<Record<PartyChannel, string>> = { email: "e", sms: "s", whatsapp: "w" };
-const ORDER: readonly PartyChannel[] = ["email", "sms", "whatsapp"];
+const ORDER: readonly PartyChannel[] = MESSAGE_CHANNELS;
 const ENTRY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([esw]{1,3})$/u;
 
 export function partyReachedParam(

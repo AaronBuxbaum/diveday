@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { SecurityStepUpPurpose } from "./accounts";
 import { accountSessions } from "./accounts";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { shops } from "./core";
@@ -49,7 +50,7 @@ export const accountPasskeyChallenges = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     challenge: text("challenge").notNull(),
     ceremony: text("ceremony").notNull().$type<"sign-in" | "register" | "step-up">(),
-    purpose: text("purpose").$type<"money" | "export" | "backup" | "security">(),
+    purpose: text("purpose").$type<SecurityStepUpPurpose>(),
     origin: text("origin").notNull(),
     rpId: text("rp_id").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

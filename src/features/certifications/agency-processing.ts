@@ -12,11 +12,13 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
+import { CARD_KINDS, type CardKind } from "@/lib/certifications/card-kinds";
 import {
   isProcessingAgency,
   type ProcessingQuery,
 } from "@/lib/certifications/cert-check-extension";
 import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { everyMember } from "@/lib/platform/every-member";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
@@ -28,9 +30,7 @@ import { DAY_MS } from "@/lib/time/clock";
  * a `cards` row of its kind, with the same two columns and the one
  * `cards_processed_only_when_issued` check (dive-domain review F4).
  */
-export const CARD_KINDS = ["level", "nitrox", "specialty"] as const;
-
-export type CardKind = (typeof CARD_KINDS)[number];
+const KINDS_BY_PRECEDENCE = everyMember<CardKind>()(["level", "nitrox", "specialty"]);
 
 export function isCardKind(value: unknown): value is CardKind {
   return isOneOf(CARD_KINDS, value);
@@ -112,7 +112,7 @@ export async function issuedCardsForTrip(
     )
     .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
   const byPerson = new Map<string, SessionIssuedCard>();
-  for (const kind of CARD_KINDS) {
+  for (const kind of KINDS_BY_PRECEDENCE) {
     for (const row of rows) {
       if (row.kind !== kind || !row.issuedAt || byPerson.has(row.personId)) continue;
       byPerson.set(row.personId, {

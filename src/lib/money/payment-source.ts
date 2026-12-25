@@ -1,12 +1,7 @@
+import type { PaymentStatus } from "@/db/schema";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
-export type PaymentStatusValue =
-  | "unpaid"
-  | "deposit_paid"
-  | "paid"
-  | "partly_refunded"
-  | "waived"
-  | "refunded";
+export type PaymentStatusValue = PaymentStatus;
 
 /**
  * Payment states in which the shop has actually **taken money** for a seat and

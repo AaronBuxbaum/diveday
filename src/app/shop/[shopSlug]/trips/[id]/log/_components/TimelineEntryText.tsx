@@ -1,3 +1,4 @@
+import type { BuddyTeamEventAction } from "@/db/schema";
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { hasRollCallEntries } from "@/lib/safety/incident-export";
@@ -13,10 +14,7 @@ import { groupTimeline, type RollCallTimelineEntry, type TimelineGroup } from ".
  * `src/lib/safety/incident-export.ts`; the words live here, like every other status
  * this page prints.
  */
-const BUDDY_TEAM_ACTION_KEYS: Record<
-  "formed" | "dissolved" | "member_added" | "member_removed",
-  StaffMessageKey
-> = {
+const BUDDY_TEAM_ACTION_KEYS: Record<BuddyTeamEventAction, StaffMessageKey> = {
   formed: "incidentExport.timelineBuddyFormed",
   dissolved: "incidentExport.timelineBuddyDissolved",
   member_added: "incidentExport.timelineBuddyMemberAdded",

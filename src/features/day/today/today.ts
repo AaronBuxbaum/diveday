@@ -1,3 +1,4 @@
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { type TodayUrgency, urgencyFor } from "@/features/day/today-urgency";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import {
@@ -373,7 +374,7 @@ export type EmailDeliveryIssueInput = {
   personId?: string;
   fullName: string;
   isWaiver: boolean;
-  status: "sent" | "failed" | "not_configured";
+  status: NotificationDeliveryStatus;
   trip: { id: string; startsAt: Date; label: string };
 };
 

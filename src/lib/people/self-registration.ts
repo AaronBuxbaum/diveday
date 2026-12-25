@@ -1,4 +1,5 @@
 import type { CertificationAgency } from "@/db/schema";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { isOneOf } from "@/lib/platform/is-one-of";
 
@@ -34,13 +35,7 @@ import { isOneOf } from "@/lib/platform/is-one-of";
  */
 
 /** What the diver claims about their own certification. Never evidence. */
-export const SELF_DECLARED_LEVELS = [
-  "open_water",
-  "advanced_open_water",
-  "rescue",
-  "divemaster",
-  "instructor",
-] as const;
+export const SELF_DECLARED_LEVELS = CERTIFICATION_LEVELS;
 
 export type SelfDeclaredLevel = (typeof SELF_DECLARED_LEVELS)[number];
 

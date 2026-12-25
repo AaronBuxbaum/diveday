@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { keysOf } from "@/lib/platform/typed-record";
+import { findUnreachedKeys } from "../../scripts/check-bundle-reach.mjs";
 import { diverTranslator } from "./messages";
 import { staffTranslator } from "./staff-messages";
 
@@ -8,7 +9,8 @@ const SAFETY_WORDS = {
   "manifest.conflicts.confirmMissing": "Confirm not back aboard",
   "manifest.conflicts.confirmAshore": "Confirm did not board",
   "manifest.notBackAboardListLabel": "Who is not back aboard",
-  "manifest.notBackAboardActive": "Not back aboard",
+  "shared.offlineManifest.single.notBackAboardActive": "Not back aboard",
+  "shared.rollCallState.notBackAboard": "Not back aboard",
   "manifest.summaryNotBackAboard": "Not back aboard",
   "manifest.deck.complete": "Everyone accounted for",
   "manifest.deck.savedAboard": "Aboard recorded",
@@ -88,4 +90,10 @@ it("what a diver is promised about signing and paying reads exactly as written h
   const diver = diverTranslator("en-US");
   const keys = keysOf(DIVER_SAFETY_WORDS);
   expect(Object.fromEntries(keys.map((key) => [key, diver(key)]))).toEqual(DIVER_SAFETY_WORDS);
+});
+
+it("every pinned sentence is one the app reads", { timeout: 60_000 }, async () => {
+  const unread = new Set([...(await findUnreachedKeys(process.cwd())).values()].flat());
+  const pinned = [...keysOf(SAFETY_WORDS), ...keysOf(DIVER_SAFETY_WORDS)];
+  expect(pinned.filter((key) => unread.has(key))).toEqual([]);
 });
