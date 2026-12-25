@@ -73,6 +73,7 @@ describePostgres("the real-Postgres harness", () => {
     const client = new Client({ connectionString: pg.url });
     await client.connect();
     client.on("error", (error: Error) => terminated.push(error));
+    await expect(client.query("select 1 as up")).resolves.toMatchObject({ rows: [{ up: 1 }] });
 
     // Deliberately not awaited. The test body returns with the connection still
     // attached, so teardown begins while it is up and has to wait for it.
@@ -100,5 +101,8 @@ describePostgres("the real-Postgres harness", () => {
     // reported as a teardown timeout instead. No `release()` here: the test
     // finishing is the whole scenario, and it passing at all is the assertion.
     await holdRowLock(pg, sql`select id from gate_probe where id = 1 for update`);
+    await expect(
+      pg.db.execute(sql`select id from gate_probe where id = 1 for update nowait`),
+    ).rejects.toThrow();
   });
 });

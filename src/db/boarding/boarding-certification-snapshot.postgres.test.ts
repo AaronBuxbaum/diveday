@@ -37,6 +37,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     const hold = new Promise<void>((resolve) => {
       release = resolve;
     });
+    const holding: string[] = [];
     const start = (mode: "boarding" | "rewrite", lockShopId = shopId) => {
       let acquired!: () => void;
       const locked = new Promise<void>((resolve) => {
@@ -44,6 +45,7 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
       });
       const transaction = pg.connect().transaction(async (tx) => {
         await lockBoardingCertificationEvidence(tx, lockShopId, mode);
+        holding.push(`${mode} ${lockShopId}`);
         acquired();
         await hold;
       });
@@ -54,11 +56,17 @@ describePostgres("boarding certification capture and concurrent erasure", () => 
     try {
       await Promise.race([first.locked, first.transaction]);
       await Promise.race([second.locked, second.transaction]);
-      const otherShop = start("rewrite", "22222222-2222-4222-8222-222222222222");
+      const otherShopId = "22222222-2222-4222-8222-222222222222";
+      const otherShop = start("rewrite", otherShopId);
       await Promise.race([otherShop.locked, otherShop.transaction]);
       const rewrite = start("rewrite");
       try {
         await waitForLockWaiters(pg.db, 1);
+        expect(holding).toEqual([
+          `boarding ${shopId}`,
+          `boarding ${shopId}`,
+          `rewrite ${otherShopId}`,
+        ]);
       } finally {
         release();
         await Promise.all([
