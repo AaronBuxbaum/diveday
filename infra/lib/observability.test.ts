@@ -182,9 +182,9 @@ cronRoute({ id: "usage", signals, run })`;
     expect(signal?.alarm).not.toBe(false);
     expect(signal?.events).toContain("safety_action.failed");
     const missingDiver = [...(await emittedEventCodes())].filter((code) =>
-      /^incident\.missing_diver_al.*_(failed|no_origin|unrecorded)$/.test(code),
+      /^incident\.missing_diver_al.*_(failed|unrecorded)$/.test(code),
     );
-    expect(missingDiver).toHaveLength(5);
+    expect(missingDiver).toHaveLength(3);
     expect(signal?.events).toEqual(expect.arrayContaining(missingDiver));
   });
 

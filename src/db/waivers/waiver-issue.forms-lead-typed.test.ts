@@ -135,7 +135,7 @@ describe("the course-forms link and a lead-typed minor's address (issue #4033)",
     },
   );
 
-  it("hands over the forms path when there is no address to mail or no app origin", async () => {
+  it("hands over the forms path when there is no address to mail", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.test");
     const { db, shop, bookingId, personId } = await signedCourseSeat();
     await db

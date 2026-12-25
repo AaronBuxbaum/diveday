@@ -70,9 +70,9 @@ diver books again, staff add them), and the Stripe session ages out of the scan 
 either way — so the retryable state is the honest one, and the starvation concern the module already
 documents is bounded by that expiry.
 
-**A public origin is now required to send.** The unsubscribe link needs somewhere to point, so a
-deployment with no `publicAppUrl` stops sending recovery mail instead of sending it without an exit.
-The wait-list invite already behaves this way.
+**Recovery mail never goes out without an exit.** Its unsubscribe link is built from `publicAppUrl`,
+which always has an address (ADR 20260812-env-provenance-registry). The wait-list invite does the
+same.
 
 ## Alternatives considered
 
