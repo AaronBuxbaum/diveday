@@ -25,7 +25,7 @@ import {
 const DIVER = { fullName: "Iris Okafor", email: "iris.late@example.com", phone: "+1-305-555-0177" };
 const E164 = "+13055550177";
 
-const ctx = fileScopedShopContext();
+const ctx = fileScopedShopContext({ realShop: true });
 
 async function context() {
   const { db, shop } = ctx;

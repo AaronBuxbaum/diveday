@@ -165,4 +165,19 @@ describe("the text door and a demo shop", () => {
     });
     expect(sms.sent.map((message) => message.body)).toEqual(["real"]);
   });
+
+  it("loses one text to one failed read, never the rest of the boat's", async () => {
+    const db = await unseededTestDb();
+    const sms = fakeSms();
+    const door = textsFor(db, await shopWith(db, false), sms.provider);
+    const select = vi.spyOn(db, "select");
+    const sends = [1, 2, 3, 4].map((n) => door.send({ to: `+1305555016${n}`, body: "hi" }));
+    select.mockImplementationOnce(() => {
+      throw new Error("connection terminated");
+    });
+    const settled = await Promise.allSettled(sends);
+    select.mockRestore();
+    expect(settled.filter((send) => send.status === "rejected")).toHaveLength(1);
+    expect(sms.sent).toHaveLength(3);
+  });
 });

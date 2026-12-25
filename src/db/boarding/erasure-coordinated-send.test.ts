@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/db/accounts/auth";
 import type { DbExecutor } from "@/db/client";
@@ -113,6 +113,38 @@ describe("a message about a seat", () => {
   it("goes out under the trip's revision fence, with or without a trip to fence", async () => {
     expect(await toSeat({ tripRevisionFence: true, expectedTripId: at.tripId })).toBe("sent");
     expect(await toSeat({ tripRevisionFence: true })).toBe("sent");
+  });
+});
+
+describe("what a send holds while it goes out", () => {
+  const fences = async (tx: DbExecutor) => {
+    const { rows } = await tx.execute<{ evidence: boolean; revision: boolean }>(sql`
+      select bool_or(classid::bigint = (hashtext('boarding_certification_evidence')::bigint & 4294967295)) as evidence,
+        bool_or(classid::bigint = (hashtext('trip_revision_notification')::bigint & 4294967295)) as revision
+      from pg_locks where locktype = 'advisory'`);
+    return rows[0];
+  };
+
+  it("keeps erasure out, and a reschedule too when it speaks of the trip's times", async () => {
+    const seat = { shopId: at.shopId, bookingId: at.bookingId, expectedPersonId: at.personId };
+    const unfenced = { ...seat, expectedTripId: at.tripId };
+    expect(await withErasureCoordinatedBookingSend(ctx.db, unfenced, fences)).toEqual({
+      evidence: true,
+      revision: false,
+    });
+    const fenced = { ...unfenced, tripRevisionFence: true };
+    expect(await withErasureCoordinatedBookingSend(ctx.db, fenced, fences)).toEqual({
+      evidence: true,
+      revision: true,
+    });
+  });
+
+  it("keeps erasure out of a message to a person", async () => {
+    const person = { shopId: at.shopId, personId: at.personId };
+    expect(await withErasureCoordinatedPersonSend(ctx.db, person, fences)).toEqual({
+      evidence: true,
+      revision: false,
+    });
   });
 });
 
