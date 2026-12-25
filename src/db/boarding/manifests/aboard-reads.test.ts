@@ -29,6 +29,21 @@ describe("trainingDiveOf", () => {
     });
   });
 
+  it("says a course is an introduction, and that nobody knows which dive site it was", () => {
+    const enrollmentCourse = {
+      intro: true,
+      minimumLevel: null,
+      certifiesLevel: null,
+    } as const;
+    expect(trainingDiveOf(standingMark({ enrollmentCourse }), false, true)).toEqual({
+      courseTitle: "Advanced Open Water Diver",
+      intro: true,
+      instructorAboard: true,
+      overRatio: false,
+      siteAttributionUnknown: true,
+    });
+  });
+
   it("prints nothing for a seat whose identity is held", () => {
     expect(trainingDiveOf(standingMark(), true, false)).toBeNull();
   });
