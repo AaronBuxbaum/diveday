@@ -1,6 +1,6 @@
-import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { nowDate } from "@/lib/time/clock";
+import { DiverCopyBoundary } from "./DiverCopyBoundary";
 import { type ClientDiverMessageNamespace, messagesForNamespaces } from "./messages";
 import { toDiverLocale } from "./settings";
 
@@ -29,10 +29,8 @@ import { toDiverLocale } from "./settings";
  *   under this provider actually call `useTranslations()` for — required, and
  *   deliberately not defaulted to "everything," because the full diver bundle
  *   is ~80 KB and `messages` is serialized into the RSC payload of every page
- *   that mounts this provider. Grep the subtree for `useTranslations(` to find
- *   the namespace list; a key missing from it renders as itself
- *   (`"booking.heading"`) instead of throwing, so an incomplete list is a
- *   silent visual bug, not a crash — check it by eye or in a test.
+ *   that mounts this provider. A key missing from the list throws outside
+ *   production; there, a diver reads the key itself (`"booking.heading"`).
  * - `timeZone`: the shop's, so a client-rendered time never lands in whatever
  *   zone the server process happens to run in.
  * - `now`: through `nowDate()`, which the e2e fleet freezes — a live clock here
@@ -53,14 +51,13 @@ export function DiverIntlProvider({
 }) {
   const resolved = toDiverLocale(locale);
   return (
-    <NextIntlClientProvider
+    <DiverCopyBoundary
       locale={resolved}
       messages={messagesForNamespaces(resolved, [...namespaces, "words"])}
       timeZone={timeZone}
       now={nowDate()}
-      formats={{}}
     >
       {children}
-    </NextIntlClientProvider>
+    </DiverCopyBoundary>
   );
 }

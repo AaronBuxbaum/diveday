@@ -7,6 +7,7 @@ import { lockDemoShopIdentityChanges } from "@/db/demo/demo-account-guard";
 import { createPerson, selectActivePersonByEmail } from "@/db/people/people";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { asText } from "@/db/platform/sql-values";
+import type { AccountStatus } from "@/db/schema";
 import {
   accountSessions,
   accountSignInChallenges,
@@ -34,7 +35,7 @@ export type StaffMember = {
   email: string;
   roles: Role[];
   userAccountId: string;
-  accountStatus: "invited" | "active" | "disabled";
+  accountStatus: AccountStatus;
   /**
    * Who to call for this staff member. Optional at every point — nobody is
    * asked for one at invite, and a shop that never fills these in loses nothing

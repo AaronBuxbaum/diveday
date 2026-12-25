@@ -4,6 +4,7 @@ import type { sendAndRecordNotification } from "@/db/messages/notifications";
 import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import { notificationDeliveries } from "@/db/schema";
 import {
   type CourtesyProviders,
@@ -15,11 +16,12 @@ import {
   smsRecipient,
   waiverLinkText,
 } from "@/lib/messages/notifications";
+import type { WaiverDeliveryChannel } from "@/lib/waivers/delivery-channels";
 
 /** The one place that issues a waiver link and delivers it (transactions in `openWaiverInThread`, `openPersonRelease`). */
 
 /** How the shop asked for the link; `link` attempts no delivery (the staffer hands it over). */
-export type WaiverSendChannel = "email" | "sms" | "link";
+export type WaiverSendChannel = WaiverDeliveryChannel;
 
 /** How the diver got (or did not get) the link; anything but `sent` shows staff the fallback. */
 export type WaiverDelivery =
@@ -159,9 +161,7 @@ export async function textWaiverLink(
 }
 
 /** A copied link records `sent`: the columns answer "does the diver have a live link", and null would read as failed. */
-export function recordedDeliveryStatus(
-  delivery: WaiverDelivery,
-): "sent" | "failed" | "not_configured" {
+export function recordedDeliveryStatus(delivery: WaiverDelivery): NotificationDeliveryStatus {
   if (delivery === "sent" || delivery === "link_only") return "sent";
   if (delivery === "unconfigured") return "not_configured";
   return "failed";

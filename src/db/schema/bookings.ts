@@ -33,6 +33,7 @@ import { tripsWithDeleted } from "./trips";
  * trails read beside it, never mirrored here (ADR 20261104-arrival-is-a-trail).
  */
 export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "no_show"]);
+export type BookingStatus = (typeof bookingStatus.enumValues)[number];
 
 /**
  * **Why the desk turned a diver away** (H-20261015-who-may-turn-someone): a category, never the

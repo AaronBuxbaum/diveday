@@ -6,20 +6,22 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { menuRowClass } from "@/components/ui/menu";
+import type { LostItemResolution } from "@/features/day/lost-items";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import type { MessageChannel } from "@/lib/messages/channels";
 import { lostItemRefusalText } from "./lost-item-refusals";
 
 export type LostItemRowState =
-  | { status: "told"; channel: "email" | "sms" | "whatsapp" }
+  | { status: "told"; channel: MessageChannel }
   | { status: "resolved" }
   | { status: "refused"; reason: string };
 
 export type LostItemRowItem = {
   id: string;
   description: string;
-  status: "open" | "returned" | "discarded";
+  status: LostItemResolution;
   ownerName: string | null;
-  toldChannel: "email" | "sms" | "whatsapp" | null;
+  toldChannel: MessageChannel | null;
 };
 
 /**

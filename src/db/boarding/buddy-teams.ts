@@ -5,6 +5,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import type { BuddyTeamEventAction } from "@/db/schema";
 import {
   bookings,
   buddyTeamEvents,
@@ -331,7 +332,7 @@ async function recordTeamEvent(
     shopId: string;
     tripId: string;
     teamId: string;
-    action: "formed" | "dissolved" | "member_added" | "member_removed";
+    action: BuddyTeamEventAction;
     members: readonly ResolvedMember[];
     recordedByPersonId: string;
     occurredAt: Date;

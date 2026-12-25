@@ -1,3 +1,4 @@
+import type { OrderStatus } from "@/db/schema";
 import {
   type CalendarDate,
   calendarDaysBetween,
@@ -145,13 +146,7 @@ export function billLinesForWorkOrder(
 }
 
 /** The order statuses `orders.status` takes, as far as a ticket's bill cares. */
-export type WorkOrderBillStatus =
-  | "open"
-  | "paid"
-  | "void"
-  | "uncollectible"
-  | "partly_refunded"
-  | "refunded";
+export type WorkOrderBillStatus = OrderStatus;
 
 /**
  * Whether a ticket may be billed again, given its newest bill's status. Once

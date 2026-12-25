@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import type { InboxRow as InboxMessageRow } from "@/db/messages/inbound-messages";
+import type { InboundKeywordIntent } from "@/db/schema";
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { type InboxIntent, isInboxIntent } from "@/lib/ai/assists/inbox";
 import { formatTime } from "@/lib/time/format";
 
 /** What a one-word reply was asking for (ADR 20260909-reply-keywords). */
-const KEYWORD_KEYS: Record<"cancel" | "move" | "confirm" | "late", StaffMessageKey> = {
+const KEYWORD_KEYS: Record<InboundKeywordIntent, StaffMessageKey> = {
   cancel: "inbox.keyword.cancel",
   move: "inbox.keyword.move",
   confirm: "inbox.keyword.confirm",

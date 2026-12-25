@@ -31,6 +31,7 @@ export const tripChangeEventKind = pgEnum("trip_change_event_kind", [
   // The day's dive sites in order, said on the diver's page with who and when.
   "site_change",
 ]);
+export type TripChangeEventKind = (typeof tripChangeEventKind.enumValues)[number];
 
 /** The broad source, never a staff member's private name. */
 export const tripChangeEventSource = pgEnum("trip_change_event_source", ["shop", "crew"]);

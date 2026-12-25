@@ -5,6 +5,7 @@ import {
   seatRefusal,
 } from "@/lib/bookings/participant-types";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { type CourseSeatInTraining, inTrainingBefore } from "@/lib/training/in-training";
 import type { TripLevelRequirement } from "@/lib/training/training-mark";
 
@@ -72,7 +73,7 @@ export type BlowoutCandidateTrip = {
   /** True when the departure is a scheduled course session (`trips.course_id`). */
   courseSession: boolean;
   /** The existing trip mode; absent candidates retain the ordinary boat behavior. */
-  diveMode?: "boat" | "shore" | "pool";
+  diveMode?: DiveMode;
   /** The trip's own requirement row, or null when the shop configured none. */
   requirement: TripLevelRequirement | null;
   /** Every site the trip visits, folded into one gate (`combineSiteRequirements`). */

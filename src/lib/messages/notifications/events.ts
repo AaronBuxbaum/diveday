@@ -1,3 +1,5 @@
+import type { NotificationProviderStatus } from "@/db/schema";
+
 /**
  * The shared provider-status vocabulary every delivery-outcome webhook (SES,
  * SMS, WhatsApp) maps its own event names onto before handing off to
@@ -5,14 +7,8 @@
  * so the dashboard/issue-surfacing code downstream reads one status enum
  * regardless of which provider reported it.
  */
-export type ProviderEmailStatus =
-  | "sent"
-  | "delivered"
-  | "delivery_delayed"
-  | "bounced"
-  | "complained"
-  | "failed"
-  | "suppressed";
+
+export type ProviderEmailStatus = NotificationProviderStatus;
 
 /**
  * Provider outcomes a shop must actually chase: the diver never got the email,

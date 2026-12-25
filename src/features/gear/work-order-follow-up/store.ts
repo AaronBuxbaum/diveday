@@ -21,6 +21,7 @@ import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { queryAll } from "@/db/platform/query-helpers";
+import type { NotificationDeliveryStatus } from "@/db/schema";
 import {
   type CustomerGearNotice,
   type CustomerGearNoticeChannelValue,
@@ -87,7 +88,7 @@ export type FollowUpProviders = {
 };
 
 type Delivered = {
-  status: Extract<CustomerGearNoticeStatusValue, "sent" | "failed" | "not_configured">;
+  status: Extract<CustomerGearNoticeStatusValue, NotificationDeliveryStatus>;
   channel: CustomerGearNoticeChannelValue;
 };
 

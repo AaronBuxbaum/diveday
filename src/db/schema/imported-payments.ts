@@ -23,6 +23,7 @@ export const importedPaymentDirection = pgEnum("imported_payment_direction", [
   "refund",
   "unknown",
 ]);
+export type ImportedPaymentDirection = (typeof importedPaymentDirection.enumValues)[number];
 
 /**
  * Payment history from another system: never an `orders` row and no authority over money. Amount

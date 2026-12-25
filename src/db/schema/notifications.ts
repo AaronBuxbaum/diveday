@@ -82,6 +82,7 @@ export const notificationDeliveryStatus = pgEnum("notification_delivery_status",
   "failed",
   "not_configured",
 ]);
+export type NotificationDeliveryStatus = (typeof notificationDeliveryStatus.enumValues)[number];
 
 /** Durable retry state for transient provider failures. */
 export const notificationQueueStatus = pgEnum("notification_queue_status", [
@@ -104,6 +105,7 @@ export const notificationProviderStatus = pgEnum("notification_provider_status",
   "failed",
   "suppressed",
 ]);
+export type NotificationProviderStatus = (typeof notificationProviderStatus.enumValues)[number];
 
 /**
  * One row per send about a booking; a kind's latest status is its newest row
@@ -320,6 +322,7 @@ export const inboundKeywordIntent = pgEnum("inbound_keyword_intent", [
   /** `LATE`: the diver is running late. */
   "late",
 ]);
+export type InboundKeywordIntent = (typeof inboundKeywordIntent.enumValues)[number];
 
 /**
  * A message a diver sent to the shop (ADR 20260907-two-way-inbox). Why:

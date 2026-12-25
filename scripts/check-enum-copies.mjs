@@ -25,6 +25,7 @@ function read(file, source, found) {
   const { program, errors } = parseSync(file, source);
   if (errors.length > 0) throw new Error(`${file}: ${errors[0].message}`);
   const orderings = new Set();
+  const at = ({ start }) => `${file}:${source.slice(0, start).split("\n").length}`;
   new Visitor({
     CallExpression({ callee, arguments: args }) {
       if (callee.type === "CallExpression" && callee.callee.name === "everyMember") {
@@ -45,14 +46,19 @@ function read(file, source, found) {
     ArrayExpression(node) {
       const words = wordsOf(node);
       if (!words || words.length < 3 || orderings.has(node)) return;
-      const line = source.slice(0, node.start).split("\n").length;
-      found.written.push({ key: keyOf(words), at: `${file}:${line}` });
+      found.written.push({ key: keyOf(words), at: at(node) });
+    },
+    TSUnionType({ types, start }) {
+      const words = types
+        .map((type) => type.literal?.value)
+        .filter((word) => typeof word === "string");
+      if (words.length >= 3) found.unions.push({ key: keyOf(words), at: at({ start }) });
     },
   }).visit(program);
 }
 
 async function main() {
-  const found = { enums: [], constants: new Map(), written: [] };
+  const found = { enums: [], constants: new Map(), written: [], unions: [] };
   const files = (await appFiles(ROOT, "src"))
     .map((file) => file.split(path.sep).join("/"))
     .filter((file) => /\.tsx?$/.test(file) && !NOT_PRODUCT.test(file));
@@ -77,9 +83,18 @@ async function main() {
       continue;
     }
     const key = keyOf(words);
-    const written = found.written.filter((entry) => entry.key === key).map((entry) => entry.at);
-    if (written.length > 1 && !reported.has(key)) {
-      reported.add(key);
+    if (reported.has(key)) continue;
+    reported.add(key);
+    const placesOf = (entries) =>
+      entries.filter((entry) => entry.key === key).map((entry) => entry.at);
+    const unions = placesOf(found.unions);
+    if (unions.length > 0) {
+      problems.push(
+        `${name}: its values are retyped as a type union (${unions.sort().join(", ")}). Write (typeof LIST)[number], or import the type that already is.`,
+      );
+    }
+    const written = placesOf(found.written);
+    if (written.length > 1) {
       problems.push(
         `${name}: its values are typed ${written.length} times (${written.sort().join(", ")}). Keep one list in src/lib, build the pgEnum from it and import it everywhere else; an order of its own is everyMember<T>()([...]).`,
       );
@@ -92,7 +107,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `enum-copies: no list of three or more values is typed twice, over ${found.enums.length} database enums`,
+    `enum-copies: no list of three or more values is typed twice, as an array or a type union, over ${found.enums.length} database enums`,
   );
 }
 

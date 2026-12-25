@@ -28,6 +28,27 @@ describe("check-enum-copies", () => {
     expect(result.stderr).toContain("src/app/actions.ts:1, src/lib/modes.ts:1");
   });
 
+  it("refuses a type union that retypes the values, with or without null beside them", () => {
+    const result = run({
+      ...schema,
+      "src/lib/row.ts": 'export type Row = { mode: "shore" | "boat" | "pool" | null };\n',
+      "src/lib/kind.ts": 'export type Mode =\n  | "boat"\n  | "shore"\n  | "pool";\n',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("dive_mode: its values are retyped as a type union");
+    expect(result.stderr).toContain("src/lib/kind.ts:2, src/lib/row.ts:1");
+  });
+
+  it("passes a union that is part of the values, or says more than them", () => {
+    const result = run({
+      ...schema,
+      "src/lib/row.ts":
+        'export type Some = "boat" | "shore";\nexport type More = "boat" | "shore" | "pool" | "any";\n',
+    });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+
   it("refuses a second list under the enum's name, which would hide a copy", () => {
     const result = run({
       ...schema,

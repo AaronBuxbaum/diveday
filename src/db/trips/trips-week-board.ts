@@ -14,6 +14,7 @@ import {
 import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
 import { recordFrom } from "@/lib/platform/typed-record";
 import { sellableSeats } from "@/lib/safety/boat-safety";
+import type { DiveMode } from "@/lib/sites/diver-planning";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -67,7 +68,7 @@ export type WeekBoardEntry = {
   diveSiteName: string | null;
   boatId: string | null;
   /** A shore or pool session has no hull to be in two places at once. */
-  diveMode: "boat" | "shore" | "pool";
+  diveMode: DiveMode;
   /**
    * The site's closure window, or null when it is open: the
    * board warns about a departure planned there inside it.

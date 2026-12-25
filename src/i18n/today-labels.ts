@@ -1,3 +1,4 @@
+import type { NotificationDeliveryStatus, TripHelpRequestKind } from "@/db/schema";
 import type { BlockerLabelRef } from "@/lib/boarding/blockers";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS, type WaiverBatchCode } from "@/lib/boarding/readiness-blocker-codes";
@@ -468,7 +469,7 @@ export function emailDeliveryDetailText(
   // Widened past the two rows this action kind is meant for: the query's
   // provider-status branch can technically surface other delivery statuses,
   // and the original code's fallback branch treated all of them as "failed".
-  status: "sent" | "failed" | "not_configured",
+  status: NotificationDeliveryStatus,
   count: number,
 ): string {
   if (status === "not_configured") {
@@ -488,7 +489,7 @@ export function emailDeliveryDetailText(
 export function helpRequestDetailText(
   t: StaffTranslator,
   input: {
-    kind: "carry_gear" | "first_timer" | "find_group";
+    kind: TripHelpRequestKind;
     status: "requested" | "acknowledged";
     helperPersonName?: string | null;
   },
@@ -512,7 +513,7 @@ export function helpRequestDetailText(
 export function handledHelpRequestText(
   t: StaffTranslator,
   input: {
-    kind: "carry_gear" | "first_timer" | "find_group";
+    kind: TripHelpRequestKind;
     personName: string;
     tripLabel: string;
     helperPersonName: string | null;

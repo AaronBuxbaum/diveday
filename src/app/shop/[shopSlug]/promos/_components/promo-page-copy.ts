@@ -1,7 +1,7 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { DealStatus } from "@/db/schema";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
+import type { PromoLedgerGroup, PromoScope } from "@/lib/money/promo-codes";
 
 // A notice query param maps to a message key, never to a sentence — the words
 // come from the staff bundle at render time (docs ADR 20260730-staff-copy-localization).
@@ -41,7 +41,7 @@ export const CREATE_FORM_NOTICES = new Set([
   "stripe-failed",
 ]);
 
-export const SCOPE_KEYS: Record<"all" | "trips" | "courses", StaffMessageKey> = {
+export const SCOPE_KEYS: Record<PromoScope, StaffMessageKey> = {
   all: "promos.scope.all",
   trips: "promos.scope.trips",
   courses: "promos.scope.courses",

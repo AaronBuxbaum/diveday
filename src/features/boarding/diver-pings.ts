@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
+import type { TripHelpRequestKind } from "@/db/schema";
 import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { diverPingPush } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 
-type HelpKind = "carry_gear" | "first_timer" | "find_group";
+type HelpKind = TripHelpRequestKind;
 
 /**
  * A diver's "running late" or "need help" pushed to the departure's followers (ADR 20261204-staff-alerts-follow-the-person).

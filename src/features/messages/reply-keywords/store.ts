@@ -5,6 +5,7 @@ import { previewPartyCancel, selfCancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getInboundMessage } from "@/db/messages/inbound-messages";
 import { sendStaffReply } from "@/db/messages/staff-reply";
+import type { InboundKeywordIntent } from "@/db/schema";
 import {
   bookings,
   inboundMessages,
@@ -237,7 +238,7 @@ async function stampIntent(
   db: AppDb,
   shopId: string,
   messageId: string,
-  intent: "cancel" | "move" | "confirm" | "late",
+  intent: InboundKeywordIntent,
 ): Promise<void> {
   await db
     .update(inboundMessages)

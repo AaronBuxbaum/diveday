@@ -10,6 +10,7 @@ import {
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import { firstRow } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
@@ -44,7 +45,7 @@ export async function restoreCard(
   db: AppDb,
   input: {
     shopId: string;
-    kind: "level" | "specialty" | "nitrox";
+    kind: CardKind;
     certificationId: string;
     /** The staffer who tapped Undo, named on the activity line. */
     restoredByPersonId: string;

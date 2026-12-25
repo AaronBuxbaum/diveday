@@ -1,6 +1,9 @@
+import type { BuddyTeamEventAction } from "@/db/schema";
 import type { RollCallCheckpoint, RollCallLabel } from "@/lib/boarding/manifests";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type { ParticipantCounts } from "@/lib/bookings/participant-types";
+import type { CardKind } from "@/lib/certifications/card-kinds";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { type RecordWaiverStanding, waiverStanding } from "@/lib/waivers/waiver-records-standing";
 import type {
@@ -12,7 +15,7 @@ import type {
 import type { IncidentKind, IncidentSeverity } from "./incident-reports";
 
 export type IncidentCertificationEvidence = {
-  kind: "level" | "specialty" | "nitrox";
+  kind: CardKind;
   /** Agency code (`certification_agency` enum) — the UI maps it to a word. */
   agency: string;
   /** Ladder level code for `kind: "level"`, null otherwise. */
@@ -202,7 +205,7 @@ export type IncidentTimelineEntry =
       checkpoint: RollCallCheckpoint;
       subjectName: string;
       /** The stored event verbatim — `cleared` (a recorded correction) included. */
-      action: "boarded" | "not_boarded" | "cleared";
+      action: RollCallEventStatus;
       source: "live" | "offline";
       recordedByName: string;
       /** What the crew observed about an unaccounted-for person (ADR 20260828-a-missing-diver-gets-a-sentence); after-dive only. */
@@ -217,7 +220,7 @@ export type IncidentTimelineEntry =
       occurredAt: string;
       /** Pairing is a decision about the departure, not about a checkpoint. */
       checkpoint: null;
-      action: "formed" | "dissolved" | "member_added" | "member_removed";
+      action: BuddyTeamEventAction;
       teamNumber: number;
       memberNames: string[];
       recordedByName: string;

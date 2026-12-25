@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 import { securityHeaderRules } from "@/features/platform/security-headers";
 import { applyDevOrigin } from "./scripts/dev-origin.mjs";
 import { managedImageRemotePatterns } from "./src/lib/platform/blob-host";
+import { CAPABILITY_ROUTE_PREFIXES } from "./src/lib/platform/capability-urls";
 
 const isE2EBuild = process.env.DIVEDAY_E2E === "1";
 /**
@@ -34,7 +35,7 @@ const nextConfig: NextConfig = {
   // Baseline security headers (specialist-optimization-audit-20260731.md §5)
   // — see src/features/platform/security-headers.ts for the header set and rationale.
   async headers() {
-    return securityHeaderRules();
+    return securityHeaderRules(CAPABILITY_ROUTE_PREFIXES);
   },
   // PGlite ships WASM assets that must load from node_modules at runtime,
   // not be inlined into the server bundle (ADR-0005). node-postgres (pg)

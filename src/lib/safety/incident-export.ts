@@ -1,9 +1,11 @@
+import type { BuddyTeamEventAction } from "@/db/schema";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import {
   isTurnedAwayOffBoat,
   type RollCallCheckpoint,
   rollCallLabel,
 } from "@/lib/boarding/manifests";
+import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { countParticipants } from "@/lib/bookings/participant-types";
@@ -51,7 +53,7 @@ export type IncidentTimelineEventInput = {
   subjectKind: "diver" | "crew";
   subjectName: string;
   checkpoint: RollCallCheckpoint;
-  status: "boarded" | "not_boarded" | "cleared";
+  status: RollCallEventStatus;
   source: "live" | "offline";
   recordedByName: string;
   /** See `IncidentTimelineEntry.note`. */
@@ -203,7 +205,7 @@ export type IncidentBuddyTeamInput = {
 
 export type IncidentBuddyTeamEventInput = {
   teamId: string;
-  action: "formed" | "dissolved" | "member_added" | "member_removed";
+  action: BuddyTeamEventAction;
   memberNames: readonly string[];
   recordedByName: string;
   adultsConfirmed?: boolean;

@@ -7,13 +7,14 @@
  * does the sending/dedup (docs ADR 20260726-abandoned-checkout-recovery).
  */
 
+import type { CheckoutStatus } from "@/db/schema";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /** How long a checkout sits unpaid before it's worth a recovery nudge. */
 export const RECOVERY_DELAY_HOURS = 2;
 
 export type RecoveryCheckout = {
-  status: "pending" | "completed" | "expired";
+  status: CheckoutStatus;
   createdAt: Date;
   expiresAt: Date;
   customerEmail: string | null;
