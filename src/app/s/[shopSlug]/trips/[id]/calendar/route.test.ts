@@ -19,6 +19,7 @@ const ctx = fileScopedShopContext();
 import { eq } from "drizzle-orm";
 import { courses, shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { GET } from "./route";
 
 /** The seeded demo's next departure, with the fields this route reads set. */
@@ -49,6 +50,13 @@ async function fetchIcs(shopSlug: string, tripId: string) {
 }
 
 describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
+  it("links the trip at DiveDay's own address, whatever address the request came to", async () => {
+    const { shop, tripId } = await aDeparture(null);
+    const file = (await fetchIcs(shop.slug, tripId)).replaceAll("\r\n ", "");
+    expect(file).toContain(`URL:${publicAppUrl()}/s/${shop.slug}/trips/${tripId}`);
+    expect(file).not.toContain("diveday.example");
+  });
+
   it("exports the seeded introductory course at its advertised start with its actual plan", async () => {
     const { db, shop } = ctx;
     const trip = (await upcomingTripsWithCounts(db, shop.id)).find(

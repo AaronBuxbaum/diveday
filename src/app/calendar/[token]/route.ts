@@ -12,6 +12,7 @@ import {
 import { tokenRoute } from "@/features/platform/token-route";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
 
@@ -26,7 +27,7 @@ export const GET = tokenRoute({
   // their staff role.
   open: async ({ token }) =>
     verifyCalendarFeed(await getDb(), { token: tokenFromFeedSegment(token) }),
-  run: async ({ request, token, opened: feed }) => {
+  run: async ({ opened: feed }) => {
     const db = await getDb();
     const now = nowDate();
     const trips = await listFeedTrips(db, {
@@ -39,11 +40,10 @@ export const GET = tokenRoute({
     // The shop's locale, not the request's: the "browser" here is a calendar
     // bot whose Accept-Language says nothing about who reads the calendar.
     const t = staffTranslator(toDiverLocale(feed.shopLocale));
-    const origin = new URL(`/calendar/${token}`, request.url).origin;
 
     const file = feedDocument({
       trips,
-      origin,
+      origin: publicAppUrl(),
       shopSlug: feed.shopSlug,
       now,
       labels: feedLabels(t, { shop: feed.shopSlug, scope: feed.scope }),
