@@ -1,6 +1,5 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import {
   dateRequestOfferBookingFor,
@@ -221,7 +220,6 @@ async function restoreBookingIn(
     // the desk sees them again (ADR 20261104-arrival-is-a-trail, decision 5).
     .set({
       status: "booked",
-      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
       arrivalTrailAfterSeq: arrivalTrailHighWater,
       seatReopenedAt: nowDate(),
       turnedAwayReason: null,

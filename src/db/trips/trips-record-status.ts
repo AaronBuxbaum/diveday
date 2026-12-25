@@ -1,5 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordCrewRunningChange } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
@@ -206,7 +205,6 @@ export async function setTripStatus(
         status,
         cancelledAt: now,
         backOnUntoldAt: null,
-        offlineMeetingGeneration: sql`case when ${tripsWithDeleted.status} is distinct from ${status} then ${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)} else ${tripsWithDeleted.offlineMeetingGeneration} end`,
       })
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
