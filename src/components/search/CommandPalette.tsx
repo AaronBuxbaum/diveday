@@ -5,39 +5,26 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition
 import { createPortal } from "react-dom";
 import { forgetThisDevice } from "@/components/forget-device";
 import type { LanguageChoice } from "@/components/LanguageChoices";
-import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
 import type { GearItemStatus } from "@/lib/gear/gear";
 import { motionMs } from "@/lib/platform/motion";
-import type { SearchResults } from "@/lib/platform/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
-  staffDestinationHref,
-  staffPaletteDestinations,
+  type staffPaletteDestinations,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
-import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";
 import { PaletteSearchStatus, paletteSearchPresentation } from "./PaletteSearchStatus";
 import { PaletteTrigger } from "./PaletteTrigger";
+import { usePaletteGroups } from "./palette-groups";
 import { useCommandKey, usePaletteRecents, useShopSearch } from "./palette-hooks";
 import { recentsStorageKey, rememberRecent, type StoredRecent } from "./palette-recents";
-import {
-  diverItem,
-  gearItem,
-  NO_TODAY_BOATS,
-  orderItem,
-  type PaletteRecents,
-  type PaletteTodayBoat,
-  startGroups,
-  tripItem,
-  workOrderItem,
-} from "./palette-start-rows";
+import { NO_TODAY_BOATS, type PaletteTodayBoat } from "./palette-start-rows";
 
 /** A row in the palette: a destination (`href`) or an act (`run`), e.g. switching language. */
 export type PaletteItem = {
@@ -55,13 +42,12 @@ export type PaletteItem = {
   /** The row's left rail; always decorative and always present. */
   icon?: React.ReactNode;
 };
+
 export type PaletteGroup = { id: string; heading?: string; items: PaletteItem[] };
 
 /** One Settings rail row, already filtered for this reader in `settings-groups.ts`. */
 export type SettingsShortcut = { id: string; label: string; group: string; href: string };
 
-/** How many settings rows one query may add, so they never bury the diver. */
-const MAX_SETTINGS_SHORTCUTS = 6;
 const NO_SETTINGS_SHORTCUTS: readonly SettingsShortcut[] = [];
 
 export type CommandPaletteCopy = {
@@ -143,300 +129,7 @@ export type CommandPaletteCopy = {
   goToOfflineRollCall: string;
 };
 
-/** What the palette offers for this query, group by group. Pure; memoised per query. */
-// length-ok: over the limit when the rule was set
-function paletteGroups({
-  results,
-  searchSucceeded,
-  recents,
-  todayBoats,
-  query,
-  boatBoardingHref,
-  root,
-  gates,
-  switches,
-  copy,
-  languages,
-  locale,
-  setLocaleAction,
-  signOutAction,
-  createDiverAction,
-  settingsShortcuts,
-  startTransition,
-}: {
-  results: SearchResults;
-  searchSucceeded: boolean;
-  /** This staffer's recents on this device, as read back on opening (`palette-hooks.ts`). */
-  recents: PaletteRecents;
-  todayBoats: readonly PaletteTodayBoat[];
-  query: string;
-  boatBoardingHref: string | undefined;
-  root: string;
-  gates: StaffDestinationGates;
-  switches: Parameters<typeof staffPaletteDestinations>[1];
-  copy: CommandPaletteCopy;
-  languages: readonly LanguageChoice[];
-  locale: string;
-  setLocaleAction: (locale: string) => Promise<void>;
-  signOutAction: () => Promise<void>;
-  createDiverAction: (formData: FormData) => Promise<void>;
-  settingsShortcuts: readonly SettingsShortcut[];
-  startTransition: (action: () => void | Promise<void>) => void;
-}): PaletteGroup[] {
-  const rawQuery = query.trim();
-  const q = rawQuery.toLowerCase();
-  const goto = gotoItems({
-    q,
-    root,
-    boatBoardingHref,
-    gates,
-    switches,
-    settingsShortcuts,
-    copy,
-  });
-  const out: PaletteGroup[] = [];
-  // Before anything is typed, what you were just doing (`palette-start-rows.tsx`).
-  if (rawQuery === "") out.push(...startGroups({ recents, todayBoats, root, copy }));
-  // The answer row: first when the query names one thing.
-  if (results.answer) {
-    const { answer } = results;
-    const glyph = answer.kind === "diver" ? "diver" : answer.kind === "day" ? "boarding" : "trip";
-    const items: PaletteItem[] = [
-      {
-        key: "answer",
-        label: answer.title,
-        href: answer.act.href,
-        card: { lines: answer.lines, act: answer.act.label },
-        icon: <PaletteGlyph name={glyph} />,
-      },
-    ];
-    if (answer.more) {
-      items.push({
-        key: "answer:more",
-        label: answer.more.label,
-        href: answer.more.href,
-        icon: <PaletteGlyph name={glyph} />,
-      });
-    }
-    out.push({ id: "answer", items });
-  }
-  const diverItems: PaletteItem[] = results.divers.map((diver) => diverItem(diver, root));
-  // "Add a diver called …" matches every query, so it goes after every real
-  // match: never what Enter takes when something real matched.
-  const addDiver: PaletteItem | null =
-    q.length >= 2 && searchSucceeded
-      ? (() => {
-          const formData = new FormData();
-          formData.set("query", rawQuery);
-          return {
-            key: "diver:add",
-            label: copy.addDiver,
-            detail: rawQuery,
-            icon: <PaletteGlyph name="diver" />,
-            run: () => startTransition(() => createDiverAction(formData)),
-          };
-        })()
-      : null;
-  if (goto.length > 0) out.push({ id: "go-to", heading: copy.groupGoTo, items: goto });
-  if (diverItems.length > 0) {
-    out.push({
-      id: "divers",
-      heading: copy.groupDivers,
-      items: diverItems,
-    });
-  }
-  if (results.trips.length > 0) {
-    out.push({
-      id: "trips",
-      heading: copy.groupTrips,
-      items: results.trips.map((trip) => tripItem(trip, root)),
-    });
-  }
-  if (results.diveSites.length > 0) {
-    out.push({
-      id: "dive-sites",
-      heading: copy.groupDiveSites,
-      items: results.diveSites.map((site) => ({
-        key: `dive-site:${site.id}`,
-        label: site.name,
-        href: `${root}/dive-sites/${site.id}`,
-        icon: <PaletteGlyph name="diveSite" />,
-      })),
-    });
-  }
-  if (results.courses.length > 0) {
-    out.push({
-      id: "courses",
-      heading: copy.groupCourses,
-      items: results.courses.map((course) => ({
-        key: `course:${course.id}`,
-        label: course.title,
-        href: `${root}/courses/${course.slug}/edit`,
-        icon: <PaletteGlyph name="course" />,
-      })),
-    });
-  }
-  // A unit by the tag on it, with its status: "BCD 14" and "out for service" in one glance.
-  if (results.gear.length > 0) {
-    const items = results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses));
-    out.push({ id: "gear", heading: copy.groupGear, items });
-  }
-  if (results.workOrders.length > 0) {
-    const items = results.workOrders.map((ticket) => workOrderItem(ticket, root));
-    out.push({ id: "work-orders", heading: copy.groupWorkOrders, items });
-  }
-  if (results.orders.length > 0) {
-    out.push({
-      id: "orders",
-      heading: copy.groupOrders,
-      items: results.orders.map((order) => orderItem(order, root)),
-    });
-  }
-  // Only the languages not in force; matched on the heading and each language's own name.
-  const headingMatch = copy.language.toLowerCase().includes(q);
-  const otherLanguages = languages
-    .filter((choice) => choice.locale !== locale)
-    .filter(
-      (choice) =>
-        q === "" ||
-        headingMatch ||
-        choice.label.toLowerCase().includes(q) ||
-        choice.locale.toLowerCase().includes(q),
-    );
-  if (otherLanguages.length > 0) {
-    out.push({
-      id: "language",
-      heading: copy.language,
-      items: otherLanguages.map((choice) => ({
-        key: `language:${choice.locale}`,
-        label: choice.label,
-        run: () => startTransition(() => setLocaleAction(choice.locale)),
-        icon: <PaletteGlyph name="language" />,
-      })),
-    });
-  }
-  // Sign out, last: the same Server Action the shop-name menu performs. That
-  // menu confirms in two taps; here deliberateness comes from position, never
-  // the row an arrow key lands on first.
-  if (
-    q === "" ||
-    copy.groupSession.toLowerCase().includes(q) ||
-    copy.signOut.toLowerCase().includes(q)
-  ) {
-    out.push({
-      id: "session",
-      heading: copy.groupSession,
-      items: [
-        {
-          key: "session:sign-out",
-          label: copy.signOut,
-          run: () => startTransition(() => signOutAction()),
-          icon: <PaletteGlyph name="signOut" />,
-        },
-      ],
-    });
-  }
-  if (addDiver) out.push({ id: "add-diver", items: [addDiver] });
-  return out;
-}
-
-/** The "Go to" rows for one query. Pure. */
-function gotoItems({
-  q,
-  root,
-  boatBoardingHref,
-  gates,
-  switches,
-  settingsShortcuts,
-  copy,
-}: {
-  /** The trimmed, lower-cased query; "" lists every door. */
-  q: string;
-  root: string;
-  boatBoardingHref: string | undefined;
-  gates: StaffDestinationGates;
-  switches: Parameters<typeof staffPaletteDestinations>[1];
-  settingsShortcuts: readonly SettingsShortcut[];
-  copy: CommandPaletteCopy;
-}): PaletteItem[] {
-  const goto: PaletteItem[] = [];
-  if (boatBoardingHref && ("boarding".includes(q) || "boat".includes(q) || q === "")) {
-    goto.push({
-      key: "goto:boarding",
-      label: copy.goToBoarding,
-      href: boatBoardingHref,
-      icon: <PaletteGlyph name="boarding" />,
-    });
-  }
-  // Not shop-scoped: the offline snapshot lives per device, findable on a device about to lose signal.
-  if (q === "" || "offline".includes(q) || "roll call".includes(q) || "manifest".includes(q)) {
-    goto.push({
-      key: "goto:offline-roll-call",
-      label: copy.goToOfflineRollCall,
-      href: "/offline-manifest",
-      icon: <PaletteGlyph name="offline" />,
-    });
-  }
-  for (const destination of staffPaletteDestinations(gates, switches)) {
-    const label = copy.destinationLabels[destination.id];
-    const title = copy.destinationTitles[destination.id];
-    if (q === "" || label.toLowerCase().includes(q) || title?.toLowerCase().includes(q)) {
-      goto.push({
-        key: `goto:${destination.id}`,
-        label,
-        href: staffDestinationHref(root, destination),
-        // The registry's own artwork, so the palette and the phone dock can
-        // never draw one destination two ways.
-        icon: <StaffDestinationIcon id={destination.id} className="size-5" />,
-      });
-    }
-  }
-  // Settings rows answer by name; a row whose page is already a destination above is not repeated.
-  if (q !== "") {
-    const offered = new Set(goto.map((item) => item.href));
-    let added = 0;
-    for (const shortcut of settingsShortcuts) {
-      if (added >= MAX_SETTINGS_SHORTCUTS) break;
-      if (offered.has(shortcut.href)) continue;
-      const label = shortcut.label.toLowerCase();
-      const group = shortcut.group.toLowerCase();
-      if (!label.includes(q) && !group.includes(q)) continue;
-      offered.add(shortcut.href);
-      added += 1;
-      goto.push({
-        key: `goto:settings:${shortcut.id}`,
-        label: shortcut.label,
-        detail: shortcut.group,
-        ariaLabel: `${shortcut.label} · ${shortcut.group}`,
-        href: shortcut.href,
-        icon: <StaffDestinationIcon id="settings" className="size-5" />,
-      });
-    }
-  }
-  return goto;
-}
-
-/**
- * Global search for the front desk (⌘K / Ctrl-K). A hand-rolled combobox;
- * results are shop-scoped server-side and debounced. A diver opens as a sheet over the day.
- */
-// length-ok: over the limit when the rule was set
-export function CommandPalette({
-  shopSlug,
-  boatBoardingHref,
-  gates,
-  switches,
-  locale,
-  languages,
-  setLocaleAction,
-  signOutAction,
-  createDiverAction,
-  settingsShortcuts = NO_SETTINGS_SHORTCUTS,
-  todayBoats = NO_TODAY_BOATS,
-  readerId,
-  copy,
-  variant = "bar",
-}: {
+type CommandPaletteProps = {
   /** `bar`: the shell's control. `field`: full width, for a page with no shell (the staff 404). */
   variant?: "bar" | "field";
   shopSlug: string;
@@ -461,8 +154,22 @@ export function CommandPalette({
   /** The signed-in staffer: "Recent" is kept per shop and per staffer on this device. */
   readerId?: string;
   copy: CommandPaletteCopy;
-}) {
-  const router = useRouter();
+};
+
+/**
+ * Global search for the front desk (⌘K / Ctrl-K). A hand-rolled combobox;
+ * results are shop-scoped server-side and debounced. A diver opens as a sheet over the day.
+ */
+export function CommandPalette({
+  shopSlug,
+  signOutAction,
+  settingsShortcuts = NO_SETTINGS_SHORTCUTS,
+  todayBoats = NO_TODAY_BOATS,
+  readerId,
+  copy,
+  variant = "bar",
+  ...doors
+}: CommandPaletteProps) {
   const [, startTransition] = useTransition();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -501,46 +208,19 @@ export function CommandPalette({
   const recents = usePaletteRecents(open && !authorizationLost, recentsKey, onUnauthorized);
   const visibleBoats = authorizationLost ? NO_TODAY_BOATS : todayBoats;
 
-  const groups = useMemo(
-    () =>
-      paletteGroups({
-        results,
-        searchSucceeded: status === "success",
-        recents,
-        todayBoats: visibleBoats,
-        query,
-        boatBoardingHref,
-        root,
-        gates,
-        switches,
-        copy,
-        languages,
-        locale,
-        setLocaleAction,
-        signOutAction: signOutForgetting,
-        createDiverAction,
-        settingsShortcuts,
-        startTransition,
-      }),
-    [
-      results,
-      status,
-      recents,
-      visibleBoats,
-      query,
-      boatBoardingHref,
-      root,
-      gates,
-      switches,
-      copy,
-      languages,
-      locale,
-      setLocaleAction,
-      signOutForgetting,
-      createDiverAction,
-      settingsShortcuts,
-    ],
-  );
+  const groups = usePaletteGroups({
+    ...doors,
+    results,
+    searchSucceeded: status === "success",
+    recents,
+    todayBoats: visibleBoats,
+    query,
+    root,
+    copy,
+    signOutAction: signOutForgetting,
+    settingsShortcuts,
+    startTransition,
+  });
 
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -551,37 +231,7 @@ export function CommandPalette({
     copy,
   });
 
-  // Keep the active row in range as results change.
-  useEffect(() => {
-    setActive((current) => (flat.length === 0 ? 0 : Math.min(current, flat.length - 1)));
-  }, [flat.length]);
-
-  const go = useCallback(
-    (item: PaletteItem | undefined) => {
-      if (!item) return;
-      setOpen(false);
-      if (item.recent) rememberRecent(recentsKey, item.recent);
-      if (item.run) {
-        item.run();
-        return;
-      }
-      if (item.href) router.push(item.href);
-    },
-    [router, recentsKey],
-  );
-
-  function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActive((current) => Math.max(0, Math.min(current + 1, flat.length - 1)));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActive((current) => Math.max(current - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      go(flat[active]);
-    }
-  }
+  const { go, onKeyDown } = usePaletteMoves({ flat, active, setActive, setOpen, recentsKey });
 
   const activeKey = flat[active]?.key;
 
@@ -630,87 +280,20 @@ export function CommandPalette({
                   retry={retry}
                   copy={copy}
                 />
-                <div
-                  id={listId}
-                  role="listbox"
-                  className="max-h-[58vh] overflow-y-auto py-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)]"
-                >
-                  {flat.length === 0 && !searchMessage ? (
-                    <p className="px-5 py-6 text-center text-sm text-muted">
-                      {query.trim().length < 2 ? copy.emptyShort : copy.emptyNoMatches}
-                    </p>
-                  ) : (
-                    groups.map((group, groupIndex) => (
-                      <div
-                        key={group.id}
-                        className={
-                          !group.heading && groupIndex > 0
-                            ? "mt-2 border-t border-border pt-2"
-                            : undefined
-                        }
-                      >
-                        {group.heading ? (
-                          <GroupLabel className="px-5 pt-2 pb-1">{group.heading}</GroupLabel>
-                        ) : null}
-                        {group.items.map((item) => {
-                          const isActive = item.key === activeKey;
-                          return (
-                            <button
-                              key={item.key}
-                              id={`${listId}-${item.key}`}
-                              type="button"
-                              role="option"
-                              aria-label={item.ariaLabel ?? item.label}
-                              aria-selected={isActive}
-                              tabIndex={-1}
-                              onMouseMove={() =>
-                                setActive(flat.findIndex((entry) => entry.key === item.key))
-                              }
-                              onClick={() => go(item)}
-                              className={`flex w-full items-center gap-3 px-5 py-2.5 text-start focus-visible:focus-ring-inset ${
-                                isActive ? "bg-primary/10" : ""
-                              }`}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={`flex size-5 shrink-0 items-center justify-center ${
-                                  isActive ? "text-primary" : "text-muted"
-                                }`}
-                              >
-                                {item.icon}
-                              </span>
-                              {item.card ? (
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate font-semibold">{item.label}</span>
-                                  {item.card.lines.map((line) => (
-                                    <span key={line} className="block truncate text-sm text-muted">
-                                      {line}
-                                    </span>
-                                  ))}
-                                  <span className="mt-1 block text-sm font-medium text-primary">
-                                    <kbd className={hintKeyClass}>↵</kbd> {item.card.act}
-                                  </span>
-                                </span>
-                              ) : (
-                                /* Below `sm` the detail is the label's second line, so a long name is not cut. */
-                                <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-                                  <span className="block min-w-0 truncate font-medium sm:flex-1">
-                                    {item.label}
-                                  </span>
-                                  {item.detail ? (
-                                    <span className="block truncate text-sm text-muted sm:shrink-0">
-                                      {item.detail}
-                                    </span>
-                                  ) : null}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ))
-                  )}
-                </div>
+                <PaletteResults
+                  listId={listId}
+                  groups={groups}
+                  activeKey={activeKey}
+                  empty={
+                    flat.length === 0 && !searchMessage
+                      ? query.trim().length < 2
+                        ? copy.emptyShort
+                        : copy.emptyNoMatches
+                      : null
+                  }
+                  onHover={(item) => setActive(flat.findIndex((entry) => entry.key === item.key))}
+                  onChoose={go}
+                />
                 <PaletteLegend copy={copy} />
               </div>
             </LayerScrim>,
@@ -719,4 +302,164 @@ export function CommandPalette({
         : null}
     </>
   );
+}
+
+function PaletteResults({
+  listId,
+  groups,
+  activeKey,
+  empty,
+  onHover,
+  onChoose,
+}: {
+  listId: string;
+  groups: readonly PaletteGroup[];
+  activeKey: string | undefined;
+  empty: string | null;
+  onHover: (item: PaletteItem) => void;
+  onChoose: (item: PaletteItem) => void;
+}) {
+  return (
+    <div
+      id={listId}
+      role="listbox"
+      className="max-h-[58vh] overflow-y-auto py-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)]"
+    >
+      {empty !== null ? (
+        <p className="px-5 py-6 text-center text-sm text-muted">{empty}</p>
+      ) : (
+        groups.map((group, groupIndex) => (
+          <div
+            key={group.id}
+            className={
+              !group.heading && groupIndex > 0 ? "mt-2 border-t border-border pt-2" : undefined
+            }
+          >
+            {group.heading ? (
+              <GroupLabel className="px-5 pt-2 pb-1">{group.heading}</GroupLabel>
+            ) : null}
+            {group.items.map((item) => (
+              <PaletteRow
+                key={item.key}
+                id={`${listId}-${item.key}`}
+                item={item}
+                isActive={item.key === activeKey}
+                onHover={onHover}
+                onChoose={onChoose}
+              />
+            ))}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function PaletteRow({
+  id,
+  item,
+  isActive,
+  onHover,
+  onChoose,
+}: {
+  id: string;
+  item: PaletteItem;
+  isActive: boolean;
+  onHover: (item: PaletteItem) => void;
+  onChoose: (item: PaletteItem) => void;
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="option"
+      aria-label={item.ariaLabel ?? item.label}
+      aria-selected={isActive}
+      tabIndex={-1}
+      onMouseMove={() => onHover(item)}
+      onClick={() => onChoose(item)}
+      className={`flex w-full items-center gap-3 px-5 py-2.5 text-start focus-visible:focus-ring-inset ${
+        isActive ? "bg-primary/10" : ""
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex size-5 shrink-0 items-center justify-center ${
+          isActive ? "text-primary" : "text-muted"
+        }`}
+      >
+        {item.icon}
+      </span>
+      {item.card ? (
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{item.label}</span>
+          {item.card.lines.map((line) => (
+            <span key={line} className="block truncate text-sm text-muted">
+              {line}
+            </span>
+          ))}
+          <span className="mt-1 block text-sm font-medium text-primary">
+            <kbd className={hintKeyClass}>↵</kbd> {item.card.act}
+          </span>
+        </span>
+      ) : (
+        /* Below `sm` the detail is the label's second line, so a long name is not cut. */
+        <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+          <span className="block min-w-0 truncate font-medium sm:flex-1">{item.label}</span>
+          {item.detail ? (
+            <span className="block truncate text-sm text-muted sm:shrink-0">{item.detail}</span>
+          ) : null}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function usePaletteMoves({
+  flat,
+  active,
+  setActive,
+  setOpen,
+  recentsKey,
+}: {
+  flat: readonly PaletteItem[];
+  active: number;
+  setActive: (update: (current: number) => number) => void;
+  setOpen: (open: boolean) => void;
+  recentsKey: ReturnType<typeof recentsStorageKey>;
+}) {
+  const router = useRouter();
+  // Keep the active row in range as results change.
+  useEffect(() => {
+    setActive((current) => (flat.length === 0 ? 0 : Math.min(current, flat.length - 1)));
+  }, [flat.length, setActive]);
+
+  const go = useCallback(
+    (item: PaletteItem | undefined) => {
+      if (!item) return;
+      setOpen(false);
+      if (item.recent) rememberRecent(recentsKey, item.recent);
+      if (item.run) {
+        item.run();
+        return;
+      }
+      if (item.href) router.push(item.href);
+    },
+    [router, recentsKey, setOpen],
+  );
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((current) => Math.max(0, Math.min(current + 1, flat.length - 1)));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((current) => Math.max(current - 1, 0));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      go(flat[active]);
+    }
+  }
+
+  return { go, onKeyDown };
 }
