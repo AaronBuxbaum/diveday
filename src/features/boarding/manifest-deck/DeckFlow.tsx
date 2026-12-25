@@ -524,7 +524,7 @@ function DeckOpenPerson({
   locale: string;
   timeZone: string;
   exception: boolean;
-  next: (hold: boolean) => void;
+  next: () => void;
   onSheet: (shown: boolean) => void;
 }) {
   return (
