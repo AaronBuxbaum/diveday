@@ -35,10 +35,9 @@ remembers it.
 
 ### Where it is honored
 
-`src/db/money/rehearsal-coverage.test.ts` is the list, and walks it: in each outward folder, every read
-of a table tied to a departure carries `notRehearsal()` or `includingRehearsals(…, why)`; each gate holds
-its line; every sender is classified; and a real rehearsal is read back through those doors. Its
-`NOT_DECIDED` names what nobody has ruled on.
+`src/db/money/rehearsal-coverage.test.ts` walks it: in outward folders, every read of a table tied to a
+departure carries `notRehearsal()` or `includingRehearsals(…, why)`; each gate holds; every sender is
+classified; a real rehearsal is read back. `NOT_DECIDED` names what nobody has ruled on.
 
 ## Alternatives considered
 
