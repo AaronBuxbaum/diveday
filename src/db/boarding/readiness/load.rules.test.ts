@@ -16,6 +16,7 @@ import { fileScopedShopContext } from "@/test/db";
 import {
   insertBooking,
   insertCard,
+  insertCourse,
   insertDiveSite,
   insertPerson,
   insertShop,
@@ -281,4 +282,18 @@ it("wants a guardian beside a signature the booker says is a minor's, on this se
   });
   await declare(other.id, nowDate());
   expect(await standing()).toEqual(["guardian_missing", true]);
+});
+
+it("holds a course's diver to its minimum age on the day of the course", async () => {
+  const { db, shop, trip, diver, ask, said } = await scene();
+  await ask(null);
+  const course = await insertCourse(db, { shopId: shop.id, minimumAge: 12 });
+  await db
+    .update(tripsWithDeleted)
+    .set({ courseId: course.id })
+    .where(eq(tripsWithDeleted.id, trip.id));
+  const elevenThatDay = await diver("2015-06-13");
+  const twelveThatDay = await diver("2015-06-12");
+  expect((await said(elevenThatDay.seat.id)).blockers).toContain("under_minimum_age");
+  expect((await said(twelveThatDay.seat.id)).blockers).not.toContain("under_minimum_age");
 });

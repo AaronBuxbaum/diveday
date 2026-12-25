@@ -1,12 +1,19 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest } from "./manifests";
 import {
+  causalMeetingDay,
   recountApplies,
   recountHasUnknownDay,
   recountKey,
@@ -211,6 +218,19 @@ describe.each(["diver", "crew"] as const)("what a live count of a %s settles", (
     expect(recount.size).toBe(1);
   });
 
+  it("takes an offline mark that names no place while no witness is asked for one", async () => {
+    const nameless = {
+      offlineMeetingGeneration: null,
+      offlineAssignmentGeneration: null,
+      offlineCrewAssignmentId: null,
+    };
+    const { recount } = await project(() => ({
+      stale: nameless,
+      live: { statementStatus: "cleared" },
+    }));
+    expect(recount.size).toBe(0);
+  });
+
   it("opens no count for a mark that left nobody at sea", async () => {
     const lone = async (stale: Partial<Mark>) =>
       (await project(() => ({ stale, live: { statementStatus: "cleared" } }))).recount.size;
@@ -230,12 +250,33 @@ describe.each(["diver", "crew"] as const)("what a live count of a %s settles", (
     const unverified = await project(() => ({ staleDay: -1 }));
     expect([unverified.open, unverified.recount.size]).toEqual([true, 1]);
 
+    const undone = await project(({ verified }) => ({
+      live: { ...verified, statementStatus: "cleared" },
+      staleDay: -1,
+    }));
+    expect([undone.open, undone.recount.size]).toEqual([true, 1]);
+
     const since = await project(({ verified, live }) => ({
       live: verified,
       stale: { seq: live.seq + 1 },
       staleDay: -1,
     }));
     expect([since.open, since.recount.size]).toEqual([true, 1]);
+  });
+
+  it("answers nothing today when only one of two marks of no known day came before the count", async () => {
+    const { db, stale, live, verified } = await staleThenLive(role);
+    const count = { event: { ...live, ...verified }, day: 1 };
+    const second = {
+      event: { ...stale, id: crypto.randomUUID(), seq: live.seq + 1 },
+      day: -1,
+    };
+    const { recount } = await rollCallProjectionForDb(
+      db,
+      [{ event: stale, day: -1 }, count, second],
+      { allSubjectEvents: true },
+    );
+    expect([...recount]).toEqual([recountKey(stale, -1)]);
   });
 });
 
@@ -249,4 +290,26 @@ it("settles nothing from a stored live count that names no meeting day", async (
     .set({ meetingDay: null })
     .where(eq(rollCallEventsBothSubjects.id, live.id));
   expect(await open()).toBe(1);
+});
+
+it("believes a device's meeting day only when it is one of the trip's own days", async () => {
+  const { db, stale, live } = await staleThenLive("diver");
+  const trip = { shopId: live.shopId, tripId: live.tripId };
+  await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, stale.tripId));
+  const read = async () => {
+    const answers: number[] = [];
+    for (const captured of [undefined, -1, 0, 0.5, 1, 2])
+      answers.push(await causalMeetingDay(db, trip, captured));
+    return answers;
+  };
+  expect(await read()).toEqual([0, 0, 0, 0, 0, 0]);
+  await db.insert(tripScheduleDays).values(
+    [1, 2].map((dayNumber) => ({
+      tripId: live.tripId,
+      dayNumber,
+      startsAt: new Date(`2027-06-1${dayNumber}T14:00:00Z`),
+      endsAt: new Date(`2027-06-1${dayNumber}T18:00:00Z`),
+    })),
+  );
+  expect(await read()).toEqual([-1, -1, 0, -1, 1, -1]);
 });
