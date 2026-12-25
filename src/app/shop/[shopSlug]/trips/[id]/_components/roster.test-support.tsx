@@ -252,8 +252,21 @@ export function renderRoster(options: RosterFixtureOptions) {
         "shared.forgiving",
         "shared.undoToast",
         "trips.fixList.close",
-        "divers.certifications.agencyCheck.noAccess",
-        "divers.certifications.agencyCheck.extensionReloaded",
+        "divers.certifications.agencyCheck",
+        "divers.certifications.checkWithAgency",
+        "divers.certifications.searchAgencyPortal",
+        "divers.certifications.checkWithAgencyMemberSignIn",
+        "divers.shared.agencies",
+        "divers.notices.invalid",
+        "divers.notices.cardUndoFailed",
+        "shared.certificationSummary.nitrox",
+        "shared.readiness.specialties",
+        "shared.limits.sendLimit",
+        "words.busy.adding",
+        "words.busy.saving",
+        "words.busy.restoring",
+        "today.helpRequest",
+        "today.paymentAction",
       ]}
     >
       <RosterSection {...rosterProps(options)} />

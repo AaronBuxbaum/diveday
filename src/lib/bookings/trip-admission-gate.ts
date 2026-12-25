@@ -1,4 +1,5 @@
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { mustExist } from "@/lib/platform/must-exist";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { nowMs } from "@/lib/time/clock";
 import {
@@ -45,7 +46,7 @@ export function tripGateBinding(
   notice: string,
   bookingId: string | null = null,
 ): TripAdmissionGateBinding {
-  return { scope: { kind: "trip", id: tripId }, notice, bookingId: bookingId ?? null };
+  return { scope: { kind: "trip", id: tripId }, notice, bookingId };
 }
 
 /** A refusal is a fact about now; after a day the banner falls back to its generic sentence. */
@@ -67,8 +68,8 @@ const SEPARATOR = ".";
 
 function gateSecret(): string {
   // Production requires AUTH_SECRET; dev/e2e use auth-secret.ts's fixed fallback.
-  if (!authSecret) throw new Error("AUTH_SECRET is required to sign trip-admission gates.");
-  return deriveLabelKey(authSecret, "diveday-trip-admission-gate").toString("base64url");
+  const secret = mustExist(authSecret, "AUTH_SECRET to sign trip-admission gates");
+  return deriveLabelKey(secret, "diveday-trip-admission-gate").toString("base64url");
 }
 
 function sign(binding: TripAdmissionGateBinding, issuedAt: string, codes: string): string {

@@ -1,111 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type SyntheticEvent, useContext, useRef, useState } from "react";
 import { useDirtySections } from "@/components/editor/EditorRail";
+import { useDebouncedSave } from "@/components/use-debounced-save";
+import { useFormPutBack } from "@/components/use-form-put-back";
 import { useHydrated } from "@/components/use-hydrated";
-import {
-  type FormControlSnapshot,
-  isFormControl,
-  isFormControlSnapshot,
-  snapshotFormControls,
-} from "./form-control-snapshot";
-
-/** One control's state as the writer left it, addressed by name and position. */
-/**
- * Never carried in a draft: it is this render's optimistic-concurrency token, and restoring a stale
- * one would aim the save at a generation of the row that somebody else has since replaced
- * (`ConflictGuardedForm`).
- */
-const NEVER_RESTORED = new Set(["expectedVersion"]);
-
-/**
- * **The forms a course asks for are never put back from a draft**. They save with the page's one
- * Save now, from a section that is closed at rest, so a restored draft could untick a required
- * medical statement out of sight, and the next Save (of a price, say) would drop it and clear
- * students readiness should hold.
- */
-function neverRestored(name: string): boolean {
-  return (
-    NEVER_RESTORED.has(name) ||
-    name === "formId" ||
-    name === "formsSection" ||
-    name.startsWith("order-") ||
-    name.startsWith("maxAge-")
-  );
-}
-
-/** The row version this page was rendered against, as the form carries it. */
-function versionOnPage(): string | null {
-  const field = document.querySelector('input[name="expectedVersion"]');
-  return field instanceof HTMLInputElement ? field.value : null;
-}
-
-/** **A submit is an intent; the row version is the outcome.** */
-function liveDraft(storageKey: string): FormControlSnapshot[] | null {
-  try {
-    const stored = window.sessionStorage.getItem(storageKey);
-    if (!stored) return null;
-    const parsed: unknown = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return null;
-    const saved = parsed.filter(isFormControlSnapshot);
-    const typedAgainst = saved.find(
-      (field) => field.name === "expectedVersion" && field.index === 0,
-    )?.value;
-    const now = versionOnPage();
-    if (now !== null && typedAgainst !== now) {
-      window.sessionStorage.removeItem(storageKey);
-      return null;
-    }
-    return saved;
-  } catch {
-    // Unparseable, or storage unavailable (private mode, quota).
-    return null;
-  }
-}
-
-/** Write a snapshot back into the form it came from. Returns what it changed. */
-function restore(form: HTMLFormElement, saved: FormControlSnapshot[]): number {
-  const seen = new Map<string, number>();
-  let changed = 0;
-  for (const field of Array.from(form.elements)) {
-    if (!isFormControl(field) || !field.name || neverRestored(field.name)) continue;
-    if (field instanceof HTMLInputElement && field.type === "file") continue;
-    const index = seen.get(field.name) ?? 0;
-    seen.set(field.name, index + 1);
-    const was = saved.find((item) => item.name === field.name && item.index === index);
-    if (!was) continue;
-    if (
-      field instanceof HTMLInputElement &&
-      (field.type === "checkbox" || field.type === "radio")
-    ) {
-      if (field.checked === was.checked) continue;
-      field.checked = was.checked;
-    } else {
-      if (field.value === was.value) continue;
-      field.value = was.value;
-    }
-    changed += 1;
-    // React owns some of these boxes (the day-by-day plan and the FAQ are
-    // controlled), so an assignment alone leaves its state behind the DOM.
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  return changed;
-}
-
-/**
- * One field's value out of a stored draft, for an editor that cannot be restored by assignment. It
- * cannot work for `DayByDayEditor` or `FaqEditor`: those hold their rows in React state and post
- * one hidden JSON field, so setting that field's `value` changes nothing a writer can see and is
- * overwritten on the next render.
- */
-export function draftFieldValue(storageKey: string, name: string): string | null {
-  // Through `liveDraft`, so a draft the row has moved past is not one. These
-  // editors' effects run *before* the guard's — React runs a child's effects
-  // first — so they cannot rely on the guard having dropped a stale draft.
-  const saved = liveDraft(storageKey);
-  if (!saved) return null;
-  return saved.find((field) => field.name === name && field.index === 0)?.value ?? null;
-}
+import { useUnloadWarning } from "@/components/use-unload-warning";
+import { liveDraft, restoreDraft, saveDraft } from "./course-draft";
 
 const DirtyContext = createContext<{ dirty: boolean; restored: boolean }>({
   dirty: false,
@@ -160,95 +61,41 @@ export function UnsavedChangesGuard({
   // the text and the bar never says so.
   const hydrated = useHydrated();
   const wrapper = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    function handleBeforeUnload(event: BeforeUnloadEvent) {
-      if (!dirty) return;
-      event.preventDefault();
-      // Chrome only shows its native prompt when returnValue is set.
-      event.returnValue = "";
-    }
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [dirty]);
-
-  // Put a draft back, once, after hydration — before that the boxes hold the
-  // server's values and React has not attached to them yet.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = wrapper.current?.querySelector("form");
-    if (!form) return;
-    formEl.current = form;
-    const saved = liveDraft(storageKey);
-    if (!saved) return;
-    if (restore(form, saved) > 0) {
-      setDirty(true);
-      setRestored(true);
-    }
-  }, [storageKey]);
-
   // The form element itself, held from the first keystroke.
   const formEl = useRef<HTMLFormElement | null>(null);
-  const save = useRef(() => {});
-  save.current = () => {
-    const form = formEl.current;
-    if (!form) return;
-    try {
-      window.sessionStorage.setItem(storageKey, JSON.stringify(snapshotFormControls(form)));
-    } catch {
-      // Out of quota, or storage refused.
-    }
-  };
 
-  function scheduleSave() {
-    if (timer.current) clearTimeout(timer.current);
-    // effect-ok: over the limit when the rule was set
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      save.current();
-    }, SAVE_DELAY_MS);
+  useUnloadWarning(dirty);
+  // Put a draft back, once, after hydration — before that the boxes hold the
+  // server's values and React has not attached to them yet.
+  useFormPutBack(wrapper, storageKey, (form) => {
+    formEl.current = form;
+    const saved = liveDraft(storageKey);
+    if (!saved || restoreDraft(form, saved) === 0) return;
+    setDirty(true);
+    setRestored(true);
+  });
+  const { saveSoon, saveNow } = useDebouncedSave(() => {
+    if (formEl.current) saveDraft(storageKey, formEl.current);
+  }, SAVE_DELAY_MS);
+
+  function noteEdit(event: SyntheticEvent) {
+    formEl.current = event.target instanceof Element ? event.target.closest("form") : null;
+    setDirty(true);
+    saveSoon();
   }
-
-  // **Flush on the way out, never cancel.** React runs an effect's cleanup when Activity *hides* a
-  // page, not only when it unmounts one — so a writer who types and taps a nav tab inside the
-  // debounce window would lose exactly the keystrokes the draft existed to keep.
-  // effect-ok: over the limit when the rule was set
-  useEffect(
-    () => () => {
-      if (!timer.current) return;
-      clearTimeout(timer.current);
-      timer.current = null;
-      save.current();
-    },
-    [],
-  );
 
   return (
     <DirtyContext.Provider value={{ dirty, restored }}>
       <div
         ref={wrapper}
         data-hydrated={hydrated ? "true" : undefined}
-        onInputCapture={(event) => {
-          formEl.current = event.target instanceof Element ? event.target.closest("form") : null;
-          setDirty(true);
-          scheduleSave();
-        }}
-        onChangeCapture={(event) => {
-          formEl.current = event.target instanceof Element ? event.target.closest("form") : null;
-          setDirty(true);
-          scheduleSave();
-        }}
+        onInputCapture={noteEdit}
+        onChangeCapture={noteEdit}
         onSubmit={() => {
-          // **Kept, not dropped** — see `liveDraft`.
-          if (timer.current) {
-            clearTimeout(timer.current);
-            timer.current = null;
-          }
           setDirty(false);
           setRestored(false);
-          save.current();
+          // **Kept, not dropped** — see `liveDraft`.
+          saveNow();
         }}
       >
         {children}

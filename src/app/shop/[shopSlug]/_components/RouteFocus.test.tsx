@@ -3,19 +3,21 @@ import { act, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { RouteFocus, SHOP_MAIN_ID } from "./RouteFocus";
+import { ArrivalSearch } from "./today/ArrivalSearch";
 
 beforeEach(() => navigateTo("/shop/blue-mantis"));
 
-/** The staff shell's shape: a sidebar link, the main region, then RouteFocus. */
+/** The staff shell's shape: RouteFocus, a sidebar link, then the main region. */
 function Shell({ page }: { page: ReactNode }) {
   return (
     <>
+      <RouteFocus />
       <a href="/shop/blue-mantis/divers">Divers</a>
       <div id={SHOP_MAIN_ID} tabIndex={-1}>
         {page}
       </div>
-      <RouteFocus />
     </>
   );
 }
@@ -95,5 +97,20 @@ describe("RouteFocus", () => {
     // A tab or filter link changes only the query, which usePathname leaves out.
     act(() => rerender(<Shell page={<h1>Today</h1>} />));
     expect(document.activeElement).toBe(link);
+  });
+
+  it("lets Today's arrival search take the focus when the whole page lands at once", () => {
+    navigateTo("/shop/blue-mantis/divers");
+    const { rerender, getByRole } = renderStaff(<Shell page={<h1>Divers</h1>} />);
+    getByRole("link", { name: "Divers" }).focus();
+    navigate(
+      "/shop/blue-mantis",
+      <main>
+        <h1>Today</h1>
+        <ArrivalSearch query="" />
+      </main>,
+      rerender,
+    );
+    expect(document.activeElement).toBe(getByRole("searchbox"));
   });
 });

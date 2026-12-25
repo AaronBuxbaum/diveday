@@ -290,6 +290,13 @@ describe("overriddenRefusal", () => {
       medicalClearanceDeclinedAt: new Date(SIGN_NOW.getTime() - 800_000),
     });
     expect(overriddenRefusal(reSigned(), [older, refusal(), reSigned()])?.recordId).toBe("refusal");
+    expect(overriddenRefusal(reSigned(), [refusal(), older, reSigned()])?.recordId).toBe("refusal");
+  });
+
+  it("names the first on file of two refusals decided at the same moment", () => {
+    const twin = refusal({ id: "twin" });
+    expect(overriddenRefusal(reSigned(), [refusal(), twin, reSigned()])?.recordId).toBe("refusal");
+    expect(overriddenRefusal(reSigned(), [twin, refusal(), reSigned()])?.recordId).toBe("twin");
   });
 
   it("says nothing once a physician cleared a release signed after the refusal", () => {

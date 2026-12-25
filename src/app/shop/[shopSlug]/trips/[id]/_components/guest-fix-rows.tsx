@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { helpRequestControl } from "@/app/shop/[shopSlug]/_components/today/help-request-row";
 import { PaymentActionControl } from "@/app/shop/[shopSlug]/_components/today/PaymentActionControl";
-import { paymentActionCopy } from "@/app/shop/[shopSlug]/_components/today/payment-action-copy";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
 import type { TodayHelpRequest } from "@/features/messages/help-requests";
 import {
@@ -386,11 +385,7 @@ function seatRemedyControl(
   if (remedy === "take_payment" && seat.owed && order) {
     return {
       control: (
-        <PaymentActionControl
-          orderId={order.id}
-          hostedInvoiceUrl={order.hostedInvoiceUrl}
-          copy={paymentActionCopy(t)}
-        />
+        <PaymentActionControl orderId={order.id} hostedInvoiceUrl={order.hostedInvoiceUrl} />
       ),
       openLabel: t("trips.fixList.remedy.takeAmount", { amount: seat.owed }),
     };

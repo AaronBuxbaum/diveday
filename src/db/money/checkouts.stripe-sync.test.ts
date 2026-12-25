@@ -416,6 +416,9 @@ describe("recheckCollectionReview", () => {
     expect(await recheck({ stripeStatus: "open", paymentStatus: "unpaid" })).toBe(1);
     expect(await held()).toBe(true);
 
+    expect(await recheck({ stripeStatus: "complete", paymentStatus: "paid" })).toBe(1);
+    expect(await held()).toBe(true);
+
     expect(
       await recheck({
         stripeStatus: "complete",
@@ -425,5 +428,45 @@ describe("recheckCollectionReview", () => {
       }),
     ).toBe(0);
     expect(await held()).toBe(false);
+  });
+
+  it("lifts a clamped total only when Stripe comes back to that same total", async () => {
+    const context = await checkoutContext({ fresh: true });
+    const { db, shop } = context;
+    const start = await startBookingCheckout(
+      db,
+      startInput(shop.id, context.reef.id, context.bookingIds),
+      fakeCheckout(),
+    );
+    if (!start.ok) throw new Error("checkout start failed");
+    const { id, stripeSessionId, totalCents } = start.checkout;
+    await markCheckoutPaidBySessionId(db, { stripeSessionId, settledTotalCents: totalCents + 1 });
+    const checkout = async () =>
+      (
+        await db.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.id, id))
+      )[0];
+    const recheck = (amountTotalCents: number) =>
+      recheckCollectionReview(
+        db,
+        shop.id,
+        "usd",
+        fakeCheckout({
+          retrieveCheckoutSession: async () =>
+            retrieved({
+              stripeStatus: "complete",
+              paymentStatus: "paid",
+              amountTotalCents,
+              taxAmountCents: 0,
+            }),
+        }),
+      );
+    const held = { settledTotalCents: totalCents, collectionNeedsReview: true };
+    expect(await checkout()).toMatchObject(held);
+
+    expect(await recheck(totalCents - 1)).toBe(1);
+    expect(await checkout()).toMatchObject(held);
+
+    expect(await recheck(totalCents)).toBe(0);
+    expect(await checkout()).toMatchObject({ ...held, collectionNeedsReview: false });
   });
 });

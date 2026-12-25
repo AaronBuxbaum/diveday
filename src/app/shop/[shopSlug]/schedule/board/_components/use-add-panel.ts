@@ -175,9 +175,7 @@ function useWeekdayPattern({
       if (found) changeFill({ type: "found", pattern: found });
     },
   });
-  useFillForm({
-    anchor: patternAnchor,
-    fields: fill.at === "found" && options ? fill.pattern.fields : null,
+  useFillForm(patternAnchor, fill.at === "found" && options ? fill.pattern.fields : null, {
     unless: () => patternEdited.current,
     onFilled: () => changeFill({ type: "filled" }),
   });

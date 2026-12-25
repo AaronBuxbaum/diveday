@@ -2,12 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AgencyCheckAll } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckAll";
 import { AgencyCheckHost } from "@/app/shop/[shopSlug]/_components/agency-check/AgencyCheckHost";
-import {
-  agencyCheckAllCopy,
-  agencyCheckCopies,
-} from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { HelpRequestProvider } from "@/app/shop/[shopSlug]/_components/today/HelpRequestControl";
-import { helpRequestCopy } from "@/app/shop/[shopSlug]/_components/today/help-request-copy";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { buttonClass } from "@/components/ui/button";
@@ -246,14 +241,14 @@ export function RosterSection({
           // `empty:hidden`: the button draws nothing without the agency extension, and its wrapper
           // must not keep the gap (it pushed the Booked card below the trip's facts beside it).
           <div className="mb-10 empty:hidden">
-            <AgencyCheckAll cards={agencyCards} copy={agencyCheckAllCopy(t, agencyCards.length)} />
+            <AgencyCheckAll cards={agencyCards} />
           </div>
         ) : null}
         {fixRows && (roster.length > 0 || hasTripFixes) ? (
           <div className="space-y-10">
             {/* Mounted with the rows, so a deep link scrolls to a row that exists. */}
             <ScrollToHash />
-            <HelpRequestProvider copy={helpRequestCopy(t)}>
+            <HelpRequestProvider>
               <GuestFixList
                 sections={fixRows.sections}
                 guests={fixRows.guests}
@@ -287,7 +282,6 @@ export function RosterSection({
     <AgencyCheckHost
       action={actions.agencyCheckAction}
       addListedAction={actions.agencyListedAction}
-      copies={agencyCheckCopies(t)}
       locale={locale}
       timeZone={shopTimezone}
     >

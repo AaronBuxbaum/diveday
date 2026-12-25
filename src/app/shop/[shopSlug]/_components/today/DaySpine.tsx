@@ -221,11 +221,6 @@ function Stations({
   );
 }
 
-/**
- * One place in the day's column of times: a departure still ahead (or in progress), or one whose
- * evening has begun.
- */
-
 /** Everything the evening reading needs, read once by the page and handed down whole. */
 export type EveningReading = {
   /** The day's departures with their closing state (`src/features/day/today/closeout.ts`). */
@@ -329,7 +324,6 @@ export type DaySpineContext = {
   now: Date;
 };
 
-// length-ok: over the limit when the rule was set
 export function DaySpine({ context }: { context: DaySpineContext }) {
   const {
     spine,
@@ -347,7 +341,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
     crew = { tipsCents: 0, month: null, thanks: [] },
     sessions,
     evening,
-    underHeader = true,
     highWind,
     needsYou: needsYouRead,
     blocked = 0,
@@ -368,7 +361,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
   const { liveTripIds, entries } = spineEntries(spine, evening?.close);
 
   const moment = spineMoment(evening?.close, firstBooking, factOfScale);
-  const { allHomeLine, firstBookingMark, factOfScaleLine } = moment;
   const needsYouReading =
     needsYouRead ??
     readNeedsYou(spine, {
@@ -384,8 +376,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
     { boatsClear: needsYouReading.boatsClear, jobs, blocked },
     spine,
   );
-  const windOnToday = (wind: readonly TodayAction[]) =>
-    wind.some((row) => row.departure != null && liveTripIds.has(row.departure.tripId));
   const closing = evening?.close.closing === true;
   // **One "Needs you" list**, read once (`readNeedsYou`) with the header's sentence.
   const paymentsRow = showPaymentsRow ? <DeskPaymentsRow shopSlug={shopSlug} t={t} /> : null;
@@ -398,42 +388,14 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           above everything, and the spine underneath it is honestly empty. */}
       {firstRun}
 
-      {/* The coral table's two home rows, one at a time (see the docblock). Each
-          renders only while its condition holds and vanishes when it passes;
-          nothing here is stored, and nothing replays a celebration the day has moved past.
-          **Only the all-home line is pulled up** (`-mt-4`, pixel-craft K-319), and only
-          while nothing but the header is above it (`underHeader`): it tucks under the
-          header's "Next up" sentence, printed once no station is left on the spine. With
-          the arrival search between, it keeps the column's 40px. The all-clear and the
-          season's fact need today's stations, so only the sky band is above them: they
-          sit the header's 32px under it like every first block. */}
-      {allHomeLine && evening ? (
-        <AllClearLine className={`rise-in tabular-nums${underHeader ? " -mt-4" : ""}`}>
-          {/* **Souls, not seats**. The one sentence in the
-              product about who came home used to leave the crew out of both
-              numbers — and they are the people most reliably still in the
-              water at the end of a day. */}
-          {t(evening.firstEver ? "shopHome.spine.firstBoatHome" : "shopHome.spine.allHome", {
-            divers: evening.close.divers,
-            crew: evening.close.crew,
-            back: evening.close.back,
-          })}
-        </AllClearLine>
-      ) : clearUnlessWindy ? (
-        <UnlessWindy wind={highWind} show={(wind) => jobs + wind.length > 0 && !windOnToday(wind)}>
-          <AllClearLine mark>{t("today.todayQueue.boatsClear")}</AllClearLine>
-        </UnlessWindy>
-      ) : null}
-
-      {/* **One fact of scale, on the day it is true** (ADR
-          20260904-reef-all-the-way-down, Budget rule 3). A count of divers or
-          boats and nothing else: never money, never a comparison, never a
-          streak or a rank. `animate={false}` for the same reason the first
-          booking is still: the fact holds all day, and a celebration replayed
-          on every visit stops meaning anything. */}
-      {factOfScaleLine && factOfScale ? (
-        <FactOfScaleLine fact={factOfScale} locale={locale} timeZone={timeZone} t={t} />
-      ) : null}
+      <GoodNews
+        context={context}
+        moment={moment}
+        clearUnlessWindy={clearUnlessWindy}
+        jobs={jobs}
+        liveTripIds={liveTripIds}
+        t={t}
+      />
 
       <CrewLines crew={crew} currency={currency} locale={locale} t={t} />
 
@@ -442,7 +404,7 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           diver. Nothing here is stored and nothing acknowledges it: the second
           booking, or the boat sailing, ends it (ADR 20260827-first-light,
           decision 6; the coral budget's once-ever row). */}
-      {firstBookingMark && firstBooking ? (
+      {moment.firstBookingMark && firstBooking ? (
         <FirstBookingRow
           firstBooking={firstBooking}
           shopSlug={shopSlug}
@@ -454,38 +416,7 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
 
       {sessions}
       <LastRollCall context={context} />
-      {entries.length > 0 ? (
-        <LedgerGroup as="h2" label={t("shopHome.spine.departuresLabel")}>
-          <ol className="flex flex-col gap-5">
-            {entries.map((entry) =>
-              entry.kind === "live" ? (
-                <DayStation
-                  key={entry.station.tripId}
-                  station={entry.station}
-                  shopSlug={shopSlug}
-                  locale={locale}
-                  timeZone={timeZone}
-                  currency={currency}
-                  crewed={crewed.has(entry.station.tripId)}
-                  t={t}
-                />
-              ) : evening ? (
-                <ClosingStation
-                  key={entry.close.tripId}
-                  close={entry.close}
-                  headCountClose={evening.headCountCloses.get(entry.close.tripId) ?? null}
-                  shopSlug={shopSlug}
-                  locale={locale}
-                  timeZone={timeZone}
-                  t={t}
-                >
-                  {evening.recapEditors.get(entry.close.tripId) ?? null}
-                </ClosingStation>
-              ) : null,
-            )}
-          </ol>
-        </LedgerGroup>
-      ) : null}
+      {entries.length > 0 ? <Departures entries={entries} context={context} t={t} /> : null}
 
       <NeedsYouQueue
         reading={needsYouReading}
@@ -548,16 +479,117 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
     </div>
   );
   return (
-    <TodayAgencyCheck
-      t={t}
-      locale={locale}
-      timeZone={timeZone}
-      cards={agencyCheckCardsAhead(spine, now)}
-    >
+    <TodayAgencyCheck locale={locale} timeZone={timeZone} cards={agencyCheckCardsAhead(spine, now)}>
       <HelpRequestSection t={t} handled={spine.handledHelp} locale={locale} timeZone={timeZone}>
         {spineBody}
       </HelpRequestSection>
     </TodayAgencyCheck>
+  );
+}
+
+/**
+ * The coral table's two home rows, one at a time (see the docblock), and the season's one fact. Each
+ * renders only while its condition holds and vanishes when it passes; nothing here is stored, and
+ * nothing replays a celebration the day has moved past. **Only the all-home line is pulled up**
+ * (`-mt-4`, pixel-craft K-319), and only while nothing but the header is above it (`underHeader`):
+ * it tucks under the header's "Next up" sentence, printed once no station is left on the spine. With
+ * the arrival search between, it keeps the column's 40px. The all-clear and the season's fact need
+ * today's stations, so only the sky band is above them: they sit the header's 32px under it like
+ * every first block.
+ */
+function GoodNews({
+  context: { evening, factOfScale, highWind, locale, timeZone, underHeader = true },
+  moment: { allHomeLine, factOfScaleLine },
+  clearUnlessWindy,
+  jobs,
+  liveTripIds,
+  t,
+}: {
+  context: DaySpineContext;
+  moment: ReturnType<typeof spineMoment>;
+  /** The day's boats are clear, unless a wind row still arriving says otherwise. */
+  clearUnlessWindy: boolean;
+  jobs: number;
+  liveTripIds: ReadonlySet<string>;
+  t: StaffTranslator;
+}) {
+  const windOnToday = (wind: readonly TodayAction[]) =>
+    wind.some((row) => row.departure != null && liveTripIds.has(row.departure.tripId));
+  return (
+    <>
+      {allHomeLine && evening ? (
+        <AllClearLine className={`rise-in tabular-nums${underHeader ? " -mt-4" : ""}`}>
+          {/* **Souls, not seats**. The one sentence in the
+              product about who came home used to leave the crew out of both
+              numbers — and they are the people most reliably still in the
+              water at the end of a day. */}
+          {t(evening.firstEver ? "shopHome.spine.firstBoatHome" : "shopHome.spine.allHome", {
+            divers: evening.close.divers,
+            crew: evening.close.crew,
+            back: evening.close.back,
+          })}
+        </AllClearLine>
+      ) : clearUnlessWindy ? (
+        <UnlessWindy wind={highWind} show={(wind) => jobs + wind.length > 0 && !windOnToday(wind)}>
+          <AllClearLine mark>{t("today.todayQueue.boatsClear")}</AllClearLine>
+        </UnlessWindy>
+      ) : null}
+
+      {/* **One fact of scale, on the day it is true** (ADR
+          20260904-reef-all-the-way-down, Budget rule 3). A count of divers or
+          boats and nothing else: never money, never a comparison, never a
+          streak or a rank. `animate={false}` for the same reason the first
+          booking is still: the fact holds all day, and a celebration replayed
+          on every visit stops meaning anything. */}
+      {factOfScaleLine && factOfScale ? (
+        <FactOfScaleLine fact={factOfScale} locale={locale} timeZone={timeZone} t={t} />
+      ) : null}
+    </>
+  );
+}
+
+/** The day's boats in clock order: a live station, or its closing reading once its evening began. */
+function Departures({
+  entries,
+  context: { shopSlug, locale, timeZone, currency, crewedTripIds, evening },
+  t,
+}: {
+  entries: ReturnType<typeof spineEntries>["entries"];
+  context: DaySpineContext;
+  t: StaffTranslator;
+}) {
+  const crewed = new Set(crewedTripIds ?? []);
+  return (
+    <LedgerGroup as="h2" label={t("shopHome.spine.departuresLabel")}>
+      <ol className="flex flex-col gap-5">
+        {entries.map((entry) =>
+          entry.kind === "live" ? (
+            <DayStation
+              key={entry.station.tripId}
+              station={entry.station}
+              shopSlug={shopSlug}
+              locale={locale}
+              timeZone={timeZone}
+              currency={currency}
+              crewed={crewed.has(entry.station.tripId)}
+              t={t}
+            />
+          ) : evening ? (
+            <ClosingStation
+              key={entry.close.tripId}
+              close={entry.close}
+              headCountClose={evening.headCountCloses.get(entry.close.tripId) ?? null}
+              shopSlug={shopSlug}
+              locale={locale}
+              timeZone={timeZone}
+              t={t}
+            >
+              {evening.recapEditors.get(entry.close.tripId) ?? null}
+            </ClosingStation>
+          ) : null,
+        )}
+      </ol>
+    </LedgerGroup>
   );
 }
 

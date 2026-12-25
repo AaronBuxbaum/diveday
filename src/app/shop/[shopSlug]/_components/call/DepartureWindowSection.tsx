@@ -71,7 +71,7 @@ export function DepartureWindowSection({
         day={pickerWindow.day}
         today={pickerWindow.today}
         carry={requestId ? { call: "1", request: requestId } : { call: "1" }}
-        words={{ dayLabel: t("bookings.new.day.label"), show: t("bookings.new.day.show") }}
+        t={t}
       />
       {days.length === 0 && nextOpenDay ? (
         <EmptyState
@@ -104,7 +104,7 @@ export function DepartureWindowSection({
         className="mt-6"
         earlierHref={pickerWindow.earlier ? pickerHref({ from: pickerWindow.earlier }) : null}
         laterHref={pickerHref({ from: pickerWindow.later })}
-        words={{ earlier: t("bookings.new.day.earlier"), later: t("bookings.new.day.later") }}
+        t={t}
       />
       <p className="mt-4 text-sm text-muted">{t("bookings.new.fullExcluded")}</p>
     </>

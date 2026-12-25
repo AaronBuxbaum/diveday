@@ -27,7 +27,7 @@ import type { TodayAction } from "@/features/day/today/today";
 import { pushRollCallRows } from "@/features/day/today/today-roll-call-rows";
 import { rowsContext } from "@/features/day/today/today-rows-test-fixtures";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { renderSpine } from "./day-spine-test-fixtures";
+import { renderSpine } from "./day-spine.test-support";
 import "@/test/client-navigation";
 
 afterEach(cleanup);
