@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { applyFormFields } from "@/components/apply-form-fields";
+import { CALL_NOTE_MAX, type CallNoteReading } from "@/components/assists/call-note";
+import { fillCallFields } from "@/components/assists/fill-call-fields";
 import { buttonClass } from "@/components/ui/button";
 import { Field, textareaClassFor } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { CALL_NOTE_MAX, type CallNoteReading } from "./call-note";
+import type { StaffMessages } from "@/i18n/staff-messages";
+
+type CallNoteWords = Omit<StaffMessages["assistsFront"]["callNote"], "callback">;
 
 /**
  * **Took a call, typed as it came** (ADR 20261018-claude-assists; the
@@ -25,23 +28,7 @@ export function CallNoteAssist({
   words,
 }: {
   read: (text: string) => Promise<CallNoteReading | null>;
-  words: {
-    // copy-type-ok: there when the rule was set
-    label: string;
-    // copy-type-ok: there when the rule was set
-    hint: string;
-    // copy-type-ok: there when the rule was set
-    optional: string;
-    // copy-type-ok: there when the rule was set
-    fill: string;
-    // copy-type-ok: there when the rule was set
-    filling: string;
-    /** "On file: {name}". */
-    // copy-type-ok: there when the rule was set
-    onFile: string;
-    // copy-type-ok: there when the rule was set
-    nothing: string;
-  };
+  words: CallNoteWords;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [pending, startTransition] = useTransition();
@@ -63,18 +50,14 @@ export function CallNoteAssist({
         setResult("nothing");
         return;
       }
-      const { outcome, ...rest } = reading.fields;
-      if (outcome) applyFormFields(form, { outcome });
-      // The outcome's fields mount on its render; fill them on the next frame.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      applyFormFields(form, rest);
+      await fillCallFields(form, reading.fields);
       setResult(reading);
     });
   }
 
   return (
     <div className="mb-6 grid gap-2">
-      <Field label={words.label} description={words.hint} hint={words.optional}>
+      <Field label={words.label} description={words.hint} hint={words.optionalHint}>
         <textarea
           ref={ref}
           name="scribble"

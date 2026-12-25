@@ -1,19 +1,13 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, type TextareaRows, textareaClassFor } from "@/components/ui/form";
+import type { StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 
 export type PrivateNoteAction = (formData: FormData) => void | Promise<void>;
 
-export type PrivateNoteFormCopy = {
-  // copy-type-ok: there when the rule was set
-  label: string;
-  // copy-type-ok: there when the rule was set
-  placeholder?: string;
-  // copy-type-ok: there when the rule was set
-  add: string;
-  // copy-type-ok: there when the rule was set
-  adding: string;
-};
+type NoteMessages = StaffMessages["divers"]["notes"];
+export type PrivateNoteFormCopy = Pick<NoteMessages, "addLabel" | "add"> &
+  Partial<Pick<NoteMessages, "placeholder">>;
 
 /**
  * The one staff-only note input used by the diver record, Divers roster, and
@@ -29,12 +23,14 @@ export function PrivateNoteForm({
   hiddenFields,
   resetKey,
   copy,
+  t,
   rows = 3,
 }: {
   action: PrivateNoteAction;
   hiddenFields?: Readonly<Record<string, string>>;
   resetKey?: string | number;
   copy: PrivateNoteFormCopy;
+  t: StaffTranslator;
   /** The box's fewest lines; it grows past them with its text. */
   rows?: TextareaRows;
 }) {
@@ -45,7 +41,7 @@ export function PrivateNoteForm({
       ))}
       {/* One field, so the asterisk would distinguish nothing; on the person
           sheet it read as "a note is required". The textarea stays `required`: an empty note is not a note. */}
-      <Field label={copy.label} markRequired={false}>
+      <Field label={copy.addLabel} markRequired={false}>
         <textarea
           name="note"
           required
@@ -56,7 +52,7 @@ export function PrivateNoteForm({
         />
       </Field>
       <SubmitButton
-        pendingLabel={copy.adding}
+        pendingLabel={t("words.busy.adding")}
         className={buttonClass({
           variant: "secondary",
           size: "sm",

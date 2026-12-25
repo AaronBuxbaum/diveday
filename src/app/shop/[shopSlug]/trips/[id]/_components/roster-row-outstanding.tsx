@@ -1,7 +1,6 @@
 import Link from "next/link";
+import { PaperWaiverControl } from "@/app/shop/[shopSlug]/_components/PaperWaiverControl";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
-import { PaperWaiverControl } from "@/components/PaperWaiverControl";
-import { paperWaiverCopy } from "@/components/paper-waiver-copy";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { GroupLabel } from "@/components/ui/group-label";
@@ -284,7 +283,7 @@ function waiverRemedyFor(seat: RowOutstandingInput) {
         <PaperWaiverControl
           action={markRosterWaiverInPersonAction}
           bookingId={booking.id}
-          copy={paperWaiverCopy(t, "roster")}
+          surface="roster"
           requiresGuardian={requiresGuardian}
           // A diver is standing at this departure, so the staffer here can truthfully say they
           // watched both a namesake parent and child sign — the counter is the other such door,

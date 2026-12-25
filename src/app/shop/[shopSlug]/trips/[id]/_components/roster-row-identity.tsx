@@ -3,7 +3,6 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
-import { identityCheckWords } from "@/i18n/identity-check-labels";
 import { rentalItemLabel } from "@/i18n/rental-labels";
 import { heldContactCarry } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -214,7 +213,7 @@ export function rowIdentity(seat: RowIdentityInput) {
     <IdentityCheck
       bookingId={booking.id}
       bookedAs={booking.identityBookedAs}
-      words={identityCheckWords(t, person.fullName)}
+      t={t}
       splitAction={splitIdentityAction}
       asksDateOfBirth={
         splitAsksDateOfBirth || sameNameSeats.some((namesake) => namesake.asksDateOfBirth)

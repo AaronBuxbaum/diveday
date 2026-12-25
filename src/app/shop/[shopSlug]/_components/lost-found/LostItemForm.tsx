@@ -4,23 +4,8 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldActions, FieldGrid, FormStatus } from "@/components/ui/form";
-
-export type LostItemFormCopy = {
-  // copy-type-ok: there when the rule was set
-  description: string;
-  // copy-type-ok: there when the rule was set
-  seat: string;
-  // copy-type-ok: there when the rule was set
-  noSeat: string;
-  // copy-type-ok: there when the rule was set
-  submit: string;
-  // copy-type-ok: there when the rule was set
-  pending: string;
-  // copy-type-ok: there when the rule was set
-  recorded: string;
-  // copy-type-ok: there when the rule was set
-  refusals: Record<string, string> & { other: string };
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { lostItemRefusalText } from "./lost-item-refusals";
 
 export type RecordLostItemState =
   | { status: "recorded"; id: string }
@@ -33,15 +18,14 @@ export type RecordLostItemState =
 export function LostItemForm({
   action,
   seats,
-  copy,
 }: {
   action: (
     state: RecordLostItemState | undefined,
     formData: FormData,
   ) => Promise<RecordLostItemState>;
   seats: { bookingId: string; name: string }[];
-  copy: LostItemFormCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(action, undefined);
   return (
     <FieldGrid
@@ -51,7 +35,7 @@ export function LostItemForm({
       key={state?.status === "recorded" ? state.id : "form"}
       data-testid="lost-item-form"
     >
-      <Field label={copy.description}>
+      <Field label={t("desk.lostFound.description")}>
         <input
           name="description"
           required
@@ -60,9 +44,9 @@ export function LostItemForm({
           className={controlClass}
         />
       </Field>
-      <Field label={copy.seat}>
+      <Field label={t("desk.lostFound.seat")}>
         <select name="bookingId" defaultValue="" className={controlClass}>
-          <option value="">{copy.noSeat}</option>
+          <option value="">{t("desk.lostFound.noSeat")}</option>
           {seats.map((seat) => (
             <option key={seat.bookingId} value={seat.bookingId}>
               {seat.name}
@@ -71,17 +55,16 @@ export function LostItemForm({
         </select>
       </Field>
       <FieldActions>
-        <SubmitButton pendingLabel={copy.pending} className={buttonClass({ variant: "secondary" })}>
-          {copy.submit}
+        <SubmitButton
+          pendingLabel={t("words.busy.recording")}
+          className={buttonClass({ variant: "secondary" })}
+        >
+          {t("desk.lostFound.submit")}
         </SubmitButton>
         {state?.status === "recorded" ? (
-          <FormStatus tone="success">{copy.recorded}</FormStatus>
+          <FormStatus tone="success">{t("desk.lostFound.recorded")}</FormStatus>
         ) : state?.status === "refused" ? (
-          <FormStatus>
-            {Object.hasOwn(copy.refusals, state.reason)
-              ? copy.refusals[state.reason]
-              : copy.refusals.other}
-          </FormStatus>
+          <FormStatus>{lostItemRefusalText(t, state.reason)}</FormStatus>
         ) : null}
       </FieldActions>
     </FieldGrid>

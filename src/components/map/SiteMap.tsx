@@ -2,6 +2,7 @@
 
 import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { PinDetailsWords } from "./map-popup-details";
 import { readMapViewport } from "./map-viewport-storage";
 import { createInteractiveMap } from "./modifier-wheel-map";
 import { mountMarkers } from "./site-map-layer";
@@ -40,8 +41,7 @@ export type SiteMapProps = {
   shopAnchor?: ShopAnchor | null;
   pins: MapPin[];
   loadPinDetails?: (id: string) => Promise<MapPinDetails | null>;
-  // copy-type-ok: there when the rule was set
-  pinDetailsWords?: { loading: string; unavailable: string };
+  pinDetailsWords?: PinDetailsWords;
   selectedPinId?: string | null;
   onSelectPin?: (id: string | null) => void;
   className?: string;

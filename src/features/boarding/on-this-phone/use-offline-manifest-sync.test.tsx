@@ -41,8 +41,8 @@ vi.mock("@/features/boarding/offline", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/boarding/offline-manifests", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifests")>();
+vi.mock("@/lib/boarding/offline-manifest-identity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/boarding/offline-manifest-identity")>();
   const fetchOfflineManifestShopSlug = vi.fn().mockResolvedValue("blue-mantis");
   const fetchOfflineManifestIdentity = async () => ({
     shopSlug: await fetchOfflineManifestShopSlug(),

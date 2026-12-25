@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
+import type { StaffMessages } from "@/i18n/staff-messages";
 
 /**
  * How a week-addressed surface steps between weeks: links on one `?week=` grammar
@@ -19,8 +20,7 @@ export function WeekPager({
   nextHref: string;
   /** Null on the current week: absent, not disabled. */
   thisWeekHref: string | null;
-  // copy-type-ok: there when the rule was set
-  words: { previous: string; next: string; thisWeek: string };
+  words: Pick<StaffMessages["schedule"]["week"], "previous" | "next" | "thisWeek">;
   className?: string;
 }) {
   return (

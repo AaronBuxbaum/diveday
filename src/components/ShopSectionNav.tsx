@@ -19,6 +19,7 @@ import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
+import type { StaffMessages } from "@/i18n/staff-messages";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { motionMs } from "@/lib/platform/motion";
 import {
@@ -44,16 +45,10 @@ import {
  * A staff component takes its words as props; `staffTranslator` is
  * server-side only.
  */
-export type ShopSectionNavCopy = {
-  // copy-type-ok: there when the rule was set
-  navAriaLabel: string;
-  sections: Record<StaffSection, string>;
-  // copy-type-ok: there when the rule was set
-  more: string;
-  /** More's last row: the boats saved on this phone, `/offline-manifest` (mobile-dock-06). */
-  // copy-type-ok: there when the rule was set
-  savedBoats: string;
-};
+export type ShopSectionNavCopy = Pick<
+  StaffMessages["shared"]["shopSections"],
+  "navAriaLabel" | "more" | "savedBoats"
+> & { sections: Record<StaffSection, string> };
 
 /** Today's blocked-diver count, with its sentence already pluralised for the number. */
 export type NavBlockedCount = { count: number; label: string };

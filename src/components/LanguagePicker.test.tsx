@@ -28,7 +28,7 @@ function openPicker(inHeader = false) {
       currentLabel="Español"
       choices={CHOICES}
       setLocale={vi.fn()}
-      copy={{ ariaLabel: "Change language", heading: "Language" }}
+      copy={{ languageAriaLabel: "Change language", languageHeading: "Language" }}
     />
   );
   render(inHeader ? <header>{picker}</header> : picker);
@@ -53,7 +53,7 @@ describe("LanguagePicker — the closed control", () => {
         currentLabel="Español"
         choices={CHOICES}
         setLocale={vi.fn()}
-        copy={{ ariaLabel: "Change language", heading: "Language" }}
+        copy={{ languageAriaLabel: "Change language", languageHeading: "Language" }}
       />
     );
     const container = document.createElement("div");
@@ -83,7 +83,7 @@ describe("LanguagePicker — the closed control", () => {
         currentLabel="Español"
         choices={CHOICES}
         setLocale={vi.fn()}
-        copy={{ ariaLabel: "Change language", heading: "Language" }}
+        copy={{ languageAriaLabel: "Change language", languageHeading: "Language" }}
       />,
     );
     const trigger = screen.getByRole("button", { name: "Change language" });

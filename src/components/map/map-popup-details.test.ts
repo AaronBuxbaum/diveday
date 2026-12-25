@@ -11,7 +11,7 @@ const pin = {
   href: "/reef",
   hrefLabel: "Open site",
 };
-const words = { loading: "Loading details", unavailable: "Details unavailable" };
+const words = { loadingDetails: "Loading details", detailsUnavailable: "Details unavailable" };
 
 describe("selected map details", () => {
   it("loads only the selected id and preserves the existing keyboard link", async () => {
@@ -29,7 +29,7 @@ describe("selected map details", () => {
     );
     const pending = loadSitePopupDetails(popup, pin, loader, words);
     expect(loader).toHaveBeenCalledExactlyOnceWith("reef");
-    expect(popup.querySelector('[role="status"]')?.textContent).toBe(words.loading);
+    expect(popup.querySelector('[role="status"]')?.textContent).toBe(words.loadingDetails);
     resolve({ description: "<script>not markup</script>", details: ["18 m"] });
     expect(await pending).toBe(true);
     expect(popup.textContent).toContain("18 m");
@@ -51,7 +51,7 @@ describe("selected map details", () => {
         words,
       ),
     ).toBe(false);
-    expect(popup.textContent).toContain(words.unavailable);
+    expect(popup.textContent).toContain(words.detailsUnavailable);
     expect(popup.textContent).not.toContain("private error");
     expect(popup.querySelector("a")?.getAttribute("href")).toBe("/reef");
     expect(
@@ -64,6 +64,6 @@ describe("selected map details", () => {
   it("shows the unavailable state for a no-longer-published selection", async () => {
     const popup = createSitePopup(pin);
     expect(await loadSitePopupDetails(popup, pin, async () => null, words)).toBe(false);
-    expect(popup.textContent).toContain(words.unavailable);
+    expect(popup.textContent).toContain(words.detailsUnavailable);
   });
 });

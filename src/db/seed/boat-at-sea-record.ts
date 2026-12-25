@@ -106,7 +106,7 @@ async function pairAtTheDock(
   { shopId, trip, plan, divers, crew, captainId }: AtSeaRecord,
 ): Promise<void> {
   const guideId = crew.find((member) => member.tripRole === "divemaster")?.personId ?? captainId;
-  // The guides pair the boat at the dock, ten MINUTE_MSs before she sails.
+  // The guides pair the boat at the dock, ten minutes before she sails.
   const [guide] = await db
     .select({ fullName: peopleWithRemoved.fullName })
     .from(includingRemoved(peopleWithRemoved))
@@ -142,9 +142,9 @@ function diveTwoCountedAt(plan: AtSeaRecord["plan"], now: Date): Map<number, Dat
   const surfacedAt = new Map<number, Date>();
   if ("finishedAt" in plan) {
     TEAMS.forEach((seats, index) => {
-      const MINUTE_MSsBeforeClose = (TEAMS.length - 1 - index) * 5;
+      const minutesBeforeClose = (TEAMS.length - 1 - index) * 5;
       const teamCountAt = new Date(
-        plan.finishedAt.getTime() - MINUTE_MSsBeforeClose * MINUTE_MS - 10_000,
+        plan.finishedAt.getTime() - minutesBeforeClose * MINUTE_MS - 10_000,
       );
       for (const seat of seats) surfacedAt.set(seat, teamCountAt);
     });

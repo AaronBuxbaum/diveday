@@ -26,7 +26,11 @@ function renderFields(
       t={t}
       requirement={values}
       defaultLevel=""
-      labels={{ level: "Level", noLevel: "None", nitrox: "Nitrox" }}
+      labels={{
+        minimumCertificationLabel: "Level",
+        noLevelRequired: "None",
+        nitroxCheckbox: "Nitrox",
+      }}
       legend={legend}
     />,
     // Inside a form, as both pages render it, so a test can read what the

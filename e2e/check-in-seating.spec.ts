@@ -15,7 +15,7 @@ import { openPaperWaiverForm } from "./waiver-helpers";
 
 const staff = staffTranslator("en-US");
 
-const medicalAttestationCopy = staffTranslator("en-US")("checkIn.notice.waiverMedicalAttestation");
+const medicalAttestationCopy = staffTranslator("en-US")("trips.notices.waiverMedicalAttestation");
 
 const showCopy = staffTranslator("en-US")("print.sheet.pass.show");
 const diverFullCopy = staffTranslator("en-US")("trips.notices.diverFull");

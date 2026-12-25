@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import { StatusMark } from "@/components/ui/StatusMark";
+import type { DiverMessages } from "@/i18n/messages";
 
 type Crew = "sal" | "keiko" | "marcus";
 type Member = Crew | "you";
@@ -183,47 +184,25 @@ function drawnOffset(row: HTMLElement) {
 /** A row's slide to its new place: the length of a line unfolding, on the house curve. */
 const SLIDE = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
 
-export type GroupChatLabels = {
-  // copy-type-ok: there when the rule was set
-  group: string;
-  // copy-type-ok: there when the rule was set
-  members: string;
-  // copy-type-ok: there when the rule was set
-  stamp: string;
+type ChatMessages = DiverMessages["marketing"]["home"]["chat"];
+
+export type GroupChatLabels = Pick<
+  ChatMessages,
+  "group" | "members" | "stamp" | "composer" | "replay" | "note"
+> & {
   names: Record<Crew, string>;
   typing: Record<Crew, string>;
   /** Each crew member's face, drawn by the caller at the avatar's size. */
   avatars: Record<Crew, ReactNode>;
   lines: readonly string[];
-  card: {
-    // copy-type-ok: there when the rule was set
-    title: string;
-    // copy-type-ok: there when the rule was set
-    readyBefore: string;
-    // copy-type-ok: there when the rule was set
-    readyAfter: string;
-    // copy-type-ok: there when the rule was set
-    needsYou: string;
-    // copy-type-ok: there when the rule was set
-    diver: string;
-    /** The diver's profile picture. */
-    avatar: ReactNode;
-    // copy-type-ok: there when the rule was set
-    unsigned: string;
-    // copy-type-ok: there when the rule was set
-    nudge: string;
-    // copy-type-ok: there when the rule was set
-    sent: string;
-    // copy-type-ok: there when the rule was set
-    signed: string;
+  card: Omit<ChatMessages["card"], "ready"> & {
+    readyBefore: ChatMessages["card"]["ready"];
+    readyAfter: ChatMessages["card"]["ready"];
   };
-  // copy-type-ok: there when the rule was set
-  composer: string;
-  // copy-type-ok: there when the rule was set
-  replay: string;
-  // copy-type-ok: there when the rule was set
-  note: string;
 };
+
+/** The one diver left on the card, and their profile picture. */
+type CardDiver = { name: string; avatar: ReactNode };
 
 function Avatar({ children }: { children: ReactNode }) {
   return (
@@ -239,11 +218,13 @@ function Avatar({ children }: { children: ReactNode }) {
 /** The shop's own list, sent into the chat: one departure, its count, and the one diver left. */
 function ListCard({
   labels,
+  diver,
   state,
   waiting,
   onNudge,
 }: {
   labels: GroupChatLabels["card"];
+  diver: CardDiver;
   state: CardState;
   waiting: boolean;
   onNudge: () => void;
@@ -264,10 +245,10 @@ function ListCard({
       </p>
       <p className="mt-3 text-xs font-semibold text-muted">{labels.needsYou}</p>
       <div className="mt-1 flex min-h-11 items-center gap-2 border-t border-border pt-2">
-        <Avatar>{labels.avatar}</Avatar>
+        <Avatar>{diver.avatar}</Avatar>
         <div className="min-w-0 flex-1">
           <p className={`text-sm font-semibold ${signed ? "text-muted line-through" : ""}`}>
-            {labels.diver}
+            {diver.name}
           </p>
           <p className="flex items-center gap-1 text-xs text-muted">
             {signed ? <StatusMark variant="success" size="sm" /> : null}
@@ -320,6 +301,7 @@ function ChatRow({
   row,
   opensRun,
   labels,
+  diver,
   card,
   waiting,
   onNudge,
@@ -327,6 +309,7 @@ function ChatRow({
   row: ChatLine;
   opensRun: boolean;
   labels: GroupChatLabels;
+  diver: CardDiver;
   card: CardState;
   waiting: boolean;
   onNudge: () => void;
@@ -342,7 +325,13 @@ function ChatRow({
           {row.text}
         </p>
         {row.line === CARD_LINE ? (
-          <ListCard labels={labels.card} state={card} waiting={waiting} onNudge={onNudge} />
+          <ListCard
+            labels={labels.card}
+            diver={diver}
+            state={card}
+            waiting={waiting}
+            onNudge={onNudge}
+          />
         ) : null}
       </li>
     );
@@ -466,7 +455,13 @@ function useRowSlide(listRef: { readonly current: HTMLOListElement | null }, fra
  * nine. A reader with motion sees it rewound before first paint and played
  * once it is on screen, each line on its own beat (`SCRIPT`).
  */
-export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
+export function MarketingGroupChat({
+  labels,
+  diver,
+}: {
+  labels: GroupChatLabels;
+  diver: CardDiver;
+}) {
   const { rootRef, listRef, frame, current, ended, setAt } = useChatPlayback();
 
   const rows: ChatLine[] = [
@@ -498,6 +493,7 @@ export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
                   row={row}
                   opensRun={rows[index - 1]?.from !== row.from}
                   labels={labels}
+                  diver={diver}
                   card={current.card}
                   waiting={frame === NUDGE_FRAME}
                   onNudge={() => setAt(NUDGE_FRAME + 1)}

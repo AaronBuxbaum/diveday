@@ -1,7 +1,4 @@
-import {
-  EmergencyReferenceCard,
-  type EmergencyReferenceCopy,
-} from "@/components/EmergencyReferenceCard";
+import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import type { DepartureKitRecord } from "@/db/safety/boat-safety";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
@@ -108,14 +105,12 @@ export function PrintedKitBlanks({
 export function PrintedBoatPaper({
   idPrefix,
   reference,
-  emergencyCopy,
   t,
   kitRegister,
 }: {
   /** Scopes the three headings: the day's paper prints several manifests. */
   idPrefix: string | undefined;
   reference: DepartureEmergencyReference;
-  emergencyCopy: EmergencyReferenceCopy;
   t: StaffTranslator;
   kitRegister: string | null;
 }) {
@@ -128,7 +123,8 @@ export function PrintedBoatPaper({
       <EmergencyReferenceCard
         headingId={scopedId(idPrefix, "emergency-reference-print-heading")}
         reference={reference}
-        copy={emergencyCopy}
+        t={t}
+        statesMissingChannel
       />
       <PrintedKitBlanks
         t={t}

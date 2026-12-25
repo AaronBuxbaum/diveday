@@ -236,9 +236,9 @@ export function SiteFields({
           requirement={values}
           defaultLevel=""
           labels={{
-            level: t("diveSites.form.minimumCertificationLabel"),
-            noLevel: t("diveSites.form.noLevelRequired"),
-            nitrox: t("diveSites.form.nitroxCheckbox"),
+            minimumCertificationLabel: t("diveSites.form.minimumCertificationLabel"),
+            noLevelRequired: t("diveSites.form.noLevelRequired"),
+            nitroxCheckbox: t("diveSites.form.nitroxCheckbox"),
           }}
           legend={requiredSpecialtiesLabel}
         />

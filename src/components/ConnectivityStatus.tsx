@@ -1,15 +1,12 @@
 "use client";
 
 import { useOnline } from "@/components/use-online";
+import type { StaffMessages } from "@/i18n/staff-messages";
 
-export type ConnectivityStatusCopy = {
-  // copy-type-ok: there when the rule was set
-  online: string;
-  // copy-type-ok: there when the rule was set
-  onlineTitle: string;
-  // copy-type-ok: there when the rule was set
-  offlineTitle: string;
-};
+export type ConnectivityStatusCopy = Pick<
+  StaffMessages["shared"]["connectivity"],
+  "online" | "onlineTitle" | "offlineTitle"
+>;
 
 export function ConnectivityStatus({
   offlineLabel,

@@ -1,17 +1,19 @@
 "use client";
 
 import { type ComponentProps, useActionState, useState } from "react";
-import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { choiceClass, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { useHydrated } from "@/components/use-hydrated";
 import { WaiverActionIcon } from "@/components/WaiverActionIcon";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import {
   PAPER_WAIVER_IDLE,
   type PaperWaiverAction,
   type PaperWaiverFormState,
 } from "@/lib/waivers/paper-waiver-form";
+import { PAPER_WAIVER_REFUSALS, type PaperWaiverSurface } from "./paper-waiver-refusals";
 
 /**
  * "This diver signed on paper" — the escape hatch for a signature the app
@@ -51,7 +53,7 @@ export function PaperWaiverControl(props: ComponentProps<typeof PaperWaiverForm>
 function PaperWaiverForm({
   action,
   bookingId,
-  copy,
+  surface,
   requiresGuardian = false,
   offersNamesake = false,
   noticedNamesake = false,
@@ -73,7 +75,7 @@ function PaperWaiverForm({
    * record is the same either way (ADR 20260811-person-scoped-paper-waivers).
    */
   bookingId?: string;
-  copy: PaperWaiverCopy;
+  surface: PaperWaiverSurface;
   /**
    * The diver is a minor today, so the paper release names its co-signer too
    * (ADR 20260907-guardian-co-signature). `recordInPersonWaiver` applies the
@@ -137,6 +139,7 @@ function PaperWaiverForm({
    */
   defaultOpen?: boolean;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(action, PAPER_WAIVER_IDLE);
   const [open, setOpen] = useState(defaultOpen);
   /**
@@ -170,12 +173,12 @@ function PaperWaiverForm({
         })}
       >
         <WaiverActionIcon name="paper" />
-        {copy.markSignedOnPaper}
+        {t("shared.paperWaiver.markSignedOnPaper")}
       </button>
     );
   }
 
-  const refusal = refused ? copy.refusals[refused.refusal] : null;
+  const refusal = refused ? PAPER_WAIVER_REFUSALS[surface][refused.refusal] : null;
   return (
     <form
       action={formAction}
@@ -207,7 +210,9 @@ function PaperWaiverForm({
             control already takes — no new prop, no `medical_answered_by`
             column, no change to what `recordInPersonWaiver` refuses. */}
         <span>
-          {requiresGuardian ? copy.medicalAttestationMinorLabel : copy.medicalAttestationLabel}
+          {requiresGuardian
+            ? t("shared.paperWaiver.medicalAttestationMinorLabel")
+            : t("shared.paperWaiver.medicalAttestationLabel")}
         </span>
       </label>
       {/* A minor's paper release was signed twice, so the record names both
@@ -216,7 +221,7 @@ function PaperWaiverForm({
           `in_person_attested` evidence, same act. */}
       {requiresGuardian ? (
         <FieldGrid columns={2} className="mt-4">
-          <Field label={copy.guardian.nameLabel}>
+          <Field label={t("shared.paperWaiver.guardianNameLabel")}>
             <input
               name="guardianName"
               autoComplete="off"
@@ -231,7 +236,7 @@ function PaperWaiverForm({
               className={controlClass}
             />
           </Field>
-          <Field label={copy.guardian.relationshipLabel}>
+          <Field label={t("shared.paperWaiver.guardianRelationshipLabel")}>
             <select
               // **Keyed, unlike the two above it.** React re-applies a changed
               // `defaultValue`/`defaultChecked` to an input, so the form reset
@@ -250,11 +255,11 @@ function PaperWaiverForm({
               className={controlClass}
             >
               <option value="" disabled>
-                {copy.guardian.relationshipChoose}
+                {t("shared.paperWaiver.guardianRelationshipChoose")}
               </option>
-              {copy.guardian.relationshipOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {GUARDIAN_RELATIONSHIPS.map((relationship) => (
+                <option key={relationship} value={relationship}>
+                  {t(`shared.guardian.relationshipOption.${relationship}`)}
                 </option>
               ))}
             </select>
@@ -276,15 +281,15 @@ function PaperWaiverForm({
             name="guardianNamesakeAttested"
             className={`${choiceClass} mt-0.5`}
           />
-          <span>{copy.guardian.namesakeLabel}</span>
+          <span>{t("shared.paperWaiver.guardianNamesakeLabel")}</span>
         </label>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
         <SubmitButton
-          pendingLabel={copy.recording}
+          pendingLabel={t("words.busy.recording")}
           className={buttonClass({ variant: "primary", size: "sm" })}
         >
-          {copy.recordPaperSignature}
+          {t("shared.paperWaiver.recordPaperSignature")}
         </SubmitButton>
         <button
           type="button"
@@ -294,14 +299,14 @@ function PaperWaiverForm({
           }}
           className={buttonClass({ variant: "ghost", size: "sm" })}
         >
-          {copy.neverMind}
+          {t("words.dismiss.neverMind")}
         </button>
       </div>
       {/* Beside the button that was just pressed, not in a banner at the top of
           a roster that can run a boat long (`.claude/rules/surfaces.md`). */}
       {refusal ? (
         <FormStatus tone={refusal.tone} className="mt-3">
-          {refusal.text}
+          {t(refusal.key)}
         </FormStatus>
       ) : null}
     </form>
