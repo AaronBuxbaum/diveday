@@ -37,8 +37,16 @@ import { nowDate } from "@/lib/time/clock";
 import { courseDaysForMeetings, readLearningMaterials } from "@/lib/training/courses";
 import { hasSailed } from "@/lib/trips/trips";
 import { shopWaiverStanding } from "@/lib/waivers/waivers";
-import type { ReadyPageData, ReadyThreadData } from "./ready-page";
-import { meetingDayRows, readyPageReads } from "./ready-page-reads";
+import type {
+  LiveReadyPage,
+  ReadyPageData,
+  ReadyPageFacts,
+  ReadyThreadData,
+  SeatFacts,
+  SeatOwnerFacts,
+  ThreadFacts,
+} from "./ready-page";
+import { meetingDayRows, type ReadyPageReads, readyPageReads } from "./ready-page-reads";
 
 /**
  * What `/ready` says in the first paint after a booking. Why at length:
@@ -164,41 +172,10 @@ async function bookedTicket(
   return { photoUrl, sighting: ticketSighting(sites, seen, now) };
 }
 
-// length-ok: over the limit when the rule was set
-export async function getReadyPageData(
-  db: AppDb,
-  bookingId: string,
-  now: Date = nowDate(),
-): Promise<ReadyPageData | null> {
-  // Two chains side by side: the readiness detail and the page reads both start from the booking id.
-  const [detail, page] = await Promise.all([
-    getBookingReadinessDetail(db, bookingId),
-    readyPageReads(db, bookingId, now),
-  ]);
-  if (!detail || !page) return null;
-  const {
-    row,
-    trip,
-    refresherCourseOffered,
-    introCourse,
-    reEntryOffersOpen,
-    rentalFit,
-    helpRequest,
-    payment,
-    depositBalance,
-    deskBalanceCents,
-    stripeAccount,
-    nitroxVerified,
-    nitroxOnFile,
-    welcomeInputs,
-    fitConfirmation,
-    materialsDoneElsewhere,
-    pendingMoveAsk,
-    elearningCode,
-    meetingDayCount,
-    meetingDays,
-  } = page;
-  const facts = {
+type ReadinessDetail = NonNullable<Awaited<ReturnType<typeof getBookingReadinessDetail>>>;
+
+function readyFacts({ row, trip }: ReadyPageReads, detail: ReadinessDetail): ReadyPageFacts {
+  return {
     shop: {
       id: row.shopId,
       slug: row.slug,
@@ -242,47 +219,54 @@ export async function getReadyPageData(
     },
     detail: { shop: detail.shop, trip: detail.trip },
   };
-  if (row.status === "cancelled") return { ...facts, kind: "cancelled" };
+}
 
-  const seat = {
+function seatFacts(page: ReadyPageReads, facts: ReadyPageFacts): SeatFacts {
+  const { row, trip } = page;
+  return {
     ...facts,
     departureCancelled: trip.status !== "scheduled",
     participantType: row.participantType,
     lastDivedBand: row.lastDivedBand,
     diveIntent: row.diveIntent,
     reEntryAsk: row.reEntryAsk,
-    reEntryOffersOpen,
-    refresherCourseOffered,
+    reEntryOffersOpen: page.reEntryOffersOpen,
+    refresherCourseOffered: page.refresherCourseOffered,
     offersHotelPickup: row.offersHotelPickup,
     // Only the question goes once pickups are off; a promised pickup still happens.
     hotelPickupLocation: row.hotelPickupLocation,
     lunchAboard: row.tripLunchAboard,
     dietaryNote: row.dietaryNote,
-    helpRequest,
+    helpRequest: page.helpRequest,
   };
-  const identityHeld = row.identityUnconfirmedAt !== null;
-  const owner = {
+}
+
+function ownerFacts(page: ReadyPageReads, bookingId: string, now: Date): SeatOwnerFacts {
+  const { row } = page;
+  const welcome = page.welcomeInputs.get(bookingId);
+  return {
     personId: row.personId,
-    rentalFit: toDiverRentalFit(rentalFit),
+    rentalFit: toDiverRentalFit(page.rentalFit),
     // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
     welcomeOffer: offerableWelcomeCue({
-      lastDivedAt: welcomeInputs.get(bookingId)?.lastDivedAt ?? null,
-      nonDiver: welcomeInputs.get(bookingId)?.nonDiver ?? false,
-      tripEndsAt: trip.endsAt,
+      lastDivedAt: welcome?.lastDivedAt ?? null,
+      nonDiver: welcome?.nonDiver ?? false,
+      tripEndsAt: page.trip.endsAt,
       now,
     }),
     welcomeShared: row.welcomeSharedAt !== null,
     welcomeHello: row.welcomeSharedAt !== null ? row.welcomeHello : null,
   };
-  if (row.status === "no_show") {
-    return { ...seat, kind: "released", diver: identityHeld ? null : owner };
-  }
+}
 
+async function seatStanding(db: AppDb, page: ReadyPageReads, bookingId: string, now: Date) {
+  const { row, trip } = page;
   // `partly_refunded` settles too, or the page would invite a second full payment. `startBookingCheckout`
   // refuses it server-side as well.
-  const settled = isCapturedPaymentStatus(payment?.status) || payment?.status === "waived";
+  const settled =
+    isCapturedPaymentStatus(page.payment?.status) || page.payment?.status === "waived";
   // `captured`, not `settled`: a waived booking has nothing to give back.
-  const captured = isCapturedPaymentStatus(payment?.status);
+  const captured = isCapturedPaymentStatus(page.payment?.status);
   const cancelPreview: ReadyThreadData["cancelPreview"] = !captured
     ? "unpaid"
     : trip.cancellationWindowHours
@@ -303,19 +287,31 @@ export async function getReadyPageData(
         bookingIds: [bookingId],
       })
     ).has(bookingId);
-  const chargesOnline = canAcceptPayments(stripeAccount) && Boolean(publicAppUrl());
+  const chargesOnline = canAcceptPayments(page.stripeAccount) && Boolean(publicAppUrl());
+  return { settled, cancelPreview, canCancelBooking, chargesOnline };
+}
 
-  const thread = {
+type SeatStanding = Awaited<ReturnType<typeof seatStanding>>;
+
+function threadFacts(
+  page: ReadyPageReads,
+  seat: SeatFacts,
+  standing: SeatStanding,
+  { paidOnlyExtras }: ReadinessDetail,
+  now: Date,
+): ThreadFacts {
+  const { row, trip } = page;
+  return {
     ...seat,
-    meetingDayCount,
-    meetingDays,
+    meetingDayCount: page.meetingDayCount,
+    meetingDays: page.meetingDays,
     pickupTime: row.pickupTime,
     courseSession: row.tripCourseId !== null,
     courseStarted: trip.startsAt.getTime() <= now.getTime(),
     learningMaterials: readLearningMaterials(trip.course?.learningMaterials),
-    elearningCode,
+    elearningCode: page.elearningCode,
     elearningSold: (trip.course?.eLearningPriceCents ?? 0) > 0,
-    courseMaterialsDone: row.courseMaterialsDoneAt !== null || materialsDoneElsewhere,
+    courseMaterialsDone: row.courseMaterialsDoneAt !== null || page.materialsDoneElsewhere,
     bookingCreatedAt: row.bookingCreatedAt,
     runningLate: {
       open: canSayRunningLate({
@@ -331,18 +327,26 @@ export async function getReadyPageData(
         runningLateAt: row.runningLateAt,
       }),
     },
-    payment,
-    paymentSettled: settled && !detail.paidOnlyExtras,
-    paymentsAtShop: !chargesOnline,
-    depositBalanceCents: depositBalance?.balanceCents ?? deskBalanceCents,
+    payment: page.payment,
+    paymentSettled: standing.settled && !paidOnlyExtras,
+    paymentsAtShop: !standing.chargesOnline,
+    depositBalanceCents: page.depositBalance?.balanceCents ?? page.deskBalanceCents,
     groupHoldUntil: row.groupHoldUntil,
-    canCancelBooking,
-    cancelPreview,
+    canCancelBooking: standing.canCancelBooking,
+    cancelPreview: standing.cancelPreview,
   };
-  if (identityHeld) return { ...thread, kind: "held" };
+}
 
-  const priced = Boolean(facts.trip.seatPriceCents);
-  const canPay = priced && !settled && payment?.status !== "refunded" && chargesOnline;
+function livePage(
+  page: ReadyPageReads,
+  thread: ThreadFacts,
+  owner: SeatOwnerFacts,
+  { settled, chargesOnline, canCancelBooking, cancelPreview }: SeatStanding,
+  detail: ReadinessDetail,
+): LiveReadyPage {
+  const { row, trip, introCourse, depositBalance } = page;
+  const priced = Boolean(thread.trip.seatPriceCents);
+  const canPay = priced && !settled && page.payment?.status !== "refunded" && chargesOnline;
   const releasableLead = canCancelBooking && row.partyLeadBookingId === null;
   // Past the free window a paid cancel returns nothing right away.
   const moveAskable =
@@ -352,7 +356,7 @@ export async function getReadyPageData(
     ...thread,
     kind: "live",
     detail: {
-      ...facts.detail,
+      ...thread.detail,
       requirement: detail.requirement,
       siteRequirement: detail.siteRequirement,
       statedFree: detail.statedFree,
@@ -363,9 +367,9 @@ export async function getReadyPageData(
       ...owner,
       email: row.personEmail,
       emergencyContact: { name: row.emergencyContactName, phone: row.emergencyContactPhone },
-      fitConfirmation,
-      nitroxCardVerified: nitroxVerified.has(row.personId),
-      nitroxCardOnFile: nitroxOnFile.has(row.personId),
+      fitConfirmation: page.fitConfirmation,
+      nitroxCardVerified: page.nitroxVerified.has(row.personId),
+      nitroxCardOnFile: page.nitroxOnFile.has(row.personId),
       holdsCertification: row.holdsAnyCertification,
       certificationNotYet: detail.readiness.blockers.some(
         (blocker) => blocker.code === "certification_not_yet",
@@ -385,15 +389,43 @@ export async function getReadyPageData(
     payableBalanceCents:
       depositBalance &&
       !depositBalance.deskCollects &&
-      mayPayBalanceOnline(row, row.personEmail, stripeAccount)
+      mayPayBalanceOnline(row, row.personEmail, page.stripeAccount)
         ? depositBalance.balanceCents
         : null,
     owesAtShop: priced && !settled && !canPay,
     // A lead the page could charge pays before adding anyone: the link is shared, and unpaid seats could fill the boat.
     canAddSeat: releasableLead && (settled || !canPay),
     canPayPartySeats: releasableLead && chargesOnline && Boolean(row.personEmail),
-    moveAsk: moveAskable && trip.status !== "cancelled" ? (pendingMoveAsk ?? "open") : null,
+    moveAsk: moveAskable && trip.status !== "cancelled" ? (page.pendingMoveAsk ?? "open") : null,
   };
+}
+
+export async function getReadyPageData(
+  db: AppDb,
+  bookingId: string,
+  now: Date = nowDate(),
+): Promise<ReadyPageData | null> {
+  // Two chains side by side: the readiness detail and the page reads both start from the booking id.
+  const [detail, page] = await Promise.all([
+    getBookingReadinessDetail(db, bookingId),
+    readyPageReads(db, bookingId, now),
+  ]);
+  if (!detail || !page) return null;
+  const { row } = page;
+  const facts = readyFacts(page, detail);
+  if (row.status === "cancelled") return { ...facts, kind: "cancelled" };
+
+  const seat = seatFacts(page, facts);
+  const identityHeld = row.identityUnconfirmedAt !== null;
+  const owner = ownerFacts(page, bookingId, now);
+  if (row.status === "no_show") {
+    return { ...seat, kind: "released", diver: identityHeld ? null : owner };
+  }
+
+  const standing = await seatStanding(db, page, bookingId, now);
+  const thread = threadFacts(page, seat, standing, detail, now);
+  if (identityHeld) return { ...thread, kind: "held" };
+  return livePage(page, thread, owner, standing, detail);
 }
 
 /**
