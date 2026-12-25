@@ -55,7 +55,7 @@ export function isTestFile(file) {
 
 /** The files that decide whether a change is fine, with the plain words for each kind. */
 const RULE_FILES = [
-  ["check", "a repository check", /^scripts\/check-[^/]+\.mjs$/],
+  ["check", "a repository check", /^scripts\/(?:check-[^/]+|voice\/[^/]+)\.mjs$/],
   [
     "registry",
     "the list of repository checks",

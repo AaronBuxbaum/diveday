@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: which functions exist, and which parameters they take, is read from the source of `src/db`, so a new one fails here before anyone writes a test; each is then really called.
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";

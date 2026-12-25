@@ -1,4 +1,4 @@
-// source-read-ok: there when the rule was set
+// source-read-ok: the list of functions a second shop is tried on is read from the source of `src/db`; a function missing from it would be a function nobody tries.
 import { describe, expect, it } from "vitest";
 import { readFunctions, takesShop, UNSEEN } from "./discover";
 import { findShopAValues, LEAK_MARKER, shapeOf, stringsIn } from "./oracle";

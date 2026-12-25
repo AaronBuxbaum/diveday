@@ -1,4 +1,4 @@
-# file-length-ok: over the limit when the rule was set
+# file-length-ok: GitHub names a job moved into a called workflow "caller / job", and the required checks and the result job name the jobs here.
 name: CI
 
 on:
