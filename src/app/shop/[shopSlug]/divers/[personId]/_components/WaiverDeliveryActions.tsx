@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   holdSendAction,
@@ -10,13 +10,13 @@ import {
 import {
   IDLE_WAIVER_SEND_STATE,
   type WaiverSendChannel,
-  type WaiverSendCopy,
   type WaiverSendState,
   waiverLinkPath,
   waiverSendStateFromOutcome,
 } from "@/app/actions/waiver-send-types";
 import { copyToClipboard } from "@/components/Copyable";
 import { SendHold } from "@/components/SendHold";
+import { sendHoldCopy } from "@/components/send-hold-copy";
 import { Toast } from "@/components/Toast";
 import { type ButtonEdge, buttonClass } from "@/components/ui/button";
 import {
@@ -26,26 +26,8 @@ import {
   type WaiverDeliveryMarkName,
 } from "@/components/WaiverActionIcon";
 import type { WaiverChannelDeliveryState, WaiverChannelDeliveryStates } from "@/db/waivers/waivers";
-import { fill } from "@/i18n/fill";
-
-/** The words on the three delivery buttons, resolved server-side. */
-export type WaiverDeliveryCopy = {
-  // copy-type-ok: there when the rule was set
-  email: string;
-  // copy-type-ok: there when the rule was set
-  text: string;
-  // copy-type-ok: there when the rule was set
-  link: string;
-  /** What each channel's last outcome is called, for the button's own name. */
-  // copy-type-ok: there when the rule was set
-  stateSent: string;
-  // copy-type-ok: there when the rule was set
-  stateCopied: string;
-  // copy-type-ok: there when the rule was set
-  stateFailed: string;
-  // copy-type-ok: there when the rule was set
-  stateUnavailable: string;
-};
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * How a button wears what we last knew about its channel: an edge the eye
@@ -59,38 +41,51 @@ export type WaiverDeliveryCopy = {
  */
 const CHANNEL_STATE: Record<
   Exclude<WaiverChannelDeliveryState, "unknown">,
-  { edge: ButtonEdge; ink: string; mark: WaiverDeliveryMarkName }
+  { edge: ButtonEdge; ink: string; mark: WaiverDeliveryMarkName; word: StaffMessageKey }
 > = {
-  sent: { edge: "success", ink: "text-success", mark: "sent" },
+  sent: {
+    edge: "success",
+    ink: "text-success",
+    mark: "sent",
+    word: "divers.stats.waiverChannelSent",
+  },
   // Not the success edge: nothing was delivered.
-  copied: { edge: "strong", ink: "text-muted", mark: "copied" },
-  failed: { edge: "danger", ink: "text-danger", mark: "failed" },
-  not_configured: { edge: "warning", ink: "text-warning", mark: "unavailable" },
+  copied: { edge: "strong", ink: "text-muted", mark: "copied", word: "words.did.copied" },
+  failed: {
+    edge: "danger",
+    ink: "text-danger",
+    mark: "failed",
+    word: "divers.stats.waiverChannelFailed",
+  },
+  not_configured: {
+    edge: "warning",
+    ink: "text-warning",
+    mark: "unavailable",
+    word: "divers.stats.waiverChannelUnavailable",
+  },
 };
 
-function stateWord(state: WaiverChannelDeliveryState, copy: WaiverDeliveryCopy): string | null {
-  if (state === "sent") return copy.stateSent;
-  if (state === "copied") return copy.stateCopied;
-  if (state === "failed") return copy.stateFailed;
-  if (state === "not_configured") return copy.stateUnavailable;
-  return null;
+function stateWord(state: WaiverChannelDeliveryState, t: StaffTranslator): string | null {
+  return state === "unknown" ? null : t(CHANNEL_STATE[state].word);
 }
 
 /**
  * The one-line toast for an outcome the buttons' own rings can't carry: a genuine send (names who
  * it reached), a double-tap that changed nothing, or a hard failure unrelated to any one channel.
  */
-function outcomeToast(state: WaiverSendState, copy: WaiverSendCopy): string | null {
-  if (state.sent.length > 0) return fill(copy.sent, { names: state.sent.join(", ") });
+function outcomeToast(state: WaiverSendState, t: StaffTranslator): string | null {
+  if (state.sent.length > 0) return t("shared.waiverSend.sent", { names: state.sent.join(", ") });
   if (state.alreadyDone.length > 0) {
-    return fill(state.alreadyDone.length === 1 ? copy.alreadyDoneOne : copy.alreadyDoneOther, {
+    return t("shared.waiverSend.alreadyDone", {
+      count: state.alreadyDone.length,
       names: state.alreadyDone.join(", "),
     });
   }
-  if (state.errors.length > 0) return fill(copy.errors, { names: state.errors.join(", ") });
+  if (state.errors.length > 0)
+    return t("shared.waiverSend.errors", { names: state.errors.join(", ") });
   // An email or text that went nowhere on purpose: no ring says it.
   if (state.links.some((link) => link.reason === "guardian_needed"))
-    return copy.reasonGuardianNeededRelease;
+    return t("shared.waiverSend.reasonGuardianNeededRelease");
   return null;
 }
 
@@ -175,8 +170,6 @@ export function WaiverDeliveryActions({
   hasEmail,
   hasPhone,
   channelStates,
-  copy,
-  sendCopy,
   children,
 }: {
   personId: string;
@@ -188,8 +181,6 @@ export function WaiverDeliveryActions({
    * so a button's ring is the truth after the tap, not an optimistic guess.
    */
   channelStates: WaiverChannelDeliveryStates;
-  copy: WaiverDeliveryCopy;
-  sendCopy: WaiverSendCopy;
   /**
    * The paper attestation, which belongs *in* the row as a fourth peer but not
    * in the form (it posts a different action). Passed as a slot so the row and
@@ -199,18 +190,14 @@ export function WaiverDeliveryActions({
    */
   children: React.ReactNode;
 }) {
+  const t = useStaffTranslations();
   // Email and text hold for eight seconds with Undo in the row (ADR 20260906-before-you-ask,
   // decision 2); "Copy link" is a copy, not a send, and the server releases it at once. The outcome
   // lands here in the shape the toast below has always read.
   const [state, setState] = useState<WaiverSendState>(IDLE_WAIVER_SEND_STATE);
   const [tapped, setTapped] = useState<WaiverSendChannel | null>(null);
-  // Bumped on every tap so a repeat of the same outcome still remounts the
-  // toast below instead of sitting inert as an unchanged prop.
-  const [attempt, setAttempt] = useState(0);
-  const tap = (channel: WaiverSendChannel) => {
-    setTapped(channel);
-    setAttempt((count) => count + 1);
-  };
+  const [toast, setToast] = useState<{ outcome: number; message: string } | null>(null);
+  const outcomes = useRef(0);
 
   // Copy link on a minor's release with no seat waits on the desk's word
   // that a parent or legal guardian is at the counter.
@@ -219,13 +206,14 @@ export function WaiverDeliveryActions({
     state.channel === "link" &&
     state.links.some((link) => link.reason === "guardian_check");
 
-  const [toast, setToast] = useState<{ attempt: number; message: string } | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (state.status !== "done") return;
-    const message = outcomeToast(state, sendCopy);
+  const showOutcome = async (next: WaiverSendState) => {
+    setState(next);
+    if (next.status !== "done") return;
+    outcomes.current += 1;
+    const outcome = outcomes.current;
+    const message = outcomeToast(next, t);
     if (message) {
-      setToast({ attempt, message });
+      setToast({ outcome, message });
       return;
     }
     // The one outcome with no trace elsewhere on screen: a deliberate "Copy
@@ -233,25 +221,15 @@ export function WaiverDeliveryActions({
     // the only place the clipboard write gets acknowledged. An email/text
     // fallback link — the send failed, or the channel isn't configured —
     // stays silent here on purpose: the button's own ring already says so,
-    // and "Copy link" is the button right next to it. Clearing any standing
-    // toast rather than merely skipping matters here: a tap that lands while
-    // an earlier tap's toast is still up (well within its four seconds) must
-    // not leave that older, now-unrelated message sitting on screen looking
-    // like it answers this one.
-    const path = state.links[0] ? waiverLinkPath(state.links[0]) : null;
-    if (state.channel !== "link" || !path) {
-      setToast(null);
-      return;
-    }
-    const url = new URL(path, window.location.origin).toString();
-    let alive = true;
-    void copyToClipboard(url).then((ok) => {
-      if (alive) setToast({ attempt, message: ok ? sendCopy.copied : sendCopy.copyFailed });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [state, sendCopy, attempt]);
+    // and "Copy link" is the button right next to it. Any standing toast goes
+    // too: it answered an earlier tap, not this one.
+    setToast(null);
+    const path = next.links[0] ? waiverLinkPath(next.links[0]) : null;
+    if (next.channel !== "link" || !path) return;
+    const ok = await copyToClipboard(new URL(path, window.location.origin).toString());
+    if (outcomes.current !== outcome) return;
+    setToast({ outcome, message: t(ok ? "words.did.copied" : "shared.waiverSend.copyFailed") });
+  };
 
   return (
     <>
@@ -262,9 +240,9 @@ export function WaiverDeliveryActions({
           undo={undoHeldSendAction}
           release={releaseHeldSendAction}
           onOutcome={(outcome) =>
-            setState(waiverSendStateFromOutcome(outcome, sendCopy.unnamedDiver))
+            showOutcome(waiverSendStateFromOutcome(outcome, t("shared.waiverSend.unnamedDiver")))
           }
-          copy={sendCopy.hold}
+          copy={sendHoldCopy(t)}
         >
           <input type="hidden" name="holdKind" value="waiver_send" />
           <input type="hidden" name="surface" value="diver" />
@@ -273,24 +251,24 @@ export function WaiverDeliveryActions({
             <ChannelButton
               channel="email"
               icon="email"
-              label={copy.email}
-              pendingLabel={sendCopy.sending}
+              label={t("divers.stats.sendWaiverViaEmail")}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.email}
-              stateLabel={stateWord(channelStates.email, copy)}
+              stateLabel={stateWord(channelStates.email, t)}
               tapped={tapped}
-              onTap={tap}
+              onTap={setTapped}
             />
           ) : null}
           {hasPhone ? (
             <ChannelButton
               channel="sms"
               icon="text"
-              label={copy.text}
-              pendingLabel={sendCopy.sending}
+              label={t("divers.stats.sendWaiverViaSms")}
+              pendingLabel={t("words.busy.sending")}
               state={channelStates.sms}
-              stateLabel={stateWord(channelStates.sms, copy)}
+              stateLabel={stateWord(channelStates.sms, t)}
               tapped={tapped}
-              onTap={tap}
+              onTap={setTapped}
             />
           ) : null}
           {/* No ring on the link. Taking a URL is not a delivery that can fail,
@@ -300,15 +278,15 @@ export function WaiverDeliveryActions({
           {askGuardian ? (
             <div className="basis-full">
               <input type="hidden" name="guardianPresent" value="yes" />
-              <p role="status">{sendCopy.guardianCheck}</p>
+              <p role="status">{t("shared.waiverSend.guardianCheck")}</p>
               <div className="mt-2">
                 <ChannelButton
                   channel="link"
                   icon="link"
-                  label={sendCopy.guardianConfirm}
-                  pendingLabel={sendCopy.sending}
+                  label={t("shared.waiverSend.guardianConfirm")}
+                  pendingLabel={t("words.busy.sending")}
                   tapped={tapped}
-                  onTap={tap}
+                  onTap={setTapped}
                 />
               </div>
             </div>
@@ -316,16 +294,16 @@ export function WaiverDeliveryActions({
             <ChannelButton
               channel="link"
               icon="link"
-              label={copy.link}
-              pendingLabel={sendCopy.sending}
+              label={t("divers.stats.copyWaiverLink")}
+              pendingLabel={t("words.busy.sending")}
               tapped={tapped}
-              onTap={tap}
+              onTap={setTapped}
             />
           )}
         </SendHold>
         {children}
       </div>
-      {toast ? <Toast key={toast.attempt} message={toast.message} /> : null}
+      {toast ? <Toast key={toast.outcome} message={toast.message} /> : null}
     </>
   );
 }

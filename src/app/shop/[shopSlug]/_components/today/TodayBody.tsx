@@ -1,94 +1,61 @@
 import { after } from "next/server";
 import { Suspense } from "react";
-import { DayHeader } from "@/app/shop/[shopSlug]/_components/day/DayHeader";
 import { ArrivalLookup } from "@/app/shop/[shopSlug]/_components/today/ArrivalLookup";
-import {
-  DaySpine,
-  type EveningReading,
-  type SpineDraft,
-} from "@/app/shop/[shopSlug]/_components/today/DaySpine";
 import { FlySafeFollowUps } from "@/app/shop/[shopSlug]/_components/today/FlySafeFollowUps";
 import { HomeScreenInstallSlot } from "@/app/shop/[shopSlug]/_components/today/HomeScreenInstallSlot";
-import { QuietDay } from "@/app/shop/[shopSlug]/_components/today/QuietDay";
 import { ReleaseStillSample } from "@/app/shop/[shopSlug]/_components/today/ReleaseStillSample";
-import { recapEditorsFor } from "@/app/shop/[shopSlug]/_components/today/recap-editors";
 import { TodayCatchUpSlot } from "@/app/shop/[shopSlug]/_components/today/TodayCatchUp";
 import { TodayFirstBookable } from "@/app/shop/[shopSlug]/_components/today/TodayFirstBookable";
-import { TodayFirstRun } from "@/app/shop/[shopSlug]/_components/today/TodayFirstRun";
-import { TodayHeaderNotes } from "@/app/shop/[shopSlug]/_components/today/TodayHeaderNotes";
 import { TodayNoticeStack } from "@/app/shop/[shopSlug]/_components/today/TodayNoticeStack";
 import { TodayOrientation } from "@/app/shop/[shopSlug]/_components/today/TodayOrientation";
-import { TodayPrintDoor } from "@/app/shop/[shopSlug]/_components/today/TodayPrintDoor";
-import { TodayUpdated } from "@/app/shop/[shopSlug]/_components/today/TodayUpdated";
-import { hasTodayWorkToShow } from "@/app/shop/[shopSlug]/_components/today/today-work-to-show";
-import { YourSessions } from "@/app/shop/[shopSlug]/_components/today/YourSessions";
 import { YourWeek } from "@/app/shop/[shopSlug]/_components/today/YourWeek";
-import type { NoticeTone } from "@/components/ui/tone";
-import type { ConfirmRentalFitOutcome } from "@/db/gear/rental-fit";
 import type { ShopSurface } from "@/features/accounts/session";
-import {
-  assembleDaySpine,
-  canAcceptPayments,
-  daySummaryBlocked,
-  factOfScaleFor,
-  getShopHome,
-  readNeedsYou,
-  spineIsQuiet,
-} from "@/features/day/today";
-import type { NoticeOf } from "@/features/platform/server-action";
-import { orientationRoleFor } from "@/i18n/orientation-labels";
 import { requestLocale } from "@/i18n/request";
-import { sendLimitWords } from "@/i18n/shared-sentences";
-import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { daySpineSummaryText } from "@/i18n/today-labels";
-import { publicAppUrl } from "@/lib/messages/notifications";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { trackEvent } from "@/lib/platform/analytics";
-import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
 import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
-import { type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
-import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
-import { formatMonthDay, formatTime, formatWeekday } from "@/lib/time/format";
-import { utcToWallTime } from "@/lib/time/zoned";
-import type * as shopHomeActions from "../../actions";
 import { AUTH_NOTICES } from "../auth-notices";
 
-// A notice param maps to a message key, never a sentence (ADR 20260730-staff-copy-localization).
-type EveningNotice = { key: StaffMessageKey; values?: Record<string, string>; tone: NoticeTone };
+import { TodayHeader } from "./TodayHeader";
+import { TodayWork } from "./TodayWork";
+import { EVENING_NOTICES } from "./today-notices";
+import { readToday } from "./today-reading";
 
-/** The fit-keep's refusals, in the spelling `noticeUrl` gives them. */
-type FitKeepRefusalCode = NoticeCodeOf<Exclude<ConfirmRentalFitOutcome, "saved">>;
+/** Every word a control on Today says for itself, for the one provider around them. */
+const TODAY_WORDS = [
+  "shopHome.arrivals.label",
+  "shopHome.arrivals.placeholder",
+  "shopHome.install",
+  "closeout.recap",
+  "today.helpRequest",
+  "today.paymentAction",
+  "today.resendConfirmation",
+  "trips.roster.agencyCheckAll",
+  "divers.certifications.agencyCheck",
+  "divers.certifications.checkWithAgency",
+  "divers.certifications.searchAgencyPortal",
+  "divers.certifications.checkWithAgencyMemberSignIn",
+  "divers.shared.agencies",
+  "divers.notices.invalid",
+  "divers.notices.cardUndoFailed",
+  "shared.certificationSummary.nitrox",
+  "shared.readiness.specialties",
+  "shared.undoToast",
+  "shared.waiverSend",
+  "shared.sendHold.undo",
+  "trips.partyWaiverQueue.counter",
+  "shared.limits.sendLimit",
+  "words.busy.undoing",
+  "words.busy.adding",
+  "words.busy.saving",
+  "words.busy.restoring",
+  "words.busy.sending",
+  "words.did.copied",
+] as const;
 
-/** Loose in the keys it accepts, exact in the ones it demands. */
-type ShopHomeAction = (typeof shopHomeActions)[keyof typeof shopHomeActions];
-
-type EveningNoticeMap = Record<string, EveningNotice> &
-  Record<FitKeepRefusalCode | NoticeOf<ShopHomeAction>, EveningNotice>;
-
-/** The evening's own `?notice=` codes (H-20260827-close-out-remain-own). */
-const EVENING_NOTICES: EveningNoticeMap = {
-  "recap-sent": { key: "closeout.notice.recapSent", tone: "success" },
-  "recap-send-attention": { key: "closeout.notice.recapAttention", tone: "warning" },
-  "recap-not-ready": { key: "closeout.notice.recapNotReady", tone: "neutral" },
-  "recap-held": { key: "closeout.notice.recapHeld", tone: "warning" },
-  "recap-send-limit": { ...sendLimitWords("recaps"), tone: "warning" },
-  "recap-locked": { key: "closeout.notice.recapLocked", tone: "neutral" },
-  "recap-photo-removed": { key: "trips.notices.recapPhotoRemoved", tone: "success" },
-  "crew-photo-added": { key: "closeout.notice.crewPhotoAdded", tone: "success" },
-  "crew-photo-removed": { key: "closeout.notice.crewPhotoRemoved", tone: "success" },
-  "crew-photo-limit": { key: "closeout.notice.crewPhotoLimit", tone: "danger" },
-  "crew-photo-unconfigured": { key: "closeout.notice.crewPhotoUnsupported", tone: "danger" },
-  "crew-photo-failed": { key: "closeout.notice.crewPhotoFailed", tone: "danger" },
-  // Where the owner-only departure log lands everyone else.
-  "log-not-authorized": { key: "incidentExport.ownerOnlyNotice", tone: "neutral" },
-  "cover-closed": { key: "staffing.notice.coverClosed", tone: "warning" },
-  invalid: { key: "closeout.notice.invalid", tone: "danger" },
-  // Telling this reader that the person id they reached is not in their own
-  // shop is not a cross-tenant oracle: it confirms membership nowhere else.
-  "unknown-person": { key: "closeout.notice.unknownPerson", tone: "danger" },
-};
-
-// length-ok: over the limit when the rule was set
 export async function TodayBody({
   session,
   db,
@@ -123,192 +90,30 @@ export async function TodayBody({
   const authNoticeKey = noticeFromParam(notice, AUTH_NOTICES);
 
   const now = nowDate();
-  // Real shops only — the demo shop already teaches its own tour via the role switcher banner, and
-  // a dismissal there would be meaningless (every demo visit signs in as a fresh, credential-shared
-  // session).
-  const orientationRole = shop.isDemo ? null : orientationRoleFor(session.user.roles);
-  // **Three waves, one call** (`getShopHome`): the first needs only the shop, the reader and the
-  // clock; the second (the queue, tomorrow's cards, the closing reads and the day's money) needs
-  // its answers; the third is the reads only a first-run shop makes.
-  const {
-    freshDrafts,
-    evidence,
-    arrivalRows,
-    counterOpen,
-    arrivalElsewhereRows,
-    closeout,
-    shopTripCount,
-    stripeAccount,
-    everTakenAnOrder,
-    firstBookingRead,
-    scale,
-    orientationDismissed,
-    season,
-    lens,
-    eveningClose,
-    work,
-    tomorrowDepartures,
-    headCountCloses,
-    sailedBefore,
-    dayMoney,
-    firstRun,
-  } = await getShopHome(db, shop, {
+  const reading = await readToday({
+    session,
+    db,
+    shop,
     shopSlug,
-    personId: session.user.personId,
-    roles: session.user.roles,
-    now,
+    created,
+    seriesCount,
     arrivalQuery,
-    orientationRole,
-    t,
+    now,
     locale,
+    t,
   });
-  const spineDrafts: SpineDraft[] = freshDrafts.map((draft) => ({
-    form: draft.form,
-    // Exhaustive by type rather than a ternary: a fourth draft kind added without a door here used
-    // to resolve, silently, to the diver form — a "resume" link that opened the wrong page with
-    // somebody else's answers in it.
-    href: `/shop/${shopSlug}${FORM_DRAFT_RESUME_SUFFIX[draft.form]}`,
-  }));
-  const { actions, nextDeparture, crewedTripIds, crewedSessions } = work;
-  const spine = assembleDaySpine(work, { departures: tomorrowDepartures, actions: [] });
-  // The day's whole board, in clock order; the strip's marks and the count under the date read it.
-  const dayDepartures = [...closeout.departures].sort(
-    (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
-  );
-  const firstBoatEver = eveningClose.allHome && !sailedBefore;
-  // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01): a
-  // shop that typed a boat at sign-up has a departure on its first morning and everything else
-  // still to do.
-  const showFirstRunChecklist = firstRun !== null;
-  // **The first morning proper**: the checklist and no departure at all, so there is no day to
-  // summarize, no first booking and no fact of scale, and the header says the shop is live.
-  const firstMorning = showFirstRunChecklist && shopTripCount === 0;
-  // The desk group's one presence-derived row (ADR 20260827-first-light, decision 6): the shop has
-  // departures, cannot take money online, and has never taken an order at all.
-  const paymentsRowCandidate = !shop.isDemo && !showFirstRunChecklist;
-  const [paymentsAccount, hasEverTakenAnOrder] = paymentsRowCandidate
-    ? [stripeAccount, everTakenAnOrder]
-    : [null, true];
-  const showPaymentsRow =
-    paymentsRowCandidate && !canAcceptPayments(paymentsAccount) && !hasEverTakenAnOrder;
-  // **The shop's first booking, while it is still the only one** (ADR 20260827-first-light,
-  // decision 6). Skipped in first run (no departures, no bookings) and on a seeded demo board.
-  const firstBooking = firstMorning ? null : firstBookingRead;
-  // **One fact of scale, on the day it is true** (ADR 20260904-reef-all-the-way-down, decision 2,
-  // Budget rule 3).
-  const factOfScale = firstMorning ? null : factOfScaleFor({ seasonStart: season, ...scale });
-  // The first departure ever landing on the board is the moment this shop became bookable — and the
-  // moment the setup ledger above leaves the page.
-  const firstBookableMoment =
-    Boolean(created) && !shop.isDemo && shopTripCount === Math.max(seriesCount, 1);
-  // **One orientation moment at a time.** The shop's first-bookable card and the role orientation
-  // are both "you are new here, look at this", so the orientation waits while the card shows.
-  const showOrientation =
-    orientationRole !== null &&
-    !showFirstRunChecklist &&
-    !(Boolean(created) && firstBookableMoment) &&
-    !orientationDismissed;
-  const shareOrigin = showFirstRunChecklist || firstBookableMoment ? publicAppUrl() : null;
-  const publicScheduleUrl = shareOrigin
-    ? new URL(publicSchedulePath(shopSlug), `${shareOrigin}/`).toString()
-    : publicSchedulePath(shopSlug);
+  const { home, moments, orientationRole, hasWorkToShow } = reading;
+  const { showFirstRunChecklist, firstBookableMoment, showOrientation, publicScheduleUrl } =
+    moments;
   // Blocker frequency, after the response so it never delays the queue: how many
   // divers still can't board today, and how many jobs are urgent right now.
-  const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
-  const urgentJobs = actions.filter((action) => action.urgency === "now").length;
+  const blockedToday = home.work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
+  const urgentJobs = home.work.actions.filter((action) => action.urgency === "now").length;
   after(() => trackEvent({ name: "blockers_surfaced", count: blockedToday, urgent: urgentJobs }));
-  // **One reading of Needs you for every role**: the sentence under the date counts the rows of the
-  // reader's own list about the boat it names, and the spine is handed the same reading for its
-  // count and its all-clear line.
-  const blockedFigures = daySummaryBlocked(evidence, shop.timezone, now, work.blockedAboard);
-  const needsYou = readNeedsYou(spine, {
-    crewedTripIds: lens === "boat" ? crewedTripIds : [],
-    readerPersonId: session.user.personId,
-    drafts: spineDrafts.length,
-    paymentsRow: showPaymentsRow,
-    blocked: blockedFigures.blocked,
-    now,
-  });
-  const daySummaryText = firstMorning
-    ? null
-    : daySpineSummaryText(t, {
-        // The day's boats, not the queue's: a day whose work is all done still has three boats on
-        // it, and the line under the date says what the day *is* before it says what is left of it.
-        boats: dayDepartures.length,
-        ...blockedFigures,
-        jobs: needsYou.dueBeforeNext,
-        nextDepartureTime: needsYou.next
-          ? formatTime(needsYou.next.startsAt, locale, shop.timezone)
-          : null,
-      });
-  // What today made: the second wave's last read, gated there.
-  const dayTakingsReading = dayMoney.takings;
-  // The whole page is empty at once, and collapses to a heading, one sentence
-  // and the one act available — never a spine of empty groups. Every clause of
-  // that rule lives with the spine (`spineIsQuiet`), first-run included: the
-  // setup ledger and the quiet-day collapse are exclusive compositions, and
-  // saying so there rather than in an `&&` here is what keeps a later caller
-  // from composing them by forgetting.
-  const quietDay = spineIsQuiet(
-    spine,
-    showPaymentsRow,
-    eveningClose.stations.length + (eveningClose.carryover ? 1 : 0),
-    showFirstRunChecklist,
-  );
-
-  const recapEditors = await recapEditorsFor({ db, shop, closeout, noted, now, locale, t });
-  const evening: EveningReading = {
-    close: eveningClose,
-    takings: dayTakingsReading,
-    headCountCloses,
-    recapEditors,
-    firstEver: firstBoatEver,
-  };
-  // The page's one idea is the work (ADR 20260720-today-work-queue), so instructional content sizes
-  // itself against whether any exists: a station, a queue row, or — under the instructor lens — a
-  // session block means orientation shrinks to a line rather than pushing that work below the fold.
-  const hasWorkToShow = hasTodayWorkToShow(spine, eveningClose, lens, crewedSessions.length > 0);
 
   return (
     <>
-      <DayHeader
-        summaryHref={!firstMorning && needsYou.count > 0 ? "#needs-you" : undefined}
-        weekday={formatWeekday(now, locale, shop.timezone)}
-        date={formatMonthDay(
-          utcToWallTime(now, shop.timezone).month,
-          utcToWallTime(now, shop.timezone).day,
-          locale,
-        )}
-        summary={
-          firstMorning
-            ? t("shopHome.firstRun.pageTitle")
-            : quietDay
-              ? t("shopHome.spine.quietSentence")
-              : (daySummaryText ?? "")
-        }
-        // The paper day (N-54) holds today’s departures in one printable document. A link, not
-        // `PrintTripBundleButton`'s form: that one records the click and so has to `window.open`,
-        // which a popup blocker can refuse silently; a real link is a navigation no blocker
-        // touches, so there is no refusal to explain.
-        action={
-          spine.stations.length > 0 || eveningClose.stations.length > 0 ? (
-            <TodayPrintDoor shopSlug={shopSlug} t={t} />
-          ) : null
-        }
-      >
-        <TodayHeaderNotes
-          shopSlug={shopSlug}
-          quietDay={quietDay}
-          hasStations={spine.stations.length > 0}
-          boatsToday={dayDepartures.length > 0}
-          nextDeparture={nextDeparture}
-          showFirstRunChecklist={showFirstRunChecklist}
-          locale={locale}
-          timeZone={shop.timezone}
-          t={t}
-        />
-        <TodayUpdated t={t} time={formatTime(now, locale, shop.timezone)} />
-      </DayHeader>
+      <TodayHeader {...{ reading, shop, shopSlug, now, locale, t }} />
 
       <TodayCatchUpSlot shopSlug={shopSlug} locale={locale} />
 
@@ -336,102 +141,54 @@ export async function TodayBody({
         <TodayOrientation
           shopSlug={shopSlug}
           orientationRole={orientationRole}
-          nextDepartureTripId={nextDeparture?.tripId}
+          nextDepartureTripId={home.work.nextDeparture?.tripId}
           hasWorkToShow={hasWorkToShow}
           t={t}
         />
       ) : null}
 
-      {counterOpen ? (
-        <ArrivalLookup
-          query={arrivalQuery}
-          rows={arrivalRows}
-          elsewhere={arrivalElsewhereRows}
-          shopSlug={shopSlug}
-          locale={locale}
-          timeZone={shop.timezone}
-          t={t}
-        />
-      ) : null}
-
-      <FlySafeFollowUps {...{ db, shop, shopSlug, now, t }} />
-      <ReleaseStillSample
-        db={db}
-        shop={shop}
-        roles={session.user.roles}
-        firstRun={showFirstRunChecklist}
-        t={t}
-      />
-      {quietDay ? (
-        <QuietDay
-          shop={shop}
-          nextDeparture={nextDeparture}
-          loadOut={eveningClose.tomorrow}
-          locale={locale}
-          t={t}
-        />
-      ) : (
-        <DaySpine
-          context={{
-            spine,
-            highWind: work.highWind,
-            shopSlug,
-            mailShopName: shop.name,
-            locale,
-            timeZone: shop.timezone,
-            currency: shop.currency,
-            crewedTripIds: lens === "boat" ? crewedTripIds : undefined,
-            readerPersonId: session.user.personId,
-            drafts: spineDrafts,
-            showPaymentsRow,
-            firstBooking,
-            factOfScale,
-            crew: dayMoney.crew,
-            evening,
-            underHeader: !counterOpen,
-            needsYou,
-            now,
-            sessions:
-              lens === "sessions" ? (
-                <YourSessions
-                  locale={locale}
-                  sessions={crewedSessions}
-                  shopSlug={shopSlug}
-                  timeZone={shop.timezone}
-                  now={now}
-                  canAskForCover={shop.crewScheduleEnabled}
-                />
-              ) : null,
-            // **The spine's leading group, on the one morning it exists** (ADR
-            // 20260827-first-light, decision 6).
-            firstRun: firstRun ? (
-              <TodayFirstRun
-                {...{ firstRun, shop, shopSlug, t }}
-                // No APP_HOST (local dev, some tests): the path rather than a crash.
-                scheduleUrl={publicScheduleUrl}
-                roles={session.user.roles}
-              />
-            ) : null,
-          }}
-        />
-      )}
-
-      {shop.crewScheduleEnabled ? (
-        <Suspense fallback={null}>
-          <YourWeek
-            listedTripIds={lens === "sessions" ? crewedSessions.map((row) => row.tripId) : []}
-            db={db}
-            shopId={shop.id}
+      <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={TODAY_WORDS}>
+        {home.counterOpen ? (
+          <ArrivalLookup
+            query={arrivalQuery}
+            rows={home.arrivalRows}
+            elsewhere={home.arrivalElsewhereRows}
             shopSlug={shopSlug}
-            personId={session.user.personId}
-            timeZone={shop.timezone}
             locale={locale}
-            now={now}
-            diversPerDivemaster={shop.diversPerDivemaster}
+            timeZone={shop.timezone}
+            t={t}
           />
-        </Suspense>
-      ) : null}
-      <HomeScreenInstallSlot roles={session.user.roles} t={t} />
+        ) : null}
+
+        <FlySafeFollowUps {...{ db, shop, shopSlug, now, t }} />
+        <ReleaseStillSample
+          db={db}
+          shop={shop}
+          roles={session.user.roles}
+          firstRun={showFirstRunChecklist}
+          t={t}
+        />
+        <TodayWork {...{ reading, session, db, shop, noted, shopSlug, now, locale, t }} />
+
+        {shop.crewScheduleEnabled ? (
+          <Suspense fallback={null}>
+            <YourWeek
+              listedTripIds={
+                home.lens === "sessions" ? home.work.crewedSessions.map((row) => row.tripId) : []
+              }
+              db={db}
+              shopId={shop.id}
+              shopSlug={shopSlug}
+              personId={session.user.personId}
+              timeZone={shop.timezone}
+              locale={locale}
+              now={now}
+              diversPerDivemaster={shop.diversPerDivemaster}
+            />
+          </Suspense>
+        ) : null}
+        <HomeScreenInstallSlot roles={session.user.roles} />
+      </StaffIntlProvider>
     </>
   );
 }

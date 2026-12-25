@@ -1,18 +1,8 @@
 import { redactBreadcrumb, redactEvent, SENTRY_DATA_COLLECTION } from "@/app/observability";
+import { runWhenIdle } from "@/components/run-when-idle";
 import { deferSentry } from "@/features/platform/sentry-browser";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
-
-/** Start the SDK on idle, or immediately when the root error boundary needs it. */
-function whenIdle(run: () => void) {
-  if (typeof window.requestIdleCallback === "function") {
-    // effect-ok: over the limit when the rule was set
-    window.requestIdleCallback(run, { timeout: 4000 });
-  } else {
-    // effect-ok: over the limit when the rule was set
-    setTimeout(run, 1);
-  }
-}
 
 export const browserSentry =
   SENTRY_DSN && typeof window !== "undefined"
@@ -31,6 +21,6 @@ export const browserSentry =
             beforeBreadcrumb: redactBreadcrumb,
           }),
         target: window,
-        whenIdle,
+        whenIdle: runWhenIdle,
       })
     : undefined;

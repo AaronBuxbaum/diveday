@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { useClaimLostFocus } from "@/components/use-claim-lost-focus";
 import { embedCalendarPath } from "@/lib/public-site/embed-routes";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
@@ -19,13 +20,7 @@ export function WaitlistConfirmation({
 }) {
   const t = useTranslations();
   const heading = useRef<HTMLHeadingElement>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    // The submitted form (and its focused button) has gone.
-    if (document.activeElement === document.body) {
-      heading.current?.focus({ preventScroll: true });
-    }
-  }, []);
+  useClaimLostFocus(heading, { preventScroll: true });
   return (
     // A wait-list join isn't the earned win the rationed accent is for (design/principles.md #3) —
     // a seat isn't held yet, so this sits on the same sunken material as the full-boat state it

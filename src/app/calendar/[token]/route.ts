@@ -3,6 +3,7 @@ import {
   FEED_FUTURE_DAYS,
   FEED_PAST_DAYS,
   feedDocument,
+  feedLabels,
   listFeedTrips,
   tokenFromFeedSegment,
   touchCalendarFeed,
@@ -45,17 +46,7 @@ export const GET = tokenRoute({
       origin,
       shopSlug: feed.shopSlug,
       now,
-      labels: {
-        calendarName: t(
-          feed.scope === "shop_trips" ? "feed.shopTripsName" : "feed.assignmentsName",
-          {
-            shop: feed.shopSlug,
-          },
-        ),
-        crew: t("feed.crew"),
-        course: t("feed.course"),
-        day: (dayNumber) => t("feed.day", { number: dayNumber }),
-      },
+      labels: feedLabels(t, { shop: feed.shopSlug, scope: feed.scope }),
     });
 
     await touchCalendarFeed(db, { feedId: feed.feedId, now });

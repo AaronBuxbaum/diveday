@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useState } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
@@ -10,6 +11,16 @@ import {
   type PostcardImage,
   type PostcardPalette,
 } from "@/lib/after-the-dive/postcard-image";
+
+/** How long a line the card can carry before it stops being one line. */
+const MAX_POSTCARD_LINE_LENGTH = 140;
+
+/**
+ * Two device pixels per CSS pixel: the card is read at phone width and shared into feeds that
+ * upscale, and 1x text on a 4:5 frame reads soft. The layout in `drawPostcard` is in CSS pixels
+ * throughout, so this is the only place the scale exists.
+ */
+const EXPORT_SCALE = 2;
 
 /**
  * **The line a diver writes for themselves, and the picture it goes on** —
@@ -74,38 +85,10 @@ import {
  *   an `AbortError`, and treating that as a failure would show the "didn't
  *   save" alert to somebody who simply changed their mind. It is caught by
  *   name and returns the button to rest.
- *
- * Holds no copy: every string is a `copy` prop, like `PrintRecordButton`.
  */
-export type SavePostcardCopy = {
-  // copy-type-ok: there when the rule was set
-  lineLabel: string;
-  // copy-type-ok: there when the rule was set
-  lineHint: string;
-  // copy-type-ok: there when the rule was set
-  linePlaceholder: string;
-  // copy-type-ok: there when the rule was set
-  save: string;
-  // copy-type-ok: there when the rule was set
-  saving: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-};
-
-/** How long a line the card can carry before it stops being one line. */
-const MAX_POSTCARD_LINE_LENGTH = 140;
-
-/**
- * Two device pixels per CSS pixel: the card is read at phone width and shared into feeds that
- * upscale, and 1x text on a 4:5 frame reads soft. The layout in `drawPostcard` is in CSS pixels
- * throughout, so this is the only place the scale exists.
- */
-const EXPORT_SCALE = 2;
-
 export function SavePostcard({
   postcard,
   fileName,
-  copy,
   recordedBy,
   children,
 }: {
@@ -113,7 +96,6 @@ export function SavePostcard({
   postcard: PostcardImage;
   /** The saved file's name, already free of anything identifying a token. */
   fileName: string;
-  copy: SavePostcardCopy;
   /**
    * "Recorded by {shop}" — the record's own footer line, passed in rather than spelled here,
    * because this component owns the block those two rows are *both* in.
@@ -122,6 +104,8 @@ export function SavePostcard({
   /** What sits beside Save in the footer's action group — `PrintRecordButton`. */
   children: ReactNode;
 }) {
+  const t = useTranslations("recap.saveImage");
+  const words = useTranslations("words");
   const lineId = useId();
   const hintId = useId();
   const [line, setLine] = useState("");
@@ -148,7 +132,7 @@ export function SavePostcard({
           the day. */}
       <div className="mt-5 border-t border-dashed border-border pt-4">
         <label htmlFor={lineId} className="text-xs font-medium text-muted">
-          {copy.lineLabel}
+          {t("lineLabel")}
         </label>
         <textarea
           id={lineId}
@@ -158,18 +142,18 @@ export function SavePostcard({
           maxLength={MAX_POSTCARD_LINE_LENGTH}
           value={line}
           onChange={(event) => setLine(event.target.value)}
-          placeholder={copy.linePlaceholder}
+          placeholder={t("linePlaceholder")}
           aria-describedby={hintId}
           className={`${textareaClassFor(2)} mt-1.5`}
         />
         <p id={hintId} className="mt-1.5 text-xs text-muted">
-          {copy.lineHint}
+          {t("lineHint")}
         </p>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         {recordedBy}
         <span className="flex flex-wrap items-center gap-2">
-          {state === "failed" ? <ErrorToast message={copy.failed} /> : null}
+          {state === "failed" ? <ErrorToast message={t("failed")} /> : null}
           <button
             type="button"
             onClick={save}
@@ -177,7 +161,7 @@ export function SavePostcard({
             aria-busy={state === "saving"}
             className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
           >
-            {state === "saving" ? copy.saving : copy.save}
+            {state === "saving" ? words("busy.saving") : t("save")}
           </button>
           {children}
         </span>

@@ -3,7 +3,10 @@ import type { TableFactsOf } from "./table-facts";
 
 export const safetyDrillsFacts = {
   safetyDrills: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "The drill log is what an insurer renewal reads: when the shop last drilled oxygen, a missing diver, a person overboard or a fire. A window would erase the history a renewal asks for.",
+    },
     export: "file",
     people: {
       recordedByPersonId: { kind: "actor", merge: "leave", why: "who logged the drill" },
@@ -11,7 +14,10 @@ export const safetyDrillsFacts = {
     },
   },
   safetyDrillParticipants: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Who took part in each drill, read with the drill log at an insurer renewal. A window would erase the history a renewal asks for.",
+    },
     export: "file",
     people: {
       personId: {

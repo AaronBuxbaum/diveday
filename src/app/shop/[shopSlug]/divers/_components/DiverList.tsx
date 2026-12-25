@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -14,6 +13,7 @@ import { SearchField } from "@/components/ui/search-field";
 import type { DiverFilter, DiverSort } from "@/features/people/divers";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { groupByLetter } from "@/lib/people/roster-rows";
+import { useRosterSearch } from "./use-roster-search";
 
 /**
  * One exceptional thing about a diver, as a pill. `danger` is a blocker — this diver cannot board
@@ -68,7 +68,6 @@ export type RosterRow = {
  * thousands of records without shipping them all to the browser. Pages are
  * `?page=` links, so back/forward and sharing keep working.
  */
-// length-ok: over the limit when the rule was set
 export function DiverList({
   rows,
   total,
@@ -119,47 +118,21 @@ export function DiverList({
     { label: t("divers.list.viewLapsedRegulars"), filter: "lapsed_regulars" },
     ...(canRestore ? [{ label: t("divers.list.viewRemoved"), filter: "removed" as const }] : []),
   ];
-  const router = useRouter();
-  const pathname = usePathname();
-  const [typed, setTyped] = useState(query);
-  // **The roster opens ready to be typed into**, focused through a ref (biome's
-  // `noAutofocus`). **`preventScroll`, because this runs at hydration**: a plain
-  // `focus()` threw a staffer already scrolled to the pager back to the top, and
-  // the tap aimed at "Next" landed on whatever slid under it (`divers.spec.ts`).
-  const searchRef = useRef<HTMLInputElement>(null);
+  const { typed, search, searchNow, cancelPending, hrefFor, open } = useRosterSearch(
+    query,
+    filter,
+    sort,
+  );
   const quickAddFormRef = useRef<HTMLFormElement>(null);
-  const rosterRef = useRef<HTMLDivElement>(null);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Keep the input in sync when navigation (back/forward, a view chip) changes the query underneath
-  // us — but never while the user is mid-debounce: the render that lands here can be the *previous*
-  // search's, and syncing to it would resurrect text the user just cleared.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (debounce.current) return;
-    setTyped(query);
-  }, [query]);
-  // An open add panel (`?add=1`) owns the focus instead (`AddPanelFocus`).
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (document.querySelector("[data-add-panel-heading]")) return;
-    searchRef.current?.focus({ preventScroll: true });
-  }, []);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => () => clearTimeout(debounce.current ?? undefined), []);
   /**
    * One capture-phase listener over the whole roster body — the rows *and* the
    * pager — rather than an `onClick` threaded through `LedgerRow`: the
    * primitive's door is a stretched `<Link>` with no handler slot, and a click
-   * anywhere in here means the staffer is leaving. That is exactly when a
-   * keystroke still sitting in the debounce must not land 250ms later and
-   * replace the page they just turned to, or the record they just opened, with
-   * the list they just left (see `cancelPendingSearch`).
+   * anywhere in here means the staffer is leaving.
    *
    * **The pager has no other door.** `Pager` is a Server Component that arrives
    * as an element through the `pager` prop, so unlike `FilterChips` it cannot
-   * take an `onNavigate`, and `hrefFor` carries no `page` — so a pending search
-   * replacing the URL puts the staffer back on page one. Every other way out of
-   * this surface already cancels; the pager was the one that did not.
+   * take an `onNavigate`.
    *
    * **Scoped to the roster body and deliberately not to the `<section>`**,
    * which also holds the search box: clicking back into your own search field
@@ -170,53 +143,14 @@ export function DiverList({
    * static-element-interaction the linter is right to ask about, and the honest
    * answer is that this is not an interaction at all — it is a timer being
    * dropped as the page unloads under the reader.
-   *
-   * The wrapper renders unconditionally, so this `[]`-deps effect can never
-   * mount against a null ref — which it did whenever the roster first rendered
-   * empty, leaving the ledger uncovered once rows arrived.
    */
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const roster = rosterRef.current;
-    if (!roster) return;
-    const drop = () => {
-      if (debounce.current) clearTimeout(debounce.current);
-      debounce.current = null;
-    };
-    roster.addEventListener("click", drop, true);
-    return () => roster.removeEventListener("click", drop, true);
-  }, []);
-
-  // One place builds every roster URL, so search, a view chip, and the pager all
-  // carry both the text query and the active filter (never dropping one).
-  const hrefFor = useCallback(
-    (nextQuery: string, nextFilter: DiverFilter) => {
-      const params = new URLSearchParams();
-      if (nextQuery.trim()) params.set("q", nextQuery.trim());
-      if (nextFilter !== "all") params.set("filter", nextFilter);
-      if (sort !== "name") params.set("sort", sort);
-      return params.size ? `${pathname}?${params}` : pathname;
+  const watchForLeaving = useCallback(
+    (roster: HTMLDivElement) => {
+      roster.addEventListener("click", cancelPending, true);
+      return () => roster.removeEventListener("click", cancelPending, true);
     },
-    [pathname, sort],
+    [cancelPending],
   );
-
-  /** Drop any keystroke that has not reached the URL yet. */
-  const cancelPendingSearch = () => {
-    if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = null;
-  };
-
-  const search = (value: string) => {
-    setTyped(value);
-    cancelPendingSearch();
-    // effect-ok: over the limit when the rule was set
-    debounce.current = setTimeout(() => {
-      // Cleared before the replace so the navigation this triggers is free to
-      // sync the input again — the timer is no longer "pending" once it fires.
-      debounce.current = null;
-      router.replace(hrefFor(value, filter), { scroll: false });
-    }, 250);
-  };
 
   /** Enter is the fast path past whatever the debounce hasn't caught up to yet. */
   const submitSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -225,13 +159,12 @@ export function DiverList({
     const value = typed.trim();
     if (!value) return;
     if (typed !== query) {
-      cancelPendingSearch();
-      router.replace(hrefFor(typed, filter), { scroll: false });
+      searchNow();
       return;
     }
     const only = total === 1 ? rows[0] : undefined;
     if (only) {
-      router.push(only.href);
+      open(only.href);
       return;
     }
     quickAddFormRef.current?.requestSubmit();
@@ -244,66 +177,25 @@ export function DiverList({
 
   return (
     <section className="mt-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto">
-          <SearchField
-            ref={searchRef}
-            id="diver-search"
-            label={t("divers.list.searchDiversLabel")}
-            value={typed}
-            onChange={(event) => search(event.target.value)}
-            onKeyDown={submitSearch}
-            placeholder={t("divers.list.searchPlaceholder")}
-            className="min-w-0 grow basis-48 sm:w-80 sm:flex-none"
-          />
-          {quickAddAction ? (
-            typed.trim() ? (
-              <form ref={quickAddFormRef} action={quickAddAction} onSubmit={cancelPendingSearch}>
-                <input type="hidden" name="query" value={typed.trim()} />
-                <SubmitButton
-                  pendingLabel={t("divers.list.addDiverAction")}
-                  className={buttonClass({
-                    variant: "primary",
-                    className: "whitespace-nowrap",
-                  })}
-                >
-                  {t("divers.list.addDiverAction")}
-                </SubmitButton>
-              </form>
-            ) : (
-              <Link
-                href={`/shop/${shopSlug}/divers?add=1`}
-                scroll={false}
-                // Nothing is pending — the box is empty — but a timer from the text the staffer
-                // just cleared could still be, and landing after this tap would put that search
-                // back in the URL behind them (same reasoning as the view chips above).
-                onClick={cancelPendingSearch}
-                className={buttonClass({
-                  variant: "primary",
-                  className: "whitespace-nowrap",
-                })}
-              >
-                {t("divers.list.addDiverAction")}
-              </Link>
-            )
-          ) : null}
-        </div>
-        <p className="text-sm text-muted tabular-nums">
-          {filter === "removed"
+      <RosterToolbar
+        {...{ typed, search, submitSearch, cancelPending, quickAddAction, quickAddFormRef }}
+        addHref={`/shop/${shopSlug}/divers?add=1`}
+        countLine={
+          filter === "removed"
             ? t("divers.list.removedNote")
             : query
               ? t("divers.page.matchingCount", { count: total })
-              : t("divers.list.pagination.total", { count: total })}
-        </p>
-      </div>
+              : t("divers.list.pagination.total", { count: total })
+        }
+      />
       {showViews ? (
         <FilterChips
           label={t("divers.list.viewsAriaLabel")}
           className="mt-3"
           // Dropped before the URL changes: a keystroke that has not reached the URL yet was
           // scheduled against the view being left, and letting it land would replace the URL with
-          // that stale view (see `cancelPendingSearch`).
-          onNavigate={cancelPendingSearch}
+          // that stale view (see `useRosterSearch`).
+          onNavigate={cancelPending}
           chips={VIEWS.map((view) => ({
             key: view.filter,
             // `typed`, not `query`: the chip carries what is in the box right now, not the last
@@ -315,12 +207,12 @@ export function DiverList({
           }))}
         />
       ) : null}
-      <div ref={rosterRef}>
+      <div ref={watchForLeaving}>
         {orderLine}
         {rows.length === 0 ? (
           <RosterEmpty
             showAllHref={narrowed ? hrefFor("", "all") : null}
-            onShowAll={cancelPendingSearch}
+            onShowAll={cancelPending}
             importHref={importHref}
           />
         ) : (
@@ -329,6 +221,87 @@ export function DiverList({
         {pager}
       </div>
     </section>
+  );
+}
+
+/**
+ * **The roster opens ready to be typed into**, focused through a ref (biome's `noAutofocus`).
+ * **`preventScroll`, because this runs at hydration**: a plain `focus()` threw a staffer already
+ * scrolled to the pager back to the top, and the tap aimed at "Next" landed on whatever slid under
+ * it (`divers.spec.ts`). An open add panel (`?add=1`) owns the focus instead (`AddPanelFocus`).
+ */
+function focusUnlessAddPanelOpen(input: HTMLInputElement | null) {
+  if (document.querySelector("[data-add-panel-heading]")) return;
+  input?.focus({ preventScroll: true });
+}
+
+function RosterToolbar({
+  typed,
+  search,
+  submitSearch,
+  cancelPending,
+  quickAddAction,
+  quickAddFormRef,
+  addHref,
+  countLine,
+}: {
+  typed: string;
+  search: (value: string) => void;
+  submitSearch: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  cancelPending: () => void;
+  quickAddAction: ((formData: FormData) => void) | null | undefined;
+  quickAddFormRef: React.RefObject<HTMLFormElement | null>;
+  addHref: string;
+  countLine: string;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto">
+        <SearchField
+          ref={focusUnlessAddPanelOpen}
+          id="diver-search"
+          label={t("divers.list.searchDiversLabel")}
+          value={typed}
+          onChange={(event) => search(event.target.value)}
+          onKeyDown={submitSearch}
+          placeholder={t("divers.list.searchPlaceholder")}
+          className="min-w-0 grow basis-48 sm:w-80 sm:flex-none"
+        />
+        {quickAddAction ? (
+          typed.trim() ? (
+            <form ref={quickAddFormRef} action={quickAddAction} onSubmit={cancelPending}>
+              <input type="hidden" name="query" value={typed.trim()} />
+              <SubmitButton
+                pendingLabel={t("divers.list.addDiverAction")}
+                className={buttonClass({
+                  variant: "primary",
+                  className: "whitespace-nowrap",
+                })}
+              >
+                {t("divers.list.addDiverAction")}
+              </SubmitButton>
+            </form>
+          ) : (
+            <Link
+              href={addHref}
+              scroll={false}
+              // Nothing is pending — the box is empty — but a timer from the text the staffer
+              // just cleared could still be, and landing after this tap would put that search
+              // back in the URL behind them (same reasoning as the view chips above).
+              onClick={cancelPending}
+              className={buttonClass({
+                variant: "primary",
+                className: "whitespace-nowrap",
+              })}
+            >
+              {t("divers.list.addDiverAction")}
+            </Link>
+          )
+        ) : null}
+      </div>
+      <p className="text-sm text-muted tabular-nums">{countLine}</p>
+    </div>
   );
 }
 

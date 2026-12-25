@@ -231,10 +231,30 @@ export function renderRoster(options: RosterFixtureOptions) {
       timeZone="America/New_York"
       namespaces={[
         "trips.roster",
+        "shared.waiverSend",
+        "shared.sendHold.undo",
+        "words.busy.sending",
+        "words.did.copied",
+        "trips.partyWaiverQueue.counter",
         "words.dismiss",
         "shared.forgiving",
-        "divers.certifications.agencyCheck.noAccess",
-        "divers.certifications.agencyCheck.extensionReloaded",
+        "divers.certifications.agencyCheck",
+        "divers.certifications.checkWithAgency",
+        "divers.certifications.searchAgencyPortal",
+        "divers.certifications.checkWithAgencyMemberSignIn",
+        "divers.shared.agencies",
+        "divers.notices.invalid",
+        "divers.notices.cardUndoFailed",
+        "shared.certificationSummary.nitrox",
+        "shared.readiness.specialties",
+        "shared.undoToast",
+        "shared.limits.sendLimit",
+        "words.busy.undoing",
+        "words.busy.adding",
+        "words.busy.saving",
+        "words.busy.restoring",
+        "today.helpRequest",
+        "today.paymentAction",
       ]}
     >
       <RosterSection {...rosterProps(options)} />

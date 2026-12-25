@@ -6,6 +6,7 @@ import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookingPayments, bookings, orders } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { releasePackageCoverageForBooking, settlePackageCoverage } from "./packages";
 
 const fileCtx = fileScopedShopContext();
@@ -89,5 +90,22 @@ describe("a seat covered by package dives", () => {
 
     await releasePackageCoverageForBooking(db, shop.id, booking.id);
     expect(await payment()).toMatchObject({ status: "unpaid", amountCents: null, provider: null });
+  });
+
+  it("leaves the money a diver paid beside a part-covering package where it is", async () => {
+    const { db, shop, booking, settle, payment } = await seatWithPackageDives(1);
+    expect(await settle()).toHaveLength(1);
+    expect(await payment()).toBeFalsy();
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      status: "paid",
+      amountCents: 6_000,
+      currency: "usd",
+    });
+    const paid = await payment();
+
+    expect(await releasePackageCoverageForBooking(db, shop.id, booking.id)).toHaveLength(1);
+    expect(await payment()).toEqual(paid);
   });
 });

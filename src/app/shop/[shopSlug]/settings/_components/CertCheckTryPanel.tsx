@@ -1,5 +1,5 @@
-import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components/shared";
 import { agencyVerificationPage } from "@/features/certifications/agency-verification";
+import { AGENCY_KEYS } from "@/i18n/agency-labels";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { AGENCY_CHECKS } from "@/lib/certifications/agency-check";

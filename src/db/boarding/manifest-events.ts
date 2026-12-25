@@ -337,3 +337,22 @@ export async function publishManifestEventsForPerson(
   }
   for (const tripId of departures) await publishManifestEvent(db, shopId, tripId);
 }
+
+export function keepStreamAlive({
+  beat,
+  beatEveryMs,
+  retire,
+  retireAfterMs,
+}: {
+  beat: () => void;
+  beatEveryMs: number;
+  retire: () => void;
+  retireAfterMs: number;
+}): () => void {
+  const heartbeat = setInterval(beat, beatEveryMs);
+  const retirement = setTimeout(retire, retireAfterMs);
+  return () => {
+    clearInterval(heartbeat);
+    clearTimeout(retirement);
+  };
+}

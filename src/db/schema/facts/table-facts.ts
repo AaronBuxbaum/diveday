@@ -1,6 +1,6 @@
 import type { PgTable } from "drizzle-orm/pg-core";
 
-type RetentionFate = "window" | "unbounded" | { outside: string };
+type RetentionFate = "window" | { unbounded: string } | { outside: string };
 type ExportFate = "file" | { foldedInto: string } | { excluded: string };
 
 type Moved = { merge: "move"; singleton?: true };

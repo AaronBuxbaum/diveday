@@ -24,27 +24,13 @@ export function TodayOrientation({
   // One href rule and one dismissal for both forms — only the words
   // and the chrome differ between the card and the line.
   const tourHref = orientationTourHref(shopSlug, orientationRole, nextDepartureTripId);
-  const tourText = orientationTourText(t, orientationRole);
-  return hasWorkToShow ? (
-    <RoleOrientationLine
+  const Orientation = hasWorkToShow ? RoleOrientationLine : RoleOrientationCard;
+  return (
+    <Orientation
       tourHref={tourHref}
       dismissAction={dismissOrientationAction}
-      copy={{
-        heading: t("shopHome.orientation.lineHeading"),
-        dismiss: t("shopHome.orientation.dismiss"),
-        tryThis: tourText.tryThis,
-      }}
-    />
-  ) : (
-    <RoleOrientationCard
-      tourHref={tourHref}
-      dismissAction={dismissOrientationAction}
-      copy={{
-        heading: t("shopHome.orientation.heading"),
-        tryLabel: t("shopHome.orientation.tryLabel"),
-        dismiss: t("shopHome.orientation.dismiss"),
-        ...tourText,
-      }}
+      tour={orientationTourText(t, orientationRole)}
+      t={t}
     />
   );
 }

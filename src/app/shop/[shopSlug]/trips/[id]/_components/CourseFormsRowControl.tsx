@@ -1,4 +1,3 @@
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
@@ -60,7 +59,6 @@ export function CourseFormsRowControl({
           pendingLabel={t("words.busy.sending")}
           className={buttonClass({ variant: "secondary", size: "sm" })}
           wrapperClassName=""
-          copy={waiverSendCopy(t)}
         />
       ) : null}
       {recordAction ? (

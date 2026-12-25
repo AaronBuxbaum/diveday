@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRouteChange } from "@/components/use-route-change";
 
 /** The staff main region the shell renders `{children}` into (`../layout.tsx`). */
 export const SHOP_MAIN_ID = "shop-main-content";
@@ -51,14 +50,7 @@ function focusHeading(h1: HTMLElement): void {
  * keyboard user's next Tab by restarting from the top of the document.
  */
 export function RouteFocus() {
-  const pathname = usePathname();
-  const previous = useRef<string | null>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const from = previous.current;
-    previous.current = pathname;
-    if (from === null || from === pathname) return;
+  useRouteChange(() => {
     const main = document.getElementById(SHOP_MAIN_ID);
     if (!main || pageOwnsFocus(main)) return;
 
@@ -80,7 +72,7 @@ export function RouteFocus() {
     });
     observer.observe(main, { childList: true, subtree: true, attributes: true });
     return () => observer.disconnect();
-  }, [pathname]);
+  });
 
   return null;
 }

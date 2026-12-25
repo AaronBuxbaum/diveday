@@ -67,8 +67,114 @@ export type TripPageRequest = {
   now: Date;
 };
 
+type PublicTrip = Awaited<ReturnType<typeof publicTripRecord>>;
+type ConfirmedBooking = Awaited<ReturnType<typeof getBookingForTrip>> | null;
+
+// The embed's short confirmation renders only from a verified `confirm`
+// capability — never from a raw booking id in the URL (design principle 6:
+// trustworthy by inspection; CR-003). A guessed/leaked booking UUID alone is
+// not a credential; only a token this server itself issued verifies here.
+//
+// `isEmbed` first, and it is the *whole* gate: outside the frame a booking
+// lands on `/ready` and no `confirm` token is ever minted (ADR
+// 20260820-one-page-after-booking), so an unframed `?booking=` can only be a
+// stale link or a guess. Refusing to look at it at all is the narrower
+// answer than verifying a token nothing issues any more.
+function confirmedForEmbed(
+  db: AppDb,
+  shopId: string,
+  { tripId, isEmbed, bookingToken }: Pick<TripPageRequest, "tripId" | "isEmbed" | "bookingToken">,
+): Promise<ConfirmedBooking> {
+  return isEmbed && bookingToken
+    ? verifyBookingCapability(db, { token: bookingToken, purpose: "confirm" }).then((capability) =>
+        capability
+          ? getBookingForTrip(db, { shopId: shopId, tripId, bookingId: capability.bookingId })
+          : null,
+      )
+    : Promise.resolve(null);
+}
+
+// The browser's own readiness link for that booking, **read, never minted**: the booking action
+// issued it before landing here, and an anonymous GET writes nothing.
+async function readinessLinkOf(db: AppDb, shopId: string, booked: ConfirmedBooking) {
+  if (!booked) return null;
+  const token = await liveBookingLink(db, {
+    shopId,
+    bookingId: booked.booking.id,
+    purpose: "readiness",
+    delivered: false,
+  });
+  return token ? readinessLinkPath(token) : null;
+}
+
+// Two queries for the whole day's briefings, not two per dive — and what the crew has actually
+// logged at those sites this month, batched over the whole day for the same reason: this is a
+// public page, and a query per site per departure is how one becomes slow.
+async function briefingFor(
+  db: AppDb,
+  shop: Shop,
+  dives: Awaited<ReturnType<typeof listTripDives>>,
+  isEmbed: boolean,
+) {
+  const siteIds = dives
+    .map(({ diveSite }) => diveSite?.id)
+    .filter((id): id is string => Boolean(id));
+  const [extras, seen, siteReviews] = await Promise.all([
+    listDiveSiteBriefingExtras(db, shop.id, siteIds),
+    // Sightings switched off on Features: no "seen here" beat.
+    shop.sightingsEnabled ? siteSightings(db, shop.id, siteIds) : new Map(),
+    // What earlier divers said about these sites, under the plan.
+    isEmbed || !shop.reviewsEnabled ? [] : listSiteReviews(db, shop.id, siteIds),
+  ]);
+  return { extras, seen, siteReviews };
+}
+
+// Pay-at-booking: the one rule `bookSpot` asks too (`payAtBookingFor`).
+async function paymentFor(db: AppDb, shop: Shop, found: PublicTrip) {
+  const { stripeAccount, payAtBooking } = await payAtBookingFor(db, { shop, trip: found });
+  return {
+    stripeAccount,
+    payAtBooking,
+    offerCodeField:
+      payAtBooking && found
+        ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
+        : false,
+  };
+}
+
+// One read of the shop's own board, feeding both lists of other boats below, and only when one
+// could show.
+async function otherBoats(
+  db: AppDb,
+  shopId: string,
+  found: PublicTrip,
+  { now, settled }: { now: Date; settled: boolean },
+): Promise<{ departures: BoardDeparture[]; ceiling: SiteCertRequirement | null }> {
+  if (!found || hasSailed(found.startsAt, now) || found.conditionsHold || settled) {
+    return { departures: [], ceiling: null };
+  }
+  const departures = (
+    await pagedUpcomingTripsWithCounts(db, shopId, {
+      now,
+      limit: 50,
+      hasSpace: true,
+      publicOnly: true,
+    })
+  ).trips.map(seatsOnSale);
+  const asks = await tripRequirementSummaries(db, shopId, [
+    found.id,
+    ...departures.map((departure) => departure.id),
+  ]);
+  return {
+    departures: departures.map((departure) => ({
+      ...departure,
+      requirement: asks.get(departure.id) ?? null,
+    })),
+    ceiling: asks.get(found.id) ?? null,
+  };
+}
+
 /** **Everything the public trip page reads after the shop**, sent as one wave. */
-// length-ok: over the limit when the rule was set
 export async function readTripPage(
   db: AppDb,
   shop: Shop,
@@ -93,37 +199,8 @@ export async function readTripPage(
     .then((row) => row && seatsOnSale(row))
     .then((row) => row && withTranslatedFields(db, { ...described, row }));
   const tripDivesRead = listTripDives(db, shop.id, tripId);
-  // The embed's short confirmation renders only from a verified `confirm`
-  // capability — never from a raw booking id in the URL (design principle 6:
-  // trustworthy by inspection; CR-003). A guessed/leaked booking UUID alone is
-  // not a credential; only a token this server itself issued verifies here.
-  //
-  // `isEmbed` first, and it is the *whole* gate: outside the frame a booking
-  // lands on `/ready` and no `confirm` token is ever minted (ADR
-  // 20260820-one-page-after-booking), so an unframed `?booking=` can only be a
-  // stale link or a guess. Refusing to look at it at all is the narrower
-  // answer than verifying a token nothing issues any more.
-  const confirmedRead =
-    isEmbed && bookingToken
-      ? verifyBookingCapability(db, { token: bookingToken, purpose: "confirm" }).then(
-          (capability) =>
-            capability
-              ? getBookingForTrip(db, { shopId: shop.id, tripId, bookingId: capability.bookingId })
-              : null,
-        )
-      : Promise.resolve(null);
-  // The browser's own readiness link for that booking, **read, never minted**: the booking action
-  // issued it before landing here, and an anonymous GET writes nothing.
-  const readinessLinkRead = confirmedRead.then(async (booked) => {
-    if (!booked) return null;
-    const token = await liveBookingLink(db, {
-      shopId: shop.id,
-      bookingId: booked.booking.id,
-      purpose: "readiness",
-      delivered: false,
-    });
-    return token ? readinessLinkPath(token) : null;
-  });
+  const confirmedRead = confirmedForEmbed(db, shop.id, { tripId, isEmbed, bookingToken });
+  const readinessLinkRead = confirmedRead.then((booked) => readinessLinkOf(db, shop.id, booked));
   const waitlistRead = interestId
     ? getDepartureInterestForTrip(db, { shopId: shop.id, tripId, interestId })
     : Promise.resolve(null);
@@ -164,38 +241,12 @@ export async function readTripPage(
     handoffToken && !isEmbed ? readKnownDiver(db, { shopId: shop.id, token: handoffToken }) : null,
     confirmedRead,
     waitlistRead,
-    // Two queries for the whole day's briefings, not two per dive — and what the crew has actually
-    // logged at those sites this month, batched over the whole day for the same reason: this is a
-    // public page, and a query per site per departure is how one becomes slow.
-    tripDivesRead.then(async (dives) => {
-      const siteIds = dives
-        .map(({ diveSite }) => diveSite?.id)
-        .filter((id): id is string => Boolean(id));
-      const [extras, seen, siteReviews] = await Promise.all([
-        listDiveSiteBriefingExtras(db, shop.id, siteIds),
-        // Sightings switched off on Features: no "seen here" beat.
-        shop.sightingsEnabled ? siteSightings(db, shop.id, siteIds) : new Map(),
-        // What earlier divers said about these sites, under the plan.
-        isEmbed || !shop.reviewsEnabled ? [] : listSiteReviews(db, shop.id, siteIds),
-      ]);
-      return { extras, seen, siteReviews };
-    }),
+    tripDivesRead.then((dives) => briefingFor(db, shop, dives, isEmbed)),
     // **What this trip asks of anybody**, read for every visitor rather than only for a diver who
     // already holds a seat (DOM-M6; see the note where it is combined below).
     getTripRequirements(db, shop.id, tripId),
     getTripSiteRequirement(db, shop.id, tripId),
-    // Pay-at-booking: the one rule `bookSpot` asks too (`payAtBookingFor`).
-    tripRead.then(async (found) => {
-      const { stripeAccount, payAtBooking } = await payAtBookingFor(db, { shop, trip: found });
-      return {
-        stripeAccount,
-        payAtBooking,
-        offerCodeField:
-          payAtBooking && found
-            ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
-            : false,
-      };
-    }),
+    tripRead.then((found) => paymentFor(db, shop, found)),
     // Only say mail is on its way when it actually went, and name the waiver
     // only when the confirmation carried one.
     confirmedRead.then((booked) =>
@@ -208,36 +259,8 @@ export async function readTripPage(
         ? ((await getLatestCheckoutForBooking(db, shop.id, booked.booking.id))?.checkoutUrl ?? null)
         : null,
     ),
-    // One read of the shop's own board, feeding both lists of other boats below, and only when one
-    // could show.
-    Promise.all([tripRead, confirmedRead, waitlistRead]).then(
-      async ([found, booked, waiting]): Promise<{
-        departures: BoardDeparture[];
-        ceiling: SiteCertRequirement | null;
-      }> => {
-        if (!found || hasSailed(found.startsAt, now) || found.conditionsHold || booked || waiting) {
-          return { departures: [], ceiling: null };
-        }
-        const departures = (
-          await pagedUpcomingTripsWithCounts(db, shop.id, {
-            now,
-            limit: 50,
-            hasSpace: true,
-            publicOnly: true,
-          })
-        ).trips.map(seatsOnSale);
-        const asks = await tripRequirementSummaries(db, shop.id, [
-          found.id,
-          ...departures.map((departure) => departure.id),
-        ]);
-        return {
-          departures: departures.map((departure) => ({
-            ...departure,
-            requirement: asks.get(departure.id) ?? null,
-          })),
-          ceiling: asks.get(found.id) ?? null,
-        };
-      },
+    Promise.all([tripRead, confirmedRead, waitlistRead]).then(([found, booked, waiting]) =>
+      otherBoats(db, shop.id, found, { now, settled: Boolean(booked || waiting) }),
     ),
     // The shop's rating rides along as the organizer's `aggregateRating` in
     // the standalone page's structured data.

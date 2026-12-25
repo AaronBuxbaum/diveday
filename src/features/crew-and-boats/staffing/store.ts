@@ -143,46 +143,12 @@ function compareByTitleThenId(
   return a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0;
 }
 
-// length-ok: over the limit when the rule was set
-export async function getStaffingView(
-  db: AppDb,
-  shopId: string,
-  from: Date,
-  to: Date,
-  options: {
-    /**
-     * The shop's own target (`shops.divers_per_divemaster`). Defaults for the
-     * same reason `getTodayWork` defaults it: every pre-existing caller, tests
-     * included, keeps working unchanged.
-     */
-    diversPerDivemaster?: number;
-    /** Read through the clock so the frozen e2e instant reaches this too. */
-    now?: Date;
-  } = {},
-): Promise<StaffingView> {
-  const diversPerDivemaster = options.diversPerDivemaster ?? DEFAULT_DIVERS_PER_DIVEMASTER;
-  const now = options.now ?? nowDate();
-  const [staffRows, shiftRows, tripCourseRows, crewRows] = await Promise.all([
-    listStaff(db, shopId),
-    db
-      .select({ shift: staffShifts })
-      .from(staffShifts)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, staffShifts.personId),
-      )
-      .where(
-        and(
-          eq(staffShifts.shopId, shopId),
-          lt(staffShifts.startsAt, to),
-          gt(staffShifts.endsAt, from),
-        ),
-      )
-      .orderBy(asc(staffShifts.startsAt), asc(staffShifts.note), asc(staffShifts.id)),
-    // Trip + course + booked count, independent of who (if anyone) crews it —
-    // `courseCrewGap` needs the course's ratio inputs (agency,
-    // minimumCertificationLevel) and the booked count on every trip in the
-    // window, not just the ones with a crew gap.
+// Trip + course + booked count, independent of who (if anyone) crews it —
+// `courseCrewGap` needs the course's ratio inputs (agency,
+// minimumCertificationLevel) and the booked count on every trip in the
+// window, not just the ones with a crew gap.
+function staffingTripRows(db: AppDb, shopId: string, from: Date, to: Date) {
+  return (
     db
       .select({
         trip: getTableColumns(tripsWithDeleted),
@@ -226,12 +192,17 @@ export async function getStaffingView(
         asc(tripsWithDeleted.startsAt),
         asc(tripsWithDeleted.title),
         asc(tripsWithDeleted.id),
-      ),
-    // Crew assignments, queried separately from the trip/course row above so
-    // this join's fan-out never multiplies the booked count computed alongside
-    // it. Who is rostered, not what they are qualified for: the ratio inputs
-    // come from Today's own reader further down, so this no longer joins
-    // `person_roles` at all.
+      )
+  );
+}
+
+// Crew assignments, queried separately from the trip/course row above so
+// this join's fan-out never multiplies the booked count computed alongside
+// it. Who is rostered, not what they are qualified for: the ratio inputs
+// come from Today's own reader further down, so this no longer joins
+// `person_roles` at all.
+function staffingCrewRows(db: AppDb, shopId: string, from: Date, to: Date) {
+  return (
     db
       .select({
         tripId: tripAssignments.tripId,
@@ -250,7 +221,123 @@ export async function getStaffingView(
       )
       // An explicit order rather than the server's row order: the
       // per-trip crew sets below are filled in this order.
-      .orderBy(asc(people.fullName), asc(people.id)),
+      .orderBy(asc(people.fullName), asc(people.id))
+  );
+}
+
+type TripEntry = {
+  trip: typeof tripsWithDeleted.$inferSelect;
+  course: typeof courses.$inferSelect | null;
+  booked: number;
+  /** The divers among them: what the divemaster ratio supervises. */
+  bookedDivers: number;
+  /** Person ids rostered on this trip, in no particular order. */
+  crew: Set<string>;
+};
+type StaffingGapInput = {
+  crewCounts: Awaited<ReturnType<typeof courseCrewCountsByTrip>>;
+  meetingsFor: (trip: typeof tripsWithDeleted.$inferSelect) => TripMeeting[];
+  diversPerDivemaster: number;
+  now: Date;
+};
+
+function staffingGapTrips(
+  tripMap: Map<string, TripEntry>,
+  { crewCounts, meetingsFor, diversPerDivemaster, now }: StaffingGapInput,
+): StaffingGapTrip[] {
+  // A departure already home is nobody's morning. The week deliberately shows
+  // up to six days behind the shop's own today, and `trip_status` is only
+  // `scheduled`/`cancelled` — a boat that sailed on Monday is still
+  // `scheduled` on Friday — so without this the loudest thing on a Friday
+  // afternoon is a warning asking a manager to crew a boat that came home
+  // three days ago: the expected state formatted as an alert, spending the one
+  // warning channel this surface has. The hour of slack is the same
+  // late-arrival buffer every "has it sailed" question in this repo carries,
+  // and the same reading `weekBoard` takes.
+  const sailedBefore = new Date(now.getTime() - HOUR_MS);
+  // One walk, two answers: the count the summary reads and the departures the
+  // week places in their own day cells. They cannot disagree, because the
+  // count *is* the list's length.
+  const gapTrips: StaffingGapTrip[] = [];
+  // The one decision this walk makes, for one departure and one count — asked
+  // of both claims below. Today's crew rows ask the same
+  // function (`crewGapFor`), so the two cannot disagree.
+  const gapCodeFor = (entry: TripEntry, counts: InWaterCrewCount): StaffGapCode | null =>
+    crewGapFor({
+      course: courseSession(entry.course, entry.trip.diveMode),
+      counts,
+      booked: entry.booked,
+      bookedDivers: entry.bookedDivers,
+      diversPerDivemaster,
+      selfGuided: entry.trip.selfGuided,
+    }).code;
+  for (const entry of tripMap.values()) {
+    if (entry.trip.endsAt < sailedBefore) continue;
+    const counts = crewCounts.get(entry.trip.id) ?? NO_SUPERVISION;
+    // **One decision, asked of both claims**. The code placed is
+    // the supervision claim's; the same decision on the roster's claim says
+    // whether a lapse is what opened it, so the chip names a lapse only on a
+    // gap the roster would not have drawn — never on every departure where
+    // somebody aboard holds a card that isn't current.
+    const short = gapCodeFor(entry, counts);
+    const gap = gapWithCover(short, counts.cover.length);
+    if (gap === null) continue;
+    gapTrips.push({
+      tripId: entry.trip.id,
+      title: entry.trip.title,
+      startsAt: entry.trip.startsAt,
+      gap,
+      meetings: meetingsFor(entry.trip),
+      cover: counts.cover,
+      ratingLapsed: short === gap && gapCodeFor(entry, counts.roster) !== gap,
+      ...(counts.unverified?.length && short === gap && gapCodeFor(entry, counts.roster) !== gap
+        ? { ratingUnverified: true }
+        : {}),
+    });
+  }
+  gapTrips.sort(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime() || compareByTitleThenId(a, b),
+  );
+  return gapTrips;
+}
+
+export async function getStaffingView(
+  db: AppDb,
+  shopId: string,
+  from: Date,
+  to: Date,
+  options: {
+    /**
+     * The shop's own target (`shops.divers_per_divemaster`). Defaults for the
+     * same reason `getTodayWork` defaults it: every pre-existing caller, tests
+     * included, keeps working unchanged.
+     */
+    diversPerDivemaster?: number;
+    /** Read through the clock so the frozen e2e instant reaches this too. */
+    now?: Date;
+  } = {},
+): Promise<StaffingView> {
+  const diversPerDivemaster = options.diversPerDivemaster ?? DEFAULT_DIVERS_PER_DIVEMASTER;
+  const now = options.now ?? nowDate();
+  const [staffRows, shiftRows, tripCourseRows, crewRows] = await Promise.all([
+    listStaff(db, shopId),
+    db
+      .select({ shift: staffShifts })
+      .from(staffShifts)
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, staffShifts.personId),
+      )
+      .where(
+        and(
+          eq(staffShifts.shopId, shopId),
+          lt(staffShifts.startsAt, to),
+          gt(staffShifts.endsAt, from),
+        ),
+      )
+      .orderBy(asc(staffShifts.startsAt), asc(staffShifts.note), asc(staffShifts.id)),
+    staffingTripRows(db, shopId, from, to),
+    staffingCrewRows(db, shopId, from, to),
   ]);
 
   const shiftsByPerson = new Map<string, (typeof staffShifts.$inferSelect)[]>();
@@ -260,15 +347,6 @@ export async function getStaffingView(
     shiftsByPerson.set(row.shift.personId, shifts);
   }
 
-  type TripEntry = {
-    trip: typeof tripsWithDeleted.$inferSelect;
-    course: typeof courses.$inferSelect | null;
-    booked: number;
-    /** The divers among them: what the divemaster ratio supervises. */
-    bookedDivers: number;
-    /** Person ids rostered on this trip, in no particular order. */
-    crew: Set<string>;
-  };
   const tripMap = new Map<string, TripEntry>();
   for (const row of tripCourseRows) {
     tripMap.set(row.trip.id, {
@@ -327,59 +405,12 @@ export async function getStaffingView(
   // before the departure counts for less here than on the booking gate, which
   // reads the roster's claim on purpose (H-20260825-staff-credentials-renewal-clock).
   const crewCounts = await courseCrewCountsByTrip(db, shopId, [...tripMap.keys()]);
-  // A departure already home is nobody's morning. The week deliberately shows
-  // up to six days behind the shop's own today, and `trip_status` is only
-  // `scheduled`/`cancelled` — a boat that sailed on Monday is still
-  // `scheduled` on Friday — so without this the loudest thing on a Friday
-  // afternoon is a warning asking a manager to crew a boat that came home
-  // three days ago: the expected state formatted as an alert, spending the one
-  // warning channel this surface has. The hour of slack is the same
-  // late-arrival buffer every "has it sailed" question in this repo carries,
-  // and the same reading `weekBoard` takes.
-  const sailedBefore = new Date(now.getTime() - HOUR_MS);
-  // One walk, two answers: the count the summary reads and the departures the
-  // week places in their own day cells. They cannot disagree, because the
-  // count *is* the list's length.
-  const gapTrips: StaffingGapTrip[] = [];
-  // The one decision this walk makes, for one departure and one count — asked
-  // of both claims below. Today's crew rows ask the same
-  // function (`crewGapFor`), so the two cannot disagree.
-  const gapCodeFor = (entry: TripEntry, counts: InWaterCrewCount): StaffGapCode | null =>
-    crewGapFor({
-      course: courseSession(entry.course, entry.trip.diveMode),
-      counts,
-      booked: entry.booked,
-      bookedDivers: entry.bookedDivers,
-      diversPerDivemaster,
-      selfGuided: entry.trip.selfGuided,
-    }).code;
-  for (const entry of tripMap.values()) {
-    if (entry.trip.endsAt < sailedBefore) continue;
-    const counts = crewCounts.get(entry.trip.id) ?? NO_SUPERVISION;
-    // **One decision, asked of both claims**. The code placed is
-    // the supervision claim's; the same decision on the roster's claim says
-    // whether a lapse is what opened it, so the chip names a lapse only on a
-    // gap the roster would not have drawn — never on every departure where
-    // somebody aboard holds a card that isn't current.
-    const short = gapCodeFor(entry, counts);
-    const gap = gapWithCover(short, counts.cover.length);
-    if (gap === null) continue;
-    gapTrips.push({
-      tripId: entry.trip.id,
-      title: entry.trip.title,
-      startsAt: entry.trip.startsAt,
-      gap,
-      meetings: meetingsFor(entry.trip),
-      cover: counts.cover,
-      ratingLapsed: short === gap && gapCodeFor(entry, counts.roster) !== gap,
-      ...(counts.unverified?.length && short === gap && gapCodeFor(entry, counts.roster) !== gap
-        ? { ratingUnverified: true }
-        : {}),
-    });
-  }
-  gapTrips.sort(
-    (a, b) => a.startsAt.getTime() - b.startsAt.getTime() || compareByTitleThenId(a, b),
-  );
+  const gapTrips = staffingGapTrips(tripMap, {
+    crewCounts,
+    meetingsFor,
+    diversPerDivemaster,
+    now,
+  });
 
   return {
     from,

@@ -1,7 +1,8 @@
 "use client";
 
-import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
-import type { WalkBeat } from "./HomeWalkthrough";
+import { type PointerEvent, type RefObject, useRef } from "react";
+import { useTouchDrag } from "@/components/use-touch-drag";
+import type { WalkBeat } from "@/components/walkthrough/walk-list";
 import { useWalkSwipe } from "./useWalkSwipe";
 
 /** Fewer than this many pixels sideways is a tap, not a swipe. */
@@ -29,7 +30,7 @@ export function useWalkPress({
   go,
   onHeld,
 }: {
-  rootRef: RefObject<HTMLDivElement | null>;
+  rootRef: RefObject<HTMLElement | null>;
   sliding: RefObject<boolean>;
   index: number;
   total: number;
@@ -123,46 +124,14 @@ export function useWalkPress({
     if (wasDragging) springBack(0);
   };
 
-  // A finger is read from touch events, not pointer events: the browser takes a touch for a scroll
-  // as soon as it leans up or down and cancels its pointer, so a swipe with the slightest lean
-  // never arrived.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const onStart = (event: TouchEvent) => {
-      const t = event.touches[0];
-      if (event.touches.length > 1 || !t) return release();
-      press(t.clientX, t.clientY);
-    };
-    const onMove = (event: TouchEvent) => {
-      const t = event.touches[0];
-      if (!t || event.touches.length > 1) return release();
-      if (moveTo(t.clientX, t.clientY)) event.preventDefault();
-    };
-    const onEnd = (event: TouchEvent) => {
-      const t = event.changedTouches[0];
-      if (t) lift(t.clientX, event.target);
-      else release();
-    };
-    root.addEventListener("touchstart", onStart, { passive: true });
-    root.addEventListener("touchmove", onMove, { passive: false });
-    root.addEventListener("touchend", onEnd);
-    root.addEventListener("touchcancel", release);
-    return () => {
-      root.removeEventListener("touchstart", onStart);
-      root.removeEventListener("touchmove", onMove);
-      root.removeEventListener("touchend", onEnd);
-      root.removeEventListener("touchcancel", release);
-    };
-  });
+  useTouchDrag(rootRef, { onPress: press, onMove: moveTo, onLift: lift, onCancel: release });
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     press(event.clientX, event.clientY);
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     const wasDragging = dragging.current;
     if (moveTo(event.clientX, event.clientY) && !wasDragging) {
@@ -171,12 +140,12 @@ export function useWalkPress({
     }
   };
 
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     lift(event.clientX, event.target);
   };
 
-  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+  const onPointerEnd = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== "touch") release();
   };
 

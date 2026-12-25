@@ -6,29 +6,12 @@ import type { AppDb, AppTransaction } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import "@/test/harness";
+import { redirectedTo, signInAsPerson } from "@/test/harness";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { insertCard, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
-import { redirectedTo, staffSession } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
-// harness-mock-ok: there when the rule was set
-vi.mock("next/navigation", () => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`REDIRECT:${to}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
-}));
-// harness-mock-ok: there when the rule was set
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-// harness-mock-ok: there when the rule was set
-vi.mock("@/features/accounts/session", async () =>
-  (await import("@/test/staff-session")).sessionMockOverStaffSession(),
-);
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("@/features/accounts/session");
 const { erasePersonAction, mergeDiverAction, deletePersonAction } = await import(
   "@/app/shop/[shopSlug]/divers/[personId]/record-actions"
 );
@@ -177,10 +160,8 @@ describePostgres("diver erasure racing a merge", () => {
       }),
     );
     const gate = pauseBeforeLock(pg.connect());
-    vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: slug, personId: owner.id, roles: ["owner"] }),
-    );
+    vi.mocked(getDb).mockResolvedValue(gate.db);
+    await signInAsPerson(owner.id, { db: pg.db, shop });
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
     const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
@@ -191,6 +172,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
+      vi.mocked(getDb).mockResolvedValue(pg.db);
       const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const mergeForm = new FormData();
@@ -244,10 +226,8 @@ describePostgres("diver erasure racing a merge", () => {
       }),
     );
     const gate = pauseBeforeLock(pg.connect());
-    vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: slug, personId: owner.id, roles: ["owner"] }),
-    );
+    vi.mocked(getDb).mockResolvedValue(gate.db);
+    await signInAsPerson(owner.id, { db: pg.db, shop });
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
     const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
@@ -258,6 +238,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
+      vi.mocked(getDb).mockResolvedValue(pg.db);
       const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
     } finally {
@@ -301,10 +282,8 @@ describePostgres("diver erasure racing a merge", () => {
       }),
     );
     const gate = pauseBeforeLock(pg.connect());
-    vi.mocked(getDb).mockResolvedValueOnce(gate.db).mockResolvedValue(pg.db);
-    vi.mocked(requireStaffSession).mockResolvedValue(
-      staffSession({ shopId: shop.id, shopSlug: slug, personId: owner.id, roles: ["owner"] }),
-    );
+    vi.mocked(getDb).mockResolvedValue(gate.db);
+    await signInAsPerson(owner.id, { db: pg.db, shop });
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
     const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
@@ -315,6 +294,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
+      vi.mocked(getDb).mockResolvedValue(pg.db);
       const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const details = new FormData();

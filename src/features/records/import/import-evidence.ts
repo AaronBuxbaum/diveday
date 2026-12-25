@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { AppTransaction } from "@/db/client";
 import {
   bookings,
   cards,
@@ -29,45 +29,25 @@ function hasSize(row: PreparedRow): boolean {
   return Boolean(bcdSize || wetsuitSize || bootSize || finSize);
 }
 
-/**
- * Everything a row contributes to an existing diver, shared by the creating row and later `merge` rows
- * (one row per card or per booking). Each insert is conflict-tolerant: on Postgres a unique violation
- * aborts the whole import transaction.
- */
-// length-ok: over the limit when the rule was set
-export async function writeEvidence(
-  tx: Parameters<Parameters<AppDb["transaction"]>[0]>[0],
-  ctx: {
-    row: PreparedRow;
-    personId: string;
-    shopId: string;
-    now: Date;
-    summary: ImportSummary;
-    seenCerts: Map<string, string>;
-    seenSpecialty: Map<string, string>;
-    seenNitrox: Map<string, string>;
-    template: Awaited<ReturnType<typeof getCurrentWaiverTemplate>> | null;
-    importedByPersonId: string;
-    shopCurrency: string;
-    shopTimezone: string;
-    locale: string;
-    declinedSizeNote: DeclinedSizeNote;
-  },
-): Promise<void> {
-  const {
-    row,
-    personId,
-    shopId,
-    now,
-    summary,
-    template,
-    importedByPersonId,
-    shopCurrency,
-    shopTimezone,
-    locale,
-    declinedSizeNote,
-  } = ctx;
+type EvidenceContext = {
+  row: PreparedRow;
+  personId: string;
+  shopId: string;
+  now: Date;
+  summary: ImportSummary;
+  seenCerts: Map<string, string>;
+  seenSpecialty: Map<string, string>;
+  seenNitrox: Map<string, string>;
+  template: Awaited<ReturnType<typeof getCurrentWaiverTemplate>> | null;
+  importedByPersonId: string;
+  shopCurrency: string;
+  shopTimezone: string;
+  locale: string;
+  declinedSizeNote: DeclinedSizeNote;
+};
 
+async function writeVisit(tx: AppTransaction, ctx: EvidenceContext) {
+  const { row, personId, shopId, now, summary } = ctx;
   if (row.visit) {
     // Inert history only (ADR 20260725-import-prior-visits). `onConflictDoNothing` makes re-running the same
     // export safe; doubled history is a number staff would believe.
@@ -92,7 +72,10 @@ export async function writeEvidence(
     if (inserted.length > 0) summary.visitsAdded += 1;
     else summary.visitsSkippedExisting += 1;
   }
+}
 
+async function writePaymentHistory(tx: AppTransaction, ctx: EvidenceContext) {
+  const { row, personId, shopId, now, summary, shopCurrency } = ctx;
   if (row.paymentHistory) {
     // Only the pure parser decides an amount exists; an ambiguous one stays null and out of reports.
     const normalizedMoney = parseImportedMoney(
@@ -132,7 +115,10 @@ export async function writeEvidence(
     if (inserted.length > 0) summary.paymentHistoryAdded += 1;
     else summary.paymentHistorySkippedExisting += 1;
   }
+}
 
+async function writeRentalSizes(tx: AppTransaction, ctx: EvidenceContext) {
+  const { row, personId, shopId, now } = ctx;
   if (hasSize(row)) {
     // Upserted, never versioned; only the sizes the file carries are set.
     const sizeSet = {
@@ -153,7 +139,10 @@ export async function writeEvidence(
         set: sizeSet,
       });
   }
+}
 
+async function writeCards(tx: AppTransaction, ctx: EvidenceContext) {
+  const { row, personId, shopId, now, summary } = ctx;
   const countSkipped = (holder: string, family: "card" | "specialty" | "nitrox") => {
     if (holder === personId) {
       if (family === "card") summary.cardsSkippedExisting += 1;
@@ -250,7 +239,10 @@ export async function writeEvidence(
       else summary.nitroxSkippedExisting += 1;
     }
   }
+}
 
+async function writeWaiver(tx: AppTransaction, ctx: EvidenceContext) {
+  const { row, personId, shopId, now, summary, template, importedByPersonId, shopTimezone } = ctx;
   // Trusted acceptance (ADR 20260724-import-waiver-acceptance): only when claimed, with a template, and no
   // current evidence on file. A live medical hold always wins, so an import can never out-date a pending
   // referral; an expired completed record does not block. Superseding never ends a hold.
@@ -315,6 +307,21 @@ export async function writeEvidence(
       }
     }
   }
+}
+
+/**
+ * Everything a row contributes to an existing diver, shared by the creating row and later `merge` rows
+ * (one row per card or per booking). Each insert is conflict-tolerant: on Postgres a unique violation
+ * aborts the whole import transaction.
+ */
+export async function writeEvidence(tx: AppTransaction, ctx: EvidenceContext): Promise<void> {
+  const { row, personId, shopId, now, summary, importedByPersonId, locale, declinedSizeNote } = ctx;
+
+  if (row.visit) await writeVisit(tx, ctx);
+  if (row.paymentHistory) await writePaymentHistory(tx, ctx);
+  if (hasSize(row)) await writeRentalSizes(tx, ctx);
+  await writeCards(tx, ctx);
+  await writeWaiver(tx, ctx);
 
   if (row.notes && row.notes.trim().length > 0) {
     if (await writeImportedNote(tx, { shopId, personId, importedByPersonId, now }, row.notes)) {
@@ -338,7 +345,7 @@ function paperDateAtNoonInShopZone(date: CalendarDate, timeZone: string): Date {
 
 /** The body is the key: re-running the file must not stack a second copy. */
 async function writeImportedNote(
-  tx: Parameters<Parameters<AppDb["transaction"]>[0]>[0],
+  tx: AppTransaction,
   ctx: { shopId: string; personId: string; importedByPersonId: string; now: Date },
   raw: string,
 ): Promise<boolean> {
