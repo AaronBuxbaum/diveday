@@ -41,29 +41,33 @@ export async function lockDeparture<Locked>(
 /**
  * `for no key update` on the departure: it serializes every seat writer and
  * trip edit, but not the `KEY SHARE` a roll-call insert takes on the trip for
- * its foreign key while it holds the booking. A booking never changes
- * departure, so the unlocked read of which one it is on is stable.
+ * its foreign key while it holds the booking. `moveBooking` can put the seat on
+ * another boat while this waits, so it is asked again under the lock.
  */
 export async function lockSeat(
   tx: DbExecutor,
   seat: { shopId: string; bookingId: string },
 ): Promise<{ departureId: string; seatRows: SeatRowsUnderDeparture } | null> {
-  const [row] = await tx
-    .select({ tripId: bookings.tripId })
-    .from(bookings)
-    .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId)))
-    .limit(1);
-  if (!row) return null;
+  const seatDeparture = async () => {
+    const [row] = await tx
+      .select({ tripId: bookings.tripId })
+      .from(bookings)
+      .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, seat.shopId)))
+      .limit(1);
+    return row?.tripId;
+  };
+  const departureId = await seatDeparture();
+  if (!departureId) return null;
   const departure = await lockDeparture(
     tx,
     tx
       .select({ id: tripsWithDeleted.id })
       .from(includingDeleted(tripsWithDeleted))
-      .where(and(eq(tripsWithDeleted.id, row.tripId), eq(tripsWithDeleted.shopId, seat.shopId)))
+      .where(and(eq(tripsWithDeleted.id, departureId), eq(tripsWithDeleted.shopId, seat.shopId)))
       .limit(1),
   );
-  const [trip] = departure.rows;
-  return trip ? { departureId: trip.id, seatRows: departure.seatRows } : null;
+  if (departure.rows.length === 0 || (await seatDeparture()) !== departureId) return null;
+  return { departureId, seatRows: departure.seatRows };
 }
 
 export async function lockSeatsInOrder(tx: AppTransaction, bookingIds: string[]): Promise<void> {
