@@ -395,6 +395,14 @@ describe("keepReadyPageOnDevice", () => {
   });
 });
 
+describe("readyPathHash", () => {
+  it("is the path's plain SHA-256, two hex digits a byte", async () => {
+    expect(await readyPathHash("/ready/mine")).toBe(
+      "68de899e0ae851171a1d0c4c4d0ef2afd60d519ddbbed529c3e402e20b5ef2ec",
+    );
+  });
+});
+
 describe("readySnapshotPath", () => {
   it("is the readiness path with one fixed segment, so it binds to the same token", () => {
     expect(readySnapshotPath(`/ready/${"A".repeat(43)}`)).toBe(`/ready/${"A".repeat(43)}/offline`);
