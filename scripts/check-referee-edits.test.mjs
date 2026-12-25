@@ -146,6 +146,7 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
     expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");
+    expect(ruleFileKind("src/features/money/README.md")?.kind).toBe("agent-rules");
     expect(ruleFileKind("src/lib/refunds.ts")).toBeNull();
   });
 
