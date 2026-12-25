@@ -106,7 +106,7 @@ describe("RouteFocus", () => {
       "/shop/blue-mantis",
       <main>
         <h1>Today</h1>
-        <ArrivalSearch query="" copy={{ label: "Find an arriving diver", placeholder: "Name" }} />
+        <ArrivalSearch query="" />
       </main>,
       rerender,
     );
