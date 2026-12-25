@@ -214,6 +214,7 @@ async function invoiceAndPay(
           provider: "stripe",
           providerRef: order.stripeInvoiceId,
           receiptSource: { orderId: order.id },
+          operation: "order_settled" as const,
           createdAt: paidAt,
         };
       }),

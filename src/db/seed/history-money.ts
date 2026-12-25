@@ -92,9 +92,11 @@ export async function insertSeatPayments(db: DbExecutor, payments: readonly Paym
     .from(orders)
     .where(inArray(orders.stripeInvoiceId, invoiceIds));
   const orderIdByInvoice = new Map(paidOrders.map((order) => [order.stripeInvoiceId, order.id]));
-  const entries = payments.map((payment) => {
+  const entries = payments.map((payment): PaymentEntrySeed => {
     const orderId = orderIdByInvoice.get(payment.providerRef ?? "");
-    return { ...payment, receiptSource: orderId ? { orderId } : undefined };
+    return orderId
+      ? { ...payment, receiptSource: { orderId }, operation: "order_settled" }
+      : payment;
   });
   await db.insert(bookingPaymentEvents).values(paymentEntries(entries));
 }
