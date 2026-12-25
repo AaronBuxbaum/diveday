@@ -26,6 +26,7 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 | `pnpm check:repo env` / `pnpm env:manual` | configuration; see `.claude/rules/infra.md` |
 | `pnpm guards:stale` | guards idle 90 days; every guard: `node scripts/check-repo.mjs --list`, write-ups in [repo-checks.md](repo-checks.md) |
 | `pnpm check:follow-ups` | open `needs-triage` issues still actionable ([issue-tracker.md](issue-tracker.md)) |
+| `pnpm formal` (`--deep`) | every order concurrent seat sales can meet in, checked in a model (**verify-seat-races**) |
 | `pnpm gates` | report: human-decision ages, `in-progress` claims (**live** / **stale** / **unverifiable**), open `needs-triage` issues. Nothing it reports is an agent's to close |
 | `pnpm agent:health` | report: what the agent environment costs and covers |
 | `pnpm db:reset` | clear the dev PGlite database |

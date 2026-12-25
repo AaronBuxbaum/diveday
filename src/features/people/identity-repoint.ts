@@ -214,8 +214,169 @@ type RepointOutcome =
       seats: Array<{ bookingId: string; tripId: string }>;
     };
 
+type HeldSeat = { personId: string; tripId: string };
+
+async function stillNamedAlike(
+  tx: DbExecutor,
+  input: RepointHeldBookingInput,
+  booking: HeldSeat,
+  bookedAs: string,
+): Promise<boolean> {
+  // Both names read under a share lock, so a rename or a removal racing
+  // this tap either lands first and refuses it, or waits for it.
+  const named = await tx
+    .select({
+      id: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      deletedAt: peopleWithRemoved.deletedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
+    })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, [booking.personId, input.toPersonId]),
+      ),
+    );
+  const from = named.find((row) => row.id === booking.personId);
+  const to = named.find((row) => row.id === input.toPersonId);
+  if (
+    !from ||
+    !to ||
+    to.deletedAt ||
+    to.anonymizedAt ||
+    to.mergedIntoPersonId ||
+    // The same-name reason only: the seat's booked-as name is the record's
+    // it is on now, and the record it moves to carries it too.
+    nameKey(from.fullName) !== nameKey(bookedAs) ||
+    nameKey(to.fullName) !== nameKey(bookedAs)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+async function sameNameSiblingSeats(
+  tx: DbExecutor,
+  input: RepointHeldBookingInput,
+  booking: HeldSeat,
+  bookedAs: string,
+  now: Date,
+) {
+  const requested = new Set(input.sameNameSeatIds ?? []);
+  requested.delete(input.bookingId);
+  const candidates =
+    requested.size > 0
+      ? await lockSeatRows(
+          tx
+            .select({
+              bookingId: bookings.id,
+              tripId: bookings.tripId,
+              endsAt: tripsWithDeleted.endsAt,
+            })
+            .from(bookings)
+            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+            .where(
+              and(
+                eq(bookings.shopId, input.shopId),
+                eq(bookings.personId, booking.personId),
+                ne(bookings.id, input.bookingId),
+                isNotNull(bookings.identityUnconfirmedAt),
+                seatNotCancelled,
+                sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
+                eq(tripsWithDeleted.shopId, input.shopId),
+                eq(tripsWithDeleted.status, "scheduled"),
+                isNull(tripsWithDeleted.deletedAt),
+              ),
+            ),
+          { of: bookings },
+        )
+      : [];
+  const siblings = movableSameNameSeats(
+    booking.tripId,
+    candidates
+      .filter((seat) => !hasReturned(seat.endsAt, now))
+      .map(({ bookingId, tripId }) => ({ bookingId, tripId })),
+  ).filter((seat) => requested.has(seat.bookingId));
+  return siblings;
+}
+
+async function moveSeatsToPerson(
+  tx: DbExecutor,
+  input: RepointHeldBookingInput,
+  seatIds: string[],
+  fromPersonId: string,
+  now: Date,
+) {
+  await partFromEarlierParty(tx, input.shopId, seatIds);
+  // Moves the seat and nothing about who it is: the hold stays, with the
+  // name it was booked under and how it was matched.
+  await tx
+    .update(bookings)
+    .set({
+      personId: input.toPersonId,
+      offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${input.toPersonId}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
+      // A queued offline arrival saved before this was about another person
+      seatReopenedAt: now,
+      flySafeRecipientSealed: null,
+      flySafeAcknowledgementFingerprint: null,
+      flySafeAcknowledgedAt: null,
+      flySafeAcknowledgedByPersonId: null,
+      flySafeRecipientUnknown: sql`${bookings.flySafeHoursTold} is not null or ${bookings.flySafeRecipientUnknown}`,
+      flySafeCorrectedAt: null,
+      flySafeCorrectionId: null,
+      ...leaseCleared(flySafeCorrectionLease),
+    })
+    .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
+  await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
+  const movedLinks = await moveUnsignedWaiverLinks(tx, {
+    shopId: input.shopId,
+    bookingIds: seatIds,
+    fromPersonId,
+    toPersonId: input.toPersonId,
+    actorPersonId: input.actorPersonId,
+    now,
+  });
+  // A draft belongs to whoever typed it (security review M1): every door's
+  // draft of a moved link goes.
+  await clearWaiverDrafts(
+    tx,
+    input.shopId,
+    movedLinks.map((row) => row.id),
+  );
+  for (const bookingId of seatIds) {
+    await revokeBookingCapabilities(tx, { shopId: input.shopId, bookingId, now });
+  }
+  await tx.delete(notificationSendQueue).where(
+    and(
+      eq(notificationSendQueue.shopId, input.shopId),
+      or(
+        inArray(notificationSendQueue.bookingId, seatIds),
+        inArray(
+          notificationSendQueue.idempotencyKey,
+          seatIds.map((id) => `fly-safe-correction/${id}`),
+        ),
+      ),
+      eq(notificationSendQueue.status, "queued"),
+    ),
+  );
+  // A found item copies its owner from the seat; it follows the seat.
+  await tx
+    .update(lostItems)
+    // Told means told to the diver the item named: for the new diver it is not
+    // yet, so Tell must work again (review B1).
+    .set({ personId: input.toPersonId, toldAt: null, toldChannel: null, updatedAt: nowDate() })
+    .where(
+      and(
+        eq(lostItems.shopId, input.shopId),
+        inArray(lostItems.bookingId, seatIds),
+        sql`${lostItems.personId} is distinct from ${input.toPersonId}`,
+      ),
+    );
+}
+
 /** The re-point's reads, refusals and writes, in the caller's transaction. */
-// length-ok: over the limit when the rule was set
 async function repointInTransaction(
   tx: DbExecutor,
   input: RepointHeldBookingInput,
@@ -286,74 +447,11 @@ async function repointInTransaction(
     return { refused: "person_unavailable" };
   }
 
-  // Both names read under a share lock, so a rename or a removal racing
-  // this tap either lands first and refuses it, or waits for it.
-  const named = await tx
-    .select({
-      id: peopleWithRemoved.id,
-      fullName: peopleWithRemoved.fullName,
-      deletedAt: peopleWithRemoved.deletedAt,
-      anonymizedAt: peopleWithRemoved.anonymizedAt,
-      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
-    })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(
-      and(
-        eq(peopleWithRemoved.shopId, input.shopId),
-        inArray(peopleWithRemoved.id, [booking.personId, input.toPersonId]),
-      ),
-    );
-  const from = named.find((row) => row.id === booking.personId);
-  const to = named.find((row) => row.id === input.toPersonId);
-  if (
-    !from ||
-    !to ||
-    to.deletedAt ||
-    to.anonymizedAt ||
-    to.mergedIntoPersonId ||
-    // The same-name reason only: the seat's booked-as name is the record's
-    // it is on now, and the record it moves to carries it too.
-    nameKey(from.fullName) !== nameKey(bookedAs) ||
-    nameKey(to.fullName) !== nameKey(bookedAs)
-  ) {
+  if (!(await stillNamedAlike(tx, input, booking, bookedAs))) {
     return { refused: "person_unavailable" };
   }
 
-  const requested = new Set(input.sameNameSeatIds ?? []);
-  requested.delete(input.bookingId);
-  const candidates =
-    requested.size > 0
-      ? await lockSeatRows(
-          tx
-            .select({
-              bookingId: bookings.id,
-              tripId: bookings.tripId,
-              endsAt: tripsWithDeleted.endsAt,
-            })
-            .from(bookings)
-            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-            .where(
-              and(
-                eq(bookings.shopId, input.shopId),
-                eq(bookings.personId, booking.personId),
-                ne(bookings.id, input.bookingId),
-                isNotNull(bookings.identityUnconfirmedAt),
-                seatNotCancelled,
-                sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
-                eq(tripsWithDeleted.shopId, input.shopId),
-                eq(tripsWithDeleted.status, "scheduled"),
-                isNull(tripsWithDeleted.deletedAt),
-              ),
-            ),
-          { of: bookings },
-        )
-      : [];
-  const siblings = movableSameNameSeats(
-    booking.tripId,
-    candidates
-      .filter((seat) => !hasReturned(seat.endsAt, now))
-      .map(({ bookingId, tripId }) => ({ bookingId, tripId })),
-  ).filter((seat) => requested.has(seat.bookingId));
+  const siblings = await sameNameSiblingSeats(tx, input, booking, bookedAs, now);
   const seats = [{ bookingId: input.bookingId, tripId: booking.tripId }, ...siblings];
   const seatIds = seats.map((seat) => seat.bookingId);
   const [priorFlyingAdvice] = await tx
@@ -402,71 +500,7 @@ async function repointInTransaction(
     return { refused: "medical_hold" };
   }
 
-  await partFromEarlierParty(tx, input.shopId, seatIds);
-  // Moves the seat and nothing about who it is: the hold stays, with the
-  // name it was booked under and how it was matched.
-  await tx
-    .update(bookings)
-    .set({
-      personId: input.toPersonId,
-      offlineAssignmentGeneration: sql`case when ${bookings.personId} is distinct from ${input.toPersonId}::uuid then ${nextOfflineGeneration(bookings.offlineAssignmentGeneration)} else ${bookings.offlineAssignmentGeneration} end`,
-      // A queued offline arrival saved before this was about another person
-      seatReopenedAt: now,
-      flySafeRecipientSealed: null,
-      flySafeAcknowledgementFingerprint: null,
-      flySafeAcknowledgedAt: null,
-      flySafeAcknowledgedByPersonId: null,
-      flySafeRecipientUnknown: sql`${bookings.flySafeHoursTold} is not null or ${bookings.flySafeRecipientUnknown}`,
-      flySafeCorrectedAt: null,
-      flySafeCorrectionId: null,
-      ...leaseCleared(flySafeCorrectionLease),
-    })
-    .where(and(inArray(bookings.id, seatIds), eq(bookings.shopId, input.shopId)));
-  await supersedeLiveWaivers(tx, { shopId: input.shopId, bookingIds: seatIds }, now);
-  const movedLinks = await moveUnsignedWaiverLinks(tx, {
-    shopId: input.shopId,
-    bookingIds: seatIds,
-    fromPersonId: booking.personId,
-    toPersonId: input.toPersonId,
-    actorPersonId: input.actorPersonId,
-    now,
-  });
-  // A draft belongs to whoever typed it (security review M1): every door's
-  // draft of a moved link goes.
-  await clearWaiverDrafts(
-    tx,
-    input.shopId,
-    movedLinks.map((row) => row.id),
-  );
-  for (const bookingId of seatIds) {
-    await revokeBookingCapabilities(tx, { shopId: input.shopId, bookingId, now });
-  }
-  await tx.delete(notificationSendQueue).where(
-    and(
-      eq(notificationSendQueue.shopId, input.shopId),
-      or(
-        inArray(notificationSendQueue.bookingId, seatIds),
-        inArray(
-          notificationSendQueue.idempotencyKey,
-          seatIds.map((id) => `fly-safe-correction/${id}`),
-        ),
-      ),
-      eq(notificationSendQueue.status, "queued"),
-    ),
-  );
-  // A found item copies its owner from the seat; it follows the seat.
-  await tx
-    .update(lostItems)
-    // Told means told to the diver the item named: for the new diver it is not
-    // yet, so Tell must work again (review B1).
-    .set({ personId: input.toPersonId, toldAt: null, toldChannel: null, updatedAt: nowDate() })
-    .where(
-      and(
-        eq(lostItems.shopId, input.shopId),
-        inArray(lostItems.bookingId, seatIds),
-        sql`${lostItems.personId} is distinct from ${input.toPersonId}`,
-      ),
-    );
+  await moveSeatsToPerson(tx, input, seatIds, booking.personId, now);
   return {
     refused: null,
     fromPersonId: booking.personId,

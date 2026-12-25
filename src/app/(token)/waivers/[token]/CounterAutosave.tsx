@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { fill, pluralForm } from "@/i18n/fill";
-import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
+import { useMinutesLeft } from "@/components/use-minutes-left";
+import { useStepAutosave } from "@/components/use-step-autosave";
+import { HOUR_MS } from "@/lib/time/clock";
 import { reloadPage } from "./reload-page";
 
 type AutosaveOutcome = "saved" | "skipped" | "closed" | "rate";
@@ -25,7 +27,6 @@ export function CounterAutosave({
   action,
   msLeft,
   closesAt,
-  copy,
 }: {
   action: (formData: FormData) => Promise<AutosaveOutcome>;
   /**
@@ -35,92 +36,32 @@ export function CounterAutosave({
   msLeft: number;
   /** When the code closes, as the reader's clock time, formatted on the server. */
   closesAt: string;
-  // copy-type-ok: there when the rule was set
-  copy: { minutesOne: string; minutesOther: string; closesAt: string; saved: string };
 }) {
+  const t = useTranslations("waiver.counter");
   const ref = useRef<HTMLDivElement>(null);
-  const [minutes, setMinutes] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const deadline = nowMs() + msLeft;
-    let reloaded = false;
-    const tick = () => {
-      const left = Math.ceil((deadline - nowMs()) / MINUTE_MS);
-      // Once, when the count runs out while the page is open.
-      if (left <= 0 && msLeft > 0 && !reloaded) {
-        reloaded = true;
-        reloadPage();
-      }
-      setMinutes(Math.max(left, 0));
-    };
-    tick();
-    // effect-ok: over the limit when the rule was set
-    const every = setInterval(tick, 15_000);
-    return () => clearInterval(every);
-  }, [msLeft]);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const form = ref.current?.closest("form");
-    if (!form) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // A save's answer only counts while nothing newer has spoken for the form: after a Sign (or
-    // once the form is gone), "closed" can mean the signer's own signature closed the code, and
-    // reloading then threw them off the signed page.
-    let generation = 0;
-    const save = async () => {
-      const asked = generation;
+  const minutes = useMinutesLeft(msLeft, reloadPage);
+  useStepAutosave(ref, {
+    settleMs: SETTLE_MS,
+    onEdit: () => setSaved(false),
+    // After a Sign, "closed" can mean the signer's own signature closed the code, and reloading
+    // then threw them off the signed page.
+    save: async (form, stillOurs) => {
       const outcome = await action(new FormData(form));
-      if (asked !== generation) return;
+      if (!stillOurs()) return;
       if (outcome === "saved") setSaved(true);
       if (outcome === "closed") reloadPage();
-    };
-    const soon = (wait: number) => {
-      clearTimeout(timer);
-      // effect-ok: over the limit when the rule was set
-      timer = setTimeout(() => void save(), wait);
-    };
-    // A step is a section the diver leaves.
-    const onFocusOut = (event: FocusEvent) => {
-      const stepOf = (node: EventTarget | null) =>
-        node instanceof Element ? node.closest("section, fieldset") : null;
-      const from = stepOf(event.target);
-      const to = stepOf(event.relatedTarget);
-      if (from && from !== to) soon(0);
-    };
-    const onChange = () => {
-      setSaved(false);
-      soon(SETTLE_MS);
-    };
-    // A submit carries every answer itself, so a step still waiting to save is moot.
-    const onSubmit = () => {
-      clearTimeout(timer);
-      generation += 1;
-    };
-    form.addEventListener("focusout", onFocusOut);
-    form.addEventListener("change", onChange);
-    form.addEventListener("submit", onSubmit);
-    return () => {
-      clearTimeout(timer);
-      generation += 1;
-      form.removeEventListener("focusout", onFocusOut);
-      form.removeEventListener("change", onChange);
-      form.removeEventListener("submit", onSubmit);
-    };
-  }, [action]);
+    },
+  });
 
   // A code that lasts the day says nothing until its last hour.
   const nearEnd = minutes === null ? msLeft <= HOUR_MS : minutes <= 60;
   const left = !nearEnd
     ? null
     : minutes === null
-      ? fill(copy.closesAt, { time: closesAt })
-      : fill(pluralForm(minutes, { one: copy.minutesOne, other: copy.minutesOther }), {
-          count: minutes,
-          time: closesAt,
-        });
+      ? t("closesAt", { time: closesAt })
+      : t("minutes", { count: minutes, time: closesAt });
   return (
     <div
       ref={ref}
@@ -137,7 +78,7 @@ export function CounterAutosave({
       {left ? <span>{left}</span> : null}
       {/* Always in the page, so a screen reader hears "Saved." when it fills. */}
       <span role="status" className="ms-2">
-        {saved ? copy.saved : null}
+        {saved ? t("saved") : null}
       </span>
     </div>
   );

@@ -500,5 +500,6 @@ export {
 export { DEMO_RECAP_BOOKING_ID } from "./identifiers";
 export { dressPreviewShop, PREVIEW_SAMPLE_BOATS } from "./preview-day";
 export { seedRecentRecaps } from "./recent-recaps";
+export { seedRollCallEvidence } from "./roll-call-evidence";
 export { SEED_SHAPES, type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
 export { syncDemoShopBrand, syncDemoShopPackingCopy, syncDemoShopWelcome } from "./shop-brand";

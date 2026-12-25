@@ -39,6 +39,7 @@ invariants are in its README, `src/features/<area>/README.md`: read it before yo
 
 ## Rules
 
+- **A changed lock, or changed statement order, in a seat or roll-call writer**: the **verify-seat-races** skill.
 - **Change the schema through the schema-change skill**, then before you push run the four coverage
   guards by path (the **verify** skill's checklist, step 3). `drizzle/` is generated.
 - **A JSON column is `jsonOf(name, shape)`** (`src/db/schema/json.ts`; the `bareJsonb` lint rule), a

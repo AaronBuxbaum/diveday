@@ -1,30 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { diverTranslator } from "@/i18n/messages";
 import { navigateTo } from "@/test/client-navigation";
-import { ScheduleFilters, type ScheduleFiltersCopy } from "./ScheduleFilters";
+import { renderDiver } from "@/test/intl";
+import { ScheduleFilters } from "./ScheduleFilters";
+
+const diver = diverTranslator("en-US");
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
 afterEach(cleanup);
 
-const copy: ScheduleFiltersCopy = {
-  partySize: "How many of you?",
-  anyPartySize: "Any party size",
-  disclosure: "More filters",
-  tripType: "Trip type",
-  allTrips: "All trips",
-  funDive: "Fun dive",
-  course: "Course",
-  hasSpace: "Has space",
-  canDive: "Existing certification",
-  canDiveUnsaid: "Not saying",
-  canDiveLevels: [{ value: "open_water", label: "Open Water" }],
-  hideAboveLevel: "Hide trips above my level",
-};
-
 function filters(canDiveFilter: string | null = "open_water") {
-  return render(
+  return renderDiver(
     <ScheduleFilters
       month={null}
       lens={null}
@@ -32,7 +22,7 @@ function filters(canDiveFilter: string | null = "open_water") {
       hasSpaceFilter={false}
       canDiveFilter={canDiveFilter}
       hideAboveFilter={false}
-      copy={copy}
+      canDiveLevels={["open_water", "advanced_open_water"]}
     />,
   );
 }
@@ -41,7 +31,9 @@ function filters(canDiveFilter: string | null = "open_water") {
 describe("the filter form's layout", () => {
   it("is a column below sm, every control the form's width", () => {
     const { container } = filters();
-    const row = screen.getByRole("combobox", { name: "Trip type" }).closest("[id] > div");
+    const row = screen
+      .getByRole("combobox", { name: diver("schedule.filters.tripType") })
+      .closest("[id] > div");
 
     expect(row).toBe(container.querySelector("form > div[id] > div"));
     expect(row).toHaveClass("flex", "flex-wrap", "max-sm:flex-col", "max-sm:items-stretch");
@@ -49,12 +41,14 @@ describe("the filter form's layout", () => {
 
   it("keeps all four controls in that one column", () => {
     filters();
-    const row = screen.getByRole("combobox", { name: "Trip type" }).closest("[id] > div");
+    const row = screen
+      .getByRole("combobox", { name: diver("schedule.filters.tripType") })
+      .closest("[id] > div");
 
     for (const control of [
-      screen.getByRole("combobox", { name: "Existing certification" }),
-      screen.getByRole("combobox", { name: "How many of you?" }),
-      screen.getByRole("checkbox", { name: "Hide trips above my level" }),
+      screen.getByRole("combobox", { name: diver("schedule.filters.canDive") }),
+      screen.getByRole("combobox", { name: diver("schedule.filters.partySize") }),
+      screen.getByRole("checkbox", { name: diver("schedule.filters.hideAboveLevel") }),
     ]) {
       expect(control.closest("[id] > div")).toBe(row);
     }
@@ -62,13 +56,13 @@ describe("the filter form's layout", () => {
 });
 
 /**
- * **One row, one toggle**: the filters sit beside the chips and the month rail, and "More filters"
+ * **One row, one toggle**: the filters sit beside the chips and the month rail, and "Filter trips"
  * opens the panel under that row.
  */
 describe("the More filters toggle", () => {
   it("opens and closes the panel it controls", () => {
     filters(null);
-    const toggle = screen.getByRole("button", { name: "More filters" });
+    const toggle = screen.getByRole("button", { name: diver("schedule.filters.disclosure") });
     const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
 
     expect(panel).not.toBeNull();
@@ -82,16 +76,15 @@ describe("the More filters toggle", () => {
 
   it("starts open while a filter is set", () => {
     filters("open_water");
-    expect(screen.getByRole("button", { name: "More filters" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: diver("schedule.filters.disclosure") }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 });
 
 describe("the collapsed filter selection", () => {
   it("summarizes only the non-lens selections while the controls are closed", () => {
-    render(
+    renderDiver(
       <ScheduleFilters
         month={null}
         lens="wrecks"
@@ -99,10 +92,10 @@ describe("the collapsed filter selection", () => {
         hasSpaceFilter
         canDiveFilter={null}
         hideAboveFilter={false}
-        copy={copy}
+        canDiveLevels={["open_water", "advanced_open_water"]}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "More filters" });
+    const toggle = screen.getByRole("button", { name: diver("schedule.filters.disclosure") });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Fun dive · Has space")).toBeInTheDocument();
@@ -112,14 +105,16 @@ describe("the collapsed filter selection", () => {
     expect(new FormData(form ?? undefined).get("lens")).toBe("wrecks");
     expect(new FormData(form ?? undefined).get("tripType")).toBe("fun_dive");
     fireEvent.click(toggle);
-    expect(screen.getByRole("combobox", { name: "How many of you?" })).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: diver("schedule.filters.partySize") })).toHaveValue(
+      "",
+    );
   });
 });
 
 it("offers the party count inside the filters and bounds it to eight", () => {
   filters(null);
-  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
-  const count = screen.getByRole("combobox", { name: "How many of you?" });
+  fireEvent.click(screen.getByRole("button", { name: diver("schedule.filters.disclosure") }));
+  const count = screen.getByRole("combobox", { name: diver("schedule.filters.partySize") });
   expect(count).toBeVisible();
   expect(
     screen.getAllByRole("option").filter((option) => option.closest("select") === count),

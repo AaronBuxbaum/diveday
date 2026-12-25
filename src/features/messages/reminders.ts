@@ -219,24 +219,9 @@ async function reminderClockAndCorrections(db: AppDb, options: SendDueRemindersO
   return { now, emailProvider };
 }
 
-/**
- * Idempotent: one `notification_deliveries` row per (booking, cadence kind)
- * suppresses both channels next run (ADR 20260721-scheduled-reminder-cadence).
- */
-// length-ok: over the limit when the rule was set
-export async function sendDueReminders(
-  db: AppDb,
-  options: SendDueRemindersOptions = {},
-): Promise<ReminderRunSummary> {
-  const { now, emailProvider } = await reminderClockAndCorrections(db, options);
-  const smsProvider = options.smsProvider ?? smsProviderFromEnvironment();
-  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
-  // Without a receiving domain, replies go to the shop's front desk, so a line
-  // offering `C` would be a promise the app cannot keep.
-  const inboundEmailOn = Boolean(inboundEmailDomain());
+async function upcomingReminderSeats(db: AppDb, now: Date) {
   const horizon = new Date(now.getTime() + MAX_REMINDER_LEAD_HOURS * HOUR_MS);
-
-  const rows = await db
+  return db
     .select({
       booking: bookings,
       person: bookingRecipient(peopleWithRemoved),
@@ -263,45 +248,21 @@ export async function sendDueReminders(
         lte(tripsWithDeleted.startsAt, horizon),
       ),
     );
+}
 
-  const summary = emptyReminderSummary(rows.length);
-  if (rows.length === 0) return summary;
+type UpcomingSeat = Awaited<ReturnType<typeof upcomingReminderSeats>>[number];
 
-  const whatsAppProviders =
-    options.whatsAppProviders ??
-    (await whatsAppProvidersForShops(
-      db,
-      rows.map((row) => row.shop.id),
-    ));
+type DueSeat = { row: UpcomingSeat; cadence: NonNullable<ReturnType<typeof dueReminder>> };
 
-  const bookingIds = rows.map((r) => r.booking.id);
-  const delivered = await db
-    .select({ bookingId: notificationDeliveries.bookingId, kind: notificationDeliveries.kind })
-    .from(notificationDeliveries)
-    .where(
-      and(
-        inArray(notificationDeliveries.bookingId, bookingIds),
-        inArray(notificationDeliveries.kind, REMINDER_KINDS),
-        eq(notificationDeliveries.status, "sent"),
-        isNull(notificationDeliveries.supersededAt),
-      ),
-    );
-  const sentByBooking = new Map<string, Set<string>>();
-  for (const row of delivered) {
-    const set = sentByBooking.get(row.bookingId) ?? new Set<string>();
-    set.add(row.kind);
-    sentByBooking.set(row.bookingId, set);
-  }
-
-  const emailWork: EmailReminderWork[] = [];
-  const smsWork: SmsReminderWork[] = [];
-
+function dueReminderSeats(
+  rows: UpcomingSeat[],
+  sentByBooking: Map<string, Set<string>>,
+  now: Date,
+  summary: ReminderRunSummary,
+): DueSeat[] {
   // Which cadence, if any, each booking is due for — decided up front so the
   // readiness batch below only covers trips with something to send.
-  const dueRows: Array<{
-    row: (typeof rows)[number];
-    cadence: NonNullable<ReturnType<typeof dueReminder>>;
-  }> = [];
+  const dueRows: DueSeat[] = [];
   for (const row of rows) {
     const cadence = dueReminder({
       startsAt: row.trip.startsAt,
@@ -327,7 +288,10 @@ export async function sendDueReminders(
     }
     dueRows.push({ row, cadence });
   }
+  return dueRows;
+}
 
+async function readinessBySeat(db: AppDb, dueRows: DueSeat[], now: Date) {
   // One batched readiness pass per shop: the per-booking read re-derives the
   // whole trip's readiness each time.
   const dueTripsByShop = new Map<string, Set<string>>();
@@ -347,7 +311,10 @@ export async function sendDueReminders(
       }
     }),
   );
+  return readinessByBooking;
+}
 
+async function courseMaterialsDueBySeat(db: AppDb, dueRows: DueSeat[]) {
   // A snorkeler or rider on a course session is a passenger, sent neither the
   // course's words nor its materials.
   const materialsByBooking = new Map<string, ReturnType<typeof readLearningMaterials>>();
@@ -384,31 +351,23 @@ export async function sendDueReminders(
       }
     }),
   );
+  return materialsByBooking;
+}
 
-  const sending: Array<(typeof dueRows)[number] & ReminderContent> = [];
-  for (const {
-    row,
-    row: { booking, shop },
-    cadence,
-  } of dueRows) {
-    const evidence = readinessByBooking.get(booking.id);
-    const checklist = evidence ? checklistFor(evidence, booking.participantType) : null;
-    // A to-do of their own, so they keep the week-out nudge from settling.
-    // "Done" is the person's, across every departure of the course.
-    const materialsDue = materialsByBooking.get(booking.id) ?? [];
+type ReminderCompose = {
+  links: Awaited<ReturnType<typeof mintReminderLinks>>;
+  facts: Awaited<ReturnType<typeof emailFacts>>;
+  inboundEmailOn: boolean;
+};
 
-    // Before minting links and before the no-channel branch, so a settled
-    // diver mints no token and is not counted failed.
-    if (!seatEarnsItsSend(cadence.kind, checklist, materialsDue.length > 0, shop)) {
-      summary.settled += 1;
-      continue;
-    }
-    sending.push({ row, cadence, checklist, materialsDue });
-  }
-
-  const links = await mintReminderLinks(db, origin, sending, now, whatsAppProviders);
-  const sendable = remindersWithIssuedLinks(sending, links, summary);
-  const facts = await emailFacts(db, sendable);
+async function composeReminders(
+  db: AppDb,
+  sendable: Array<DueSeat & ReminderContent>,
+  { links, facts, inboundEmailOn }: ReminderCompose,
+  summary: ReminderRunSummary,
+) {
+  const emailWork: EmailReminderWork[] = [];
+  const smsWork: SmsReminderWork[] = [];
   for (const {
     row: { booking, person, trip, shop },
     cadence,
@@ -529,6 +488,89 @@ export async function sendDueReminders(
       summary.failed += 1;
     }
   }
+  return { emailWork, smsWork };
+}
+
+/**
+ * Idempotent: one `notification_deliveries` row per (booking, cadence kind)
+ * suppresses both channels next run (ADR 20260721-scheduled-reminder-cadence).
+ */
+export async function sendDueReminders(
+  db: AppDb,
+  options: SendDueRemindersOptions = {},
+): Promise<ReminderRunSummary> {
+  const { now, emailProvider } = await reminderClockAndCorrections(db, options);
+  const smsProvider = options.smsProvider ?? smsProviderFromEnvironment();
+  const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
+  // Without a receiving domain, replies go to the shop's front desk, so a line
+  // offering `C` would be a promise the app cannot keep.
+  const inboundEmailOn = Boolean(inboundEmailDomain());
+
+  const rows = await upcomingReminderSeats(db, now);
+
+  const summary = emptyReminderSummary(rows.length);
+  if (rows.length === 0) return summary;
+
+  const whatsAppProviders =
+    options.whatsAppProviders ??
+    (await whatsAppProvidersForShops(
+      db,
+      rows.map((row) => row.shop.id),
+    ));
+
+  const bookingIds = rows.map((r) => r.booking.id);
+  const delivered = await db
+    .select({ bookingId: notificationDeliveries.bookingId, kind: notificationDeliveries.kind })
+    .from(notificationDeliveries)
+    .where(
+      and(
+        inArray(notificationDeliveries.bookingId, bookingIds),
+        inArray(notificationDeliveries.kind, REMINDER_KINDS),
+        eq(notificationDeliveries.status, "sent"),
+        isNull(notificationDeliveries.supersededAt),
+      ),
+    );
+  const sentByBooking = new Map<string, Set<string>>();
+  for (const row of delivered) {
+    const set = sentByBooking.get(row.bookingId) ?? new Set<string>();
+    set.add(row.kind);
+    sentByBooking.set(row.bookingId, set);
+  }
+
+  const dueRows = dueReminderSeats(rows, sentByBooking, now, summary);
+  const readinessByBooking = await readinessBySeat(db, dueRows, now);
+  const materialsByBooking = await courseMaterialsDueBySeat(db, dueRows);
+
+  const sending: Array<DueSeat & ReminderContent> = [];
+  for (const {
+    row,
+    row: { booking, shop },
+    cadence,
+  } of dueRows) {
+    const evidence = readinessByBooking.get(booking.id);
+    const checklist = evidence ? checklistFor(evidence, booking.participantType) : null;
+    // A to-do of their own, so they keep the week-out nudge from settling.
+    // "Done" is the person's, across every departure of the course.
+    const materialsDue = materialsByBooking.get(booking.id) ?? [];
+
+    // Before minting links and before the no-channel branch, so a settled
+    // diver mints no token and is not counted failed.
+    if (!seatEarnsItsSend(cadence.kind, checklist, materialsDue.length > 0, shop)) {
+      summary.settled += 1;
+      continue;
+    }
+    sending.push({ row, cadence, checklist, materialsDue });
+  }
+
+  const links = await mintReminderLinks(db, origin, sending, now, whatsAppProviders);
+  const sendable = remindersWithIssuedLinks(sending, links, summary);
+  const facts = await emailFacts(db, sendable);
+  const { emailWork, smsWork } = await composeReminders(
+    db,
+    sendable,
+    { links, facts, inboundEmailOn },
+    summary,
+  );
 
   await deliverReminderChannels(db, {
     emailWork,

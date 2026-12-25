@@ -1,4 +1,5 @@
 import {
+  keepStreamAlive,
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   subscribeManifestEvents,
@@ -175,15 +176,16 @@ export const GET = staffApiRoute<{ id: string }>({
         const unsubscribe = subscribeManifestEvents(shop.id, tripId, () => {
           send("event: manifest-changed\ndata: {}\n\n");
         });
-        // effect-ok: over the limit when the rule was set
-        const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
-        // Wrapped, not passed as `stop` directly: `stop` is still the no-op
-        // placeholder at this line and is reassigned below.
-        // effect-ok: over the limit when the rule was set
-        const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
+        const letGo = keepStreamAlive({
+          beat: () => send(": ping\n\n"),
+          beatEveryMs: HEARTBEAT_MS,
+          // Wrapped, not passed as `stop` directly: `stop` is still the no-op
+          // placeholder at this line and is reassigned below.
+          retire: () => stop(),
+          retireAfterMs: STREAM_TTL_MS,
+        });
         stop = () => {
-          clearInterval(heartbeat);
-          clearTimeout(retirement);
+          letGo();
           unsubscribe();
           request.signal.removeEventListener("abort", stop);
           try {

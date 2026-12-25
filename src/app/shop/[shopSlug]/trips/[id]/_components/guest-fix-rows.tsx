@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { helpRequestControl } from "@/app/shop/[shopSlug]/_components/today/help-request-row";
 import { PaymentActionControl } from "@/app/shop/[shopSlug]/_components/today/PaymentActionControl";
 import { WaiverSendControl } from "@/app/shop/[shopSlug]/_components/today/WaiverSendControl";
@@ -307,7 +306,6 @@ function seatOf(entry: RosterEntry, context: RosterRowContext): Seat {
       }
       className={REMEDY_ACTION}
       wrapperClassName=""
-      copy={waiverSendCopy(t)}
     />
   ) : null;
   const { amountCents, currency } = seat.paymentMark;
@@ -598,7 +596,6 @@ export function guestFixRows(
         pendingLabel={t("words.busy.sending")}
         className={REMEDY_ACTION}
         wrapperClassName=""
-        copy={waiverSendCopy(t)}
       />
     );
   };

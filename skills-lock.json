@@ -559,6 +559,11 @@
       "sourceType": "github",
       "skillPath": "pstack/skills/why/SKILL.md",
       "computedHash": "6b65b3180f1f1bd3b696d7933daf900747410c82931d220a3f57a98addb1c0fd"
+    },
+    "verify-seat-races": {
+      "source": "AaronBuxbaum/diveday",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/verify-seat-races/SKILL.md"
     }
   }
 }

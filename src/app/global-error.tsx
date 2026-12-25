@@ -2,17 +2,21 @@
 // i18n-exempt-file: root crash boundary — it replaces the layout that would normally resolve a
 // locale, and must render without depending on any state that might be what crashed.
 
-import { useEffect } from "react";
 import { LogoMark } from "@/components/Logo";
 import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
+import { useCrashRecovery } from "@/components/use-crash-recovery";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { isStaleDeployError } from "@/lib/platform/stale-deploy-error";
 import { fontVariables } from "./_fonts/fonts";
 import "./globals.css";
 
-const RELOADED_KEY = "diveday:stale-deploy-reloaded";
-const RELOAD_LOOP_WINDOW_MS = 60_000;
+function reportCrash(error: Error) {
+  void import("./sentry-client")
+    .then(({ browserSentry }) => browserSentry?.captureException(error))
+    .catch(() => {
+      // The fallback must still work if telemetry cannot load.
+    });
+}
 
 /**
  * Replaces the entire root layout when it crashes (Next convention — it must
@@ -32,28 +36,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  // A tab older than the last deploy crashes on its first button press, and `reset()` re-renders
-  // the same stale script.
-  const stale = isStaleDeployError(error);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!stale) {
-      void import("./sentry-client")
-        .then(({ browserSentry }) => browserSentry?.captureException(error))
-        .catch(() => {
-          // The fallback must still work if telemetry cannot load.
-        });
-      return;
-    }
-    try {
-      const last = Number(window.sessionStorage.getItem(RELOADED_KEY));
-      if (Date.now() - last < RELOAD_LOOP_WINDOW_MS) return;
-      window.sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
-    } catch {
-      return;
-    }
-    window.location.reload();
-  }, [error, stale]);
+  const { stale } = useCrashRecovery(error, reportCrash);
 
   return (
     <html lang="en" className={`${fontVariables} h-full antialiased`}>

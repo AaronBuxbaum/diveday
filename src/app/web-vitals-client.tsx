@@ -1,7 +1,8 @@
 "use client";
 
 import { useReportWebVitals } from "next/web-vitals";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { usePageLeave } from "@/components/use-page-leave";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability/web-vitals";
 
@@ -34,44 +35,28 @@ export function WebVitals() {
     }
   });
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    const send = () => {
-      if (values.current.size === 0 || route.current === null) return;
-      if (typeof navigator.sendBeacon !== "function") return;
-      const pending = new Map(values.current);
-      const body = JSON.stringify({
-        url: route.current,
-        navigationType: navigationType.current,
-        metrics: [...pending].map(([name, metric]) => ({ name, value: metric.value })),
-      });
-      try {
-        if (!navigator.sendBeacon("/api/vitals", new Blob([body], { type: "application/json" }))) {
-          return;
-        }
-      } catch {
-        // Keep the batch for the next lifecycle event; telemetry never breaks navigation.
+  usePageLeave(() => {
+    if (values.current.size === 0 || route.current === null) return;
+    if (typeof navigator.sendBeacon !== "function") return;
+    const pending = new Map(values.current);
+    const body = JSON.stringify({
+      url: route.current,
+      navigationType: navigationType.current,
+      metrics: [...pending].map(([name, metric]) => ({ name, value: metric.value })),
+    });
+    try {
+      if (!navigator.sendBeacon("/api/vitals", new Blob([body], { type: "application/json" }))) {
         return;
       }
-      for (const [name, metric] of pending) {
-        accepted.current.set(name, metric);
-        values.current.delete(name);
-      }
-    };
-
-    // `visibilitychange` to hidden is the only event every browser reliably fires before a tab goes
-    // away; `pagehide` covers the bfcache path Safari takes instead. Both call the same guarded
-    // send, so a browser that fires both still sends once.
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") send();
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", send);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", send);
-    };
-  }, []);
+    } catch {
+      // Keep the batch for the next lifecycle event; telemetry never breaks navigation.
+      return;
+    }
+    for (const [name, metric] of pending) {
+      accepted.current.set(name, metric);
+      values.current.delete(name);
+    }
+  });
 
   return null;
 }

@@ -55,6 +55,8 @@ export const SUBPROCESS_TIMEOUTS = {
   /** One step of `pnpm verify --push`; the slowest honest one is a wide `vitest --changed`, tens of minutes. */
   verifyPushStep: 3_600_000,
   siblingTest: 20_000,
+  modelCheck: 600_000,
+  toolDownload: 120_000,
   /** `pnpm db:migrate` inside the production build, while the previous release still serves. */
   migrate: 300_000,
   /** One `reg-suit run` (S3 baseline download, compare, upload); a wedged S3 call would otherwise hold a runner silently. */

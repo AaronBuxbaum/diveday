@@ -1,5 +1,10 @@
 import type { listedDepartureSummaries } from "@/app/s/[shopSlug]/_components/schedule-reads";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
+import {
+  currentWeekWindow,
+  type MonthWindow,
+  weekStartsOnFor,
+} from "@/features/public-site/month-grid";
 import { offSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
@@ -12,7 +17,6 @@ import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
-import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "./month-grid";
 import { offSeasonLine } from "./OffSeasonPanel";
 
 /** A level a diver can say they hold in the schedule's filter row. */
@@ -235,28 +239,6 @@ export function scheduleSeatState(t: DiverTranslator, trip: { capacity: number; 
 }
 
 /** The filter row's words, in the vocabulary the booking form already asked them in. */
-export function scheduleFilterCopy(t: DiverTranslator) {
-  return {
-    partySize: t("schedule.filters.partySize"),
-    anyPartySize: t("schedule.filters.anyPartySize"),
-    disclosure: t("schedule.filters.disclosure"),
-    tripType: t("schedule.filters.tripType"),
-    allTrips: t("schedule.filters.allTrips"),
-    funDive: t("schedule.filters.funDive"),
-    course: t("schedule.filters.course"),
-    hasSpace: t("schedule.filters.hasSpace"),
-    canDive: t("schedule.filters.canDive"),
-    canDiveUnsaid: t("schedule.filters.canDiveUnsaid"),
-    // Ladder order, and the same words the public booking form's own certification select uses —
-    // the vocabulary a diver has already been asked in is the one to ask them in again.
-    canDiveLevels: DECLARABLE_CERTIFICATION_LEVELS.map((level) => ({
-      value: level,
-      label: t(`course.certificationLevels.${level}`),
-    })),
-    hideAboveLevel: t("schedule.filters.hideAboveLevel"),
-  };
-}
-
 /** The pager row's three destinations under the week's list. */
 export function schedulePagerHrefs({
   view,
