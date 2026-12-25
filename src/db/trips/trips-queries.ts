@@ -363,7 +363,7 @@ export async function sellableCapacity(
   const [crew] = await tx
     .select({ total: count() })
     .from(tripAssignments)
-    .where(eq(tripAssignments.tripId, tripId));
+    .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.shopId, trip.shopId)));
   return sellableSeats(
     trip.capacity,
     boat?.certifiedPassengers ?? null,
