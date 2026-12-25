@@ -154,6 +154,22 @@ describe("offline roll-call witness", () => {
     ).toThrow();
   });
 
+  it.each(["shopId", "tripId", "snapshotId", "subjectId"] as const)(
+    "signs nothing about a %s that is no id",
+    (field) => {
+      const said = {
+        ...signer().scope,
+        meetingGeneration: 0,
+        assignmentGeneration: 0,
+        frontier: [],
+      };
+      expect(verifyRollCallWitness(signRollCallWitness(said), said)).not.toBeNull();
+      expect(() => signRollCallWitness({ ...said, [field]: "Dana" })).toThrow(
+        "Invalid roll-call witness",
+      );
+    },
+  );
+
   const evidence = (digit: string) => `client:${digit.repeat(8)}-0000-4000-8000-000000000000`;
 
   it.each([

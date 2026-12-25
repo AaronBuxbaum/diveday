@@ -18,8 +18,6 @@ type Subject = { bookingId: string } | { crewPersonId: string };
 type Evidence = RollCallCausalContext["evidence"][number];
 type Checkpoint = OfflineManifestSnapshot["manifests"][number]["checkpoint"];
 
-const dayOf = (item: Evidence) => item.meetingDay ?? -1;
-
 /** Read the rendered snapshot and queued evidence; no transport or wall clock orders it. */
 export function offlineCausalContext(
   snapshot: OfflineManifestSnapshot,
@@ -46,7 +44,7 @@ function contextAt(
       ? manifest?.divers.find((item) => item.bookingId === subject.bookingId)
       : manifest?.crew.find((item) => item.id === subject.crewPersonId);
   const savedContext = row?.rollCallContext;
-  const undatedDay = (snapshot.rollCallDayBoundaries?.length ?? 0) > 0 ? -1 : 0;
+  const undatedDay = snapshot.rollCallDayBoundaries?.length ? -1 : 0;
   const queuedDay = (event: OfflineRollCallEvent) => event.meetingDay ?? undatedDay;
   const meetingDay =
     snapshot.selectedRollCallMeetingDay ??
@@ -114,12 +112,10 @@ function contextAt(
     all
       .filter(
         (item) =>
-          item.meetingDay === meetingDay ||
-          (dayOf(item) < 0 && (item.status === "cleared" || !includeCarried)) ||
-          (includeCarried &&
-            checkpoint !== "departure" &&
-            item.status === "not_boarded" &&
-            dayOf(item) < meetingDay),
+          item.meetingDay <= meetingDay &&
+          (item.meetingDay === meetingDay ||
+            (item.meetingDay < 0 && (item.status === "cleared" || !includeCarried)) ||
+            (includeCarried && checkpoint !== "departure" && item.status === "not_boarded")),
       )
       .map((item) => item.id),
   );
@@ -136,8 +132,8 @@ function contextAt(
           return (
             !target ||
             causalScopeAllowsObservation(
-              dayOf(item),
-              dayOf(target),
+              item.meetingDay,
+              target.meetingDay,
               target.status,
               checkpoint,
               item.reconcilesEvidence,
@@ -185,7 +181,6 @@ function excludeQualifiedReturns(
   const missingDays = new Set(
     evidence.flatMap((item) =>
       item.status === "not_boarded" &&
-      item.meetingDay !== undefined &&
       Number.isInteger(item.meetingDay) &&
       item.meetingDay >= 0 &&
       item.meetingDay < meetingDay &&

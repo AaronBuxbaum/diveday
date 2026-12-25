@@ -222,26 +222,30 @@ async function currentPlaces(db: DbExecutor, events: readonly CausalEvent[]) {
   const crewTripIds = [
     ...new Set(events.filter((event) => event.subjectKind === "crew").map((event) => event.tripId)),
   ];
-  const seats = await db
-    .select({
-      tripId: bookings.tripId,
-      subjectId: bookings.id,
-      assignment: bookings.offlineAssignmentGeneration,
-      meeting: trips.offlineMeetingGeneration,
-    })
-    .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-    .where(inArray(bookings.id, seatIds));
-  const crew = await db
-    .select({
-      tripId: trips.id,
-      personId: tripAssignments.personId,
-      assignment: tripAssignments.offlineIncarnation,
-      meeting: trips.offlineMeetingGeneration,
-    })
-    .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(inArray(trips.id, crewTripIds));
+  const seats = seatIds.length
+    ? await db
+        .select({
+          tripId: bookings.tripId,
+          subjectId: bookings.id,
+          assignment: bookings.offlineAssignmentGeneration,
+          meeting: trips.offlineMeetingGeneration,
+        })
+        .from(bookings)
+        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .where(inArray(bookings.id, seatIds))
+    : [];
+  const crew = crewTripIds.length
+    ? await db
+        .select({
+          tripId: trips.id,
+          personId: tripAssignments.personId,
+          assignment: tripAssignments.offlineIncarnation,
+          meeting: trips.offlineMeetingGeneration,
+        })
+        .from(tripAssignments)
+        .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+        .where(inArray(trips.id, crewTripIds))
+    : [];
   return new Map<string, { meeting: number; assignment: number | string }>([
     ...seats.map((seat) => [`${seat.tripId}/${seat.subjectId}`, seat] as const),
     ...crew.map((place) => [`${place.tripId}/crew:${place.personId}`, place] as const),

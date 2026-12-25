@@ -191,7 +191,7 @@ export type RollCallCausalContext = {
     recordedByName: string;
     occurredAt: string;
     note: string | null;
-    meetingDay?: number;
+    meetingDay: number;
     observedEvidenceIds?: string[];
     reconcilesEvidence?: boolean;
     retracts?: string;

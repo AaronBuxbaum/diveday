@@ -106,11 +106,11 @@ for (const role of ["diver", "crew"] as const) {
     expect(read()).toMatchObject({ state: "not_boarded" });
   });
 
-  it(`does not assign a missing evidence-day to an identified ${role} positive`, () => {
+  it(`does not settle ${role} missing with an identified positive of no known day`, () => {
     const { saved, read } = scenario(role);
     const row = saved("after_dive_2", "boarded", 0);
     if (!row.rollCallContext) throw new Error("fixture context missing");
-    delete row.rollCallContext.evidence[0].meetingDay;
+    row.rollCallContext.evidence[0].meetingDay = -1;
     expect(read()).toMatchObject({ state: "not_boarded" });
   });
 

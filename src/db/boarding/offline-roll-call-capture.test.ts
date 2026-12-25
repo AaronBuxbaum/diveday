@@ -22,7 +22,6 @@ const DAY = 24 * 60 * MINUTE;
 type Capture = Parameters<typeof validateOfflineRollCallCapture>[1];
 type Seat = Parameters<typeof validateOfflineRollCallCapture>[3];
 
-/** What the check answers for this boat's one seat, as the roll call write asks it. */
 async function check(capture: Partial<Capture>, seat: Partial<Seat> = {}) {
   const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, boat.bookingId));
   if (!booking) throw new Error("seat missing");
@@ -69,8 +68,7 @@ async function review() {
   };
 }
 
-/** Yesterday and today: a copy signed now is signed on the second day. */
-async function secondOfTwoDays() {
+async function firstOfTwoDays() {
   await ctx.db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, boat.tripId));
   await ctx.db.insert(tripScheduleDays).values(
     [1, 2].map((dayNumber) => ({
@@ -119,7 +117,7 @@ describe("a tap made offline", () => {
   });
 
   it("is refused when the trip's next day began before it was sent", async () => {
-    await secondOfTwoDays();
+    await firstOfTwoDays();
     const tap = await offlineTap();
     expect(await check(tap)).toMatchObject({ ok: true });
     advanceClock(DAY);
@@ -187,7 +185,7 @@ describe("a person's review of a tap that could not sync", () => {
   });
 
   it("is refused when the trip's next day began before it was sent", async () => {
-    await secondOfTwoDays();
+    await firstOfTwoDays();
     const said = await review();
     expect(await check(said)).toMatchObject({ ok: true });
     advanceClock(DAY);

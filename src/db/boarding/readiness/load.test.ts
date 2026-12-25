@@ -57,8 +57,7 @@ it("lets no training mark stand on a departure that was deleted", async () => {
 });
 
 describe("a deposit", () => {
-  /** A paid Stripe invoice for one line, landed on the seat as its deposit. */
-  async function depositedFor(kind: "rental" | "trip_fee") {
+  async function seatWithDepositInvoicedFor(kind: "rental" | "trip_fee") {
     const { db, shop } = ctx;
     const seat = await seatAt(shop.id);
     await db
@@ -110,7 +109,7 @@ describe("a deposit", () => {
     ["rental", true],
   ] as const)("made of a %s alone leaves the seat still owing: %s", async (kind, owes) => {
     const { db, shop } = ctx;
-    const seat = await depositedFor(kind);
+    const seat = await seatWithDepositInvoicedFor(kind);
     const [row] = await listTripReadiness(db, shop.id, seat.tripId);
     const detail = await getBookingReadinessDetail(db, seat.id);
     for (const read of [row, detail]) {

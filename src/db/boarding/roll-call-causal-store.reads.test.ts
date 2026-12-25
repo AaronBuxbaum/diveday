@@ -4,6 +4,8 @@ import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
+import { countingShopContext } from "@/test/query-count";
+import { insertBooking, insertPerson, insertStaff, insertTrip } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest } from "./manifests";
 import {
@@ -127,7 +129,6 @@ describe.each(["diver", "crew"] as const)("a %s's evidence across meeting days",
     expect(await undo({ retractsEventId: target.id.toUpperCase() })).toBe(target.id);
     expect(await undo({ retractsClientEventId: target.clientEventId ?? "" })).toBe(target.id);
     expect(await undo({ retractsEventId: crypto.randomUUID() })).toBeUndefined();
-    // Naming a mark the crew member never saw takes nothing back.
     expect(
       await undo({ retractsEventId: target.id, observedEvidenceIds: [`server:${target.id}`] }),
     ).toBeUndefined();
@@ -181,4 +182,33 @@ it("reads a stored mark that names no meeting day as the only day of a one-day t
     unknownMeetingDay: false,
     evidence: [{ eventId: event.id, meetingDay: 0 }],
   });
+});
+
+it("looks up only the half of the boat the offline marks are about", async () => {
+  const { db, uncounted, shop, statements, reset } = await countingShopContext();
+  const trip = await insertTrip(uncounted, shop.id);
+  const diver = await insertPerson(uncounted, shop.id);
+  const mate = await insertStaff(uncounted, shop.id, ["captain"]);
+  const seat = { shopId: shop.id, tripId: trip.id };
+  const booked = await insertBooking(uncounted, { ...seat, personId: diver.id });
+  const said = {
+    ...seat,
+    recordedByPersonId: mate.id,
+    occurredAt: nowDate(),
+    source: "offline" as const,
+  };
+  const [aboard, crewAboard] = await seedRollCallEvidence(uncounted, [
+    { ...said, status: "boarded", bookingId: booked.id },
+    { ...said, status: "boarded", subjectKind: "crew", crewPersonId: mate.id },
+  ]);
+  if (!aboard || !crewAboard) throw new Error("the marks were not written");
+  const asked = async (event: typeof aboard) => {
+    reset();
+    await effectiveCausalRowsForDb(db, [{ event, day: 0 }]);
+    return ["bookings", "trip_assignments"].filter((table) =>
+      statements.some((sent) => sent.includes(`from "${table}"`)),
+    );
+  };
+  expect(await asked(aboard)).toEqual(["bookings"]);
+  expect(await asked(crewAboard)).toEqual(["trip_assignments"]);
 });
