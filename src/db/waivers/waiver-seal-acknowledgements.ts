@@ -123,6 +123,7 @@ export async function acknowledgeBrokenWaiverSeal(
  * whose state digest matches the release as read now. Read inside the
  * nightly pass's batch transaction.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function acknowledgedWaiverSeals(
   db: DbExecutor,
   broken: readonly { record: WaiverSealedFields }[],

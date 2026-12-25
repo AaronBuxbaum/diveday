@@ -28,6 +28,7 @@ import { fieldOf } from "@/lib/platform/unknown-value";
  */
 const LOCK_WAIT_BOUND = "5s";
 
+// no-shop-ok: machinery that holds no shop's data
 export async function boundLockWaits(tx: DbExecutor): Promise<void> {
   await tx.execute(sql.raw(`set local lock_timeout = '${LOCK_WAIT_BOUND}'`));
 }

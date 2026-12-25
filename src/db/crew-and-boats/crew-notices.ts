@@ -349,6 +349,7 @@ async function tellCrewMember(
  * message a day late can say the wrong thing about a boat that has since
  * changed, and the staffing week and calendar feed say the truth meanwhile.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function sendDueCrewNotices(
   db: AppDb,
   options: { now?: Date; provider?: NotificationProvider; origin?: string | null } = {},

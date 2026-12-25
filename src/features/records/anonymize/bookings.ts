@@ -251,7 +251,7 @@ export async function scrubInterests(
     const byEmail = await tx
       .update(interests)
       .set(blankInterest)
-      .where(and(dateInterest, sql`lower(${interests.email}) = ${ctx.email}`))
+      .where(and(dateInterest, eq(interests.email, ctx.email)))
       .returning({ id: interests.id });
     reached.push(...byEmail.map((row) => row.id));
   }

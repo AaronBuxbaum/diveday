@@ -775,6 +775,7 @@ export async function courseFormSignaturesForBookings(
 }
 
 /** Who may open a forms page: a `course_forms` link (`formsOnly`) or the diver's `readiness` link; null otherwise. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function verifyCourseFormsLink(
   db: DbExecutor,
   token: string,

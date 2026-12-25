@@ -11,10 +11,12 @@ import { signRecapToken, verifyRecapToken } from "@/lib/after-the-dive/recap-lin
  * dive log, the link preview) reads the booking through this, never through
  * `verifyRecapToken` alone.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function openRecapLink(db: DbExecutor, token: string): Promise<string | null> {
   return (await openRecapSeat(db, token))?.bookingId ?? null;
 }
 
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function openRecapSeat(
   db: DbExecutor,
   token: string,

@@ -300,6 +300,7 @@ export async function pagedUpcomingTripsWithCounts(
   };
 }
 
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function openPublicFunDives(
   db: AppDb,
   shopIds: readonly string[],

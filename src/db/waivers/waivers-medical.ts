@@ -611,6 +611,7 @@ async function heldPersonForDoctor(db: DbExecutor, record: HeldRecord, now: Date
 }
 
 /** The contact on file for a release's diver, read when the request resolved it. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function contactOnFile(
   db: DbExecutor,
   record: Pick<HeldRecord, "shopId" | "personId">,
@@ -645,6 +646,7 @@ async function contactStillOnFile(
 }
 
 /** Whether the held waiver page offers the doctor's page at all. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function doctorPageOpen(
   db: DbExecutor,
   record: HeldRecord,
@@ -654,6 +656,7 @@ export async function doctorPageOpen(
 }
 
 /** The doctor's page's one read, from the diver's own link; null redirects. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function getDoctorReferral(
   db: DbExecutor,
   record: HeldRecord,
@@ -676,6 +679,7 @@ export async function getDoctorReferral(
 }
 
 /** `open`, `sent` or `closed`, asked before storing anything so a refusal leaves no orphan document. */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function diverMedicalFormOpen(
   db: DbExecutor,
   record: HeldRecord,
@@ -689,6 +693,7 @@ export async function diverMedicalFormOpen(
  * Attach the diver-sent signed form once per release (ADR 20261024-diver-sent-doctors-form), only while it awaits a
  * physician (repeated in the statement). Anything but `sent` leaves the file for the caller to delete.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function attachDiverMedicalForm(
   db: DbExecutor,
   record: HeldRecord,
@@ -727,6 +732,7 @@ export async function attachDiverMedicalForm(
  * The referral's answers behind the diver's date of birth (security review r5-3, F1, FIX-1): null when the page
  * would not open, `whole` with nothing to unlock, `mismatch` for a wrong date. The caller's rate limit paces guesses.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function revealDoctorReferral(
   db: DbExecutor,
   record: HeldRecord,

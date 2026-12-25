@@ -367,6 +367,7 @@ export type DiveSiteWrite<T> = T | typeof SITE_NAME_TAKEN;
  * read and write. Matched by index name, not SQLSTATE, since a 23505 from `dive_site_creatures` is a bug.
  * The index includes archived sites.
  */
+// no-shop-ok: a lock or write wrapper that returns no row
 export async function refusingNameClash<T>(
   db: DbExecutor,
   write: (db: DbExecutor) => Promise<T>,
@@ -805,6 +806,7 @@ function globalTemplateMatch(filter: DiveSiteListFilter) {
 }
 
 /** Every current published template with coordinates, projected to map fields. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listGlobalDiveSiteMapRows(
   db: AppDb,
   filter: Omit<DiveSiteListFilter, "area"> = {},
@@ -831,6 +833,7 @@ export async function listGlobalDiveSiteMapRows(
 }
 
 /** Published templates the catalog can render: the list's current-version join, so the door's count matches (ADR 20260803-one-pagination-model). */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function countGlobalDiveSiteTemplates(db: AppDb): Promise<number> {
   const [counted] = await db
     .select({ total: count() })
@@ -880,6 +883,7 @@ function templateInUnit(
 }
 
 /** Current published version for the given templates; empty ids short-circuit. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function currentGlobalDiveSiteVersions(
   db: AppDb,
   templateIds: string[],
@@ -1235,6 +1239,7 @@ export async function listUpcomingDeparturesForSite(
 }
 
 /** Public dive-site pages the sitemap may name, for listed non-demo shops (ADR 20260813-search-listing-is-a-choice). */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listDiveSitesForSitemap(
   db: AppDb,
   now: Date = nowDate(),

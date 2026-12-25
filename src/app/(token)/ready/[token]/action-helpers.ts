@@ -82,7 +82,7 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
   const db = await getDb();
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
   if (!capability) return { ok: false, reason: "invalid" };
-  const data = await getReadyPageData(db, capability.bookingId);
+  const data = await getReadyPageData(db, capability);
   if (!data || data.kind === "cancelled") return { ok: false, reason: "invalid" };
   // The readiness link is the diver's own capability, so every action reaching
   // this point is the diver acting on their own booking from their own device

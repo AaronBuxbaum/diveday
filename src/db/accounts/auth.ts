@@ -331,6 +331,7 @@ function hashedSessionAdapter<O, A extends object>(factory: (options: O) => A) {
  * request and refuses to serve *any* request while the two disagree, so a guard that re-declares
  * the options would guard nothing.
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export function createAuth(db: DbExecutor) {
   return betterAuth({
     secret: authSecret,

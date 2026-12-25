@@ -1,0 +1,4 @@
+ALTER TABLE "shops" ADD CONSTRAINT "shops_contact_email_canonical" CHECK ("contact_email" = lower(btrim("contact_email")));--> statement-breakpoint
+ALTER TABLE "shops" ADD CONSTRAINT "shops_shore_alert_email_canonical" CHECK ("shore_alert_email" = lower(btrim("shore_alert_email")));--> statement-breakpoint
+ALTER TABLE "shops" ADD CONSTRAINT "shops_bookkeeper_email_canonical" CHECK ("bookkeeper_email" = lower(btrim("bookkeeper_email")));--> statement-breakpoint
+ALTER TABLE "booking_checkouts" ADD CONSTRAINT "booking_checkouts_customer_email_canonical" CHECK ("customer_email" = lower(btrim("customer_email")));

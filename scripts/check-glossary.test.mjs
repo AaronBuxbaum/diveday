@@ -106,7 +106,7 @@ describe("what it leaves alone", () => {
   });
 });
 
-describe("the glossary's generated index", () => {
+describe("the glossary's printed index", () => {
   const ops = readDomain(
     "operations.md",
     "# Operations\n\n- **Roll call** — a count.\n  More words.\n- **Blow-out** — a call.\n",
@@ -131,8 +131,11 @@ describe("the glossary's generated index", () => {
     expect(glossaryIndex([cert, ops])).toBe(index);
   });
 
-  it("keeps a heading per domain, which is what old links like glossary.md#operations land on", () => {
-    expect(glossaryIndex([ops])).toMatch(/^## Operations$/m);
+  it("keeps only the terms containing the one asked for", () => {
+    const index = glossaryIndex([ops, cert], { term: "roll" });
+    expect(index).toBe(
+      "## Operations\n\n[glossary/operations.md](glossary/operations.md)\n\n- Roll call\n",
+    );
   });
 });
 
@@ -152,7 +155,7 @@ describe("the settled words", () => {
     ]);
     expect(table).toContain("| Seat | seat | la plaza | spot (en-US) | check-vocabulary |");
     expect(table).toContain("| delete | Delete | Eliminar | see held by | a \\| lint rule |");
-    expect(glossaryIndex([], [row])).toMatch(/^## Settled words$/m);
+    expect(glossaryIndex([], { vocabulary: [row] })).toMatch(/^## Settled words$/m);
   });
 
   it("refuses a row naming a term no domain file defines", () => {

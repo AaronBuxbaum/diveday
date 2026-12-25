@@ -114,7 +114,7 @@ export type ResolveMediaDeletionInput =
  */
 export async function resolveMediaDeletion(
   db: DbExecutor,
-  attemptId: string,
+  attempt: { shopId: string; id: string },
   input: ResolveMediaDeletionInput,
   expectedPurgeVersions?: boolean,
 ): Promise<boolean> {
@@ -128,7 +128,8 @@ export async function resolveMediaDeletion(
     })
     .where(
       and(
-        eq(mediaDeletionAttempts.id, attemptId),
+        eq(mediaDeletionAttempts.id, attempt.id),
+        eq(mediaDeletionAttempts.shopId, attempt.shopId),
         expectedPurgeVersions === undefined
           ? undefined
           : eq(mediaDeletionAttempts.purgeVersions, expectedPurgeVersions),
@@ -168,7 +169,7 @@ async function attemptMediaDeletion(
     : deleteFn(attempt.url));
   const recorded = await resolveMediaDeletion(
     db,
-    attempt.id,
+    attempt,
     result.ok ? { status: "succeeded" } : { status: "failed", error: result.error },
     attempt.purgeVersions,
   );
@@ -221,6 +222,7 @@ export async function retryMediaDeletion(
  * runs daily, so a stuck attempt is retried automatically well before it
  * would ever need a human.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function retryPendingMediaDeletions(
   db: AppDb,
   limit = 50,

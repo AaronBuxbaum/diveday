@@ -34,6 +34,7 @@ function onTheTrail() {
 }
 
 /** The one recorder for a possible desk line; gives the actor a read mark only if they had none (never moved by an act). */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function recordActivityRow(
   db: DbExecutor,
   values: Omit<typeof activityEvents.$inferInsert, "audience">,
